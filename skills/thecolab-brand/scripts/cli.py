@@ -6,16 +6,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PALETTE = {
-    "ink": "#171412",
-    "warm_off_white": "#F8F7F4",
+    "warm_cream": "#F4F1EA",
     "white_card": "#FFFFFF",
-    "deep_navy": "#31465F",
-    "colab_blue": "#1688C7",
-    "bright_blue": "#19A7E0",
-    "kea_orange": "#C94A0A",
-    "charcoal_body": "#4F4943",
-    "muted_stone": "#6E6861",
-    "soft_border": "#DDD8D0",
+    "slate_ink": "#263341",
+    "body_slate": "#465565",
+    "heading_slate": "#3B4E62",
+    "colab_blue": "#036DA0",
+    "sky_blue": "#05A5F1",
+    "pale_sky": "#E4F4FD",
+    "muted": "#5A6776",
+    "line": "#E3DED3",
+    "dark_panel": "#1F2B38",
+    "verified_green": "#3B6B48",
 }
 
 MESSAGING = [

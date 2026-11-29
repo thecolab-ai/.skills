@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-10-31",
+  "last_verified": "2026-11-29",
   "skill_count": 186,
   "skills": [
     {
@@ -6335,7 +6335,7 @@
       "allowed_domains": [
         "thecolab.ai"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-11-29",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
