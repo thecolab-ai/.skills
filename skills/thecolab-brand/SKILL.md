@@ -60,36 +60,59 @@ Use the live `thecolab.ai` website as the brand source of truth. The look is edi
 
 ### Site-Derived Palette
 
-Use these as defaults unless a client brand overrides them:
+Taken from the live thecolab.ai CSS (checked 29 Nov 2026). Use these as defaults unless a client brand overrides them:
 
-- **Ink / near black:** `#171412` — headings, primary CTAs, footer/dark sections.
-- **Warm off-white:** `#F8F7F4` — main canvas/background.
+- **Warm cream:** `#F4F1EA` — main canvas/background.
 - **White card:** `#FFFFFF` — cards and content panels.
-- **Deep navy:** `#31465F` — large stat cards and trust/depth blocks.
-- **Colab blue:** `#1688C7` — headline emphasis, links, metric accents.
-- **Bright blue:** `#19A7E0` — gradient/high-energy accents.
-- **Kea orange:** `#C94A0A` — sparing metric emphasis/warnings.
-- **Charcoal body:** `#4F4943` — paragraph copy.
-- **Muted stone:** `#6E6861` — captions/supporting text.
-- **Soft border:** `#DDD8D0` — card outlines.
+- **Slate ink:** `#263341` — main text, primary CTAs.
+- **Heading slate:** `#3B4E62` — headings, the logo wordmark colour family.
+- **Colab blue:** `#036DA0` — the ".ai" circle, links, headline emphasis, metric accents.
+- **Sky blue:** `#05A5F1` — high-energy accents.
+- **Pale sky:** `#E4F4FD` — soft panels behind accents.
+- **Muted:** `#5A6776` — captions/supporting text.
+- **Line:** `#E3DED3` — card outlines and rules.
+- **Dark panel:** `#1F2B38` — dark community/CTA sections and footers.
+- **Verified green:** `#3B6B48` — only ever means "checked/verified".
 
-Recommended balance: 65–75% warm off-white/white, 15–20% ink/navy, 5–10% blue, tiny orange accents.
+Recommended balance: 65–75% cream/white, 15–20% slate, 5–10% blue. No orange, no purple, no neon.
+
+### Logo
+
+Always take the logo from the live thecolab.ai header (`https://thecolab.ai/assets/img/logo.png` for light backgrounds, `logo-light-320.png` for dark). It is a slate-blue stacked serif wordmark, a small "the" above a large "colab", with a bright blue circle holding a white ".ai" at the lower right. Never copy a logo out of an old PDF or deck, and never let an image model draw one from memory: pass the real file in as a reference image, or place the file in code.
+
+### Illustration and Generated Images
+
+The house image style is the one on `thecolab.ai/community/built` (133 project illustrations): a **soft matte miniature 3D diorama**, like a premium flocked vinyl collectible.
+
+- Simple rounded chunky forms that read clearly at small sizes; velvety matte surface; no outlines.
+- Gentle studio light from the upper left, soft contact shadows, elevated three-quarter view, generous margins.
+- Site palette only (cream, slate, Colab blue, sky). Plain cream background unless a scene is described.
+- Tactile objects and small scenes that show what the thing really is or does; no invented screenshots.
+- No text, no logos drawn by the model, no watermarks, no realistic humans, no Māori motifs or patterns, no neon or purple.
+
+Prompt block to paste into an image request:
+
+```
+Style: soft matte miniature 3D diorama, like a premium flocked vinyl collectible. Simple rounded chunky forms that read clearly at small sizes, velvety matte surface, no outlines, gentle studio lighting from the upper left, soft contact shadows, elevated three-quarter view, clean and uncluttered with generous margins. Palette: warm cream #F4F1EA, slate #263341, Colab blue #036DA0, sky #05A5F1 and pale sky #E4F4FD. Plain warm cream background unless a scene is described. No text, no logos, no watermarks, no realistic humans, no cultural motifs, no neon, no purple.
+```
+
+For a model that accepts reference images, the best result comes from passing a brand reference strip (the real logo in dark and light versions, palette swatches, and three live site illustrations) alongside the prompt.
 
 ### Type & Components
 
-- Headings feel like editorial serif: Georgia / Times-style, heavy, tight tracking.
-- Body copy is clean sans-serif: Inter/system sans, generous line height.
-- Primary CTAs are black rounded rectangles with white text.
+- Headings are an editorial serif: Playfair Display (Georgia / Times-style as fallback), tight tracking.
+- Body copy is Inter (system sans as fallback), generous line height.
+- Primary CTAs are slate rounded rectangles with white text.
 - Cards are rounded white panels with soft borders/shadows.
-- Metrics use big bold sans numerals with blue/orange accents.
-- Dark community/event sections use near-black backgrounds with white text and blue accents.
+- Metrics use big bold sans numerals with blue accents.
+- Dark community/event sections use the dark slate panel with cream text and blue accents.
 
 ## Deck Rules
 
 When creating HTML→PDF decks, proposals, or presentation-style outputs:
 
 1. Start with the story: audience, decision, one-line takeaway, slide spine.
-2. Use the thecolab.ai visual system: warm canvas, black serif headlines, blue emphasis, rounded cards, restrained orange.
+2. Use the thecolab.ai visual system: warm cream canvas, slate serif headlines, blue emphasis, rounded cards.
 3. Every slide should have a visual structure: cards, timeline, callout, process flow, comparison, quote block, or metric panel.
 4. Keep text tight: one idea per slide, 3–5 bullets max, no paragraph sludge.
 5. Include proof/receipts when making claims: metric, example, source, or operational implication.
@@ -103,7 +126,7 @@ When creating HTML→PDF decks, proposals, or presentation-style outputs:
 - Before/after columns for transformation stories.
 - Three-card operating model: **Discover → Build → Operate**.
 - Timeline/process flows for pilots and implementation plans.
-- Dark near-black community/CTA sections with white text and blue CTA accent.
+- Dark slate community/CTA sections with cream text and blue CTA accent.
 
 ## Slide Copy Patterns
 
