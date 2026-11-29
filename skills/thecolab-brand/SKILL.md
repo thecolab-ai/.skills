@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "thecolab-internal"
   thecolab.source_url: "https://thecolab.ai/"
   thecolab.allowed_domains: "thecolab.ai"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-11-29"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -64,10 +64,11 @@ Taken from the live thecolab.ai CSS (checked 29 Nov 2026). Use these as defaults
 
 - **Warm cream:** `#F4F1EA` — main canvas/background.
 - **White card:** `#FFFFFF` — cards and content panels.
-- **Slate ink:** `#263341` — main text, primary CTAs.
+- **Slate ink:** `#263341` — main body text.
+- **Body slate:** `#465565` — secondary body copy.
 - **Heading slate:** `#3B4E62` — headings, the logo wordmark colour family.
-- **Colab blue:** `#036DA0` — the ".ai" circle, links, headline emphasis, metric accents.
-- **Sky blue:** `#05A5F1` — high-energy accents.
+- **Colab blue:** `#036DA0` — links, primary buttons, headline emphasis, metric accents.
+- **Sky blue:** `#05A5F1` — the ".ai" circle in the logo, high-energy accents.
 - **Pale sky:** `#E4F4FD` — soft panels behind accents.
 - **Muted:** `#5A6776` — captions/supporting text.
 - **Line:** `#E3DED3` — card outlines and rules.
@@ -78,11 +79,11 @@ Recommended balance: 65–75% cream/white, 15–20% slate, 5–10% blue. No oran
 
 ### Logo
 
-Always take the logo from the live thecolab.ai header (`https://thecolab.ai/assets/img/logo.png` for light backgrounds, `logo-light-320.png` for dark). It is a slate-blue stacked serif wordmark, a small "the" above a large "colab", with a bright blue circle holding a white ".ai" at the lower right. Never copy a logo out of an old PDF or deck, and never let an image model draw one from memory: pass the real file in as a reference image, or place the file in code.
+Always take the logo from the live thecolab.ai header (`https://thecolab.ai/assets/img/logo.png` for light backgrounds, `logo-light-320.png` for dark). It is a stacked serif wordmark, a small "the" above a large "colab" (slate blue on light backgrounds, cream in the light version), with a sky-blue circle holding a white ".ai" at the lower right. Never copy a logo out of an old PDF or deck, and never let an image model draw one from memory: pass the real file in as a reference image, or place the file in code.
 
 ### Illustration and Generated Images
 
-The house image style is the one on `thecolab.ai/community/built` (133 project illustrations): a **soft matte miniature 3D diorama**, like a premium flocked vinyl collectible.
+The house image style is the one on `thecolab.ai/community/built` (133 project illustrations as of 29 Nov 2026): a **soft matte miniature 3D diorama**, like a premium flocked vinyl collectible.
 
 - Simple rounded chunky forms that read clearly at small sizes; velvety matte surface; no outlines.
 - Gentle studio light from the upper left, soft contact shadows, elevated three-quarter view, generous margins.
@@ -102,7 +103,7 @@ For a model that accepts reference images, the best result comes from passing a 
 
 - Headings are an editorial serif: Playfair Display (Georgia / Times-style as fallback), tight tracking.
 - Body copy is Inter (system sans as fallback), generous line height.
-- Primary CTAs are slate rounded rectangles with white text.
+- Primary CTAs are Colab blue (`#036DA0`) rounded rectangles with white text (hover `#025A85`); the dark secondary button is heading slate `#3B4E62` with cream text.
 - Cards are rounded white panels with soft borders/shadows.
 - Metrics use big bold sans numerals with blue accents.
 - Dark community/event sections use the dark slate panel with cream text and blue accents.
@@ -122,7 +123,7 @@ When creating HTML→PDF decks, proposals, or presentation-style outputs:
 
 - Website-style hero: centered editorial serif headline with blue emphasis word.
 - Cream content slides with rounded white cards and sparse blue accents.
-- Navy-to-blue metric panels for headline statistics.
+- Slate-to-blue metric panels for headline statistics.
 - Before/after columns for transformation stories.
 - Three-card operating model: **Discover → Build → Operate**.
 - Timeline/process flows for pilots and implementation plans.

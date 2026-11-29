@@ -9,6 +9,7 @@ PALETTE = {
     "warm_cream": "#F4F1EA",
     "white_card": "#FFFFFF",
     "slate_ink": "#263341",
+    "body_slate": "#465565",
     "heading_slate": "#3B4E62",
     "colab_blue": "#036DA0",
     "sky_blue": "#05A5F1",
