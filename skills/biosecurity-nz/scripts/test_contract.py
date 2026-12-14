@@ -62,6 +62,29 @@ def fixture_checks() -> None:
     finally:
         cli.pier_api = original_pier
 
+    # 2b. cmd_import_requirements fails closed on malformed PIER type group schemas
+    for bad_groups in (
+        [{"type": "Fresh", "names": 123}],
+        [{"type": "Fresh", "names": {"id": 5, "name": "Apple"}}],
+        [{"type": "Fresh", "names": "Apple"}],
+        [{"type": "Fresh", "names": [123]}],
+        [{"type": "Fresh", "names": [{"id": [5], "name": "Apple"}]}],
+        [{"type": "Fresh", "names": [{"id": 5, "name": 99}]}],
+        [{"type": 123, "names": [{"id": 5, "name": "Apple"}]}],
+        ["not-a-dict"],
+    ):
+        cli.pier_api = lambda path, payload=bad_groups: payload
+        try:
+            assert_raises(
+                cli.SkillError,
+                lambda: cli.cmd_import_requirements(
+                    argparse.Namespace(commodity="Apple", commodity_type_id=None, country=None, limit=5)
+                ),
+                f"malformed PIER type_groups {bad_groups!r} must raise SkillError",
+            )
+        finally:
+            cli.pier_api = original_pier
+
     # 3. onzpr_table fails closed on schema drift (missing 'data' list or non-dict JSON)
     original_fetch_json = cli.fetch_json
     for bad in ([], {"error": "changed"}, {"data": "not-a-list"}):

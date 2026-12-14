@@ -566,10 +566,23 @@ def cmd_import_requirements(args: argparse.Namespace) -> dict[str, Any]:
     type_choices = []
     for group in type_groups:
         if not isinstance(group, dict):
-            continue
-        for item in group.get("names", []) or []:
-            if isinstance(item, dict):
-                type_choices.append({"type": group.get("type"), "id": item.get("id"), "name": item.get("name")})
+            raise SkillError("unexpected PIER API response schema: expected commodity type group object")
+        group_type = group.get("type")
+        if group_type is not None and not isinstance(group_type, str):
+            raise SkillError("unexpected PIER API response schema: expected string 'type' in commodity type group")
+        names = group.get("names")
+        if not isinstance(names, list):
+            raise SkillError("unexpected PIER API response schema: expected 'names' list in commodity type group")
+        for item in names:
+            if not isinstance(item, dict):
+                raise SkillError("unexpected PIER API response schema: expected commodity type choice object")
+            item_id = item.get("id")
+            item_name = item.get("name")
+            if item_id is None or isinstance(item_id, bool) or not isinstance(item_id, (int, str)):
+                raise SkillError("unexpected PIER API response schema: expected scalar 'id' in commodity type choice")
+            if item_name is not None and not isinstance(item_name, str):
+                raise SkillError("unexpected PIER API response schema: expected string 'name' in commodity type choice")
+            type_choices.append({"type": group_type, "id": item_id, "name": item_name})
     if not type_choices:
         suggestions = commodity_suggestions(commodity, limit)
         return {
