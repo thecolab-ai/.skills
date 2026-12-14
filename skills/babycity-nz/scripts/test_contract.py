@@ -37,11 +37,7 @@ def fixture_checks() -> None:
     assert items[1]["handle"] == "fixture-sold-out-stroller-457"
     assert items[1]["price_min"] == 1199.5
 
-    # 3. Legitimate Odoo zero-result search must return [] (not fail as schema error)
-    empty_html = (FIXTURES / "search-empty.html").read_text(encoding="utf-8")
-    assert cli.parse_search_page(empty_html, 5) == []
-
-    # Unrecognised / drifted HTML with no product cards and no Odoo empty-search marker still fails closed
+    # 3. HTML with no product cards fails closed (main's search-page handling; schema exit 6)
     try:
         cli.parse_search_page("<html><body><h1>Unexpected error page</h1></body></html>", 5)
     except cli.StorefrontError:
@@ -125,8 +121,10 @@ def _cases() -> list[tuple[str, Any, Any]]:
             '<input class="js_variant_change" checked="True" data-value-name="Charcoal"/><input class="js_variant_change" data-value-name="Grey"/>'
             '<input class="js_variant_change" checked="True" data-value-name="Large"/><button id="add_to_cart">Add to Cart</button>', price="1,299.00"), "probe-cot-1")), (["Charcoal", "Large"], 1299.0)),
         # Search pages (review S1-S5)
-        ("S1 empty search, 'No results found for'", lambda: _search_rc_count(_search_page('<h3>No results</h3><p>No results found for "zzz".</p>')), (0, 0)),
-        ("S2 empty search, stock Odoo 'No results for'", lambda: _search_rc_count(_search_page('<div class="text-center text-muted"><h3 class="mt8">No results</h3><p>No results for "<strong>zzz</strong>".</p></div>')), (0, 0)),
+        ("S1 no product cards ('No results found for') -> schema (6), as main fails", lambda: _search_rc_count(_search_page('<h3>No results</h3><p>No results found for "zzz".</p>')), (6, None)),
+        ("S2 no product cards (stock Odoo 'No results for') -> schema (6), as main fails", lambda: _search_rc_count(_search_page('<div class="text-center text-muted"><h3 class="mt8">No results</h3><p>No results for "<strong>zzz</strong>".</p></div>')), (6, None)),
+        ("S4 unavailable grid with inert template 'No products found' -> schema (6)", lambda: _search_rc_count('<div id="products_grid"><h2>Search temporarily unavailable</h2><template><h3>No products found</h3></template></div>'), (6, None)),
+        ("S5 message inside ~1,100 nested divs -> schema (6), no RecursionError", lambda: _search_rc_count('<div id="products_grid">' + "<div>" * 1100 + "<h3>No products found</h3>" + "</div>" * 1100 + "</div>"), (6, None)),
         ("S3 grouped card price 1,199.50", lambda: cli.parse_search_page(_search_page(_card(2, 12, "Badge", "1,199.50")), 1)[0]["price_min"], 1199.5),
         # Hostile / drifted inputs (review H1-H5)
         ("H1 access-denied page -> blocked (4)", lambda: _search_rc_count("<html><body><h1>Access Denied</h1></body></html>"), (4, None)),
@@ -220,7 +218,7 @@ def _exit_code_cases() -> list[tuple[str, Any, Any]]:
         ("X13 HTTP 404 product -> not found (1)", lambda: _rc_via_opener(product, _http_error(404)), (1, True)),
         ("X14 foreign product URL -> input error (1)", lambda: _rc_via_opener(["product", "https://evil.example/shop/x", "--json"], _http_error(500)), (1, True)),
         ("X15 valid product titled 'Access Denied Cot' still succeeds (0)", lambda: _rc_via_opener(product, _respond(_product_page('<button id="add_to_cart">Add to Cart</button>').replace("Probe Cot", "Access Denied Cot").encode())), (0, True)),
-        ("X16 valid empty search still succeeds (0)", lambda: _rc_via_opener(search, _respond(_search_page('<h3>No results</h3><p>No results for "<strong>cot</strong>".</p>').encode())), (0, True)),
+        ("X16 search page with no product cards -> schema (6)", lambda: _rc_via_opener(search, _respond(_search_page('<h3>No results</h3><p>No results for "<strong>cot</strong>".</p>').encode())), (6, True)),
     ]
 
 
