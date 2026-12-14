@@ -57,7 +57,36 @@ def test_series_row_fixture():
     assert record["magnitude"] == 0
     assert record["series_title"] == "Synthetic series - All groups"
     assert module.normalize_region("Wellington Region") == "wellington-region"
-    print("[PASS] fixture Stats NZ CSV series-row normalisation")
+
+    # Bare 4-digit --from YYYY must start at month 1, and --to YYYY end at month 12.
+    sample_rows = [
+        {"Period": "2024.12"},
+        {"Period": "2025.01"},
+        {"Period": "2025.06"},
+        {"Period": "2025.12"},
+        {"Period": "2026.01"},
+    ]
+    assert [r["Period"] for r in module.filter_period_rows(sample_rows, "2025", "2025")] == [
+        "2025.01",
+        "2025.06",
+        "2025.12",
+    ]
+    assert [r["Period"] for r in module.filter_period_rows(sample_rows, "2025", None)] == [
+        "2025.01",
+        "2025.06",
+        "2025.12",
+        "2026.01",
+    ]
+
+    # FPI catalogue selection prefers Selected price indexes over retired standalone FPI.
+    sample_docs = [
+        {"title": "Food price index: September 2023 – index numbers – CSV", "name": "fpi", "filename": "food-price-index-september-2023-index-numbers.csv", "extension": "csv", "url": "https://www.stats.govt.nz/fpi-2023.csv"},
+        {"title": "Selected price indexes: April 2026 – CSV", "name": "spi-apr", "filename": "selected-price-indexes-april-2026.csv", "extension": "csv", "url": "https://www.stats.govt.nz/spi-apr-2026.csv"},
+        {"title": "Selected price indexes: October 2026 – CSV", "name": "spi-oct", "filename": "selected-price-indexes-october-2026.csv", "extension": "csv", "url": "https://www.stats.govt.nz/spi-oct-2026.csv"},
+    ]
+    chosen = module.select_fpi_doc(sample_docs)
+    assert chosen["filename"] == "selected-price-indexes-october-2026.csv", chosen
+    print("[PASS] fixture Stats NZ CSV series-row, period-range, and FPI catalogue selection")
     return True
 
 
@@ -103,6 +132,10 @@ def test_fpi():
         return False
     if data["latest"].get("value") is None:
         print("  Expected latest.value to be set")
+        return False
+    period = str(data["latest"].get("period") or "")
+    if not period or period < "2025.01":
+        print(f"  Expected current FPI period from Selected price indexes, got {period!r} ({data.get('dataset')})")
         return False
     return True
 
