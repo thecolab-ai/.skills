@@ -30,6 +30,10 @@ class UpstreamError(RuntimeError):
     pass
 
 
+class SourceSchemaError(RuntimeError):
+    pass
+
+
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
     try:
         return nzfetch.fetch_text(
@@ -89,6 +93,28 @@ def load_config(timeout: int = DEFAULT_TIMEOUT) -> dict[str, str]:
     return config
 
 
+def validate_algolia_response(data: Any) -> list[dict[str, Any]]:
+    if not isinstance(data, dict):
+        raise SourceSchemaError(
+            f"Unexpected Public Trust Algolia response: expected object, got {type(data).__name__}"
+        )
+    if "hits" not in data or not isinstance(data["hits"], list):
+        raise SourceSchemaError("Unexpected Public Trust Algolia response: missing or non-list 'hits' field")
+    hits = data["hits"]
+    if any(not isinstance(hit, dict) for hit in hits):
+        raise SourceSchemaError("Unexpected Public Trust Algolia response: 'hits' entries must be objects")
+    if "facets" in data and data["facets"] is not None and not isinstance(data["facets"], dict):
+        raise SourceSchemaError("Unexpected Public Trust Algolia response: 'facets' field must be an object")
+    for field in ("nbHits", "nbPages", "page"):
+        if (
+            field in data
+            and data[field] is not None
+            and (isinstance(data[field], bool) or not isinstance(data[field], int))
+        ):
+            raise SourceSchemaError(f"Unexpected Public Trust Algolia response: '{field}' field must be an integer")
+    return hits
+
+
 def algolia_query(
     payload: dict[str, Any],
     timeout: int = DEFAULT_TIMEOUT,
@@ -98,7 +124,9 @@ def algolia_query(
     body_payload = dict(payload)
     index = urllib.parse.quote(body_payload.pop("_index", cfg["index"]), safe="")
     url = f"https://{ALGOLIA_HOST}/1/indexes/{index}/query"
-    return fetch_json(url, body_payload, cfg["app_id"], cfg["api_key"], timeout=timeout)
+    data = fetch_json(url, body_payload, cfg["app_id"], cfg["api_key"], timeout=timeout)
+    validate_algolia_response(data)
+    return data
 
 
 def normalise_hit(hit: dict[str, Any]) -> dict[str, Any]:
@@ -151,6 +179,7 @@ def command_search(args: argparse.Namespace) -> dict[str, Any]:
     if not args.query:
         payload["_index"] = config["alphabetical_index"]
     data = algolia_query(payload, timeout=args.timeout, config=config)
+    hits = validate_algolia_response(data)
     return {
         "source": "public_trust_algolia",
         "source_url": GRANTS_URL,
@@ -159,8 +188,8 @@ def command_search(args: argparse.Namespace) -> dict[str, Any]:
         "page": data.get("page"),
         "pages": data.get("nbPages"),
         "total": data.get("nbHits"),
-        "grants": [normalise_hit(hit) for hit in data.get("hits", [])],
-        "facets": data.get("facets", {}),
+        "grants": [normalise_hit(hit) for hit in hits],
+        "facets": data.get("facets") or {},
     }
 
 
@@ -177,7 +206,7 @@ def command_facets(args: argparse.Namespace) -> dict[str, Any]:
         timeout=args.timeout,
         config=config,
     )
-    hits = list(first.get("hits", []))
+    hits = list(validate_algolia_response(first))
     pages = int(first.get("nbPages") or 1)
     for page in range(1, min(pages, 20)):
         data = algolia_query(
@@ -185,7 +214,7 @@ def command_facets(args: argparse.Namespace) -> dict[str, Any]:
             timeout=args.timeout,
             config=config,
         )
-        hits.extend(data.get("hits", []))
+        hits.extend(validate_algolia_response(data))
     facets: dict[str, dict[str, int]] = {
         "grant_type": {},
         "grants_regions": {},
@@ -348,6 +377,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             args.human(data)
         return 0
+    except SourceSchemaError as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"error": "source_schema_error", "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
+        return 6
     except UpstreamError as exc:
         if getattr(args, "json", False):
             print(json.dumps({"error": "upstream_unavailable", "message": str(exc)}, ensure_ascii=False), file=sys.stderr)

@@ -117,6 +117,76 @@ def test_grant_fixture() -> bool:
     return True
 
 
+def test_algolia_schema_validation() -> bool:
+    import argparse
+    import importlib.util
+    import io
+    from contextlib import redirect_stderr, redirect_stdout
+
+    spec = importlib.util.spec_from_file_location("public_trust_grants_cli", CLI)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    orig_load = module.load_config
+    orig_fetch_json = module.fetch_json
+    try:
+        def fake_load(timeout=10):
+            return {
+                "app_id": module.ALGOLIA_APP_ID,
+                "api_key": "synthetic",
+                "index": "idx",
+                "alphabetical_index": "idx_alpha",
+            }
+
+        module.load_config = fake_load
+
+        # Genuine empty Algolia search payload must still succeed with an empty grant list.
+        module.fetch_json = lambda _url, _payload, _app, _key, timeout=10: {"hits": []}
+        out_buf = io.StringIO()
+        err_buf = io.StringIO()
+        with redirect_stdout(out_buf), redirect_stderr(err_buf):
+            rc = module.main(["search", "community", "--json"])
+        assert rc == 0, f"genuine empty hits payload failed with exit {rc}: {err_buf.getvalue()}"
+        empty_data = json.loads(out_buf.getvalue())
+        assert empty_data["grants"] == [], empty_data
+
+        # Malformed Algolia payloads (missing hits, non-list hits, non-dict facets) must fail with exit 6.
+        for bad_payload in (
+            {"nbHits": 0},
+            {"hits": None},
+            {"hits": "not-a-list"},
+            {"hits": ["not-an-object"]},
+            {"hits": [], "facets": "not-an-object"},
+        ):
+            module.fetch_json = lambda _url, _payload, _app, _key, timeout=10, _bp=bad_payload: _bp
+            out_buf = io.StringIO()
+            err_buf = io.StringIO()
+            with redirect_stdout(out_buf), redirect_stderr(err_buf):
+                rc = module.main(["search", "community", "--json"])
+            assert rc == 6, (
+                f"malformed Algolia payload {bad_payload!r} returned exit {rc} "
+                f"(stdout={out_buf.getvalue()!r}, stderr={err_buf.getvalue()!r}); expected exit 6"
+            )
+            err_json = json.loads(err_buf.getvalue())
+            assert err_json.get("error") == "source_schema_error", err_json
+
+        # command_facets must also reject payloads missing hits.
+        module.fetch_json = lambda _url, _payload, _app, _key, timeout=10: {"nbPages": 1}
+        out_buf = io.StringIO()
+        err_buf = io.StringIO()
+        with redirect_stdout(out_buf), redirect_stderr(err_buf):
+            rc = module.main(["facets", "--json"])
+        assert rc == 6, f"facets missing hits returned exit {rc}; expected exit 6"
+    finally:
+        module.load_config = orig_load
+        module.fetch_json = orig_fetch_json
+
+    print("[PASS] fixture Algolia response schema validation (missing/malformed hits => exit 6; empty hits => exit 0)")
+    return True
+
+
 def test_multiword_region_live() -> bool:
     result = run(["search", "--region", "Bay of Plenty", "--limit", "2", "--json"])
     if upstream_skip(result):
@@ -166,6 +236,7 @@ def test_bad_filter_edge_case() -> bool:
 results = [
     test("--help exits 0", test_help),
     test("fixture grant search result parser", test_grant_fixture),
+    test("fixture Algolia schema validation", test_algolia_schema_validation),
     test("search returns grants JSON", test_search_json),
     test("search multi-word region returns grants JSON", test_multiword_region_live),
     test("facets returns grant_type facet", test_facets_json),
