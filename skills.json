@@ -316,10 +316,7 @@
       "skill_type": "html-readonly",
       "pack": "nz-commercial-web",
       "allowed_domains": [
-        "babyonthemove.co.nz",
-        "www.babycity.co.nz",
-        "www.dimples.co.nz",
-        "www.naturebaby.co.nz"
+        "babyonthemove.co.nz"
       ],
       "last_verified": "2026-07-19",
       "health": "healthy",
