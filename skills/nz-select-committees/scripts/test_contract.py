@@ -134,6 +134,7 @@ def run_parser_tests() -> None:
     )
 
     test_membership_heading_and_roster_fixtures()
+    test_membership_regression_table()
 
     # 6. Malformed clock time in deadline must not crash with uncaught ValueError.
     d_val, ts_val, tz_val = sc.parse_deadline("Submissions close 19 July 2026 at 13:75pm.")
@@ -172,6 +173,17 @@ def test_membership_heading_and_roster_fixtures() -> None:
         actual = [(row["name"], row["role"]) for row in result["membership"]]
         require(actual == expected, f"{name}: expected {expected}, got {actual}")
 
+
+
+def test_membership_regression_table() -> None:
+    import unittest
+    import test_regressions
+
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(test_regressions.MembershipRegressionTable)
+    outcome = unittest.TestResult()
+    suite.run(outcome)
+    failures = [str(test) + ": " + trace.strip().splitlines()[-1] for test, trace in outcome.failures + outcome.errors]
+    require(not failures, f"membership regression table failed: {failures}")
 
 
 def main() -> int:

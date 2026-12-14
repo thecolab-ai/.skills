@@ -109,7 +109,23 @@ def parse_listing(html: str, source_url: str, retrieved_at: str) -> list[dict[st
 
 _HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 _LISTS = {"ul", "ol"}
-_ROSTER_ROLE = re.compile(r"(.+?)(?:\s*[-–—,:]\s*|\s+)(Deputy Chairperson|Chairperson|Member)", re.I)
+_ROLE = r"(?P<role>Deputy Chairperson|Chairperson|Member)"
+# Roster entries name the role after the member ("X — Chairperson", "X, Chairperson",
+# "X Chairperson"), in brackets ("X (Chairperson)") or before them ("Chairperson: X").
+_ROSTER_ROLES = (
+    re.compile(rf"(?P<name>.+?)\s*[(\[]\s*{_ROLE}\s*[)\]]", re.I),
+    re.compile(rf"(?P<name>.+?)(?:\s*[-–—,:]\s*|\s+){_ROLE}", re.I),
+    re.compile(rf"{_ROLE}\s*[-–—:]\s*(?P<name>.+)", re.I),
+)
+
+
+def _roster_role(item: str) -> tuple[str, str] | None:
+    """Return (name, role) when a roster entry states the member's role."""
+    for pattern in _ROSTER_ROLES:
+        match = pattern.fullmatch(item)
+        if match and match.group("name").strip(" ,:-–—"):
+            return match.group("name").strip(" ,:-–—"), match.group("role").title()
+    return None
 
 
 def _is_membership_heading(text: str, page_title: str) -> bool:
@@ -193,14 +209,11 @@ def _parse_membership(html: str, title: str) -> list[dict[str, str]]:
     parser.close()
     if not parser.candidates:
         return []
-    roster = max(parser.candidates, key=lambda items: sum(bool(_ROSTER_ROLE.fullmatch(item)) for item in items) / len(items))
+    roster = max(parser.candidates, key=lambda items: sum(_roster_role(item) is not None for item in items) / len(items))
     members = []
     for item in roster:
-        match = _ROSTER_ROLE.fullmatch(item)
-        members.append({
-            "name": match.group(1).strip() if match else item,
-            "role": match.group(2).title() if match else "Member",
-        })
+        name, role = _roster_role(item) or (item, "Member")
+        members.append({"name": name, "role": role})
     return members
 
 
