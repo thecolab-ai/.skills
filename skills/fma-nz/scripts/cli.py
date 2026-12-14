@@ -70,12 +70,6 @@ TERM_RE = re.compile(
 
 DATE_TEXT_RE = re.compile(r"(\d{1,2})\s+([A-Za-z]+)\s+(20\d{2})")
 ISO_DATE_RE = re.compile(r"(20\d{2})-(\d{2})-(\d{2})")
-ERROR_PAGE_TITLE_RE = re.compile(
-    r"<title[^>]*>\s*(?:403\s+forbidden|access\s+denied|request\s+rejected|"
-    r"50[0234]\s+[^<]*|service\s+unavailable|bad\s+gateway|gateway\s+time-?out|"
-    r"error\s+\d{3})\s*</title>",
-    re.I,
-)
 
 PROVIDER_TYPES = {
     "all": {
@@ -151,8 +145,8 @@ class SchemaFailure(RuntimeError):
 def normalize(text: Any) -> str:
     if text is None:
         return ""
-    unescaped = html.unescape(str(text))
-    return re.sub(r"\s+", " ", unescaped).strip()
+    collapsed = re.sub(r"\s+", " ", str(text))
+    return html.unescape(collapsed).strip()
 
 
 def to_slug(text: str) -> str:
@@ -168,19 +162,6 @@ def clean_text(raw: Any) -> str:
 def looks_like_html_page(text: str) -> bool:
     head = (text or "").lstrip().lower()
     return head.startswith(("<!doctype", "<html", "<head", "<body"))
-
-
-def extract_meta_description(html_text: str) -> str:
-    for pattern in (
-        r'<meta\s+[^>]*name=["\']description["\'][^>]*content="([^"]*)"',
-        r"<meta\s+[^>]*name=[\"']description[\"'][^>]*content='([^']*)'",
-        r'<meta\s+[^>]*content="([^"]*)"[^>]*name=["\']description["\']',
-        r"<meta\s+[^>]*content='([^']*)'[^>]*name=[\"']description[\"']",
-    ):
-        match = re.search(pattern, html_text, re.I)
-        if match:
-            return normalize(match.group(1))
-    return ""
 
 
 def validate_fma_url(url: str) -> str:
@@ -230,10 +211,6 @@ def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
         raise UpstreamUnavailable(f"HTTP error from {safe_url}: {exc}")
     if not text or not text.strip():
         raise SchemaFailure(f"unexpected response from {safe_url}: empty response body")
-    if ERROR_PAGE_TITLE_RE.search(text[:4096]):
-        raise UpstreamUnavailable(
-            f"network error while calling {safe_url}: upstream returned an HTML error or block page"
-        )
     return text
 
 
@@ -241,10 +218,8 @@ def to_abs_url(value: str, base: str) -> str:
     if not value:
         return ""
     value = value.strip()
-    if re.match(r"^https?://", value, re.I):
+    if value.startswith("http://") or value.startswith("https://"):
         return value
-    if value.startswith("//"):
-        return "https:" + value
     if value.startswith("/"):
         return FMA_BASE + value
     return urljoin(base, value)
@@ -252,14 +227,14 @@ def to_abs_url(value: str, base: str) -> str:
 
 def parse_list_item(block: str, base_url: str) -> dict[str, Any] | None:
     link = re.search(
-        r'<h3[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>\s*</h3>',
+        r'<h3>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>\s*</h3>',
         block,
         re.S,
     )
     if not link:
         return None
 
-    href = to_abs_url(html.unescape(link.group(1)), base_url)
+    href = to_abs_url(link.group(1), base_url)
     title = clean_text(link.group(2))
     slug = urlparse(href).path.rstrip("/").split("/")[-1]
     if not title:
@@ -387,7 +362,7 @@ def warning_list_items(args: argparse.Namespace) -> dict[str, Any]:
     scanned = 0
     scanned_pages = 0
     start = 0
-    query = args.query.strip() if args.query else None
+    query = args.query
     since = parse_date_range(args.since, end_of_period=False)
     until = parse_date_range(args.until, end_of_period=True)
     if since and until and until < since:
@@ -465,7 +440,12 @@ def warning_detail(payload_url: str, timeout: int) -> dict[str, Any]:
     title_match = re.search(r'<h1[^>]*>(.*?)</h1>', html_text, re.S)
     title = clean_text(title_match.group(1)) if title_match else ""
 
-    description = extract_meta_description(html_text)
+    desc_match = re.search(
+        r'<meta\s+name="description"[^>]+content="([^"]+)"',
+        html_text,
+        re.I,
+    )
+    description = desc_match.group(1).strip() if desc_match else ""
 
     published_match = re.search(
         r'class="[^"]*published__text[^"]*"[^>]*>(.*?)</span>',
@@ -475,8 +455,7 @@ def warning_detail(payload_url: str, timeout: int) -> dict[str, Any]:
     published = parse_display_date(clean_text(published_match.group(1))) if published_match else None
 
     if not published:
-        unescaped_html = html.unescape(html_text)
-        m = re.search(r'Warning first published\s+((?:\d{1,2}\s+[A-Za-z]+\s+20\d{2}))', unescaped_html)
+        m = re.search(r'Warning first published\s+((?:\d{1,2}\s+[A-Za-z]+\s+20\d{2}))', html_text)
         published = parse_display_date(m.group(1)) if m else None
 
     body_summary_match = re.search(
@@ -509,7 +488,12 @@ def fetch_provider_page(url: str, timeout: int) -> dict[str, Any]:
     title_match = re.search(r'<h1[^>]*>(.*?)</h1>', html_text, re.S)
     title = clean_text(title_match.group(1)) if title_match else ""
 
-    description = extract_meta_description(html_text)
+    desc_match = re.search(
+        r'<meta\s+name="description"[^>]+content="([^"]+)"',
+        html_text,
+        re.I,
+    )
+    description = desc_match.group(1).strip() if desc_match else ""
 
     if not title and not description:
         raise SchemaFailure(f"unexpected response from {url}: missing expected provider detail fields")

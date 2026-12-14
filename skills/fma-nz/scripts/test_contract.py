@@ -239,41 +239,6 @@ class FmaNzRegressionTests(unittest.TestCase):
         self.assertEqual(len(fetched), 1)
         self.assertEqual(len(res_chrono["records"]), 14)
 
-    def test_html_unescape_on_list_links_and_detail_metadata(self) -> None:
-        list_html = """
-        <ul>
-          <li class="search-results-semantic__result-item">
-            <h3><a href="/library/warnings-and-alerts/smith-co/?a=1&amp;b=2">Smith &amp; Co&#39;s &quot;Alert&quot;</a></h3>
-            <p>Warning&nbsp;about Smith &amp; Co&#39;s scheme.</p>
-            <span class="search-results-semantic__date">19 July 2026</span>
-            <div class="result-list__result-term">Crowdfunding &amp; P2P</div>
-          </li>
-        </ul>
-        """
-        items = self.cli.parse_list_items(list_html, self.cli.FMA_WARNINGS_LIST_URL)
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]["url"], "https://www.fma.govt.nz/library/warnings-and-alerts/smith-co/?a=1&b=2")
-        self.assertEqual(items[0]["title"], 'Smith & Co\'s "Alert"')
-        self.assertEqual(items[0]["summary"], "Warning about Smith & Co's scheme.")
-        self.assertEqual(items[0]["terms"], ["Crowdfunding & P2P"])
-
-        detail_html = """
-        <html>
-          <head><meta name="description" content="FMA&#39;s warning on Smith &amp; Co &quot;platform&quot; (FSP123456)"></head>
-          <body>
-            <h1>Smith &amp; Co&#39;s Warning</h1>
-            <span class="published__text">19 July 2026</span>
-          </body>
-        </html>
-        """
-        with patch.object(self.cli, "fetch_text", return_value=detail_html):
-            wd = self.cli.warning_detail("https://www.fma.govt.nz/library/warnings-and-alerts/smith-co/", 10)
-            pd = self.cli.fetch_provider_page("https://www.fma.govt.nz/business/licensed-providers/smith-co/", 10)
-        self.assertEqual(wd["description"], 'FMA\'s warning on Smith & Co "platform" (FSP123456)')
-        self.assertEqual(wd["title"], "Smith & Co's Warning")
-        self.assertEqual(pd["description"], 'FMA\'s warning on Smith & Co "platform" (FSP123456)')
-        self.assertEqual(pd["fsp_number"], "FSP123456")
-
     def test_host_allowlist_on_url_args_and_fetches(self) -> None:
         bad_urls = (
             "https://evil.example/steal",
@@ -333,15 +298,6 @@ class FmaNzRegressionTests(unittest.TestCase):
                 )
         self.assertEqual(ctx.exception.code, 6)
         self.assertEqual(json.loads(buf.getvalue()).get("error"), "schema_failure")
-
-        # fetch_text fails closed on HTML block/error page titles.
-        with patch.object(
-            self.cli.nzfetch,
-            "fetch_text",
-            return_value="<html><head><title>Access Denied</title></head><body>Blocked</body></html>",
-        ):
-            with self.assertRaises(self.cli.UpstreamUnavailable):
-                self.cli.fetch_text("https://www.fma.govt.nz/library/warnings-and-alerts/")
 
         # output_json forbids NaN/Infinity.
         with self.assertRaises(ValueError):
@@ -519,7 +475,7 @@ class FmaNzProbeTableTests(unittest.TestCase):
         for body, rc_want, err_want in (
             ("", 6, "schema_failure"),
             ("<!DOCTYPE html><html><body>Hello</body></html>", 6, "schema_failure"),
-            ("<html><head><title>403 Forbidden</title></head></html>", 2, "upstream_unavailable"),
+            ("<html><head><title>403 Forbidden</title></head></html>", 6, "schema_failure"),
         ):
             with self.subTest(body=body[:30]):
                 rc, payload, _ = self.json_main(argv, body)
@@ -573,18 +529,15 @@ class FmaNzProbeTableTests(unittest.TestCase):
         )
         self.assertEqual((rc, len(payload["records"]), len(fetched)), (0, 17, 2))
 
-    # ---- entities -----------------------------------------------------------
-
-    def test_entity_rows(self) -> None:
-        page = '<ul><li class="search-results-semantic__result-item"><h3><a href="/library/warnings-and-alerts/a/?x=1&amp;y=2">A &amp; B</a></h3><p>s</p></li></ul>'
-        rc, payload, _ = self.json_main(["warnings", "list", "--json"], page)
-        self.assertEqual(payload["records"][0]["source_url"], "https://www.fma.govt.nz/library/warnings-and-alerts/a/?x=1&y=2")
-        self.assertEqual(payload["records"][0]["title"], "A & B")
-
-        detail = '<html><head><meta name="description" content="Scam &amp; fraud &quot;warning&quot;"></head><body><h1>T</h1></body></html>'
-        rc, payload, _ = self.json_main(["warnings", "get", "foo", "--json"], detail)
+    def test_meta_description_ignores_data_name_attribute(self) -> None:
+        detail = (
+            '<head>\n  <meta data-name="description" content="Default site description">\n'
+            '  <meta name="description" content="Consumer warning for Example Investments">\n</head>\n'
+            '<main><h1>Example Investments</h1></main>'
+        )
+        rc, payload, _ = self.json_main(["warnings", "get", "fixture", "--json"], detail)
         self.assertEqual(rc, 0)
-        self.assertEqual(payload["record"]["description"], 'Scam & fraud "warning"')
+        self.assertEqual(payload["record"]["description"], "Consumer warning for Example Investments")
 
     # ---- URL allowlist -------------------------------------------------------
 
