@@ -9,7 +9,9 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+from html.parser import HTMLParser
 import json
+import math
 import os
 import pathlib
 import re
@@ -29,7 +31,32 @@ except Exception:  # pragma: no cover - Python <3.9 fallback
 
 
 BASE = "https://www.healthpoint.co.nz"
+ALLOWED_HOSTS = frozenset({"www.healthpoint.co.nz"})
 PAGE_SIZE = 40
+
+EXIT_INVALID_INPUT = 2
+EXIT_BLOCKED = 4
+EXIT_UPSTREAM_UNAVAILABLE = 5
+EXIT_SCHEMA_FAILURE = 6
+
+HTML_VOID_TAGS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+)
 
 BRANCHES: list[dict[str, Any]] = [
     {"slug": "immunisation", "name": "Immunisation", "aliases": ["vaccine", "vaccination"]},
@@ -113,9 +140,93 @@ REGIONS: list[tuple[str, str]] = [
 AUCKLAND_REGIONS = ["north-auckland", "east-auckland", "central-auckland", "west-auckland", "south-auckland"]
 
 
-def die(message: str, code: int = 1) -> None:
+def die(message: str, code: int = EXIT_UPSTREAM_UNAVAILABLE) -> None:
     print(f"nz-healthpoint: {message}", file=sys.stderr)
     raise SystemExit(code)
+
+
+def parse_finite_float(value: Any) -> float | None:
+    if value is None or value == "" or isinstance(value, bool):
+        return None
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        return None
+    return num if math.isfinite(num) else None
+
+
+class _BalancedElementParser(HTMLParser):
+    def __init__(self, fragment: str, tag_name: str) -> None:
+        super().__init__(convert_charrefs=False)
+        self.tag_name = tag_name.lower()
+        self.line_offsets = [0]
+        idx = -1
+        while True:
+            idx = fragment.find("\n", idx + 1)
+            if idx == -1:
+                break
+            self.line_offsets.append(idx + 1)
+        self.depth = 0
+        self.started = False
+        self.inner_start: int | None = None
+        self.inner_end: int | None = None
+
+    def _pos_offset(self) -> int:
+        line, col = self.getpos()
+        return self.line_offsets[line - 1] + col
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.inner_end is not None or tag.lower() != self.tag_name:
+            return
+        if self.tag_name in HTML_VOID_TAGS:
+            return
+        if not self.started:
+            self.started = True
+            start_text = self.get_starttag_text() or ""
+            self.inner_start = self._pos_offset() + len(start_text)
+            self.depth = 1
+        else:
+            self.depth += 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.inner_end is not None or tag.lower() != self.tag_name:
+            return
+        if not self.started:
+            self.started = True
+            pos = self._pos_offset()
+            self.inner_start = pos
+            self.inner_end = pos
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.inner_end is not None or not self.started or tag.lower() != self.tag_name:
+            return
+        self.depth -= 1
+        if self.depth == 0:
+            self.inner_end = self._pos_offset()
+
+
+def extract_balanced_inner_html(source: str, open_tag_start: int, tag_name: str = "div") -> str:
+    fragment = source[open_tag_start:]
+    parser = _BalancedElementParser(fragment, tag_name)
+    chunk_size = 8192
+    for offset in range(0, len(fragment), chunk_size):
+        parser.feed(fragment[offset : offset + chunk_size])
+        if parser.inner_end is not None:
+            break
+    parser.close()
+    if parser.inner_start is None:
+        return ""
+    if parser.inner_end is None:
+        return fragment[parser.inner_start :]
+    return fragment[parser.inner_start : parser.inner_end]
+
+
+def extract_div_after_pattern(source: str, pattern: str) -> str:
+    match = re.search(pattern, source, flags=re.I | re.S)
+    if not match:
+        return ""
+    start = match.start(1) if match.lastindex else match.start()
+    return extract_balanced_inner_html(source, start, "div")
 
 
 def clean_text(value: Any) -> str:
@@ -177,11 +288,14 @@ def request_text(path_or_url: str, params: dict[str, Any] | None = None, timeout
             timeout=timeout,
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             headers={"Referer": BASE + "/"},
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}", code=EXIT_BLOCKED)
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"network error: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=EXIT_UPSTREAM_UNAVAILABLE)
     return body.decode("utf-8", "replace"), final_url
 
 
@@ -190,7 +304,7 @@ def request_json(path_or_url: str, params: dict[str, Any] | None = None, timeout
     try:
         return json.loads(raw)
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"invalid JSON from {url}: {e}", code=EXIT_SCHEMA_FAILURE)
 
 
 def nz_now() -> dt.datetime:
@@ -236,6 +350,15 @@ def time_ranges_from_text(text: str) -> list[tuple[int, int]]:
         elif end < start:
             end += 24 * 60
         ranges.append((start, end))
+    if not ranges and (
+        re.search(r"\bopen\s+(?:today\s+)?24\s*(?:hours?|hrs?|/\s*7)\b", text, flags=re.I)
+        or re.search(
+            r"(?:^|[:\-]\s*)24\s*(?:hours?|hrs?|/\s*7)(?:[\s,/]*(?:7\s*days|a\s+day|daily|every\s*day))?\s*\.?\s*$",
+            text,
+            flags=re.I,
+        )
+    ):
+        ranges.append((0, 24 * 60))
     return ranges
 
 
@@ -273,7 +396,10 @@ def resolve_type(value: str | None) -> dict[str, str | None]:
     config = TYPE_ALIASES.get(key)
     if not config:
         available = ", ".join(sorted(TYPE_ALIASES.keys())[:35])
-        die(f"unknown type {value!r}; run `categories` for branches and aliases. Known aliases include: {available}")
+        die(
+            f"unknown type {value!r}; run `categories` for branches and aliases. Known aliases include: {available}",
+            code=EXIT_INVALID_INPUT,
+        )
     return dict(config)
 
 
@@ -287,20 +413,29 @@ def resolve_regions(value: str | None) -> list[str | None]:
     region_map.update({slugish(name): slug for slug, name in REGIONS})
     if key not in region_map:
         names = ", ".join(name for _, name in REGIONS)
-        die(f"unknown region {value!r}; supported regions: {names}; use 'Auckland' to search all Auckland subregions")
+        die(
+            f"unknown region {value!r}; supported regions: {names}; use 'Auckland' to search all Auckland subregions",
+            code=EXIT_INVALID_INPUT,
+        )
     return [region_map[key]]
 
 
 def geocode_near(value: str | None, lat: float | None = None, lng: float | None = None) -> dict[str, Any] | None:
     if lat is not None or lng is not None:
         if lat is None or lng is None:
-            die("--lat and --lng must be supplied together")
+            die("--lat and --lng must be supplied together", code=EXIT_INVALID_INPUT)
+        if not (math.isfinite(lat) and math.isfinite(lng)):
+            die("--lat and --lng must be finite numbers", code=EXIT_INVALID_INPUT)
+        if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+            die("--lat must be between -90 and 90 and --lng between -180 and 180", code=EXIT_INVALID_INPUT)
         return {"value": f"{lat},{lng}", "lat": lat, "lon": lng, "source": "cli"}
     if not value:
         return None
     payload = request_json("/nearme.do", {"q": value})
-    if not isinstance(payload, list) or not payload:
-        die(f"Healthpoint returned no address matches for {value!r}")
+    if not isinstance(payload, list):
+        die("unexpected non-list response from Healthpoint /nearme.do", code=EXIT_SCHEMA_FAILURE)
+    if not payload:
+        die(f"Healthpoint returned no address matches for {value!r}", code=EXIT_INVALID_INPUT)
     query_tokens = [token for token in slugish(value).split("-") if token]
 
     def score(row: Any) -> tuple[int, int]:
@@ -323,9 +458,13 @@ def geocode_near(value: str | None, lat: float | None = None, lng: float | None 
         return (row_score, -len(str(row.get("value") or "")))
 
     first = max(payload, key=score)
-    if not isinstance(first, dict) or first.get("lat") is None or first.get("lon") is None:
-        die(f"Healthpoint returned an unusable address match for {value!r}")
+    lat_val = parse_finite_float(first.get("lat")) if isinstance(first, dict) else None
+    lon_val = parse_finite_float(first.get("lon")) if isinstance(first, dict) else None
+    if not isinstance(first, dict) or lat_val is None or lon_val is None:
+        die(f"Healthpoint returned an unusable address match for {value!r}", code=EXIT_SCHEMA_FAILURE)
     first = dict(first)
+    first["lat"] = lat_val
+    first["lon"] = lon_val
     first["source"] = "/nearme.do"
     first["query"] = value
     return first
@@ -398,10 +537,8 @@ def extract_phone(block: str) -> str:
 
 
 def extract_search_address(block: str) -> str:
-    match = re.search(r'<div[^>]*class="search-result-locations"[^>]*>(.*?)</div>', block, flags=re.I | re.S)
-    if match:
-        return clean_text(match.group(1))
-    return ""
+    inner = extract_div_after_pattern(block, r'(<div[^>]*class="[^"]*\bsearch-result-locations\b[^"]*"[^>]*>)')
+    return clean_text(inner) if inner else ""
 
 
 def normalize_item(block: str, source_url: str, *, fallback_section: str = "services") -> dict[str, Any] | None:
@@ -584,8 +721,17 @@ def fetch_typed_results(
 
 def detail_path(identifier: str) -> str:
     value = identifier.strip()
-    if value.startswith("http"):
-        path = urllib.parse.urlparse(value).path
+    if not value:
+        die("practice id/path/url must not be empty", code=EXIT_INVALID_INPUT)
+    if value.startswith(("http://", "https://")):
+        parsed = urllib.parse.urlparse(value)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if host not in ALLOWED_HOSTS:
+            die(
+                f"practice URL host {host or value!r} is not in allowed_hosts ({', '.join(sorted(ALLOWED_HOSTS))})",
+                code=EXIT_INVALID_INPUT,
+            )
+        path = parsed.path or "/"
     elif value.startswith("/"):
         path = value
     else:
@@ -650,15 +796,14 @@ def extract_label_values(source: str) -> dict[str, str]:
 
 
 def extract_address(source: str) -> str:
-    match = re.search(
-        r'<h4[^>]*class="label-text"[^>]*>\s*Street Address\s*</h4>\s*<div[^>]*itemprop="address"[^>]*>(.*?)</div>',
+    inner = extract_div_after_pattern(
         source,
-        flags=re.I | re.S,
+        r'<h4[^>]*class="[^"]*\blabel-text\b[^"]*"[^>]*>\s*Street Address\s*</h4>\s*(<div[^>]*itemprop="address"[^>]*>)',
     )
-    if match:
-        return clean_text(match.group(1))
-    match = re.search(r'<div[^>]*itemprop="address"[^>]*>(.*?)</div>', source, flags=re.I | re.S)
-    return clean_text(match.group(1)) if match else ""
+    if inner:
+        return clean_text(inner)
+    inner = extract_div_after_pattern(source, r'(<div[^>]*itemprop="address"[^>]*>)')
+    return clean_text(inner) if inner else ""
 
 
 def extract_website(source: str) -> str:
@@ -669,9 +814,12 @@ def extract_website(source: str) -> str:
 
 
 def extract_description(source: str) -> str:
-    match = re.search(r'<h3[^>]*class="section-header"[^>]*>\s*Description\s*</h3>\s*</div>\s*<div[^>]*class="content"[^>]*>(.*?)</div>', source, flags=re.I | re.S)
-    if match:
-        return truncate(clean_text(match.group(1)), 700)
+    inner = extract_div_after_pattern(
+        source,
+        r'<h3[^>]*class="[^"]*\bsection-header\b[^"]*"[^>]*>\s*Description\s*</h3>(?:\s*</div>)?\s*(<div[^>]*class="[^"]*\bcontent\b[^"]*"[^>]*>)',
+    )
+    if inner:
+        return truncate(clean_text(inner), 700)
     match = re.search(r'<meta\s+name="description"\s+content="([^"]*)"', source, flags=re.I)
     return truncate(html.unescape(match.group(1)), 700) if match else ""
 
@@ -689,18 +837,137 @@ def extract_services(source: str) -> list[str]:
 
 
 def extract_fees(source: str) -> list[str]:
-    match = re.search(
-        r"<h3[^>]*>\s*Fees and Charges Categorisation\s*</h3>\s*<div[^>]*class=\"content\"[^>]*>(.*?)</div>",
+    inner = extract_div_after_pattern(
         source,
-        flags=re.I | re.S,
+        r'<h3[^>]*>\s*Fees and Charges Categorisation\s*</h3>(?:\s*</div>)?\s*(<div[^>]*class="[^"]*\bcontent\b[^"]*"[^>]*>)',
     )
-    text = clean_text(match.group(1)) if match else ""
+    if not inner:
+        return []
+    normalized = re.sub(r"(?i)<\s*br\s*/?\s*>", "\n", inner)
+    normalized = re.sub(r"(?i)</\s*(p|li|div|h[1-6]|tr|summary|td|th)\s*>", "\n", normalized)
+    normalized = re.sub(r"<[^>]+>", " ", normalized)
+    normalized = html.unescape(normalized).replace("\xa0", " ")
     fees: list[str] = []
-    for part in re.split(r",|\n", text):
+    for part in re.split(r",|\n", normalized):
         value = clean_text(part)
         if value and value not in fees:
             fees.append(value)
     return fees
+
+
+_ED_IGNORED_TAGS = frozenset({"nav", "footer", "aside", "script", "style", "noscript", "template", "head"})
+_ED_IGNORED_ROLES = frozenset({"navigation", "banner", "complementary", "contentinfo"})
+_ED_IGNORED_TOKENS = frozenset(
+    {
+        "nav",
+        "navbar",
+        "navigation",
+        "footer",
+        "breadcrumb",
+        "breadcrumbs",
+        "related",
+        "related-links",
+        "related-services",
+        "sidebar",
+        "menu",
+        "site-header",
+        "global-header",
+        "banner",
+    }
+)
+_ED_SERVICE_TOKENS = frozenset({"services", "section-services", "service-list", "section-servicearea"})
+
+
+class _ClinicEDParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        # Stack entries: (tag, ignored, in_main, in_services, buf_kind, buf_parts)
+        self._stack: list[list[Any]] = []
+        self.headings: list[str] = []
+        self.service_items: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        t = tag.lower()
+        if t in HTML_VOID_TAGS:
+            return
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        tokens: set[str] = set()
+        for key in ("id", "class"):
+            for tok in attr_map.get(key, "").lower().split():
+                tokens.add(tok)
+        role = attr_map.get("role", "").strip().lower()
+        parent_ignored = self._stack[-1][1] if self._stack else False
+        parent_in_main = self._stack[-1][2] if self._stack else False
+        parent_in_services = self._stack[-1][3] if self._stack else False
+
+        in_main = parent_in_main or t in {"main", "article"}
+        ignored = (
+            parent_ignored
+            or t in _ED_IGNORED_TAGS
+            or (t == "header" and not parent_in_main)
+            or role in _ED_IGNORED_ROLES
+            or bool(tokens & _ED_IGNORED_TOKENS)
+            or any("related" in tok or "breadcrumb" in tok for tok in tokens)
+        )
+        in_services = (not ignored) and (parent_in_services or bool(tokens & _ED_SERVICE_TOKENS))
+        buf_kind: str | None = None
+        if not ignored:
+            if t in {"h1", "h2", "h3", "h4"}:
+                buf_kind = "heading"
+            elif in_services and t in {"a", "li", "span"}:
+                buf_kind = "service"
+        self._stack.append([t, ignored, in_main, in_services, buf_kind, []])
+
+    def handle_data(self, data: str) -> None:
+        if not self._stack or self._stack[-1][1]:
+            return
+        for entry in self._stack:
+            if entry[4] is not None:
+                entry[5].append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        t = tag.lower()
+        for idx in range(len(self._stack) - 1, -1, -1):
+            if self._stack[idx][0] == t:
+                closed = self._stack[idx:]
+                del self._stack[idx:]
+                for entry in reversed(closed):
+                    text = clean_text("".join(entry[5]))
+                    if not text:
+                        continue
+                    if entry[4] == "heading":
+                        self.headings.append(text)
+                    elif entry[4] == "service":
+                        self.service_items.append(text)
+                break
+
+
+def _mentions_emergency_department(text: str) -> bool:
+    low = clean_text(text).lower()
+    if "emergency department" not in low:
+        return False
+    if re.search(r"\b(?:no|not\s+an?)\s+emergency\s+department\b", low):
+        return False
+    return True
+
+
+def has_emergency_department(
+    source: str,
+    *,
+    title: str,
+    services: list[str],
+    contacts: dict[str, str] | None = None,
+) -> bool:
+    if any(_mentions_emergency_department(name) for name in services):
+        return True
+    if _mentions_emergency_department(title):
+        return True
+    if contacts and any("emergency_department" in key for key in contacts):
+        return True
+    parser = _ClinicEDParser()
+    parser.feed(source)
+    parser.close()
+    return any(_mentions_emergency_department(text) for text in parser.headings + parser.service_items)
 
 
 def parse_detail(identifier: str) -> dict[str, Any]:
@@ -708,10 +975,11 @@ def parse_detail(identifier: str) -> dict[str, Any]:
     contacts = extract_label_values(raw)
     lat_text = extract_meta_content(raw, "latitude")
     lng_text = extract_meta_content(raw, "longitude")
+    title = extract_title(raw)
     services = extract_services(raw)
     detail = {
         "id": id_from_url(url),
-        "name": extract_title(raw),
+        "name": title,
         "url": url,
         "type": branch_from_url(url),
         "description": extract_description(raw),
@@ -719,31 +987,47 @@ def parse_detail(identifier: str) -> dict[str, Any]:
         "phone": contacts.get("phone", ""),
         "contacts": contacts,
         "website": extract_website(raw),
-        "latitude": float(lat_text) if lat_text else None,
-        "longitude": float(lng_text) if lng_text else None,
+        "latitude": parse_finite_float(lat_text),
+        "longitude": parse_finite_float(lng_text),
         "hours": extract_hours(raw),
         "services": services,
         "fees": extract_fees(raw),
-        "has_emergency_department": any("emergency department" in name.lower() for name in services)
-        or "Emergency Department" in raw,
+        "has_emergency_department": has_emergency_department(
+            raw,
+            title=title,
+            services=services,
+            contacts=contacts,
+        ),
     }
     return detail
 
 
 def enrich_open_late(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     enriched: list[dict[str, Any]] = []
+    attempted = 0
+    failed_codes: list[int] = []
     for item in items:
         late = item.get("open_late_today_after_9pm")
         if late is not True:
+            attempted += 1
             try:
                 detail = parse_detail(item["id"])
                 item["hours"] = detail.get("hours")
                 late = bool((detail.get("hours") or {}).get("open_late_after_9pm_any_listed_day"))
-            except SystemExit:
+            except SystemExit as exc:
+                code = exc.code if isinstance(exc.code, int) else EXIT_UPSTREAM_UNAVAILABLE
+                if code == 0:
+                    raise
+                if code not in (EXIT_INVALID_INPUT, EXIT_BLOCKED, EXIT_UPSTREAM_UNAVAILABLE, EXIT_SCHEMA_FAILURE):
+                    code = EXIT_UPSTREAM_UNAVAILABLE
+                failed_codes.append(code)
                 late = item.get("open_late_today_after_9pm")
         item["open_late_after_9pm"] = bool(late)
         if item["open_late_after_9pm"]:
             enriched.append(item)
+    if attempted > 0 and len(failed_codes) == attempted:
+        exit_code = EXIT_BLOCKED if EXIT_BLOCKED in failed_codes else failed_codes[0]
+        die(f"failed to fetch detail pages for all {attempted} open-late candidate(s)", code=exit_code)
     return enriched
 
 
@@ -796,8 +1080,7 @@ def fetch_hospitals(region: str | None, limit: int, ed_only: bool) -> dict[str, 
 
 def emit(data: dict[str, Any], as_json: bool, printer: Any) -> None:
     if as_json:
-        json.dump(data, sys.stdout, indent=2, ensure_ascii=False)
-        print()
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         printer(data)
 
@@ -891,14 +1174,22 @@ def cmd_categories(args: argparse.Namespace) -> None:
 
 def cmd_search(args: argparse.Namespace) -> None:
     started = time.perf_counter()
-    options = []
+    options: list[str] = []
     if getattr(args, "open_saturday", False):
         options.append("openWeekends")
     if getattr(args, "open_sunday", False):
         options.append("openSundays")
-    if getattr(args, "open_weekends", False):
+    if getattr(args, "open_weekends", False) and "openWeekends" not in options:
         options.append("openWeekends")
-    if args.type or args.region or args.near or args.lat is not None or args.open_now:
+    if (
+        args.type
+        or args.region
+        or args.near
+        or args.lat is not None
+        or args.lng is not None
+        or args.open_now
+        or options
+    ):
         data = fetch_typed_results(
             type_value=args.type,
             query=args.query,
@@ -912,11 +1203,13 @@ def cmd_search(args: argparse.Namespace) -> None:
         )
     else:
         if not args.query:
-            die("search requires a query unless --type, --region, --near, or --open-now is supplied")
+            die(
+                "search requires a query unless --type, --region, --near, --open-now, "
+                "--open-saturday, --open-sunday, or --open-weekends is supplied",
+                code=EXIT_INVALID_INPUT,
+            )
         raw, url = request_text("/search", {"q": args.query})
         data = parse_search_results(raw, url)
-        if args.open_now:
-            data["results"] = [item for item in data["results"] if item.get("computed_open_now") is not False]
         data.update({"query": args.query, "count": len(data["results"][: args.limit]), "results": data["results"][: args.limit]})
     data["elapsed_ms"] = round((time.perf_counter() - started) * 1000)
     emit(data, args.json, print_results)
@@ -1045,7 +1338,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if getattr(args, "limit", 1) < 1:
-        die("--limit must be at least 1")
+        die("--limit must be at least 1", code=EXIT_INVALID_INPUT)
     args.func(args)
     return 0
 
