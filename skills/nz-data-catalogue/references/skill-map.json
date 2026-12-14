@@ -72,7 +72,7 @@
     },
     {
       "skill": "gtfs-nz",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -145,7 +145,7 @@
     },
     {
       "skill": "akl-rainfall",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -157,7 +157,7 @@
     },
     {
       "skill": "nz-stac",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -169,7 +169,7 @@
     },
     {
       "skill": "nz-stac",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -181,7 +181,7 @@
     },
     {
       "skill": "nz-ogc-records",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -199,7 +199,7 @@
     },
     {
       "skill": "nz-recycling-locator",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -214,7 +214,7 @@
     },
     {
       "skill": "nz-recycling-locator",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
@@ -229,7 +229,7 @@
     },
     {
       "skill": "nz-recycling-locator",
-      "status": "planned",
+      "status": "existing",
       "relationship": "exact",
       "auth": "none",
       "match": {
