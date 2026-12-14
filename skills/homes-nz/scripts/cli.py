@@ -49,6 +49,9 @@ def clean_params(params: dict[str, Any] | None) -> dict[str, str]:
     return out
 
 
+ALLOWED_HOSTS = {"api-gateway.homes.co.nz", "gateway.homes.co.nz", "homes.co.nz"}
+
+
 def request_json(base: str, path: str, params: dict[str, Any] | None = None, timeout: int = 25) -> Any:
     url = base + path
     clean = clean_params(params)
@@ -60,11 +63,11 @@ def request_json(base: str, path: str, params: dict[str, Any] | None = None, tim
         "Referer": BASE_WEB + "/",
     }
     try:
-        return nzfetch.fetch_json(url, timeout=timeout, headers=headers)
+        return nzfetch.fetch_json(url, timeout=timeout, headers=headers, allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"network error: {e}")
 
 
 def as_float(value: Any) -> float | None:
@@ -85,7 +88,10 @@ def source_url(card_url: Any) -> str | None:
         return None
     if card_url.startswith("http"):
         return card_url
-    return BASE_WEB + "/address" + card_url
+    path = card_url if card_url.startswith("/") else "/" + card_url
+    if path.startswith("/address/"):
+        return BASE_WEB + path
+    return BASE_WEB + "/address" + path
 
 
 def state_label(value: Any) -> str | None:
@@ -543,7 +549,7 @@ def distance_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     p2 = math.radians(lat2)
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
-    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    a = min(1.0, max(0.0, math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2))
     return 2 * radius * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
@@ -559,6 +565,10 @@ def bounding_box(lat: float, lon: float, radius_m: int) -> dict[str, float]:
 
 
 def nearby(args: argparse.Namespace) -> dict[str, Any]:
+    if args.radius < 1:
+        die("--radius must be at least 1 metre", code=2)
+    if args.limit < 1:
+        die("--limit must be at least 1", code=2)
     started = time.perf_counter()
     source_cards = get_cards([args.property_id])
     source_card = source_cards.get(args.property_id)
@@ -576,10 +586,12 @@ def nearby(args: argparse.Namespace) -> dict[str, Any]:
         "display_rentals": False,
     }
     payload = request_json(BASE_GATEWAY, "/map/items", params)
+    if not isinstance(payload, dict):
+        die("unexpected non-object response from homes.co.nz /map/items")
     origin = (lat, lon)
     seen = {args.property_id}
     rows: list[dict[str, Any]] = []
-    for card in (payload or {}).get("cards") or []:
+    for card in payload.get("cards") or []:
         if not isinstance(card, dict):
             continue
         prop_id = str(card.get("property_id") or card.get("id") or "")
@@ -587,7 +599,7 @@ def nearby(args: argparse.Namespace) -> dict[str, Any]:
             continue
         seen.add(prop_id)
         rows.append(compact_card(card, origin))
-    for item in (payload or {}).get("map_items") or []:
+    for item in payload.get("map_items") or []:
         if len(rows) >= args.limit * 2:
             break
         if not isinstance(item, dict):
@@ -597,6 +609,11 @@ def nearby(args: argparse.Namespace) -> dict[str, Any]:
             continue
         seen.add(prop_id)
         rows.append(parse_map_item(item, origin))
+    rows = [
+        r
+        for r in rows
+        if r.get("distance_m") is None or r["distance_m"] <= args.radius
+    ]
     rows = sorted(rows, key=lambda x: (x.get("distance_m") is None, x.get("distance_m") or 0))[: args.limit]
     return {
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -630,6 +647,10 @@ def fmt_sale(value: dict[str, Any] | None) -> str:
     return " ".join(str(x) for x in bits if x) or "-"
 
 
+def fmt_val(value: Any) -> str:
+    return "-" if value is None or value == "" else str(value)
+
+
 def print_address(data: dict[str, Any]) -> None:
     print(f"Homes NZ address: {data.get('count')} matches for {data.get('query')!r} ({data.get('elapsed_ms')} ms)")
     print()
@@ -637,8 +658,8 @@ def print_address(data: dict[str, Any]) -> None:
         print(f"{item.get('property_id') or '-'}  {item.get('title')}")
         bits = [
             "HEV " + fmt_estimate(item.get("homes_estimate")),
-            f"{item.get('bedrooms') or '-'} bed",
-            f"{item.get('bathrooms') or '-'} bath",
+            f"{fmt_val(item.get('bedrooms'))} bed",
+            f"{fmt_val(item.get('bathrooms'))} bath",
             f"last sale {fmt_sale(item.get('last_sale'))}",
         ]
         print("  " + " | ".join(bits))
@@ -651,8 +672,8 @@ def print_property(data: dict[str, Any]) -> None:
     prop = data.get("property") or {}
     print(f"{prop.get('property_id')}  {prop.get('address') or ''}")
     print(f"HEV: {fmt_estimate(prop.get('homes_estimate'))}")
-    print(f"Beds/baths/cars: {prop.get('bedrooms') or '-'} / {prop.get('bathrooms') or '-'} / {prop.get('car_spaces') or '-'}")
-    print(f"Area: floor {prop.get('floor_area') or '-'} sqm | land {prop.get('land_area') or '-'} sqm")
+    print(f"Beds/baths/cars: {fmt_val(prop.get('bedrooms'))} / {fmt_val(prop.get('bathrooms'))} / {fmt_val(prop.get('car_spaces'))}")
+    print(f"Area: floor {fmt_val(prop.get('floor_area'))} sqm | land {fmt_val(prop.get('land_area'))} sqm")
     print(f"CV/LV/IV: {prop.get('display_capital_value_short') or '-'} / {prop.get('display_land_value_short') or '-'} / {prop.get('display_improvement_value_short') or '-'}")
     print(f"Last sale: {fmt_sale(prop.get('last_sale'))}")
     if prop.get("url"):

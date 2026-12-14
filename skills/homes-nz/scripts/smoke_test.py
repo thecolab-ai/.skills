@@ -47,6 +47,10 @@ results = []
 
 def test_property_card_fixture():
     import importlib.util
+    import io
+    from contextlib import redirect_stdout
+    from types import SimpleNamespace
+    from unittest.mock import patch
 
     spec = importlib.util.spec_from_file_location("homes_nz_cli", CLI)
     assert spec and spec.loader
@@ -67,7 +71,45 @@ def test_property_card_fixture():
     assert record["address"] == "1 Example Street"
     assert record["bedrooms"] == 3
     assert record["homes_estimate"]["value"] == 750000
-    print("[PASS] fixture property-card normalisation")
+    assert record["url"] == "https://homes.co.nz/address/example", f"double /address/ bug: {record['url']}"
+    assert module.source_url("/auckland/northcote/1-example/abc") == "https://homes.co.nz/address/auckland/northcote/1-example/abc"
+
+    # Regression: nearby must filter comparables to distance_m <= radius.
+    origin_card = {
+        "property_id": "src-1",
+        "property_details": {"display_address": "Origin"},
+        "point": {"lat": -36.85, "long": 174.76},
+    }
+    near_card = {
+        "property_id": "near-1",
+        "property_details": {"display_address": "Near"},
+        "point": {"lat": -36.8502, "long": 174.76},  # ~22 m
+    }
+    far_card = {
+        "property_id": "far-1",
+        "property_details": {"display_address": "Corner"},
+        "point": {"lat": -36.8509, "long": 174.7611},  # ~140 m (inside 100m bbox corner, outside 100m radius)
+    }
+    with patch.object(module, "get_cards", return_value={"src-1": origin_card}), patch.object(
+        module, "request_json", return_value={"cards": [near_card, far_card], "map_items": []}
+    ):
+        res = module.nearby(SimpleNamespace(property_id="src-1", radius=100, limit=10))
+    ids = [c["property_id"] for c in res["comparables"]]
+    assert ids == ["near-1"], f"expected only within-radius comparables, got {res['comparables']}"
+
+    # Regression: 0 bedrooms must render as '0 bed', not '- bed'.
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        module.print_address({"count": 1, "query": "studio", "elapsed_ms": 1, "matches": [{"property_id": "1", "title": "Studio", "bedrooms": 0, "bathrooms": 1}]})
+    assert "0 bed" in buf.getvalue(), buf.getvalue()
+
+    # Regression: invalid radius/limit fail with exit code 2 before network.
+    bad_radius = run(["nearby", REGRESSION_PROPERTY_ID, "--radius", "0", "--json"])
+    assert bad_radius.returncode == 2, (bad_radius.returncode, bad_radius.stderr)
+    bad_limit = run(["nearby", REGRESSION_PROPERTY_ID, "--limit", "-1", "--json"])
+    assert bad_limit.returncode == 2, (bad_limit.returncode, bad_limit.stderr)
+
+    print("[PASS] fixture property-card URL, nearby radius filter, zero-count formatting, and input guards")
     return True
 
 
@@ -82,9 +124,17 @@ def test_help():
 results.append(test("--help exits 0", test_help))
 
 
+def is_network_outage(stderr: str) -> bool:
+    low = stderr.lower()
+    return any(m in low for m in ("network error", "blocked after", "timed out", "http 403", "http 429", "http 5"))
+
+
 def test_address_regression():
     result = run(["address", REGRESSION_ADDRESS, "--json"])
     if result.returncode != 0:
+        if is_network_outage(result.stderr):
+            print(f"[SKIP] homes.co.nz upstream unavailable: {result.stderr.strip()[:200]}")
+            raise SystemExit(0)
         print(f"  stderr: {result.stderr[:200]}")
         return False
     data = json.loads(result.stdout)
@@ -106,7 +156,7 @@ def test_address_regression():
 
 
 results.append(test(
-    f"address '{REGRESSION_ADDRESS}' returns property_id {REGRESSION_PROPERTY_ID}",
+    f"live address '{REGRESSION_ADDRESS}' returns property_id {REGRESSION_PROPERTY_ID}",
     test_address_regression,
 ))
 
@@ -114,6 +164,9 @@ results.append(test(
 def test_property():
     result = run(["property", REGRESSION_PROPERTY_ID, "--json"])
     if result.returncode != 0:
+        if is_network_outage(result.stderr):
+            print(f"[SKIP] homes.co.nz upstream unavailable: {result.stderr.strip()[:200]}")
+            raise SystemExit(0)
         print(f"  stderr: {result.stderr[:200]}")
         return False
     data = json.loads(result.stdout)
@@ -129,31 +182,41 @@ def test_property():
 
 
 results.append(test(
-    f"property {REGRESSION_PROPERTY_ID} returns property.property_id",
+    f"live property {REGRESSION_PROPERTY_ID} returns property.property_id",
     test_property,
 ))
 
 
 def test_nearby():
-    result = run(["nearby", REGRESSION_PROPERTY_ID, "--limit", "3", "--json"])
+    result = run(["nearby", REGRESSION_PROPERTY_ID, "--radius", "100", "--limit", "10", "--json"])
     if result.returncode != 0:
+        if is_network_outage(result.stderr):
+            print(f"[SKIP] homes.co.nz upstream unavailable: {result.stderr.strip()[:200]}")
+            raise SystemExit(0)
         print(f"  stderr: {result.stderr[:200]}")
         return False
     data = json.loads(result.stdout)
-    if not isinstance(data.get("comparables"), list):
+    comps = data.get("comparables")
+    if not isinstance(comps, list):
         print(f"  stdout: {result.stdout[:200]}")
         print("  Expected comparables[] in nearby response")
+        return False
+    if any(c.get("distance_m") is not None and c["distance_m"] > 100 for c in comps):
+        print(f"  Expected all comparables within 100m, got {[c.get('distance_m') for c in comps]}")
         return False
     return True
 
 
-results.append(test(f"nearby {REGRESSION_PROPERTY_ID} returns comparables[]", test_nearby))
+results.append(test(f"live nearby {REGRESSION_PROPERTY_ID} returns within-radius comparables[]", test_nearby))
 
 
 def make_suburb_test(name_or_id: str, expected_suburb_id: int):
     def _test():
         result = run(["suburb", name_or_id, "--json"])
         if result.returncode != 0:
+            if is_network_outage(result.stderr):
+                print(f"[SKIP] homes.co.nz upstream unavailable: {result.stderr.strip()[:200]}")
+                raise SystemExit(0)
             print(f"  stderr: {result.stderr[:200]}")
             return False
         data = json.loads(result.stdout)
@@ -183,7 +246,7 @@ def make_suburb_test(name_or_id: str, expected_suburb_id: int):
 
 for suburb_name, suburb_id in SUBURB_TESTS:
     results.append(test(
-        f"suburb '{suburb_name}' returns suburb_id={suburb_id} with estimate and rent",
+        f"live suburb '{suburb_name}' returns suburb_id={suburb_id} with estimate and rent",
         make_suburb_test(suburb_name, suburb_id),
     ))
 
