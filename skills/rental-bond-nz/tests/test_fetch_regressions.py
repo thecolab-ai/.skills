@@ -255,6 +255,59 @@ class PassingProbeTests(unittest.TestCase):
         self.assertEqual(code, 6)
         self.assertIn("table markup not found", payload["message"])
 
+    # Recheck-7 #424: zero rows is only a success inside the real results structure
+    # (marketrent-table container + period heading + a <table> with td.head_type).
+    def _without_table(self):
+        start = MARKET_RENT_HTML.index("<table>")
+        end = MARKET_RENT_HTML.index("</table>") + len("</table>")
+        return MARKET_RENT_HTML[:start] + MARKET_RENT_HTML[end:]
+
+    @staticmethod
+    def _inside_container(page, html):
+        return page.replace("</div>\n</main>", html + "\n</div>\n</main>")
+
+    def _area_run(self, page):
+        return run_cli(
+            ["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--json"], market(page)
+        )
+
+    def test_market_rent_layout_or_commented_table_fails_closed(self):
+        empty_section = (
+            '<table>\n<tr><td class="head_type"><h5>House</h5></td></tr>\n'
+            "<tr><th>Size</th><th>Active bonds</th><th>Lower quartile</th><th>Median</th><th>Upper quartile</th></tr>\n</table>"
+        )
+        for extra in (
+            '<table role="presentation"><tr><td>Search unavailable</td></tr></table>',  # exact repro
+            "<!-- <table><tr><td>Loading</td></tr></table> -->",  # exact repro
+            '<table class="layout"><tr><td>No data available</td></tr></table>',  # own
+            "<!-- " + empty_section + " -->",  # own: results section only inside a comment
+        ):
+            code, payload, _ = self._area_run(self._inside_container(self._without_table(), extra))
+            self.assertEqual(code, 6, extra)
+            self.assertIn("table markup not found", payload["message"])
+
+    def test_market_rent_real_structure_variants(self):
+        empty_section = (
+            '<table>\n<tr><td class="head_type"><h5>House</h5></td></tr>\n'
+            "<tr><th>Size</th><th>Active bonds</th><th>Lower quartile</th><th>Median</th><th>Upper quartile</th></tr>\n</table>"
+        )
+        # Own: the real results structure with a House section and no data rows is a true empty result.
+        code, payload, _ = self._area_run(self._inside_container(self._without_table(), empty_section))
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["records"], [])
+        # Own: a trailing layout table does not disturb the real rows.
+        code, payload, _ = self._area_run(
+            self._inside_container(MARKET_RENT_HTML, '<table role="presentation"><tr><td>x</td></tr></table>')
+        )
+        self.assertEqual((code, len(payload["records"])), (0, 4))
+        # Own: a commented-out data row is not returned.
+        page = MARKET_RENT_HTML.replace("<tr><td>4 bedrooms</td>", "<!-- <tr><td>4 bedrooms</td>").replace(
+            "<td>$950</td></tr>", "<td>$950</td></tr> -->"
+        )
+        code, payload, _ = self._area_run(page)
+        self.assertEqual(code, 0)
+        self.assertEqual(sorted(r["size"] for r in payload["records"]), ["2 bedrooms", "3 bedrooms", "3+ bedrooms"])
+
     def test_market_rent_challenge_is_blocked(self):
         code, payload, _ = run_cli(
             ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(CHALLENGE_HTML)

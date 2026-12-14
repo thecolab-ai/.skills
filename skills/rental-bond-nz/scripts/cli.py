@@ -504,6 +504,14 @@ def parse_market_rent_payload(payload: dict[str, Any], period_filter: str | None
     return out
 
 
+def _has_results_section(table_html: str) -> bool:
+    """True when a <table> holds a td.head_type property-type section header."""
+    for table in re.finditer(r"<table\b[^>]*>(.*?)(?:</table>|$)", table_html, re.I | re.S):
+        if re.search(r'<td[^>]*class="head_type"[^>]*>\s*<h5>.*?</h5>\s*</td>', table.group(1), re.I | re.S):
+            return True
+    return False
+
+
 def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, Any], str]:
     location = f"{city} - {suburb}"
     query = urllib.parse.urlencode({"location": location, "action_doSearchValues": "Find Rent"})
@@ -523,6 +531,9 @@ def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, A
             return payload, final_url
         raise SchemaFailure(f"unexpected market-rent JSON payload from {url}")
 
+    # Commented-out markup is not part of the page: never parse rows or
+    # structure out of it.
+    text = re.sub(r"<!--.*?(?:-->|$)", "", text, flags=re.S)
     table_match = re.search(
         r'<div[^>]+class=["\'][^"\']*marketrent-table[^"\']*["\'][^>]*>(.*)',
         text,
@@ -530,9 +541,12 @@ def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, A
     )
     table_html = table_match.group(1) if table_match else text
     rows, meta, _period = parse_market_rent_table(table_html)
-    # A period heading alone is not evidence of an empty result: a response
-    # that lost its whole <table> must fail closed rather than return zero rows.
-    if not rows and (not meta.get("period_label") or not re.search(r"<table\b", table_html, re.I)):
+    # Zero rows is a genuine empty result only inside the real results
+    # structure: the marketrent-table container, its period heading and a
+    # <table> carrying at least one property-type section (td.head_type).
+    # A period heading with no table, a layout table or any other markup
+    # fails closed as schema drift rather than returning zero rows.
+    if not rows and not (table_match and meta.get("period_label") and _has_results_section(table_html)):
         raise SchemaFailure(f"market-rent table markup not found in response from {url}")
     return {"Table": table_html, "Finder": meta.get("period_label") or ""}, final_url
 
