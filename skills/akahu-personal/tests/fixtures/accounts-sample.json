@@ -1,0 +1,13 @@
+{
+  "contains_personal_data": false,
+  "success": true,
+  "items": [
+    {
+      "_id": "acc_fixture_1",
+      "name": "Everyday Account",
+      "type": "CHECKING",
+      "formatted_account": "12-3456-1234567-00",
+      "balance": {"current": 1250.5, "currency": "NZD"}
+    }
+  ]
+}
