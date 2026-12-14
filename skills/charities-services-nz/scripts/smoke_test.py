@@ -51,14 +51,34 @@ def test_fixture_row_safety() -> bool:
     return cleaned == {"RegistrationNumber": "CC123"} and public == {"FullName": "Fixture Officer"}
 
 
+def test_fixture_parsers() -> bool:
+    contract_path = SKILL_DIR / "scripts" / "test_contract.py"
+    cspec = importlib.util.spec_from_file_location("charities_contract_module", contract_path)
+    assert cspec and cspec.loader
+    cmod = importlib.util.module_from_spec(cspec)
+    sys.modules[cspec.name] = cmod
+    cspec.loader.exec_module(cmod)
+    cmod.fixture_checks()
+    return True
+
+
 results.append(test("fixture OData row cleanup and officer privacy filter", test_fixture_row_safety))
+results.append(test("fixture XML, OData JSON, CSV fallback, and request header checks", test_fixture_parsers))
+
+
+def test_help() -> bool:
+    result = run(["--help"])
+    return result.returncode == 0 and "Charities Services" in result.stdout and "officers" in result.stdout and "returns" in result.stdout
+
+
+results.append(test("--help exits 0 and lists targeted commands", test_help))
 
 
 def upstream_available() -> bool:
     try:
         req = urllib.request.Request(
             "https://www.odata.charities.govt.nz/",
-            headers={"User-Agent": "Mozilla/5.0", "Accept": "application/xml"},
+            headers={"User-Agent": fixture_cli.UA, "Accept": "application/xml"},
         )
         with urllib.request.urlopen(req, timeout=10) as resp:
             return resp.status == 200
@@ -68,7 +88,7 @@ def upstream_available() -> bool:
 
 
 if not upstream_available():
-    sys.exit(0)
+    sys.exit(0 if all(results) else 1)
 
 
 def parse_json_result(args: list[str]) -> dict:
@@ -77,14 +97,6 @@ def parse_json_result(args: list[str]) -> dict:
         print(result.stderr[:500])
         raise AssertionError(f"command failed: {' '.join(args)}")
     return json.loads(result.stdout)
-
-
-def test_help() -> bool:
-    result = run(["--help"])
-    return result.returncode == 0 and "Charities Services" in result.stdout and "officers" in result.stdout and "returns" in result.stdout
-
-
-results.append(test("--help exits 0 and lists targeted commands", test_help))
 
 
 def test_collections() -> bool:

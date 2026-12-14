@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import pathlib
 import re
 import sys
@@ -43,6 +44,7 @@ MAX_RANGE_METERS = 1_000_000
 AUCKLAND_PREFIX = "/gbfs/3/auckland/"
 CACHE_DIR = pathlib.Path(tempfile.gettempdir()) / "thecolab-flamingo-gbfs-cache"
 FIXTURE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,48}")
+GBFS_V3_RE = re.compile(r"^3\.\d+$")
 FEED_NAME_RE = re.compile(r"[a-z0-9_]{1,64}")
 TOKEN_RE = re.compile(r"[A-Za-z0-9_-]{1,80}")
 STAMP_RE = re.compile(
@@ -116,7 +118,11 @@ def parse_vehicle_id(value: str) -> str:
 
 
 def machine_readable(argv: list[str]) -> bool:
-    return "--json" in argv or "geojson" in argv
+    return (
+        "--json" in argv
+        or "geojson" in argv
+        or any(arg.startswith("--format=") and arg.split("=", 1)[1] == "geojson" for arg in argv)
+    )
 
 
 def assert_allowed_url(url: str) -> None:
@@ -200,8 +206,9 @@ def as_stamp(value: Any) -> str | None:
 def gbfs_document(payload: Any) -> tuple[dict[str, Any], int, str | None]:
     if not isinstance(payload, dict):
         raise SchemaError("GBFS response was not a JSON object")
-    if payload.get("version") != "3.0":
-        raise SchemaError("GBFS version must be 3.0; this skill does not read other versions")
+    version = payload.get("version")
+    if not isinstance(version, str) or not GBFS_V3_RE.fullmatch(version):
+        raise SchemaError("GBFS version must be 3.x (e.g. 3.0 or 3.1); this skill does not read other major versions")
     ttl = as_ttl(payload.get("ttl"))
     latest = as_stamp(payload.get("last_updated")) if "last_updated" in payload else None
     data = payload.get("data")
@@ -242,20 +249,30 @@ def read_cache(url: str) -> tuple[str, str] | None:
 
 
 def store_cache(url: str, body: str, retrieved_at: str, ttl: int) -> None:
-    if ttl <= 0:
-        cache_path(url).unlink(missing_ok=True)
+    try:
+        if ttl <= 0:
+            cache_path(url).unlink(missing_ok=True)
+            return
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        target = cache_path(url)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=CACHE_DIR,
+            prefix=target.stem + ".",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = pathlib.Path(handle.name)
+            handle.write(
+                json.dumps(
+                    {"url": url, "retrieved_at": retrieved_at, "ttl_seconds": ttl, "body": body},
+                    ensure_ascii=False,
+                )
+            )
+        tmp_path.replace(target)
+    except OSError:
         return
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    target = cache_path(url)
-    temporary = target.with_suffix(".tmp")
-    temporary.write_text(
-        json.dumps(
-            {"url": url, "retrieved_at": retrieved_at, "ttl_seconds": ttl, "body": body},
-            ensure_ascii=False,
-        ),
-        encoding="utf-8",
-    )
-    temporary.replace(target)
 
 
 def remember(url: str, body: str, retrieved_at: str, ttl: int, cached_at: str | None) -> None:
@@ -326,7 +343,10 @@ def retrieve(url: str) -> tuple[int, str, str | None]:
     assert_allowed_url(final_url)
     if len(body) > MAX_RESPONSE_BYTES:
         raise UpstreamError("upstream response exceeds the safety cap")
-    return 200, body.decode("utf-8"), None
+    try:
+        return 200, body.decode("utf-8"), None
+    except UnicodeDecodeError as exc:
+        raise SchemaError("upstream returned non-UTF-8 bytes") from exc
 
 
 def fixture_file(name: str) -> pathlib.Path:
@@ -426,7 +446,9 @@ def localized_name(value: Any) -> str:
     raise SchemaError("system name was missing")
 
 
-def parse_feeds(data: dict[str, Any], ttl: int, latest: str | None) -> tuple[list[dict[str, Any]], list[str]]:
+def parse_feeds(
+    data: dict[str, Any], ttl: int, latest: str | None, *, version: str = "3.0"
+) -> tuple[list[dict[str, Any]], list[str]]:
     feeds = data.get("feeds")
     if not isinstance(feeds, list):
         raise SchemaError("feeds was not a list")
@@ -448,7 +470,7 @@ def parse_feeds(data: dict[str, Any], ttl: int, latest: str | None) -> tuple[lis
         record: dict[str, Any] = {
             "name": name,
             "url": url,
-            "gbfs_version": "3.0",
+            "gbfs_version": version,
             "ttl_seconds": ttl,
         }
         if latest:
@@ -506,7 +528,9 @@ def _vehicle_record(item: dict[str, Any], ttl: int, warnings: list[str]) -> dict
         or isinstance(lon, bool)
         or not isinstance(lat, (int, float))
         or not isinstance(lon, (int, float))
-        or not (-90 <= float(lat) <= 90 and -180 <= float(lon) <= 180)
+        or (isinstance(lat, float) and not math.isfinite(lat))
+        or (isinstance(lon, float) and not math.isfinite(lon))
+        or not (-90 <= lat <= 90 and -180 <= lon <= 180)
     ):
         warnings.append(f"suppressed vehicle {vehicle_id}: coordinates missing or outside WGS84")
         return None
@@ -526,7 +550,8 @@ def _vehicle_record(item: dict[str, Any], ttl: int, warnings: list[str]) -> dict
     if range_meters is not None:
         if (
             isinstance(range_meters, bool)
-            or not isinstance(range_meters, int)
+            or not isinstance(range_meters, (int, float))
+            or (isinstance(range_meters, float) and not math.isfinite(range_meters))
             or not 0 <= range_meters <= MAX_RANGE_METERS
         ):
             warnings.append(
@@ -697,9 +722,10 @@ def run_discovery(args: argparse.Namespace) -> int:
     status, body, cached_at = response_for(url, args.fixture)
     payload = guarded_payload(status, body)
     data, ttl, latest = gbfs_document(payload)
-    records, warnings = parse_feeds(data, ttl, latest)
+    version = str(payload["version"])
+    records, warnings = parse_feeds(data, ttl, latest, version=version)
     retrieved = finish(url, args.fixture, body, cached_at, ttl)
-    warnings = with_fixture([*warnings, ttl_note(ttl), "gbfs version: 3.0"], args.fixture, cached_at)
+    warnings = with_fixture([*warnings, ttl_note(ttl), f"gbfs version: {version}"], args.fixture, cached_at)
     lines = [f"Flamingo Auckland GBFS discovery ({len(records)} feeds)"]
     if not records:
         lines.append("No Auckland feeds were listed.")
@@ -818,9 +844,21 @@ def build_parser() -> ArgumentParser:
     return parser
 
 
+def error_source_url(argv: list[str]) -> str:
+    for token in argv:
+        if token == "system":
+            return SYSTEM_URL
+        if token == "vehicles":
+            return VEHICLE_URL
+        if token == "discovery":
+            return GBFS_URL
+    return GBFS_URL
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     parser = build_parser()
+    err_url = error_source_url(argv)
     try:
         args = parser.parse_args(argv)
         if args.command == "discovery":
@@ -831,15 +869,15 @@ def main(argv: list[str] | None = None) -> int:
             return run_vehicles(args)
         raise InputError(f"unsupported command: {args.command}")
     except InputError as exc:
-        return emit_error(2, str(exc), source_meta(GBFS_URL), argv)
+        return emit_error(2, str(exc), source_meta(err_url), argv)
     except BlockedError as exc:
-        return emit_error(4, str(exc), source_meta(GBFS_URL), argv, retry_after=exc.retry_after)
+        return emit_error(4, str(exc), source_meta(err_url), argv, retry_after=exc.retry_after)
     except UpstreamError as exc:
-        return emit_error(5, str(exc), source_meta(GBFS_URL), argv)
+        return emit_error(5, str(exc), source_meta(err_url), argv)
     except SchemaError as exc:
-        return emit_error(6, str(exc), source_meta(GBFS_URL), argv)
+        return emit_error(6, str(exc), source_meta(err_url), argv)
     except UnsafeError as exc:
-        return emit_error(7, str(exc), source_meta(GBFS_URL), argv)
+        return emit_error(7, str(exc), source_meta(err_url), argv)
 
 
 if __name__ == "__main__":

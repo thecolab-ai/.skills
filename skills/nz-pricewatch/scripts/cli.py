@@ -22,6 +22,12 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE_WEB = "https://pricespy.co.nz"
+ALLOWED_HOSTS = frozenset({"pricespy.co.nz"})
+
+_TV_EXPLICIT_RE = re.compile(r"\b(oled|qled|tv|tvs|television|televisions)\b")
+_TV_EXCLUDE_RE = re.compile(r"\b(laptop|laptops|notebook|macbook|monitor|monitors|tablet|tablets|ipad|phone|smartphone|mount|bracket|stand|remote|cable|antenna)\b")
+_PHONE_EXPLICIT_RE = re.compile(r"\b(iphone|galaxy\s+s\d+|pixel\s+\d+|smartphone|smartphones|mobile\s+phone|mobile\s+phones)\b")
+_PHONE_EXCLUDE_RE = re.compile(r"\b(charger|chargers|case|cases|cover|covers|cable|cables|holder|mount|stand|protector|adapter|dock|tripod|gimbal|watch|buds|tab|tablet|ipad|laptop|book|wallet|pouch)\b")
 
 CATEGORY_ALIASES = {
     "tv": 107,
@@ -113,11 +119,12 @@ def request_text(path_or_url: str, params: dict[str, Any] | None = None, timeout
             timeout=timeout,
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             headers=headers,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=5)
 
 
 def parse_product_id(value: str) -> str:
@@ -127,7 +134,7 @@ def parse_product_id(value: str) -> str:
     m = re.search(r"[?&]p=([0-9]+)", raw)
     if m:
         return m.group(1)
-    die(f"expected numeric PriceSpy product id or product.php?p= URL, got {value!r}")
+    die(f"expected numeric PriceSpy product id or product.php?p= URL, got {value!r}", code=2)
 
 
 def money(value: Any, currency: str = "NZD") -> str:
@@ -160,9 +167,12 @@ def parse_dt(value: Any) -> datetime | None:
     if not isinstance(value, str):
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except Exception:
         return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed
 
 
 def decode_next_f_chunks(html_text: str) -> str:
@@ -245,11 +255,11 @@ def category_id(value: str | None, query: str | None = None) -> int | None:
         resolved = CATEGORY_ALIASES.get(raw)
         if resolved:
             return resolved
-        die(f"unknown category {value!r}; use a numeric PriceSpy category id or run categories")
+        die(f"unknown category {value!r}; use a numeric PriceSpy category id or run categories", code=2)
     q = (query or "").lower()
-    if re.search(r"\b(oled|qled|tv|television|inch|inches)\b", q):
+    if _TV_EXPLICIT_RE.search(q) and not _TV_EXCLUDE_RE.search(q):
         return 107
-    if re.search(r"\b(iphone|galaxy|pixel|smartphone|mobile phone|phone)\b", q):
+    if _PHONE_EXPLICIT_RE.search(q) and not _PHONE_EXCLUDE_RE.search(q):
         return 103
     return None
 
@@ -453,31 +463,31 @@ def history_summary(history: list[dict[str, Any]], days: int, current_price: flo
     }
 
 
-def product_detail(product_id: str, days: int = 30) -> dict[str, Any]:
-    started = time.perf_counter()
-    html_text = request_text(f"/product.php?p={urllib.parse.quote(product_id)}")
-    elapsed_ms = round((time.perf_counter() - started) * 1000)
+def _finite_float(value: Any) -> float | None:
+    if value in (None, "", "$undefined") or isinstance(value, bool):
+        return None
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return None
+    return parsed if math.isfinite(parsed) else None
+
+
+def _parse_product_page(product_id: str, html_text: str, days: int, elapsed_ms: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     schema = product_schema(html_text)
     if not schema:
-        die(f"could not find public Product schema for product id {product_id}")
+        die(f"could not find public Product schema for product id {product_id}", code=6)
     aggregate = schema.get("offers") if isinstance(schema.get("offers"), dict) else {}
     offers = extract_offer_rows(html_text)
     history = extract_history_items(html_text)
-    current = offers[0].get("price") if offers else aggregate.get("lowPrice")
-    try:
-        current = float(current) if current is not None else None
-    except Exception:
-        current = None
-    high = offers[-1].get("price") if offers else aggregate.get("highPrice")
-    try:
-        high = float(high) if high is not None else None
-    except Exception:
-        high = None
+    priced_offers = [p for o in offers if (p := _finite_float(o.get("price"))) is not None]
+    current = priced_offers[0] if priced_offers else _finite_float(aggregate.get("lowPrice"))
+    high = priced_offers[-1] if priced_offers else _finite_float(aggregate.get("highPrice"))
     props = []
     for prop in schema.get("additionalProperty") or []:
         if isinstance(prop, dict):
             props.append({"name": prop.get("name"), "value": prop.get("value")})
-    return clean_value(
+    detail = clean_value(
         {
             "product_id": int(product_id),
             "title": schema.get("name"),
@@ -500,6 +510,15 @@ def product_detail(product_id: str, days: int = 30) -> dict[str, Any]:
             "source": "PriceSpy NZ",
         }
     )
+    return detail, history
+
+
+def product_detail(product_id: str, days: int = 30) -> dict[str, Any]:
+    started = time.perf_counter()
+    html_text = request_text(f"/product.php?p={urllib.parse.quote(product_id)}")
+    elapsed_ms = round((time.perf_counter() - started) * 1000)
+    detail, _history = _parse_product_page(product_id, html_text, days, elapsed_ms)
+    return detail
 
 
 def search_products(args: argparse.Namespace, *, effective_limit: int | None = None) -> dict[str, Any]:
@@ -577,9 +596,12 @@ def cmd_cheapest(args: argparse.Namespace) -> None:
 
 
 def cmd_history(args: argparse.Namespace) -> None:
-    data = product_detail(parse_product_id(args.product_id), days=args.days)
-    html_text = request_text(f"/product.php?p={urllib.parse.quote(str(data['product_id']))}")
-    history = filter_history(extract_history_items(html_text), args.days)
+    product_id = parse_product_id(args.product_id)
+    started = time.perf_counter()
+    html_text = request_text(f"/product.php?p={urllib.parse.quote(product_id)}")
+    elapsed_ms = round((time.perf_counter() - started) * 1000)
+    data, raw_history = _parse_product_page(product_id, html_text, args.days, elapsed_ms)
+    history = filter_history(raw_history, args.days)
     out = {
         "product_id": data.get("product_id"),
         "title": data.get("title"),
@@ -625,13 +647,20 @@ def cmd_trending(args: argparse.Namespace) -> None:
     seed_args = argparse.Namespace(query="", category=str(cid), limit=max(args.limit * 3, args.limit), min_price=None, max_price=None)
     seed = search_products(seed_args, effective_limit=max(args.limit * 3, args.limit))
     moves: list[dict[str, Any]] = []
+    attempted = 0
+    succeeded = 0
+    failure_codes: list[int] = []
     for product in seed.get("products", [])[: max(args.limit * 3, args.limit)]:
         if not product.get("product_id"):
             continue
+        attempted += 1
         try:
             detail = product_detail(str(product["product_id"]), days=args.days)
-        except SystemExit:
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) and exc.code != 0 else 5
+            failure_codes.append(code)
             continue
+        succeeded += 1
         summary = detail.get("history_summary") or {}
         if summary.get("change_amount") is None:
             continue
@@ -657,9 +686,15 @@ def cmd_trending(args: argparse.Namespace) -> None:
             "_score": score,
         }
         moves.append(row)
+    if attempted > 0 and succeeded == 0:
+        exit_code = 4 if all(c == 4 for c in failure_codes) else (6 if all(c == 6 for c in failure_codes) else 5)
+        die(f"failed to retrieve product details for all {attempted} sampled trending product(s)", code=exit_code)
     moves = sorted(moves, key=lambda r: r["_score"], reverse=True)[: args.limit]
     for row in moves:
         row.pop("_score", None)
+    warnings = ["sampled from the first PriceSpy category/search results, not a full category crawl"]
+    if failure_codes:
+        warnings.append(f"{len(failure_codes)} of {attempted} sampled product page(s) failed and were skipped")
     out = {
         "category_id": cid,
         "direction": args.direction,
@@ -667,7 +702,7 @@ def cmd_trending(args: argparse.Namespace) -> None:
         "count": len(moves),
         "fetched_at": now_iso(),
         "trending": moves,
-        "warnings": ["sampled from the first PriceSpy category/search results, not a full category crawl"],
+        "warnings": warnings,
         "source": "PriceSpy NZ",
     }
     emit(out, args.json)
@@ -767,7 +802,7 @@ def print_trending(data: dict[str, Any]) -> None:
 
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(clean_value(data), indent=2, ensure_ascii=False))
+        print(json.dumps(clean_value(data), indent=2, ensure_ascii=False, allow_nan=False))
     elif "products" in data:
         print_products(data)
     elif "cheapest" in data:
@@ -781,7 +816,7 @@ def emit(data: dict[str, Any], as_json: bool) -> None:
     elif "offers" in data:
         print_product(data)
     else:
-        print(json.dumps(clean_value(data), indent=2, ensure_ascii=False))
+        print(json.dumps(clean_value(data), indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -834,9 +869,13 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if getattr(args, "limit", 1) is not None and getattr(args, "limit", 1) < 1:
-        die("--limit must be at least 1")
+        die("--limit must be at least 1", code=2)
     if getattr(args, "days", 1) is not None and getattr(args, "days", 1) < 1:
-        die("--days must be at least 1")
+        die("--days must be at least 1", code=2)
+    for flag in ("min_price", "max_price"):
+        val = getattr(args, flag, None)
+        if val is not None and not math.isfinite(val):
+            die(f"--{flag.replace('_', '-')} must be finite", code=2)
     args.func(args)
     return 0
 

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE rss>
+<rss version="2.0">
+  <channel>
+    <title>Beehive.govt.nz</title>
+    <link>https://www.beehive.govt.nz/</link>
+    <item>
+      <title>Budget &amp; Health &#39;2026&#39;</title>
+      <link>https://www.beehive.govt.nz/release/budget-health-2026</link>
+      <pubDate>Mon, 01 Jun 2026 09:00:00 +1200</pubDate>
+    </item>
+    <item>
+      <title><![CDATA[Children&rsquo;s &amp; Families Speech]]></title>
+      <link>https://www.beehive.govt.nz/speech/childrens-families-speech</link>
+      <pubDate>Tue, 02 Jun 2026 10:30:00 +1200</pubDate>
+    </item>
+  </channel>
+</rss>

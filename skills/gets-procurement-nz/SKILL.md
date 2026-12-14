@@ -57,7 +57,7 @@ python3 skills/gets-procurement-nz/scripts/cli.py ssc summary --json
 
 Commands:
 
-- `tenders list [--status open|late|closed|completed|awarded] [--keyword TEXT] [--page N] [--limit N] [--json]` - list public GETS notices. Open page 1 uses the GETS RSS feed.
+- `tenders list [--status open|late|closed|completed|awarded] [--keyword TEXT] [--page N] [--limit N] [--json]` - list public GETS notices. Open page 1 tries the GETS RSS feed and falls back to `ExternalIndex.htm` if the feed is WAF-blocked.
 - `tenders search QUERY [--page N] [--limit N] [--json]` - search public GETS notices.
 - `tender get RFX_ID_OR_URL [--json]` - fetch public notice detail.
 - `awards [--agency NAME] [--pages N] [--limit N] [--json]` - scan recent GETS completed/award notice pages.

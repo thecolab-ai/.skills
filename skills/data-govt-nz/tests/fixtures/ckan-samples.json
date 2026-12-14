@@ -1,0 +1,102 @@
+{
+  "search_with_nulls": {
+    "success": true,
+    "result": {
+      "count": 2,
+      "results": [
+        {
+          "id": "pkg-null-1",
+          "name": "null-fields-dataset",
+          "title": "Dataset With Null Fields",
+          "notes": null,
+          "metadata_modified": null,
+          "organization": null,
+          "resources": null
+        },
+        {
+          "id": "pkg-valid-2",
+          "name": "water-quality-nz",
+          "title": "Water Quality NZ",
+          "notes": "",
+          "metadata_modified": "2026-07-19T12:34:56.000000",
+          "organization": {
+            "name": "stats-nz",
+            "title": "Stats NZ"
+          },
+          "resources": [
+            {
+              "id": "res-csv-1",
+              "name": "Water CSV",
+              "format": "CSV",
+              "url": "https://catalogue.data.govt.nz/dataset/water-quality-nz/resource/res-csv-1"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "dataset_with_nulls": {
+    "success": true,
+    "result": {
+      "id": "pkg-null-1",
+      "name": "null-fields-dataset",
+      "title": "Dataset With Null Fields",
+      "notes": null,
+      "metadata_modified": null,
+      "organization": null,
+      "resources": null
+    }
+  },
+  "dataset_twelve_resources": {
+    "success": true,
+    "result": {
+      "id": "pkg-12",
+      "name": "twelve-resource-dataset",
+      "title": "Twelve Resource Dataset",
+      "notes": "Synthetic dataset with twelve resources.",
+      "metadata_modified": "2026-07-19T00:00:00",
+      "organization": {
+        "name": "linz",
+        "title": "Land Information New Zealand"
+      },
+      "resources": [
+        {"id": "r1", "name": "Resource 1", "format": "CSV", "url": "https://catalogue.data.govt.nz/r1.csv"},
+        {"id": "r2", "name": "Resource 2", "format": "CSV", "url": "https://catalogue.data.govt.nz/r2.csv"},
+        {"id": "r3", "name": "Resource 3", "format": "CSV", "url": "https://catalogue.data.govt.nz/r3.csv"},
+        {"id": "r4", "name": "Resource 4", "format": "CSV", "url": "https://catalogue.data.govt.nz/r4.csv"},
+        {"id": "r5", "name": "Resource 5", "format": "CSV", "url": "https://catalogue.data.govt.nz/r5.csv"},
+        {"id": "r6", "name": "Resource 6", "format": "CSV", "url": "https://catalogue.data.govt.nz/r6.csv"},
+        {"id": "r7", "name": "Resource 7", "format": "CSV", "url": "https://catalogue.data.govt.nz/r7.csv"},
+        {"id": "r8", "name": "Resource 8", "format": "CSV", "url": "https://catalogue.data.govt.nz/r8.csv"},
+        {"id": "r9", "name": "Resource 9", "format": "CSV", "url": "https://catalogue.data.govt.nz/r9.csv"},
+        {"id": "r10", "name": "Resource 10", "format": "CSV", "url": "https://catalogue.data.govt.nz/r10.csv"},
+        {"id": "r11", "name": "Resource 11", "format": "CSV", "url": "https://catalogue.data.govt.nz/r11.csv"},
+        {"id": "r12", "name": "Resource 12", "format": "CSV", "url": "https://catalogue.data.govt.nz/r12.csv"}
+      ]
+    }
+  },
+  "orgs_three": {
+    "success": true,
+    "result": [
+      {"name": "stats-nz", "title": "Stats NZ"},
+      {"name": "mbie", "title": "MBIE"},
+      {"name": "linz", "title": "LINZ"}
+    ]
+  },
+  "resource_seven_records": {
+    "success": true,
+    "result": {
+      "total": 20,
+      "fields": [{"id": "n", "type": "int"}],
+      "records": [
+        {"n": 1},
+        {"n": 2},
+        {"n": 3},
+        {"n": 4},
+        {"n": 5},
+        {"n": 6},
+        {"n": 7}
+      ]
+    }
+  }
+}

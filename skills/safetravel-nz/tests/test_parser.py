@@ -1142,6 +1142,47 @@ def main() -> int:
     )
     assert general_accordion_detail["advice_level"]["number"] == 2
 
+    multi_general_accordion_source = replace_once(
+        destination_source,
+        '<section id="relatedNews">',
+        (
+            '<div id="js-accordion" data-content="[{&quot;heading&quot;:'
+            '&quot;Visas for New Zealanders&quot;,&quot;body&quot;:'
+            '&quot;General destination information.&quot;}]"></div>\n'
+            '<div id="js-accordion" data-content="[{&quot;heading&quot;:'
+            '&quot;Local laws&quot;,&quot;body&quot;:'
+            '&quot;Additional general information.&quot;}]"></div>\n'
+            '<section id="relatedNews">'
+        ),
+    )
+    multi_general_detail = cli.parse_destination_page(
+        multi_general_accordion_source,
+        slug="exampleland",
+        url=requested_url,
+    )
+    assert multi_general_detail["advice_level"]["number"] == 2
+    print("[PASS] multiple non-advice js-accordion sections remain accepted")
+
+    second_mixed_advice_source = replace_once(
+        destination_source,
+        '<section id="relatedNews">',
+        (
+            '<div id="js-accordion" data-content="[{&quot;heading&quot;:'
+            '&quot;Visas&quot;,&quot;body&quot;:&quot;General.&quot;}]"></div>\n'
+            '<div id="js-accordion" data-content="[{&quot;title&quot;:'
+            '&quot;Do not travel&quot;,&quot;body&quot;:&quot;&lt;p&gt;Do not '
+            'travel to Exampleland (level 4 of 4).&lt;/p&gt;&quot;,'
+            '&quot;level&quot;:&quot;extreme&quot;,&quot;regional&quot;:false}]">'
+            "</div>\n<section id=\"relatedNews\">"
+        ),
+    )
+    assert_cli_schema_error(
+        cli,
+        sitemap_source=sitemap_source,
+        destination_source=second_mixed_advice_source,
+        message_fragment="ambiguous advice containers",
+    )
+
     mixed_advice_container_source = replace_once(
         destination_source,
         '<section id="relatedNews">',
