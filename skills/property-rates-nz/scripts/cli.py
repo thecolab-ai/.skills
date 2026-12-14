@@ -21,6 +21,7 @@ import nzfetch  # noqa: E402
 
 PROPERTY_API = "https://experience.aucklandcouncil.govt.nz/nextapi/property"
 SEARCH_PAGE = "https://www.aucklandcouncil.govt.nz/en/property-rates-valuations/find-property-rates-valuation.html"
+ALLOWED_HOSTS = {"www.aucklandcouncil.govt.nz", "experience.aucklandcouncil.govt.nz"}
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36"
 
 
@@ -36,28 +37,44 @@ def die(message: str, code: int = 1) -> None:
 
 def parse_int(value: Any) -> int | None:
     """Parse a raw string or number to int, returning None on failure."""
-    if value is None:
+    if value is None or isinstance(value, bool):
         return None
     try:
         parsed = Decimal(str(value).strip().replace(",", ""))
+        if not parsed.is_finite():
+            return None
         return int(parsed.to_integral_value(rounding=ROUND_HALF_UP))
-    except (InvalidOperation, ValueError, TypeError):
+    except (InvalidOperation, OverflowError, ValueError, TypeError):
         return None
 
 
 def fmt_dollar(value: int | None) -> str:
     if value is None:
         return "N/A"
-    if abs(value) >= 1_000_000:
-        return f"${value/1_000_000:.2f}M"
-    if abs(value) >= 1_000:
-        return f"${value/1_000:.0f}K"
-    return f"${value}"
+    sign = "-" if value < 0 else ""
+    magnitude = abs(value)
+    if magnitude >= 1_000_000:
+        return f"{sign}${magnitude / 1_000_000:.2f}M"
+    return f"{sign}${magnitude:,}"
 
 
-def fetch_text(url: str, headers: dict[str, str] | None = None, timeout: int = 30) -> str:
+def fetch_text(
+    url: str,
+    headers: dict[str, str] | None = None,
+    timeout: int = 30,
+    *,
+    expect_json: bool = False,
+) -> str:
     try:
-        return nzfetch.fetch_text(url, timeout=timeout, headers=headers or None)
+        return nzfetch.fetch_text(
+            url,
+            timeout=timeout,
+            headers=headers or None,
+            allowed_hosts=ALLOWED_HOSTS,
+            expect_json=expect_json,
+        )
+    except nzfetch.RateLimited as e:
+        die(f"rate limited: {e}")
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
@@ -94,7 +111,7 @@ def fetch_rates(property_id: str) -> Any:
     token = current_public_token()
     url = f"{PROPERTY_API}/{property_id}/rate-assessment"
     try:
-        raw = fetch_text(url, headers=api_headers(token))
+        raw = fetch_text(url, headers=api_headers(token), expect_json=True)
         data = json.loads(raw)
     except json.JSONDecodeError as e:
         die(f"invalid JSON from {url}: {e}")
@@ -116,6 +133,12 @@ def cmd_rates(args: argparse.Namespace) -> None:
     lv = parse_int(raw.get("landValue"))
     iv = parse_int(raw.get("valueOfImprovements"))
     rates = parse_int(raw.get("totalRates"))
+
+    if not any(v is not None for v in (cv, lv, iv, rates)) and not raw.get("valuationNumber"):
+        die(
+            f"no valuation data returned for property ID {args.property_id} "
+            "(the property ID may be invalid or the API returned empty data)"
+        )
 
     result = {
         "property_id": args.property_id,
@@ -139,13 +162,9 @@ def cmd_rates(args: argparse.Namespace) -> None:
     }
 
     if args.json:
-        print(json.dumps({"kind": "rates", "property": result}, indent=2, ensure_ascii=False))
+        print(json.dumps({"kind": "rates", "property": result}, indent=2, ensure_ascii=False, allow_nan=False))
     else:
-        had_any = bool(cv or lv or iv or rates)
         print(f"Auckland Council — Property {args.property_id}")
-        if not had_any:
-            print("  ⚠ No valuation data returned — the property ID may be invalid or the API returned empty data.")
-            return
         print(f"  Capital Value (CV):       {fmt_dollar(cv)}")
         print(f"  Land Value:               {fmt_dollar(lv)}")
         print(f"  Improvement Value:        {fmt_dollar(iv)}")
@@ -186,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except CliError as e:
         if getattr(args, "json", False):
-            print(json.dumps({"error": str(e)}, indent=2), file=sys.stderr)
+            print(json.dumps({"error": str(e)}, indent=2, allow_nan=False), file=sys.stderr)
         else:
             print(f"property-rates-nz: {e}", file=sys.stderr)
         return e.code
