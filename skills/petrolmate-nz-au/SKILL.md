@@ -8,14 +8,14 @@ metadata:
   thecolab.source_owner: "PetrolMate"
   thecolab.source_type: "commercial"
   thecolab.auth: "none"
-  thecolab.access_mode: "html-readonly"
+  thecolab.access_mode: "public-api"
   thecolab.data_class: "public"
   thecolab.writes: "false"
   thecolab.browser: "false"
   thecolab.risk: "low"
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
-  thecolab.skill_type: "html-readonly"
+  thecolab.skill_type: "public-api"
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://petrolmate.com.au"
   thecolab.allowed_domains: "petrolmate.com.au"
@@ -128,7 +128,7 @@ python3 skills/petrolmate-nz-au/scripts/cli.py fuel-types
 
 - PetrolMate aggregates official (AU) and crowd-sourced (NZ) data — AU prices are typically more reliable
 - `hours_old` shows data freshness; NZ Gaspy data can be 1–2 days old
-- Prices are displayed in cents (divide by 100 for dollars)
+- Plain text output formats prices in dollars (e.g. `$2.499`); `--json` preserves the raw API `price` in cents (divide by 100 for dollars)
 - `--location` first checks the built-in lookup table, then falls back to PetrolMate geocoding
 - No third-party dependencies — Python stdlib only (`urllib` + `json`)
 - Fuel-type coverage varies by region and station -- not all types are available everywhere
