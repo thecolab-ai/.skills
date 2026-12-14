@@ -25,7 +25,9 @@ assert not cli.matches_term(detail, "medsafe_reference"), "key names must not ma
 assert not cli.matches_term(detail, "RecallDetail.asp"), "source_url must not match search term"
 blank = subprocess.run([sys.executable, str(S / "scripts" / "cli.py"), "search", "   ", "--json"], capture_output=True, text=True, timeout=20)
 assert blank.returncode == 2 and "invalid_input" in blank.stderr, (blank.returncode, blank.stderr)
-print("[PASS] fixture Medsafe recall list, empty-match HTML, detail validation, and value-only search matching"); print("[PASS] contract parsed labelled source fields")
+import test_contract as _tc
+_tc.run_parser_tests()
+print("[PASS] fixture Medsafe recall list, empty-match HTML, detail validation, nested-table isolation, and value-only search matching"); print("[PASS] contract parsed labelled source fields")
 r=subprocess.run([sys.executable,str(S/"scripts"/"cli.py"),"latest","--limit","2","--json"],capture_output=True,text=True,timeout=60)
 if r.returncode==0: assert json.loads(r.stdout)["data"]; print("[PASS] live Medsafe recall results")
 elif r.returncode in {4,5}: print(f"[SKIP] network Medsafe unavailable: {r.stderr.strip()}")
