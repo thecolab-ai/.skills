@@ -38,6 +38,10 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
+class RouteNotFoundError(Exception):
+    pass
+
+
 def api_key() -> str:
     key = os.environ.get("AT_API_KEY")
     if not key:
@@ -96,7 +100,7 @@ def format_nz_full(epoch_or_iso: Any) -> str:
             d = dt.datetime.fromtimestamp(epoch_or_iso, tz=NZ_TZ)
         else:
             d = dt.datetime.fromisoformat(str(epoch_or_iso).replace("Z", "+00:00")).astimezone(NZ_TZ)
-        return d.strftime("%d %b %Y, %-I:%M %p NZST")
+        return d.strftime("%d %b %Y, %-I:%M %p %Z")
     except Exception:
         return str(epoch_or_iso)
 
@@ -151,6 +155,8 @@ def parse_lat_lon(raw: str) -> tuple[float, float]:
         lat, lon = float(parts[0].strip()), float(parts[1].strip())
     except ValueError:
         raise argparse.ArgumentTypeError(f"Expected lat,lon (e.g. -36.844,174.768), got: {raw}")
+    if not (math.isfinite(lat) and math.isfinite(lon) and -90.0 <= lat <= 90.0 and -180.0 <= lon <= 180.0):
+        raise argparse.ArgumentTypeError(f"Coordinates out of range (lat -90..90, lon -180..180): {raw}")
     return lat, lon
 
 
@@ -197,11 +203,49 @@ def get_routes_map() -> dict[str, dict]:
     return _routes_cache
 
 
+def _first_translation(block: Any) -> str:
+    if not isinstance(block, dict):
+        return ""
+    translations = block.get("translation")
+    if isinstance(translations, list) and translations and isinstance(translations[0], dict):
+        return str(translations[0].get("text") or "")
+    return ""
+
+
+def _first_non_none(*values: Any, default: Any = 0) -> Any:
+    for v in values:
+        if v is not None:
+            return v
+    return default
+
+
 def get_route(route_id: str) -> dict:
-    data = request_json(f"/gtfs/v3/routes/{urllib.parse.quote(route_id)}")
-    attrs = (data or {}).get("data", {}).get("attributes", {})
-    if not attrs:
-        die(f"Route not found: {route_id}. Use the full route ID (e.g. STH-201).")
+    url = f"{BASE_URL}/gtfs/v3/routes/{urllib.parse.quote(route_id)}"
+    headers = {
+        "Accept": "application/json",
+        "Ocp-Apim-Subscription-Key": api_key(),
+    }
+    try:
+        body, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            headers=headers,
+            timeout=DEFAULT_TIMEOUT,
+            accept="application/json",
+            allowed_hosts={"api.at.govt.nz"},
+        )
+        raw = body.decode("utf-8", "replace")
+        data = json.loads(raw) if raw else None
+    except nzfetch.Blocked as e:
+        die(f"network error calling {url}: {e}", 4)
+    except nzfetch.FetchError as e:
+        if "HTTP 404" in str(e):
+            raise RouteNotFoundError(route_id) from e
+        die(f"AT API /gtfs/v3/routes/{route_id}: {e}", 5)
+    except json.JSONDecodeError as e:
+        die(f"invalid JSON from {url}: {e}", 6)
+    attrs = ((data or {}).get("data") or {}).get("attributes") if isinstance(data, dict) else None
+    if not isinstance(attrs, dict) or not attrs:
+        raise RouteNotFoundError(route_id)
     return attrs
 
 
@@ -210,9 +254,9 @@ def search_stops(query: str) -> list[dict]:
     lower = query.lower()
     return [
         s for s in stops
-        if lower in s.get("stop_name", "").lower()
-        or s.get("stop_code", "").lower() == lower
-        or s.get("stop_id", "").lower() == lower
+        if lower in (s.get("stop_name") or "").lower()
+        or (s.get("stop_code") or "").lower() == lower
+        or (s.get("stop_id") or "").lower() == lower
     ]
 
 
@@ -220,7 +264,13 @@ def nearby_stops(lat: float, lon: float, radius_m: int = 500) -> list[dict]:
     stops = get_stops()
     results = []
     for s in stops:
-        dist = haversine_meters(lat, lon, s.get("stop_lat", 0), s.get("stop_lon", 0))
+        slat = s.get("stop_lat")
+        slon = s.get("stop_lon")
+        if not isinstance(slat, (int, float)) or not isinstance(slon, (int, float)):
+            continue
+        if not (math.isfinite(slat) and math.isfinite(slon)):
+            continue
+        dist = haversine_meters(lat, lon, slat, slon)
         if dist <= radius_m:
             results.append({**s, "distance_m": round(dist)})
     results.sort(key=lambda s: s["distance_m"])
@@ -231,16 +281,22 @@ def nearby_stops(lat: float, lon: float, radius_m: int = 500) -> list[dict]:
 
 def get_service_alerts() -> list[dict]:
     data = request_json("/realtime/legacy/servicealerts")
-    entities = (data or {}).get("response", {}).get("entity", [])
+    if not isinstance(data, dict):
+        die("unexpected GTFS-RT servicealerts response schema", 6)
+    entities = (data.get("response") or {}).get("entity") or []
     alerts = []
     for e in entities:
-        a = e.get("alert", {})
-        header = (a.get("header_text") or {}).get("translation", [{}])[0].get("text", "")
-        desc = (a.get("description_text") or {}).get("translation", [{}])[0].get("text", "")
+        if not isinstance(e, dict):
+            continue
+        a = e.get("alert") or {}
+        if not isinstance(a, dict):
+            continue
+        header = _first_translation(a.get("header_text"))
+        desc = _first_translation(a.get("description_text"))
         alerts.append({
             "id": e.get("id", ""),
-            "active_period": a.get("active_period", []),
-            "informed_entity": a.get("informed_entity", []),
+            "active_period": a.get("active_period") or [],
+            "informed_entity": a.get("informed_entity") or [],
             "cause": a.get("cause", ""),
             "effect": a.get("effect", ""),
             "severity_level": a.get("severity_level") or "UNKNOWN",
@@ -252,21 +308,29 @@ def get_service_alerts() -> list[dict]:
 
 def get_trip_updates() -> list[dict]:
     data = request_json("/realtime/legacy/tripupdates")
-    entities = (data or {}).get("response", {}).get("entity", [])
+    if not isinstance(data, dict):
+        die("unexpected GTFS-RT tripupdates response schema", 6)
+    entities = (data.get("response") or {}).get("entity") or []
     updates = []
     for e in entities:
-        tu = e.get("trip_update", {})
-        stu = tu.get("stop_time_update", {})
-        if not stu.get("stop_id"):
+        if not isinstance(e, dict):
             continue
-        updates.append({
-            "id": e.get("id", ""),
-            "trip": tu.get("trip", {}),
-            "stop_time_update": stu,
-            "vehicle": tu.get("vehicle"),
-            "timestamp": tu.get("timestamp", 0),
-            "delay": tu.get("delay", 0),
-        })
+        tu = e.get("trip_update") or {}
+        if not isinstance(tu, dict):
+            continue
+        raw_stu = tu.get("stop_time_update")
+        stu_list = raw_stu if isinstance(raw_stu, list) else ([raw_stu] if isinstance(raw_stu, dict) else [])
+        for stu in stu_list:
+            if not isinstance(stu, dict) or not stu.get("stop_id"):
+                continue
+            updates.append({
+                "id": e.get("id", ""),
+                "trip": tu.get("trip") or {},
+                "stop_time_update": stu,
+                "vehicle": tu.get("vehicle"),
+                "timestamp": tu.get("timestamp") or 0,
+                "delay": _first_non_none(tu.get("delay"), default=0),
+            })
     return updates
 
 
@@ -327,11 +391,16 @@ def get_departures(stop_input: str) -> dict:
         if stu.get("stop_id") not in stop_ids:
             continue
         route = routes_map.get(tu["trip"].get("route_id", ""), {})
-        dep_time = (stu.get("departure") or {}).get("time") or (stu.get("arrival") or {}).get("time")
-        delay = (
-            (stu.get("departure") or {}).get("delay")
-            or (stu.get("arrival") or {}).get("delay")
-            or tu.get("delay", 0)
+        dep_time = _first_non_none(
+            (stu.get("departure") or {}).get("time"),
+            (stu.get("arrival") or {}).get("time"),
+            default=None,
+        )
+        delay = _first_non_none(
+            (stu.get("departure") or {}).get("delay"),
+            (stu.get("arrival") or {}).get("delay"),
+            tu.get("delay"),
+            default=0,
         )
         expected_time = None
         if dep_time:
@@ -346,15 +415,21 @@ def get_departures(stop_input: str) -> dict:
             "direction_id": tu["trip"].get("direction_id", 0),
             "scheduled_time": tu["trip"].get("start_time", ""),
             "expected_time": expected_time,
-            "delay_seconds": delay or 0,
+            "delay_seconds": delay,
             "vehicle_id": (tu.get("vehicle") or {}).get("id"),
             "vehicle_label": ((tu.get("vehicle") or {}).get("label") or "").strip() or None,
         })
 
-    departures.sort(key=lambda d: (
-        dt.datetime.fromisoformat(d["expected_time"].replace("Z", "+00:00")).timestamp()
-        if d["expected_time"] else 0
-    ) or d["scheduled_time"])
+    def _departure_sort_key(d: dict) -> tuple[int, float, str]:
+        if d.get("expected_time"):
+            try:
+                ts = dt.datetime.fromisoformat(d["expected_time"].replace("Z", "+00:00")).timestamp()
+                return (0, ts, "")
+            except ValueError:
+                pass
+        return (1, 0.0, str(d.get("scheduled_time") or ""))
+
+    departures.sort(key=_departure_sort_key)
 
     return {"stop": match, "departures": departures}
 
@@ -378,10 +453,10 @@ def get_network_status() -> dict:
         by_severity[lvl] = by_severity.get(lvl, 0) + 1
 
     active = [t for t in trip_updates if t["trip"].get("schedule_relationship") != 3]
-    delayed = [t for t in active if abs(t.get("delay", 0)) > 120]
-    total_delay = sum(t.get("delay", 0) for t in active)
+    delayed = [t for t in active if abs(t.get("delay") or 0) > 120]
+    total_delay = sum((t.get("delay") or 0) for t in active)
     avg_delay = total_delay / len(active) if active else 0
-    on_time = [t for t in active if abs(t.get("delay", 0)) <= 120]
+    on_time = [t for t in active if abs(t.get("delay") or 0) <= 120]
     on_time_pct = (len(on_time) / len(active)) * 100 if active else 100
 
     return {
@@ -410,9 +485,11 @@ def cmd_alerts(args: argparse.Namespace) -> None:
     now_ts = time.time()
     active = [
         a for a in alerts
-        if any(
+        if not a.get("active_period")
+        or any(
             (p.get("start") or 0) <= now_ts <= (p.get("end") if p.get("end") is not None else now_ts + 1)
             for p in a.get("active_period", [])
+            if isinstance(p, dict)
         )
     ]
     limited = active[: args.limit] if args.limit else active
@@ -534,11 +611,11 @@ def cmd_nearby(args: argparse.Namespace) -> None:
 def cmd_route(args: argparse.Namespace) -> None:
     try:
         route = get_route(args.route_id)
-    except SystemExit:
+    except RouteNotFoundError:
         # Try short-name lookup
         routes_map = get_routes_map()
         match = next(
-            (r for r in routes_map.values() if r.get("route_short_name", "").lower() == args.route_id.lower()),
+            (r for r in routes_map.values() if (r.get("route_short_name") or "").lower() == args.route_id.lower()),
             None,
         )
         if not match:
