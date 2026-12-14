@@ -1,0 +1,4 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+MTIA-215,FGL,MTIA,Downtown to Waiheke Island,4
+DEV-215,FGL,DEV,Downtown to Devonport,4
+BUS-70,ATB,70,Britomart to Botany,3
