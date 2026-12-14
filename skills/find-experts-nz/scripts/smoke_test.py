@@ -215,7 +215,24 @@ def test_register_pgdb():
 
 
 def test_register_mcnz():
-    return _register_case("mcnz", "smith")
+    result = run(["register", "smith", "--which", "mcnz", "--limit", "3", "--json"], timeout=90)
+    if is_network_skip(result):
+        return "skip"
+    if result.returncode != 0:
+        print(f"  mcnz stderr: {result.stderr.strip()}")
+        return False
+    low = result.stdout.lower()
+    if re.search(r'[a-z0-9._]+@[a-z]|"email"|phone', low):
+        print("  mcnz LEAK: contact detail in output")
+        return False
+    d = json.loads(result.stdout)
+    experts = d.get("experts") or []
+    return (
+        d.get("kind") == "register-experts"
+        and (d.get("total_available") or 0) > 0
+        and len(experts) > 0
+        and all("smith" in (e.get("name") or "").lower() for e in experts)
+    )
 
 
 def test_register_legalaid():
@@ -239,31 +256,66 @@ def test_fixture_expert_merge():
     spec.loader.exec_module(cli)
     expert = cli.new_expert("Aroha Example")
     cli.add_work(expert, "Freshwater research", 2025, "10.1/example", ["University of Example"], "openalex")
-    return expert["matching_works"] == 1 and expert["latest_year"] == 2025 and expert["institutions"] == ["University of Example"]
+    assert expert["matching_works"] == 1 and expert["latest_year"] == 2025 and expert["institutions"] == ["University of Example"]
+
+    # Affiliation year spans must be ascending and not duplicate single years.
+    assert cli.affiliation_year_span([2000]) == [2000]
+    assert cli.affiliation_year_span([2025, 2024, 2005]) == [2005, 2025]
+    assert cli.affiliation_year_span([]) == []
+
+    # MCNZ parser must match "practitioners" summary wording and unescape href/name.
+    sample = {
+        "content": {
+            "update": {
+                "#search-results-summary": "<p>198 practitioners found matching &#39;smith&#39;</p>",
+                "#search-results-wrap": (
+                    '<div class="b-search-register-tile b-grid-list__list-item">'
+                    '<a href="/registration/registers-of-doctors-and-physician-associates/doctor/jane-smith/?a=1&amp;b=2" class="title-link">Jane &amp; Smith</a>'
+                    '<li class="b-doctor-detail__content-speciality">General Practice</li>'
+                    '<li class="b-doctor-detail__content-status">Practising</li>'
+                    '<li class="b-doctor-detail__content-location">Wellington</li>'
+                    '</div>'
+                ),
+            }
+        }
+    }
+    rows, total = cli.parse_mcnz_page(sample, limit=5)
+    assert total == 198, f"expected 198, got {total}"
+    assert len(rows) == 1 and rows[0]["name"] == "Jane & Smith"
+    assert "&amp;" not in (rows[0]["profile_url"] or "")
+
+    # Duplicate works across sources must not duplicate sample_works entries.
+    a = {"aroha": cli.new_expert("Aroha Example")}
+    b = {"aroha": cli.new_expert("Aroha Example")}
+    cli.add_work(a["aroha"], "Freshwater", 2025, "https://example.invalid/10.1/x", ["UoA"], "openalex")
+    cli.add_work(b["aroha"], "Freshwater", 2025, "10.1/x", ["UoA"], "crossref")
+    merged = cli.merge_experts(a, b)["aroha"]
+    assert len(merged["sample_works"]) == 1, merged["sample_works"]
+    return True
 
 
 def main() -> int:
     results = [
-        test("fixture expert work normalization", test_fixture_expert_merge),
+        test("fixture expert work normalization, MCNZ parser, and year spans", test_fixture_expert_merge),
         test("contract help lists subcommands", test_help),
         test("contract search requires a topic", test_search_requires_topic),
-        test("topics resolves ids", test_topics),
-        test("search returns NZ experts", test_search),
-        test("crossref source search", test_search_crossref),
-        test("wikidata source search", test_search_wikidata),
-        test("institutions resolve", test_institutions),
-        test("search by institution", test_search_by_institution),
+        test("live topics resolves ids", test_topics),
+        test("live search returns NZ experts", test_search),
+        test("live crossref source search", test_search_crossref),
+        test("live wikidata source search", test_search_wikidata),
+        test("live institutions resolve", test_institutions),
+        test("live search by institution", test_search_by_institution),
         test("contract unis lists auckland+massey", test_unis),
-        test("directory auckland", test_directory_auckland),
-        test("directory massey, no contact leak", test_directory_massey_no_contact),
+        test("live directory auckland", test_directory_auckland),
+        test("live directory massey, no contact leak", test_directory_massey_no_contact),
         test("contract directory todo uni refused", test_directory_todo_refused),
         test("contract registers lists the four", test_registers),
-        test("register pgdb (trades)", test_register_pgdb),
-        test("register mcnz (doctors)", test_register_mcnz),
-        test("register legalaid (lawyers)", test_register_legalaid),
-        test("register irpnz (rural)", test_register_irpnz),
+        test("live register pgdb (trades)", test_register_pgdb),
+        test("live register mcnz (doctors)", test_register_mcnz),
+        test("live register legalaid (lawyers)", test_register_legalaid),
+        test("live register irpnz (rural)", test_register_irpnz),
         test("contract register unknown errors", test_register_unknown),
-        test("orcid record fetch", test_orcid),
+        test("live orcid record fetch", test_orcid),
     ]
     passed = sum(1 for r in results if r is True)
     skipped = sum(1 for r in results if r == "skip")

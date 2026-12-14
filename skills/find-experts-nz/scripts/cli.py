@@ -46,6 +46,8 @@ def die(msg: str, code: int = 1) -> None:
 def fetch_json(url: str, **kw):
     try:
         return nzfetch.fetch_json(url, **kw)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited (retry_after={e.retry_after}): {e}", 2)
     except nzfetch.Blocked as e:
         die(f"network error: upstream_blocked: {e}", 2)
     except nzfetch.FetchError as e:
@@ -227,7 +229,7 @@ _WD_STOP = {"care", "study", "studies", "research", "zealand", "health", "with",
             "from", "that", "this", "using", "based", "into", "over"}
 
 
-def wikidata_experts(args) -> dict:
+def wikidata_experts(args, *, soft_fail: bool = True) -> dict:
     """NZ-linked academics from Wikidata whose field-of-work matches the topic.
 
     Notable-only (people with a Wikidata item), but uniform across every
@@ -261,7 +263,19 @@ SELECT DISTINCT ?person ?personLabel ?fieldLabel ?employerLabel ?article WHERE {
         # fingerprint; we pass only the semantic Accept header.
         data = nzfetch.fetch_json(
             url, headers={"accept": "application/sparql-results+json"})
+    except nzfetch.RateLimited as e:
+        if not soft_fail:
+            die(f"network error: rate_limited (retry_after={e.retry_after}): {e}", 2)
+        print(f"Note: Wikidata unavailable (skipped): {e}", file=sys.stderr)
+        return {}
+    except nzfetch.Blocked as e:
+        if not soft_fail:
+            die(f"network error: upstream_blocked: {e}", 2)
+        print(f"Note: Wikidata unavailable (skipped): {e}", file=sys.stderr)
+        return {}
     except nzfetch.FetchError as e:
+        if not soft_fail:
+            die(f"network error: upstream_unavailable: {e}", 2)
         print(f"Note: Wikidata unavailable (skipped): {e}", file=sys.stderr)
         return {}
     experts: dict[str, dict] = {}
@@ -285,6 +299,15 @@ SELECT DISTINCT ?person ?personLabel ?fieldLabel ?employerLabel ?article WHERE {
     return experts
 
 
+def _work_dedupe_key(work: dict) -> str:
+    doi = (work.get("doi") or "").strip().lower()
+    if doi:
+        if doi.startswith(("http://", "https://")):
+            doi = urllib.parse.urlparse(doi).path.lstrip("/")
+        return "doi:" + doi
+    return "title:" + re.sub(r"\s+", " ", (work.get("title") or "").strip().lower())
+
+
 def merge_experts(*maps) -> dict:
     merged: dict[str, dict] = {}
     for m in maps:
@@ -296,7 +319,17 @@ def merge_experts(*maps) -> dict:
             t["openalex_id"] = t["openalex_id"] or e["openalex_id"]
             t["orcid"] = t["orcid"] or e["orcid"]
             t["profile_url"] = t["profile_url"] or e.get("profile_url")
-            t["matching_works"] += e["matching_works"]
+            seen_works = {_work_dedupe_key(w) for w in t["sample_works"]}
+            dup_count = 0
+            for w in e["sample_works"]:
+                wk = _work_dedupe_key(w)
+                if wk in seen_works:
+                    dup_count += 1
+                    continue
+                seen_works.add(wk)
+                if len(t["sample_works"]) < 3:
+                    t["sample_works"].append(w)
+            t["matching_works"] += max(0, e["matching_works"] - dup_count)
             t["latest_year"] = max(t["latest_year"], e["latest_year"])
             for nm in e["institutions"]:
                 if nm not in t["institutions"]:
@@ -307,9 +340,6 @@ def merge_experts(*maps) -> dict:
             for s in e["sources"]:
                 if s not in t["sources"]:
                     t["sources"].append(s)
-            for w in e["sample_works"]:
-                if len(t["sample_works"]) < 3:
-                    t["sample_works"].append(w)
     return merged
 
 
@@ -344,7 +374,7 @@ def cmd_search(args) -> None:
             print("Note: Wikidata needs a free-text topic; skipping Wikidata.",
                   file=sys.stderr)
         else:
-            maps.append(wikidata_experts(args))
+            maps.append(wikidata_experts(args, soft_fail=len(sources) > 1))
     experts = merge_experts(*maps)
 
     ranked = sorted(
@@ -393,6 +423,14 @@ def cmd_search(args) -> None:
 # ---------------------------------------------------------------- author
 
 
+def affiliation_year_span(years: list[int] | None) -> list[int]:
+    cleaned = [y for y in (years or []) if isinstance(y, int) and not isinstance(y, bool)]
+    if not cleaned:
+        return []
+    lo, hi = min(cleaned), max(cleaned)
+    return [lo] if lo == hi else [lo, hi]
+
+
 def cmd_author(args) -> None:
     ref = author_ref(args.id)
     data = fetch_json(openalex_url(f"/authors/{ref}", {}))
@@ -408,7 +446,7 @@ def cmd_author(args) -> None:
             {
                 "institution": (a.get("institution") or {}).get("display_name"),
                 "country": (a.get("institution") or {}).get("country_code"),
-                "years": a.get("years", [])[:1] + a.get("years", [])[-1:],
+                "years": affiliation_year_span(a.get("years")),
             }
             for a in (data.get("affiliations") or [])[:5]
         ],
@@ -828,7 +866,7 @@ def irpnz_search(query: str, limit: int) -> tuple[list, int]:
     q = query.lower().strip()
     out, scanned = [], 0
     first = fetch_json(f"{base}&Page=1", headers={"accept": "application/json"})
-    total_pages = first.get("TotalPages") or 1
+    total_pages = min(int(first.get("TotalPages") or 1), 25)
     total_items = first.get("TotalItems") or 0
     page, data = 1, first
     while True:
@@ -862,41 +900,49 @@ _MCNZ_TILE = re.compile(r'<a href="([^"]+)"[^>]*title-link[^>]*>(.*?)</a>', re.S
 _MCNZ_FIELD = re.compile(r'b-doctor-detail__content-(\w+)">(.*?)</li>', re.S)
 
 
+def parse_mcnz_page(data: dict, limit: int) -> tuple[list, int | None]:
+    upd = (data.get("content") or {}).get("update") or {}
+    summ = _strip_html(upd.get("#search-results-summary") or "")
+    m = re.search(r"([\d,]+)\s+(?:doctor|practitioner)", summ, re.IGNORECASE)
+    total = int(m.group(1).replace(",", "")) if m else None
+    wrap = upd.get("#search-results-wrap") or ""
+    tiles = wrap.split("b-search-register-tile b-grid-list__list-item")[1:]
+    rows = []
+    for tile in tiles:
+        am = _MCNZ_TILE.search(tile)
+        if not am:
+            continue
+        fields = {k: _strip_html(v) for k, v in _MCNZ_FIELD.findall(tile)}
+        href = html.unescape(am.group(1))
+        rows.append(register_record(
+            name=_strip_html(am.group(2)),
+            role="Doctor",
+            organisation=None,
+            expertise=[fields["speciality"]] if fields.get("speciality") else [],
+            status=fields.get("status"),
+            location=fields.get("location"),
+            profile_url=("https://www.mcnz.org.nz" + href) if href.startswith("/") else href,
+            register="Medical Council of NZ — Register of Doctors",
+        ))
+        if len(rows) >= limit:
+            break
+    return rows, total
+
+
 def mcnz_search(query: str, limit: int) -> tuple[list, int]:
     """Medical Council of NZ — register of doctors (HTML-in-JSON, paginated)."""
-    base = ("https://www.mcnz.org.nz/registration/register-of-doctors/"
+    base = ("https://www.mcnz.org.nz/registration/registers-of-doctors-and-physician-associates/"
             f"?keyword={urllib.parse.quote(query)}&location=&area=&status=")
     out, start, total = [], 0, 0
     while len(out) < limit:
         data = fetch_json(f"{base}&start={start}",
                           headers={"accept": "application/json", "x-requested-with": "XMLHttpRequest"})
-        upd = (data.get("content") or {}).get("update") or {}
-        summ = _strip_html(upd.get("#search-results-summary") or "")
-        m = re.search(r"([\d,]+)\s+doctor", summ)
-        if m:
-            total = int(m.group(1).replace(",", ""))
-        wrap = upd.get("#search-results-wrap") or ""
-        tiles = wrap.split("b-search-register-tile b-grid-list__list-item")[1:]
-        if not tiles:
+        page_rows, page_total = parse_mcnz_page(data, limit=limit - len(out))
+        if page_total is not None:
+            total = page_total
+        if not page_rows:
             break
-        for tile in tiles:
-            am = _MCNZ_TILE.search(tile)
-            if not am:
-                continue
-            fields = {k: _strip_html(v) for k, v in _MCNZ_FIELD.findall(tile)}
-            href = am.group(1)
-            out.append(register_record(
-                name=_strip_html(am.group(2)),
-                role="Doctor",
-                organisation=None,
-                expertise=[fields["speciality"]] if fields.get("speciality") else [],
-                status=fields.get("status"),
-                location=fields.get("location"),
-                profile_url=("https://www.mcnz.org.nz" + href) if href.startswith("/") else href,
-                register="Medical Council of NZ — Register of Doctors",
-            ))
-            if len(out) >= limit:
-                break
+        out.extend(page_rows)
         start += 20
         if start >= (total or 0):
             break
