@@ -24,12 +24,23 @@ ACTIVE_RESPONSES_URL = (
     "https://www.mpi.govt.nz/biosecurity/exotic-pests-and-diseases-in-new-zealand/"
     "active-biosecurity-responses-to-pests-and-diseases"
 )
+ALLOWED_HOSTS = (
+    "catalogue.data.govt.nz",
+    "onzpr.mpi.govt.nz",
+    "pierpestregister.mpi.govt.nz",
+    "piersearch.mpi.govt.nz",
+    "www.mpi.govt.nz",
+)
 
 ONZPR_PACKAGE = "the-official-new-zealand-pest-register"
 PIER_PACKAGE = "product-import-export-requirements"
 
 
 class SkillError(Exception):
+    pass
+
+
+class NotFoundError(SkillError):
     pass
 
 
@@ -64,10 +75,10 @@ def absolutise(base: str, href: str | None) -> str | None:
     return urllib.parse.urljoin(base, html.unescape(href))
 
 
-def fetch_text(url: str, *, data: dict[str, str] | None = None) -> tuple[str, str]:
+def fetch_text(url: str, *, data: dict[str, str] | None = None, expect_json: bool = False) -> tuple[str, str]:
     body = None
     method = None
-    accept = "application/json,text/html;q=0.9,*/*;q=0.8"
+    accept = "application/json" if expect_json else "application/json,text/html;q=0.9,*/*;q=0.8"
     headers = {"Accept": accept}
     if data is not None:
         body = urllib.parse.urlencode(data).encode("utf-8")
@@ -82,7 +93,8 @@ def fetch_text(url: str, *, data: dict[str, str] | None = None) -> tuple[str, st
             headers=headers,
             data=body,
             method=method,
-            expect_json=False,
+            expect_json=expect_json,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
         # Transient Incapsula/IP-reputation wall — surface via the skill's own
@@ -94,7 +106,7 @@ def fetch_text(url: str, *, data: dict[str, str] | None = None) -> tuple[str, st
 
 
 def fetch_json(url: str, *, data: dict[str, str] | None = None) -> tuple[Any, str]:
-    text, final_url = fetch_text(url, data=data)
+    text, final_url = fetch_text(url, data=data, expect_json=True)
     try:
         return json.loads(text), final_url
     except json.JSONDecodeError as exc:
@@ -115,9 +127,13 @@ def boolish(value: Any) -> bool | None:
 def ckan_package(package_id: str) -> dict[str, Any]:
     url = f"{CKAN_BASE}/package_show?{urllib.parse.urlencode({'id': package_id})}"
     payload, final_url = fetch_json(url)
+    if not isinstance(payload, dict):
+        raise SkillError(f"unexpected CKAN payload type for {package_id}")
     if not payload.get("success"):
         raise SkillError(f"CKAN returned success=false for {package_id}: {payload.get('error')}")
-    result = payload["result"]
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        raise SkillError(f"unexpected CKAN result shape for {package_id}")
     return {
         "id": result.get("id"),
         "name": result.get("name"),
@@ -155,7 +171,9 @@ def onzpr_table(params: dict[str, Any], *, limit: int, start: int = 0) -> dict[s
         "length": str(max(0, min(limit, 1000))),
     }
     payload, final_url = fetch_json(url, data=data)
-    records = [normalise_pest_record(row) for row in payload.get("data", [])]
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
+        raise SkillError(f"unexpected ONZPR response schema from {final_url}: missing 'data' list")
+    records = [normalise_pest_record(row) for row in payload["data"] if isinstance(row, dict)]
     return {
         "kind": "pest_search",
         "status": "ok",
@@ -461,22 +479,34 @@ def parse_requirement(html_text: str, source_url: str) -> dict[str, Any]:
 
 def commodity_suggestions(term: str, limit: int) -> list[str]:
     url = f"{PIER_SEARCH_BASE}/import-commodity-names.js?m=1782914077"
-    text, _ = fetch_text(url)
+    try:
+        text, _ = fetch_text(url)
+    except (SkillError, BlockedSource):
+        return []
     match = re.search(r"commodityNameSuggestions\s*=\s*(\[.*?\]);", text, flags=re.S)
     if not match:
         return []
-    names = json.loads(match.group(1))
+    try:
+        names = json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(names, list):
+        return []
+    names = [str(name) for name in names if isinstance(name, str)]
     needle = term.lower()
     starts = [name for name in names if name.lower().startswith(needle)]
     contains = [name for name in names if needle in name.lower() and name not in starts]
-    return (starts + contains)[:limit]
+    return (starts + contains)[: max(0, limit)]
 
 
 def pier_api(path: str) -> Any:
     url = f"{PIER_SEARCH_BASE}/pier-api.php?{urllib.parse.urlencode({'url': path})}"
     payload, _ = fetch_json(url)
     if isinstance(payload, dict) and payload.get("code"):
-        raise SkillError(f"PIER API returned {payload.get('code')}: {payload.get('message')}")
+        code = str(payload.get("code"))
+        if code == "404":
+            raise NotFoundError(f"PIER API returned 404: {payload.get('message')}")
+        raise SkillError(f"PIER API returned {code}: {payload.get('message')}")
     return payload
 
 
@@ -510,29 +540,38 @@ def cmd_notifiable(args: argparse.Namespace) -> dict[str, Any]:
 
 def cmd_import_requirements(args: argparse.Namespace) -> dict[str, Any]:
     commodity = args.commodity.strip()
+    limit = max(1, args.limit)
     try:
         type_groups = pier_api(
             f"CommodityNames/{urllib.parse.quote(commodity, safe='')}/Types?searchType=import"
         )
-    except (SkillError, BlockedSource) as exc:
-        if isinstance(exc, BlockedSource):
-            return blocked_payload("PIER Search", exc.url, exc.status)
-        suggestions = commodity_suggestions(commodity, args.limit)
+    except BlockedSource as exc:
+        return blocked_payload("PIER Search", exc.url, exc.status)
+    except NotFoundError as exc:
+        suggestions = commodity_suggestions(commodity, limit)
         return {
             "kind": "import_requirements",
             "status": "not_found",
             "source": "PIER Search",
             "commodity": commodity,
             "message": str(exc),
+            "type_choices": [],
+            "searches": [],
+            "country_matches": [],
             "suggestions": suggestions,
         }
 
+    if not isinstance(type_groups, list):
+        raise SkillError("unexpected PIER API response schema: expected list of commodity type groups")
     type_choices = []
     for group in type_groups:
-        for item in group.get("names", []):
-            type_choices.append({"type": group.get("type"), "id": item.get("id"), "name": item.get("name")})
+        if not isinstance(group, dict):
+            continue
+        for item in group.get("names", []) or []:
+            if isinstance(item, dict):
+                type_choices.append({"type": group.get("type"), "id": item.get("id"), "name": item.get("name")})
     if not type_choices:
-        suggestions = commodity_suggestions(commodity, args.limit)
+        suggestions = commodity_suggestions(commodity, limit)
         return {
             "kind": "import_requirements",
             "status": "not_found",
@@ -546,7 +585,7 @@ def cmd_import_requirements(args: argparse.Namespace) -> dict[str, Any]:
         }
 
     selected = [c for c in type_choices if str(c["id"]) == str(args.commodity_type_id)] if args.commodity_type_id else type_choices
-    selected = selected[: max(1, min(args.limit, 10))]
+    selected = selected[: max(1, min(limit, 10))]
     searches = []
     country_matches = []
     for choice in selected:
@@ -559,11 +598,11 @@ def cmd_import_requirements(args: argparse.Namespace) -> dict[str, Any]:
         except BlockedSource as exc:
             searches.append(blocked_payload("PIER Search", exc.url, exc.status))
             continue
-        rows = parse_import_rows(text, final_url)[: args.limit]
+        rows = parse_import_rows(text, final_url)[:limit]
         search_result = {"commodity_type": choice, "source_url": final_url, "rows": rows}
         searches.append(search_result)
         if args.country:
-            country_matches.extend(find_country_requirements(rows, args.country, args.limit))
+            country_matches.extend(find_country_requirements(rows, args.country, limit))
 
     return {
         "kind": "import_requirements",
@@ -596,8 +635,11 @@ def find_country_requirements(rows: list[dict[str, Any]], country: str, limit: i
                 requirement = None
                 for link in item.get("links", []):
                     if link.get("url") and "import-requirements" in str(link["url"]):
-                        req_text, req_url = fetch_text(str(link["url"]))
-                        requirement = parse_requirement(req_text, req_url)
+                        try:
+                            req_text, req_url = fetch_text(str(link["url"]))
+                            requirement = parse_requirement(req_text, req_url)
+                        except BlockedSource as exc:
+                            requirement = blocked_payload("PIER Search", exc.url, exc.status)
                         break
                 matches.append({"commodity_row": row, "country": item, "requirement": requirement})
                 if len(matches) >= limit:
@@ -730,10 +772,13 @@ def emit(result: dict[str, Any], as_json: bool) -> None:
         for choice in result.get("type_choices", [])[:10]:
             print(f"- type {choice['id']}: {choice['type']} / {choice['name']}")
         for match in result.get("country_matches", []):
+            if match.get("status") == "blocked":
+                print(f"  blocked: {match.get('source_url')} ({match.get('reason')})")
+                continue
             req = match.get("requirement") or {}
             fields = req.get("fields", {})
             print(f"  match: {fields.get('commodity_name') or match.get('commodity_row', {}).get('commodity_name')} from {fields.get('from_country_region') or match.get('country', {}).get('country_region')}")
-            print(f"  status: {fields.get('import_status') or match.get('country', {}).get('import_status')}")
+            print(f"  status: {fields.get('import_status') or match.get('country', {}).get('import_status') or req.get('status')}")
             if req.get("source_url"):
                 print(f"  url: {req['source_url']}")
     elif kind == "responses":
