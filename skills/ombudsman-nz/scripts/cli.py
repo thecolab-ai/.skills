@@ -15,6 +15,7 @@ import html
 import io
 import json
 import pathlib
+import posixpath
 import re
 import ssl
 import sys
@@ -130,8 +131,15 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, s
             accept="text/html,application/xml,text/csv;q=0.9,*/*;q=0.8",
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
             context=ssl.create_default_context(),
+            allowed_hosts={"www.ombudsman.parliament.nz"},
         )
         return body, final_url, content_type
+    except nzfetch.RateLimited as exc:
+        raise UpstreamUnavailable(
+            f"network error contacting {url}: rate_limited: {exc}",
+            source_url=url,
+            code="upstream_rate_limited",
+        ) from exc
     except nzfetch.Blocked as exc:
         raise UpstreamUnavailable(
             f"network error contacting {url}: {exc}",
@@ -395,6 +403,33 @@ def classify_dataset_file(file_info: dict[str, Any], title_hint: str | None = No
     return act, kind, period
 
 
+def _extract_div_blocks_by_class(html_text: str, class_token: str) -> list[str]:
+    blocks: list[str] = []
+    open_re = re.compile(rf'<div\b[^>]*class="[^"]*\b{re.escape(class_token)}\b[^"]*"[^>]*>', re.I)
+    tag_re = re.compile(r"<(/?)div\b[^>]*>", re.I)
+    pos = 0
+    while True:
+        start_m = open_re.search(html_text, pos)
+        if not start_m:
+            break
+        depth = 1
+        cursor = start_m.end()
+        end_idx = len(html_text)
+        for tag_m in tag_re.finditer(html_text, cursor):
+            if tag_m.group(1):
+                depth -= 1
+                if depth == 0:
+                    end_idx = tag_m.start()
+                    pos = tag_m.end()
+                    break
+            else:
+                depth += 1
+        else:
+            pos = len(html_text)
+        blocks.append(html_text[start_m.end():end_idx])
+    return blocks
+
+
 def parse_resource_detail(url: str, timeout: int) -> dict[str, Any]:
     html, final_url = fetch_text(url, timeout=timeout)
 
@@ -413,12 +448,11 @@ def parse_resource_detail(url: str, timeout: int) -> dict[str, Any]:
         date = date_m.group(1)
 
     categories = []
-    for cat_m in re.finditer(
-        r'<div[^>]*class="[^"]*field--name-field-resource-type[^"]*"[\s\S]*?<a[^>]+href="/taxonomy/term/\d+"[^>]*>(.*?)</a>',
-        html,
-        flags=re.I | re.S,
-    ):
-        categories.append(safe_strip(cat_m.group(1)))
+    for block in _extract_div_blocks_by_class(html, "field--name-field-resource-type"):
+        for cat_m in re.finditer(r'<a[^>]+href="/taxonomy/term/\d+"[^>]*>(.*?)</a>', block, flags=re.I | re.S):
+            label = safe_strip(cat_m.group(1))
+            if label and label not in categories:
+                categories.append(label)
 
     body = ""
     body_m = re.search(
@@ -502,7 +536,7 @@ def parse_attachments(html: str, base_url: str) -> list[dict[str, str]]:
     return attachments
 
 
-def parse_csv_file(content: bytes, max_rows: int) -> tuple[list[dict[str, Any]], int]:
+def parse_csv_file(content: bytes, max_rows: int | None) -> tuple[list[dict[str, Any]], int]:
     text = content.decode("utf-8-sig", errors="replace")
     rows = list(csv.reader(io.StringIO(text)))
     if not rows:
@@ -518,7 +552,7 @@ def parse_csv_file(content: bytes, max_rows: int) -> tuple[list[dict[str, Any]],
             for i, v in enumerate(row)
         }
         out.append(norm)
-        if len(out) >= max_rows:
+        if max_rows is not None and len(out) >= max_rows:
             break
     return out, len(rows) - 1
 
@@ -532,7 +566,7 @@ def _column_number(addr: str) -> int:
     return max(0, out - 1)
 
 
-def parse_xlsx_file(content: bytes, sheet_filter: str | None, max_rows: int) -> tuple[list[dict[str, Any]], int]:
+def parse_xlsx_file(content: bytes, sheet_filter: str | None, max_rows: int | None) -> tuple[list[dict[str, Any]], int]:
     ns = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
     with zipfile.ZipFile(io.BytesIO(content)) as zf:
         shared_strings: list[str] = []
@@ -559,7 +593,10 @@ def parse_xlsx_file(content: bytes, sheet_filter: str | None, max_rows: int) -> 
 
             rel_id = sheet.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
             rel_target = rel_map.get(rel_id, "")
-            rel_name = ("xl/" + rel_target.lstrip("/")) if rel_target else ""
+            if rel_target:
+                rel_name = posixpath.normpath(rel_target.lstrip("/")) if rel_target.startswith("/") else posixpath.normpath("xl/" + rel_target)
+            else:
+                rel_name = ""
             if not rel_name or rel_name not in zf.namelist():
                 continue
 
@@ -612,7 +649,7 @@ def parse_xlsx_file(content: bytes, sheet_filter: str | None, max_rows: int) -> 
                     if row[i] and header[i]
                 }
                 sheet_rows.append(norm)
-                if len(sheet_rows) >= max_rows:
+                if max_rows is not None and len(sheet_rows) >= max_rows:
                     break
 
             sheets.append(
@@ -630,7 +667,7 @@ def parse_xlsx_file(content: bytes, sheet_filter: str | None, max_rows: int) -> 
         return sheets, len(sheets)
 
 
-def parse_structured_rows(url: str, kind: str | None, max_rows: int) -> tuple[list[dict[str, Any]], int]:
+def parse_structured_rows(url: str, kind: str | None, max_rows: int | None) -> tuple[list[dict[str, Any]], int]:
     normalized_url = urllib.parse.urlsplit(url)
     path = normalized_url.path
     ext = path.rsplit(".", 1)[-1].lower() if "." in path else ""
@@ -666,12 +703,14 @@ def discover_complaint_resources(
     )
 
     outputs: list[dict[str, Any]] = []
+    detail_errors: list[CliError] = []
     for card in cards:
-        if period or act or kind_filter:
-            pass
         try:
             detail = parse_resource_detail(card["source_url"], timeout=timeout)
-        except CliError:
+        except UpstreamUnavailable:
+            raise
+        except CliError as exc:
+            detail_errors.append(exc)
             detail = {"title": card["title"], "source_url": card["source_url"], "attachments": []}
 
         attachment_candidates = []
@@ -707,6 +746,8 @@ def discover_complaint_resources(
             }
         )
 
+    if cards and not outputs and len(detail_errors) == len(cards):
+        raise detail_errors[-1]
     return outputs
 
 
@@ -740,12 +781,14 @@ def parse_complaint_payload(
             if args.period and file.get("period") != args.period:
                 continue
 
-            tables, _ = parse_structured_rows(file["source_url"], args.sheet, max_rows=args.limit)
+            # When filtering by agency, read all rows first so matching agencies past --limit are not dropped.
+            parse_cap = None if args.agency else args.limit
+            tables, _ = parse_structured_rows(file["source_url"], args.sheet, max_rows=parse_cap)
             parsed_tables: list[dict[str, Any]] = []
             for table in tables:
                 rows = table.get("rows", [])
                 if args.agency:
-                    rows = filter_rows_by_agency(rows, args.agency)
+                    rows = filter_rows_by_agency(rows, args.agency)[: args.limit]
                 parsed_tables.append(
                     {
                         "sheet": table.get("name"),
@@ -985,7 +1028,7 @@ def print_human(result: dict[str, Any], args: argparse.Namespace) -> None:
                 print(resource.get("snippet")[:300])
             return
 
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
@@ -1055,7 +1098,7 @@ def main() -> int:
     try:
         result = run(args)
         if args.json:
-            print(json.dumps(result, indent=2, ensure_ascii=False))
+            print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
             return 0
         print_human(result, args)
         return 0
@@ -1073,7 +1116,7 @@ def main() -> int:
             },
         }
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ombudsman-nz: {payload['error']}", file=sys.stderr)
         return 1
@@ -1091,13 +1134,13 @@ def main() -> int:
             },
         }
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ombudsman-nz: {exc}", file=sys.stderr)
         return 1
     except Exception as exc:  # noqa: BLE001
         if getattr(args, "json", False):
-            print(json.dumps({"command": getattr(args, "command", "unknown"), "status": "error", "error": str(exc), "error_code": "unknown"}, indent=2, ensure_ascii=False))
+            print(json.dumps({"command": getattr(args, "command", "unknown"), "status": "error", "error": str(exc), "error_code": "unknown"}, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ombudsman-nz: unexpected error: {exc}", file=sys.stderr)
         return 1

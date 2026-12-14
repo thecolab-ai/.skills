@@ -1,0 +1,22 @@
+{
+  "id": 9001001,
+  "title": "Fixture Travel Cot",
+  "handle": "fixture-travel-cot",
+  "vendor": "Fixture Brand",
+  "type": "Cots",
+  "price": 19900,
+  "compare_at_price": 24900,
+  "available": true,
+  "variants": [
+    {
+      "id": 44001001,
+      "title": "Charcoal",
+      "sku": "COT-CH-1",
+      "price": 19900,
+      "compare_at_price": 24900,
+      "available": true,
+      "option1": "Charcoal"
+    }
+  ],
+  "images": ["https://babyonthemove.co.nz/cdn/shop/files/cot.jpg"]
+}
