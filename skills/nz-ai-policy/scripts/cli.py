@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
+import html
 import json
 import re
 import pathlib
@@ -245,7 +246,8 @@ class _TextExtractor(HTMLParser):
         return "".join(parts)
 
 
-def strip_html(text: str) -> str:
+def readable_text(text: str) -> str:
+    """Readable preview text, parsed structurally (classification uses strip_html)."""
     parser = _TextExtractor()
     parser.feed(text)
     parser.close()
@@ -255,60 +257,26 @@ def strip_html(text: str) -> str:
     return out.strip()
 
 
-# Challenge/denial wording that a bot wall shows instead of the page.
-_CHALLENGE_MARKERS = (
-    "request unsuccessful",
-    "access denied",
-    "cf-chl",
-    "just a moment",
-    "checking your browser",
-    "attention required",
-)
-# Bot-wall vendor script strings. Vendors inject these into normal pages too
-# (Imperva's /_Incapsula_Resource beacon, Cloudflare's challenge-platform JS
-# detection), so they only mean "blocked" on a page with no readable content.
-_VENDOR_SCRIPT_MARKERS = (
-    "incapsula",
-    "_incap",
-    "challenge-platform",
-    "perfdrive",
-)
-# A challenge/interstitial page carries almost no readable text.
-_CHALLENGE_MAX_TEXT = 1000
-# A vendor script alone is a challenge only when the page shows (almost) nothing.
-_VENDOR_ONLY_MAX_TEXT = 40
-# The "turn on JavaScript/cookies and reload" sentence an interstitial shows is
-# not page content. On a vendor-script page it is removed before the length
-# check, so a prompt of any length cannot pass as a short policy page.
-_ENABLE_PROMPT_RE = re.compile(
-    r"[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*"
-    r"(?:\b(?:enable|enabled|disabled|turn on|allow|required|reload|refresh|supported)\b)[^.!?\n]*[.!?]?"
-    r"|[^.!?\n]*\b(?:enable|turn on|allow|disabled|required)\b[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*[.!?]?"
-    r"|[^.!?\n]*\b(?:check|checking|verify|verifying)\s+(?:your|the)\s+browser\b[^.!?\n]*[.!?]?",
-    re.I,
-)
+def strip_html(text: str) -> str:
+    text = re.sub(r"(?is)<(script|style|noscript|svg).*?</\1>", " ", text)
+    text = re.sub(r"(?is)<!--.*?-->", " ", text)
+    text = re.sub(r"(?is)<br\s*/?>", "\n", text)
+    text = re.sub(r"(?is)</(p|div|li|h[1-6]|tr|section|article|main|header|footer)>", "\n", text)
+    text = re.sub(r"(?is)<[^>]+>", " ", text)
+    text = html.unescape(text)
+    text = re.sub(r"[ \t\r\f\v]+", " ", text)
+    text = re.sub(r"\n\s*\n+", "\n", text)
+    return text.strip()
 
 
-def _vendor_page_content(readable: str) -> str:
-    """Readable text of a vendor-script page without enable-JavaScript/cookies prompts."""
-    return re.sub(r"\s+", " ", _ENABLE_PROMPT_RE.sub(" ", readable)).strip()
-
-
-def is_blocked_html(raw: str, readable: str | None = None) -> bool:
-    """True only for a challenge page, never for real content with a vendor script.
-
-    Challenge wording counts on a near-empty body; a vendor script alone counts
-    only when the page has essentially no readable text."""
-    lower = raw.lower()
-    wording = any(marker in lower for marker in _CHALLENGE_MARKERS)
-    vendor = any(marker in lower for marker in _VENDOR_SCRIPT_MARKERS)
-    if not (wording or vendor):
-        return False
-    if readable is None:
-        readable = strip_html(raw)
-    if wording:
-        return len(readable) < _CHALLENGE_MAX_TEXT
-    return len(_vendor_page_content(readable)) < _VENDOR_ONLY_MAX_TEXT
+def is_blocked_html(text: str) -> bool:
+    lower = text.lower()
+    return (
+        "incapsula" in lower
+        or "request unsuccessful" in lower
+        or "noindex,nofollow" in lower and "/_incap" in lower
+        or "access denied" in lower and len(strip_html(text)) < 1000
+    )
 
 
 def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int = 4000) -> dict[str, Any]:
@@ -343,10 +311,9 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             "note": "PDF reached; stdlib skill reports metadata only and does not extract full PDF text.",
             "source": source_record(source),
         }
-    raw = body.decode("utf-8", "replace")
+    raw = body[:max(max_chars * 8, 12000)].decode("utf-8", "replace")
 
-    text = strip_html(raw)
-    if is_blocked_html(raw, text):
+    if is_blocked_html(raw):
         return {
             "id": source.id,
             "title": source.title,
@@ -358,6 +325,7 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             "detail": "The official site returned bot-protection or access-control HTML to plain urllib. Use the source URL in a browser or cite the source-map metadata only.",
             "source": source_record(source),
         }
+    text = readable_text(body.decode("utf-8", "replace"))
     if not text:
         return {
             "id": source.id,

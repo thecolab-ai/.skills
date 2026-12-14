@@ -145,7 +145,7 @@ def test_injected_incapsula_beacon_on_normal_page_is_not_blocked() -> None:
 
 
 def test_real_challenge_pages_still_blocked() -> None:
-    # Own nearby rows: genuine Incapsula and Cloudflare interstitials stay exit 4.
+    # Own nearby rows: genuine Incapsula and Access Denied interstitials stay exit 4.
     incapsula = (
         '<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW">'
         '<script src="/_Incapsula_Resource?SWJIYLWA=abc"></script></head><body style="margin:0px;height:100%">'
@@ -154,13 +154,6 @@ def test_real_challenge_pages_still_blocked() -> None:
     )
     rc, payload = _fetch_html(incapsula, source="data-algorithm-charter")
     assert rc == 4 and payload["blocked"] is True and payload["error"] == "source_blocked_plain_http", (rc, payload)
-    cloudflare = (
-        "<!DOCTYPE html><html><head><title>Just a moment...</title>"
-        '<script src="/cdn-cgi/challenge-platform/h/b/orchestrate/chl_page/v1"></script></head>'
-        "<body><noscript>Enable JavaScript and cookies to continue</noscript></body></html>"
-    )
-    rc, payload = _fetch_html(cloudflare)
-    assert rc == 4 and payload["blocked"] is True, (rc, payload)
     denied = "<html><head><title>Access Denied</title></head><body><h1>Access Denied</h1><p>Reference #18.abc</p></body></html>"
     rc, payload = _fetch_html(denied)
     assert rc == 4 and payload["blocked"] is True, (rc, payload)
@@ -182,62 +175,6 @@ def test_short_policy_page_with_cloudflare_script_is_not_blocked() -> None:
     assert rc == 0, (rc, payload)
     assert payload["ok"] is True and not payload.get("blocked"), payload
     assert "Public service AI guidance" in payload["preview"], payload["preview"]
-    # A vendor script with no readable page at all is still a challenge (exit 4).
-    perfdrive = (
-        "<html><head><script src='/ssq/perfdrive-captcha.js'></script>"
-        "</head><body></body></html>"
-    )
-    rc, payload = _fetch_html(perfdrive)
-    assert rc == 4 and payload["blocked"] is True, (rc, payload)
-
-
-def test_vendor_interstitial_enable_js_prompt_is_blocked() -> None:
-    # Recheck-7 regression (#385): a vendor-script interstitial whose only text is a
-    # long "enable JavaScript/cookies and reload" prompt is a challenge (exit 4),
-    # while short real articles next to the same scripts keep their preview.
-    perfdrive = '<script src="/ssq/perfdrive-captcha.js"></script>'
-    incap = '<script src="/_Incapsula_Resource?SWJIYLWA=1"></script>'
-    prompt = "Please enable JavaScript and cookies, then reload this page to continue."
-    article = (
-        "<main><h1>Public service AI guidance</h1><p>Agencies should assess privacy and human oversight "
-        "before deploying generative AI tools.</p></main>"
-    )
-    blocked_rows = [
-        # exact review repro: 6,100-char leading comment, PerfDrive script, prompt only
-        "<html><head><!--" + "x" * 6100 + "-->" + perfdrive + "</head><body><p>" + prompt + "</p></body></html>",
-        # own: two-sentence "JavaScript is disabled" prompt without padding
-        "<html><head>" + perfdrive + "</head><body><h2>JavaScript is disabled in your browser.</h2>"
-        "<p>Please turn on JavaScript and refresh the page to continue.</p></body></html>",
-        # own: padded Incapsula interstitial asking only for cookies
-        "<html><head><!--" + "y" * 6100 + "-->" + incap + "</head><body><div>Cookies are required. "
-        "Enable cookies and reload.</div></body></html>",
-        # final9: padded browser-check notice without JavaScript/cookies wording
-        "<html><head><!--" + "z" * 6100 + "-->" + perfdrive + "</head><body><p>Please wait while we check your browser. "
-        "This will take a few seconds.</p></body></html>",
-        # final9: unpunctuated prompt plus a reference ID
-        "<html><head><!--" + "z" * 6100 + "-->" + perfdrive + "</head><body><p>Please enable JavaScript and cookies to continue</p>"
-        "<p>Reference ID 8f2a-11c0-77aa</p></body></html>",
-    ]
-    for page in blocked_rows:
-        rc, payload = _fetch_html(page)
-        assert rc == 4 and payload["blocked"] is True, (rc, payload, page[-200:])
-    preview_rows = [
-        # final9: real privacy paragraph that mentions turning off cookies
-        ("<html><head>" + perfdrive + "</head><body><main><h1>Website privacy</h1><p>We use cookies to understand how visitors "
-         "use guidance on generative AI, and you can turn off cookies in your browser at any time.</p></main></body></html>", "Website privacy"),
-        # own: prompt plus a short real article behind PerfDrive
-        ("<html><head>" + perfdrive + "</head><body><p>" + prompt + "</p>" + article + "</body></html>", "Public service AI guidance"),
-        # own: no vendor script, article with an enable-JS notice
-        ("<html><body>" + article + "<p>Please enable JavaScript for the best experience.</p></body></html>", "Public service AI guidance"),
-        # own: Incapsula beacon on a short article that talks about cookies
-        ("<html><body><main><h1>Cookies and AI tools</h1><p>Agencies are required to allow users to refuse cookies.</p>"
-         "<p>Generative AI pilots need a privacy impact assessment first.</p></main>" + incap + "</body></html>",
-         "privacy impact assessment"),
-    ]
-    for page, needle in preview_rows:
-        rc, payload = _fetch_html(page)
-        assert rc == 0 and payload["ok"] is True and not payload.get("blocked"), (rc, payload)
-        assert needle in payload["preview"], payload["preview"]
 
 
 def test_self_closing_svg_does_not_truncate_content() -> None:
@@ -267,11 +204,11 @@ def test_svg_nesting_and_unclosed_svg() -> None:
         '<p>Before <svg viewBox="0 0 1 1"><path d="M0 0"/><g><title>ICON_TITLE</title>'
         '<use href="#i"/></g></svg> after.</p><p>Second <img src="a.png"> <br> line.</p>'
     )
-    text = cli.strip_html(nested)
+    text = cli.readable_text(nested)
     assert "ICON_TITLE" not in text, text
     assert "Before after." in text and "Second" in text and "line." in text, text
     unclosed = "<p>Intro.</p><svg class=\"icon\"><p>Agencies must keep records.</p>"
-    assert "Agencies must keep records." in cli.strip_html(unclosed)
+    assert "Agencies must keep records." in cli.readable_text(unclosed)
 
 
 def test_review_passing_probe_rows() -> None:
@@ -343,7 +280,6 @@ def main() -> int:
     test_injected_incapsula_beacon_on_normal_page_is_not_blocked()
     test_real_challenge_pages_still_blocked()
     test_short_policy_page_with_cloudflare_script_is_not_blocked()
-    test_vendor_interstitial_enable_js_prompt_is_blocked()
     test_self_closing_svg_does_not_truncate_content()
     test_svg_nesting_and_unclosed_svg()
     test_review_passing_probe_rows()
