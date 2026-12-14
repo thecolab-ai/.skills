@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import html
+import http.client
 import json
 import re
 import socket
@@ -32,7 +33,23 @@ ALLOWED_PREFIXES = {
     "environment.govt.nz": ("/what-government-is-doing/cabinet-papers-and-regulatory-impact-statements/", "/assets/"),
 }
 SPACE_RE = re.compile(r"\s+")
-BLOCK_RE = re.compile(r"captcha|verify you are human|access denied|request unsuccessful|cf-chl-|challenge-platform|incapsula", re.I)
+HARD_BLOCK_RE = re.compile(
+    r"verify you are human|verifying you are human|request unsuccessful|cf-chl-|challenge-platform|incapsula|token\.awswaf\.com|<title>\s*radware page\s*</title>",
+    re.I,
+)
+TITLE_BLOCK_RE = re.compile(r"<title[^>]*>[^<]*(?:access denied|just a moment|attention required|captcha)[^<]*</title>", re.I | re.S)
+SOFT_BLOCK_RE = re.compile(r"\b(?:access denied|captcha)\b", re.I)
+PAGE_CONTENT_RE = re.compile(r"search__results|listing-results-container|<h1\b", re.I)
+VOID_TAGS = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"})
+
+
+def _looks_blocked(text: str) -> bool:
+    sample = text[:200_000]
+    if HARD_BLOCK_RE.search(sample) or TITLE_BLOCK_RE.search(sample[:20_000]):
+        return True
+    if SOFT_BLOCK_RE.search(sample) and not PAGE_CONTENT_RE.search(sample):
+        return True
+    return False
 
 
 class CliError(Exception):
@@ -124,7 +141,7 @@ def _read_response(response: Any) -> tuple[bytes, str]:
     if len(body) > MAX_BYTES:
         raise CliError("upstream page exceeds the 2 MB response limit", 5)
     text = body.decode("utf-8", errors="replace")
-    if BLOCK_RE.search(text[:200_000]):
+    if _looks_blocked(text):
         raise CliError("official source returned an access challenge", 4, blocked=True)
     return body, response.geturl()
 
@@ -157,7 +174,7 @@ def fetch_html(url: str) -> tuple[str, str]:
             if exc.code == 404:
                 raise CliError("official publication page was not found", 5) from exc
             raise CliError(f"official source returned HTTP {exc.code}", 5) from exc
-        except (URLError, TimeoutError, socket.timeout) as exc:
+        except (URLError, TimeoutError, socket.timeout, http.client.HTTPException, OSError) as exc:
             raise CliError(f"official source unavailable: {getattr(exc, 'reason', exc)}", 5) from exc
     raise CliError("too many redirects from official source", 4, blocked=True)
 
@@ -186,7 +203,8 @@ class RegulationSearchParser(HTMLParser):
         if tag == "li" and "search-result__wrapper" in classes:
             self.item, self.depth = {}, 1
         elif self.item is not None:
-            self.depth += 1
+            if tag.lower() not in VOID_TAGS:
+                self.depth += 1
             if tag == "a" and "search-result__link" in classes:
                 self.field, self.buf = "title", []
                 self.item["href"] = a.get("href")
@@ -201,6 +219,8 @@ class RegulationSearchParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         if self.item is None:
+            return
+        if tag.lower() in VOID_TAGS:
             return
         if self.field and tag in {"a", "span"}:
             self.item[self.field] = clean("".join(self.buf))
@@ -319,7 +339,12 @@ def parse_environment_search(text: str) -> tuple[list[dict[str, Any]], int]:
         title = clean(str(raw.get("title") or ""))
         if not url or not title:
             raise CliError("environment listing result is missing an official URL or title", 6)
-        tags = [clean(str(tag.get("title") or "")) for tag in raw.get("tags", []) if isinstance(tag, dict)]
+        raw_tags = raw.get("tags")
+        if raw_tags is None:
+            raw_tags = []
+        elif not isinstance(raw_tags, list):
+            raise CliError("environment listing result has invalid tags", 6)
+        tags = [clean(str(tag.get("title") or "")) for tag in raw_tags if isinstance(tag, dict)]
         clean_tags = [x for x in tags if x]
         document_types = list(dict.fromkeys(classify_document(tag) for tag in clean_tags if classify_document(tag) != "publication_page"))
         page_type = document_types[0] if len(document_types) == 1 else ("publication_package" if document_types else classify_document(title))
@@ -348,7 +373,7 @@ def source_url(source: str, query: str) -> str:
 
 def run_search(query: str, source: str, limit: int) -> tuple[dict[str, Any], str]:
     sources = [source] if source != "all" else ["regulation", "environment"]
-    results: list[dict[str, Any]] = []
+    per_source: list[list[dict[str, Any]]] = []
     urls: list[str] = []
     totals: dict[str, int] = {}
     for selected in sources:
@@ -381,11 +406,22 @@ def run_search(query: str, source: str, limit: int) -> tuple[dict[str, Any], str
             urls.append(final_url)
             found, total = parse_environment_search(text)
             totals[selected] = total
-        results.extend(found[:limit])
+        per_source.append(found[:limit])
+    results: list[dict[str, Any]] = []
+    idx = 0
+    while len(results) < limit:
+        added = False
+        for bucket in per_source:
+            if idx < len(bucket) and len(results) < limit:
+                results.append(bucket[idx])
+                added = True
+        if not added:
+            break
+        idx += 1
     return {
         "kind": "regulatory_analysis_search",
-        "results": results[:limit],
-        "returned": len(results[:limit]),
+        "results": results,
+        "returned": len(results),
         "source_totals": totals,
         "source_urls": urls,
     }, urls[0]
@@ -443,14 +479,14 @@ def main(argv: list[str] | None = None) -> int:
             data = parse_detail(text, used_url)
         payload = envelope(True, used_url, query, data, warnings=["Search results and publication pages can change; cite the returned official URL and retrieval time."])
         if args.json:
-            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
         else:
             print_human(payload)
         return 0
     except CliError as exc:
         query = {"command": args.command}
         if getattr(args, "json", False):
-            print(json.dumps(envelope(False, "", query, None, blocked=exc.blocked, error=str(exc)), ensure_ascii=False, indent=2))
+            print(json.dumps(envelope(False, "", query, None, blocked=exc.blocked, error=str(exc)), ensure_ascii=False, indent=2, allow_nan=False))
         else:
             print(f"Error: {exc}", file=sys.stderr)
         return exc.code

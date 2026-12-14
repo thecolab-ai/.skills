@@ -43,13 +43,14 @@ def workbook_rows(body):
                         node = cell.find('s:v', NS)
                         value = node.text if node is not None else ''
                         if cell.attrib.get('t') == 's':
-                            value = strings[int(value)]
+                            value = strings[int(value)] if (value or '').strip() else ''
                         elif cell.attrib.get('t') == 'inlineStr':
-                            value = ''.join(cell.find('s:is', NS).itertext())
+                            inline = cell.find('s:is', NS)
+                            value = ''.join(inline.itertext()) if inline is not None else ''
                         values[column - 1] = ' '.join((value or '').split())
                     grid.append([values.get(col, '') for col in range(max(values, default=-1) + 1)])
                 yield sheet.attrib['name'], grid
-    except (zipfile.BadZipFile, ET.ParseError, KeyError, IndexError, TypeError) as exc:
+    except (zipfile.BadZipFile, ET.ParseError, KeyError, IndexError, TypeError, AttributeError) as exc:
         raise ValueError(f'OIA workbook schema changed: {exc}') from exc
 
 

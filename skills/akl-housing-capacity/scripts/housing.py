@@ -258,6 +258,8 @@ def hud_records(body, area="Auckland", month=None):
             continue
         if not row:
             continue
+        if headers is None:
+            raise SchemaError("HUD social housing header row 1 is missing")
         series = row.get(headers["series"])
         raw_period = row.get(headers["reporting_month"])
         if series == "Delivery":

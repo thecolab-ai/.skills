@@ -84,10 +84,13 @@ def normalize(record: dict[str, Any], *, source_url: str, retrieved_at: str, las
 
 
 def _number(value: Any) -> float | None:
-    try:
-        return float(value) if value not in (None, "") else None
-    except (TypeError, ValueError):
+    if isinstance(value, bool) or value in (None, ""):
         return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
 
 
 def _year_level(value: Any) -> int | None:
@@ -101,7 +104,8 @@ def haversine_km(lat: float, lon: float, other_lat: float, other_lon: float) -> 
     dp = math.radians(other_lat - lat)
     dl = math.radians(other_lon - lon)
     value = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return radius * 2 * math.atan2(math.sqrt(value), math.sqrt(1 - value))
+    value = min(1.0, max(0.0, value))
+    return radius * 2 * math.atan2(math.sqrt(value), math.sqrt(1.0 - value))
 
 
 def nearest(records: list[dict[str, Any]], lat: float, lon: float, limit: int) -> list[dict[str, Any]]:

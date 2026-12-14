@@ -9,20 +9,23 @@ import json
 import math
 import re
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
+from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
 BASE = "https://www.petstock.co.nz"
+STOREFRONT_HOSTS = frozenset({"petstock.co.nz", "www.petstock.co.nz"})
 ALGOLIA_APP_ID = "HX85NPQ0XP"
 # Public read-only Algolia search key delivered to every Petstock browser.
 ALGOLIA_API_KEY = "c545abd23934d9a1a200961d8d189708"
 PRODUCT_INDEX = "product_prod"
 VARIANT_INDEX = "product_prod_all_variants"
 ALGOLIA_HOST = f"{ALGOLIA_APP_ID.lower()}-dsn.algolia.net"
+ALGOLIA_HOSTS = frozenset({ALGOLIA_HOST})
 ALGOLIA_URL = f"https://{ALGOLIA_HOST}/1/indexes/*/queries"
-UA = "TheColab-petstock-nz/1.0 (+https://github.com/thecolab-ai/.skills; read-only)"
 MAX_RESULTS = 24
 MAX_PAGE = 50
 MAX_TIMEOUT = 60
@@ -67,25 +70,6 @@ def allowed_algolia_url(url: str) -> bool:
     )
 
 
-class SafeRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def __init__(self, allowed, label: str):
-        super().__init__()
-        self.allowed = allowed
-        self.label = label
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not self.allowed(newurl):
-            raise CliError(f"refusing redirect outside the {self.label}")
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def read_capped(response, url: str) -> bytes:
-    body = response.read(MAX_RESPONSE_BYTES + 1)
-    if len(body) > MAX_RESPONSE_BYTES:
-        raise CliError(f"response from {url} exceeded the {MAX_RESPONSE_BYTES}-byte safety limit")
-    return body
-
-
 def request_bytes(
     url: str,
     timeout: int,
@@ -93,26 +77,34 @@ def request_bytes(
     data: bytes | None = None,
     headers: dict[str, str] | None = None,
     allowed=allowed_storefront_url,
+    allowed_hosts: frozenset[str] = STOREFRONT_HOSTS,
+    accept: str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    expect_json: bool = False,
     label: str = "Petstock HTTPS storefront",
 ) -> tuple[bytes, str]:
     if not allowed(url):
         raise CliError(f"refusing request outside the {label}")
-    request_headers = {"User-Agent": UA, "Accept": "text/html, application/json;q=0.9"}
-    request_headers.update(headers or {})
-    request = urllib.request.Request(url, data=data, headers=request_headers, method="POST" if data is not None else "GET")
     try:
-        opener = urllib.request.build_opener(SafeRedirectHandler(allowed, label))
-        with opener.open(request, timeout=timeout) as response:
-            final_url = response.geturl()
-            if not allowed(final_url):
-                raise CliError(f"refusing response outside the {label}")
-            return read_capped(response, url), final_url
-    except urllib.error.HTTPError as exc:
-        raise CliError(f"HTTP {exc.code} from {url}") from exc
-    except urllib.error.URLError as exc:
-        raise CliError(f"network error calling {url}: {exc.reason}") from exc
-    except (TimeoutError, OSError) as exc:
-        raise CliError(f"network error calling {url}: {exc}") from exc
+        body, _content_type, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            accept=accept,
+            headers=headers,
+            data=data,
+            method="POST" if data is not None else "GET",
+            expect_json=expect_json,
+            allowed_hosts=allowed_hosts,
+            max_bytes=MAX_RESPONSE_BYTES,
+        )
+    except nzfetch.RateLimited as exc:
+        raise CliError(f"network error: rate_limited: retry_after={exc.retry_after}: {exc}") from exc
+    except nzfetch.Blocked as exc:
+        raise CliError(f"network error: blocked: {exc}") from exc
+    except nzfetch.FetchError as exc:
+        raise CliError(f"network error: {exc}") from exc
+    if not allowed(final_url):
+        raise CliError(f"refusing response outside the {label}")
+    return body, final_url
 
 
 def as_number(value: Any) -> float | None:
@@ -136,12 +128,14 @@ def algolia_queries(requests: list[dict[str, str]], timeout: int) -> tuple[list[
         timeout,
         data=body,
         headers={
-            "Accept": "application/json",
             "Content-Type": "application/json",
             "X-Algolia-Application-Id": ALGOLIA_APP_ID,
             "X-Algolia-API-Key": ALGOLIA_API_KEY,
         },
         allowed=allowed_algolia_url,
+        allowed_hosts=ALGOLIA_HOSTS,
+        accept="application/json",
+        expect_json=True,
         label="shipped Petstock Algolia search origin",
     )
     try:
@@ -420,7 +414,7 @@ def snapshot(value: str, timeout: int, command: str) -> dict[str, Any]:
 
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if data["command"] == "search":
         print(f"{data['count']} Petstock NZ result(s) for {data['query']!r}")

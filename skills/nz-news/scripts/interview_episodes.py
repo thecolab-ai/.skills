@@ -273,7 +273,7 @@ def command(args):
         payload['status'] = exc.status
     payload['source_ledger'] = client.ledger
     if args.json:
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
     else:
         print(f"{programme['title']}: {payload['status']} (last90days, scanned prefix only)")
         for row in payload['data']:

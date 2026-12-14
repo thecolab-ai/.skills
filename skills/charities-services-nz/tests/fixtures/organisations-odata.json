@@ -1,0 +1,23 @@
+{
+  "d": {
+    "__count": "1",
+    "results": [
+      {
+        "__metadata": {
+          "id": "https://www.odata.charities.govt.nz/Organisations(50607)",
+          "uri": "https://www.odata.charities.govt.nz/Organisations(50607)"
+        },
+        "OrganisationId": 50607,
+        "Name": "Fixture Community Foundation",
+        "CharityRegistrationNumber": "CC44688",
+        "RegistrationStatus": "Registered",
+        "PurposeToGiveGrantsAndDonations": true,
+        "Officers": {
+          "__deferred": {
+            "uri": "https://www.odata.charities.govt.nz/Organisations(50607)/Officers"
+          }
+        }
+      }
+    ]
+  }
+}

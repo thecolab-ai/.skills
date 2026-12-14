@@ -67,6 +67,21 @@ def test_event_fixture():
 results.append(test("fixture closure event parser", test_event_fixture))
 
 
+def test_region_and_shape_contract():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("nz_road_closures_contract", SKILL_DIR / "scripts" / "test_contract.py")
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.run_parser_tests()
+    print("[PASS] fixture NZTA exact numeric region matching and fail-closed shape guards")
+    return True
+
+
+results.append(test("fixture region matching and shape guards", test_region_and_shape_contract))
+
+
 def test_help():
     result = run(["--help"])
     return result.returncode == 0

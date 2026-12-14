@@ -2,12 +2,17 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 
 CLI = Path(__file__).with_name("cli.py")
+OUTAGE_RE = re.compile(
+    r"network (?:error|failure)|timed? out|urlopen|blocked|rate.?limited|http (?:403|406|429|451|5\d\d)",
+    re.I,
+)
 
 
 def run(args: list[str], *, expect: int = 0) -> subprocess.CompletedProcess[str]:
@@ -27,17 +32,17 @@ def run(args: list[str], *, expect: int = 0) -> subprocess.CompletedProcess[str]
     return proc
 
 
-def check(name: str, func) -> bool:
+def check(name: str, func, *, kind: str = "contract") -> bool:
     try:
         func()
-        print("[PASS]", name)
+        print(f"[PASS] {kind} {name}")
         return True
     except Exception as exc:
-        text = str(exc).lower()
-        if any(term in text for term in ("timed out", "http", "urlopen", "network")):
-            print("[SKIP]", name, exc)
+        text = str(exc)
+        if kind == "live" and OUTAGE_RE.search(text):
+            print(f"[SKIP] {kind} {name}: {exc}")
             return True
-        print("[FAIL]", name, exc)
+        print(f"[FAIL] {kind} {name}: {exc}")
         return False
 
 
@@ -108,14 +113,14 @@ def low_cell_size_is_rejected() -> None:
 
 
 checks = [
-    ("help", help_works),
-    ("metadata is aggregate-safe", metadata_is_aggregate_safe),
-    ("OIA template names aggregate counts", oia_template_names_aggregate_counts),
-    ("unsafe count command is blocked", unsafe_count_is_blocked),
-    ("low cell-size threshold is rejected", low_cell_size_is_rejected),
+    ("contract", "help", help_works),
+    ("live", "metadata is aggregate-safe", metadata_is_aggregate_safe),
+    ("contract", "OIA template names aggregate counts", oia_template_names_aggregate_counts),
+    ("contract", "unsafe count command is blocked", unsafe_count_is_blocked),
+    ("contract", "low cell-size threshold is rejected", low_cell_size_is_rejected),
 ]
 
-ok = [check(name, func) for name, func in checks]
+ok = [check(name, func, kind=kind) for kind, name, func in checks]
 if all(ok):
     print("[PASS] fixture aggregate-only metadata and safety guards")
     sys.exit(0)

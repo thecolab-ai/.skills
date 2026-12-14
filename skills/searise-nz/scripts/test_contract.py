@@ -368,6 +368,32 @@ class SeaRiseContractTests(unittest.TestCase):
         self.assertEqual(error["error"], "source_schema_failure")
         self.assertIn("columns", error["message"])
 
+    def test_invalid_near_and_scenario_fail_before_fetching_csv(self):
+        sites_args = self.cli.parse_cli_args(["sites", "--near", "nan,174.78", "--json"])
+        with mock.patch.object(self.cli, "fetch_csv", side_effect=AssertionError("must not fetch CSV")):
+            code, _stdout, stderr = self.run_command(self.cli.cmd_sites, sites_args)
+        self.assertEqual(code, 2)
+        self.assertEqual(json.loads(stderr)["error"], "invalid_input")
+
+        for bad_scenario in ("SSP2-nan", "SSP2-inf", "SSP9-9.9", "not-a-scenario"):
+            with self.subTest(scenario=bad_scenario):
+                proj_args = self.cli.parse_cli_args(["projections", "2503", "--scenario", bad_scenario, "--json"])
+                with mock.patch.object(self.cli, "fetch_csv", side_effect=AssertionError("must not fetch CSV")):
+                    code, _stdout, stderr = self.run_command(self.cli.cmd_projections, proj_args)
+                self.assertEqual(code, 2)
+                self.assertEqual(json.loads(stderr)["error"], "invalid_input")
+
+    def test_vlm_csv_missing_required_headers_fails_closed(self):
+        drifted = csv.DictReader(io.StringIO("Site ID,Lon,Lat,Renamed VLM\n2503,174.78,-41.29,-2.1\n"))
+        with self.assertRaises(self.cli.SourceSchemaError):
+            self.cli.parse_sites(drifted)
+        args = self.cli.parse_cli_args(["sites", "--json"])
+        drifted2 = csv.DictReader(io.StringIO("Site ID,Lon,Lat,Renamed VLM\n2503,174.78,-41.29,-2.1\n"))
+        with mock.patch.object(self.cli, "fetch_csv", return_value=drifted2):
+            code, _stdout, stderr = self.run_command(self.cli.cmd_sites, args)
+        self.assertEqual(code, 6)
+        self.assertEqual(json.loads(stderr)["error"], "source_schema_failure")
+
 
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(SeaRiseContractTests)

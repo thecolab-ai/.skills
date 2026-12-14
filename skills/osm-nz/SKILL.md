@@ -44,7 +44,7 @@ Query OpenStreetMap data for points of interest around a location using the publ
 - Real-time business hours, ratings, or reviews — OSM data is static and crowdsourced
 - Driving directions or route planning — this only returns locations
 - Guaranteed completeness — OSM coverage varies by area
-- High-precision address geocoding — OSM tags are community-maintained
+- High-precision address geocoding — the CLI does not resolve street addresses; supply WGS84 `<lat> <lon>` coordinates, a `--bbox`, or a numeric `--area` ID (geocode an address first with another tool)
 - Live public transport schedules — this only returns stop locations
 
 ## Preferred workflow

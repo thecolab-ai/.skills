@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rss>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>GETS Open Tenders</title>
+    <link>https://www.gets.govt.nz/ExternalIndex.htm</link>
+    <description>Synthetic open tenders RSS feed</description>
+    <item>
+      <title>Synthetic Fleet Maintenance Services</title>
+      <link>https://www.gets.govt.nz/ExternalTenderDetails.htm?id=901001</link>
+      <dc:creator>Example Council</dc:creator>
+      <category>Transport Services</category>
+      <pubDate>Mon, 14 Dec 2026 09:00:00 +1300</pubDate>
+      <description><![CDATA[
+        <table>
+          <tr><td>RFx ID</td><td>901001</td></tr>
+          <tr><td>Reference #</td><td>FLT-01</td></tr>
+          <tr><td>Tender Type</td><td>RFP</td></tr>
+          <tr><td>Open Date</td><td>14 Dec 2026</td></tr>
+          <tr><td>Close Date</td><td>20 Jan 2027</td></tr>
+          <tr><td>Organisation</td><td>Example Council</td></tr>
+        </table>
+      ]]></description>
+    </item>
+    <item>
+      <title>Synthetic School Roof Replacement</title>
+      <link>https://www.gets.govt.nz/ExternalTenderDetails.htm?id=901002</link>
+      <dc:creator>Example Education Ministry</dc:creator>
+      <category>Construction</category>
+      <pubDate>Mon, 14 Dec 2026 10:00:00 +1300</pubDate>
+      <description><![CDATA[
+        <table>
+          <tr><td>RFx ID</td><td>901002</td></tr>
+          <tr><td>Reference #</td><td>[None]</td></tr>
+          <tr><td>Tender Type</td><td>RFT</td></tr>
+          <tr><td>Open Date</td><td>14 Dec 2026</td></tr>
+          <tr><td>Close Date</td><td>25 Jan 2027</td></tr>
+          <tr><td>Organisation</td><td>Example Education Ministry</td></tr>
+        </table>
+      ]]></description>
+    </item>
+    <item>
+      <title>Synthetic Bridge Seismic Assessment</title>
+      <link>https://www.gets.govt.nz/ExternalTenderDetails.htm?id=901003</link>
+      <dc:creator>Example Transport Agency</dc:creator>
+      <category>Engineering</category>
+      <pubDate>Mon, 14 Dec 2026 11:00:00 +1300</pubDate>
+      <description><![CDATA[
+        <table>
+          <tr><td>RFx ID</td><td>901003</td></tr>
+          <tr><td>Reference #</td><td>BRG-03</td></tr>
+          <tr><td>Tender Type</td><td>RFQ</td></tr>
+          <tr><td>Open Date</td><td>14 Dec 2026</td></tr>
+          <tr><td>Close Date</td><td>30 Jan 2027</td></tr>
+          <tr><td>Organisation</td><td>Example Transport Agency</td></tr>
+        </table>
+      ]]></description>
+    </item>
+  </channel>
+</rss>

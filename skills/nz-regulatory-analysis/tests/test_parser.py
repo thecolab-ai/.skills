@@ -154,8 +154,94 @@ def main() -> int:
     print("[PASS] repeatedly encoded traversal cannot escape scheme, host, or publication-path allowlists")
 
     expect_cli_error(lambda: cli._read_response(FakeResponse(b"<html>Verify you are human</html>")), 4, True)
+    expect_cli_error(lambda: cli._read_response(FakeResponse(b"<html><head><title>Access Denied</title></head><body>You do not have permission</body></html>")), 4, True)
     expect_cli_error(lambda: cli._read_response(FakeResponse(b"%PDF", "application/pdf")), 6)
     print("[PASS] blocked-page and wrong-content contracts are explicit failures, never empty success")
+
+    # Regression 1: HTML5 void tags (<img>, <br>) inside regulation cards must not drop cards
+    void_html = (
+        '<div class="search__results"><ul>'
+        '<li class="search-result__wrapper">'
+        '<img src="/assets/icon.png" alt="">'
+        '<a class="search-result__link" href="/publications-and-resources/regulatory-analysis-summaries/ris-one/">RIS One</a>'
+        '<br><span class="search-result__date">Publication Date: 1 May 2026</span>'
+        '</li>'
+        '<li class="search-result__wrapper">'
+        '<img src="/assets/icon2.png" alt="" />'
+        '<a class="search-result__link" href="/publications-and-resources/regulatory-analysis-summaries/ris-two/">RIS Two</a>'
+        '<span class="search-result__date">Publication Date: 2 May 2026</span>'
+        '</li>'
+        '</ul></div>'
+    )
+    void_records = cli.parse_regulation_search(void_html)
+    assert len(void_records) == 2 and [r["title"] for r in void_records] == ["RIS One", "RIS Two"], void_records
+    print("[PASS] HTML5 void tags inside regulation cards do not drop results")
+
+    # Regression 2: environment listing with "tags": null must not crash with TypeError
+    null_tags_html = (
+        '<listing-results-container :id="{&quot;results&quot;:[{'
+        '&quot;href&quot;:&quot;/what-government-is-doing/cabinet-papers-and-regulatory-impact-statements/null-tags/&quot;,'
+        '&quot;title&quot;:&quot;Regulatory Impact Statement: Null Tags&quot;,'
+        '&quot;tags&quot;:null}],&quot;total&quot;:1}"></listing-results-container>'
+    )
+    null_tags_records, null_tags_total = cli.parse_environment_search(null_tags_html)
+    assert null_tags_total == 1 and null_tags_records[0]["tags"] == []
+    bad_tags_html = null_tags_html.replace("&quot;tags&quot;:null", "&quot;tags&quot;:&quot;bad&quot;")
+    expect_cli_error(lambda: cli.parse_environment_search(bad_tags_html), 6)
+    print("[PASS] environment null tags are handled and wrong-type tags fail closed")
+
+    # Regression 3: HTTP 200 policy text containing "access denied" or "captcha" must not false-positive as blocked
+    policy_html = (
+        b'<html><head><title>Regulatory Impact Statement</title></head><body>'
+        b'<div class="search__results"><ul><li class="search-result__wrapper">'
+        b'<a class="search-result__link" href="/publications-and-resources/regulatory-analysis-summaries/access-policy/">'
+        b'RIS: Preventing Access Denied and CAPTCHA Barriers in Digital Services</a>'
+        b'</li></ul></div></body></html>'
+    )
+    body, _ = cli._read_response(FakeResponse(policy_html))
+    assert b"CAPTCHA Barriers" in body
+    print("[PASS] HTTP 200 policy text mentioning access denied/captcha is not false-blocked")
+
+    # Regression 4: --source all must not starve environment hits when regulation fills limit
+    reg_two = void_html
+    env_fixture = (FIXTURES / "environment-search.html").read_text(encoding="utf-8")
+    reg_url = cli.source_url("regulation", "sample")
+    env_url = cli.source_url("environment", "sample")
+
+    def fake_all_fetch(url: str) -> tuple[str, str]:
+        if url == reg_url:
+            return reg_two, reg_url
+        if url == env_url:
+            return env_fixture, env_url
+        raise AssertionError(f"unexpected URL: {url}")
+
+    setattr(cli, "fetch_html", fake_all_fetch)
+    try:
+        combined, _ = cli.run_search("sample", "all", 2)
+    finally:
+        setattr(cli, "fetch_html", real_fetch)
+    publishers = {item["publisher"] for item in combined["results"]}
+    assert combined["returned"] == 2 and publishers == {"Ministry for Regulation", "Ministry for the Environment"}, combined
+    print("[PASS] --source all interleaves results so environment hits are not starved")
+
+    # Regression 5: HTTPException / OSError in fetch_html are caught as CliError(5)
+    import http.client
+    orig_build_opener = cli.build_opener
+
+    class BrokenOpener:
+        def __init__(self, exc: Exception) -> None:
+            self.exc = exc
+
+        def open(self, req, timeout=None):
+            raise self.exc
+
+    for transport_exc in (http.client.IncompleteRead(b"partial"), ConnectionResetError("reset by peer")):
+        setattr(cli, "build_opener", lambda *_args, exc=transport_exc: BrokenOpener(exc))
+        try:
+            expect_cli_error(lambda: cli.fetch_html(cli.REGULATION_INDEX), 5, False)
+        finally:
+            setattr(cli, "build_opener", orig_build_opener)
+    print("[PASS] fetch_html classifies HTTPException and OSError as transport exit 5")
     return 0
 
 
