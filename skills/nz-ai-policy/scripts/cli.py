@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as _dt
-import html
 import json
 import re
 import pathlib
@@ -16,6 +15,7 @@ import sys
 import textwrap
 import urllib.parse
 from dataclasses import dataclass, asdict
+from html.parser import HTMLParser
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -181,27 +181,107 @@ def output(data: Any, as_json: bool) -> None:
         print_human(data)
 
 
+# Elements whose contents are never readable page text.
+_SKIP_TAGS = frozenset({"script", "style", "noscript", "svg", "nav"})
+# Raw-text elements: an unterminated one swallows the rest of the document, so
+# anything after it is dropped rather than leaked into the preview.
+_RAW_TEXT_TAGS = frozenset({"script", "style", "noscript"})
+# Block-level closers that end a line of readable text.
+_BLOCK_TAGS = frozenset({"p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "article", "main", "header", "footer"})
+
+
+class _TextExtractor(HTMLParser):
+    """Collect readable text, skipping script/style/noscript/svg/nav subtrees.
+
+    Self-closing tags (``<svg ... />``) never open a skipped subtree, so they
+    cannot swallow the content that follows. If an svg/nav element is never
+    closed, its held-back text is restored at the end instead of silently
+    truncating the page; an unterminated script/style/noscript stays dropped.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip_stack: list[str] = []
+        self.held: list[str] = []
+
+    def _emit(self, chunk: str) -> None:
+        if not self.skip_stack:
+            self.parts.append(chunk)
+        elif not any(tag in _RAW_TEXT_TAGS for tag in self.skip_stack):
+            self.held.append(chunk)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _SKIP_TAGS:
+            self.skip_stack.append(tag)
+        elif tag == "br":
+            self._emit("\n")
+        else:
+            self._emit(" ")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # Self-closing/void element: never changes skip depth.
+        self._emit("\n" if tag == "br" else " ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.skip_stack:
+            while self.skip_stack:
+                if self.skip_stack.pop() == tag:
+                    break
+            if not self.skip_stack:
+                self.held.clear()
+            return
+        if tag in _SKIP_TAGS:
+            return  # stray closer for an element that was never opened
+        self._emit("\n" if tag in _BLOCK_TAGS else " ")
+
+    def handle_data(self, data: str) -> None:
+        self._emit(data)
+
+    def text(self) -> str:
+        parts = list(self.parts)
+        if self.skip_stack and not any(tag in _RAW_TEXT_TAGS for tag in self.skip_stack):
+            parts.extend(self.held)
+        return "".join(parts)
+
+
 def strip_html(text: str) -> str:
-    text = re.sub(r"(?is)<(script|style|noscript|svg|nav)\b[^>]*>.*?</\1\s*>", " ", text)
-    text = re.sub(r"(?is)<(script|style|noscript|svg)\b[^>]*>.*$", " ", text)
-    text = re.sub(r"(?is)<!--.*?-->", " ", text)
-    text = re.sub(r"(?is)<br\s*/?>", "\n", text)
-    text = re.sub(r"(?is)</(p|div|li|h[1-6]|tr|section|article|main|header|footer)>", "\n", text)
-    text = re.sub(r"(?is)<[^>]+>", " ", text)
-    text = html.unescape(text)
-    text = re.sub(r"[ \t\r\f\v]+", " ", text)
-    text = re.sub(r"\n\s*\n+", "\n", text)
-    return text.strip()
+    parser = _TextExtractor()
+    parser.feed(text)
+    parser.close()
+    out = parser.text()
+    out = re.sub(r"[ \t\r\f\v]+", " ", out)
+    out = re.sub(r"\n\s*\n+", "\n", out)
+    return out.strip()
 
 
-def is_blocked_html(text: str) -> bool:
-    lower = text.lower()
-    return (
-        "incapsula" in lower
-        or "request unsuccessful" in lower
-        or "noindex,nofollow" in lower and "/_incap" in lower
-        or "access denied" in lower and len(strip_html(text)) < 1000
-    )
+# Bot-wall vendor strings. Vendors inject these scripts into normal pages too
+# (for example Imperva's /_Incapsula_Resource beacon before </body>), so on
+# their own they never mean "blocked"; they only count on a challenge-sized page.
+_CHALLENGE_MARKERS = (
+    "incapsula",
+    "_incap",
+    "request unsuccessful",
+    "access denied",
+    "challenge-platform",
+    "perfdrive",
+    "cf-chl",
+    "just a moment",
+    "checking your browser",
+    "attention required",
+)
+# A challenge/interstitial page carries almost no readable text.
+_CHALLENGE_MAX_TEXT = 1000
+
+
+def is_blocked_html(raw: str, readable: str | None = None) -> bool:
+    """True only for a challenge page: vendor/denial marker AND a near-empty body."""
+    lower = raw.lower()
+    if not any(marker in lower for marker in _CHALLENGE_MARKERS):
+        return False
+    if readable is None:
+        readable = strip_html(raw)
+    return len(readable) < _CHALLENGE_MAX_TEXT
 
 
 def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int = 4000) -> dict[str, Any]:
@@ -238,7 +318,8 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
         }
     raw = body.decode("utf-8", "replace")
 
-    if is_blocked_html(raw):
+    text = strip_html(raw)
+    if is_blocked_html(raw, text):
         return {
             "id": source.id,
             "title": source.title,
@@ -250,7 +331,6 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             "detail": "The official site returned bot-protection or access-control HTML to plain urllib. Use the source URL in a browser or cite the source-map metadata only.",
             "source": source_record(source),
         }
-    text = strip_html(raw)
     if not text:
         return {
             "id": source.id,
