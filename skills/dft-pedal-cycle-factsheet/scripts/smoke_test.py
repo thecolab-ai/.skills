@@ -191,19 +191,22 @@ def check_fixtures() -> None:
         "https://assets.publishing.service.gov.uk/media/current/Pedal_cycle_factsheet_tables.ods"
     ]:
         raise AssertionError(selected)
+    child_factsheet_url = (
+        f"{FACTSHEET_URL}/reported-road-casualties-great-britain-pedal-cycle-factsheet-2026"
+    )
     page = f"""
     <html><body>
-    <h1>Reported road casualties Great Britain: pedal cycle factsheet, 2025</h1>
-    <p>This publication is licensed under the terms of the Open Government Licence v3.0 except where otherwise stated.</p>
-    <a href="{factsheet.release_parent_url(FACTSHEET_URL)}">Vulnerable road user factsheets</a>
+    <h1>Reported road casualties Great Britain: pedal cycle factsheet, 2026</h1>
+    <p>This publication is licensed under the terms of the <a href="https://example.invalid/ogl/3/">Open Government Licence v3.0</a> except where otherwise stated.</p>
+    <a href="{FACTSHEET_URL}">Vulnerable road user factsheets</a>
     <a href="https://www.gov.uk/government/collections/road-traffic-statistics">Road traffic statistics</a>
     </body></html>
     """
     factsheet.assert_factsheet_page(page)
-    if factsheet.pedal_ods_links(page, FACTSHEET_URL):
+    if factsheet.pedal_ods_links(page, child_factsheet_url):
         raise AssertionError("factsheet narrative linked an ODS")
-    parent = factsheet.linked_parent_release(page, FACTSHEET_URL)
-    if parent != factsheet.release_parent_url(FACTSHEET_URL):
+    parent = factsheet.linked_parent_release(page, child_factsheet_url)
+    if parent != FACTSHEET_URL:
         raise AssertionError(parent)
     try:
         factsheet.assert_factsheet_page("<html><h1>pedal cycle factsheet</h1></html>")
@@ -234,7 +237,7 @@ def check_live() -> int:
         return 1
     payload = json.loads(completed.stdout)
     result = payload["results"][0]
-    title = "Pedal cycle road safety factsheet, Great Britain, 2025"
+    title = "Pedal cycle road safety factsheet, Great Britain"
     preview = result["numeric_preview"]
     if title not in result["publication"] or not preview or result["numeric_cell_count"] < 100:
         print("[FAIL] live pedal-cycle title and numeric cell")
