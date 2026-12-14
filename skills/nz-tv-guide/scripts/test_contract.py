@@ -112,6 +112,36 @@ def run_parser_tests() -> None:
             else:
                 raise AssertionError(f"malformed Sky schedule payload should fail closed: {bad_payload!r}")
 
+    # 8. Linear channel with non-object slotsForDay or non-list slots fails closed with CliError.
+    malformed_slots_payloads = [
+        {"data": {"experience": {"channelGroup": {"channels": [
+            {"__typename": "LinearChannel", "id": "1", "title": "TVNZ 1", "number": 1, "slotsForDay": ["unexpected"]}
+        ]}}}},
+        {"data": {"experience": {"channelGroup": {"channels": [
+            {"__typename": "LinearChannel", "id": "1", "title": "TVNZ 1", "number": 1, "slotsForDay": []}
+        ]}}}},
+        {"data": {"experience": {"channelGroup": {"channels": [
+            {"__typename": "LinearChannel", "id": "1", "title": "TVNZ 1", "number": 1, "slotsForDay": {"slots": "unexpected"}}
+        ]}}}},
+    ]
+    for bad_payload in malformed_slots_payloads:
+        cli._sky_program_cache.clear()
+        with mock.patch.object(cli, "sky_graph", return_value=bad_payload):
+            try:
+                cli.sky_program_rows("all", "2026-12-15")
+            except cli.CliError:
+                pass
+            else:
+                raise AssertionError(f"malformed Sky slotsForDay should fail closed: {bad_payload!r}")
+
+    # Valid null slotsForDay on a linear channel still returns an empty schedule.
+    cli._sky_program_cache.clear()
+    null_slots_payload = {"data": {"experience": {"channelGroup": {"channels": [
+        {"__typename": "LinearChannel", "id": "1", "title": "TVNZ 1", "number": 1, "slotsForDay": None}
+    ]}}}}
+    with mock.patch.object(cli, "sky_graph", return_value=null_slots_payload):
+        require(cli.sky_program_rows("all", "2026-12-15") == [], "null slotsForDay should return empty schedule")
+
 
 def main() -> int:
     result = audit_skill(SKILL_DIR)

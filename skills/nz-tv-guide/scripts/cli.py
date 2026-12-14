@@ -366,8 +366,18 @@ def sky_program_rows(group_key: str, day: str) -> list[dict[str, Any]]:
         channel_id = str(ch.get("id") or "")
         channel_number = ch.get("number")
         slots_for_day = ch.get("slotsForDay")
-        raw_slots = slots_for_day.get("slots") if isinstance(slots_for_day, dict) else None
-        slots = raw_slots if isinstance(raw_slots, list) else []
+        if slots_for_day is None:
+            slots = []
+        elif not isinstance(slots_for_day, dict):
+            raise CliError("sky GraphQL response has malformed slotsForDay; schema may have changed")
+        else:
+            raw_slots = slots_for_day.get("slots")
+            if raw_slots is None:
+                slots = []
+            elif not isinstance(raw_slots, list):
+                raise CliError("sky GraphQL response has malformed slotsForDay.slots; schema may have changed")
+            else:
+                slots = raw_slots
         for slot in slots:
             if not isinstance(slot, dict):
                 continue
