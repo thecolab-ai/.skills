@@ -10,6 +10,7 @@ from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 CLI = SKILL_DIR / "scripts" / "cli.py"
+EXPECTED_BLOCKED_CODES = {"blocked", "rate_limited", "timeout", "unreachable"}
 
 
 def run(args: list[str], timeout: int = 60) -> subprocess.CompletedProcess:
@@ -108,7 +109,7 @@ def test_ite_enrolments_live_or_blocked() -> bool | str:
         assert data["records"]
     else:
         assert result.returncode == 4
-        assert data["code"] in {"blocked", "timeout", "unreachable"}
+        assert data["code"] in EXPECTED_BLOCKED_CODES, f"unexpected blocked code: {data.get('code')!r}"
         return "skip"
     return True
 
@@ -131,7 +132,7 @@ def test_tds_live_or_blocked() -> bool | str:
         assert all(item.get("year") == 2025 for item in data["publications"])
     else:
         assert result.returncode == 4
-        assert data["code"] in {"blocked", "timeout", "unreachable"}
+        assert data["code"] in EXPECTED_BLOCKED_CODES, f"unexpected blocked code: {data.get('code')!r}"
         return "skip"
     return True
 
@@ -273,12 +274,66 @@ def test_resources_block_or_ok() -> bool | str:
         assert data["resources"]
     else:
         assert result.returncode == 4
-        assert data["code"] in {"blocked", "timeout", "unreachable"}
+        assert data["code"] in EXPECTED_BLOCKED_CODES, f"unexpected blocked code: {data.get('code')!r}"
         return "skip"
     return True
 
 
 results.append(check("live resources returns evidenced records", test_resources_block_or_ok))
+
+
+def test_rate_limited_smoke_classification() -> bool:
+    import importlib.util
+    import io
+    from contextlib import redirect_stdout
+    from unittest.mock import patch
+
+    spec = importlib.util.spec_from_file_location("education_counts_rate_limit_cli", CLI)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    cases = [
+        (["resources", "--dataset", "teacher-numbers", "--json"], test_resources_block_or_ok),
+        (["ite-enrolments", "--from", "2024", "--to", "2025", "--json"], test_ite_enrolments_live_or_blocked),
+        (["tds", "--year", "2025", "--json"], test_tds_live_or_blocked),
+    ]
+    for argv, smoke_fn in cases:
+        stdout_buf = io.StringIO()
+        with (
+            patch.object(
+                module.nzfetch,
+                "fetch_bytes",
+                side_effect=module.nzfetch.RateLimited("HTTP 429 Too Many Requests", retry_after="60"),
+            ),
+            patch.object(sys, "argv", ["cli.py", *argv]),
+            redirect_stdout(stdout_buf),
+        ):
+            try:
+                module.main()
+            except SystemExit as exc:
+                returncode = exc.code
+            else:
+                raise AssertionError(f"expected SystemExit(4) for {argv}")
+
+        assert returncode == 4, (argv, returncode)
+        payload = json.loads(stdout_buf.getvalue())
+        assert payload["status"] == "blocked"
+        assert payload["code"] == "rate_limited"
+        assert payload["retry_after"] == "60"
+
+        fake_result = subprocess.CompletedProcess(
+            args=[sys.executable, str(CLI), *argv],
+            returncode=returncode,
+            stdout=stdout_buf.getvalue(),
+            stderr="",
+        )
+        with patch.object(sys.modules[__name__], "run", return_value=fake_result):
+            assert smoke_fn() == "skip"
+    return True
+
+
+results.append(check("fixture smoke accepts CLI exit-4 rate_limited payload", test_rate_limited_smoke_classification))
 
 if all(results):
     print("All tests passed.")
