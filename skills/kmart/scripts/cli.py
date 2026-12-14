@@ -22,6 +22,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 CONSTRUCTOR_BASE = "https://ac.cnstrc.com"
+ALLOWED_HOSTS = ("ac.cnstrc.com", "www.kmart.co.nz", "www.kmart.com.au")
 COUNTRIES = {
     "nz": {
         "label": "Kmart NZ",
@@ -89,26 +90,42 @@ def country_config(country: str) -> dict[str, Any]:
 
 def request_url(url: str, *, accept: str, timeout: int = 25) -> str:
     try:
-        return nzfetch.fetch_text(url, timeout=timeout, accept=accept)
+        return nzfetch.fetch_text(url, timeout=timeout, accept=accept, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited calling {url}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"network error calling {url}: {e}", code=5)
 
 
-def request_url_optional(url: str, *, accept: str, timeout: int = 15) -> str | None:
+def request_url_optional(url: str, *, accept: str, timeout: int = 15) -> tuple[str | None, int | None, str | None]:
     try:
-        return nzfetch.fetch_text(url, timeout=timeout, accept=accept)
-    except (nzfetch.FetchError, TimeoutError):
-        return None
+        return nzfetch.fetch_text(url, timeout=timeout, accept=accept, allowed_hosts=ALLOWED_HOSTS), None, None
+    except nzfetch.RateLimited as e:
+        return None, 4, f"network error: rate_limited calling {url}: {e}"
+    except nzfetch.Blocked as e:
+        return None, 4, f"network error calling {url}: {e}"
+    except (nzfetch.FetchError, TimeoutError, OSError) as e:
+        return None, 5, f"network error calling {url}: {e}"
 
 
 def request_json(url: str, timeout: int = 25) -> Any:
-    raw = request_url(url, accept="application/json, text/plain, */*", timeout=timeout)
     try:
-        return json.loads(raw) if raw else None
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        return nzfetch.fetch_json(
+            url,
+            timeout=timeout,
+            accept="application/json, text/plain, */*",
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited calling {url}: {e}", code=4)
+    except nzfetch.Blocked as e:
+        die(f"network error calling {url}: {e}", code=4)
+    except nzfetch.FetchError as e:
+        msg = str(e)
+        code = 6 if "invalid JSON" in msg else 5
+        die(msg, code=code)
 
 
 def constructor_search(query: str, *, country: str, limit: int = 10, page: int = 1) -> dict[str, Any]:
@@ -125,10 +142,14 @@ def constructor_search(query: str, *, country: str, limit: int = 10, page: int =
     started = time.perf_counter()
     payload = request_json(url)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
-    response = payload.get("response") if isinstance(payload, dict) else {}
-    results = response.get("results") if isinstance(response, dict) else []
-    products = [parse_product_result(item, country) for item in (results or []) if isinstance(item, dict)]
-    total = response.get("total_num_results") if isinstance(response, dict) else None
+    if not isinstance(payload, dict) or not isinstance(payload.get("response"), dict):
+        die("schema error: unexpected constructor.io search payload", code=6)
+    response = payload["response"]
+    results = response.get("results")
+    if not isinstance(results, list):
+        die("schema error: constructor.io response missing results list", code=6)
+    products = [parse_product_result(item, country) for item in results if isinstance(item, dict)]
+    total = response.get("total_num_results")
     return {
         "country": country,
         "source": "constructor.io",
@@ -291,15 +312,17 @@ def cmd_search(args: argparse.Namespace) -> None:
 def cmd_product(args: argparse.Namespace) -> None:
     data = constructor_search(args.sku, country=args.country, limit=10, page=1)
     needle = str(args.sku).strip().lower()
+    stripped = needle[2:] if needle.startswith("p_") else needle
+    needles = {needle, stripped, "p_" + stripped}
     exact = []
     for product in data["products"]:
         candidates = {
-            str(product.get("sku") or "").lower(),
-            str(product.get("product_id") or "").lower(),
-            str(product.get("apn") or "").lower(),
+            str(product.get("sku") or "").strip().lower(),
+            str(product.get("product_id") or "").strip().lower(),
+            str(product.get("apn") or "").strip().lower(),
         }
-        candidates.add("p_" + needle)
-        if needle in candidates:
+        candidates.discard("")
+        if candidates & needles:
             exact.append(product)
     data.update({"query_sku": args.sku, "count": len(exact), "products": exact})
     emit(data, args.json)
@@ -395,7 +418,24 @@ def parse_nz_store_locations(region: str | None = None, limit: int = 50) -> dict
         ]
     count = len(stores)
     shown = stores[:max_results]
-    stores = [fetch_nz_store_detail(store) for store in shown]
+    fetched_stores: list[dict[str, Any]] = []
+    live_successes = 0
+    last_err_code: int | None = None
+    last_err_msg: str | None = None
+    for store in shown:
+        updated, ok, err_code, err_msg = fetch_nz_store_detail(store)
+        if ok:
+            live_successes += 1
+            fetched_stores.append(updated)
+        else:
+            last_err_code = err_code
+            last_err_msg = err_msg
+    if shown and live_successes == 0:
+        die(
+            last_err_msg or "schema error: failed to fetch live Kmart NZ store details",
+            code=last_err_code or 6,
+        )
+    stores = fetched_stores
     elapsed_ms = round((time.perf_counter() - started) * 1000)
     return {
         "country": "nz",
@@ -429,13 +469,13 @@ def slugify_store_name(name: str) -> str:
     return slug or name.lower()
 
 
-def fetch_nz_store_detail(store: dict[str, Any]) -> dict[str, Any]:
-    raw = request_url_optional(str(store["url"]), accept="text/html, application/xhtml+xml, */*")
+def fetch_nz_store_detail(store: dict[str, Any]) -> tuple[dict[str, Any], bool, int | None, str | None]:
+    raw, err_code, err_msg = request_url_optional(str(store["url"]), accept="text/html, application/xhtml+xml, */*")
     if not raw:
-        return store
+        return store, False, err_code or 5, err_msg or f"network error calling {store['url']}"
     location = parse_next_location(raw)
     if not location:
-        return store
+        return store, False, 6, f"schema error: store page {store['url']} missing __NEXT_DATA__ location payload"
     address = ", ".join(
         str(x)
         for x in [
@@ -468,11 +508,15 @@ def fetch_nz_store_detail(store: dict[str, Any]) -> dict[str, Any]:
             ],
         }
     )
-    return store
+    return store, True, None, None
 
 
 def parse_next_location(raw: str) -> dict[str, Any] | None:
-    match = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', raw, flags=re.S)
+    match = re.search(
+        r'<script\b[^>]*\bid\s*=\s*["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
+        raw,
+        flags=re.I | re.S,
+    )
     if not match:
         return None
     try:
@@ -545,7 +589,7 @@ def print_stores(data: dict[str, Any]) -> None:
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         cleaned = {k: v for k, v in data.items() if v is not None}
-        print(json.dumps(cleaned, indent=2, ensure_ascii=False))
+        print(json.dumps(cleaned, indent=2, ensure_ascii=False, allow_nan=False))
     elif "stores" in data:
         print_stores(data)
     else:

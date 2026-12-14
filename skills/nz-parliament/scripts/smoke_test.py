@@ -29,13 +29,16 @@ def test(name, fn):
         return False
 
 
-def is_transient(stderr):
+def is_transient(stderr, returncode=None):
+    if returncode in (4, 5):
+        return True
     low = stderr.lower()
-    return any(s in low for s in ("network error", "http 5", "timeout", "timed out"))
+    return any(s in low for s in ("network error", "http 5", "timeout", "timed out", "blocked", "rate_limited"))
 
 
 results = []
 captured = {}
+live_passed = 0
 
 
 def test_bill_summary_fixture():
@@ -74,9 +77,14 @@ results.append(test("--help exits 0", test_help))
 
 
 def test_bills():
-    r = run(["bills", "--limit", "5", "--json"])
+    global live_passed
+    try:
+        r = run(["bills", "--limit", "5", "--json"])
+    except subprocess.TimeoutExpired:
+        print("  [SKIP] upstream timed out")
+        return True
     if r.returncode != 0:
-        if is_transient(r.stderr):
+        if is_transient(r.stderr, r.returncode):
             print(f"  [SKIP] upstream unavailable: {r.stderr.strip()[:140]}")
             return True
         print(f"  stderr: {r.stderr[:200]}")
@@ -92,6 +100,8 @@ def test_bills():
         print(f"  Missing keys in bill: {first}")
         return False
     captured["bill_number"] = first["bill_number"]
+    live_passed += 1
+    print("[PASS] live bills listing")
     return True
 
 
@@ -99,9 +109,14 @@ results.append(test("bills lists current bills", test_bills))
 
 
 def test_keyword():
-    r = run(["bills", "--keyword", "amendment", "--all", "--limit", "3", "--json"])
+    global live_passed
+    try:
+        r = run(["bills", "--keyword", "amendment", "--all", "--limit", "3", "--json"])
+    except subprocess.TimeoutExpired:
+        print("  [SKIP] upstream timed out")
+        return True
     if r.returncode != 0:
-        if is_transient(r.stderr):
+        if is_transient(r.stderr, r.returncode):
             print(f"  [SKIP] upstream unavailable: {r.stderr.strip()[:140]}")
             return True
         print(f"  stderr: {r.stderr[:200]}")
@@ -110,6 +125,8 @@ def test_keyword():
     if not isinstance(d.get("results"), list):
         print("  Expected results[] for keyword search")
         return False
+    live_passed += 1
+    print("[PASS] live bills keyword search")
     return True
 
 
@@ -117,13 +134,18 @@ results.append(test("bills keyword search", test_keyword))
 
 
 def test_bill_detail():
+    global live_passed
     num = captured.get("bill_number")
     if not num:
         print("  [SKIP] no bill number captured from list step")
         return True
-    r = run(["bill", num, "--json"])
+    try:
+        r = run(["bill", num, "--json"])
+    except subprocess.TimeoutExpired:
+        print("  [SKIP] upstream timed out")
+        return True
     if r.returncode != 0:
-        if is_transient(r.stderr):
+        if is_transient(r.stderr, r.returncode):
             print(f"  [SKIP] upstream unavailable: {r.stderr.strip()[:140]}")
             return True
         print(f"  stderr: {r.stderr[:200]}")
@@ -133,13 +155,18 @@ def test_bill_detail():
         print(f"  stdout: {r.stdout[:200]}")
         print("  Expected bill detail with title and stages[]")
         return False
+    live_passed += 1
+    print("[PASS] live bill detail")
     return True
 
 
 results.append(test("bill <number> returns detail + stages", test_bill_detail))
 
 if all(results):
-    print("[PASS] live smoke assertions completed")
+    if live_passed > 0:
+        print("[PASS] live smoke assertions completed")
+    else:
+        print("[SKIP] live smoke assertions skipped (upstream unavailable)")
     sys.exit(0)
 print(f"{results.count(False)} test(s) failed.")
 sys.exit(1)

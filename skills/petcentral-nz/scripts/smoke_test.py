@@ -57,6 +57,9 @@ except cli.CliError:pass
 try:cli.product({"id":3,"title":"Overflow","handle":"overflow","variants":[{"id":31,"price":10**10000}]});raise AssertionError("overflowing product price accepted")
 except cli.CliError:pass
 print("[PASS] fixture Shopify price units and malformed or overflowing product fail-closed behavior")
+import test_contract as _tc
+_tc.run_parser_tests()
+print("[PASS] fixture Shopify .js images/type, derived availability, and fail-closed shape contracts")
 data=live(["search","dog","--limit","2","--json"])
 if data is not None:
  assert data["source_url"] and data["retrieved_at"] and isinstance(data["results"],list)

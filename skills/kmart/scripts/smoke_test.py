@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).parent.parent
 CLI = SKILL_DIR / "scripts" / "cli.py"
+OUTAGE_RE = re.compile(r"network error|blocked|rate.?limited|timed? out|http (?:403|406|429|451|5\d\d)", re.I)
 
 
 def run(args: list) -> subprocess.CompletedProcess:
@@ -18,12 +20,24 @@ def run(args: list) -> subprocess.CompletedProcess:
     )
 
 
+def is_outage(result: subprocess.CompletedProcess) -> bool:
+    if result.returncode in (4, 5):
+        return True
+    return result.returncode != 0 and bool(OUTAGE_RE.search(result.stderr or ""))
+
+
 def test(name: str, fn):
     try:
-        ok = fn()
+        res = fn()
+        if res == "skip":
+            return True
+        ok = bool(res)
         status = "PASS" if ok else "FAIL"
         print(f"[{status}] {name}")
         return ok
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] {name}: network error: timed out")
+        return True
     except Exception as e:
         print(f"[FAIL] {name}")
         print(f"  error: {e}")
@@ -76,6 +90,9 @@ results.append(test("--help exits 0", test_help))
 
 def test_search():
     result = run(["search", "toys", "--limit", "3", "--json"])
+    if is_outage(result):
+        print(f"[SKIP] live search toys: {(result.stderr or '').strip()[:160]}")
+        return "skip"
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
@@ -87,11 +104,14 @@ def test_search():
     return True
 
 
-results.append(test("search toys returns products[]", test_search))
+results.append(test("live search toys returns products[]", test_search))
 
 
 def test_specials():
     result = run(["specials", "--limit", "3", "--json"])
+    if is_outage(result):
+        print(f"[SKIP] live specials: {(result.stderr or '').strip()[:160]}")
+        return "skip"
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
@@ -103,11 +123,14 @@ def test_specials():
     return True
 
 
-results.append(test("specials returns products[]", test_specials))
+results.append(test("live specials returns products[]", test_specials))
 
 
 def test_stores():
-    result = run(["stores", "--limit", "5", "--json"])
+    result = run(["stores", "--limit", "2", "--json"])
+    if is_outage(result):
+        print(f"[SKIP] live stores: {(result.stderr or '').strip()[:160]}")
+        return "skip"
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
@@ -119,10 +142,9 @@ def test_stores():
     return True
 
 
-results.append(test("stores returns stores[]", test_stores))
+results.append(test("live stores returns stores[]", test_stores))
 
 if all(results):
-    print("[PASS] live smoke assertions completed")
     sys.exit(0)
 else:
     print(f"{results.count(False)} test(s) failed.")

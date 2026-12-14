@@ -86,6 +86,15 @@ check(all(s in html for s in ("window.renderAt", "window.__ready", "aspect", "ca
 code, payload, err = cli("--thecolab-invalid", timeout=20)
 check(code == 2, "contract", "unknown option exits 2", err)
 
+# --json before subcommand must not be clobbered by subparser default
+import cli as reels_cli  # noqa: E402
+pre_json_args = reels_cli.build_parser().parse_args(["--json", "init", "dummy"])
+check(pre_json_args.json is True, "fixture", "--json before subcommand is preserved")
+post_json_args = reels_cli.build_parser().parse_args(["init", "dummy", "--json"])
+check(post_json_args.json is True, "fixture", "--json after subcommand is preserved")
+no_json_args = reels_cli.build_parser().parse_args(["init", "dummy"])
+check(no_json_args.json is False, "fixture", "omitted --json stays False")
+
 # ── Audio (numpy + ffmpeg) ───────────────────────────────────────────────
 
 work = Path(tempfile.mkdtemp(prefix="video-reels-smoke-"))
@@ -129,6 +138,57 @@ try:
             from reels_common import probe
 
             check(abs(probe(work / "bed.wav")["duration"] - 8.0) < 0.02, "fixture", "music-edit output is exactly 8 s")
+
+        # source_bar=0 when phase < xfade must succeed cleanly; invalid params must exit 2
+        code, p, err = cli("music-edit", str(work / "music.wav"), str(work / "bed0.wav"), "--bpm", "120", "--phase", "0.01", "--xfade", "0.025", "--segments", "0:0:2", "--duration", "4")
+        check(code == 0 and p and p["ok"], "fixture", "music-edit allows source_bar=0 when phase < xfade", (p or {}).get("error", {}).get("message", err) if p else err)
+        code, p, err = cli("music-edit", str(work / "music.wav"), str(work / "bed_bad.wav"), "--bpm", "0", "--phase", "0.0", "--segments", "0:0:2", "--duration", "4")
+        check(code == 2 and p and not p["ok"], "fixture", "music-edit rejects non-positive bpm with exit 2", err)
+
+        # File-backed SFX without 'type' must load the file, not synthesize an impact boom
+        sfx_t = np.arange(int(0.5 * SR)) / SR
+        sfx_tone = 0.8 * np.sin(2 * np.pi * 2000 * sfx_t)
+        write_wav(work / "ping.wav", np.stack([sfx_tone, sfx_tone], 1))
+        sfx_spec = {
+            "duration": 3.0,
+            "sfx": [{"path": "ping.wav", "at": 1.0, "gain_db": 0}],
+            "lufs": -14,
+            "true_peak": -1.0,
+        }
+        (work / "sfx_mix.json").write_text(json.dumps(sfx_spec), encoding="utf-8")
+        code, p, err = cli("mix", str(work / "sfx_mix.json"), str(work / "sfx_mix.wav"))
+        if check(code == 0 and p and p["ok"], "fixture", "mix loads file-backed sfx without type", err):
+            from reels_audio import decode as _decode
+            sfx_stem = _decode(p["data"]["stems"]["sfx"])[:, 0]
+            seg = sfx_stem[int(1.05 * SR):int(1.45 * SR)]
+            spectrum = np.abs(np.fft.rfft(seg))
+            freqs = np.fft.rfftfreq(len(seg), 1.0 / SR)
+            peak_freq = float(freqs[int(np.argmax(spectrum))])
+            check(1800 <= peak_freq <= 2200, "fixture", f"file-backed sfx preserves 2 kHz tone instead of impact boom (peak {peak_freq:.0f} Hz)")
+
+        # vdiff must not mark truncated different-length videos as identical, and _chunk_complete must reject truncated chunks
+        from reels_common import run as _run
+        from reels_browser import _chunk_complete
+        vid_full = work / "full.mkv"
+        vid_short = work / "short.mkv"
+        _run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=64x64:r=10:d=1.0", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(vid_full)])
+        _run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=blue:s=64x64:r=10:d=0.5", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(vid_short)])
+        code, p, err = cli("vdiff", str(vid_full), str(vid_short))
+        check(
+            code == 0 and p and p["ok"] and p["data"]["identical"] is False and p["data"].get("length_mismatch") is True and p["data"]["differing_frames"] == 5,
+            "fixture",
+            "vdiff rejects truncated different-length videos as non-identical",
+            json.dumps((p or {}).get("data")),
+        )
+        code, p, err = cli("vdiff", str(vid_full), str(vid_full))
+        check(
+            code == 0 and p and p["ok"] and p["data"]["identical"] is True and p["data"]["differing_frames"] == 0,
+            "fixture",
+            "vdiff marks equal-length identical videos as identical",
+            json.dumps((p or {}).get("data")),
+        )
+        check(_chunk_complete(vid_full, 10, 10) is True, "fixture", "render resume accepts complete chunk")
+        check(_chunk_complete(vid_short, 10, 10) is False, "fixture", "render resume rejects truncated chunk")
 
         spec = {
             "duration": 8.0,

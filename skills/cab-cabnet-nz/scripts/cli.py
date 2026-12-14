@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import argparse
 import html
+import http.client
 import json
+import pathlib
 import re
 import socket
 import sys
@@ -18,12 +20,16 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
 CAB_BASE = "https://www.cab.org.nz"
 CATEGORY_URL = f"{CAB_BASE}/assets/data/categories.json"
 CAB_SEARCH_URL = f"{CAB_BASE}/api/v1/search"
 CAB_REPORTING_URL = f"{CAB_BASE}/api/v1/reporting"
 CAB_INTERVIEW_SEARCH_URL = f"{CAB_BASE}/api/v1/interview/search"
 DATA_GOVT_API = "https://catalogue.data.govt.nz/api/3/action/package_search"
+ALLOWED_HOSTS = frozenset({"catalogue.data.govt.nz", "www.cab.org.nz"})
 DEFAULT_TIMEOUT = 10
 UA = "cab-cabnet-nz-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 
@@ -147,7 +153,31 @@ class UpstreamUnavailable(Exception):
     """Raised when a public upstream cannot be reached or parsed."""
 
 
+def _validate_url(url: str) -> None:
+    try:
+        parsed = urllib.parse.urlparse(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise UpstreamUnavailable(f"invalid outbound URL: {url!r}") from exc
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if (
+        parsed.scheme != "https"
+        or host not in ALLOWED_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+    ):
+        raise UpstreamUnavailable(f"refusing request outside declared hosts: {host or url!r}")
+
+
+class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _validate_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def fetch(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[int, bytes, str]:
+    _validate_url(url)
     request = urllib.request.Request(
         url,
         headers={
@@ -155,28 +185,38 @@ def fetch(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[int, bytes, str]:
             "Accept": "application/json, text/plain, */*",
         },
     )
+    opener = urllib.request.build_opener(_AllowlistRedirectHandler())
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return int(response.getcode()), response.read(), response.geturl()
+        with opener.open(request, timeout=timeout) as response:
+            final_url = response.geturl()
+            _validate_url(final_url)
+            return int(response.getcode()), response.read(), final_url
     except urllib.error.HTTPError as exc:
         return int(exc.code), exc.read(), url
-    except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+    except (urllib.error.URLError, TimeoutError, socket.timeout, http.client.HTTPException, OSError) as exc:
         raise UpstreamUnavailable(f"network error calling {url}: {exc}") from exc
 
 
 def read_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[Any, str, int]:
-    status, raw, final_url = fetch(url, timeout=timeout)
-    if status >= 400:
-        detail = raw.decode("utf-8", "replace")[:220].strip()
-        raise UpstreamUnavailable(f"HTTP {status} from {url}: {detail}")
+    _validate_url(url)
     try:
-        return json.loads(raw.decode("utf-8", "replace")), final_url, status
+        raw, _ct, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            accept="application/json, text/plain, */*",
+            expect_json=True,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.FetchError as exc:
+        raise UpstreamUnavailable(f"network error calling {url}: {exc}") from exc
+    try:
+        return json.loads(raw.decode("utf-8", "replace")), final_url, 200
     except json.JSONDecodeError as exc:
         raise UpstreamUnavailable(f"invalid JSON from {url}: {exc}") from exc
 
 
 def emit_json(payload: dict[str, Any]) -> None:
-    print(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True))
+    print(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False))
 
 
 def output(payload: dict[str, Any], as_json: bool, render: Callable[[dict[str, Any]], None]) -> None:
@@ -239,8 +279,12 @@ def validate_year(raw: str) -> int:
 def cab_search(query: str) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
     url = f"{CAB_SEARCH_URL}?" + urllib.parse.urlencode({"q": query})
     data, final_url, _status = read_json(url)
-    container = data.get("results") if isinstance(data, dict) else {}
-    results = container.get("results", []) if isinstance(container, dict) else []
+    if not isinstance(data, dict) or not isinstance(data.get("results"), dict):
+        raise UpstreamUnavailable("CAB search response did not match expected schema")
+    container = data["results"]
+    results = container.get("results")
+    if not isinstance(results, list) or not all(isinstance(item, dict) for item in results):
+        raise UpstreamUnavailable("CAB search results array did not match expected schema")
     rows = []
     for item in results:
         rows.append(
@@ -252,7 +296,7 @@ def cab_search(query: str) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
                 "tags": item.get("tags") or [],
             }
         )
-    counts = container.get("counts", {}) if isinstance(container, dict) else {}
+    counts = container.get("counts", {}) if isinstance(container.get("counts"), dict) else {}
     return rows, {"query": data.get("query"), "total_results": data.get("totalResults"), "counts": counts}, final_url
 
 
@@ -262,12 +306,16 @@ def data_gov_search(query: str, limit: int) -> dict[str, Any]:
         data, final_url, _status = read_json(url)
     except UpstreamUnavailable as exc:
         return {"query": query, "error": "upstream_unavailable", "message": str(exc)}
+    if not isinstance(data, dict):
+        return {"query": query, "error": "schema_failure", "message": "data.govt.nz response was not a JSON object"}
     if not data.get("success"):
         return {"query": query, "error": "api_failure", "message": str(data.get("error"))}
-    result = data.get("result", {})
+    result = data.get("result")
+    if not isinstance(result, dict) or not isinstance(result.get("results"), list) or not all(isinstance(p, dict) for p in result["results"]):
+        return {"query": query, "error": "schema_failure", "message": "data.govt.nz result payload had unexpected shape"}
     datasets = []
-    for package in result.get("results", []):
-        org = package.get("organization") or {}
+    for package in result["results"]:
+        org = package.get("organization") if isinstance(package.get("organization"), dict) else {}
         datasets.append(
             {
                 "name": package.get("name"),
@@ -313,6 +361,8 @@ def flatten_categories(nodes: list[dict[str, Any]], parents: list[str] | None = 
     parents = parents or []
     rows: list[dict[str, Any]] = []
     for node in nodes:
+        if not isinstance(node, dict):
+            raise UpstreamUnavailable("CAB category entry was not an object")
         name = str(node.get("name") or "")
         path_parts = [*parents, name]
         level = len(path_parts)
@@ -421,8 +471,10 @@ def cmd_categories(args: argparse.Namespace) -> None:
         rows, source_url = load_categories()
     except UpstreamUnavailable as exc:
         upstream_error(str(exc), args.json)
-    if args.query:
+    if args.query is not None:
         wanted = norm(args.query)
+        if not wanted:
+            die("--query must contain letters or digits", 2)
         rows = [row for row in rows if wanted in norm(row.get("path", ""))]
     rows = rows[: args.limit]
     payload = {
@@ -452,6 +504,8 @@ def cmd_enquiries(args: argparse.Namespace) -> None:
 
 def cmd_trends(args: argparse.Namespace) -> None:
     wanted = norm(args.category)
+    if not wanted:
+        die("--category must contain letters or digits", 2)
     matches = []
     for item in TREND_EVIDENCE:
         haystack = [item["category"], *item.get("aliases", [])]

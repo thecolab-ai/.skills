@@ -37,8 +37,8 @@ bodies. `linz-data-service` reads the LINZ Data Service catalogue and public
 feature layers, not these bulk point-cloud keys.
 
 Use `scripts/cli.py`. Every data command accepts `--json`. Human text is the
-default. `collections` and `info` also accept `--format geojson`. Read
-`references/source-notes.md` for the request bounds, licence gate, and errors.
+default. `collections` and `info` also accept `--format json` or `--format geojson`.
+Read `references/source-notes.md` for the request bounds, licence gate, and errors.
 
 ## Commands
 
@@ -50,8 +50,9 @@ python3 skills/nz-point-clouds/scripts/cli.py files OTLAS.042025.2193.1 --limit 
 ```
 
 `collections` requires a WGS84 `--bbox` inside longitude 165 to 179.5 and
-latitude -48 to -33. It calls the point-cloud catalogue only. The catalogue
-does not state a licence, so the result omits one.
+latitude -48 to -33. Pass `--limit` (1 to 50, default 20) and `--offset` (0 to
+500, default 0) to page through matched collections. It calls the point-cloud
+catalogue only. The catalogue does not state a licence, so the result omits one.
 
 `info` reads one dataset page and reports the stated licence, capture
 interval, citation, and boundary box. A dataset whose page says the licence

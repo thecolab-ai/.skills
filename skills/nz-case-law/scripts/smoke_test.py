@@ -19,6 +19,45 @@ try:
 except ValueError:pass
 print("[PASS] fixture court case name, citation, date, summary and PDF provenance")
 print("[PASS] fixture canonical search filtering, schema failure and judge-context provenance")
+# Regression: judgment prose mentioning "access denied", empty Judge row not leaking Summary,
+# HTML-escaped PDF href, and sibling div after case__summary not leaking into summary
+tricky_judgments=(
+    '<div class="judgments"><div class="judgment">'
+    '<div class="judgment__row"><div class="judgment__label"><span class="judgment__text">Case name</span></div>'
+    '<div class="judgment__content"><a href="/assets/cases/2026/2026-NZHC-999.pdf?v=1&amp;dl=1"><span class="judgment__text">Smith v Council</span></a></div></div>'
+    '<div class="judgment__row"><div class="judgment__label"><span class="judgment__text">Case number</span></div>'
+    '<div class="judgment__content"><span class="judgment__text">[2026] NZHC 999</span></div></div>'
+    '<div class="judgment__row"><div class="judgment__label"><span class="judgment__text">Date of Judgment</span></div>'
+    '<div class="judgment__content"><span class="judgment__text">18 July 2026</span></div></div>'
+    '<div class="judgment__row"><div class="judgment__label"><span class="judgment__text">Judge</span></div>'
+    '<div class="judgment__content"></div></div>'
+    '<div class="judgment__row"><div class="judgment__label"><span class="judgment__text">Summary</span></div>'
+    '<div class="judgment__content"><span class="judgment__text">Property dispute where road access denied to landlocked lot.</span></div></div>'
+    '</div></div>'
+)
+tricky_rows=parse_judgments(tricky_judgments,"https://www.courtsofnz.govt.nz/judgments/high-court","2026-07-19T00:00:00Z","NZHC")
+assert len(tricky_rows)==1 and tricky_rows[0]["judges"] is None
+assert "access denied" in tricky_rows[0]["summary"]
+assert tricky_rows[0]["document_url"]=="https://www.courtsofnz.govt.nz/assets/cases/2026/2026-NZHC-999.pdf?v=1&dl=1"
+tricky_case=(
+    '<!doctype html><html><head><title>Case</title></head><body>'
+    '<h1 class="case__title">Smith v Council - [2026] NZHC 999</h1>'
+    '<div class="case__details">'
+    '<p class="case__date">18 July 2026</p>'
+    '<p class="case__decision"><a href="/assets/cases/2026/2026-NZHC-999.pdf">PDF</a></p>'
+    '<div class="case__summary"><p>Landlocked land: access denied under easement.</p></div>'
+    '<div class="case__meta">UNRELATED SIBLING META</div>'
+    '</div></body></html>'
+)
+tricky_detail=parse_case_page(tricky_case,"https://www.courtsofnz.govt.nz/cases/smith-v-council","2026-07-19T00:00:00Z")
+assert "access denied" in tricky_detail["summary"] and "UNRELATED SIBLING META" not in tricky_detail["summary"]
+try:
+ parse_judgments("<html><head><title>Access Denied</title></head><body>Blocked</body></html>","https://www.courtsofnz.govt.nz/judgments/high-court","2026-07-19T00:00:00Z","NZHC")
+ raise AssertionError("real Access Denied challenge page must still fail closed")
+except ValueError:pass
+blank_q=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"search","   ","--json"],capture_output=True,text=True,timeout=10)
+assert blank_q.returncode==2 and "invalid_input" in blank_q.stderr
+print("[PASS] fixture judgment access-denied prose, field/summary boundaries, PDF unescape, and blank query validation")
 run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"recent","--court","NZHC","--limit","2","--json"],capture_output=True,text=True,timeout=45)
 if run.returncode==0:
  p=json.loads(run.stdout);assert p["data"] and all(r["court"]=="NZHC" for r in p["data"]);print("[PASS] live official High Court public-interest judgments")

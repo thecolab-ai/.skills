@@ -13,8 +13,10 @@ import nzfetch  # noqa: E402
 from result_contract import result_envelope, utc_now  # noqa: E402
 from treasury_workbooks import (  # noqa: E402
     ComparisonError,
+    InvalidInputError,
     compare_key_indicators,
     filter_key_indicators,
+    normalise_query,
     parse_key_indicators,
     parse_publications,
     parse_resources,
@@ -104,7 +106,7 @@ def main():
     stamp = utc_now()
     try:
         if not 1 <= args.limit <= 100:
-            raise ValueError("--limit must be between 1 and 100")
+            raise InvalidInputError("--limit must be between 1 and 100")
 
         if args.command == "latest":
             _, publications = get_publications(stamp)
@@ -115,6 +117,7 @@ def main():
             source_url = CATALOGUE
             data = publication_sources(publications, stamp, args.limit)
         elif args.command == "forecast":
+            normalise_query(args.indicator)
             _, publications = get_publications(stamp)
             publication = publications[0]
             workbook_record = select_charts_workbook(
@@ -129,6 +132,8 @@ def main():
             data = filter_key_indicators(records, args.indicator, args.limit)
             source_url = publication["url"]
         elif args.command in {"appropriation", "vote"}:
+            query = args.query if args.command == "appropriation" else args.name
+            normalise_query(query, vote_only=args.command == "vote")
             resources = get_resources(APPROPS, stamp)
             workbooks = [row for row in resources if row["format"] == "xlsx"]
             if not workbooks:
@@ -140,7 +145,6 @@ def main():
             body, _, workbook_url = nzfetch.fetch_bytes(
                 workbook_record["url"], timeout=10, allowed_hosts=ALLOWED
             )
-            query = args.query if args.command == "appropriation" else args.name
             data = search_appropriations(
                 body,
                 query,
@@ -215,7 +219,10 @@ def main():
             envelope['meta']['latest_data'] = data[0]['publication_title']
         print(
             json.dumps(
-                envelope if args.json else data, indent=2, ensure_ascii=False
+                envelope if args.json else data,
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
             )
         )
         return 0
@@ -227,6 +234,12 @@ def main():
             file=sys.stderr,
         )
         return 7
+    except InvalidInputError as error:
+        print(
+            json.dumps({"error": "invalid_input", "message": str(error)}),
+            file=sys.stderr,
+        )
+        return 2
     except ValueError as error:
         print(
             json.dumps(

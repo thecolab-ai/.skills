@@ -303,6 +303,8 @@ class DestinationPageParser(HTMLParser):
         self.body_h1s: list[str] = []
         self.description: str | None = None
         self.data_content: dict[str, str] = {}
+        self.legacy_accordions: list[str] = []
+        self.legacy_accordion_count = 0
         self._advice_container_ids_seen: set[str] = set()
         self.anchor_stack: list[dict[str, Any]] = []
         self.news_links: list[dict[str, Any]] = []
@@ -339,7 +341,7 @@ class DestinationPageParser(HTMLParser):
         if tag == "meta" and attrs_dict.get("name", "").lower() == "description":
             self.description = clean_text(attrs_dict.get("content", "")) or None
         element_id = attrs_dict.get("id", "")
-        if element_id in {"js-advice-level-accordion", "js-accordion"}:
+        if element_id == "js-advice-level-accordion":
             if element_id in self._advice_container_ids_seen:
                 raise SchemaError(
                     "destination page HTML had a duplicate advice container: "
@@ -348,6 +350,10 @@ class DestinationPageParser(HTMLParser):
             self._advice_container_ids_seen.add(element_id)
             if "data-content" in attrs_dict:
                 self.data_content[element_id] = attrs_dict["data-content"]
+        elif element_id == "js-accordion":
+            self.legacy_accordion_count += 1
+            if "data-content" in attrs_dict:
+                self.legacy_accordions.append(attrs_dict["data-content"])
         if tag == "section" and element_id == "relatedNews":
             if self._related_news_section_seen:
                 raise SchemaError(
@@ -850,21 +856,27 @@ def parse_destination_page(source: str, *, slug: str, url: str) -> dict[str, Any
     ) as exc:  # HTMLParser is permissive, but retain a clean parser failure.
         raise SchemaError(f"destination page HTML could not be parsed: {exc}") from exc
     raw_advice = parser.data_content.get("js-advice-level-accordion")
-    if not raw_advice:
-        raise SchemaError(
-            "destination page did not contain SafeTravel advice-level data"
-        )
-    raw_legacy = parser.data_content.get("js-accordion")
-    if raw_legacy:
+    advice_legacy_count = 0
+    for raw_legacy in parser.legacy_accordions:
         try:
             legacy_items = parse_strict_json(raw_legacy)
         except (RecursionError, json.JSONDecodeError, ValueError):
             legacy_items = None
         if is_advice_level_payload(legacy_items):
+            advice_legacy_count += 1
+    if not raw_advice:
+        if advice_legacy_count > 1:
             raise SchemaError(
-                "destination page HTML had ambiguous advice containers: "
-                "simultaneous current and legacy advice-level payloads"
+                "destination page HTML had a duplicate advice container: js-accordion"
             )
+        raise SchemaError(
+            "destination page did not contain SafeTravel advice-level data"
+        )
+    if advice_legacy_count:
+        raise SchemaError(
+            "destination page HTML had ambiguous advice containers: "
+            "simultaneous current and legacy advice-level payloads"
+        )
     try:
         raw_items = parse_strict_json(raw_advice)
     except RecursionError as exc:
@@ -1171,7 +1183,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if args.json:
             print(
-                json.dumps(error.error_payload(), indent=2, ensure_ascii=False),
+                json.dumps(error.error_payload(), indent=2, ensure_ascii=False, allow_nan=False),
                 file=sys.stderr,
             )
         else:
@@ -1181,7 +1193,7 @@ def main(argv: list[str] | None = None) -> int:
         error = BlockedError(f"source blocked: {exc}")
         if args.json:
             print(
-                json.dumps(error.error_payload(), indent=2, ensure_ascii=False),
+                json.dumps(error.error_payload(), indent=2, ensure_ascii=False, allow_nan=False),
                 file=sys.stderr,
             )
         else:
@@ -1190,14 +1202,14 @@ def main(argv: list[str] | None = None) -> int:
     except SkillError as exc:
         if args.json:
             print(
-                json.dumps(exc.error_payload(), indent=2, ensure_ascii=False),
+                json.dumps(exc.error_payload(), indent=2, ensure_ascii=False, allow_nan=False),
                 file=sys.stderr,
             )
         else:
             print(f"{SKILL}: {exc}", file=sys.stderr)
         return exc.code
     if args.json:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print_human(result)
     return 0

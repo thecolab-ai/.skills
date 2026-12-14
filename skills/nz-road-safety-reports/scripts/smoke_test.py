@@ -36,7 +36,16 @@ def fixture_checks():
     try: cli.parse_cameras('<table><tr><td>Changed schema</td></tr></table>', meta)
     except cli.SourceError as exc: assert exc.code == 6
     else: raise AssertionError('malformed camera table accepted')
-    print('[PASS] fixture camera table, WGS84 conversion and update date')
+    # Neighbouring unrelated table must not break camera parsing; multiple regional camera tables must all parse
+    extra_table_html = (
+        '<table><tr><th>Type</th><th>Count</th></tr><tr><td>Spot</td><td>75</td></tr></table>'
+        + (FIXTURES / 'cameras.html').read_text()
+        + '<h3>Second Region</h3><table><tr><th>Suburb</th><th>Location</th><th>Camera type</th><th>Latitude</th><th>Longitude</th></tr>'
+          '<tr><td>Southville</td><td>Main St</td><td>Spot speed</td><td>-36.9000</td><td>174.7500</td></tr></table>'
+    )
+    multi_cameras = cli.parse_cameras(extra_table_html, provenance(cli.CAMERAS, cli.NZTA), cli.AUCKLAND)
+    assert len(multi_cameras) == 2 and {c['properties']['region'] for c in multi_cameras} == {'Synthetic Region', 'Second Region'}
+    print('[PASS] fixture camera table, WGS84 conversion, multi-table scoping and update date')
 
     meta = provenance(cli.ZONES, 'Synthetic mirror publisher')
     zones = cli.parse_zones((FIXTURES / 'zones.csv').read_text(), meta, (174.739, -36.891, 174.741, -36.889))
@@ -59,7 +68,8 @@ def fixture_checks():
     assert url == 'https://www.nzta.govt.nz/assets/synthetic-infringements.xlsx'
     assert meta['latest_data'] == '2026-05-31'
     newer = '<a href="/assets/synthetic-newer.xlsx">Safety camera infringement data to 31 August 2026 [XLSX]</a>'
-    html = newer + (FIXTURES / 'release.html').read_text()
+    bare_anchor = '<a href>Safety camera infringement data to 30 September 2026</a>'
+    html = bare_anchor + newer + (FIXTURES / 'release.html').read_text()
     assert cli.infringement_link(html, meta) == 'https://www.nzta.govt.nz/assets/synthetic-newer.xlsx'
     assert meta['latest_data'] == '2026-08-31'
     for bad in ('<p>No matching release</p>',
@@ -106,8 +116,12 @@ def fixture_checks():
 
 
 def live_probe(arguments):
-    p = subprocess.run([sys.executable, str(Path(cli.__file__)), *arguments, '--json'],
-                       capture_output=True, text=True, timeout=40)
+    try:
+        p = subprocess.run([sys.executable, str(Path(cli.__file__)), *arguments, '--json'],
+                           capture_output=True, text=True, timeout=40)
+    except subprocess.TimeoutExpired:
+        print('[SKIP] live ' + ' '.join(arguments) + ': timed out')
+        return
     data = json.loads(p.stdout)
     assert data['meta']['source_url'] and data['meta']['retrieved_at'].endswith('Z')
     if p.returncode in (4, 5):
