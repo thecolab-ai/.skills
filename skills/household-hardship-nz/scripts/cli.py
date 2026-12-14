@@ -19,9 +19,10 @@ import json
 import pathlib
 import re
 import sys
+import unicodedata
 import urllib.parse
 import zipfile
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -45,12 +46,12 @@ def die(message: str, code: int = 1) -> None:
 
 def read_json(url: str, timeout: int = 60) -> dict[str, Any]:
     try:
-        payload = nzfetch.fetch_json(url, timeout=timeout)
+        payload = nzfetch.fetch_json(url, timeout=timeout, allowed_hosts={"catalogue.data.govt.nz"})
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}")
     except nzfetch.FetchError as e:
-        die(str(e))
-    if not payload.get("success"):
+        die(f"network error calling {url}: {e}")
+    if not isinstance(payload, dict) or not payload.get("success") or "result" not in payload:
         die(f"CKAN API reported failure for {url}")
     return payload["result"]
 
@@ -61,7 +62,7 @@ def read_bytes(url: str, timeout: int = 90) -> bytes:
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}")
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"network error calling {url}: {e}")
     return body
 
 
@@ -80,24 +81,45 @@ def resource_url(dataset: str, name_substr: str) -> str:
     die(f"dataset '{dataset}' has no resource matching '{name_substr}' (available: {available})")
 
 
-def zip_csv(url: str, member_substr: str) -> list[dict[str, str]]:
-    """Download a ZIP-of-CSV and return rows from the first member whose name
-    contains member_substr, as a list of dict rows (DictReader)."""
-    data = read_bytes(url)
+def parse_zip_csv(
+    data: bytes,
+    member_substr: str,
+    url: str,
+    *,
+    required_columns: Iterable[str] | None = None,
+) -> list[dict[str, str]]:
+    """Extract and validate rows from the first ZIP CSV member matching member_substr."""
     try:
-        archive = zipfile.ZipFile(io.BytesIO(data))
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            wanted = member_substr.lower()
+            target = next((n for n in archive.namelist() if wanted in n.lower()), None)
+            if target is None:
+                die(f"ZIP from {url} has no CSV matching '{member_substr}' (members: {', '.join(archive.namelist())})")
+            with archive.open(target) as raw:
+                text = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
+                try:
+                    reader = csv.DictReader(text)
+                    fieldnames = set(reader.fieldnames or [])
+                    if required_columns:
+                        missing = sorted(set(required_columns) - fieldnames)
+                        if missing:
+                            die(f"CSV {target} from {url} missing required columns: {', '.join(missing)}")
+                    return list(reader)
+                except (csv.Error, UnicodeDecodeError) as e:
+                    die(f"invalid CSV {target} in {url}: {e}")
     except zipfile.BadZipFile as e:
         die(f"invalid ZIP archive from {url}: {e}")
-    wanted = member_substr.lower()
-    target = next((n for n in archive.namelist() if wanted in n.lower()), None)
-    if target is None:
-        die(f"ZIP from {url} has no CSV matching '{member_substr}' (members: {', '.join(archive.namelist())})")
-    with archive.open(target) as raw:
-        text = io.TextIOWrapper(raw, encoding="utf-8-sig", newline="")
-        try:
-            return list(csv.DictReader(text))
-        except csv.Error as e:
-            die(f"invalid CSV {target} in {url}: {e}")
+
+
+def zip_csv(
+    url: str,
+    member_substr: str,
+    *,
+    required_columns: Iterable[str] | None = None,
+) -> list[dict[str, str]]:
+    """Download a ZIP-of-CSV and return rows from the first member whose name
+    contains member_substr, as a list of dict rows (DictReader)."""
+    return parse_zip_csv(read_bytes(url), member_substr, url, required_columns=required_columns)
 
 
 def as_int(raw: Any) -> int | None:
@@ -141,7 +163,23 @@ def output(payload: dict[str, Any], json_flag: bool, render: Callable[[dict[str,
 
 
 def norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", str(text).lower())
+    folded = unicodedata.normalize("NFKD", str(text))
+    ascii_text = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9]+", "", ascii_text.lower())
+
+
+def validate_grouping(args: argparse.Namespace) -> None:
+    chosen = [
+        name
+        for name, flag in (
+            ("--region", getattr(args, "region", None)),
+            ("--ethnicity", getattr(args, "ethnicity", False)),
+            ("--tenure", getattr(args, "tenure", False)),
+        )
+        if flag
+    ]
+    if len(chosen) > 1:
+        die(f"conflicting grouping flags: {', '.join(chosen)} (choose only one)", code=2)
 
 
 def filter_rows(rows: list[dict[str, str]], key: str, value: str | None) -> list[dict[str, str]]:
@@ -229,13 +267,14 @@ def cmd_datasets(args: argparse.Namespace) -> None:
 
 
 def cmd_hardship(args: argparse.Namespace) -> None:
+    validate_grouping(args)
     url = resource_url(args.dataset, RESOURCE_HOUSEHOLDS)
     if args.ethnicity:
-        rows = zip_csv(url, "t2a_hardship_eth.csv")
+        rows = zip_csv(url, "t2a_hardship_eth.csv", required_columns={"Ethnicity", "Hardship", "Households"})
         rows = filter_rows(rows, "Ethnicity", args.ethnicity if args.ethnicity is not True else None)
         group_field, group_in = "ethnicity", "Ethnicity"
     else:
-        rows = zip_csv(url, "t2a_hardship_rc.csv")
+        rows = zip_csv(url, "t2a_hardship_rc.csv", required_columns={"Region", "Hardship", "Households"})
         rows = filter_rows(rows, "Region", args.region)
         group_field, group_in = "region", "Region"
     estimates = [
@@ -261,13 +300,14 @@ def cmd_hardship(args: argparse.Namespace) -> None:
 
 
 def cmd_income_adequacy(args: argparse.Namespace) -> None:
+    validate_grouping(args)
     url = resource_url(args.dataset, RESOURCE_HOUSEHOLDS)
     if args.ethnicity:
-        rows = zip_csv(url, "t3b_adeqinc_eth.csv")
+        rows = zip_csv(url, "t3b_adeqinc_eth.csv", required_columns={"Ethnicity", "AdeqInc", "Households"})
         rows = filter_rows(rows, "Ethnicity", args.ethnicity if args.ethnicity is not True else None)
         group_field, group_in = "ethnicity", "Ethnicity"
     else:
-        rows = zip_csv(url, "t3a_adeqinc_reg.csv")
+        rows = zip_csv(url, "t3a_adeqinc_reg.csv", required_columns={"Region", "AdeqInc", "Households"})
         rows = filter_rows(rows, "Region", args.region)
         group_field, group_in = "region", "Region"
     estimates = [
@@ -293,25 +333,30 @@ def cmd_income_adequacy(args: argparse.Namespace) -> None:
 
 
 def cmd_affordability(args: argparse.Namespace) -> None:
+    validate_grouping(args)
+    threshold_want = None
+    if args.threshold:
+        cleaned = args.threshold.strip().rstrip("%")
+        if cleaned not in {"30", "40", "50"}:
+            die(f"invalid --threshold '{args.threshold}' (expected 30, 40, or 50)", code=2)
+        threshold_want = norm(f"More than {cleaned}%")
     resource = RESOURCE_LOWINCOME if args.lowincome else RESOURCE_HOUSEHOLDS
     url = resource_url(args.dataset, resource)
     suffix = "_lowincome" if args.lowincome else ""
     if args.ethnicity:
-        rows = zip_csv(url, f"t1c_affordability_eth{suffix}.csv")
+        rows = zip_csv(url, f"t1c_affordability_eth{suffix}.csv", required_columns={"Ethnicity", "Affordability", "Households"})
         rows = filter_rows(rows, "Ethnicity", args.ethnicity if args.ethnicity is not True else None)
         group_field, group_in = "ethnicity", "Ethnicity"
     elif args.tenure:
-        rows = zip_csv(url, f"t1b_affordability_ten{suffix}.csv")
+        rows = zip_csv(url, f"t1b_affordability_ten{suffix}.csv", required_columns={"Tenure", "Affordability", "Households"})
         rows = filter_rows(rows, "Tenure", args.tenure if args.tenure is not True else None)
         group_field, group_in = "tenure", "Tenure"
     else:
-        rows = zip_csv(url, f"t1a_affordability_reg{suffix}.csv")
+        rows = zip_csv(url, f"t1a_affordability_reg{suffix}.csv", required_columns={"Region", "Affordability", "Households"})
         rows = filter_rows(rows, "Region", args.region)
         group_field, group_in = "region", "Region"
-    if args.threshold:
-        threshold = args.threshold.strip().rstrip("%") + "%"
-        want = norm(f"More than {threshold}")
-        rows = [r for r in rows if norm(r.get("Affordability", "")) == want]
+    if threshold_want:
+        rows = [r for r in rows if norm(r.get("Affordability", "")) == threshold_want]
         if not rows:
             die(f"no affordability rows for threshold '{args.threshold}' (try 30%, 40%, or 50%)")
     estimates = [
@@ -339,13 +384,14 @@ def cmd_affordability(args: argparse.Namespace) -> None:
 
 
 def cmd_low_income(args: argparse.Namespace) -> None:
+    validate_grouping(args)
     url = resource_url(args.dataset, RESOURCE_HOUSEHOLDS)
     if args.ethnicity:
-        rows = zip_csv(url, "t4b_lowinc_eth.csv")
+        rows = zip_csv(url, "t4b_lowinc_eth.csv", required_columns={"Ethnicity", "LowHhldIncAHC", "Households"})
         rows = filter_rows(rows, "Ethnicity", args.ethnicity if args.ethnicity is not True else None)
         group_field, group_in = "ethnicity", "Ethnicity"
     else:
-        rows = zip_csv(url, "t4a_lowinc_reg.csv")
+        rows = zip_csv(url, "t4a_lowinc_reg.csv", required_columns={"Region", "LowHhldIncAHC", "Households"})
         rows = filter_rows(rows, "Region", args.region)
         group_field, group_in = "region", "Region"
     estimates = [
@@ -371,13 +417,14 @@ def cmd_low_income(args: argparse.Namespace) -> None:
 
 
 def cmd_gini(args: argparse.Namespace) -> None:
+    validate_grouping(args)
     url = resource_url(args.dataset, RESOURCE_HOUSEHOLDS)
     if args.ethnicity:
-        rows = zip_csv(url, "t5b_gini_eth.csv")
+        rows = zip_csv(url, "t5b_gini_eth.csv", required_columns={"Ethnicity", "Gini"})
         rows = filter_rows(rows, "Ethnicity", args.ethnicity if args.ethnicity is not True else None)
         group_field, group_in = "ethnicity", "Ethnicity"
     else:
-        rows = zip_csv(url, "t5a_gini_reg.csv")
+        rows = zip_csv(url, "t5a_gini_reg.csv", required_columns={"Region", "Gini"})
         rows = filter_rows(rows, "Region", args.region)
         group_field, group_in = "region", "Region"
     estimates = []
