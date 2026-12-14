@@ -528,7 +528,9 @@ def _vehicle_record(item: dict[str, Any], ttl: int, warnings: list[str]) -> dict
         or isinstance(lon, bool)
         or not isinstance(lat, (int, float))
         or not isinstance(lon, (int, float))
-        or not (-90 <= float(lat) <= 90 and -180 <= float(lon) <= 180)
+        or (isinstance(lat, float) and not math.isfinite(lat))
+        or (isinstance(lon, float) and not math.isfinite(lon))
+        or not (-90 <= lat <= 90 and -180 <= lon <= 180)
     ):
         warnings.append(f"suppressed vehicle {vehicle_id}: coordinates missing or outside WGS84")
         return None
@@ -549,7 +551,7 @@ def _vehicle_record(item: dict[str, Any], ttl: int, warnings: list[str]) -> dict
         if (
             isinstance(range_meters, bool)
             or not isinstance(range_meters, (int, float))
-            or not math.isfinite(range_meters)
+            or (isinstance(range_meters, float) and not math.isfinite(range_meters))
             or not 0 <= range_meters <= MAX_RANGE_METERS
         ):
             warnings.append(

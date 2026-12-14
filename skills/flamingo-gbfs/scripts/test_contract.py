@@ -190,12 +190,28 @@ def check_parser_contracts() -> None:
     else:
         raise AssertionError("version 4.0 was accepted")
 
-    # Float current_range_meters is valid in GBFS 3.x; non-finite must be suppressed.
+    # Float current_range_meters is valid in GBFS 3.x; non-finite and oversized ints must be suppressed cleanly.
     v_float, _w = cli.parse_vehicles(
         {"vehicles": [{"vehicle_id": "s-float", "lat": -36.85, "lon": 174.76, "current_range_meters": 5049.5}]},
         60, limit=5, bbox=None, vehicle_id=None,
     )
     require(v_float[0].get("current_range_meters") == 5049.5, "valid float range was suppressed")
+    v_huge_range, w_huge_range = cli.parse_vehicles(
+        {
+            "vehicles": [
+                {"vehicle_id": "s-huge", "lat": -36.85, "lon": 174.76, "current_range_meters": 10**400},
+                {"vehicle_id": "s-inf", "lat": -36.85, "lon": 174.76, "current_range_meters": float("inf")},
+                {"vehicle_id": "s-big-coord", "lat": 10**400, "lon": 174.76},
+            ]
+        },
+        60, limit=5, bbox=None, vehicle_id=None,
+    )
+    by_id = {v["vehicle_id"]: v for v in v_huge_range}
+    require(set(by_id) == {"s-huge", "s-inf"}, f"unexpected vehicles kept: {by_id}")
+    require("current_range_meters" not in by_id["s-huge"], "oversized int range was kept")
+    require("current_range_meters" not in by_id["s-inf"], "infinite range was kept")
+    require(any("suppressed current_range_meters for vehicle s-huge" in item for item in w_huge_range), w_huge_range)
+    require(any("suppressed vehicle s-big-coord" in item for item in w_huge_range), w_huge_range)
 
     # Error envelopes must report the requested command's source_url, and --format=geojson must emit JSON errors.
     code, payload, stderr = invoke(["system", "--fixture", "system-no-licence", "--json"])
