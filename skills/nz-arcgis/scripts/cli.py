@@ -30,8 +30,19 @@ REPO_URL = 'https://github.com/thecolab-ai/.skills/blob/main/skills/nz-arcgis/re
 TAGS = {'F1': 'flooding/flow paths', 'T1': 'congestion', 'T2': 'near-miss safety', 'T3': 'incidents/roadworks', 'W1': 'construction and demolition materials', 'W2': 'reuse/repair/recycling', 'W3': 'illegal dumping'}
 ACTIVE_BUDGET = None
 SERVER_TYPES = {'FeatureServer', 'MapServer', 'ImageServer'}
+ROBOTS_DISALLOWED_HOSTS = frozenset({'tiledimageservices1.arcgis.com'})
 FIELD = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$')
 UNKNOWN_LICENCE = re.compile(r'not stated|^not specified\b|does not state|no .*licen[cs]e', re.I)
+
+
+def reject_non_finite(constant):
+    raise ValueError(f'non-finite JSON constant: {constant}')
+
+
+def check_robots_allowed(url):
+    host = (urllib.parse.urlsplit(url).hostname or '').lower()
+    if host in ROBOTS_DISALLOWED_HOSTS:
+        raise ClientError(f'request refused: {host} robots.txt disallows all automated paths', 7, 'robots_disallowed')
 
 
 class ClientError(Exception):
@@ -70,7 +81,7 @@ def cached_meta(filename, retrieved_at):
     return make_provenance(REPO_URL + filename, 'TheColab', retrieved_at=retrieved_at)
 
 
-def validate_url(url, kind='layer'):
+def validate_url(url, kind='layer', *, allow_robots_disallowed=False):
     """Validate before connecting, including tenant, REST prefix and operation shape."""
     try:
         p = urllib.parse.urlsplit(url)
@@ -103,6 +114,8 @@ def validate_url(url, kind='layer'):
                 valid = 3 <= len(tail) <= 5 and tail[-2] in {'FeatureServer', 'MapServer'} and tail[-1].isdigit() and not any(s in SERVER_TYPES for s in tail[:-2])
             if valid:
                 canonical = base + ('/' + '/'.join(urllib.parse.quote(s, safe='-_.()') for s in tail) if tail else '')
+                if not allow_robots_disallowed:
+                    check_robots_allowed(canonical)
                 return org, canonical
     raise ClientError('URL is outside the verified organisation/service allowlist', 7, 'blocked_url')
 
@@ -164,7 +177,7 @@ def fetch(url, params=None, kind='layer', query=False, timeout=None):
         message = f'upstream timed out after {seconds}s; {hint}' if isinstance(reason, TimeoutError) else f'network error: upstream unavailable ({type(reason).__name__})'
         raise ClientError(message, 5, 'upstream_http_failure') from None
     try:
-        data = json.loads(body)
+        data = json.loads(body, parse_constant=reject_non_finite)
     except (ValueError, UnicodeError):
         raise ClientError('source schema failure: expected ArcGIS JSON', 6, 'malformed_response') from None
     if not isinstance(data, dict):
@@ -309,7 +322,7 @@ def failure(url, exc):
 def tolerable_discovery_error(exc):
     return (exc.code in {4, 5, 6}
             or (exc.code == 2 and exc.category in {'upstream_http_failure', 'upstream_arcgis_failure'})
-            or exc.category == 'blocked_redirect')
+            or exc.category in {'blocked_redirect', 'robots_disallowed'})
 
 
 def discover(org, budget, root_index=None):
@@ -325,8 +338,9 @@ def discover(org, budget, root_index=None):
         if url in seen:
             continue
         seen.add(url)
-        requests += 1
         try:
+            validate_url(url, 'directory')
+            requests += 1
             data = fetch(url, kind='directory')
             collected = []
             for row in list_value(data, 'services'):
@@ -367,6 +381,16 @@ def discover(org, budget, root_index=None):
     return dict(services=rows, requests=requests, truncated=bool(pending or failed), pending_directories=[u for u, _, _ in pending], failed_directories=failed)
 
 
+def feature_oid(feature, attributes, oid):
+    if oid in attributes:
+        return attributes[oid]
+    oid_lower = oid.lower()
+    for key, value in attributes.items():
+        if isinstance(key, str) and key.lower() == oid_lower:
+            return value
+    return feature.get('id')
+
+
 def query_layer(args, url, metadata):
     org, url = validate_url(url)
     args.fields = query_fields(org, args.fields)
@@ -405,7 +429,7 @@ def query_layer(args, url, metadata):
                 # Do not expose extra attributes even if upstream ignores outFields.
                 attributes = {k: v for k, v in attributes.items() if k.lower() in output_fields}
                 feature['properties' if fmt == 'geojson' else 'attributes'] = attributes
-            identity = attributes.get(oid, feature.get('id')) if oid else None
+            identity = feature_oid(feature, attributes, oid) if oid else None
             if oid and (type(identity) is not int or identity in seen or (requested is not None and identity not in requested)):
                 raise ClientError('source paging repeated, omitted or returned an unexpected object ID', 6, 'paging_failure')
             if identity is not None:
@@ -472,7 +496,7 @@ def query_layer(args, url, metadata):
             missing = len(set(expected)-seen)
     if oid:
         key = 'properties' if fmt == 'geojson' else 'attributes'
-        features.sort(key=lambda f: f[key].get(oid, f.get('id')))
+        features.sort(key=lambda f: feature_oid(f, f[key], oid))
     result = dict(features=features, spatial_reference={'wkid': 4326}, geometry_type=metadata.get('geometryType'), feature_count=len(features), truncated=truncated, incomplete=incomplete, result_offsets=offsets, limit=args.limit, ordering='object_id' if oid else 'unordered')
     if total is not None:
         result['matched_count'] = total
@@ -578,8 +602,6 @@ def execute(args):
         return result_envelope(service_layers(url), provenance(url, org))
     if command == 'describe' and args.layer_url.rstrip('/').rsplit('/', 1)[-1] in SERVER_TYPES:
         org, url = validate_url(args.layer_url, 'service')
-        if urllib.parse.urlsplit(url).hostname == 'tiledimageservices1.arcgis.com':
-            raise ClientError('service describe refused: tiledimageservices1.arcgis.com robots.txt disallows all automated paths', 7, 'robots_disallowed')
         metadata = fetch(url, kind='service')
         if not any(k in metadata for k in ('layers', 'bandCount')):
             raise ClientError('source schema failure: service has no layers or image bands', 6)
@@ -684,7 +706,7 @@ def human_output(command, result):
         print(f"Returned {len(rows)} features; truncated={result['truncated']}; incomplete={result['incomplete']}")
         print_terms(meta)
         for row in rows[:5]:
-            print('  ' + json.dumps(row['attributes'], ensure_ascii=False))
+            print('  ' + json.dumps(row['attributes'], ensure_ascii=False, allow_nan=False))
     print(f"Source: {meta['publisher']} — {meta['source_url']}")
 
 
@@ -692,7 +714,7 @@ def error_meta(args):
     if args and getattr(args, 'layer_url', None):
         try:
             kind = 'service' if args.command == 'describe' and args.layer_url.rstrip('/').rsplit('/', 1)[-1] in SERVER_TYPES else 'layer'
-            org, url = validate_url(args.layer_url, kind)
+            org, url = validate_url(args.layer_url, kind, allow_robots_disallowed=True)
             return provenance(url, org)
         except ClientError:
             pass
@@ -703,7 +725,7 @@ def error_meta(args):
         if service:
             try:
                 url = service if service.startswith('https://') else root + '/' + service
-                owner, url = validate_url(url, 'service')
+                owner, url = validate_url(url, 'service', allow_robots_disallowed=True)
                 if owner == org:
                     return provenance(url, org)
             except ClientError:
@@ -724,12 +746,12 @@ def main(argv=None):
         if args.command == 'query' and args.format == 'csv':
             rendered = csv_output(result)
             if args.json:
-                print(json.dumps({k: v for k, v in result.items() if k != 'results'} | {'results': [{'format': 'csv', 'csv': rendered}]}, ensure_ascii=False))
+                print(json.dumps({k: v for k, v in result.items() if k != 'results'} | {'results': [{'format': 'csv', 'csv': rendered}]}, ensure_ascii=False, allow_nan=False))
             else:
                 print(rendered, end='')
                 print(f"Returned {result['feature_count']} rows; truncated={result['truncated']}", file=sys.stderr)
         elif machine:
-            print(json.dumps(result, ensure_ascii=False))
+            print(json.dumps(result, ensure_ascii=False, allow_nan=False))
         else:
             human_output(args.command, result)
         return 0
@@ -739,7 +761,7 @@ def main(argv=None):
         if machine:
             error = error_envelope(exc.code, str(exc), error_meta(args), retry_after=exc.details.get('retry_after'))
             error['error']['reason'] = exc.category
-            print(json.dumps(error))
+            print(json.dumps(error, ensure_ascii=False, allow_nan=False))
         else:
             print(str(exc).replace('\n', ' '), file=sys.stderr)
         return exc.code
