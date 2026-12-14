@@ -2,7 +2,9 @@
 """Deterministic repository contract test and parser fixture checks for chemistwarehouse-nz."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import sys
 from pathlib import Path
@@ -22,13 +24,37 @@ sys.modules[spec.name] = cli
 spec.loader.exec_module(cli)
 
 
-def assert_exits(fn, label: str) -> SystemExit:
+def assert_exits(fn, label: str, *, expected_code: int | None = None) -> SystemExit:
+    err = io.StringIO()
     try:
-        fn()
+        with contextlib.redirect_stderr(err):
+            fn()
     except SystemExit as exc:
         assert exc.code != 0, f"{label}: expected non-zero exit"
+        if expected_code is not None:
+            assert exc.code == expected_code, f"{label}: expected exit code {expected_code}, got {exc.code!r}"
         return exc
     raise AssertionError(f"{label}: expected SystemExit")
+
+
+def test_search_items_requires_items_section() -> None:
+    for bad_universe, desc in (
+        ({"name": "catalog01"}, "universe missing items-section"),
+        ({"name": "catalog01", "items-section": None}, "universe with null items-section"),
+        ({"name": "catalog01", "items-section": []}, "universe with list items-section"),
+        ({"name": "catalog01", "items-section": {}}, "universe with empty items-section"),
+        ({"name": "catalog01", "items-section": {"results": "bad"}}, "items-section with non-dict results"),
+        ({"name": "catalog01", "items-section": {"items": []}}, "items-section with non-dict items"),
+    ):
+        payload = {"universes": {"universe": [bad_universe]}}
+        assert_exits(
+            lambda p=payload: cli.search_items(p),
+            desc,
+            expected_code=6,
+        )
+
+    zero_hits = {"universes": {"universe": [{"name": "catalog01", "items-section": {"results": {"total-items": 0}}}]}}
+    assert cli.search_items(zero_hits) == (0, [])
 
 
 def fixture_checks() -> None:
@@ -73,8 +99,9 @@ def fixture_checks() -> None:
 
     # 3. Schema drift fails closed instead of returning silent empty success
     for bad in ([], {}, {"error": "upstream changed"}):
-        assert_exits(lambda b=bad: cli.search_items(b), f"search_items bad schema {bad!r}")
-        assert_exits(lambda b=bad: cli.parse_suggest_groups(b, limit=5), f"parse_suggest_groups bad schema {bad!r}")
+        assert_exits(lambda b=bad: cli.search_items(b), f"search_items bad schema {bad!r}", expected_code=6)
+        assert_exits(lambda b=bad: cli.parse_suggest_groups(b, limit=5), f"parse_suggest_groups bad schema {bad!r}", expected_code=6)
+    test_search_items_requires_items_section()
 
     # 4. product_id_from_ref rejects category/non-product URLs instead of scraping arbitrary digits
     assert cli.product_id_from_ref("96405") == "96405"

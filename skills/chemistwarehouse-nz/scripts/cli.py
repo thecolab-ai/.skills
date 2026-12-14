@@ -232,11 +232,21 @@ def search_items(payload: Any) -> tuple[int | None, list[dict[str, Any]]]:
     universe = first_dict(payload["universes"].get("universe"))
     if not universe:
         die("unexpected searchapiv2 search schema: missing universe entry", code=6)
-    section = universe.get("items-section") if isinstance(universe.get("items-section"), dict) else {}
-    results = section.get("results") if isinstance(section.get("results"), dict) else {}
+    section = universe.get("items-section")
+    if not isinstance(section, dict):
+        die("unexpected searchapiv2 search schema: missing items-section object", code=6)
+    raw_results = section.get("results")
+    if raw_results is not None and not isinstance(raw_results, dict):
+        die("unexpected searchapiv2 search schema: invalid items-section.results object", code=6)
+    raw_items = section.get("items")
+    if raw_items is not None and not isinstance(raw_items, dict):
+        die("unexpected searchapiv2 search schema: invalid items-section.items object", code=6)
+    if raw_results is None and raw_items is None:
+        die("unexpected searchapiv2 search schema: items-section missing results and items", code=6)
+    results = raw_results or {}
     total = to_int(results.get("total-items"))
     items = []
-    item_block = section.get("items") if isinstance(section.get("items"), dict) else {}
+    item_block = raw_items or {}
     for item in as_list(item_block.get("item")):
         if isinstance(item, dict):
             items.append(item)
