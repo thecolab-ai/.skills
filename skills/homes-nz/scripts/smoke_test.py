@@ -90,8 +90,12 @@ def test_property_card_fixture():
         "property_details": {"display_address": "Corner"},
         "point": {"lat": -36.8509, "long": 174.7611},  # ~140 m (inside 100m bbox corner, outside 100m radius)
     }
+    unknown_card = {
+        "property_id": "unknown-1",
+        "property_details": {"display_address": "Unknown Distance"},
+    }
     with patch.object(module, "get_cards", return_value={"src-1": origin_card}), patch.object(
-        module, "request_json", return_value={"cards": [near_card, far_card], "map_items": []}
+        module, "request_json", return_value={"cards": [near_card, far_card, unknown_card], "map_items": []}
     ):
         res = module.nearby(SimpleNamespace(property_id="src-1", radius=100, limit=10))
     ids = [c["property_id"] for c in res["comparables"]]
@@ -201,8 +205,8 @@ def test_nearby():
         print(f"  stdout: {result.stdout[:200]}")
         print("  Expected comparables[] in nearby response")
         return False
-    if any(c.get("distance_m") is not None and c["distance_m"] > 100 for c in comps):
-        print(f"  Expected all comparables within 100m, got {[c.get('distance_m') for c in comps]}")
+    if any(c.get("distance_m") is None or c["distance_m"] > 100 for c in comps):
+        print(f"  Expected all comparables within 100m with known distance, got {[c.get('distance_m') for c in comps]}")
         return False
     return True
 

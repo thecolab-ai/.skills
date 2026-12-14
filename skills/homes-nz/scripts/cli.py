@@ -190,7 +190,7 @@ def parse_map_item(item: dict[str, Any], origin: tuple[float, float] | None = No
     point = item.get("point") or {}
     lat = as_float(point.get("lat"))
     lon = as_float(point.get("long"))
-    distance = item.get("distance_to_point")
+    distance = as_float(item.get("distance_to_point"))
     if distance is None and origin and lat is not None and lon is not None:
         distance = distance_m(origin[0], origin[1], lat, lon)
     return {
@@ -203,15 +203,19 @@ def parse_map_item(item: dict[str, Any], origin: tuple[float, float] | None = No
         "date": short_date(item.get("date")),
         "lat": lat,
         "long": lon,
-        "distance_m": round(distance, 1) if isinstance(distance, (int, float)) else distance,
+        "distance_m": round(distance, 1) if isinstance(distance, (int, float)) else None,
         "url": source_url(item.get("url")),
     }
 
 
 def compact_card(card: dict[str, Any], origin: tuple[float, float] | None = None) -> dict[str, Any]:
     parsed = parse_card(card)
-    if parsed.get("distance_m") is None and origin and parsed.get("lat") is not None and parsed.get("long") is not None:
-        parsed["distance_m"] = round(distance_m(origin[0], origin[1], parsed["lat"], parsed["long"]), 1)
+    distance = as_float(parsed.get("distance_m"))
+    lat = as_float(parsed.get("lat"))
+    lon = as_float(parsed.get("long"))
+    if distance is None and origin and lat is not None and lon is not None:
+        distance = round(distance_m(origin[0], origin[1], lat, lon), 1)
+    parsed["distance_m"] = distance
     return {
         "property_id": parsed.get("property_id"),
         "state": parsed.get("state"),
@@ -612,9 +616,9 @@ def nearby(args: argparse.Namespace) -> dict[str, Any]:
     rows = [
         r
         for r in rows
-        if r.get("distance_m") is None or r["distance_m"] <= args.radius
+        if r.get("distance_m") is not None and r["distance_m"] <= args.radius
     ]
-    rows = sorted(rows, key=lambda x: (x.get("distance_m") is None, x.get("distance_m") or 0))[: args.limit]
+    rows = sorted(rows, key=lambda x: x["distance_m"])[: args.limit]
     return {
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "property_id": args.property_id,
