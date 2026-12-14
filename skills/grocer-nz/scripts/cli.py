@@ -33,12 +33,18 @@ def ensure_dependencies() -> None:
         if os.environ.get("GROCER_NZ_BOOTSTRAPPED") != "1" and shutil.which("uv"):
             env = os.environ.copy()
             env["GROCER_NZ_BOOTSTRAPPED"] = "1"
-            os.execvpe(
-                "uv",
-                ["uv", "run", "--quiet", "--with", "duckdb", "--with", "pytz", "python", __file__, *sys.argv[1:]],
-                env,
-            )
-        raise RuntimeError("grocer-nz requires duckdb and pytz; install them or run with uv")
+            requirements = pathlib.Path(__file__).resolve().parents[1] / "requirements.txt"
+            cmd = ["uv", "run", "--no-project", "--quiet"]
+            if requirements.is_file():
+                cmd.extend(["--with-requirements", str(requirements)])
+            else:
+                cmd.extend(["--with", "duckdb", "--with", "pytz"])
+            cmd.extend(["python", __file__, *sys.argv[1:]])
+            os.execvpe("uv", cmd, env)
+        raise SystemExit(
+            "grocer-nz: missing_dependency: grocer-nz requires duckdb and pytz; "
+            "install skills/grocer-nz/requirements.txt or run with uv"
+        )
     duckdb = loaded_duckdb
 
 BASE = "https://assets-prod.grocer.nz/public"

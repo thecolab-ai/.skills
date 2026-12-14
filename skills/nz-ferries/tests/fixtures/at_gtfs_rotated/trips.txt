@@ -1,0 +1,4 @@
+route_id,service_id,trip_id,trip_headsign
+MTIA-215,DAILY-2026,T-MTIA-OUT,Waiheke Island
+MTIA-215,DAILY-2026,T-MTIA-IN,Auckland Downtown
+DEV-215,DAILY-2026,T-DEV-OUT,Devonport

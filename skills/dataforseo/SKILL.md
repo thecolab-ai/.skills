@@ -49,7 +49,10 @@ analytics, backlinks, App Store / Play data, and one-shot idea validation.
 - Idle exploration — **every command spends DataForSEO credits.** Run the
   narrowest command that answers the question, and use `--limit` to cap rows.
 - Site audits / on-page crawling — not wrapped in v1 (uses async task endpoints).
-- Bulk async jobs — this skill only calls synchronous `live` endpoints.
+- Bulk async SERP/keyword jobs — SERP, keyword, domain, and backlinks commands
+  call synchronous `live` endpoints; only App Store / Play commands (`appsearch`,
+  `appreviews`, and the app-competition step of `validate`) use async
+  `task_post`/`task_get` polling.
 - Anything outside SEO data (no writes, no account/billing management).
 
 ## Setup
@@ -252,7 +255,8 @@ python3 skills/dataforseo/scripts/cli.py appreviews 1252497129 --store apple --w
 ## Notes
 
 - Location aliases: `nz us uk/gb au ca ie za in`. For anything else, pass a
-  numeric `location_code` (see the DataForSEO locations endpoints).
+  numeric `location_code` (see the authenticated DataForSEO locations endpoints
+  in `references/endpoints.md`).
 - Errors surface DataForSEO's `status_message` and exit non-zero rather than
   dumping raw JSON. HTTP 401/403 means the credentials are wrong (or you used
   your website login instead of the API login).

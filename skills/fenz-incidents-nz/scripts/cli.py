@@ -23,6 +23,15 @@ METADATA_URL = "https://www.fireandemergency.nz/assets/Documents/About-FENZ/Inci
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 REPORT_REGIONS = {"north": "1", "central": "2", "south": "3"}
 HOSTS = {"www.fireandemergency.nz"}
+SEARCH_FIELDS = (
+    "incident_number",
+    "date_and_time",
+    "location",
+    "duration",
+    "attending_stations_brigades",
+    "stations",
+    "call_type",
+)
 WARNINGS = [
     "Operational incident labels are preliminary, not final annual classifications.",
     "Absence from the seven-day public feed does not prove no incident occurred.",
@@ -95,7 +104,7 @@ def emit_error(json_mode, code, message, url, stamp, retry_after=None):
     if retry_after is not None:
         error["retry_after"] = retry_after
     if json_mode:
-        print(json.dumps({"meta": provenance(url, stamp), "results": [], "error": error}))
+        print(json.dumps({"meta": provenance(url, stamp), "results": [], "error": error}, allow_nan=False))
     else:
         print(f"fenz-incidents: {message}", file=sys.stderr)
     return code
@@ -167,9 +176,11 @@ def main(argv=None):
             rows.sort(key=lambda row: (row.get("latest_data", ""), row["date_and_time"], row["incident_number"]), reverse=True)
             term = getattr(args, "query", None) or getattr(args, "name", None) or getattr(args, "id", None)
             field = {"region": "location", "type": "call_type", "incident": "incident_number"}.get(args.command)
-            data = [row for row in rows if not term or
-                    (term.casefold() == row.get(field, "").casefold() if args.command == "incident" else
-                     term.casefold() in (row.get(field, "") if field else json.dumps(row)).casefold())][: args.limit]
+            term_cf = term.casefold() if term else ""
+            data = [row for row in rows if not term_cf or
+                    (term_cf == row.get(field, "").casefold() if args.command == "incident" else
+                     term_cf in row.get(field, "").casefold() if field else
+                     any(term_cf in str(row.get(key, "")).casefold() for key in SEARCH_FIELDS))][: args.limit]
             source_url = incident_url(day, next(iter(selected.values()))) if len(selected) == 1 else RECENT_URL.rsplit("incidents/", 1)[0]
             warnings = WARNINGS[:2] + [f"Scope: {day}, {args.report_region} report region(s); this is a single published day, not the entire seven-day archive."]
             freshness = "operational seven-day feed"
@@ -180,7 +191,7 @@ def main(argv=None):
         dated_rows = data if args.command in {"annual", "trend"} else rows
         if any(row.get("latest_data") for row in dated_rows):
             meta["latest_data"] = max(row["latest_data"] for row in dated_rows if row.get("latest_data"))
-        print(json.dumps({"meta": meta, "results": data} if args.json else data, indent=2, ensure_ascii=False))
+        print(json.dumps({"meta": meta, "results": data} if args.json else data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except nzfetch.RateLimited as exc:
         return emit_error(args.json, 4, str(exc), source_url, stamp, exc.retry_after)

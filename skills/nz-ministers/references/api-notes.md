@@ -39,10 +39,10 @@ HTTP client until the cookies expire.
 
 ### Blocked / fallback states
 
-- No cache and no `--browser` → exits 2 with `{"error": "clearance_required", ...}`.
-- Cache stale mid-flight and no `--browser` → `{"error": "clearance_expired", ...}`.
-- CloakBrowser not installed → `{"error": "cloakbrowser_not_installed", ...}`.
-- CloakBrowser can't clear the wall → `{"error": "browser_blocked", ...}`.
+- No cache and no `--browser` → exits 4 with `{"error": "clearance_required", "blocked": true, ...}`.
+- Cache stale mid-flight and no `--browser` → exits 4 with `{"error": "clearance_expired", "blocked": true, ...}`.
+- CloakBrowser not installed → exits 4 with `{"error": "cloakbrowser_not_installed", "blocked": true, ...}`.
+- CloakBrowser can't clear the wall → exits 4 with `{"error": "browser_blocked", "blocked": true, ...}`.
 - CloakBrowser >= 0.7 refusing the session because the licence's concurrent-session
   limit is in use (`CloakBrowserLicenseError`, binary exit 76) →
   `{"error": "browser_session_limit", ...}` (exit 76); any other start-up failure
@@ -51,6 +51,19 @@ HTTP client until the cookies expire.
 
 In every blocked case `latest` still works with no browser. CAPTCHA / bot challenges
 are treated as blocked states, never bypass targets.
+
+A page counts as an Incapsula challenge only when it mentions Incapsula, lacks the
+expected content (minister-page markers, or `<rss>`/`<channel>` for the feed), and
+shows a challenge signal (the `_Incapsula_Resource` iframe, the "incident ID" /
+"Request unsuccessful" notice, or an interstitial-sized body). Imperva's tracking
+script injected into a normal page is not a block.
+
+### Drift states (exit 6, `{"error": "schema_failure"}`)
+
+- `latest`: the feed is not an `<rss><channel>` document (for example a 200 HTML
+  "Service unavailable" page), or it has items but none carry a link.
+- `roles`: the cleared minister page has no parseable roles & responsibilities rows
+  (current or archived). A minister whose rows are all archived still exits 0 with `[]`.
 
 ## HTML parsing
 

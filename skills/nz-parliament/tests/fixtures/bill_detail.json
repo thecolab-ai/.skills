@@ -1,0 +1,39 @@
+{
+  "Id": "11111111-2222-3333-4444-555555555555",
+  "Title": "Climate Change Response Amendment Bill",
+  "BillNumber": "324-1",
+  "BillTypeName": "Government",
+  "BillStatusName": "Active",
+  "BillCurrentStageName": "Select committee",
+  "ParliamentNumber": 54,
+  "Members": [
+    {
+      "PreferredFormOfAddress": "Hon Simon Watts",
+      "PartyName": "National"
+    }
+  ],
+  "SelectCommitteeInfo": {
+    "Name": "Environment Committee"
+  },
+  "IntroducedDate": "2025-08-10T00:00:00Z",
+  "FirstReadingDate": "2025-08-20T00:00:00Z",
+  "PublicSubmissionCalled": true,
+  "Description": "Amends climate reporting provisions.",
+  "BillLegislationUrl": "https://www.legislation.govt.nz/bill/government/2025/0324/latest/whole.html",
+  "Stages": [
+    {
+      "Name": "Introduction",
+      "Date": "2025-08-10T00:00:00Z"
+    },
+    {
+      "Name": "First reading",
+      "Date": "2025-08-20T00:00:00Z"
+    }
+  ],
+  "Attachments": [
+    {
+      "Name": "Bill text",
+      "Url": "https://bills.parliament.nz/download/324-1.pdf"
+    }
+  ]
+}

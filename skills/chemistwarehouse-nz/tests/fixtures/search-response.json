@@ -1,0 +1,40 @@
+{
+  "info": {"status": "ok"},
+  "universes": {
+    "universe": [
+      {
+        "name": "catalog01",
+        "items-section": {
+          "results": {"total-items": 1},
+          "items": {
+            "item": [
+              {
+                "id": "96405",
+                "link": [
+                  {
+                    "type": "detail",
+                    "url-params": "fh_secondid=96405&fh_location=%2f%2fcatalog01"
+                  }
+                ],
+                "attribute": [
+                  {"name": "secondid", "value": [{"value": "96405"}]},
+                  {"name": "name", "value": [{"value": "Fixture Vitamin C 1000mg 80 Tablets"}]},
+                  {"name": "brand", "value": [{"value": "Fixture Health"}]},
+                  {"name": "price_cw_nz", "value": [{"value": "19.99"}]},
+                  {"name": "rrp_cw_nz", "value": [{"value": "24.99"}]},
+                  {"name": "is_prescription", "value": [{"value": "0"}]},
+                  {"name": "ams_schedule", "value": [{"value": "0"}]},
+                  {"name": "bv_star_rating", "value": [{"value": "4.8"}]},
+                  {"name": "bv_total_votes", "value": [{"value": "42"}]},
+                  {"name": "producturl", "value": [{"value": "https://www.chemistwarehouse.co.nz/buy/96405/fixture-vitamin-c"}]},
+                  {"name": "_thumburl", "value": [{"value": "https://static.chemistwarehouse.co.nz/ams/media/pi/96405/thumb.jpg"}]},
+                  {"name": "description", "value": [{"value": "<p>High strength&nbsp;Vitamin C.</p>"}]}
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

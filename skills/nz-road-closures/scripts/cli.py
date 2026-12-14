@@ -122,12 +122,29 @@ def absolute_url(url: Any, base: str) -> str | None:
     return urllib.parse.urljoin(base, raw)
 
 
+def safe_int(value: Any, default: int = 0) -> int:
+    if isinstance(value, bool) or value is None:
+        return default
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def extract_features(payload: Any, feed_name: str) -> list[dict[str, Any]]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
+        raise CliError(f"unexpected NZTA Journey Planner {feed_name} response shape")
+    return [f for f in payload["features"] if isinstance(f, dict)]
+
+
 def load_regions() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
     payload = fetch_json("regions.json")
     regions: list[dict[str, Any]] = []
     by_id: dict[str, dict[str, Any]] = {}
-    for feature in payload.get("features") or []:
-        p = feature.get("properties") or {}
+    for feature in extract_features(payload, "regions.json"):
+        p = feature.get("properties")
+        if not isinstance(p, dict):
+            continue
         region = {
             "id": p.get("id"),
             "tas_id": p.get("tasId"),
@@ -147,22 +164,38 @@ def match_region(query: str | None, regions: list[dict[str, Any]]) -> dict[str, 
     if not query:
         return None
     raw = str(query).strip()
-    target = norm_text(raw)
-    matches: list[dict[str, Any]] = []
-    for region in regions:
-        aliases = [
-            region.get("id"),
-            region.get("tas_id"),
-            region.get("name"),
-            region.get("slug"),
+    raw_lower = raw.lower()
+    if raw_lower.startswith(("tas:", "tas=")):
+        tas_target = raw_lower[4:].strip()
+        matches = [
+            region
+            for region in regions
+            if region.get("tas_id") is not None and str(region["tas_id"]).strip().lower() == tas_target
         ]
-        alias_norms = [norm_text(a) for a in aliases if a is not None]
-        alias_raws = {str(a).strip().lower() for a in aliases if a is not None}
-        if raw.lower() in alias_raws or target in alias_norms:
-            matches.append(region)
-            continue
-        if any(target and (target in a or a in target) for a in alias_norms if a):
-            matches.append(region)
+    else:
+        target = norm_text(raw)
+        exact_id: list[dict[str, Any]] = []
+        exact_name: list[dict[str, Any]] = []
+        exact_tas: list[dict[str, Any]] = []
+        partial: list[dict[str, Any]] = []
+        for region in regions:
+            rid = region.get("id")
+            if rid is not None and str(rid).strip().lower() == raw_lower:
+                exact_id.append(region)
+                continue
+            name_aliases = [region.get("name"), region.get("slug")]
+            name_raws = {str(a).strip().lower() for a in name_aliases if a is not None}
+            name_norms = [norm_text(a) for a in name_aliases if a is not None]
+            if raw_lower in name_raws or (target and target in name_norms):
+                exact_name.append(region)
+                continue
+            tas_id = region.get("tas_id")
+            if tas_id is not None and str(tas_id).strip().lower() == raw_lower:
+                exact_tas.append(region)
+                continue
+            if target and not raw.isdigit() and any(target in a or a in target for a in name_norms if a):
+                partial.append(region)
+        matches = exact_id or exact_name or exact_tas or partial
     if not matches:
         choices = ", ".join(r["name"] for r in regions if r.get("name"))
         raise CliError(f"unknown NZTA Journey Planner region: {query}. Known regions: {choices}")
@@ -315,8 +348,10 @@ def load_events(region_query: str | None = None, event_type: str | None = None) 
     payload = fetch_json("delays.json")
     wanted_types = EVENT_TYPE_ALIASES.get(event_type or "", set())
     events = []
-    for feature in payload.get("features") or []:
-        props = feature.get("properties") or {}
+    for feature in extract_features(payload, "delays.json"):
+        props = feature.get("properties")
+        if not isinstance(props, dict):
+            continue
         if wanted_types and props.get("type") not in wanted_types:
             continue
         if region_match:
@@ -324,7 +359,7 @@ def load_events(region_query: str | None = None, event_type: str | None = None) 
             if not feature_regions.intersection(region_match["ids"]):
                 continue
         events.append(normalize_event(feature, by_region_id))
-    events.sort(key=lambda e: (0 if e.get("is_pinned") else 1, -int(e.get("last_updated_epoch") or 0), natural_key(e.get("location"))))
+    events.sort(key=lambda e: (0 if e.get("is_pinned") else 1, -safe_int(e.get("last_updated_epoch")), natural_key(e.get("location"))))
     return {
         "source": "NZTA / Waka Kotahi Journey Planner",
         "source_url": JOURNEY_BASE + "/highway-conditions/traffic-and-travel-list-view",
@@ -342,8 +377,10 @@ def load_cameras(region_query: str | None = None) -> dict[str, Any]:
     region_match = match_region(region_query, regions)
     payload = fetch_json("cameras.json")
     cameras = []
-    for feature in payload.get("features") or []:
-        props = feature.get("properties") or {}
+    for feature in extract_features(payload, "cameras.json"):
+        props = feature.get("properties")
+        if not isinstance(props, dict):
+            continue
         if region_match:
             region_id = str(props.get("RegionID"))
             tas_region_id = str(props.get("TasRegionId"))
@@ -367,8 +404,10 @@ def load_routes(region_query: str | None = None) -> dict[str, Any]:
     region_match = match_region(region_query, regions)
     payload = fetch_json("journeys.json")
     routes = []
-    for feature in payload.get("features") or []:
-        props = feature.get("properties") or {}
+    for feature in extract_features(payload, "journeys.json"):
+        props = feature.get("properties")
+        if not isinstance(props, dict):
+            continue
         route_regions = as_list(props.get("regions"))
         if region_match:
             route_ids = {str(r.get("id")) for r in route_regions if isinstance(r, dict)}
@@ -492,8 +531,9 @@ def print_routes(data: dict[str, Any]) -> None:
 def print_regions(data: dict[str, Any]) -> None:
     print(f"NZTA Journey Planner regions: {len(data['regions'])}")
     for region in data["regions"]:
-        tas = region.get("tas_id") or "-"
-        print(f"{region.get('id'):>3}  tas={tas:<2}  {region.get('name')}  ({region.get('slug')})")
+        rid = str(region.get("id") if region.get("id") is not None else "-")
+        tas = str(region.get("tas_id") if region.get("tas_id") is not None else "-")
+        print(f"{rid:>3}  tas={tas:<2}  {region.get('name')}  ({region.get('slug')})")
 
 
 def emit(data: dict[str, Any], as_json: bool, renderer: Any) -> None:

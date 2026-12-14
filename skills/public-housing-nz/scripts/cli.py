@@ -16,6 +16,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import pathlib
 import re
 import sys
@@ -27,6 +28,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
+ALLOWED_HOSTS = frozenset({"catalogue.data.govt.nz"})
 UA = "public-housing-nz-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 
 # Verified HUD resources on data.govt.nz (CKAN DataStore-backed CSVs).
@@ -85,33 +87,61 @@ def die(message: str, code: int = 1) -> None:
 
 def fetch_json(url: str, timeout: int = 60) -> dict[str, Any]:
     try:
-        return nzfetch.fetch_json(url, timeout=timeout)
+        data = nzfetch.fetch_json(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"network error: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        msg = str(e)
+        if "json" in msg.lower() or "non-json" in msg.lower():
+            die(f"schema error: {msg}", code=6)
+        die(f"upstream unavailable: {msg}", code=5)
+    if not isinstance(data, dict):
+        die(f"schema error: expected JSON object from {url}", code=6)
+    return data
+
+
+def _looks_like_html(text: str) -> bool:
+    head = text.lstrip()[:64].lower()
+    return head.startswith(("<!doctype html", "<html", "<head", "<body"))
 
 
 def fetch_csv_rows(
     url: str,
     keep: Callable[[dict[str, str]], bool] | None = None,
     timeout: int = 120,
+    required_columns: set[str] | frozenset[str] | None = None,
 ) -> tuple[list[dict[str, str]], str]:
     try:
-        body, _ct, final_url = nzfetch.fetch_bytes(url, timeout=timeout)
+        body, _ct, final_url = nzfetch.fetch_bytes(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"network error: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"upstream unavailable: {e}", code=5)
+    text = body.decode("utf-8-sig", "replace")
+    if not text.strip():
+        die(f"schema error: empty CSV response from {url}", code=6)
+    if _looks_like_html(text):
+        die(f"schema error: expected CSV from {url}, got HTML", code=6)
     try:
-        reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace"), newline=""))
+        reader = csv.DictReader(io.StringIO(text, newline=""))
+        fieldnames = [name.strip() for name in (reader.fieldnames or []) if name is not None]
+        if not fieldnames:
+            die(f"schema error: CSV missing header row from {url}", code=6)
+        if required_columns:
+            missing = sorted(required_columns - set(fieldnames))
+            if missing:
+                die(f"schema error: CSV missing required columns {', '.join(missing)} from {url}", code=6)
         rows = []
         for row in reader:
             if keep is None or keep(row):
                 rows.append(row)
         return rows, final_url
     except csv.Error as e:
-        die(f"invalid CSV from {url}: {e}")
+        die(f"schema error: invalid CSV from {url}: {e}", code=6)
 
 
 def as_float(raw: Any) -> float | None:
@@ -121,9 +151,12 @@ def as_float(raw: Any) -> float | None:
     if not text or text.lower() in {"s", "n/a", "na", "..", "-", "c"}:
         return None
     try:
-        return float(text)
+        value = float(text)
     except ValueError:
         return None
+    if not math.isfinite(value):
+        die(f"schema error: non-finite numeric value {raw!r}", code=6)
+    return value
 
 
 def as_int(raw: Any) -> int | None:
@@ -156,7 +189,7 @@ def norm_date(text: str) -> str:
 
 
 def emit_json(payload: dict[str, Any]) -> None:
-    print(json.dumps(payload, indent=2, sort_keys=True))
+    print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
 
 
 def output(payload: dict[str, Any], json_flag: bool, render: Callable[[dict[str, Any]], None]) -> None:
@@ -181,10 +214,12 @@ def cmd_datasets(args: argparse.Namespace) -> None:
     url = f"{CKAN_BASE}/api/3/action/package_search?{params}"
     data = fetch_json(url)
     if not data.get("success"):
-        die(f"CKAN package_search returned success=false for {url}")
-    result = data.get("result", {})
+        die(f"schema error: CKAN package_search returned success=false for {url}", code=6)
+    result = data.get("result")
+    if not isinstance(result, dict) or not isinstance(result.get("results"), list):
+        die(f"schema error: unexpected CKAN package_search payload from {url}", code=6)
     packages = []
-    for pkg in result.get("results", []):
+    for pkg in result["results"]:
         resources = []
         for res in pkg.get("resources", []):
             resources.append(
@@ -238,7 +273,7 @@ def cmd_public_homes(args: argparse.Namespace) -> None:
     if args.provider:
         provider = PROVIDER_ALIASES.get(norm(args.provider))
         if not provider:
-            die("--provider must be KO (Kainga Ora) or CHP")
+            die("--provider must be KO (Kainga Ora) or CHP", code=2)
     area = norm(args.area) if args.area else None
     date = norm_date(args.date) if args.date else None
 
@@ -251,7 +286,11 @@ def cmd_public_homes(args: argparse.Namespace) -> None:
             return False
         return True
 
-    rows, final_url = fetch_csv_rows(res["url"], keep)
+    rows, final_url = fetch_csv_rows(
+        res["url"],
+        keep,
+        required_columns={"Area_Name", "As_At_Date", "Provider", "Total Public Homes"},
+    )
     if not date and rows:
         latest = latest_date(rows, "As_At_Date")
         rows = [r for r in rows if norm_date(r.get("As_At_Date", "")) == latest]
@@ -321,7 +360,11 @@ def cmd_tenancies(args: argparse.Namespace) -> None:
             return False
         return True
 
-    rows, final_url = fetch_csv_rows(res["url"], keep)
+    rows, final_url = fetch_csv_rows(
+        res["url"],
+        keep,
+        required_columns={"TLA_Name", "As_At_Date", "Total IRRS and Market Rent Tenancies"},
+    )
     if not date and rows:
         latest = latest_date(rows, "As_At_Date")
         rows = [r for r in rows if norm_date(r.get("As_At_Date", "")) == latest]
@@ -387,7 +430,11 @@ def cmd_accommodation_supplement(args: argparse.Namespace) -> None:
             return False
         return True
 
-    rows, final_url = fetch_csv_rows(res["url"], keep)
+    rows, final_url = fetch_csv_rows(
+        res["url"],
+        keep,
+        required_columns={"Area", "Area_Type", "Date", "AS Recipients", "Total Weekly AS"},
+    )
     if not date and rows:
         latest = latest_date(rows, "Date")
         rows = [r for r in rows if norm_date(r.get("Date", "")) == latest]
@@ -396,15 +443,16 @@ def cmd_accommodation_supplement(args: argparse.Namespace) -> None:
         die("no accommodation supplement rows matched the supplied filters")
 
     records = []
-    total_recipients = 0.0
-    total_weekly = 0.0
+    totals_by_type_raw: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
     for row in rows:
         recipients = as_float(row.get("AS Recipients"))
         weekly = as_float(row.get("Total Weekly AS"))
+        atype = (row.get("Area_Type") or "").strip() or "(unspecified)"
+        bucket = totals_by_type_raw[atype]
         if recipients is not None:
-            total_recipients += recipients
+            bucket[0] += recipients
         if weekly is not None:
-            total_weekly += weekly
+            bucket[1] += weekly
         records.append(
             {
                 "series": row.get("Series"),
@@ -415,15 +463,39 @@ def cmd_accommodation_supplement(args: argparse.Namespace) -> None:
                 "total_weekly_as": weekly,
             }
         )
-    records.sort(key=lambda r: r["area"] or "")
+    records.sort(key=lambda r: (r["area"] or "", r["area_type"] or ""))
+    totals_by_area_type = {
+        atype: {
+            "total_recipients": int(round(vals[0])),
+            "total_weekly_as": round(vals[1], 2),
+        }
+        for atype, vals in sorted(totals_by_type_raw.items())
+    }
+    distinct_types = sorted(totals_by_type_raw)
+    warnings: list[str] = []
+    if len(distinct_types) > 1:
+        total_recipients_out: int | None = None
+        total_weekly_out: float | None = None
+        warnings.append(
+            "Multiple Area_Type levels returned ("
+            + ", ".join(distinct_types)
+            + "); overall totals omitted to avoid double-counting. Pass --area-type to sum one geography level."
+        )
+    else:
+        only = totals_by_area_type[distinct_types[0]]
+        total_recipients_out = only["total_recipients"]
+        total_weekly_out = only["total_weekly_as"]
+
     payload = {
         "source": "Ministry of Housing and Urban Development (HUD)",
         "dataset": res["label"],
         "url": final_url,
         "date": date,
         "filters": {"area": args.area, "area_type": args.area_type},
-        "total_recipients": int(round(total_recipients)),
-        "total_weekly_as": round(total_weekly, 2),
+        "total_recipients": total_recipients_out,
+        "total_weekly_as": total_weekly_out,
+        "totals_by_area_type": totals_by_area_type,
+        "warnings": warnings,
         "row_count": len(records),
         "records": records,
     }
@@ -433,7 +505,16 @@ def cmd_accommodation_supplement(args: argparse.Namespace) -> None:
         flt = p["filters"]
         if flt["area"] or flt["area_type"]:
             print(f"Filters: area={flt['area'] or 'all'}, area_type={flt['area_type'] or 'all'}")
-        print(f"Recipients: {fmt_int(p['total_recipients'])}; total weekly AS: ${fmt_number(p['total_weekly_as'])}")
+        if p["total_recipients"] is not None:
+            print(f"Recipients: {fmt_int(p['total_recipients'])}; total weekly AS: ${fmt_number(p['total_weekly_as'])}")
+        else:
+            for warn in p.get("warnings", []):
+                print(f"Warning: {warn}")
+            for atype, sums in p.get("totals_by_area_type", {}).items():
+                print(
+                    f"  [{atype}] Recipients: {fmt_int(sums['total_recipients'])}; "
+                    f"weekly AS: ${fmt_number(sums['total_weekly_as'])}"
+                )
         for rec in p["records"][:25]:
             print(f"- {rec['area']} [{rec['area_type']}]: "
                   f"{fmt_int(rec['as_recipients'])} recipients, ${fmt_number(rec['total_weekly_as'])}/wk")
@@ -465,7 +546,11 @@ def cmd_local_stats(args: argparse.Namespace) -> None:
             return False
         return True
 
-    rows, final_url = fetch_csv_rows(res["url"], keep)
+    rows, final_url = fetch_csv_rows(
+        res["url"],
+        keep,
+        required_columns={"Group_Name", "date", "year", "series", "value", "theme"},
+    )
     if not rows:
         die("no Local Housing Statistics rows matched the supplied filters")
     rows.sort(key=lambda r: (str(r.get("date", "")), str(r.get("series", ""))))
@@ -517,7 +602,7 @@ def cmd_local_stats(args: argparse.Namespace) -> None:
 
 def cmd_series(args: argparse.Namespace) -> None:
     res = RESOURCES["local"]
-    rows, final_url = fetch_csv_rows(res["url"])
+    rows, final_url = fetch_csv_rows(res["url"], required_columns={"theme", "series"})
     by_theme: dict[str, set[str]] = defaultdict(set)
     for row in rows:
         theme = (row.get("theme") or "").strip() or "(none)"
@@ -526,6 +611,8 @@ def cmd_series(args: argparse.Namespace) -> None:
             by_theme[theme].add(series)
     themes = {theme: sorted(items) for theme, items in sorted(by_theme.items())}
     all_series = sorted({s for items in by_theme.values() for s in items})
+    if not all_series:
+        die("schema error: no series found in Local Housing Statistics CSV", code=6)
     payload = {
         "source": "Ministry of Housing and Urban Development (HUD)",
         "dataset": res["label"],
@@ -553,14 +640,14 @@ def cmd_series(args: argparse.Namespace) -> None:
 def cmd_query(args: argparse.Namespace) -> None:
     res = RESOURCES.get(args.resource)
     if not res:
-        die(f"--resource must be one of: {', '.join(RESOURCES)}")
+        die(f"--resource must be one of: {', '.join(RESOURCES)}", code=2)
     params: dict[str, Any] = {"resource_id": res["resource_id"], "limit": args.limit}
     if args.q:
         params["q"] = args.q
     filters: dict[str, str] = {}
     for item in args.filter or []:
         if "=" not in item:
-            die(f"--filter expects k=v, got: {item}")
+            die(f"--filter expects k=v, got: {item}", code=2)
         key, value = item.split("=", 1)
         filters[key.strip()] = value.strip()
     if filters:
@@ -568,9 +655,11 @@ def cmd_query(args: argparse.Namespace) -> None:
     url = f"{CKAN_BASE}/api/3/action/datastore_search?{urllib.parse.urlencode(params)}"
     data = fetch_json(url)
     if not data.get("success"):
-        die(f"CKAN datastore_search returned success=false for {url}")
-    result = data.get("result", {})
-    records = result.get("records", [])
+        die(f"schema error: CKAN datastore_search returned success=false for {url}", code=6)
+    result = data.get("result")
+    if not isinstance(result, dict) or not isinstance(result.get("records"), list):
+        die(f"schema error: unexpected CKAN datastore_search payload from {url}", code=6)
+    records = result["records"]
     for rec in records:
         rec.pop("_full_text", None)
     payload = {
@@ -659,7 +748,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 2
     if hasattr(args, "limit") and args.limit is not None and args.limit < 1:
-        die("--limit must be at least 1")
+        die("--limit must be at least 1", code=2)
     args.func(args)
     return 0
 

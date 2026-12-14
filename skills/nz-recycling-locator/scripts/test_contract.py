@@ -791,6 +791,128 @@ class Parsers(unittest.TestCase):
                 cli.load_uncached('tyrewise')
         get.assert_called_once()
 
+    def test_get_invalid_json_classified_as_schema_failure_and_smoke_fails(self):
+        import smoke_test
+        url = cli.SOURCES['ecycle']['url']
+        # Real nzfetch.fetch_json wraps json.JSONDecodeError in nzfetch.FetchError.
+        with patch.object(cli.nzfetch, 'fetch_bytes', return_value=(b'{bad json', 'application/json', url)):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+            self.assertEqual(caught.exception.code, 6)
+            self.assertEqual(caught.exception.source_url, url)
+            with tempfile.TemporaryDirectory() as temp, patch.object(cli, 'CACHE', Path(temp)), \
+                    redirect_stdout(io.StringIO()) as out:
+                code = cli.main(['search', 'Example', '--source', 'ecycle', '--refresh', '--json'])
+            self.assertEqual(code, 6)
+            payload = json.loads(out.getvalue())
+            self.assertEqual(payload['error']['code'], 6)
+            self.assertEqual(payload['error']['type'], 'schema_failure')
+            self.assertEqual(payload['results'], [])
+            self.assertEqual(payload['meta']['source_url'], url)
+            with redirect_stdout(io.StringIO()) as probe_out:
+                ok = smoke_test.probe('ecycle', lambda: smoke_test.source_check('ecycle'))
+            self.assertFalse(ok)
+            self.assertIn('[FAIL]', probe_out.getvalue())
+            self.assertNotIn('[SKIP]', probe_out.getvalue())
+
+        # FetchError indicating invalid JSON without a chained JSONDecodeError cause.
+        with patch.object(cli.nzfetch, 'fetch_json', side_effect=cli.nzfetch.FetchError(f'invalid JSON from {url}: Expecting value')):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+        self.assertEqual(caught.exception.code, 6)
+        self.assertEqual(caught.exception.source_url, url)
+
+        # Direct json.JSONDecodeError from fetch_json.
+        with patch.object(cli.nzfetch, 'fetch_json', side_effect=json.JSONDecodeError('Expecting value', '', 0)):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+        self.assertEqual(caught.exception.code, 6)
+        self.assertEqual(caught.exception.source_url, url)
+
+    def test_get_non_finite_json_rejected_as_schema_failure(self):
+        url = cli.SOURCES['ecycle']['url']
+        for raw in (
+            b'[{"id": NaN, "store": "Example", "lat": -36.85, "lng": 174.76}]',
+            b'[{"id": 1, "store": "Example", "lat": Infinity, "lng": 174.76}]',
+            b'[{"id": 1, "store": "Example", "extra": {"score": -Infinity}, "lat": -36.85, "lng": 174.76}]',
+        ):
+            with patch.object(cli.nzfetch, 'fetch_bytes', return_value=(raw, 'application/json', url)):
+                with self.assertRaises(cli.SourceError) as caught:
+                    cli.get(url, True)
+                self.assertEqual(caught.exception.code, 6)
+                self.assertEqual(caught.exception.source_url, url)
+                with tempfile.TemporaryDirectory() as temp, patch.object(cli, 'CACHE', Path(temp)), \
+                        redirect_stdout(io.StringIO()) as out:
+                    code = cli.main(['search', 'Example', '--source', 'ecycle', '--refresh', '--json'])
+                self.assertEqual(code, 6)
+                payload = json.loads(out.getvalue(), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+                self.assertEqual(payload['error']['type'], 'schema_failure')
+                self.assertEqual(payload['results'], [])
+
+        # Defence in depth: main() must never emit non-finite JSON tokens.
+        poisoned = [{**cli.parse_ecycle(fixture('ecycle'), STAMP)[0], 'score': float('nan')}]
+        with patch.object(cli, 'load', return_value=(poisoned, False)), redirect_stdout(io.StringIO()) as out:
+            code = cli.main(['search', 'Example', '--source', 'ecycle', '--json'])
+        self.assertEqual(code, 6)
+        payload = json.loads(out.getvalue(), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(c)))
+        self.assertEqual(payload['error']['type'], 'schema_failure')
+
+    def test_get_preserves_valid_fetch_and_transport_or_block_exit_codes(self):
+        import smoke_test
+        from urllib.error import HTTPError
+        url = cli.SOURCES['ecycle']['url']
+
+        # Neighbouring valid JSON payload still succeeds end-to-end.
+        valid_bytes = (FIXTURES / 'ecycle.json').read_bytes()
+        with patch.object(cli.nzfetch, 'fetch_bytes', return_value=(valid_bytes, 'application/json', url)), \
+                tempfile.TemporaryDirectory() as temp, patch.object(cli, 'CACHE', Path(temp)), \
+                redirect_stdout(io.StringIO()) as out:
+            code = cli.main(['search', 'Example', '--source', 'ecycle', '--refresh', '--json'])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(json.loads(out.getvalue())['results']), 1)
+
+        # Neighbouring valid text/KML payload still succeeds.
+        kml_url = cli.SOURCES['wasteminz']['url']
+        kml_bytes = (FIXTURES / 'wasteminz.kml').read_bytes()
+        with patch.object(cli.nzfetch, 'fetch_bytes', return_value=(kml_bytes, 'application/vnd.google-earth.kml+xml', kml_url)):
+            self.assertIn('<kml', cli.get(kml_url, False))
+
+        # Real HTTP 500 transport error stays exit 5 and smoke skips it.
+        http500 = cli.nzfetch.FetchError(f'HTTP 500 from {url}')
+        http500.__cause__ = HTTPError(url, 500, 'Internal Server Error', {}, io.BytesIO(b'error'))
+        with patch.object(cli.nzfetch, 'fetch_json', side_effect=http500):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+            self.assertEqual(caught.exception.code, 5)
+            with redirect_stdout(io.StringIO()) as probe_out:
+                ok = smoke_test.probe('ecycle', lambda: smoke_test.source_check('ecycle'))
+            self.assertTrue(ok)
+            self.assertIn('[SKIP]', probe_out.getvalue())
+
+        # Network timeout FetchError stays exit 5.
+        net_err = cli.nzfetch.FetchError(f'{url} unavailable after 1 attempt(s) (network error: timed out)')
+        with patch.object(cli.nzfetch, 'fetch_json', side_effect=net_err):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+        self.assertEqual(caught.exception.code, 5)
+
+        # Blocked (including HTML challenge on JSON endpoint) stays exit 4 and smoke skips it.
+        with patch.object(cli.nzfetch, 'fetch_bytes', return_value=(b'<html><body>Checking your browser</body></html>', 'text/html', url)):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+            self.assertEqual(caught.exception.code, 4)
+            with redirect_stdout(io.StringIO()) as probe_out:
+                ok = smoke_test.probe('ecycle', lambda: smoke_test.source_check('ecycle'))
+            self.assertTrue(ok)
+            self.assertIn('[SKIP]', probe_out.getvalue())
+
+        # RateLimited stays exit 4 with retry_after preserved.
+        with patch.object(cli.nzfetch, 'fetch_json', side_effect=cli.nzfetch.RateLimited('rate limited', retry_after='60')):
+            with self.assertRaises(cli.SourceError) as caught:
+                cli.get(url, True)
+        self.assertEqual(caught.exception.code, 4)
+        self.assertEqual(caught.exception.retry_after, '60')
+
 
 def main():
     audit = audit_skill(ROOT)

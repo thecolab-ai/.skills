@@ -7,10 +7,12 @@ No login, cart mutation, browser automation, or third-party dependencies.
 from __future__ import annotations
 
 import argparse
+import http.client
 import http.cookiejar
 import html
 import json
 import os
+import pathlib
 import re
 import sys
 import time
@@ -19,6 +21,18 @@ import urllib.parse
 import urllib.request
 import uuid
 from typing import Any
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
+ALLOWED_HOSTS = frozenset(
+    {
+        "authorisation.api.bunnings.co.nz",
+        "authorisation.api.bunnings.com.au",
+        "www.bunnings.co.nz",
+        "www.bunnings.com.au",
+    }
+)
 
 COUNTRIES = {
     "nz": {
@@ -75,24 +89,46 @@ def build_url(cfg: dict[str, str], path_or_url: str) -> str:
     return cfg["base"] + path
 
 
+def validate_allowed_url(url: str) -> str:
+    try:
+        parsed = urllib.parse.urlparse(url)
+        port = parsed.port
+    except ValueError:
+        die(f"invalid outbound URL: {url!r}", 4)
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    if (
+        parsed.scheme != "https"
+        or hostname not in ALLOWED_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+    ):
+        die(f"refusing request outside declared Bunnings hosts: {hostname or url!r}", 4)
+    return url
+
+
 def request_text(cfg: dict[str, str], path_or_url: str, timeout: int = 30) -> str:
-    url = build_url(cfg, path_or_url)
+    url = validate_allowed_url(build_url(cfg, path_or_url))
     headers = {
         "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-NZ,en-AU;q=0.9,en;q=0.8",
         "Referer": cfg["base"] + "/",
         "User-Agent": UA,
     }
-    req = urllib.request.Request(url, headers=headers, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        detail = re.sub(r"\s+", " ", raw[:300]).strip()
-        die(f"HTTP {e.code} from {url}: {detail}")
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        raw_bytes, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            headers=headers,
+            timeout=timeout,
+            accept=headers["Accept"],
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+        return raw_bytes.decode("utf-8", "replace")
+    except nzfetch.Blocked as e:
+        die(f"network error calling {url}: {e}", 4)
+    except nzfetch.FetchError as e:
+        die(f"network error calling {url}: {e}", 5)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -183,23 +219,28 @@ def mint_guest_token(cfg: dict[str, str], timeout: int = 30) -> tuple[str, int]:
     location = ""
     try:
         for _ in range(12):
+            validate_allowed_url(current)
             resp = open_no_redirect(opener, current, headers, timeout)
             location = resp.headers.get("Location", "")
             if not location:
                 last_body = resp.read().decode("utf-8", "replace")[:300]
                 break
-            current = urllib.parse.urljoin(current, location)
+            current = validate_allowed_url(urllib.parse.urljoin(current, location))
             if urllib.parse.urlparse(current).fragment:
                 location = current
                 break
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:300]
         die(f"guest token bootstrap failed with HTTP {e.code}: {detail}")
-    except urllib.error.URLError as e:
-        die(f"guest token bootstrap network error: {e.reason}")
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
+        reason = getattr(e, "reason", e)
+        die(f"guest token bootstrap network error: {reason}")
     fragment = urllib.parse.parse_qs(urllib.parse.urlparse(location).fragment)
     token = (fragment.get("access_token") or fragment.get("id_token") or [""])[0]
-    expires_in = int((fragment.get("expires_in") or ["0"])[0] or 0)
+    try:
+        expires_in = int((fragment.get("expires_in") or ["0"])[0] or 0)
+    except ValueError:
+        expires_in = 0
     if not token:
         detail = re.sub(r"\s+", " ", last_body).strip()
         die(f"guest token bootstrap did not return a token{': ' + detail if detail else ''}")
@@ -248,22 +289,32 @@ def api_json(
     referer_path: str = "/",
     retry_auth: bool = True,
 ) -> Any:
-    url = build_url(cfg, path)
+    url = validate_allowed_url(build_url(cfg, path))
     token = guest_token(cfg)
     data = json.dumps(body, separators=(",", ":")).encode("utf-8") if body is not None else None
-    req = urllib.request.Request(url, data=data, headers=api_headers(cfg, referer_path, token, body is not None), method=method)
+    headers = api_headers(cfg, referer_path, token, body is not None)
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        if e.code in (401, 403) and retry_auth:
+        raw_bytes, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            data=data,
+            method=method,
+            headers=headers,
+            timeout=30,
+            accept="application/json, text/plain, */*",
+            expect_json=True,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+        raw = raw_bytes.decode("utf-8", "replace")
+    except nzfetch.Blocked as e:
+        if retry_auth and "HTTP 403" in str(e):
             clear_cached_token(cfg)
             return api_json(cfg, path, method, body, referer_path, retry_auth=False)
-        detail = api_error_detail(raw) or re.sub(r"\s+", " ", raw[:300]).strip()
-        die(f"HTTP {e.code} from {url}: {detail}")
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        die(f"network error calling {url}: {e}", 4)
+    except nzfetch.FetchError as e:
+        if retry_auth and "HTTP 401" in str(e):
+            clear_cached_token(cfg)
+            return api_json(cfg, path, method, body, referer_path, retry_auth=False)
+        die(f"network error calling {url}: {e}", 5)
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as e:
@@ -293,18 +344,28 @@ def next_data_from_text(text: str, url: str) -> dict[str, Any]:
     stripped = text.lstrip()
     if stripped.startswith("{"):
         try:
-            return json.loads(stripped)
+            parsed = json.loads(stripped)
         except json.JSONDecodeError as e:
-            die(f"invalid JSON from {url}: {e}")
-    match = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', text)
+            die(f"invalid JSON from {url}: {e}", 6)
+        if not isinstance(parsed, dict):
+            die(f"unexpected JSON root from {url}", 6)
+        return parsed
+    match = re.search(
+        r'<script\b[^>]*\bid\s*=\s*["\']__NEXT_DATA__["\'][^>]*>(.*?)</script>',
+        text,
+        re.IGNORECASE | re.DOTALL,
+    )
     if not match:
         if "<title>Page Not Found" in text or "/404" in text[:5000]:
             die(f"page not found: {url}")
-        die(f"could not find Next.js data in {url}")
+        die(f"could not find Next.js data in {url}", 6)
     try:
-        return json.loads(html.unescape(match.group(1)))
+        parsed = json.loads(html.unescape(match.group(1)))
     except json.JSONDecodeError as e:
-        die(f"invalid Next.js data in {url}: {e}")
+        die(f"invalid Next.js data in {url}: {e}", 6)
+    if not isinstance(parsed, dict):
+        die(f"unexpected Next.js data root in {url}", 6)
+    return parsed
 
 
 def fetch_next_data(cfg: dict[str, str], path_or_url: str) -> dict[str, Any]:
@@ -550,6 +611,8 @@ def search_products(cfg: dict[str, str], query: str, limit: int = 10) -> dict[st
     started = time.perf_counter()
     referer = "/search/products?" + urllib.parse.urlencode({"q": query})
     payload = api_json(cfg, "/_apis/v1/coveo/search", method="POST", body=coveo_payload(cfg, query, limit), referer_path=referer)
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        die("unexpected Bunnings search response schema", 6)
     products = products_from_search_payload(payload, cfg, min(max(limit, 1), 36))
     return {
         "country": cfg["label"],
@@ -673,9 +736,13 @@ def parse_product_detail(data: dict[str, Any], cfg: dict[str, str], sku: str, pa
         "description": feature.get("description") if isinstance(feature, dict) else None,
         "features": feature_values(product),
         "product_ranges": [
-            "Click & Collect" if click_collect and click_collect.get("isClicknCollectAvailable") else None,
-            "In-Store" if in_store and in_store.get("inStorePickUpAvailable") else None,
-            "Delivery" if delivery and delivery.get("isDeliveryAvailable") else None,
+            label
+            for label, enabled in (
+                ("Click & Collect", bool(click_collect and click_collect.get("isClicknCollectAvailable"))),
+                ("In-Store", bool(in_store and in_store.get("inStorePickUpAvailable"))),
+                ("Delivery", bool(delivery and delivery.get("isDeliveryAvailable"))),
+            )
+            if enabled
         ],
         "stock": {
             "store": in_store.get("storeName") if isinstance(in_store, dict) else None,
@@ -748,9 +815,13 @@ def parse_api_product_detail(
         "description": feature.get("description") if isinstance(feature, dict) else None,
         "features": feature_values(product),
         "product_ranges": [
-            "Click & Collect" if click_collect and click_collect.get("isClicknCollectAvailable") else None,
-            "In-Store" if in_store and in_store.get("inStorePickUpAvailable") else None,
-            "Delivery" if delivery and delivery.get("isDeliveryAvailable") else None,
+            label
+            for label, enabled in (
+                ("Click & Collect", bool(click_collect and click_collect.get("isClicknCollectAvailable"))),
+                ("In-Store", bool(in_store and in_store.get("inStorePickUpAvailable"))),
+                ("Delivery", bool(delivery and delivery.get("isDeliveryAvailable"))),
+            )
+            if enabled
         ],
         "stock": {
             "store": in_store.get("storeName") if isinstance(in_store, dict) else None,
@@ -807,6 +878,8 @@ def browse_category(cfg: dict[str, str], category: str, limit: int = 10) -> dict
         body=coveo_payload(cfg, "", limit, category_code=category_code, category_path=path.replace("/products/", "", 1)),
         referer_path=path,
     )
+    if not isinstance(payload, dict) or not isinstance(payload.get("results"), list):
+        die("unexpected Bunnings category browse response schema", 6)
     children = []
     products = products_from_search_payload(payload, cfg, min(max(limit, 1), 36))
     return {
@@ -936,7 +1009,9 @@ def store_matches(store: dict[str, Any], region: str | None) -> bool:
 def stores(cfg: dict[str, str], region: str | None = None, limit: int = 20) -> dict[str, Any]:
     started = time.perf_counter()
     payload = api_json(cfg, f"/_apis/v1/stores/country/{cfg['country_code']}?fields=FULL", referer_path="/stores")
-    all_stores = payload.get("pointOfServices") if isinstance(payload, dict) else []
+    if not isinstance(payload, dict) or not isinstance(payload.get("pointOfServices"), list):
+        die("unexpected Bunnings stores response schema", 6)
+    all_stores = payload["pointOfServices"]
     rows = []
     for raw in all_stores or []:
         if len(rows) >= max(1, limit):
@@ -1017,7 +1092,7 @@ def print_products(data: dict[str, Any], label: str) -> None:
         rating = p.get("rating")
         if rating:
             bits.append(f"rating {rating}")
-        print(f"{p.get('sku'):>8}  {' '.join(x for x in [p.get('brand'), p.get('name')] if x)}")
+        print(f"{str(p.get('sku') or '-'):>8}  {' '.join(x for x in [p.get('brand'), p.get('name')] if x)}")
         print("          " + " | ".join(str(x) for x in bits if x))
         if p.get("category"):
             print(f"          category: {p.get('category')}")
@@ -1070,7 +1145,7 @@ def print_stores(data: dict[str, Any]) -> None:
     print(f"{data.get('country')} stores{region}: {data.get('count')} stores ({data.get('elapsed_ms')} ms)")
     print()
     for s in data.get("stores") or []:
-        print(f"{s.get('code'):>5}  {s.get('name')}")
+        print(f"{str(s.get('code') or '-'):>5}  {s.get('name') or ''}")
         bits = [s.get("address"), s.get("phone"), s.get("email")]
         print("       " + " | ".join(str(x) for x in bits if x))
         hours = compact_hours(s.get("hours") or [])
@@ -1083,7 +1158,7 @@ def print_stores(data: dict[str, Any]) -> None:
 
 def emit(data: dict[str, Any], as_json: bool, kind: str) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     elif kind == "product":
         print_product_detail(data)
     elif kind == "stores":

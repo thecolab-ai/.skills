@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "lynnmall",
+    "name": "Reading Cinemas LynnMall",
+    "address": "3058 Great North Road",
+    "city": "New Lynn",
+    "state": "Auckland",
+    "latitude": "-36.9089",
+    "longitude": "174.6852",
+    "amenities": [{"Title": "TITAN XC"}, {"Title": "Gold Lounge"}]
+  },
+  {
+    "slug": "dunedin",
+    "name": "Reading Cinemas Dunedin",
+    "address": "33 The Octagon",
+    "city": "Dunedin",
+    "state": "Otago",
+    "latitude": "-45.8741",
+    "longitude": "170.5036",
+    "amenities": [{"Title": "Recliners"}]
+  },
+  {
+    "slug": "porirua",
+    "name": "Reading Cinemas Porirua",
+    "address": "16 Parumoana Street",
+    "city": "Porirua",
+    "state": "Wellington",
+    "latitude": "-41.1337",
+    "longitude": "174.8406",
+    "amenities": []
+  }
+]

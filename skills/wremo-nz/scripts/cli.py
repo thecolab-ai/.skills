@@ -7,6 +7,7 @@ snippets, plus full article text. Read-only HTML access, no authentication.
 from __future__ import annotations
 
 import argparse
+import datetime
 import html as html_module
 import json
 import pathlib
@@ -35,8 +36,8 @@ SNIPPET_RE = re.compile(r'card-text[^>]*>(?P<snippet>.*?)</div>', re.S)
 DATE_RE = re.compile(r'article-date">(?P<date>[^<]*)<')
 SCRIPT_STYLE_RE = re.compile(r"<(script|style)\b.*?</\1>", re.S | re.I)
 TAG_RE = re.compile(r"<[^>]+>")
-PARAGRAPH_RE = re.compile(r"<p[^>]*>(.*?)</p>", re.S)
-TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S)
+PARAGRAPH_RE = re.compile(r"<p\b[^>]*>(.*?)</p>", re.S | re.I)
+TITLE_RE = re.compile(r"<title\b[^>]*>(.*?)</title>", re.S | re.I)
 BOILERPLATE_MARKERS = (
     "Toggle child menu",
     "Toggle site navigation",
@@ -53,10 +54,10 @@ def die(message: str, code: int = 1) -> None:
 def fetch_page(path: str) -> tuple[str, str]:
     url = urllib.parse.urljoin(BASE, path)
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or parsed.port is not None or parsed.hostname not in ("www.wremo.nz", "wremo.nz"):
-        die(f"unsupported URL: only https wremo.nz pages are read ({url})", 7)
+    if parsed.scheme != "https" or parsed.port is not None or parsed.hostname != "www.wremo.nz":
+        die(f"unsupported URL: only https www.wremo.nz pages are read ({url})", 7)
     try:
-        text = nzfetch.fetch_text(url, timeout=30, accept="text/html,*/*", allowed_hosts=["www.wremo.nz", "wremo.nz"])
+        text = nzfetch.fetch_text(url, timeout=30, accept="text/html,*/*", allowed_hosts=["www.wremo.nz"])
     except nzfetch.RateLimited as exc:
         die(f"network error: rate_limited: retry_after={exc.retry_after}: {exc}", 4)
     except nzfetch.Blocked as exc:
@@ -79,9 +80,12 @@ def parse_date(raw: str) -> str | None:
         return None
     day, month_name, year = parts
     month = MONTHS.get(month_name.rstrip(".").lower())
-    if not month or not day.isdigit() or not year.isdigit() or not 1 <= int(day) <= 31:
+    if not month or not day.isdigit() or not year.isdigit():
         return None
-    return f"{int(year):04d}-{month:02d}-{int(day):02d}"
+    try:
+        return datetime.date(int(year), month, int(day)).isoformat()
+    except ValueError:
+        return None
 
 
 def parse_news_listing(page: str) -> list[dict[str, Any]]:
@@ -168,7 +172,7 @@ def cmd_article(args: argparse.Namespace) -> None:
     page, url = fetch_page(path)
     article = parse_article(page)
     if not article["paragraphs"]:
-        die(f"no article text found at {url}; check the slug with the news command", 2)
+        die(f"source schema failure: no article text found at {url}; the site markup may have changed", 6)
     payload = {
         "kind": "article",
         "source": SOURCE_NAME,

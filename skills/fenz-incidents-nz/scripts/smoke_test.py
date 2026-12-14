@@ -2,13 +2,26 @@
 import json,subprocess,sys
 from pathlib import Path
 S=Path(__file__).resolve().parents[1];sys.path.insert(0,str(S.parents[1]/"lib"));from fenz_incidents import aggregate_annual,parse_annual_resources,parse_incidents
-from test_contract import test_source_fixtures, test_request_contract, test_http_400_is_a_failure, test_incomplete_records, test_error_envelopes, test_published_slices_and_nz_day
+from test_contract import (
+    test_source_fixtures,
+    test_request_contract,
+    test_http_400_is_a_failure,
+    test_incomplete_records,
+    test_error_envelopes,
+    test_published_slices_and_nz_day,
+    test_search_matches_incident_fields_only,
+    test_trailing_footer_does_not_leak_into_blank_call_type,
+    test_annual_archive_csv_and_tsv_delimiters,
+)
 test_source_fixtures()
 test_request_contract()
 test_http_400_is_a_failure()
 test_incomplete_records()
 test_error_envelopes()
 test_published_slices_and_nz_day()
+test_search_matches_incident_fields_only()
+test_trailing_footer_does_not_leak_into_blank_call_type()
+test_annual_archive_csv_and_tsv_delimiters()
 rows=parse_incidents((S/"tests"/"fixtures"/"incidents.html").read_text(),"https://www.fireandemergency.nz/incidents-and-news/incident-reports/incidents/","2026-07-19T00:00:00Z");assert len(rows)==2 and rows[0]["call_type"]=="Structure fire" and rows[0]["classification_status"].startswith("preliminary")
 print("[PASS] fixture FENZ incident number, time, location, duration, station and call type");print("[PASS] contract preliminary classification marker")
 resources=parse_annual_resources((S/"tests/fixtures/annual-resources.html").read_text(),"https://www.fireandemergency.nz/about-us/proactive-releases-oia-responses-and-data-sharing/","2026-07-19T00:00:00Z");assert [row["financial_year"] for row in resources]==["2023-24","2024-25"]
