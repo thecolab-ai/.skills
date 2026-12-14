@@ -124,6 +124,20 @@ def _run_cli(argv: list[str], body: bytes) -> tuple[int, str, str]:
     return rc, out.getvalue(), err.getvalue()
 
 
+_FIXTURE_CART = '<button id="add_to_cart" class="product-add-to-cart btn btn-primary-soft" aria-disabled="false">Add to Cart</button>'
+
+
+def _fixture_cart(cart_html: str):
+    import json
+
+    html = (FIXTURES / "product-detail.html").read_text(encoding="utf-8")
+    assert _FIXTURE_CART in html
+    rc, out, err = _run_cli(["product", "probe-cot-1", "--json"], html.replace(_FIXTURE_CART, cart_html).encode())
+    if "Traceback" in err:
+        return ("traceback", err)
+    return (rc, json.loads(out)["product"]["available_online"] if rc == 0 else None)
+
+
 def _available(html: str):
     return cli.parse_product_page(html, "probe-cot-1")["available"]
 
@@ -164,6 +178,16 @@ def _cases() -> list[tuple[str, Any, Any]]:
             '<fieldset disabled><button id="add_to_cart">Add to Cart</button></fieldset>').encode())), (0, False)),
         ("RA2 hidden desktop cart then visible enabled mobile cart, both #add_to_cart", lambda: _available(_product_page('<button id="add_to_cart" class="btn d-none">Add to Cart</button><button id="add_to_cart" class="btn">Add to Cart</button>')), True),
         ("RA3 unrelated disabled fieldset next to an enabled main button", lambda: _available(_product_page('<fieldset disabled><input name="gift_note"/></fieldset><button id="add_to_cart" class="btn">Add to Cart</button>')), True),
+        # final9 (#427 e4f6aef): only rendered #add_to_cart copies count; first-legend exemption
+        ('RB1 exact repro: disabled main cart + duplicate #add_to_cart in <div hidden> (CLI)', lambda: _fixture_cart('<button id="add_to_cart" class="btn" disabled>Add to Cart</button><div hidden><button id="add_to_cart" class="btn">Add to Cart</button></div>'), (0, False)),
+        ('RB2 button in the first legend of a disabled fieldset stays enabled (CLI)', lambda: _fixture_cart('<fieldset disabled><legend><button id="add_to_cart" class="btn">Add to Cart</button></legend></fieldset>'), (0, True)),
+        ('RB3 duplicate in display:none wrapper, main disabled (CLI)', lambda: _fixture_cart('<button id="add_to_cart" class="btn" disabled>Add to Cart</button><div style="display: none"><button id="add_to_cart" class="btn">Add to Cart</button></div>'), (0, False)),
+        ('RB4 duplicate in d-none wrapper, main aria-disabled (CLI)', lambda: _fixture_cart('<a id="add_to_cart" class="btn" aria-disabled="true">Add to Cart</a><div class="d-none"><a id="add_to_cart" class="btn">Add to Cart</a></div>'), (0, False)),
+        ('RB5 hidden disabled desktop wrapper + visible enabled mobile cart (CLI)', lambda: _fixture_cart('<div hidden><button id="add_to_cart" disabled>Add to Cart</button></div><button id="add_to_cart">Add to Cart</button>'), (0, True)),
+        ('RB6 button in the second legend of a disabled fieldset (CLI)', lambda: _fixture_cart('<fieldset disabled><legend>Options</legend><legend><button id="add_to_cart">Add to Cart</button></legend></fieldset>'), (0, False)),
+        ('RB7 legend nested in a div inside a disabled fieldset (CLI)', lambda: _fixture_cart('<fieldset disabled><div><legend><button id="add_to_cart">Add to Cart</button></legend></div></fieldset>'), (0, False)),
+        ('RB8 responsive d-none d-md-block disabled cart + enabled hidden copy (CLI)', lambda: _fixture_cart('<div class="d-none d-md-block"><button id="add_to_cart" disabled>Add to Cart</button></div><div hidden><button id="add_to_cart">Add to Cart</button></div>'), (0, False)),
+        ('RB9 only cart sits in a hidden wrapper (CLI)', lambda: _fixture_cart('<div hidden><button id="add_to_cart">Add to Cart</button></div>'), (0, False)),
         # Search pages (review S1-S5)
         ("S1 empty search, 'No results found for'", lambda: _search_rc_count(_search_page('<h3>No results</h3><p>No results found for "zzz".</p>')), (0, 0)),
         ("S2 empty search, stock Odoo 'No results for'", lambda: _search_rc_count(_search_page('<div class="text-center text-muted"><h3 class="mt8">No results</h3><p>No results for "<strong>zzz</strong>".</p></div>')), (0, 0)),

@@ -258,13 +258,21 @@ def _parse_tree(html: str) -> _Node:
     return builder.root
 
 
+def _in_first_legend(child: _Node, fieldset: _Node) -> bool:
+    # HTML: controls inside the first <legend> child of a disabled fieldset stay enabled.
+    for item in fieldset.children:
+        if isinstance(item, _Node) and item.tag == "legend":
+            return item is child
+    return False
+
+
 def _control_is_disabled(node: _Node) -> bool:
-    # A control inside <fieldset disabled> inherits the disabled state.
-    ancestor = node.parent
+    # A control inside <fieldset disabled> inherits the disabled state (except in its first legend).
+    child, ancestor = node, node.parent
     while ancestor is not None:
-        if ancestor.tag == "fieldset" and "disabled" in ancestor.attrs:
+        if ancestor.tag == "fieldset" and "disabled" in ancestor.attrs and not _in_first_legend(child, ancestor):
             return True
-        ancestor = ancestor.parent
+        child, ancestor = ancestor, ancestor.parent
     if "disabled" in node.attrs:
         val = node.attrs["disabled"]
         if val is None or val.strip().lower() not in {"false", "0"}:
@@ -272,6 +280,28 @@ def _control_is_disabled(node: _Node) -> bool:
     if (node.attrs.get("aria-disabled") or "").strip().lower() == "true":
         return True
     return bool(node.classes & {"disabled", "d-none", "o_hidden", "out_of_stock"})
+
+
+_RESPONSIVE_DISPLAY_RE = re.compile(r"^d-(?:sm|md|lg|xl|xxl)-(?!none$)")
+
+
+def _is_hidden(node: _Node) -> bool:
+    """True when the node or an ancestor is never rendered (hidden attr, display:none, d-none/o_hidden).
+
+    Bootstrap `d-none d-md-block` is visible at some breakpoint, so it does not count as hidden.
+    """
+    current: _Node | None = node
+    while current is not None:
+        if "hidden" in current.attrs:
+            return True
+        style = re.sub(r"\s+", "", (current.attrs.get("style") or "").lower())
+        if "display:none" in style:
+            return True
+        classes = current.classes
+        if classes & {"d-none", "o_hidden"} and not any(_RESPONSIVE_DISPLAY_RE.match(c) for c in classes):
+            return True
+        current = current.parent
+    return False
 
 
 def _is_cart_control(node: _Node) -> bool:
@@ -320,11 +350,13 @@ def _parse_add_to_cart_available(html: str) -> bool:
     root = _parse_tree(html)
     scope = _main_product_scope(root)
     for container in (scope, root):
-        # Odoo may render the cart ID twice (hidden desktop + visible mobile): any enabled one wins.
         controls = [node for node in container.iter()
                     if node.node_id == "add_to_cart" and node.tag in {"a", "button"} and not _inside_product_card(node, container)]
         if controls:
-            return any(not _control_is_disabled(node) for node in controls)
+            # Odoo may render the ID twice (hidden desktop + visible mobile). Only rendered copies
+            # count, so a hidden duplicate cannot override a disabled visible main cart, and a cart
+            # that is never rendered cannot be clicked (same as a d-none/o_hidden button).
+            return any(not _is_hidden(node) and not _control_is_disabled(node) for node in controls)
     for node in scope.iter():
         if _is_cart_control(node) and not _inside_product_card(node, scope):
             return not _control_is_disabled(node)
