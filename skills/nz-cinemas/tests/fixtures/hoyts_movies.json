@@ -1,0 +1,24 @@
+[
+  {
+    "id": "M100",
+    "vistaId": "HO00008315",
+    "name": "Ocean's 8",
+    "slug": "oceans-8",
+    "rating": {"id": "M"},
+    "duration": 110,
+    "genres": ["Crime", "Comedy"],
+    "posterImage": "posters/oceans-8.jpg",
+    "link": "/movies/oceans-8"
+  },
+  {
+    "id": "M101",
+    "vistaId": "HO00008316",
+    "name": "Spider-Man: No Way Home",
+    "slug": "spider-man-no-way-home",
+    "rating": {"id": "M"},
+    "runtime": {"minutes": 148},
+    "genres": ["Action"],
+    "posterImage": "posters/spider-man.jpg",
+    "link": "/movies/spider-man-no-way-home"
+  }
+]
