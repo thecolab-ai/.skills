@@ -107,8 +107,8 @@ class CatalogueTests(unittest.TestCase):
         route('S0351', 'charities-services-nz', 'existing', 'none')
         route('S1589', 'nz-road-closures', 'existing', 'none')
         route('S1186', 'statsnz-classifications-nz', 'existing', 'none')
-        for id, skill in [('C0064','nz-stac'),('C0028','gtfs-nz'),('S1213','nz-ogc-records'),('C0043','akl-rainfall'),('C0106','nz-recycling-locator')]:
-            route(id, skill, 'planned', 'none')
+        for id, skill in [('C0064','nz-stac'),('C0028','gtfs-nz'),('S1213','nz-ogc-records'),('C0043','akl-rainfall'),('C0106','nz-recycling-locator'),('C0105','nz-recycling-locator'),('C0107','nz-recycling-locator')]:
+            route(id, skill, 'existing', 'none')
         for id in ('C0001', 'C0012', 'S0131', 'S0618', 'S1098', 'S2932', 'S2686', 'S1097'):
             route(id, 'nz-arcgis', 'existing', 'none')
         for id in ('S0312', 'S0754', 'S0790', 'S0791', 'S0792', 'C0073'):
@@ -129,6 +129,43 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(cli.mapped_skills(other, self.skill_map), [])
         cross_url = dict(self.rows['C0024'], direct_endpoint='https://trafficnz.info/some-other-path', url='https://github.com/service/traffic/rest/4/events')
         self.assertEqual(cli.mapped_skills(cross_url, self.skill_map), [])
+
+    def test_shipped_skill_map_statuses(self):
+        shipped_skills = {
+            path.name
+            for path in ROOT.parent.iterdir()
+            if path.is_dir() and (path / 'SKILL.md').is_file()
+        }
+        self.assertTrue(shipped_skills)
+        for index, rule in enumerate(self.skill_map['rules']):
+            skill = rule['skill']
+            status = rule['status']
+            self.assertIn(status, {'existing', 'planned'}, f'rule {index} ({skill}) has unexpected status {status!r}')
+            if skill in shipped_skills:
+                self.assertEqual(status, 'existing', f'rule {index}: shipped skill {skill!r} must not be marked {status!r}')
+            else:
+                self.assertEqual(status, 'planned', f'rule {index}: unshipped skill {skill!r} must not be marked {status!r}')
+        # Neighbouring valid behaviour: s3:// STAC URL routes to existing nz-stac,
+        # while a genuinely unshipped planned skill still reports status='planned'.
+        s3_row = dict(self.rows['C0064'], direct_endpoint='s3://nz-elevation/auckland/collection.json', url='https://example.org/stac')
+        s3_routes = cli.mapped_skills(s3_row, self.skill_map)
+        self.assertEqual([(r['skill'], r['status']) for r in s3_routes], [('nz-stac', 'existing')])
+        synthetic_map = {
+            'rules': [
+                {
+                    'skill': 'future-unshipped-engine',
+                    'status': 'planned',
+                    'relationship': 'exact',
+                    'auth': 'none',
+                    'match': {'hosts': ['example.org']},
+                }
+            ]
+        }
+        planned_row = dict(self.rows['C0064'], direct_endpoint=None, url='https://example.org/dataset')
+        self.assertEqual(
+            cli.mapped_skills(planned_row, synthetic_map),
+            [{'skill': 'future-unshipped-engine', 'status': 'planned', 'relationship': 'exact', 'auth': 'none'}],
+        )
 
     def test_arcgis_routes_stay_within_runtime_allowlist(self):
         orgs_path = ROOT.parent / 'nz-arcgis/references/orgs.json'

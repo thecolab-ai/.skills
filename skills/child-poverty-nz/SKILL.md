@@ -90,8 +90,8 @@ python3 scripts/cli.py releases --json
 
 ## Notes
 
-- Estimates carry sampling error; always surface the confidence interval (`*_lower_ci` / `*_upper_ci`) alongside a rate, not just the point estimate.
+- Estimates carry sampling error; always surface the confidence interval (`proportion_lower_ci` / `proportion_upper_ci`, or `lower_ci` / `upper_ci` in `trend`) alongside a rate, not just the point estimate.
 - Regional figures are unavailable for 2022 and regional annual change is unavailable for 2023 (2022 data-quality issues). 2025 material-hardship and disability questions changed in the transition to the Household Income and Living Survey, so disabled-children hardship is not comparable to earlier years.
 - Flags: `NA` = no prior-year data (change not applicable); cells may be suppressed (`S`) for confidentiality when fewer than six units contribute.
-- All commands hit the network. Run `scripts/smoke_test.py` for a live check.
+- All commands except `measures` hit the network. Run `scripts/smoke_test.py` for a live check.
 - Endpoint detail, file layout, and the full code legend are in `references/api-notes.md`.

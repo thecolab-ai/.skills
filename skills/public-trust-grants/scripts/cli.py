@@ -30,9 +30,18 @@ class UpstreamError(RuntimeError):
     pass
 
 
+class SourceSchemaError(RuntimeError):
+    pass
+
+
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
     try:
-        return nzfetch.fetch_text(url, timeout=timeout, accept="text/html,application/json")
+        return nzfetch.fetch_text(
+            url,
+            timeout=timeout,
+            accept="text/html,application/json",
+            allowed_hosts=["www.publictrust.co.nz"],
+        )
     except nzfetch.FetchError as exc:
         raise UpstreamError(f"Could not fetch {url}: {exc}") from exc
 
@@ -50,13 +59,14 @@ def fetch_json(url: str, payload: dict[str, Any], app_id: str, api_key: str, tim
                 "X-Algolia-Application-Id": app_id,
                 "X-Algolia-API-Key": api_key,
             },
+            allowed_hosts=[ALGOLIA_HOST],
         )
     except nzfetch.FetchError as exc:
         raise UpstreamError(f"Could not query Public Trust Algolia search: {exc}") from exc
 
 
 def _extract_config_value(page: str, name: str) -> str:
-    match = re.search(rf"{re.escape(name)}:\"([^\"]+)\"", page)
+    match = re.search(rf"""["']?{re.escape(name)}["']?\s*:\s*["']([^"']+)["']""", page)
     if not match:
         raise UpstreamError(f"Public Trust page did not expose expected {name} search configuration")
     return match.group(1)
@@ -83,11 +93,40 @@ def load_config(timeout: int = DEFAULT_TIMEOUT) -> dict[str, str]:
     return config
 
 
-def algolia_query(payload: dict[str, Any], timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
-    config = load_config(timeout=timeout)
-    index = urllib.parse.quote(payload.pop("_index", config["index"]), safe="")
+def validate_algolia_response(data: Any) -> list[dict[str, Any]]:
+    if not isinstance(data, dict):
+        raise SourceSchemaError(
+            f"Unexpected Public Trust Algolia response: expected object, got {type(data).__name__}"
+        )
+    if "hits" not in data or not isinstance(data["hits"], list):
+        raise SourceSchemaError("Unexpected Public Trust Algolia response: missing or non-list 'hits' field")
+    hits = data["hits"]
+    if any(not isinstance(hit, dict) for hit in hits):
+        raise SourceSchemaError("Unexpected Public Trust Algolia response: 'hits' entries must be objects")
+    if "facets" in data and data["facets"] is not None and not isinstance(data["facets"], dict):
+        raise SourceSchemaError("Unexpected Public Trust Algolia response: 'facets' field must be an object")
+    for field in ("nbHits", "nbPages", "page"):
+        if (
+            field in data
+            and data[field] is not None
+            and (isinstance(data[field], bool) or not isinstance(data[field], int))
+        ):
+            raise SourceSchemaError(f"Unexpected Public Trust Algolia response: '{field}' field must be an integer")
+    return hits
+
+
+def algolia_query(
+    payload: dict[str, Any],
+    timeout: int = DEFAULT_TIMEOUT,
+    config: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    cfg = config if config is not None else load_config(timeout=timeout)
+    body_payload = dict(payload)
+    index = urllib.parse.quote(body_payload.pop("_index", cfg["index"]), safe="")
     url = f"https://{ALGOLIA_HOST}/1/indexes/{index}/query"
-    return fetch_json(url, payload, config["app_id"], config["api_key"], timeout=timeout)
+    data = fetch_json(url, body_payload, cfg["app_id"], cfg["api_key"], timeout=timeout)
+    validate_algolia_response(data)
+    return data
 
 
 def normalise_hit(hit: dict[str, Any]) -> dict[str, Any]:
@@ -107,14 +146,19 @@ def normalise_hit(hit: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _algolia_quote(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 def build_filters(args: argparse.Namespace) -> str | None:
     filters: list[str] = []
     if args.type:
-        filters.append(f"grant_type:{args.type}")
+        filters.append(f"grant_type:{_algolia_quote(args.type)}")
     if args.region:
-        filters.append(f"grants_regions:{args.region}")
+        filters.append(f"grants_regions:{_algolia_quote(args.region)}")
     if args.sector:
-        filters.append(f"sectors:{args.sector}")
+        filters.append(f"sectors:{_algolia_quote(args.sector)}")
     if args.open_now:
         filters.append("applications_open_now:true")
     return " AND ".join(filters) if filters else None
@@ -122,6 +166,7 @@ def build_filters(args: argparse.Namespace) -> str | None:
 
 def command_search(args: argparse.Namespace) -> dict[str, Any]:
     per_page = max(1, min(args.limit, MAX_HITS))
+    config = load_config(timeout=args.timeout)
     payload: dict[str, Any] = {
         "query": args.query or "",
         "hitsPerPage": per_page,
@@ -132,8 +177,9 @@ def command_search(args: argparse.Namespace) -> dict[str, Any]:
     if filters:
         payload["filters"] = filters
     if not args.query:
-        payload["_index"] = load_config(timeout=args.timeout)["alphabetical_index"]
-    data = algolia_query(payload, timeout=args.timeout)
+        payload["_index"] = config["alphabetical_index"]
+    data = algolia_query(payload, timeout=args.timeout, config=config)
+    hits = validate_algolia_response(data)
     return {
         "source": "public_trust_algolia",
         "source_url": GRANTS_URL,
@@ -142,8 +188,8 @@ def command_search(args: argparse.Namespace) -> dict[str, Any]:
         "page": data.get("page"),
         "pages": data.get("nbPages"),
         "total": data.get("nbHits"),
-        "grants": [normalise_hit(hit) for hit in data.get("hits", [])],
-        "facets": data.get("facets", {}),
+        "grants": [normalise_hit(hit) for hit in hits],
+        "facets": data.get("facets") or {},
     }
 
 
@@ -158,15 +204,17 @@ def command_facets(args: argparse.Namespace) -> dict[str, Any]:
     first = algolia_query(
         {"_index": config["alphabetical_index"], "query": "", "hitsPerPage": 100, "page": 0},
         timeout=args.timeout,
+        config=config,
     )
-    hits = list(first.get("hits", []))
+    hits = list(validate_algolia_response(first))
     pages = int(first.get("nbPages") or 1)
     for page in range(1, min(pages, 20)):
         data = algolia_query(
             {"_index": config["alphabetical_index"], "query": "", "hitsPerPage": 100, "page": page},
             timeout=args.timeout,
+            config=config,
         )
-        hits.extend(data.get("hits", []))
+        hits.extend(validate_algolia_response(data))
     facets: dict[str, dict[str, int]] = {
         "grant_type": {},
         "grants_regions": {},
@@ -191,8 +239,15 @@ class MainTextParser(HTMLParser):
         super().__init__()
         self.parts: list[str] = []
         self.skip = 0
+        self.meta_description: str | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "meta":
+            attr_map = {k.lower(): (v or "") for k, v in attrs}
+            if attr_map.get("name", "").lower() == "description" and self.meta_description is None:
+                desc = " ".join(html_lib.unescape(attr_map.get("content", "")).split())
+                if desc:
+                    self.meta_description = desc
         if tag in {"script", "style", "svg", "nav", "footer"}:
             self.skip += 1
         if tag in {"p", "li", "h1", "h2", "h3", "br"} and not self.skip:
@@ -218,6 +273,27 @@ class MainTextParser(HTMLParser):
         return "\n".join(lines)
 
 
+def parse_detail_html(page: str, url: str, *, max_chars: int = 5000) -> dict[str, Any]:
+    title = None
+    title_match = re.search(r"<h1\b[^>]*>(.*?)</h1>", page, flags=re.I | re.S)
+    if title_match:
+        title = " ".join(html_lib.unescape(re.sub(r"<[^>]+>", " ", title_match.group(1))).split()) or None
+    parser = MainTextParser()
+    parser.feed(page)
+    text = parser.text()
+    # Keep detail output useful but bounded.
+    bound = max(500, max_chars)
+    if len(text) > bound:
+        text = text[:bound].rsplit("\n", 1)[0] + "\n…"
+    return {
+        "source": "public_trust_grant_page",
+        "source_url": url,
+        "title": title,
+        "description": parser.meta_description,
+        "text": text,
+    }
+
+
 def command_detail(args: argparse.Namespace) -> dict[str, Any]:
     slug_or_url = args.slug_or_url.strip()
     if slug_or_url.startswith("http://") or slug_or_url.startswith("https://"):
@@ -226,30 +302,14 @@ def command_detail(args: argparse.Namespace) -> dict[str, Any]:
         slug = slug_or_url.strip("/")
         if slug.startswith("grants/"):
             slug = slug.split("/", 1)[1]
-        url = f"{BASE_URL}/grants/{urllib.parse.quote(slug)}/"
+        if not slug or "/" in slug or slug in {".", ".."}:
+            raise ValueError(f"invalid grant slug {slug_or_url!r}")
+        url = f"{BASE_URL}/grants/{urllib.parse.quote(slug, safe='')}/"
     parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or (parsed.hostname or "").lower() not in {"publictrust.co.nz", "www.publictrust.co.nz"}:
+    if parsed.scheme != "https" or (parsed.hostname or "").lower() != "www.publictrust.co.nz":
         raise ValueError("grant URL must use the declared Public Trust HTTPS host")
     page = fetch_text(url, timeout=args.timeout)
-    title = None
-    title_match = re.search(r"<h1[^>]*>(.*?)</h1>", page, flags=re.I | re.S)
-    if title_match:
-        title = " ".join(re.sub(r"<[^>]+>", " ", title_match.group(1)).split())
-    desc_match = re.search(r'<meta[^>]+name=["\']description["\'][^>]+content=["\']([^"\']*)', page, flags=re.I)
-    parser = MainTextParser()
-    parser.feed(page)
-    text = parser.text()
-    # Keep detail output useful but bounded.
-    max_chars = max(500, args.max_chars)
-    if len(text) > max_chars:
-        text = text[:max_chars].rsplit("\n", 1)[0] + "\n…"
-    return {
-        "source": "public_trust_grant_page",
-        "source_url": url,
-        "title": title,
-        "description": html_lib.unescape(desc_match.group(1)) if desc_match else None,
-        "text": text,
-    }
+    return parse_detail_html(page, url, max_chars=args.max_chars)
 
 
 def print_human_search(data: dict[str, Any]) -> None:
@@ -317,6 +377,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             args.human(data)
         return 0
+    except SourceSchemaError as exc:
+        if getattr(args, "json", False):
+            print(json.dumps({"error": "source_schema_error", "message": str(exc)}, ensure_ascii=False), file=sys.stderr)
+        else:
+            print(f"Error: {exc}", file=sys.stderr)
+        return 6
     except UpstreamError as exc:
         if getattr(args, "json", False):
             print(json.dumps({"error": "upstream_unavailable", "message": str(exc)}, ensure_ascii=False), file=sys.stderr)

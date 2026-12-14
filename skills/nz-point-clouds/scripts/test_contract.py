@@ -38,14 +38,23 @@ CC_ID = "OTLAS.042025.2193.9"
 REFUSED_ID = "OTLAS.062016.2193.9"
 
 
-def invoke(arguments: list[str]) -> tuple[int, dict, str]:
+def invoke_raw(arguments: list[str]) -> tuple[int, str, str]:
     stdout, stderr = io.StringIO(), io.StringIO()
     with redirect_stdout(stdout), redirect_stderr(stderr):
         code = cli.main(arguments)
-    text = stdout.getvalue()
-    machine = "--json" in arguments or "--format" in arguments and "geojson" in arguments
+    return code, stdout.getvalue(), stderr.getvalue()
+
+
+def invoke(arguments: list[str]) -> tuple[int, dict, str]:
+    code, text, stderr = invoke_raw(arguments)
+    machine = (
+        "--json" in arguments
+        or "--format=json" in arguments
+        or "--format=geojson" in arguments
+        or ("--format" in arguments and ("json" in arguments or "geojson" in arguments))
+    )
     payload = json.loads(text) if machine and text else {}
-    return code, payload, stderr.getvalue()
+    return code, payload, stderr
 
 
 def require(condition: bool, message: str) -> None:
@@ -191,6 +200,192 @@ def check_parser_contracts() -> None:
     require(code == 7 and "not found" in payload["error"]["message"], payload)
 
 
+def check_encoding_jsonld_format_and_docs() -> None:
+    dataset_url = f"https://portal.opentopography.org/lidarDataset?opentopoID={CC_ID}"
+
+    # 1. Dataset HTML UTF-8 decoding (Maori macrons) and charset-declared/fallback pages
+    macron_html = (
+        '<html><head><meta charset="utf-8"></head><body>'
+        '<script type="application/ld+json">'
+        '{"@type":"Dataset","name":"Wānaka & Tāneatua LiDAR 2024","alternateName":"NZ24_Wanaka",'
+        '"fileFormat":"Point Cloud Data","license":"CC-BY-4.0",'
+        f'"identifier":{{"value":"{CC_ID}"}}}}'
+        "</script></body></html>"
+    )
+    original_fetch = cli.nzfetch.fetch_bytes
+    try:
+        for content_type in ("text/html; charset=utf-8", "text/html", "text/html; charset=bogus-charset"):
+            cli.nzfetch.fetch_bytes = lambda _url, _ct=content_type, **_kw: (
+                macron_html.encode("utf-8"),
+                _ct,
+                dataset_url,
+            )
+            _status, body, _final = cli.retrieve(dataset_url, "dataset")
+            record = cli.parse_dataset_page(body, CC_ID)
+            require(
+                record["name"] == "Wānaka & Tāneatua LiDAR 2024",
+                f"UTF-8 macrons mangled for {content_type!r}: {record['name']!r}",
+            )
+
+        latin1_html = (
+            '<html><body><script type="application/ld+json">'
+            '{"@type":"Dataset","name":"Caf\xe9 Ridge LiDAR","alternateName":"NZ24_Cafe",'
+            '"fileFormat":"Point Cloud Data","license":"CC-BY-4.0",'
+            f'"identifier":{{"value":"{CC_ID}"}}}}'
+            "</script></body></html>"
+        ).encode("iso-8859-1")
+        cli.nzfetch.fetch_bytes = lambda _url, **_kw: (
+            latin1_html,
+            "text/html; charset=iso-8859-1",
+            dataset_url,
+        )
+        _status, body, _final = cli.retrieve(dataset_url, "dataset")
+        require(cli.parse_dataset_page(body, CC_ID)["name"] == "Café Ridge LiDAR", body)
+
+        cp1252_html = (
+            '<html><head><meta charset="windows-1252"></head><body>'
+            '<script type="application/ld+json">'
+            '{"@type":"Dataset","name":"Caf\xe9 \u2013 Otago","alternateName":"NZ24_Otago",'
+            '"fileFormat":"Point Cloud Data","license":"CC-BY-4.0",'
+            f'"identifier":{{"value":"{CC_ID}"}}}}'
+            "</script></body></html>"
+        ).encode("windows-1252")
+        cli.nzfetch.fetch_bytes = lambda _url, **_kw: (cp1252_html, "text/html", dataset_url)
+        _status, body, _final = cli.retrieve(dataset_url, "dataset")
+        require(cli.parse_dataset_page(body, CC_ID)["name"] == "Café \u2013 Otago", body)
+
+        cli.nzfetch.fetch_bytes = lambda _url, **_kw: (latin1_html, "text/html", dataset_url)
+        _status, body, _final = cli.retrieve(dataset_url, "dataset")
+        require(cli.parse_dataset_page(body, CC_ID)["name"] == "Café Ridge LiDAR", body)
+    finally:
+        cli.nzfetch.fetch_bytes = original_fetch
+
+    # 2. Multiple JSON-LD <script> tags, spaced/single-quoted attributes, @graph, and fail-closed errors
+    dataset_ld = json.dumps(
+        {
+            "@type": "Dataset",
+            "name": "Wānaka Basin, New Zealand 2024",
+            "alternateName": "NZ24_Wanaka",
+            "fileFormat": "Point Cloud Data",
+            "license": "CC-BY-4.0",
+            "identifier": {"value": CC_ID},
+        },
+        ensure_ascii=False,
+    )
+    multi_script_html = (
+        "<html><head>"
+        '<!-- <script type="application/ld+json">{"@type":"Dataset","name":"Commented"}</script> -->'
+        '<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[]}</script>'
+        '<script type="application/ld+json">{broken json</script>'
+        f"<script type = 'application/ld+json; charset=utf-8'>{dataset_ld}</script>"
+        "</head></html>"
+    )
+    parsed_multi = cli.parse_dataset_page(multi_script_html, CC_ID)
+    require(parsed_multi["name"] == "Wānaka Basin, New Zealand 2024", parsed_multi)
+    require(parsed_multi["prefix"] == "NZ24_Wanaka/", parsed_multi)
+
+    graph_html = (
+        '<html><head><script type="application/ld+json">'
+        + json.dumps(
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {"@type": "Organization", "name": "OpenTopography"},
+                    {
+                        "@type": ["Dataset", "CreativeWork"],
+                        "name": "Tāneatua Catchment 2024",
+                        "alternateName": "NZ24_Taneatua",
+                        "fileFormat": "Point Cloud Data",
+                        "license": "CC-BY-4.0",
+                        "identifier": {"value": CC_ID},
+                    },
+                ],
+            },
+            ensure_ascii=False,
+        )
+        + "</script></head></html>"
+    )
+    parsed_graph = cli.parse_dataset_page(graph_html, CC_ID)
+    require(parsed_graph["name"] == "Tāneatua Catchment 2024", parsed_graph)
+
+    for bad_label, bad_html in (
+        (
+            "non-dataset scripts only",
+            '<script type="application/ld+json">{"@type":"Organization","name":"OT"}</script>'
+            '<script type="application/ld+json">{"@type":"BreadcrumbList"}</script>',
+        ),
+        (
+            "all malformed JSON-LD",
+            '<script type="application/ld+json">{bad</script><script type="application/ld+json">[also bad</script>',
+        ),
+        (
+            "commented-out JSON-LD only",
+            f'<!-- <script type="application/ld+json">{dataset_ld}</script> -->',
+        ),
+        (
+            "mismatched dataset identifier",
+            '<script type="application/ld+json">'
+            '{"@type":"Dataset","name":"Other","alternateName":"NZ24_Other","license":"CC-BY-4.0",'
+            f'"identifier":{{"value":"{REFUSED_ID}"}}}}'
+            "</script>",
+        ),
+    ):
+        try:
+            cli.parse_dataset_page(bad_html, CC_ID)
+        except cli.SchemaError:
+            pass
+        else:
+            raise AssertionError(f"parse_dataset_page accepted {bad_label}")
+
+    # 3. --format json without --json emits JSON (both success and errors), while default stays human text
+    for arguments in (
+        ["info", CC_ID, "--fixture", "dataset-cc-by", "--format", "json"],
+        ["info", CC_ID, "--fixture", "dataset-cc-by", "--format=json"],
+        ["collections", "--bbox", "174.7,-36.9,174.8,-36.8", "--fixture", "catalog-ok", "--format", "json"],
+    ):
+        code, stdout_text, stderr = invoke_raw(arguments)
+        require(code == 0 and stderr == "", f"{arguments} -> code={code} stderr={stderr!r}")
+        try:
+            payload = json.loads(stdout_text)
+        except json.JSONDecodeError as exc:
+            raise AssertionError(f"{arguments} did not emit JSON: {stdout_text[:120]!r}") from exc
+        require("meta" in payload and isinstance(payload.get("results"), list) and payload["results"], payload)
+
+    code, stdout_text, stderr = invoke_raw(["collections", "--bbox", "10,10,12,12", "--format", "json"])
+    require(code == 2 and stderr == "", f"--format json error wrote stderr={stderr!r}")
+    err_payload = json.loads(stdout_text)
+    require(err_payload["error"]["type"] == "invalid_input" and err_payload["results"] == [], err_payload)
+
+    # Neighbouring valid human-text defaults (no --json, no --format)
+    code, human_info, stderr = invoke_raw(["info", CC_ID, "--fixture", "dataset-cc-by"])
+    require(code == 0 and stderr == "" and "Fixture Harbour" in human_info and not human_info.lstrip().startswith("{"), human_info)
+    code, human_col, stderr = invoke_raw(
+        ["collections", "--bbox", "174.7,-36.9,174.8,-36.8", "--fixture", "catalog-ok"]
+    )
+    require(code == 0 and stderr == "" and "OpenTopography NZ point-cloud collections" in human_col and not human_col.lstrip().startswith("{"), human_col)
+
+    # 4. --offset documented in SKILL.md and invalid offset rejected
+    skill_md = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    require("--offset" in skill_md, "--offset is not documented in SKILL.md")
+    code, payload, _stderr = invoke(["collections", "--bbox", "174,-37,175,-36", "--offset", "501", "--json"])
+    require(code == 2 and payload["error"]["type"] == "invalid_input", payload)
+
+    # 5. Non-finite floats rejected on output (allow_nan=False)
+    try:
+        with redirect_stdout(io.StringIO()):
+            cli.emit_success(
+                [{"bad": float("nan")}],
+                cli.source_meta(dataset_url),
+                [],
+                as_json=True,
+                geojson=False,
+            )
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("emit_success serialized NaN into JSON")
+
+
 def check_negative_contracts() -> None:
     cases = (
         (["collections", "--bbox", "10,10,12,12", "--json"], 2, "invalid_input"),
@@ -292,8 +487,9 @@ def main() -> int:
     if result["ok"]:
         check_provenance_contract()
         check_parser_contracts()
+        check_encoding_jsonld_format_and_docs()
         check_negative_contracts()
-        result["checks"].extend(("provenance", "parser_fixtures", "negative_fixtures"))
+        result["checks"].extend(("provenance", "parser_fixtures", "encoding_jsonld_format_docs", "negative_fixtures"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1
 

@@ -1,0 +1,43 @@
+{
+  "Success": true,
+  "Data": {
+    "SelectedDate": "2026-07-20",
+    "Dates": ["2026-07-20", "2026-07-21"],
+    "CinemaIds": [502],
+    "Movies": [
+      {
+        "Id": 9001,
+        "MovieCode": "EVT9001",
+        "HOCode": "HO00009001",
+        "AbsoluteId": "ABS9001",
+        "Name": "Spider-Man: No Way Home",
+        "Rating": "M",
+        "RunningTime": 148,
+        "MovieGenres": [{"Name": "Action"}, {"Name": "Adventure"}],
+        "FirstSession": "2026-07-20T18:30:00",
+        "LastSession": "2026-07-20T21:15:00",
+        "CinemaIds": [502],
+        "PosterUrl": "https://www.eventcinemas.co.nz/posters/spider-man.jpg",
+        "MovieUrl": "/Movie/Spider-Man-No-Way-Home",
+        "CinemaModels": [
+          {
+            "Id": 502,
+            "Name": "Queen Street",
+            "Sessions": [
+              {
+                "Id": 700101,
+                "CinemaId": 502,
+                "StartTime": "2026-07-20T18:30:00",
+                "ScreenName": "Cinema 1",
+                "ScreenTypeName": "Vmax",
+                "Attributes": [{"Code": "VMAX", "Name": "Vmax"}, {"Code": "ATMOS", "Name": "Dolby Atmos"}],
+                "SeatsAvailable": 42,
+                "BookingUrl": "https://www.eventcinemas.co.nz/Orders/Tickets#sessionId=700101"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

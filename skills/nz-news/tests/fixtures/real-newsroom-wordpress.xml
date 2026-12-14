@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>Newsroom</title>
+	<atom:link href="https://newsroom.co.nz/feed/" rel="self" type="application/rss+xml" />
+	<link>https://newsroom.co.nz/</link>
+	<description>Quality worth making room for</description>
+	<lastBuildDate>Mon, 14 Dec 2026 19:54:43 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	
+
+<image>
+	<url>https://newsroom.co.nz/wp-content/uploads/2023/04/cropped-NRFavicon_528x528-32x32.png</url>
+	<title>Newsroom</title>
+	<link>https://newsroom.co.nz/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">121280763</site>	<item>
+		<title>A Sitting Duck Government</title>
+		<link>https://newsroom.co.nz/2026/12/15/a-sitting-duck-government/</link>
+		
+		<dc:creator><![CDATA[Tim Murphy]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 18:00:00 +0000</pubDate>
+				<category><![CDATA[Analysis]]></category>
+		<category><![CDATA[Comment]]></category>
+		<category><![CDATA[Election 2026]]></category>
+		<category><![CDATA[Government]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Newsroom Pro]]></category>
+		<category><![CDATA[Opinion]]></category>
+		<category><![CDATA[Politics]]></category>
+		<category><![CDATA[Premium]]></category>
+		<guid isPermaLink="false">https://newsroom.co.nz/?p=532425</guid>
+
+					<description><![CDATA[<p>Comment: How the coalition is being found out on actions from its last term – but from its negotiating limbo has nothing to change the subject</p>]]></description>
+										<post-id xmlns="com-wordpress:feed-additions:1">532425</post-id>	</item>
+		<item>
+		<title>Best illustrated book of 2026: Jane Ussher</title>
+		<link>https://newsroom.co.nz/2026/12/15/best-illustrated-book-of-2026-jane-ussher/</link>
+					<comments>https://newsroom.co.nz/2026/12/15/best-illustrated-book-of-2026-jane-ussher/#respond</comments>
+		
+		<dc:creator><![CDATA[Steve Braunias]]></dc:creator>
+		<pubDate>Mon, 14 Dec 2026 16:00:00 +0000</pubDate>
+				<category><![CDATA[ReadingRoom]]></category>
+		<category><![CDATA[Reviews]]></category>
+		<guid isPermaLink="false">https://newsroom.co.nz/?p=526598</guid>
+
+					<description><![CDATA[<p>Literary editor Steve Braunias names Rooms: Volume 2 by Jane Ussher as the best illustrated book of the year</p>]]></description>
+										<wfw:commentRss>https://newsroom.co.nz/2026/12/15/best-illustrated-book-of-2026-jane-ussher/feed/</wfw:commentRss>
+			<slash:comments>0</slash:comments>
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">526598</post-id>	</item>
+		</channel>
+</rss>

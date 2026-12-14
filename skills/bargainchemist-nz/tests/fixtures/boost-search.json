@@ -1,0 +1,27 @@
+{
+  "total_product": 1,
+  "total_page": 1,
+  "products": [
+    {
+      "id": 8801001,
+      "title": "Fixture Panadol Rapid 20s",
+      "handle": "fixture-panadol-rapid-20s",
+      "price_min": "6.99",
+      "price_max": "6.99",
+      "available": true,
+      "vendor": "Panadol",
+      "product_type": "Pain Relief",
+      "variants": [
+        {
+          "id": 4401001,
+          "title": "20 Pack",
+          "sku": "PAN-20",
+          "price": "6.99",
+          "compare_at_price": "8.99",
+          "available": true
+        }
+      ],
+      "images": ["//www.bargainchemist.co.nz/cdn/shop/files/panadol.jpg"]
+    }
+  ]
+}
