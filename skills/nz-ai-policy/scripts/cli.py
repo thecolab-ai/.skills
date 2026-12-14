@@ -14,7 +14,9 @@ import re
 import pathlib
 import sys
 import textwrap
+import urllib.parse
 from dataclasses import dataclass, asdict
+from html.parser import HTMLParser
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -96,6 +98,9 @@ SOURCES: tuple[Source, ...] = (
 )
 
 SOURCE_BY_ID = {s.id: s for s in SOURCES}
+ALLOWED_HOSTS = frozenset(
+    host for s in SOURCES if (host := urllib.parse.urlparse(s.url).hostname)
+)
 
 BRIEFINGS: dict[str, dict[str, Any]] = {
     "public-sector": {
@@ -172,9 +177,84 @@ def now_utc() -> str:
 
 def output(data: Any, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True))
+        print(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False))
     else:
         print_human(data)
+
+
+# Elements whose contents are never readable page text.
+_SKIP_TAGS = frozenset({"script", "style", "noscript", "svg", "nav"})
+# Raw-text elements: an unterminated one swallows the rest of the document, so
+# anything after it is dropped rather than leaked into the preview.
+_RAW_TEXT_TAGS = frozenset({"script", "style", "noscript"})
+# Block-level closers that end a line of readable text.
+_BLOCK_TAGS = frozenset({"p", "div", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "section", "article", "main", "header", "footer"})
+
+
+class _TextExtractor(HTMLParser):
+    """Collect readable text, skipping script/style/noscript/svg/nav subtrees.
+
+    Self-closing tags (``<svg ... />``) never open a skipped subtree, so they
+    cannot swallow the content that follows. If an svg/nav element is never
+    closed, its held-back text is restored at the end instead of silently
+    truncating the page; an unterminated script/style/noscript stays dropped.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.skip_stack: list[str] = []
+        self.held: list[str] = []
+
+    def _emit(self, chunk: str) -> None:
+        if not self.skip_stack:
+            self.parts.append(chunk)
+        elif not any(tag in _RAW_TEXT_TAGS for tag in self.skip_stack):
+            self.held.append(chunk)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in _SKIP_TAGS:
+            self.skip_stack.append(tag)
+        elif tag == "br":
+            self._emit("\n")
+        else:
+            self._emit(" ")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        # Self-closing/void element: never changes skip depth.
+        self._emit("\n" if tag == "br" else " ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self.skip_stack:
+            while self.skip_stack:
+                if self.skip_stack.pop() == tag:
+                    break
+            if not self.skip_stack:
+                self.held.clear()
+            return
+        if tag in _SKIP_TAGS:
+            return  # stray closer for an element that was never opened
+        self._emit("\n" if tag in _BLOCK_TAGS else " ")
+
+    def handle_data(self, data: str) -> None:
+        self._emit(data)
+
+    def text(self) -> str:
+        parts = list(self.parts)
+        if self.skip_stack and not any(tag in _RAW_TEXT_TAGS for tag in self.skip_stack):
+            parts.extend(self.held)
+        return "".join(parts)
+
+
+def readable_text(text: str) -> str:
+    """Readable preview text, parsed structurally (classification uses strip_html)."""
+    parser = _TextExtractor()
+    parser.feed(text)
+    parser.close()
+    out = parser.text()
+    out = re.sub(r"[ \t\r\f\v]+", " ", out)
+    out = re.sub(r"\n\s*\n+", "\n", out)
+    return out.strip()
 
 
 def strip_html(text: str) -> str:
@@ -206,6 +286,7 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             source.url,
             timeout=timeout,
             accept="text/html,application/pdf,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
         return {"id": source.id, "title": source.title, "url": source.url, "fetched_at": fetched_at, "ok": False, "blocked": True, "error": "source_blocked_plain_http", "detail": f"The official site returned bot-protection or access-control HTML. {e}", "source": source_record(source)}
@@ -244,7 +325,19 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             "detail": "The official site returned bot-protection or access-control HTML to plain urllib. Use the source URL in a browser or cite the source-map metadata only.",
             "source": source_record(source),
         }
-    text = strip_html(raw)
+    text = readable_text(body.decode("utf-8", "replace"))
+    if not text:
+        return {
+            "id": source.id,
+            "title": source.title,
+            "url": source.url,
+            "final_url": final_url,
+            "fetched_at": fetched_at,
+            "ok": False,
+            "error": "empty_content",
+            "detail": "Fetched HTML contained no readable text after stripping markup.",
+            "source": source_record(source),
+        }
     return {
         "id": source.id,
         "title": source.title,
@@ -275,14 +368,27 @@ def command_sources(args: argparse.Namespace) -> None:
 
 
 def command_fetch(args: argparse.Namespace) -> None:
+    if args.timeout <= 0:
+        die("--timeout must be greater than 0", code=2)
+    if args.max_chars <= 0:
+        die("--max-chars must be greater than 0", code=2)
     source = SOURCE_BY_ID.get(args.source)
     if not source:
-        die(f"unknown source id {args.source!r}; run sources for valid ids")
+        die(f"unknown source id {args.source!r}; run sources for valid ids", code=2)
     assert source is not None
-    output(fetch_source(source, timeout=args.timeout, max_chars=args.max_chars), args.json)
+    result = fetch_source(source, timeout=args.timeout, max_chars=args.max_chars)
+    output(result, args.json)
+    if not result.get("ok"):
+        if result.get("blocked"):
+            raise SystemExit(4)
+        if result.get("error") == "empty_content":
+            raise SystemExit(6)
+        raise SystemExit(5)
 
 
 def snippets(text: str, query: str, limit: int) -> list[str]:
+    if limit <= 0:
+        return []
     terms = [t.lower() for t in re.findall(r"[\wāēīōūĀĒĪŌŪ-]+", query) if len(t) > 1]
     if not terms:
         return []
@@ -291,7 +397,8 @@ def snippets(text: str, query: str, limit: int) -> list[str]:
     hits: list[tuple[int, str]] = []
     for term in terms:
         start = 0
-        while len(hits) < limit * max(2, len(terms)):
+        term_hits = 0
+        while term_hits < limit:
             idx = lower.find(term, start)
             if idx < 0:
                 break
@@ -299,7 +406,7 @@ def snippets(text: str, query: str, limit: int) -> list[str]:
             hi = min(len(clean), idx + 260)
             hits.append((idx, clean[lo:hi].strip()))
             start = idx + len(term)
-            break
+            term_hits += 1
     dedup: list[str] = []
     seen = set()
     for _, s in sorted(hits):
@@ -320,6 +427,12 @@ def static_corpus(source: Source) -> str:
 
 
 def command_search(args: argparse.Namespace) -> None:
+    if args.limit <= 0:
+        die("--limit must be greater than 0", code=2)
+    if args.snippets < 0:
+        die("--snippets must be >= 0", code=2)
+    if args.timeout <= 0:
+        die("--timeout must be greater than 0", code=2)
     terms = [t.lower() for t in re.findall(r"[\wāēīōūĀĒĪŌŪ-]+", args.query) if len(t) > 1]
     results: list[dict[str, Any]] = []
     for source in SOURCES:
@@ -419,7 +532,7 @@ def print_human(data: Any) -> None:
                 print(f"  … {snip} …")
         print(f"\n{DISCLAIMER}")
         return
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def build_parser() -> argparse.ArgumentParser:
