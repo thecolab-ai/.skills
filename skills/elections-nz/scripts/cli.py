@@ -19,6 +19,7 @@ from election_results import (  # noqa: E402
     parse_winning_candidates,
 )
 from political_finance import (  # noqa: E402
+    UsageError,
     filter_party,
     finance_source,
     parse_annual_aggregates,
@@ -34,6 +35,10 @@ WARNINGS = ["Only Electoral Commission results are authoritative.", "Finance rec
 # the original results host answers HTTP 404 for the 2023 exports. Try the
 # archive first and the original host only when the archive has no such file.
 RESULT_HOSTS = ("https://archive.electionresults.govt.nz", "https://electionresults.govt.nz")
+# Only 2017, 2020, and 2023 publish /statistics/csv/{overall-results-summary,
+# party-votes-and-turnout-by-electorate,winning-electorate-candidates}.csv.
+# Earlier 2005-2014 archives use the legacy e9 layout and answer HTTP 404 here.
+SUPPORTED_RESULT_YEARS = {2017, 2020, 2023}
 
 
 class ExportNotFound(Exception):
@@ -86,7 +91,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = build_parser().parse_args(); retrieved_at = utc_now()
     try:
-        if not 1 <= args.limit <= 100: raise ValueError("--limit must be between 1 and 100")
+        if not 1 <= args.limit <= 100: raise UsageError("--limit must be between 1 and 100")
         if args.command in {"finance-aggregates", "finance-rules"}:
             source_url = finance_source(args.kind, args.year)
             html = nzfetch.fetch_text(source_url, timeout=20, allowed_hosts=ALLOWED)
@@ -101,7 +106,7 @@ def main() -> int:
                 data = filter_party(parser(html, source_url, retrieved_at, args.year), args.party)[:args.limit]
             freshness = "official Commission-published finance page observed at retrieval time"
         elif hasattr(args, "year"):
-            if args.year not in {2005, 2008, 2011, 2014, 2017, 2020, 2023}: raise ValueError("unsupported general-election year")
+            if args.year not in SUPPORTED_RESULT_YEARS: raise UsageError("unsupported general-election year; supported CSV export years are 2017, 2020, 2023 (2005-2014 use legacy e9 archive exports)")
             filename = "overall-results-summary.csv" if args.command in {"results", "party-vote"} else "party-votes-and-turnout-by-electorate.csv"
             if args.command == "candidate": filename = "winning-electorate-candidates.csv"
             source_url, text = fetch_results_export(args.year, filename)
@@ -138,20 +143,22 @@ def main() -> int:
             data = parse_document_links(html, source_url, retrieved_at, query)[:args.limit]
             freshness = "official finance publication; reporting period varies by document"
         envelope = result_envelope(ok=True, source_name="New Zealand Electoral Commission", source_url=source_url, retrieved_at=retrieved_at, freshness=freshness, query=vars(args), data=data, warnings=WARNINGS, blocked=False)
-        if args.json: print(json.dumps(envelope, ensure_ascii=False, indent=2))
+        if args.json: print(json.dumps(envelope, ensure_ascii=False, indent=2, allow_nan=False))
         else:
             for row in data: print(" | ".join(str(value) for key, value in row.items() if key not in {"retrieved_at", "context"})[:1000])
             if not data: print("No matching records in this official publication.")
         return 0
     except ExportNotFound as exc:
         # Permanent source drift, not an outage: exit 6 so callers and smokes cannot read it as transient.
-        print(json.dumps({"error":"export_not_found","http_status":404,"tried_urls":exc.urls,"message":str(exc)}), file=sys.stderr); return 6
+        print(json.dumps({"error":"export_not_found","http_status":404,"tried_urls":exc.urls,"message":str(exc)}, allow_nan=False), file=sys.stderr); return 6
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error":"rate_limited","retry_after":exc.retry_after,"message":str(exc)}), file=sys.stderr); return 4
+        print(json.dumps({"error":"rate_limited","retry_after":exc.retry_after,"message":str(exc)}, allow_nan=False), file=sys.stderr); return 4
+    except UsageError as exc:
+        print(json.dumps({"error":"invalid_input_or_source_schema","message":str(exc)}, allow_nan=False), file=sys.stderr); return 2
     except ValueError as exc:
-        print(json.dumps({"error":"invalid_input_or_source_schema","message":str(exc)}), file=sys.stderr); return 2 if str(exc).startswith(("--", "unsupported")) else 6
-    except nzfetch.Blocked as exc: print(json.dumps({"error":"blocked","message":str(exc)}), file=sys.stderr); return 4
-    except nzfetch.FetchError as exc: print(json.dumps({"error":"source_unavailable","message":str(exc)}), file=sys.stderr); return 5
+        print(json.dumps({"error":"invalid_input_or_source_schema","message":str(exc)}, allow_nan=False), file=sys.stderr); return 6
+    except nzfetch.Blocked as exc: print(json.dumps({"error":"blocked","message":str(exc)}, allow_nan=False), file=sys.stderr); return 4
+    except nzfetch.FetchError as exc: print(json.dumps({"error":"source_unavailable","message":str(exc)}, allow_nan=False), file=sys.stderr); return 5
 
 
 if __name__ == "__main__": raise SystemExit(main())
