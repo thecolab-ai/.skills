@@ -179,36 +179,41 @@ def test_search_failure_not_ok():
 
 def test_search_html_error_page_fails_closed_and_falls_back():
     cli = import_cli_module()
-    error_html = "<html><body><h1>Something went wrong</h1><p>Temporary error</p></body></html>"
+    error_pages = (
+        "<html><body><h1>Something went wrong</h1><p>Temporary error</p></body></html>",
+        '<html><body><div id="general_search"><h1>Something went wrong</h1><p>Temporary error</p></div></body></html>',
+        '<html><body><div id="general_search"><div class="results_section"><p>Temporary error</p></div></div></body></html>',
+    )
 
-    # 1. HTTP 200 HTML error page must allow JSON fallback to run and return results.
-    json_calls = []
-    cli.fetch_text = lambda url, **_kwargs: (error_html, url, "text/html")
+    for error_html in error_pages:
+        # 1. HTTP 200 HTML error page (even inside general_search wrapper) must allow JSON fallback to run and return results.
+        json_calls = []
+        cli.fetch_text = lambda url, _html=error_html, **_kwargs: (_html, url, "text/html")
 
-    def ok_json(url, **_kwargs):
-        json_calls.append(url)
-        return ({"results": [{"id": 9001, "title": "Fallback OIA", "url": "/request/9001"}]}, url, "application/json")
+        def ok_json(url, **_kwargs):
+            json_calls.append(url)
+            return ({"results": [{"id": 9001, "title": "Fallback OIA", "url": "/request/9001"}]}, url, "application/json")
 
-    cli.fetch_json = ok_json
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
-    payload = json.loads(out.getvalue())
-    assert json_calls, "HTTP 200 HTML error page must not suppress JSON fallback"
-    assert payload["count"] == 1 and payload["results"][0]["id"] == 9001, payload
-
-    # 2. HTTP 200 HTML error page + failed JSON fallback must raise CliError, not ok-empty.
-    def fail_json(*_args, **_kwargs):
-        raise cli.CliError("http_error: 500", status="http_error")
-
-    cli.fetch_json = fail_json
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
+        cli.fetch_json = ok_json
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
             cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
-    except cli.CliError as exc:
-        assert exc.status in {"upstream_unavailable", "http_error"}, exc.status
-    else:
-        raise AssertionError("HTTP 200 HTML error page with failing fallback must not return ok-empty")
+        payload = json.loads(out.getvalue())
+        assert json_calls, f"HTTP 200 HTML error page must not suppress JSON fallback: {error_html!r}"
+        assert payload["count"] == 1 and payload["results"][0]["id"] == 9001, payload
+
+        # 2. HTTP 200 HTML error page + failed JSON fallback must raise CliError, not ok-empty.
+        def fail_json(*_args, **_kwargs):
+            raise cli.CliError("http_error: 500", status="http_error")
+
+        cli.fetch_json = fail_json
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
+        except cli.CliError as exc:
+            assert exc.status in {"upstream_unavailable", "http_error"}, exc.status
+        else:
+            raise AssertionError(f"HTTP 200 HTML error page with failing fallback must not return ok-empty: {error_html!r}")
 
     # 3. Genuine FYI no-results HTML page must still succeed with count == 0 without calling JSON fallback.
     no_results_html = (

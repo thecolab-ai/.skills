@@ -419,12 +419,12 @@ def parse_search_html(html_doc: str) -> list[dict[str, Any]]:
 
 
 SEARCH_HTML_MARKERS = (
-    'id="general_search"',
-    "id='general_search'",
-    'class="results_section"',
-    "class='results_section'",
     "there were no results matching your query",
     "no results matching your query",
+    "no requests found",
+    "no matching requests",
+    "didn't match any",
+    "did not match any",
 )
 SEARCH_JSON_KEYS = ("results", "requests", "items", "rows", "records", "searches", "request")
 
@@ -432,8 +432,8 @@ SEARCH_JSON_KEYS = ("results", "requests", "items", "rows", "records", "searches
 def is_valid_search_html(html_doc: str, parsed: list[dict[str, Any]]) -> bool:
     if parsed:
         return True
-    lowered = (html_doc or "").lower()
-    return any(marker in lowered for marker in SEARCH_HTML_MARKERS)
+    text = strip_html(html_doc or "").lower()
+    return any(marker in text for marker in SEARCH_HTML_MARKERS)
 
 
 def is_valid_search_json(payload: Any) -> bool:
