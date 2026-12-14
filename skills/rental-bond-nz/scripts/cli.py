@@ -128,7 +128,20 @@ def parse_year_month(value: str | None) -> str | None:
     return value if match else None
 
 
-def fetch_bytes(url: str, timeout: int, headers: dict[str, str] | None = None) -> tuple[bytes, str]:
+def fetch_bytes(
+    url: str,
+    timeout: int,
+    headers: dict[str, str] | None = None,
+    *,
+    expect_json: bool,
+) -> tuple[bytes, str]:
+    """Fetch through nzfetch with an explicit body expectation.
+
+    ``expect_json`` is always passed through so nzfetch never infers it from the
+    Accept string: when True an HTML/markup answer is a bot challenge (JSON
+    APIs, CSV downloads); when False (HTML pages) only genuine challenge
+    fingerprints such as "Just a moment" count as blocked.
+    """
     merged_headers = {"Accept-Language": "en-NZ,en;q=0.9"}
     if headers:
         merged_headers.update(headers)
@@ -139,6 +152,7 @@ def fetch_bytes(url: str, timeout: int, headers: dict[str, str] | None = None) -
             headers=merged_headers,
             accept="application/json,text/html;q=0.9,*/*;q=0.8",
             allowed_hosts=ALLOWED_HOSTS,
+            expect_json=expect_json,
         )
         return body, final_url
     except nzfetch.RateLimited as exc:
@@ -153,12 +167,19 @@ def fetch_bytes(url: str, timeout: int, headers: dict[str, str] | None = None) -
 
 
 def fetch_text(url: str, timeout: int, headers: dict[str, str] | None = None) -> tuple[str, str]:
-    data, final_url = fetch_bytes(url, timeout=timeout, headers=headers)
+    """Fetch an HTML page; a well-formed HTML body is data, not a challenge."""
+    data, final_url = fetch_bytes(url, timeout=timeout, headers=headers, expect_json=False)
+    return data.decode("utf-8", "replace"), final_url
+
+
+def fetch_api_text(url: str, timeout: int, headers: dict[str, str] | None = None) -> tuple[str, str]:
+    """Fetch a JSON API body; an HTML answer here is a challenge/interstitial."""
+    data, final_url = fetch_bytes(url, timeout=timeout, headers=headers, expect_json=True)
     return data.decode("utf-8", "replace"), final_url
 
 
 def fetch_json(url: str, timeout: int, headers: dict[str, str] | None = None) -> tuple[dict[str, Any], str]:
-    text, final_url = fetch_text(url, timeout=timeout, headers=headers)
+    text, final_url = fetch_api_text(url, timeout=timeout, headers=headers)
     try:
         parsed = json.loads(text)
     except json.JSONDecodeError as exc:
@@ -174,7 +195,8 @@ def _looks_like_html(text: str) -> bool:
 
 
 def fetch_csv_rows(url: str, timeout: int, keep: Any | None = None, headers: dict[str, str] | None = None) -> tuple[list[dict[str, str]], str]:
-    raw, final_url = fetch_bytes(url, timeout=timeout, headers=headers)
+    # A markup answer where a CSV download is expected is an interstitial, as before.
+    raw, final_url = fetch_bytes(url, timeout=timeout, headers=headers, expect_json=True)
     decoded = raw.decode("utf-8-sig", "replace")
     if not decoded.strip():
         raise SchemaFailure(f"empty CSV response from {url}")

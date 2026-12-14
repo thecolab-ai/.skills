@@ -1,0 +1,5 @@
+Time Frame,Location Id,Location,Lodged Bonds,Active Bonds,Closed Bonds,Median Rent,Geometric Mean Rent,Upper Quartile Rent,Lower Quartile Rent
+2026-01-01,-99,ALL,9000,400000,8500,620,600,700,520
+2026-01-01,76,Auckland,3500,150000,3300,680,660,760,580
+2026-02-01,-99,ALL,9100,401000,8600,625,605,705,525
+2026-02-01,76,Auckland,3550,151000,3350,685,665,765,585
