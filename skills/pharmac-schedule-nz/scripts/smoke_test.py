@@ -11,6 +11,9 @@ changes = diff_records(metadata, rows, new_meta, new_rows, "2026-06", "2026-07")
 assert changes[0]["field_changes"]["subsidy"] == {"before": "5.00", "after": "6.00"}
 assert changes[0]["from_source"]["url"].endswith("test.xml") and changes[0]["to_source"]["url"].endswith("new.xml")
 print("[PASS] fixture Pharmac XML pack, subsidy and Special Authority parsing")
+import test_contract as _tc
+_tc.run_parser_tests()
+print("[PASS] fixture Pharmac sibling restriction scoping, dated archive filenames, and search matching")
 r = subprocess.run([sys.executable, str(SKILL / "scripts" / "cli.py"), "--help"], capture_output=True, text=True, timeout=10); assert r.returncode == 0
 print("[PASS] contract CLI help is executable")
 r = subprocess.run([sys.executable, str(SKILL / "scripts" / "cli.py"), "schedule-version", "--json"], capture_output=True, text=True, timeout=60)
