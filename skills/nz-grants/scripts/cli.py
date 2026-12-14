@@ -273,7 +273,9 @@ def resource_summary(resource: dict[str, Any]) -> dict[str, Any]:
 
 
 class LinkTextParser(HTMLParser):
-    def __init__(self) -> None:
+    _navigation_tags = {"nav", "header", "footer"}
+
+    def __init__(self, *, include_navigation: bool = True) -> None:
         super().__init__(convert_charrefs=True)
         self.links: list[dict[str, str]] = []
         self._href: str | None = None
@@ -282,6 +284,8 @@ class LinkTextParser(HTMLParser):
         self.title: str | None = None
         self._in_title = False
         self._skip = 0
+        self._include_navigation = include_navigation
+        self._navigation: list[str] = []
         self.text_parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -291,8 +295,10 @@ class LinkTextParser(HTMLParser):
         if tag == "title":
             self._in_title = True
             self._title_parts = []
+        if tag in self._navigation_tags:
+            self._navigation.append(tag)
         if tag == "a":
-            self._href = attr.get("href")
+            self._href = attr.get("href") if self._include_navigation or not self._navigation else None
             self._text = []
         if tag in {"p", "li", "h1", "h2", "h3", "br"} and not self._skip:
             self.text_parts.append("\n")
@@ -300,6 +306,8 @@ class LinkTextParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in {"script", "style", "svg", "noscript"} and self._skip:
             self._skip -= 1
+        if self._navigation and self._navigation[-1] == tag:
+            self._navigation.pop()
         if tag == "title":
             self._in_title = False
             title = " ".join("".join(self._title_parts).split())
@@ -354,24 +362,22 @@ NON_FUND_PATH_MARKERS = (
     "budgets",
     "quotes",
     "kiwaha",
-    "funding-news",
     "fundholders",
     "statement-of-intent",
     "committee-allocations",
 )
-NON_FUND_TOKENS = frozenset({
-    "news",
-    "blog",
-    "calendar",
-    "sitemap",
-    "search",
-    "faq",
-    "announcements",
-    "updates",
-    "login",
-    "logout",
-})
-FUND_KEYWORD_RE = re.compile(r"\b(?:funds?|grants?|scholarships?|fellowships?|trusts?)\b", re.I)
+LISTING_NAME_RE = re.compile(
+    r"(?:(?:latest|upcoming|recent) )?"
+    r"(?:(?:funding|funds?|grants?|community) )?"
+    r"(?:news(?: and events)?|events(?: and news| calendar)?|blog|calendar|sitemap|search|"
+    r"faqs?|announcements|updates|login|logout)"
+)
+FUND_KEYWORD_RE = re.compile(r"\b(?:funds?|grants?|schemes?|scholarships?|fellowships?|trusts?)\b", re.I)
+
+
+def is_listing_name(value: str) -> bool:
+    words = re.findall(r"[^\W_]+", value.casefold())
+    return bool(LISTING_NAME_RE.fullmatch(" ".join(words)))
 
 
 def looks_like_fund_link(item: dict[str, str]) -> bool:
@@ -384,9 +390,7 @@ def looks_like_fund_link(item: dict[str, str]) -> bool:
     path = parsed.path.lower().strip("/")
     if not path or any(skip in path for skip in NON_FUND_PATH_MARKERS):
         return False
-    path_tokens = set(re.findall(r"[a-z0-9]+", path))
-    text_tokens = set(re.findall(r"[a-z0-9]+", text.lower()))
-    if path_tokens & NON_FUND_TOKENS or text_tokens & NON_FUND_TOKENS:
+    if is_listing_name(text) or any(is_listing_name(segment) for segment in path.split("/")):
         return False
     hay = path + " " + text
     return (
@@ -415,7 +419,7 @@ def extract_meta(html: str, name: str) -> str | None:
 
 def command_funds(args: argparse.Namespace) -> dict[str, Any]:
     page = fetch_text(COMMUNITY_FUNDS_URL, timeout=args.timeout)
-    parser = LinkTextParser()
+    parser = LinkTextParser(include_navigation=False)
     parser.feed(page)
     parser.close()
     records: list[dict[str, Any]] = []

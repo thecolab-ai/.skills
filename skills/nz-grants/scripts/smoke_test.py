@@ -101,20 +101,7 @@ def test_fixtures(cli) -> bool:
             else:
                 print(f"[FAIL] fixture command_funds returned listings on {label}: {result['records']!r}", file=sys.stderr)
                 return False
-    # Keep real fund links such as Community Events Fund on an otherwise empty page
-    events_fund_html = (
-        b'<html><body><a href="https://www.communitymatters.govt.nz/community-events-fund">'
-        b'Community Events Fund</a></body></html>'
-    )
-    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(events_fund_html, "text/html", cli.COMMUNITY_FUNDS_URL)):
-        try:
-            events_result = cli.command_funds(argparse.Namespace(limit=10, timeout=10, json=True))
-        except (cli.UpstreamUnavailable, ValueError) as exc:
-            print(f"[FAIL] fixture command_funds rejected real Community Events Fund link: {exc}", file=sys.stderr)
-            return False
-    if [r["slug"] for r in events_result.get("records", [])] != ["community-events-fund"]:
-        print(f"[FAIL] fixture command_funds unexpected records for Community Events Fund: {events_result!r}", file=sys.stderr)
-        return False
+    test_fund_link_context_fixtures(cli)
     # Bare slug resolves to /<slug> (not dead /funds/<slug>/)
     captured_urls = []
     def fake_fund_fetch(url, **kw):
@@ -136,6 +123,41 @@ def test_fixtures(cli) -> bool:
             return False
     print("[PASS] fixture CommunityMatters HTML parser, expect_json=False, URL resolution and fail-closed checks")
     return True
+
+
+def test_fund_link_context_fixtures(cli) -> None:
+    args = argparse.Namespace(limit=10, timeout=10, json=True)
+    for name, body, expected in (
+        ("Funding news navigation", '<nav><a href="/funding-news">Funding news</a></nav>', []),
+        ("Funding news outside chrome", '<a href="/funding-news">Funding news</a>', []),
+        ("Community Events Fund", '<a href="/community-events-fund">Community Events Fund</a>', ["community-events-fund"]),
+        ("Lottery Community Fund", '<a href="/lottery-community">Lottery Community Fund</a>', ["lottery-community"]),
+        ("Local Events Grants", '<main><a href="/local-events-grants">Local Events Grants</a></main>', ["local-events-grants"]),
+        ("Arts Fellowship", '<a href="/arts-fellowship">Arts Fellowship</a>', ["arts-fellowship"]),
+        ("Grant events navigation", '<nav><a href="/grant-events">Grant events</a></nav>', []),
+        ("grant events listings in main, matched by slug or title",
+         '<main><a href="/grant-events">Calendar</a><a href="/opportunities">Upcoming grant events</a></main>', []),
+        ("real fund alongside nested navigation, header and footer",
+         '<header><div><a href="/archive-fund">Archive Fund</a></div></header>'
+         '<nav><nav><a href="/grant-events">Grant events</a></nav><a href="/archive-scheme">Archive Scheme</a></nav>'
+         '<main><a href="/heritage-scheme">Local <em>Heritage</em> Scheme</a></main>'
+         '<footer><a href="/footer-fund">Footer Fund</a></footer>', ["heritage-scheme"]),
+        ("news in an actual fund name",
+         '<main><a href="/community-news-and-media-fund">Community News and Media Fund</a></main>',
+         ["community-news-and-media-fund"]),
+        ("events at the end of an actual fund name",
+         '<a href="/support-fund-for-community-events">Support Fund for Community Events</a>',
+         ["support-fund-for-community-events"]),
+    ):
+        with patch.object(cli, "fetch_text", return_value=body):
+            try:
+                result = cli.command_funds(args)
+            except cli.UpstreamUnavailable:
+                assert not expected, (name, expected)
+            else:
+                actual = [row["slug"] for row in result["records"]]
+                assert actual == expected, (name, actual, expected)
+
 
 
 def main() -> int:
