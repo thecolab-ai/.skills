@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import subprocess
 from pathlib import Path
 
@@ -63,15 +64,38 @@ def vdiff(a: str, b: str, px_threshold: int = 50, delta: int = 8, start_frame: i
         raise InputError("videos have different sizes")
     w, h = ia["width"], ia["height"]
     bad = []
-    n = 0
-    for i, (x, y) in enumerate(zip(_frames(a, w, h), _frames(b, w, h))):
-        n += 1
+    frames_a = 0
+    frames_b = 0
+    for i, (x, y) in enumerate(itertools.zip_longest(_frames(a, w, h), _frames(b, w, h), fillvalue=None)):
+        if x is not None:
+            frames_a += 1
+        if y is not None:
+            frames_b += 1
+        if x is None or y is None:
+            bad.append({
+                "frame": i + start_frame,
+                "pixels": w * h,
+                "max": 255,
+                "reason": "missing_in_a" if x is None else "missing_in_b",
+            })
+            continue
         diff = np.abs(x - y)
         px = int((diff > delta).sum())
         if px > px_threshold:
             ys, xs = np.nonzero(diff > delta)
             bad.append({"frame": i + start_frame, "pixels": px, "max": int(diff.max()), "bbox": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]})
-    return {"a": a, "b": b, "frames": n, "differing_frames": len(bad), "frames_detail": bad[:500], "identical": not bad}
+    length_mismatch = frames_a != frames_b
+    return {
+        "a": a,
+        "b": b,
+        "frames": max(frames_a, frames_b),
+        "frames_a": frames_a,
+        "frames_b": frames_b,
+        "length_mismatch": length_mismatch,
+        "differing_frames": len(bad),
+        "frames_detail": bad[:500],
+        "identical": (not bad) and (not length_mismatch),
+    }
 
 
 def deliver(video: str, audio: str | None, outdir: str, name: str, max_mb: float = 60.0, stills: list[float] | None = None, master_crf: int = 15, audio_kbps: int = 192, max_video_kbps: int = 12000) -> dict:
