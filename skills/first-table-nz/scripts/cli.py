@@ -306,9 +306,30 @@ def graphql(query: str, variables: dict[str, Any]) -> dict[str, Any]:
         die(f"GraphQL returned non-JSON response: {text[:200]}", code=6)
     if not isinstance(data, dict):
         die(f"GraphQL returned unexpected JSON root: {type(data).__name__}", code=6)
-    if data.get("errors") and not data.get("data"):
-        die("GraphQL error: " + "; ".join(e.get("message", str(e)) for e in data["errors"]), code=5)
-    return data.get("data") or {}
+    errors = data.get("errors")
+    if errors is not None and not isinstance(errors, list):
+        die(f"GraphQL returned non-list errors: {type(errors).__name__}", code=6)
+    if errors:
+        messages = [str(e.get("message", e)) if isinstance(e, dict) else str(e) for e in errors]
+        die("GraphQL error: " + "; ".join(messages), code=6)
+    payload = data.get("data")
+    if not isinstance(payload, dict):
+        die(f"GraphQL response has no data object (got {type(payload).__name__})", code=6)
+    return payload
+
+
+def require_list_of_dicts(data: dict[str, Any], key: str) -> list[dict[str, Any]]:
+    """Validate a GraphQL list field at the response boundary: it must be
+    present and be a list whose items are all objects; otherwise exit 6."""
+    if key not in data:
+        die(f"GraphQL response is missing {key!r}", code=6)
+    value = data[key]
+    if not isinstance(value, list):
+        die(f"GraphQL {key!r} is not a list (got {type(value).__name__})", code=6)
+    for index, item in enumerate(value):
+        if not isinstance(item, dict):
+            die(f"GraphQL {key!r}[{index}] is not an object (got {type(item).__name__})", code=6)
+    return value
 
 
 def city_slug(value: str) -> str:
@@ -446,7 +467,11 @@ def flatten_restaurant(raw: dict[str, Any]) -> dict[str, Any]:
 
 def restaurant_detail(restaurant_id: int) -> dict[str, Any]:
     data = graphql(RESTAURANT_DETAILS_QUERY, {"id": int(restaurant_id)})
-    restaurant = data.get("Restaurant")
+    if "Restaurant" not in data:
+        die("GraphQL response is missing 'Restaurant'", code=6)
+    restaurant = data["Restaurant"]
+    if restaurant is not None and not isinstance(restaurant, dict):
+        die(f"GraphQL 'Restaurant' is not an object (got {type(restaurant).__name__})", code=6)
     if not restaurant:
         die(f"restaurant #{restaurant_id} not found")
     assert isinstance(restaurant, dict)
@@ -468,7 +493,15 @@ def restaurant_ids(region_id: int | None = None, *, people: int = DEFAULT_PEOPLE
     if ids:
         variables["ids"] = ids
     data = graphql(ALL_RESTAURANT_IDS_QUERY, variables)
-    return [int(row["id"]) for row in data.get("allRestaurants") or [] if row and row.get("id")]
+    ids: list[int] = []
+    for row in require_list_of_dicts(data, "allRestaurants"):
+        rid = row.get("id")
+        if rid is None:
+            continue
+        if isinstance(rid, bool) or not isinstance(rid, (int, str)) or not str(rid).isdigit():
+            die(f"GraphQL allRestaurants id is not an integer: {rid!r}", code=6)
+        ids.append(int(rid))
+    return ids
 
 
 def text_match(row: dict[str, Any], query: str | None) -> bool:
@@ -586,7 +619,7 @@ def fetch_availability(
     timed_out = False
     while True:
         data = graphql(AVAILABILITY_QUERY, variables)
-        items = [item for item in (data.get("allAvailabilitySearch") or []) if item]
+        items = require_list_of_dicts(data, "allAvailabilitySearch")
         if not refresh:
             break
         pending = [item for item in items if item.get("syncStatus") not in SYNC_TERMINAL_STATUSES]

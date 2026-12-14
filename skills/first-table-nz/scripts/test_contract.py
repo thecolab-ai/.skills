@@ -516,6 +516,67 @@ class FirstTableRegressionTable(unittest.TestCase):
                 self.assertEqual(code, 6)
                 self.assertEqual(out, "")
 
+    def test_graphql_response_boundary_rows(self) -> None:
+        item = {"restaurantId": 1, "available": True, "syncStatus": "COMPLETE", "availableTimes": []}
+        bad = [
+            ("data_empty_object", {"data": {}}),
+            ("no_data_key", {"foo": 1}),
+            ("errors_empty_data_null", {"errors": [], "data": None}),
+            ("errors_non_empty_no_data", {"errors": [{"message": "x"}]}),
+            ("errors_non_empty_with_data", {"errors": [{"message": "x"}], "data": {"allAvailabilitySearch": [item]}}),
+            ("errors_not_list", {"errors": "boom", "data": {"allAvailabilitySearch": []}}),
+            ("data_is_list", {"data": [1]}),
+            ("availability_null", {"data": {"allAvailabilitySearch": None}}),
+            ("availability_not_list", {"data": {"allAvailabilitySearch": {"x": 1}}}),
+            ("availability_string_item", {"data": {"allAvailabilitySearch": ["x"]}}),
+            ("availability_null_item", {"data": {"allAvailabilitySearch": [item, None]}}),
+        ]
+        for label, body in bad:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["availability", "1", "--json", "--no-refresh"],
+                                               _router({}, NON_CITY, lambda _req, b=body: _gql_json(b)))
+                self.assertEqual(code, 6, msg=err)
+                self.assertEqual(out, "")
+        good = [
+            ("empty_results", {"data": {"allAvailabilitySearch": []}}, [], [1]),
+            ("empty_errors_list_with_data", {"errors": [], "data": {"allAvailabilitySearch": [item]}}, [1], []),
+        ]
+        for label, body, result_ids, no_data in good:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["availability", "1", "--json", "--no-refresh"],
+                                               _router({}, NON_CITY, lambda _req, b=body: _gql_json(b)))
+                self.assertEqual(code, 0, msg=err)
+                payload = json.loads(out)
+                self.assertEqual([r["restaurant_id"] for r in payload["results"]], result_ids)
+                self.assertEqual(payload["no_data_ids"], no_data)
+
+        pages = {SITE + "/auckland": _city(1, "auckland", "Auckland")}
+        search_bad = [
+            ("ids_missing_key", {"data": {}}),
+            ("ids_string_item", {"data": {"allRestaurants": ["x"]}}),
+            ("ids_non_int_id", {"data": {"allRestaurants": [{"id": "abc"}]}}),
+        ]
+        for label, body in search_bad:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["search", "--json"],
+                                               _router(pages, NON_CITY, lambda _req, b=body: _gql_json(b)))
+                self.assertEqual(code, 6, msg=err)
+                self.assertEqual(out, "")
+        code, out, err = self.run_main(["search", "--json"],
+                                       _router(pages, NON_CITY, lambda _req: _gql_json({"data": {"allRestaurants": []}})))
+        self.assertEqual(code, 0, msg=err)
+        self.assertEqual(json.loads(out)["count"], 0)
+        for label, body, expected in (
+            ("detail_missing_key", {"data": {}}, 6),
+            ("detail_string", {"data": {"Restaurant": "x"}}, 6),
+            ("detail_null_not_found", {"data": {"Restaurant": None}}, 1),
+        ):
+            with self.subTest(label=label):
+                code, out, _ = self.run_main(["detail", "5", "--json"],
+                                             _router({}, NON_CITY, lambda _req, b=body: _gql_json(b)))
+                self.assertEqual(code, expected)
+                self.assertEqual(out, "")
+
     def test_search_and_detail_probe_rows(self) -> None:
         restaurant = {"__typename": "Restaurant", "id": 11, "title": "Thai Palace", "slug": "/auckland/thai-palace",
                       "reviewSummary": "Great thai", "sessionTypes": ["dinner"], "region": {"id": 1, "menuTitle": "Auckland"}}
