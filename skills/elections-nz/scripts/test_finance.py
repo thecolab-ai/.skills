@@ -16,6 +16,11 @@ sys.path.insert(0, str(SKILL.parents[1] / "lib"))
 
 import cli  # noqa: E402
 import nzfetch  # noqa: E402
+from election_results import (  # noqa: E402
+    parse_overall_results,
+    parse_turnout,
+    parse_winning_candidates,
+)
 from political_finance import (  # noqa: E402
     ANNUAL_URL,
     EXPENSE_URLS,
@@ -187,6 +192,63 @@ class CliTests(unittest.TestCase):
         self.assertEqual(error["error"], "invalid_input_or_source_schema")
         self.assertIn("requested reporting year 2016", error["message"])
 
+    def test_cli_layout_schema_errors_exit_6_while_usage_errors_exit_2(self) -> None:
+        bad_annual = ANNUAL.replace("<td>$1,234.50</td>", '<td colspan="2">$1,234.50</td>', 1)
+        code, stdout, stderr = self.invoke(
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--json"], bad_annual
+        )
+        self.assertEqual(code, 6)
+        self.assertEqual(stdout, "")
+        self.assertIn("unsupported annual aggregate row layout", json.loads(stderr)["message"])
+
+        bad_expense = EXPENSES.replace("<td>$100.00</td>", '<td colspan="2">$100.00</td>', 1)
+        code, stdout, stderr = self.invoke(
+            ["finance-aggregates", "--kind", "expenses", "--year", "2023", "--json"], bad_expense
+        )
+        self.assertEqual(code, 6)
+        self.assertEqual(stdout, "")
+        self.assertIn("unsupported party-expense aggregate row layout", json.loads(stderr)["message"])
+
+        for argv in (
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--limit", "0", "--json"],
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--limit", "101", "--json"],
+            ["finance-aggregates", "--kind", "expenses", "--year", "2020", "--json"],
+            ["finance-rules", "--kind", "expenses", "--year", "2020", "--json"],
+            ["results", "--year", "2014", "--json"],
+            ["results", "--year", "2005", "--json"],
+            ["results", "--year", "1999", "--json"],
+        ):
+            code, stdout, stderr = self.invoke(argv, AssertionError("should not fetch on usage error"))
+            self.assertEqual(code, 2, f"expected exit 2 for {argv}, got {code}: {stderr}")
+            self.assertEqual(stdout, "")
+            self.assertEqual(json.loads(stderr)["error"], "invalid_input_or_source_schema")
+
+
+class NonFiniteResultsTests(unittest.TestCase):
+    OVERALL = (FIXTURES / "overall-results.csv").read_text(encoding="utf-8")
+    TURNOUT = (FIXTURES / "turnout.csv").read_text(encoding="utf-8")
+    CANDIDATES = (FIXTURES / "winning-candidates.csv").read_text(encoding="utf-8")
+
+    def test_non_finite_numbers_rejected_as_schema_errors(self) -> None:
+        url = "https://archive.electionresults.govt.nz/electionresults_2023/statistics/csv/overall-results-summary.csv"
+        for bad in ("NaN", "Inf", "-Inf"):
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                parse_overall_results(self.OVERALL.replace("38.08", bad, 1), url, STAMP)
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                parse_turnout(self.TURNOUT.replace("80.30", bad, 1), url, STAMP)
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                parse_winning_candidates(self.CANDIDATES.replace("48.26%", f"{bad}%", 1), url, STAMP)
+
+        stdout, stderr = io.StringIO(), io.StringIO()
+        nan_csv = self.OVERALL.replace("38.08", "NaN", 1)
+        with patch.object(sys, "argv", ["cli.py", "results", "--year", "2023", "--limit", "1", "--json"]), patch.object(
+            cli.nzfetch, "fetch_text", return_value=nan_csv
+        ), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = cli.main()
+        self.assertEqual(code, 6)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("non-finite", json.loads(stderr.getvalue())["message"])
+
 
 class ResultsExportCliTests(unittest.TestCase):
     """Results exports: archive host first, and HTTP 404 is permanent drift, not an outage."""
@@ -237,6 +299,64 @@ class ResultsExportCliTests(unittest.TestCase):
         self.assertEqual((code, json.loads(stderr)["error"], urls), (4, "blocked", [self.ARCHIVE]))
         code, _, stderr, urls = self.invoke([nzfetch.FetchError(f"HTTP 503 from {self.ARCHIVE}")])
         self.assertEqual((code, json.loads(stderr)["error"], urls), (5, "source_unavailable", [self.ARCHIVE]))
+
+
+class DonationLinkCliTests(unittest.TestCase):
+    """Donations/expenses links and the other CLI commands keep main's document-link behaviour."""
+
+    def invoke(self, argv: list[str], response: str | Exception) -> tuple[int, str, str]:
+        stdout, stderr = io.StringIO(), io.StringIO()
+        kwargs = {"side_effect": response} if isinstance(response, Exception) else {"return_value": response}
+        with patch.object(sys, "argv", ["cli.py", *argv]), patch.object(
+            cli.nzfetch, "fetch_text", **kwargs
+        ), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = cli.main()
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_cli_donations_with_section_heading_and_nested_rows(self) -> None:
+        html = (
+            '<section><h3>Green Party</h3><table>'
+            '<tr><td>Jane Doe</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr>'
+            '<tr><td>John Roe</td><td><a href="/assets/green-2.pdf">PDF</a></td></tr>'
+            '</table></section>'
+            '<section><h3>Labour Party</h3><table>'
+            '<tr><td>Ann Poe</td><td><a href="/assets/labour-1.pdf">PDF</a></td></tr></table></section>'
+        )
+        code, stdout, _ = self.invoke(["donations", "--party", "Green Party", "--json"], html)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            [row["document_url"] for row in json.loads(stdout)["data"]],
+            ["https://elections.nz/assets/green-1.pdf", "https://elections.nz/assets/green-2.pdf"],
+        )
+
+    def test_cli_review_probe_rows_unchanged(self) -> None:
+        overall = (FIXTURES / "overall-results.csv").read_text(encoding="utf-8")
+        finance = (FIXTURES / "finance.html").read_text(encoding="utf-8")
+        for argv, response, count in (
+            (["results", "--year", "2023", "--limit", "3", "--json"], overall, 2),
+            (["results", "--year", "2017", "--json"], overall, 2),
+            (["finance-aggregates", "--kind", "annual", "--year", "2025", "--json"], ANNUAL, 4),
+            (["finance-rules", "--kind", "annual", "--year", "2025", "--json"], ANNUAL, 2),
+            (["finance-aggregates", "--kind", "expenses", "--year", "2023", "--json"], EXPENSES, 8),
+            (["donations", "--party", "Example Party", "--json"], finance, 1),
+        ):
+            with self.subTest(argv=argv):
+                code, stdout, _ = self.invoke(argv, response)
+                self.assertEqual(code, 0)
+                self.assertEqual(len(json.loads(stdout)["data"]), count)
+        for argv in (
+            ["results", "--year", "2023", "--json"],
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--json"],
+        ):
+            with self.subTest(error_page=argv):
+                code, stdout, stderr = self.invoke(argv, "<html><body>Service error</body></html>")
+                self.assertEqual((code, stdout), (6, ""))
+                self.assertEqual(json.loads(stderr)["error"], "invalid_input_or_source_schema")
+            with self.subTest(transport=argv):
+                code, _, stderr = self.invoke(argv, nzfetch.FetchError("HTTP 503 from upstream"))
+                self.assertEqual((code, json.loads(stderr)["error"]), (5, "source_unavailable"))
+                code, _, stderr = self.invoke(argv, nzfetch.Blocked("official source challenge"))
+                self.assertEqual((code, json.loads(stderr)["error"]), (4, "blocked"))
 
 
 if __name__ == "__main__":
