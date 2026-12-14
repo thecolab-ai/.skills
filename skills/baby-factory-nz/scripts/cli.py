@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import http.client
 import json
 import math
 import re
@@ -71,6 +72,8 @@ def fetch_text(url: str, timeout: int = 10) -> tuple[str, str]:
         raise CliError(f"network error calling {url}: {exc.reason}") from exc
     except TimeoutError as exc:
         raise CliError(f"request timed out after {timeout}s: {url}") from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise CliError(f"network error calling {url}: {exc}") from exc
 
 
 def number(value: Any) -> float | None:
@@ -128,8 +131,8 @@ def normalize_search_item(raw: dict[str, Any]) -> dict[str, Any]:
     variants = [normalize_variant(item) for item in variants_value if isinstance(item, dict)] if isinstance(variants_value, list) else []
     prices = [item["price"] for item in variants if item.get("price") is not None]
     regular = [item["regular_price"] for item in variants if item.get("regular_price") is not None]
-    url_key = stylecolour.get("urlkey") or ""
-    source_url = urllib.parse.urljoin(BASE, "/" + str(url_key).lstrip("/"))
+    url_key = str(stylecolour.get("urlkey") or "").strip().lstrip("/")
+    source_url = urllib.parse.urljoin(BASE, "/" + url_key) if url_key else None
     return {
         "id": raw.get("productid"),
         "style": raw.get("style"),
@@ -142,20 +145,27 @@ def normalize_search_item(raw: dict[str, Any]) -> dict[str, Any]:
         "on_sale": any(item.get("on_sale") for item in variants),
         "variants": variants,
         "image": image_url(stylecolour),
-        "source_url": source_url if is_allowed_url(source_url) else None,
+        "source_url": source_url if source_url and is_allowed_url(source_url) else None,
     }
 
 
 def json_ld_objects(markup: str) -> list[dict[str, Any]]:
     objects: list[dict[str, Any]] = []
-    pattern = re.compile(r"<script[^>]*type=[\"']application/ld\+json[\"'][^>]*>(.*?)</script>", re.I | re.S)
+    pattern = re.compile(r"<script[^>]*type\s*=\s*[\"']application/ld\+json[\"'][^>]*>(.*?)</script>", re.I | re.S)
     for match in pattern.finditer(markup):
         try:
             value = json.loads(match.group(1).strip())
         except (json.JSONDecodeError, TypeError):
             continue
-        candidates = value.get("@graph", []) if isinstance(value, dict) and isinstance(value.get("@graph"), list) else [value]
-        objects.extend(item for item in candidates if isinstance(item, dict))
+        queue: list[Any] = value if isinstance(value, list) else [value]
+        for entry in queue:
+            if not isinstance(entry, dict):
+                continue
+            graph = entry.get("@graph")
+            if isinstance(graph, list):
+                objects.extend(item for item in graph if isinstance(item, dict))
+            else:
+                objects.append(entry)
     return objects
 
 
@@ -281,18 +291,24 @@ def snapshot(value: str, timeout: int) -> dict[str, Any]:
     }
 
 
+def _format_price(value: Any) -> str:
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value):
+        return f"${value:.2f}"
+    return "n/a"
+
+
 def emit(data: dict[str, Any], json_output: bool) -> None:
     if json_output:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     elif data["command"] == "search":
         print(f"{data['count']} Baby Factory result(s) for {data['query']!r}")
         for item in data["results"]:
-            print(f"${item.get('price', 0):.2f}  {item.get('name')}\n          {item.get('source_url')}")
+            print(f"{_format_price(item.get('price'))}  {item.get('name')}\n          {item.get('source_url') or 'n/a'}")
     elif data["command"] == "product":
         item = data["product"]
-        print(f"{item.get('name')}\n${item.get('price', 0):.2f} {item.get('currency')} | {item.get('availability') or 'availability not stated'}\n{data['source_url']}")
+        print(f"{item.get('name')}\n{_format_price(item.get('price'))} {item.get('currency')} | {item.get('availability') or 'availability not stated'}\n{data['source_url']}")
     else:
-        print(f"{data.get('name')}: ${data.get('price', 0):.2f} {data.get('currency')}\n{data['source_url']}")
+        print(f"{data.get('name')}: {_format_price(data.get('price'))} {data.get('currency')}\n{data['source_url']}")
 
 
 def bounded_limit(value: str) -> int:

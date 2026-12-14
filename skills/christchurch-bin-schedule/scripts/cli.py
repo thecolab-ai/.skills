@@ -10,7 +10,8 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -19,12 +20,30 @@ from typing import Any
 ADDRESS_SUGGEST_URL = "https://opendata.ccc.govt.nz/CCCSearch/rest/address/suggest"
 COLLECTION_URL = "https://ccc.govt.nz/services/rubbish-and-recycling/collections/getProperty"
 MAIN_PAGE = "https://ccc.govt.nz/services/rubbish-and-recycling/collections/"
+ALLOWED_HOSTS = frozenset({"ccc.govt.nz", "opendata.ccc.govt.nz"})
+NZ_TZ = ZoneInfo("Pacific/Auckland")
 
 BIN_LABELS = {
     "Garbage": "Rubbish (red bin)",
     "Recycle": "Recycling (yellow bin)",
     "Organic": "Organics (green bin)",
 }
+
+
+def auckland_today(now: datetime | None = None) -> date:
+    """Return the current calendar date in Pacific/Auckland."""
+    current = datetime.now(timezone.utc) if now is None else now
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=timezone.utc)
+    return current.astimezone(NZ_TZ).date()
+
+
+def _is_not_out_of_date(value: Any) -> bool:
+    if value is False:
+        return True
+    if isinstance(value, str) and value.strip().lower() == "false":
+        return True
+    return False
 
 
 def fetch_json(url: str, headers: dict[str, str] | None = None, timeout: int = 15) -> Any:
@@ -36,6 +55,7 @@ def fetch_json(url: str, headers: dict[str, str] | None = None, timeout: int = 1
             headers=headers,
             timeout=timeout,
             context=ctx,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
         raise RuntimeError(
@@ -53,10 +73,14 @@ def find_rating_unit_id(address: str) -> dict[str, Any] | None:
     url = f"{ADDRESS_SUGGEST_URL}?{qs}"
     results = fetch_json(url)
 
+    if not isinstance(results, list):
+        raise RuntimeError("CCC address suggest returned unexpected schema (expected list)")
     if not results:
         return None
 
     first = results[0]
+    if not isinstance(first, dict) or first.get("RatingUnitID") is None or not first.get("FullStreetAddress"):
+        raise RuntimeError("CCC address suggest entry missing RatingUnitID or FullStreetAddress")
     return {
         "rating_unit_id": first["RatingUnitID"],
         "address": first["FullStreetAddress"],
@@ -64,7 +88,7 @@ def find_rating_unit_id(address: str) -> dict[str, Any] | None:
     }
 
 
-def get_collection(rating_unit_id: int) -> dict[str, Any]:
+def get_collection(rating_unit_id: int, *, address: str | None = None) -> dict[str, Any]:
     """Fetch and parse CCC collection schedule for a property."""
     url = f"{COLLECTION_URL}?ID={rating_unit_id}"
     headers = {
@@ -75,26 +99,41 @@ def get_collection(rating_unit_id: int) -> dict[str, Any]:
     }
 
     data = fetch_json(url, headers=headers)
+    if not isinstance(data, dict) or not isinstance(data.get("bins"), dict):
+        raise RuntimeError("CCC getProperty response missing bins object")
 
-    bins = data.get("bins", {})
+    bins = data["bins"]
 
     # Routes tell us the regular schedule
-    routes = bins.get("routes", [])
+    routes = bins.get("routes")
+    if not isinstance(routes, list) or not all(
+        isinstance(r, dict) and r.get("material") is not None and r.get("day_of_week") is not None
+        for r in routes
+    ):
+        raise RuntimeError("CCC getProperty response missing valid bins.routes list")
 
     # Collections are the actual planned dates
-    collections = bins.get("collections", [])
+    collections = bins.get("collections")
+    if not isinstance(collections, list) or not all(
+        isinstance(c, dict) and c.get("material") is not None and isinstance(c.get("next_planned_date"), str)
+        for c in collections
+    ):
+        raise RuntimeError("CCC getProperty response missing valid bins.collections list")
 
-    # Filter to current/future collections only
-    today = date.today().isoformat()
+    # Filter to current/future collections only using Pacific/Auckland calendar date
+    today = auckland_today().isoformat()
     upcoming = [
         c for c in collections
-        if c.get("out_of_date") == "False" and c.get("next_planned_date", "") >= today
+        if _is_not_out_of_date(c.get("out_of_date")) and c["next_planned_date"] >= today
     ]
     upcoming.sort(key=lambda c: c["next_planned_date"])
 
+    resolved_address = str(address or data.get("address") or "").strip()
+    page_url = f"{MAIN_PAGE}?address={urllib.parse.quote(resolved_address)}" if resolved_address else MAIN_PAGE
+
     return {
         "rating_unit_id": str(rating_unit_id),
-        "address": data.get("address", ""),
+        "address": resolved_address,
         "routes": {r["material"]: r["day_of_week"] for r in routes},
         "collections": [
             {
@@ -105,7 +144,7 @@ def get_collection(rating_unit_id: int) -> dict[str, Any]:
             for c in upcoming
         ],
         "source": "Christchurch City Council collection-day page",
-        "url": f"{MAIN_PAGE}?address={urllib.parse.quote(data.get('address', ''))}",
+        "url": page_url,
     }
 
 
@@ -163,14 +202,13 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     print(f"christchurch-bin-schedule: {msg}", file=sys.stderr)
                 return 1
-            result = get_collection(match["rating_unit_id"])
-            result["address"] = match["address"]
+            result = get_collection(match["rating_unit_id"], address=match["address"])
         else:
             ap.print_help()
             return 1
 
         if args.json:
-            print(json.dumps(result, indent=2, ensure_ascii=False))
+            print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print_human(result)
         return 0

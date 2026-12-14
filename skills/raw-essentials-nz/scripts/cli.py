@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only Raw Essentials NZ public catalogue and store CLI."""
 from __future__ import annotations
-import argparse, datetime as dt, html, json, math, re, sys, urllib.error, urllib.parse, urllib.request
+import argparse, datetime as dt, html, http.client, json, math, re, sys, urllib.error, urllib.parse, urllib.request
 from html.parser import HTMLParser
 
 BASE="https://rawessentials.co.nz"; UA="TheColabSkills/1.0 (+https://github.com/thecolab-ai/.skills; read-only)"; MAX=50; MAX_BYTES=5_000_000
@@ -29,7 +29,7 @@ def get(url, timeout):
    if len(body)>MAX_BYTES: raise CliError("upstream response exceeded the 5 MB safety limit")
    return body.decode("utf-8","replace"),r.url
  except urllib.error.HTTPError as e: raise CliError(f"upstream returned HTTP {e.code} for {url}") from e
- except (urllib.error.URLError,TimeoutError,OSError) as e: raise CliError(f"network error for {url}: {getattr(e,'reason',str(e))}") from e
+ except (urllib.error.URLError,TimeoutError,http.client.HTTPException,OSError) as e: raise CliError(f"network error for {url}: {getattr(e,'reason',str(e))}") from e
 def text(value): return re.sub(r"\s+"," ",html.unescape(re.sub(r"<[^>]+>"," ",value))).strip()
 class ProductMetadataParser(HTMLParser):
  def __init__(self):super().__init__();self.meta={};self.json_ld=[];self._in_json_ld=False;self._script=[]
@@ -60,14 +60,16 @@ def product_nodes(value):
 def json_ld_products(raw):
  try:return list(product_nodes(json.loads(raw)))
  except (ValueError,RecursionError):return []
-def product_price(page):
- parser=ProductMetadataParser();parser.feed(page)
+def product_price(page, parser=None):
+ if parser is None:
+  parser=ProductMetadataParser();parser.feed(page)
  for raw in parser.json_ld:
   for product in json_ld_products(raw):
    offers=product.get("offers",[]);offers=offers if isinstance(offers,list) else [offers]
    for offer in offers:
     if not isinstance(offer,dict):continue
-    price=amount(offer.get("price",offer.get("lowPrice")))
+    price=amount(offer.get("price"))
+    if price is None:price=amount(offer.get("lowPrice"))
     if price is not None and str(offer.get("priceCurrency","")).upper()=="NZD":return price,f"NZ${price:.2f}"
  for prefix in ("product:price","og:price"):
   price=amount(parser.meta.get(prefix+":amount"));currency=parser.meta.get(prefix+":currency","")
@@ -89,13 +91,19 @@ def catalogue_url(query,pet_type,page):
 def search(query, pet_type, page, max_results, timeout):
  if not query.strip(): raise CliError("search query must not be empty")
  url=catalogue_url(query,pet_type,page)
- body,final=get(url,timeout); needle=query.casefold(); rows=[r for r in links(body,final) if needle in r["title"].casefold() or needle in r["url"].casefold()]
+ body,final=get(url,timeout)
+ tokens=re.findall(r"[0-9a-zA-Z]+",query.casefold()) or query.casefold().split()
+ rows=[r for r in links(body,final) if all(tok in f"{r['title']} {urllib.parse.unquote(r['url'])}".casefold() for tok in tokens)]
  return {"source":"raw-essentials-public-html","source_url":final,"retrieved_at":stamp(),"query":query,"pet_type":pet_type,"page":page,"limit":max_results,"results":rows[:max_results],"note":"Public catalogue snapshot only; raw feeding and supplement suitability are not veterinary advice."}
 def detail(value, timeout):
  url=urllib.parse.urljoin(BASE,value) if not value.startswith("http") else value
  if not allowed(url) or not urllib.parse.urlparse(url).path.startswith("/product/"): raise CliError("provide a Raw Essentials HTTPS /product/ URL")
- body,final=get(url,timeout); title=re.search(r'<h1\b[^>]*>(.*?)</h1>',body,re.I|re.S) or re.search(r'<title>(.*?)</title>',body,re.I|re.S); description=re.search(r'<meta\s+name=["\']description["\']\s+content=["\']([^"\']+)',body,re.I);price,price_text=product_price(body)
- return {"source":"raw-essentials-public-html","source_url":final,"retrieved_at":stamp(),"product":{"title":text(title.group(1)) if title else "","url":final,"description":html.unescape(description.group(1)) if description else None,"price_nzd":price,"price_text":price_text,"price_note":"Advertised Product offer; variants and unit pricing may differ." if price is not None else None},"note":"Public product page snapshot only; verify variants, pack sizes and unit pricing on the product page. Product suitability is not veterinary advice."}
+ body,final=get(url,timeout); title=re.search(r'<h1\b[^>]*>(.*?)</h1>',body,re.I|re.S) or re.search(r'<title>(.*?)</title>',body,re.I|re.S)
+ parser=ProductMetadataParser();parser.feed(body)
+ raw_desc=parser.meta.get("description")
+ description=raw_desc.strip() if isinstance(raw_desc,str) and raw_desc.strip() else None
+ price,price_text=product_price(body,parser=parser)
+ return {"source":"raw-essentials-public-html","source_url":final,"retrieved_at":stamp(),"product":{"title":text(title.group(1)) if title else "","url":final,"description":description,"price_nzd":price,"price_text":price_text,"price_note":"Advertised Product offer; variants and unit pricing may differ." if price is not None else None},"note":"Public product page snapshot only; verify variants, pack sizes and unit pricing on the product page. Product suitability is not veterinary advice."}
 def store_links(page,base):
  rows=[];seen=set()
  for href,label in re.findall(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>',page,re.I|re.S):
@@ -107,7 +115,7 @@ def stores(timeout):
  body,final=get(BASE+"/stores",timeout)
  return {"source":"raw-essentials-public-html","source_url":final,"retrieved_at":stamp(),"results":store_links(body,final)[:MAX]}
 def emit(data,as_json):
- if as_json: print(json.dumps(data,ensure_ascii=False,indent=2));return
+ if as_json: print(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False));return
  for r in data.get("results", [data.get("product")] if data.get("product") else []): print(f"{r.get('title',r.get('name',''))} | {r.get('url','')}")
 def main():
  ap=argparse.ArgumentParser(description="Read-only Raw Essentials NZ public catalogue, detail and store CLI."); ap.add_argument("--timeout",type=number,default=10,help="network timeout seconds, 1-50 (default: 10)"); sub=ap.add_subparsers(dest="cmd",required=True)

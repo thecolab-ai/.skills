@@ -18,6 +18,7 @@ from result_contract import result_envelope, utc_now  # noqa: E402
 from schools_directory import DATA_URL, RESOURCE_URL, nearest, normalize, opened_since  # noqa: E402
 
 HOSTS = {"catalogue.data.govt.nz"}
+MAX_DATASTORE_PAGES = 10
 WARNINGS = [
     "Directory fields, including the Equity Index, are not school rankings or quality claims.",
     "Indicative rolls are ENROL estimates rather than formal roll-return counts.",
@@ -59,6 +60,61 @@ def parse_input_date(value: str, option: str) -> date:
     return parsed
 
 
+def _ckan_result(response: object, label: str) -> dict:
+    if not isinstance(response, dict):
+        raise ValueError(f"{label} response must be a JSON object")
+    if response.get("success") is False:
+        raise ValueError(f"{label} reported success=false")
+    result = response.get("result")
+    if not isinstance(result, dict):
+        raise ValueError(f"{label} result must be a JSON object")
+    return result
+
+
+def _fetch_all_records() -> list:
+    all_records: list = []
+    offset = 0
+    total: int | None = None
+    for _ in range(MAX_DATASTORE_PAGES):
+        url = DATA_URL if offset == 0 else f"{DATA_URL}&offset={offset}"
+        payload = _ckan_result(nzfetch.fetch_json(url, timeout=30, allowed_hosts=HOSTS), "Schools Directory datastore")
+        batch = payload.get("records")
+        if not isinstance(batch, list):
+            raise ValueError("Schools Directory datastore records must be a list")
+        raw_total = payload.get("total")
+        if raw_total is not None:
+            if isinstance(raw_total, bool) or not isinstance(raw_total, int) or raw_total < 0:
+                raise ValueError("Schools Directory datastore total must be a non-negative integer")
+            total = raw_total
+        all_records.extend(batch)
+        if total is None or len(all_records) >= total:
+            return all_records
+        if not batch:
+            raise ValueError(f"Schools Directory datastore truncated at {len(all_records)} of {total} records")
+        offset = len(all_records)
+    raise ValueError(f"Schools Directory datastore exceeded pagination limit ({len(all_records)} of {total} records)")
+
+
+def print_human(data: list[dict], source_url: str, last_modified: str | None) -> None:
+    if not data:
+        print("No matching schools found.")
+        return
+    for row in data:
+        parts = [f"[{row.get('school_id') or '?'}] {row.get('name') or 'Unknown'}"]
+        if row.get("school_type"):
+            parts.append(str(row["school_type"]))
+        if row.get("town_city"):
+            parts.append(str(row["town_city"]))
+        if row.get("total_roll") is not None:
+            parts.append(f"roll {row['total_roll']}")
+        if row.get("distance_km") is not None:
+            parts.append(f"{row['distance_km']:.3f} km")
+        if row.get("change_type") and row.get("date_opened"):
+            parts.append(f"opened {str(row['date_opened'])[:10]}")
+        print(" | ".join(parts))
+    print(f"Source: {source_url} (last modified {last_modified or 'unknown'})")
+
+
 def main() -> int:
     args = build_parser().parse_args()
     if not 1 <= args.limit <= 100:
@@ -89,12 +145,12 @@ def main() -> int:
         return 2
     retrieved_at = utc_now()
     try:
-        metadata = nzfetch.fetch_json(RESOURCE_URL, timeout=25, allowed_hosts=HOSTS)["result"]
-        payload = nzfetch.fetch_json(DATA_URL, timeout=30, allowed_hosts=HOSTS)["result"]
+        metadata = _ckan_result(nzfetch.fetch_json(RESOURCE_URL, timeout=25, allowed_hosts=HOSTS), "Schools Directory metadata")
+        raw_records = _fetch_all_records()
         source_url = metadata.get("url") or DATA_URL
         records = [
             normalize(row, source_url=source_url, retrieved_at=retrieved_at, last_modified=metadata.get("last_modified"))
-            for row in payload["records"]
+            for row in raw_records
         ]
         if args.command == "search":
             needle = args.query.casefold()
@@ -127,7 +183,10 @@ def main() -> int:
             warnings=warnings,
             blocked=False,
         )
-        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
+        if args.json:
+            print(json.dumps(envelope, indent=2, ensure_ascii=False, allow_nan=False))
+        else:
+            print_human(data, source_url, metadata.get("last_modified"))
         return 0
     except ValueError as exc:
         print(json.dumps({"error": "source_schema_failure", "message": str(exc)}), file=sys.stderr)

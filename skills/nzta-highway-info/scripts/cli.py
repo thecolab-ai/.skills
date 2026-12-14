@@ -4,17 +4,18 @@
 from __future__ import annotations
 
 import argparse
-import http.client
 import json
 import math
 import re
 import sys
 from collections.abc import Callable
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, NoReturn
-from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
 
 API_ROOT = "https://trafficnz.info/service/traffic/rest/4/"
 SITE_ROOT = "https://trafficnz.info/"
@@ -24,7 +25,6 @@ TIMEOUT_SECONDS = 10
 MAX_RESPONSE_BYTES = 4_000_000
 DEFAULT_LIMIT = 20
 MAX_LIMIT = 100
-USER_AGENT = "thecolab-nzta-highway-info/1.0"
 ALLOWED_HOSTS = {"trafficnz.info"}
 
 ENDPOINTS = {
@@ -332,7 +332,10 @@ NORMALISERS: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
 def parse_response(
     payload: Any, item_key: str, parser: Callable[[dict[str, Any]], dict[str, Any]]
 ) -> list[dict[str, Any]]:
-    validate_json_value(payload)
+    try:
+        validate_json_value(payload)
+    except RecursionError as exc:
+        raise SchemaError("upstream JSON exceeds the supported nesting depth") from exc
     if not isinstance(payload, dict) or not isinstance(payload.get("response"), dict):
         raise SchemaError("upstream response is missing response object")
     response = payload["response"]
@@ -367,53 +370,27 @@ def validate_source_url(url: str) -> None:
         raise SchemaError("upstream redirected outside the declared NZTA host")
 
 
-class NZTARedirectHandler(HTTPRedirectHandler):
-    """Validate each redirect before urllib issues the follow-up request."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        validate_source_url(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
 def fetch_json(url: str) -> Any:
     validate_source_url(url)
-    request = Request(
-        url, headers={"Accept": "application/json", "User-Agent": USER_AGENT}
-    )
     try:
-        opener = build_opener(NZTARedirectHandler())
-        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
-            length = response.headers.get("Content-Length")
-            if length:
-                try:
-                    declared_length = int(length)
-                except ValueError as exc:
-                    raise SchemaError(
-                        "upstream returned an invalid Content-Length header"
-                    ) from exc
-                if declared_length < 0:
-                    raise SchemaError(
-                        "upstream returned an invalid Content-Length header"
-                    )
-                if declared_length > MAX_RESPONSE_BYTES:
-                    raise UpstreamError("upstream response exceeds the 4 MB safety cap")
-            try:
-                body = response.read(MAX_RESPONSE_BYTES + 1)
-            except (OSError, http.client.HTTPException) as exc:
-                raise UpstreamError(f"upstream response interrupted: {exc}") from exc
-            if len(body) > MAX_RESPONSE_BYTES:
-                raise UpstreamError("upstream response exceeds the 4 MB safety cap")
-    except HTTPError as exc:
-        if exc.code in {401, 403, 429}:
-            raise BlockedError(
-                f"upstream access blocked or rate-limited (HTTP {exc.code})"
-            ) from exc
-        raise UpstreamError(f"upstream unavailable (HTTP {exc.code})") from exc
-    except (URLError, TimeoutError) as exc:
-        reason = getattr(exc, "reason", exc)
-        raise UpstreamError(f"upstream unavailable or timed out: {reason}") from exc
-    except (OSError, http.client.HTTPException) as exc:
-        raise UpstreamError(f"upstream connection interrupted: {exc}") from exc
+        body, _content_type, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=TIMEOUT_SECONDS,
+            accept="application/json",
+            expect_json=True,
+            allowed_hosts=ALLOWED_HOSTS,
+            max_bytes=MAX_RESPONSE_BYTES,
+        )
+    except nzfetch.Blocked as exc:
+        raise BlockedError(f"upstream access blocked or rate-limited: {exc}") from exc
+    except nzfetch.ResponseTooLarge as exc:
+        raise UpstreamError("upstream response exceeds the 4 MB safety cap") from exc
+    except nzfetch.FetchError as exc:
+        msg = str(exc)
+        if "allowlist" in msg or "downgrade" in msg:
+            raise SchemaError("upstream redirected outside the declared NZTA host") from exc
+        raise UpstreamError(f"upstream unavailable: {msg}") from exc
+    validate_source_url(final_url)
     try:
         return json.loads(body.decode("utf-8"), parse_constant=reject_json_constant)
     except RecursionError as exc:
@@ -454,6 +431,23 @@ def filter_items(
     return matched
 
 
+def _parse_iso_instant(value: str) -> datetime | None:
+    text = value.strip()
+    if not text:
+        return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    elif re.search(r"[+-]\d{4}$", text):
+        text = text[:-5] + text[-5:-2] + ":" + text[-2:]
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
 def latest_update(items: list[dict[str, Any]]) -> str | None:
     values = [
         str(value)
@@ -461,7 +455,12 @@ def latest_update(items: list[dict[str, Any]]) -> str | None:
         for value in (item.get("last_updated_at"), item.get("last_message_update"))
         if isinstance(value, str) and value
     ]
-    return max(values) if values else None
+    if not values:
+        return None
+    parsed = [(instant, raw) for raw in values if (instant := _parse_iso_instant(raw)) is not None]
+    if parsed:
+        return max(parsed, key=lambda pair: pair[0])[1]
+    return max(values)
 
 
 def warning_for(command: str) -> list[str]:

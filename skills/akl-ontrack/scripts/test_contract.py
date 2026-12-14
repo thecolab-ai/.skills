@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import io
 import json
 import subprocess
@@ -12,6 +13,7 @@ import urllib.request
 from contextlib import redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
@@ -129,15 +131,17 @@ def _loads(name: str) -> object:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def fixture_checks() -> list[str]:
-    """Offline parser, status and bounds checks. Prints one line per case."""
+def fixture_checks(*, verbose: bool = True) -> list[str]:
+    """Offline parser, status and bounds checks. Prints one line per case when verbose."""
     failures: list[str] = []
 
     def check(kind: str, name: str, condition: bool) -> None:
         if condition:
-            print(f"[PASS] {kind} {name}")
+            if verbose:
+                print(f"[PASS] {kind} {name}")
             return
-        print(f"[FAIL] {kind} {name}")
+        if verbose:
+            print(f"[FAIL] {kind} {name}")
         failures.append(f"{kind} {name}")
 
     records = cli.parse_day_document(
@@ -276,12 +280,37 @@ def fixture_checks() -> list[str]:
         "empty index is an empty catalogue",
         empty_index.days == () and empty_index.latest_data is None and "CC BY 4.0" in empty_index.licence,
     )
+
+    overflow_day = json.loads((FIXTURES / "day-positive.json").read_text(encoding="utf-8"))
+    overflow_day["trips"][0][5][0][6] = 10**18
+    overflow_rejected = False
+    try:
+        cli.parse_day_document(overflow_day, expected_date="2026-07-23", source_url=cli.INDEX_URL)
+    except cli.SchemaError as exc:
+        overflow_rejected = exc.code == 6
+    check("fixture", "overflow stop timestamp is schema_failure", overflow_rejected)
+
+    for label, exc_obj in (
+        ("http incomplete read", http.client.IncompleteRead(b"partial")),
+        ("socket reset", ConnectionResetError("connection reset by peer")),
+    ):
+        class _FailOpener:
+            def open(self, req, timeout=None):
+                raise exc_obj
+
+        caught_upstream = False
+        with patch.object(cli.urllib.request, "build_opener", return_value=_FailOpener()):
+            try:
+                cli.live_get(cli.INDEX_URL, cli.MAX_INDEX_BYTES)
+            except cli.UpstreamError as err:
+                caught_upstream = err.code == 5
+        check("fixture", f"{label} maps to upstream_unavailable", caught_upstream)
     return failures
 
 
 def main() -> int:
     check_provenance_contract()
-    failures = fixture_checks()
+    failures = fixture_checks(verbose=False)
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"] and not failures:
         result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "fixtures"))
