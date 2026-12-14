@@ -52,7 +52,11 @@ def positive_int(value):
 VOID_TAGS=frozenset({'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'})
 CARD_CLASSES = {"item", "product-card", "product-item", "product-list-item"}
 CARD_CONTAINERS = {"article", "div", "li"}
-CARD_CHROME = {"aside", "nav", "header", "footer", "script", "style", "template"}
+# Markup excluded from a card's price text. A card's own <header>/<footer> holds
+# its title or price, so those count as part of the card, not as chrome.
+CARD_CHROME = {"aside", "nav", "script", "style", "template"}
+# The container walk never climbs past these: they hold the page, not one card.
+CARD_BOUNDARY = {"html", "body", "main"}
 RESULTS_CLASSES = {"results", "products-grid", "product-grid", "search-results"}
 
 
@@ -136,22 +140,32 @@ class _CardDomIndexer(HTMLParser):
             self._close_node(self.stack.pop(), len(self.page))
 
 
-def _card_for_anchor(anchor, code):
-    # Prefer the marked card. For bare markup use the nearest enclosing
-    # container, never a shared results wrapper or an inter-anchor slice.
-    nearest = None
+def _card_for_anchor(anchor, code, indexer):
+    """Return the card container for a product anchor.
+
+    Candidates are the anchor's ancestors that hold no other product's links,
+    up to a page-level boundary or results wrapper. A container marked with a
+    card class wins; otherwise the innermost candidate whose own markup (minus
+    chrome) carries a price, so a title and price in sibling divs share the
+    card. Without any price the innermost candidate is used.
+    """
+    candidates = []
     current = anchor.parent
     while current is not None and current.codes == {code}:
         classes = (current.attrs.get("class") or "").split()
-        if current.tag in CARD_CHROME | {"html", "body", "main"} or RESULTS_CLASSES.intersection(classes):
+        if current.tag in CARD_BOUNDARY or RESULTS_CLASSES.intersection(classes):
             break
-        if current.tag in CARD_CONTAINERS or current.tag == "section":
-            if CARD_CLASSES.intersection(classes):
-                return current
-            if nearest is None and current.tag in CARD_CONTAINERS:
-                nearest = current
+        if current.tag in CARD_CHROME or current.attrs.get("role") == "banner" or "banner" in classes:
+            break
+        if CARD_CLASSES.intersection(classes) and current.tag in CARD_CONTAINERS | {"section"}:
+            return current
+        if current.tag in CARD_CONTAINERS:
+            candidates.append(current)
         current = current.parent
-    return nearest
+    for candidate in candidates:
+        if price_from(indexer.price_markup(candidate)):
+            return candidate
+    return candidates[0] if candidates else None
 
 
 def parse_cards(page, limit=20):
@@ -169,7 +183,7 @@ def parse_cards(page, limit=20):
   if len(title) < 4:
    continue
   seen.add(code)
-  card = _card_for_anchor(anchor, code) or anchor
+  card = _card_for_anchor(anchor, code, indexer) or anchor
   block = page[card.start:card.end]
   href = anchor.attrs.get("href") or ""
   if not re.search(r"/product/" + re.escape(code) + r"(?:[/#?]|$)", "/" + href.lstrip("/"), re.I):

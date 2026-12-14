@@ -107,6 +107,7 @@ def run_parser_tests() -> None:
     )
 
     test_card_price_scope_fixtures()
+    test_card_price_regression_table()
 
     # 2. --limit 0 returns empty list, not 1 item.
     require(cli.parse_cards(cards_html, limit=0) == [], "parse_cards(limit=0) should return []")
@@ -195,6 +196,17 @@ def test_card_price_scope_fixtures() -> None:
         actual = [(row["code"], row["price_nzd"]) for row in cli.parse_cards(body)]
         require(actual == expected, f"{name}: expected {expected}, got {actual}")
 
+
+
+def test_card_price_regression_table() -> None:
+    import unittest
+    import test_regressions
+
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(test_regressions.CardPriceRegressionTable)
+    outcome = unittest.TestResult()
+    suite.run(outcome)
+    failures = [str(test) + ": " + trace.strip().splitlines()[-1] for test, trace in outcome.failures + outcome.errors]
+    require(not failures, f"card price regression table failed: {failures}")
 
 
 def main() -> int:
