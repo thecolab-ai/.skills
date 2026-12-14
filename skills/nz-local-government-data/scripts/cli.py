@@ -95,6 +95,10 @@ METRIC_ALIASES = {
 }
 
 
+class SourceSchemaError(RuntimeError):
+    """Raised when an upstream response does not match the expected schema."""
+
+
 def die(message: str, code: int = 1) -> None:
     print(f"nz-local-government-data: {message}", file=sys.stderr)
     raise SystemExit(code)
@@ -135,10 +139,15 @@ def ckan_get(action: str, params: dict[str, Any], timeout: int = TIMEOUT) -> tup
     try:
         payload = json.loads(data.decode("utf-8", "replace"))
     except json.JSONDecodeError as exc:
-        raise RuntimeError(f"invalid JSON from {final_url}: {exc}") from exc
-    if not isinstance(payload, dict) or not payload.get("success"):
-        raise RuntimeError(f"CKAN success=false for {final_url}: {payload.get('error') if isinstance(payload, dict) else 'unexpected payload'}")
-    return payload.get("result") or {}, final_url
+        raise SourceSchemaError(f"invalid JSON from {final_url}: {exc}") from exc
+    if not isinstance(payload, dict):
+        raise SourceSchemaError(f"unexpected CKAN payload for {final_url}: expected JSON object")
+    if not payload.get("success"):
+        raise RuntimeError(f"CKAN success=false for {final_url}: {payload.get('error')}")
+    result = payload.get("result")
+    if not isinstance(result, dict):
+        raise SourceSchemaError(f"unexpected CKAN result for {final_url}: expected JSON object")
+    return result, final_url
 
 
 def normalise_url(href: str, base: str) -> str:
@@ -336,15 +345,20 @@ def stats_datasets(
             {"q": query, "fq": fq, "rows": limit},
             timeout=timeout,
         )
+    except SourceSchemaError:
+        raise
     except Exception:
         result, url = ckan_get("package_search", {"q": query, "rows": limit}, timeout=timeout)
+    results = result.get("results")
+    if not isinstance(results, list):
+        raise SourceSchemaError(f"unexpected CKAN package_search results for {url}: expected list")
     return {
         "source": "data.govt.nz CKAN",
         "source_url": url,
         "query": query,
         "filter_query": fq,
         "count": result.get("count"),
-        "datasets": [ckan_dataset_summary(pkg) for pkg in result.get("results", [])],
+        "datasets": [ckan_dataset_summary(pkg) for pkg in results],
     }
 
 
@@ -476,7 +490,10 @@ def cmd_councils(args: argparse.Namespace) -> None:
 
 def datastore_preview(resource_id: str, limit: int, timeout: int = TIMEOUT) -> dict[str, Any]:
     result, url = ckan_get("datastore_search", {"resource_id": resource_id, "limit": limit}, timeout=timeout)
-    return {"source_url": url, "resource_id": resource_id, "total": result.get("total"), "fields": result.get("fields"), "records": result.get("records", []), "format": "CKAN datastore"}
+    records = result.get("records")
+    if not isinstance(records, list):
+        raise SourceSchemaError(f"unexpected CKAN datastore_search records for {url}: expected list")
+    return {"source_url": url, "resource_id": resource_id, "total": result.get("total"), "fields": result.get("fields"), "records": records, "format": "CKAN datastore"}
 
 
 def cmd_local_authority_stats(args: argparse.Namespace) -> None:
@@ -600,6 +617,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args.func(args)
         return 0
+    except SourceSchemaError as exc:
+        die(str(exc), 6)
     except RuntimeError as exc:
         die(str(exc))
     return 0

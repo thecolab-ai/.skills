@@ -104,6 +104,14 @@ def test_link_fixture() -> bool:
             pass
         else:
             raise AssertionError("ckan_get must raise RuntimeError on invalid JSON")
+    # ckan_get must fail closed on null/non-dict result instead of returning empty {}
+    with patch.object(module, "fetch_bytes", return_value=(b'{"success": true, "result": null}', "https://catalogue.data.govt.nz/", "application/json")):
+        try:
+            module.ckan_get("package_search", {"q": "rates"})
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("ckan_get must fail closed on null result")
     # resolve_metric_column must match hyphenated aliases against future-year columns
     assert module.resolve_metric_column("land-area", ["Council", "Land area for 2027 (km²)"]) == "Land area for 2027 (km²)"
     # Negative/zero --limit must fail closed before hitting network
