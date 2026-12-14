@@ -50,80 +50,130 @@ def positive_int(value):
  if n<=0: raise argparse.ArgumentTypeError('must be a positive integer')
  return n
 VOID_TAGS=frozenset({'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'})
-DOC_TAGS=frozenset({'html','body','main'})
+CARD_CLASSES = {"item", "product-card", "product-item", "product-list-item"}
+CARD_CONTAINERS = {"article", "div", "li"}
+CARD_CHROME = {"aside", "nav", "header", "footer", "script", "style", "template"}
+RESULTS_CLASSES = {"results", "products-grid", "product-grid", "search-results"}
+
+
 class _CardNode:
- __slots__=('tag','start','end','parent','codes')
- def __init__(self,tag,start,parent):
-  self.tag=tag; self.start=start; self.end=None; self.parent=parent; self.codes=set()
+    def __init__(self, tag, start, content_start, attrs, parent):
+        self.tag = tag
+        self.start = start
+        self.content_start = content_start
+        self.end = None
+        self.content_end = None
+        self.attrs = dict(attrs)
+        self.parent = parent
+        self.codes = set()
+
+
 class _CardDomIndexer(HTMLParser):
- def __init__(self,page):
-  super().__init__(convert_charrefs=True)
-  self.page=page; self.line_starts=[0]
-  idx=page.find('\n')
-  while idx!=-1: self.line_starts.append(idx+1); idx=page.find('\n',idx+1)
-  self.root=_CardNode('#doc',0,None); self.root.end=len(page)
-  self.stack=[self.root]; self.anchors={}
- def _offset(self):
-  lineno,col=self.getpos(); return self.line_starts[lineno-1]+col
- def _record_anchor(self,node,start,attrs):
-  for k,v in attrs:
-   if k=='data-product-code' and v:
-    self.anchors[start]=node; cur=node
-    while cur is not None: cur.codes.add(v); cur=cur.parent
-    return
- def handle_starttag(self,tag,attrs):
-  t=tag.lower(); start=self._offset(); raw=self.get_starttag_text() or ''
-  node=_CardNode(t,start,self.stack[-1])
-  if t=='a': self._record_anchor(node,start,attrs)
-  if t in VOID_TAGS: node.end=start+len(raw)
-  else: self.stack.append(node)
- def handle_startendtag(self,tag,attrs):
-  t=tag.lower(); start=self._offset(); raw=self.get_starttag_text() or ''
-  node=_CardNode(t,start,self.stack[-1]); node.end=start+len(raw)
-  if t=='a': self._record_anchor(node,start,attrs)
- def handle_endtag(self,tag):
-  t=tag.lower(); pos=self._offset(); gt=self.page.find('>',pos); close_end=(gt+1) if gt!=-1 else pos
-  for i in range(len(self.stack)-1,0,-1):
-   if self.stack[i].tag==t:
-    while len(self.stack)-1>i: self.stack.pop().end=pos
-    self.stack.pop().end=close_end; return
- def finalize(self):
-  end=len(self.page)
-  while len(self.stack)>1: self.stack.pop().end=end
-def _card_span_for_anchor(indexer, anchor_start, code):
- node=indexer.anchors.get(anchor_start)
- if node is None: return None
- best=None; cur=node.parent
- while cur is not None and cur is not indexer.root:
-  if cur.tag in DOC_TAGS or len(cur.codes)!=1 or code not in cur.codes: break
-  if cur.end is not None and cur.end-cur.start<=18000: best=(cur.start,cur.end)
-  cur=cur.parent
- return best
+    def __init__(self, page):
+        super().__init__()
+        self.page = page
+        self.line_starts = [0, *(match.end() for match in re.finditer(r"\n", page))]
+        self.stack = []
+        self.anchors = []
+        self.chrome = []
+
+    def _offset(self):
+        lineno, col = self.getpos()
+        return self.line_starts[lineno - 1] + col
+
+    def handle_starttag(self, tag, attrs):
+        start = self._offset()
+        content_start = start + len(self.get_starttag_text())
+        parent = self.stack[-1] if self.stack else None
+        node = _CardNode(tag, start, content_start, attrs, parent)
+        code = node.attrs.get("data-product-code")
+        if tag == "a" and code:
+            self.anchors.append(node)
+            current = node
+            while current is not None:
+                current.codes.add(code)
+                current = current.parent
+        if tag not in VOID_TAGS:
+            classes = (node.attrs.get("class") or "").split()
+            if tag in CARD_CHROME or node.attrs.get("role") == "banner" or "banner" in classes:
+                self.chrome.append(node)
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag not in VOID_TAGS:
+            self._close_node(self.stack.pop(), self._offset() + len(self.get_starttag_text()))
+
+    def handle_endtag(self, tag):
+        start = self._offset()
+        end = self.page.index(">", start) + 1
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i].tag == tag:
+                while len(self.stack) - 1 > i:
+                    self._close_node(self.stack.pop(), start)
+                self._close_node(self.stack.pop(), start, end)
+                break
+
+    @staticmethod
+    def _close_node(node, content_end, end=None):
+        node.content_end = content_end
+        node.end = end if end is not None else content_end
+
+    def price_markup(self, card):
+        parts = []
+        cursor = card.start
+        for node in self.chrome:
+            if node.start >= card.end:
+                break
+            if cursor <= node.start and node.end <= card.end:
+                parts.append(self.page[cursor:node.start])
+                cursor = node.end
+        parts.append(self.page[cursor:card.end])
+        return " ".join(parts)
+
+    def finalize(self):
+        while self.stack:
+            self._close_node(self.stack.pop(), len(self.page))
+
+
+def _card_for_anchor(anchor, code):
+    # Prefer the marked card. For bare markup use the nearest enclosing
+    # container, never a shared results wrapper or an inter-anchor slice.
+    nearest = None
+    current = anchor.parent
+    while current is not None and current.codes == {code}:
+        classes = (current.attrs.get("class") or "").split()
+        if current.tag in CARD_CHROME | {"html", "body", "main"} or RESULTS_CLASSES.intersection(classes):
+            break
+        if current.tag in CARD_CONTAINERS or current.tag == "section":
+            if CARD_CLASSES.intersection(classes):
+                return current
+            if nearest is None and current.tag in CARD_CONTAINERS:
+                nearest = current
+        current = current.parent
+    return nearest
+
+
 def parse_cards(page, limit=20):
  if limit<=0: return []
  items=[]; seen=set()
- indexer=_CardDomIndexer(page); indexer.feed(page); indexer.close(); indexer.finalize()
- matches=list(re.finditer(r'<a[^>]+data-product-code=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S|re.I))
- for idx,m in enumerate(matches):
-  code=m.group(1)
-  if code in seen: continue
-  title=clean(m.group(2)) or clean(re.search(r'title=["\']([^"\']+)',m.group(0)).group(1) if re.search(r'title=["\']([^"\']+)',m.group(0)) else '')
-  if len(title)<4: continue
+ indexer = _CardDomIndexer(page)
+ indexer.feed(page)
+ indexer.close()
+ indexer.finalize()
+ for anchor in indexer.anchors:
+  code = anchor.attrs["data-product-code"]
+  if code in seen:
+   continue
+  title = clean(page[anchor.content_start:anchor.content_end]) or clean(anchor.attrs.get("title"))
+  if len(title) < 4:
+   continue
   seen.add(code)
-  span=_card_span_for_anchor(indexer,m.start(),code)
-  if span is not None:
-   start,end=span
-  else:
-   card_start=m.start()
-   for j in range(idx-1,-1,-1):
-    if matches[j].group(1)==code: card_start=matches[j].start()
-    else: break
-   next_start=len(page)
-   for j in range(idx+1,len(matches)):
-    if matches[j].group(1)!=code: next_start=matches[j].start(); break
-   start=card_start; end=min(next_start,m.start()+18000)
-  block=page[start:end]
-  href=re.search(r'href=["\']([^"\']*product/'+re.escape(code)+r'[^"\']*)["\']', m.group(0), re.I)
+  card = _card_for_anchor(anchor, code) or anchor
+  block = page[card.start:card.end]
+  href = anchor.attrs.get("href") or ""
+  if not re.search(r"/product/" + re.escape(code) + r"(?:[/#?]|$)", "/" + href.lstrip("/"), re.I):
+   href = f"/product/{code}"
   subtitle=''
   hm=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>', block, re.S|re.I)
   if hm: subtitle=clean(hm.group(1))
@@ -133,8 +183,8 @@ def parse_cards(page, limit=20):
   pb_stock=re.search(r'data-stock-pb=["\']([^"\']*)',attrs)
   other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
   stock_text=clean(stock.group(2)) if stock else None
-  price=price_from(block)
-  items.append({'code':code,'title':title,'subtitle':subtitle or None,'price':price,'price_nzd':numeric_price(price),'url':abs_url(href.group(1) if href else f'/product/{code}'),'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':stock_text})
+  price=price_from(indexer.price_markup(card))
+  items.append({'code':code,'title':title,'subtitle':subtitle or None,'price':price,'price_nzd':numeric_price(price),'url':abs_url(href),'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':stock_text})
   if len(items)>=limit: break
  return items
 def parse_product(page, url):

@@ -106,6 +106,8 @@ def run_parser_tests() -> None:
         f"price-before-anchor unpriced card 3 wrong: {before_rows[2]}",
     )
 
+    test_card_price_scope_fixtures()
+
     # 2. --limit 0 returns empty list, not 1 item.
     require(cli.parse_cards(cards_html, limit=0) == [], "parse_cards(limit=0) should return []")
 
@@ -156,6 +158,43 @@ def run_parser_tests() -> None:
     require(len(stores) == 2, f"parse_stores failed on updated grid classes: {stores}")
     require(stores[0]["name"] == "Auckland Central" and stores[0]["latitude"] == -36.85, f"store 0 wrong: {stores[0]}")
     require(stores[1]["name"] == "Wellington" and stores[1]["latitude"] is None, f"store 1 bad-coord handling wrong: {stores[1]}")
+
+
+def test_card_price_scope_fixtures() -> None:
+    def link(code):
+        return f'<a data-product-code="{code}" href="/product/{code}">Example {code}</a>'
+
+    def price(amount):
+        return f'<div class="ginc"><span class="full-price">${amount}.00</span></div>'
+
+    def card(contents):
+        return f'<div class="item">{contents}</div>'
+
+    a, b, c = (link(code) for code in ("AAA", "BBB", "CCC"))
+    pa, pb = price(11), price(22)
+    image = '<a data-product-code="AAA" href="/product/AAA"><img class="product-image-thumb" src="/aaa.jpg"></a>'
+    bare_price = '<span class="full-price">$11.00</span>'
+    banner = '<aside>Delivery from <span class="full-price">$5.00</span></aside>'
+    for name, body, expected in (
+        ("prices after anchors", card(a + pa) + card(b + pb), [("AAA", 11.0), ("BBB", 22.0)]),
+        ("prices before anchors", card(pa + a) + card(pb + b), [("AAA", 11.0), ("BBB", 22.0)]),
+        ("mixed order and unpriced card", card(a + pa) + card(pb + b) + card(c),
+         [("AAA", 11.0), ("BBB", 22.0), ("CCC", None)]),
+        ("same product on nested title and image links",
+         card(f"<h2>{a}</h2><figure>{image}</figure>" + pa) + card(b + pb), [("AAA", 11.0), ("BBB", 22.0)]),
+        ("single result next to a priced banner", f"<section>{banner}{card(a + bare_price)}</section>", [("AAA", 11.0)]),
+        ("bare result with an adjacent delivery aside", f"<div>{a}{banner}</div>", [("AAA", None)]),
+        ("unmarked card with trailing external GST-inclusive price",
+         f'<div class="results"><div>{a}{pa}</div><div role="banner">Delivery from {price(5)}</div></div>',
+         [("AAA", 11.0)]),
+        ("article card with nested title and split price",
+         f'<article class="product-card"><div><h2>{a}</h2></div>'
+         '<span class="price-dollar">$11</span><span class="price-cents">.25</span></article>',
+         [("AAA", 11.25)]),
+    ):
+        actual = [(row["code"], row["price_nzd"]) for row in cli.parse_cards(body)]
+        require(actual == expected, f"{name}: expected {expected}, got {actual}")
+
 
 
 def main() -> int:
