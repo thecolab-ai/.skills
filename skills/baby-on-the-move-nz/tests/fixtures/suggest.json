@@ -1,0 +1,21 @@
+{
+  "resources": {
+    "results": {
+      "products": [
+        {
+          "id": 9001001,
+          "title": "Fixture Travel Cot",
+          "handle": "fixture-travel-cot",
+          "vendor": "Fixture Brand",
+          "type": "Cots",
+          "price": "199.00",
+          "price_min": "199.00",
+          "price_max": null,
+          "compare_at_price_min": "249.00",
+          "available": true,
+          "image": "https://babyonthemove.co.nz/cdn/shop/files/cot.jpg"
+        }
+      ]
+    }
+  }
+}

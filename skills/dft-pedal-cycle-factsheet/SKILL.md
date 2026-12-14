@@ -17,7 +17,7 @@ metadata:
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
   thecolab.pack: "nz-public-data"
-  thecolab.source_url: "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets/reported-road-casualties-great-britain-pedal-cycle-factsheet-2025"
+  thecolab.source_url: "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets"
   thecolab.allowed_domains: "www.gov.uk,assets.publishing.service.gov.uk"
   thecolab.last_verified: "2026-10-11"
   thecolab.health: "healthy"
@@ -26,10 +26,10 @@ metadata:
 
 # DfT pedal-cycle factsheet
 
-Read the official 2025 Great Britain pedal-cycle casualty workbook. The command
-resolves the current ODS from the GOV.UK release, then lists worksheet titles
-and a bounded preview. It does not download pedestrian, motorcycle, or
-e-scooter factsheets.
+Read the official Great Britain pedal-cycle casualty workbook. The command
+resolves the current ODS from the GOV.UK vulnerable road user factsheets release,
+then lists worksheet titles and a bounded preview. It does not download
+pedestrian, motorcycle, or e-scooter factsheets.
 
 Use `scripts/cli.py`. Every data command accepts `--json`. Read
 `references/source-notes.md` for units, missing-data shorthand, licence, and
@@ -38,7 +38,7 @@ error codes. Parser fixtures live in `tests/fixtures/`. Run
 
 | Command | Behaviour |
 |---|---|
-| `tables` | One factsheet page, the parent statistics release only when that page does not already link the ODS, then one pedal-cycle workbook |
+| `tables` | One statistics release page (and the linked pedal-cycle factsheet page only when the release page does not already link the ODS), then one pedal-cycle workbook |
 | `--sheet NAME` | Keep every worksheet title, and preview only the named sheet |
 | `--limit N` | Preview at most N numeric cells and N semantic cells. N is 1 to 100; the default is 25 |
 | `--fixture PATH` | Parse a local ODS and do not use the network |
@@ -50,7 +50,7 @@ python3 scripts/cli.py tables --fixture tests/fixtures/pedal-cycle-sample.ods --
 ```
 
 JSON uses `meta` and `results`. `meta.source_url` is the resolved ODS URL for a
-live read and the factsheet page for a fixture. `meta.latest_data` is the
+live read and the statistics release page for a fixture. `meta.latest_data` is the
 table-of-contents first-publication date when every row states the same date.
 Numeric `value` is the ODS decimal token. `display` is the formatted text,
 which may be rounded or use thousands separators. Blank cells are omitted.
