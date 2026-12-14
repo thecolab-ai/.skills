@@ -8,14 +8,14 @@ metadata:
   thecolab.source_owner: "Office of the Ombudsman"
   thecolab.source_type: "official"
   thecolab.auth: "none"
-  thecolab.access_mode: "public-api"
+  thecolab.access_mode: "html-readonly"
   thecolab.data_class: "public"
   thecolab.writes: "false"
   thecolab.browser: "false"
   thecolab.risk: "low"
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
-  thecolab.skill_type: "public-api"
+  thecolab.skill_type: "html-readonly"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.ombudsman.parliament.nz/resources"
   thecolab.allowed_domains: "www.ombudsman.parliament.nz"
@@ -24,4 +24,24 @@ metadata:
   thecolab.maintainer: "@adam91holt"
 ---
 
-This skill is implemented in `scripts/cli.py` and uses `references/api-notes.md` for source metadata and caveats.
+# Ombudsman NZ
+
+Query public Office of the Ombudsman OIA/LGOIMA complaint spreadsheets, case notes, OPCAT/inspection reports, and publication metadata from `www.ombudsman.parliament.nz`.
+
+## CLI
+
+```bash
+python3 skills/ombudsman-nz/scripts/cli.py complaints [--act OIA|LGOIMA] [--period YYYY-H1|YYYY-H2] [--agency TEXT] [--kind all|received|completed] [--sheet NAME] [--limit N] [--json]
+python3 skills/ombudsman-nz/scripts/cli.py case-notes search [--query TEXT] [--category NAME] [--limit N] [--json]
+python3 skills/ombudsman-nz/scripts/cli.py case-notes show <slug-or-url> [--json]
+python3 skills/ombudsman-nz/scripts/cli.py reports [--query TEXT] [--category NAME] [--limit N] [--json]
+python3 skills/ombudsman-nz/scripts/cli.py show <slug-or-url> [--json]
+python3 skills/ombudsman-nz/scripts/cli.py resource <slug-or-url> [--json]
+```
+
+## Resources
+
+- CLI entrypoint: `scripts/cli.py`
+- Contract tests: `scripts/test_contract.py`
+- Smoke tests: `scripts/smoke_test.py`
+- Source notes and caveats: `references/api-notes.md`
