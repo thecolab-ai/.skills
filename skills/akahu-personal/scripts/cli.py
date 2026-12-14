@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 import argparse
 import csv
+import http.client
+import io
 import json
 import os
 import re
 import stat
-import pathlib
 import sys
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
-import nzfetch  # noqa: E402
-
 DEFAULT_BASE_URL = "https://api.akahu.io/v1"
 ALLOWED_API_HOSTS = {"api.akahu.io"}
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+UA = "thecolab-ai-skills/akahu-personal (+https://github.com/thecolab-ai/.skills)"
 ACCOUNT_RE = re.compile(r"\b(?:\d{2}|x{4})-(?:\d{4}|x{4})-(?:\d{6,7}|x{4})-(?:\d{2,4})\b", re.I)
 SAFE_METHODS = {"GET"}
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -30,7 +30,7 @@ def die(message, code=1):
 def env_required(name):
     value = os.environ.get(name)
     if not value:
-        die(f"missing {name}; export it before running this authenticated personal-data CLI")
+        die(f"missing {name}; export it before running this authenticated personal-data CLI", code=3)
     return value
 
 
@@ -84,6 +84,12 @@ def validate_api_url(url):
     return url.rstrip("/")
 
 
+class AkahuRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_api_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 class AkahuClient:
     def __init__(self, base_url, app_token, user_token):
         self.base_url = validate_api_url(base_url)
@@ -96,31 +102,48 @@ class AkahuClient:
         if params:
             query = urllib.parse.urlencode(params)
             if query:
-                url = f"{url}?{query}"
+                sep = "&" if "?" in url else "?"
+                url = f"{url}{sep}{query}"
+        validate_api_url(url)
         body = None
         headers = {
             "Authorization": f"Bearer {self.user_token}",
             "X-Akahu-Id": self.app_token,
             "Accept": "application/json",
+            "User-Agent": UA,
         }
         if json_body is not None:
             body = json.dumps(json_body).encode("utf-8")
             headers["Content-Type"] = "application/json"
-        response_body = ""
+        req = urllib.request.Request(url, data=body, headers=headers, method=method)
+        # Never route personal banking Authorization/X-Akahu-Id credentials through
+        # third-party scraping proxies (e.g. FETCH_PROXY/HTTPS_PROXY on HTTP 403).
+        opener = urllib.request.build_opener(AkahuRedirectHandler(), urllib.request.ProxyHandler({}))
         try:
-            raw, _ct, final_url = nzfetch.fetch_bytes(url, data=body, method=method, headers=headers, timeout=30)
-            validate_api_url(final_url)
-            response_body = raw.decode("utf-8", "replace")
-        except nzfetch.Blocked as exc:
-            die(f"Akahu request failed for {method} {path}: network error: {exc}")
-        except nzfetch.FetchError as exc:
-            die(f"Akahu request failed for {method} {path}: {exc}")
+            with opener.open(req, timeout=30) as resp:
+                validate_api_url(resp.geturl())
+                raw = resp.read(MAX_RESPONSE_BYTES + 1)
+                if len(raw) > MAX_RESPONSE_BYTES:
+                    die(f"Akahu response exceeded {MAX_RESPONSE_BYTES}-byte safety limit", code=6)
+                response_body = raw.decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            err_detail = ""
+            try:
+                err_detail = exc.read(4096).decode("utf-8", "replace").strip()
+            except Exception:
+                pass
+            suffix = f": {err_detail[:300]}" if err_detail else ""
+            code = 4 if exc.code in {401, 403, 429} else (5 if exc.code >= 500 else 1)
+            die(f"Akahu request failed for {method} {path}: HTTP {exc.code}{suffix}", code=code)
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
+            reason = getattr(exc, "reason", exc)
+            die(f"Akahu request failed for {method} {path}: network error: {reason}", code=5)
         if not response_body:
             return None
         try:
             return json.loads(response_body)
         except json.JSONDecodeError as exc:
-            die(f"Akahu returned non-JSON for {method} {path}: {exc}")
+            die(f"Akahu returned non-JSON for {method} {path}: {exc}", code=6)
 
     def get(self, path, params=None):
         return self.request("GET", path, params=params)
@@ -147,10 +170,10 @@ def print_human(data):
         print("null")
     elif isinstance(data, dict) and "items" in data and isinstance(data["items"], list):
         for item in data["items"]:
-            if "balance" in item:
+            if isinstance(item, dict) and "balance" in item:
                 bal = item.get("balance") or {}
                 print(f"{item.get('name', item.get('_id'))}: {bal.get('current')} {bal.get('currency', '')} ({item.get('type', '')}, {item.get('formatted_account', '')})")
-            elif "amount" in item:
+            elif isinstance(item, dict) and "amount" in item:
                 print(f"{item.get('date')} {item.get('amount')} {item.get('type', '')}: {item.get('description', '')}")
             else:
                 print(json.dumps(item, sort_keys=True))
@@ -222,45 +245,57 @@ def chmod_private(path):
         pass
 
 
+def write_private_text(path: Path, text: str) -> None:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+        handle.write(text)
+    chmod_private(path)
+
+
 def cmd_export(args):
     out_dir = Path(args.out_dir).expanduser().resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir.mkdir(mode=stat.S_IRWXU, parents=True, exist_ok=True)
     try:
         os.chmod(out_dir, stat.S_IRWXU)
     except OSError:
         pass
 
     client = get_client(args)
+    tx_payload = client.get("/transactions", [("limit", str(args.limit))])
+    if not isinstance(tx_payload, dict) or not isinstance(tx_payload.get("items"), list):
+        die("unexpected Akahu /transactions response schema: expected object with items list", code=6)
+
     datasets = {
         "me.json": client.get("/me"),
         "accounts.json": maybe_redact(client.get("/accounts"), args.raw_account_numbers),
-        "transactions_recent.json": maybe_redact(limit_items_response(client.get("/transactions", [("limit", str(args.limit))]), args.limit), args.raw_account_numbers),
+        "transactions_recent.json": maybe_redact(limit_items_response(tx_payload, args.limit), args.raw_account_numbers),
     }
     for filename, data in datasets.items():
         path = out_dir / filename
-        path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
-        chmod_private(path)
+        write_private_text(path, json.dumps(data, indent=2, sort_keys=True))
 
     tx_items = datasets["transactions_recent.json"].get("items", [])
+    csv_buf = io.StringIO()
+    writer = csv.writer(csv_buf)
+    writer.writerow(["date", "account_id", "amount", "balance", "type", "description", "merchant", "category_group", "category"])
+    for tx in tx_items:
+        if not isinstance(tx, dict):
+            continue
+        category = tx.get("category") or {}
+        group = ((category.get("groups") or {}).get("personal_finance") or {}).get("name")
+        writer.writerow([
+            tx.get("date"),
+            tx.get("_account"),
+            tx.get("amount"),
+            tx.get("balance"),
+            tx.get("type"),
+            tx.get("description"),
+            (tx.get("merchant") or {}).get("name"),
+            group,
+            category.get("name"),
+        ])
     csv_path = out_dir / "transactions_recent.csv"
-    with csv_path.open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["date", "account_id", "amount", "balance", "type", "description", "merchant", "category_group", "category"])
-        for tx in tx_items:
-            category = tx.get("category") or {}
-            group = ((category.get("groups") or {}).get("personal_finance") or {}).get("name")
-            writer.writerow([
-                tx.get("date"),
-                tx.get("_account"),
-                tx.get("amount"),
-                tx.get("balance"),
-                tx.get("type"),
-                tx.get("description"),
-                (tx.get("merchant") or {}).get("name"),
-                group,
-                category.get("name"),
-            ])
-    chmod_private(csv_path)
+    write_private_text(csv_path, csv_buf.getvalue())
     print(json.dumps({"out_dir": str(out_dir), "files": sorted(datasets.keys()) + ["transactions_recent.csv"]}, indent=2))
 
 
