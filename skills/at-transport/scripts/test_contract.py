@@ -129,9 +129,32 @@ def fixture_checks() -> None:
             ]
         }
     }
+    list_start_date_trip = {
+        "response": {
+            "entity": [
+                {
+                    "id": "tu-list-start-date",
+                    "trip_update": {
+                        "trip": {
+                            "trip_id": "t-list-date",
+                            "route_id": "STH-201",
+                            "start_date": ["20261215"],
+                            "start_time": "09:10:00",
+                        },
+                        "stop_time_update": [
+                            {"stop_id": "133-p1", "departure": {"delay": 180}},
+                            {"stop_id": "133-p2", "departure": {"delay": 180}},
+                        ],
+                        "delay": 180,
+                    },
+                }
+            ]
+        }
+    }
     for payload, expected in (
         (multi_stop_single_trip, {"active_trips": 1, "delayed_trips": 1, "avg_delay_seconds": 300, "on_time_percentage": 0.0}),
         (weighted_stops_two_trips, {"active_trips": 2, "delayed_trips": 1, "avg_delay_seconds": 150, "on_time_percentage": 50.0}),
+        (list_start_date_trip, {"active_trips": 1, "delayed_trips": 1, "avg_delay_seconds": 180, "on_time_percentage": 0.0}),
     ):
         def _fake_status_req(path: str, timeout: int = 15, _p=payload):
             if path == "/realtime/legacy/servicealerts":

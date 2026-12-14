@@ -437,6 +437,12 @@ def get_departures(stop_input: str) -> dict:
     return {"stop": match, "departures": departures}
 
 
+def _hashable_key_part(value: Any) -> Any:
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    return (type(value).__name__, json.dumps(value, sort_keys=True, separators=(",", ":"), default=str))
+
+
 def get_network_status() -> dict:
     # These are three independent realtime endpoints. Fetch them concurrently so
     # `status` stays inside the 30s smoke-test budget even when one AT endpoint is
@@ -466,12 +472,12 @@ def get_network_status() -> dict:
         if trip_id:
             key: tuple[Any, ...] = (
                 "trip",
-                trip_id,
-                trip_dict.get("start_date") or "",
-                trip_dict.get("start_time") or "",
+                _hashable_key_part(trip_id),
+                _hashable_key_part(trip_dict.get("start_date") or ""),
+                _hashable_key_part(trip_dict.get("start_time") or ""),
             )
         elif t.get("id"):
-            key = ("entity", t["id"])
+            key = ("entity", _hashable_key_part(t["id"]))
         elif isinstance(trip, dict):
             key = ("trip_obj", id(trip))
         else:
