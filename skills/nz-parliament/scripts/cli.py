@@ -25,15 +25,40 @@ import nzfetch  # noqa: E402
 BASE = "https://bills.parliament.nz"
 SEARCH_URL = f"{BASE}/api/data/search"
 BILL_URL = f"{BASE}/api/data/Bill"
+ALLOWED_HOSTS = frozenset({"bills.parliament.nz"})
 GUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 
 class ApiError(RuntimeError):
-    """Upstream/network failure with a clean human message."""
+    """Classified CLI error with a stable repository exit code."""
+
+    def __init__(self, message: str, *, code: int = 5, error_type: str = "upstream_error") -> None:
+        super().__init__(message)
+        self.code = code
+        self.error_type = error_type
+
+
+class InputError(ApiError):
+    def __init__(self, message: str) -> None:
+        super().__init__(message, code=2, error_type="invalid_input")
+
+
+class BlockedError(ApiError):
+    def __init__(self, message: str) -> None:
+        super().__init__(message, code=4, error_type="blocked")
+
+
+class SchemaError(ApiError):
+    def __init__(self, message: str) -> None:
+        super().__init__(message, code=6, error_type="schema_failure")
+
+
+def _reject_non_finite(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {token}")
 
 
 def _request(url: str, *, payload: dict[str, Any] | None = None, timeout: int = 15) -> Any:
-    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    data = json.dumps(payload, allow_nan=False).encode("utf-8") if payload is not None else None
     headers = {
         "Accept": "application/json",
         "Origin": BASE,
@@ -46,17 +71,20 @@ def _request(url: str, *, payload: dict[str, Any] | None = None, timeout: int = 
         body = nzfetch.fetch_text(
             url, timeout=timeout, headers=headers, data=data,
             method="POST" if data else "GET", context=ctx,
+            allowed_hosts=ALLOWED_HOSTS, expect_json=True,
         )
     except nzfetch.Blocked as e:
-        raise ApiError(f"network error contacting bills.parliament.nz: {e}") from e
+        raise BlockedError(f"network error contacting bills.parliament.nz: {e}") from e
     except nzfetch.FetchError as e:
-        raise ApiError(str(e)) from e
+        if re.search(r"validate\.perfdrive\.com|perfdrive\.com|radware", str(e), re.I):
+            raise BlockedError(f"network error contacting bills.parliament.nz: {e}") from e
+        raise ApiError(str(e), code=5, error_type="upstream_error") from e
     if not body.strip():
-        return {}
+        raise SchemaError(f"empty response from {url}")
     try:
-        return json.loads(body)
-    except json.JSONDecodeError as e:
-        raise ApiError(f"invalid JSON from {url}: {e}") from e
+        return json.loads(body, parse_constant=_reject_non_finite)
+    except (json.JSONDecodeError, ValueError) as e:
+        raise SchemaError(f"invalid JSON from {url}: {e}") from e
 
 
 # ---------------------------------------------------------------------------
@@ -98,8 +126,17 @@ def _search_payload(keyword: str | None, scope: str, limit: int, page: int) -> d
 
 
 def search_bills(keyword: str | None, scope: str, limit: int, page: int) -> dict[str, Any]:
+    if not 1 <= limit <= 50:
+        raise InputError("--limit must be between 1 and 50")
+    if page < 1:
+        raise InputError("--page must be >= 1")
     data = _request(SEARCH_URL, payload=_search_payload(keyword, scope, limit, page))
-    results = [normalise_summary(b) for b in (data.get("results") or [])]
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
+        raise SchemaError("unexpected bills search response: expected JSON object with 'results' list")
+    raw_results = data["results"]
+    if any(not isinstance(item, dict) for item in raw_results):
+        raise SchemaError("unexpected bills search response: expected objects in 'results'")
+    results = [normalise_summary(b) for b in raw_results]
     return {
         "scope": scope,
         "keyword": keyword,
@@ -117,15 +154,23 @@ def get_bill_by_id(bill_id: str) -> dict[str, Any]:
 
 def resolve_bill(ref: str) -> dict[str, Any]:
     """Resolve a bill id (GUID) or bill number (e.g. '324-1') to full detail."""
-    bill_id = ref
-    if not GUID_RE.match(ref):
-        # Treat as a bill number / title keyword: search all and match the number.
-        found = search_bills(ref, "all", 20, 1)["results"]
-        match = next((b for b in found if (b.get("bill_number") or "").lower() == ref.lower()), None)
-        if match is None and found:
-            match = found[0]
-        if match is None:
-            raise ApiError(f"no bill found for {ref!r}")
+    cleaned = ref.strip()
+    if not cleaned:
+        raise InputError("bill reference must not be empty")
+    bill_id = cleaned
+    if not GUID_RE.match(cleaned):
+        found = search_bills(cleaned, "all", 20, 1)["results"]
+        needle = cleaned.lower()
+        exact = [b for b in found if (b.get("bill_number") or "").strip().lower() == needle]
+        if not exact:
+            exact = [b for b in found if (b.get("title") or "").strip().lower() == needle]
+        if not exact:
+            raise InputError(
+                f"no exact bill match found for {cleaned!r}; pass an exact bill number (e.g. '324-1') or GUID, or search with 'bills --keyword'"
+            )
+        match = exact[0]
+        if not isinstance(match.get("id"), str) or not match["id"].strip():
+            raise SchemaError(f"matched bill {cleaned!r} is missing an id")
         bill_id = match["id"]
     return normalise_detail(get_bill_by_id(bill_id))
 
@@ -163,7 +208,12 @@ def _date(value: Any) -> Any:
 
 
 def normalise_detail(d: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(d, dict):
+        raise SchemaError("unexpected bill detail response: expected JSON object")
     bid = d.get("Id")
+    title = d.get("Title")
+    if not isinstance(bid, str) or not bid.strip() or not isinstance(title, str) or not title.strip():
+        raise SchemaError("unexpected bill detail response: missing required 'Id' or 'Title'")
     members = []
     for m in d.get("Members") or []:
         if not isinstance(m, dict):
@@ -211,7 +261,7 @@ def cmd_bills(args: argparse.Namespace) -> int:
     scope = "all" if args.all else "current"
     data = search_bills(args.keyword, scope, args.limit, args.page)
     if args.json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     label = "all" if scope == "all" else "current"
     kw = f" matching {args.keyword!r}" if args.keyword else ""
@@ -232,7 +282,7 @@ def cmd_bills(args: argparse.Namespace) -> int:
 def cmd_bill(args: argparse.Namespace) -> int:
     bill = resolve_bill(args.bill)
     if args.json:
-        print(json.dumps(bill, indent=2, ensure_ascii=False))
+        print(json.dumps(bill, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     print(f"{bill.get('bill_number') or ''}  {bill.get('title')}")
     print(f"  Type: {bill.get('type')}  |  Status: {bill.get('status')}  |  Parliament: {bill.get('parliament')}")
@@ -286,10 +336,10 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except ApiError as e:
         if getattr(args, "json", False):
-            print(json.dumps({"error": "upstream_error", "message": str(e)}, indent=2), file=sys.stderr)
+            print(json.dumps({"error": e.error_type, "message": str(e)}, indent=2, allow_nan=False), file=sys.stderr)
         else:
             print(f"nz-parliament: {e}", file=sys.stderr)
-        return 1
+        return e.code
 
 
 if __name__ == "__main__":

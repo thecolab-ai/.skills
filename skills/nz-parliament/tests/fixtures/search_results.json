@@ -1,0 +1,31 @@
+{
+  "page": 1,
+  "pageSize": 20,
+  "totalResults": 2,
+  "results": [
+    {
+      "id": "11111111-2222-3333-4444-555555555555",
+      "title": "Climate Change Response Amendment Bill",
+      "billNumber": "324-1",
+      "itemType": "Government",
+      "status": "Active",
+      "billCurrentStageName": "Select committee",
+      "memberName": "Hon Simon Watts",
+      "partyName": "National",
+      "parliamentNumber": 54,
+      "lastStageDate": "2025-10-15T00:00:00Z"
+    },
+    {
+      "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      "title": "Unrelated Tax Amendment Bill",
+      "billNumber": "101-1",
+      "itemType": "Government",
+      "status": "Active",
+      "billCurrentStageName": "First reading",
+      "memberName": "Hon Nicola Willis",
+      "partyName": "National",
+      "parliamentNumber": 54,
+      "lastStageDate": "2025-09-01T00:00:00Z"
+    }
+  ]
+}
