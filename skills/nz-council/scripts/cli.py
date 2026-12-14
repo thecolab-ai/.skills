@@ -53,6 +53,45 @@ PNCC_BASE = "https://www.pncc.govt.nz"
 PNCC_SWIMMING_PATH = "/Parks-recreation/Swimming-pools"
 CDP_HTTP_BASE = "http://127.0.0.1:5100"
 BROWSER_MODE = False
+_CAPTURE_DIE = False
+STATIC_ONLY_COUNCILS = frozenset({"rot", "npl", "npr", "has", "nsn", "tdc", "whg", "qldc"})
+ALLOWED_HOSTS = frozenset(
+    {
+        "clm.perfectgym.com.au",
+        "pools.huttcity.govt.nz",
+        "portal.aucklandleisure.co.nz",
+        "portal.hastingsdc.govt.nz",
+        "recandsport.ccc.govt.nz",
+        "terauparaha-arena.co.nz",
+        "wellington.govt.nz",
+        "www.aquaticshastings.co.nz",
+        "www.aucklandleisure.co.nz",
+        "www.bellblockaquaticcentre.co.nz",
+        "www.clmnz.co.nz",
+        "www.dunedin.govt.nz",
+        "www.eventfinda.co.nz",
+        "www.h2oxtream.com",
+        "www.hamiltonpools.co.nz",
+        "www.hastingsdc.govt.nz",
+        "www.hbaquatic.co.nz",
+        "www.hepunataimoana.co.nz",
+        "www.kapiticoastaquatics.co.nz",
+        "www.mounthotpools.co.nz",
+        "www.napier.govt.nz",
+        "www.napieraquatic.co.nz",
+        "www.nelson.govt.nz",
+        "www.npdc.govt.nz",
+        "www.pncc.govt.nz",
+        "www.qldc.govt.nz",
+        "www.rotorualakescouncil.nz",
+        "www.splashplanet.co.nz",
+        "www.tasman.govt.nz",
+        "www.tauranga.govt.nz",
+        "www.taurangapools.co.nz",
+        "www.wdc.govt.nz",
+        "www.wharenuisportscentre.co.nz",
+    }
+)
 WHG_WDC_BASE = "https://www.wdc.govt.nz"
 WHG_CLM_BASE = "https://www.clmnz.co.nz"
 WHG_RECREATION_URL = WHG_WDC_BASE + "/Community/Parks-and-recreation"
@@ -1344,9 +1383,83 @@ def browser_start_error(exc: BaseException) -> BrowserUnavailableError:
     )
 
 
+class DieError(SystemExit):
+    """SystemExit raised by die() carrying its message and exit code."""
+
+    def __init__(self, message: str, code: int = 1) -> None:
+        super().__init__(code)
+        self.message = message
+        self.exit_code = code
+
+
+def _reject_non_finite(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {token}")
+
+
+def classify_error_code(message: str, status: int | None = None, *, default: int = 5) -> int:
+    if status in (403, 429, 451):
+        return 4
+    lower = message.lower()
+    if any(
+        marker in lower
+        for marker in (
+            "blocked",
+            "captcha",
+            "bot-wall",
+            "bot detection",
+            "cloudflare",
+            "incapsula",
+            "imperva",
+            "rate limit",
+            "rate_limited",
+            "http 403",
+            "http 429",
+            "http 451",
+            "access denied",
+            "challenge",
+        )
+    ):
+        return 4
+    if any(
+        marker in lower
+        for marker in (
+            "invalid json",
+            "unexpected json",
+            "unexpected shape",
+            "non-finite",
+            "schema",
+            "parser failure",
+            "no event json-ld",
+            "returned non-json",
+        )
+    ):
+        return 6
+    if any(
+        marker in lower
+        for marker in (
+            "network error",
+            "timed out",
+            "timeout",
+            "http 5",
+            "failed to reach",
+            "connection",
+            "temporary failure",
+            "name or service",
+            "nodename",
+            "fetch failed",
+            "could not fetch",
+            "disallowed outbound host",
+            "not in the declared allowlist",
+        )
+    ):
+        return 5
+    return default
+
+
 def die(message: str, code: int = 1) -> None:
-    print(f"nz-council: {message}", file=sys.stderr)
-    raise SystemExit(code)
+    if not _CAPTURE_DIE:
+        print(f"nz-council: {message}", file=sys.stderr)
+    raise DieError(message, code)
 
 
 def resolve_url(url_or_path: str, base: str = "") -> str:
@@ -1395,21 +1508,38 @@ def fetch_text_result(
             headers=req_headers,
             browser_headers=False,
             expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        return None, url, None, f"network error: rate_limited (blocked) calling {url}: {e}"
     except nzfetch.Blocked as e:
         # Transient bot-block — route to the skill's own bot-wall / CDP /
         # CloakBrowser fallback exactly as the old urllib challenge/HTTPError did.
-        return None, url, None, f"network error calling {url}: {e}"
+        return None, url, None, f"network error (blocked) calling {url}: {e}"
     except nzfetch.FetchError as e:
         return None, url, None, str(e)
     body = body_bytes.decode("utf-8", "replace")
     return body, final_url, 200, None
 
 
+def _is_allowlist_error(error: str | None) -> bool:
+    if not error:
+        return False
+    lower = error.lower()
+    return "not in the declared allowlist" in lower or "disallowed outbound host" in lower
+
+
 def fetch_text(url_or_path: str, base: str = "", headers: dict[str, str] | None = None, timeout: int = 30) -> tuple[str, str, int]:
     body, final_url, status, error = fetch_text_result(url_or_path, base, headers, timeout)
+    if _is_allowlist_error(error):
+        die(error or "outbound URL host is not in the declared allowlist", code=5)
+    if BROWSER_MODE and (error or not body or (status is not None and status >= 400) or is_bot_wall(body)):
+        browser_body = fetch_text_cloakbrowser(final_url)
+        return browser_body, final_url, 200
     if error:
-        die(error)
+        die(error, code=classify_error_code(error, status))
+    if body and is_bot_wall(body):
+        die(f"blocked by bot-wall calling {final_url}", code=4)
     return body or "", final_url, status or 0
 
 
@@ -1423,7 +1553,7 @@ def fetch_json_post(url: str, payload: dict[str, Any], headers: dict[str, str] |
     }
     if headers:
         req_headers.update(headers)
-    data = json.dumps(payload).encode("utf-8")
+    data = json.dumps(payload, allow_nan=False).encode("utf-8")
     try:
         body_bytes, _ct, final_url = nzfetch.fetch_bytes(
             url,
@@ -1432,16 +1562,19 @@ def fetch_json_post(url: str, payload: dict[str, Any], headers: dict[str, str] |
             headers=req_headers,
             data=data,
             method="POST",
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited (blocked) calling {url}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error (blocked) calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=classify_error_code(str(e)))
     body = body_bytes.decode("utf-8", "replace")
     try:
-        return json.loads(body), final_url, 200
-    except json.JSONDecodeError as exc:
-        die(f"invalid JSON from {url}: {exc}")
+        return json.loads(body, parse_constant=_reject_non_finite), final_url, 200
+    except (json.JSONDecodeError, ValueError) as exc:
+        die(f"invalid JSON from {url}: {exc}", code=6)
 
 
 def looks_bot_walled(page_html: str) -> bool:
@@ -1504,7 +1637,7 @@ class WebSocket:
             pass
 
     def send_json(self, payload: dict[str, Any]) -> None:
-        raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        raw = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8")
         header = bytearray([0x81])
         if len(raw) < 126:
             header.append(0x80 | len(raw))
@@ -1667,9 +1800,9 @@ def fetch_text_with_cdp(url_or_path: str, base: str = "", headers: dict[str, str
     body, final_url, status, error = fetch_text_result(url_or_path, base, headers=headers, timeout=timeout, allow_http_error=True)
     body = body or ""
     status = status or 0
-    if status >= 400 and not looks_bot_walled(body):
+    if status >= 400 and status not in (403, 429) and not error and not looks_bot_walled(body):
         message = strip_tags(body)[:240] or "HTTP error"
-        die(f"HTTP {status} from {final_url}: {message}")
+        die(f"HTTP {status} from {final_url}: {message}", code=classify_error_code(message, status))
     if error or status >= 400 or looks_bot_walled(body):
         try:
             body = fetch_text_cloakbrowser(final_url) if BROWSER_MODE else fetch_text_cdp(final_url)
@@ -1679,7 +1812,8 @@ def fetch_text_with_cdp(url_or_path: str, base: str = "", headers: dict[str, str
             raise
         except Exception as exc:
             fallback = "CloakBrowser --browser" if BROWSER_MODE else f"CDP fallback at {TGA_CDP_ENDPOINT}"
-            die(f"direct fetch looked bot-walled and {fallback} failed: {exc}")
+            code = 4 if looks_bot_walled(body) else classify_error_code(error or str(exc), status)
+            die(f"direct fetch looked bot-walled and {fallback} failed: {exc}", code=code)
     return body, final_url, status
 
 
@@ -1847,7 +1981,7 @@ def fetch_text_via_cdp(url: str, timeout: int = 8) -> str | None:
         def call(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
             nonlocal msg_id
             msg_id += 1
-            ws_send(sock, json.dumps({"id": msg_id, "method": method, "params": params or {}}))
+            ws_send(sock, json.dumps({"id": msg_id, "method": method, "params": params or {}}, allow_nan=False))
             while True:
                 message = json.loads(ws_recv(sock))
                 if message.get("id") == msg_id:
@@ -2093,19 +2227,21 @@ def cmd_event(args: argparse.Namespace) -> None:
     event_url = resolve_url(args.id_or_url, EVENTFINDA_BASE)
     parsed_event_url = urllib.parse.urlparse(event_url)
     if parsed_event_url.scheme != "https" or (parsed_event_url.hostname or "").lower() not in {"eventfinda.co.nz", "www.eventfinda.co.nz"}:
-        die("event URL must use the declared Eventfinda NZ HTTPS host")
+        die("event URL must use the declared Eventfinda NZ HTTPS host", code=2)
+    if (parsed_event_url.hostname or "").lower() == "eventfinda.co.nz":
+        event_url = urllib.parse.urlunparse(parsed_event_url._replace(netloc="www.eventfinda.co.nz"))
 
     started = time.perf_counter()
     body, final_url, status = fetch_text(event_url, EVENTFINDA_BASE)
     final_event_url = urllib.parse.urlparse(final_url)
     if final_event_url.scheme != "https" or (final_event_url.hostname or "").lower() not in {"eventfinda.co.nz", "www.eventfinda.co.nz"}:
-        die("Eventfinda redirected to an undeclared host")
+        die("Eventfinda redirected to an undeclared host", code=5)
     objs = json_ld_objects(body)
     places = {o.get("@id"): o for o in objs if o.get("@type") == "Place" and o.get("@id")}
     offers = {o.get("@id"): o for o in objs if o.get("@type") == "Offer" and o.get("@id")}
     events = [o for o in objs if str(o.get("@type", "")).split("/")[-1] in EVENT_TYPES or str(o.get("@type", "")).endswith("Event")]
     if not events:
-        die("no event JSON-LD found on page")
+        die("no event JSON-LD found on page", code=6)
 
     first = events[0]
     loc_ref = first.get("location") if isinstance(first.get("location"), dict) else {}
@@ -2303,7 +2439,7 @@ def enrich_akl_hours(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
             card["detail_error"] = str(exc)
         return card
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1 if BROWSER_MODE else 6) as pool:
         futures = {pool.submit(one, dict(card)): idx for idx, card in enumerate(cards)}
         out: list[dict[str, Any] | None] = [None] * len(cards)
         for future in concurrent.futures.as_completed(futures):
@@ -2412,11 +2548,14 @@ def fetch_dud_text(url_or_path: str, timeout: int = 30) -> tuple[str, str, int, 
     if cdp_body and not is_bot_wall(cdp_body) and not is_missing_page(cdp_body):
         return cdp_body, final_url, 200, method
     if BROWSER_MODE:
-        return "", final_url, status or 0, "browser_blocked"
+        raise BrowserBlockedError(f"browser_blocked: Dunedin page fetch failed for {final_url}")
 
     reason = error or ("bot-wall" if body and is_bot_wall(body) else "missing-page")
     fallback = "CloakBrowser --browser" if BROWSER_MODE else f"CDP fallback at {CDP_HTTP_BASE}"
-    die(f"Dunedin page fetch failed for {final_url} ({reason}); {fallback} did not return usable HTML")
+    die(
+        f"Dunedin page fetch failed for {final_url} ({reason}); {fallback} did not return usable HTML",
+        code=classify_error_code(reason, status),
+    )
 
 
 def dud_html_text_lines(page_html: str) -> list[str]:
@@ -2816,7 +2955,7 @@ def fetch_chc_filter_cards(kind: str) -> tuple[list[dict[str, Any]], str]:
         headers={"Referer": source_url, "Origin": CHC_REC_BASE},
     )
     if not isinstance(data, dict):
-        die("Christchurch recreation endpoint returned an unexpected JSON shape")
+        die("Christchurch recreation endpoint returned an unexpected JSON shape", code=6)
     cards: list[dict[str, Any]] = []
     for item in data.get("results") or []:
         if not isinstance(item, dict):
@@ -3154,7 +3293,7 @@ def enrich_chc_details(cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
             card["detail_error"] = str(exc)
             return card
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1 if BROWSER_MODE else 6) as pool:
         futures = {pool.submit(one, dict(card)): idx for idx, card in enumerate(cards)}
         out: list[dict[str, Any] | None] = [None] * len(cards)
         for future in concurrent.futures.as_completed(futures):
@@ -3482,7 +3621,9 @@ def fetch_pmn_text(url_or_path: str, base: str = PNCC_BASE, timeout: int = 30) -
     url = resolve_url(url_or_path, base)
     body, final_url, status, method = try_fetch_live_page(url, use_cdp=True)
     if not body:
-        die(f"could not fetch Palmerston North source {url}: {method}")
+        if BROWSER_MODE and method == "browser_blocked":
+            raise BrowserBlockedError(f"browser_blocked: Palmerston North source {url} blocked in browser mode")
+        die(f"could not fetch Palmerston North source {url}: {method}", code=classify_error_code(method, status))
     canonical_url = meta_content(body, "og:url")
     if canonical_url:
         final_url = absolutize(canonical_url, final_url) or final_url
@@ -4295,8 +4436,9 @@ def cmd_pools(args: argparse.Namespace) -> None:
         pools = pools[: args.limit]
     elif args.council == "whg":
         if args.region:
-            die("--region is only supported for Auckland pools")
+            die("--region is only supported for Auckland pools", code=2)
         pools, source_url, note = fetch_whg_facilities("pool")
+        pools = pools[: args.limit]
     elif args.council == "pmn":
         pools, source_url = fetch_pmn_facilities("pool")
         if args.region:
@@ -4329,18 +4471,57 @@ def cmd_pools(args: argparse.Namespace) -> None:
     emit_facility_list(data, "pools", args.json)
 
 
+def _aggregate_council_error_code(codes: list[int]) -> int:
+    if codes and all(code == 4 for code in codes):
+        return 4
+    if codes and all(code == 6 for code in codes):
+        return 6
+    if 5 in codes:
+        return 5
+    if 6 in codes:
+        return 6
+    return 5
+
+
 def cmd_pool(args: argparse.Namespace) -> None:
+    global _CAPTURE_DIE
     started = time.perf_counter()
     councils = [args.council] if args.council else ["dud", "qldc", "whg", "npr", "has", "npl", "nsn", "tdc", "rot", "akl", "tga", "wlg", "ham", "hutt", "porirua", "uhutt", "kapiti", "chc", "pmn"]
     suggestions_by_council: list[str] = []
+    council_errors: list[tuple[str, int, str]] = []
+    succeeded_councils = 0
     for council in councils:
-        detail, listing_url, suggestions = pool_detail_for_council(council, args.name)
+        prev_capture = _CAPTURE_DIE
+        _CAPTURE_DIE = True
+        try:
+            detail, listing_url, suggestions = pool_detail_for_council(council, args.name)
+        except BrowserUnavailableError:
+            raise
+        except BrowserBlockedError as exc:
+            if len(councils) == 1:
+                raise
+            council_errors.append((council, 4, str(exc)))
+            continue
+        except DieError as exc:
+            code = exc.exit_code if exc.exit_code in (4, 5, 6) else classify_error_code(exc.message)
+            council_errors.append((council, code, exc.message))
+            continue
+        except SystemExit as exc:
+            raw_code = exc.code if isinstance(exc.code, int) else 1
+            msg = str(exc) or f"council {council} failed"
+            code = raw_code if raw_code in (4, 5, 6) else classify_error_code(msg)
+            council_errors.append((council, code, msg))
+            continue
+        finally:
+            _CAPTURE_DIE = prev_capture
+
+        succeeded_councils += 1
         if detail:
-            query = {"council": council, "name": args.name}
+            query: dict[str, Any] = {"council": council, "name": args.name}
             if args.council is None:
                 query["matched_by"] = "auto-council-search"
                 query["searched_councils"] = councils
-            data = {
+            data: dict[str, Any] = {
                 "query": query,
                 "listing_source_url": listing_url,
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -4349,6 +4530,11 @@ def cmd_pool(args: argparse.Namespace) -> None:
             }
             if detail.get("note"):
                 data["note"] = detail["note"]
+            if council_errors:
+                data["warnings"] = [
+                    f"{COUNCIL_NAMES.get(c, c)} ({c}) unavailable: {msg}"
+                    for c, _code, msg in council_errors
+                ]
             emit_pool_detail(data, args.json)
             return
         if suggestions:
@@ -4356,11 +4542,23 @@ def cmd_pool(args: argparse.Namespace) -> None:
             if args.council is None:
                 suggestion_text = f"{COUNCIL_NAMES.get(council, council)}: {suggestion_text}"
             suggestions_by_council.append(suggestion_text)
+
+    if council_errors and succeeded_councils == 0:
+        exit_code = _aggregate_council_error_code([code for _, code, _ in council_errors])
+        summary = "; ".join(f"{COUNCIL_NAMES.get(c, c)}: {msg}" for c, _, msg in council_errors[:5])
+        if len(council_errors) > 5:
+            summary += f" (+{len(council_errors) - 5} more)"
+        die(f"all queried councils failed while searching for {args.name!r}: {summary}", code=exit_code)
+
     searched = ", ".join(COUNCIL_NAMES.get(c, c) for c in councils)
     hint = "; ".join(suggestions_by_council[:3])
+    failed_note = ""
+    if council_errors:
+        failed_names = ", ".join(COUNCIL_NAMES.get(c, c) for c, _, _ in council_errors)
+        failed_note = f" (unavailable councils: {failed_names})"
     if hint:
-        die(f"no pool matched {args.name!r} in {searched}. Try one of: {hint}")
-    die(f"no pool matched {args.name!r} in {searched}")
+        die(f"no pool matched {args.name!r} in {searched}{failed_note}. Try one of: {hint}")
+    die(f"no pool matched {args.name!r} in {searched}{failed_note}")
 
 
 def cmd_facilities(args: argparse.Namespace) -> None:
@@ -4462,8 +4660,9 @@ def cmd_facilities(args: argparse.Namespace) -> None:
             note = f"{COUNCIL_NAMES.get(args.council, args.council)} recreation support is currently wired for public aquatic facilities only."
     elif args.council == "whg":
         if args.region:
-            die("--region is only supported for Auckland facilities")
+            die("--region is only supported for Auckland facilities", code=2)
         facilities, source_url, note = fetch_whg_facilities(args.type)
+        facilities = facilities[: args.limit]
     elif args.council == "pmn":
         if args.region:
             die("--region is only supported for Auckland facilities")
@@ -4513,7 +4712,7 @@ def cmd_facilities(args: argparse.Namespace) -> None:
 
 def emit_event_list(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     print(f"Events: showing {len(data['events'])} from {data['source']} ({data['elapsed_ms']} ms)")
     for source_url in data["source_urls"][:3]:
@@ -4532,7 +4731,7 @@ def emit_event_list(data: dict[str, Any], as_json: bool) -> None:
 
 def emit_event_detail(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     event = data["event"]
     print(event.get("title"))
@@ -4552,7 +4751,7 @@ def emit_event_detail(data: dict[str, Any], as_json: bool) -> None:
 
 def emit_facility_list(data: dict[str, Any], key: str, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     rows = data[key]
     print(f"{key.title()}: showing {len(rows)} ({data['elapsed_ms']} ms)")
@@ -4572,7 +4771,7 @@ def emit_facility_list(data: dict[str, Any], key: str, as_json: bool) -> None:
 
 def emit_pool_detail(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     facility = data["facility"]
     print(facility.get("name"))
@@ -4656,7 +4855,25 @@ def main() -> None:
     args = parser.parse_args()
     BROWSER_MODE = bool(getattr(args, "browser", False))
     if hasattr(args, "limit"):
-        args.limit = min(max(1, args.limit), 100)
+        if args.limit < 1:
+            die("--limit must be a positive integer", code=2)
+        args.limit = min(args.limit, 100)
+    if (
+        BROWSER_MODE
+        and args.command in {"pools", "pool", "facilities"}
+        and getattr(args, "council", None) in STATIC_ONLY_COUNCILS
+    ):
+        payload = {
+            "error": "browser_unsupported",
+            "message": f"--browser is not supported for council {args.council!r}: it uses static facility snapshots without live page fetches.",
+            "recommendation": f"Rerun without --browser for council {args.council!r}.",
+        }
+        if getattr(args, "json", False):
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
+        else:
+            print(f"ERROR: {payload['message']}", file=sys.stderr)
+            print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)
+        raise SystemExit(2)
     try:
         if BROWSER_MODE:
             try:
@@ -4690,7 +4907,7 @@ def main() -> None:
             }
             exit_code = 2
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ERROR: {payload['message']}", file=sys.stderr)
             print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)
@@ -4702,7 +4919,7 @@ def main() -> None:
             "recommendation": "Rerun without --browser for direct public HTTP / legacy CDP fallback, or retry later; do not attempt to bypass CAPTCHA/challenge pages.",
         }
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ERROR: {payload['message']}", file=sys.stderr)
             print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)
