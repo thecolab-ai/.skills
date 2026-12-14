@@ -177,6 +177,56 @@ def test_search_failure_not_ok():
     return False
 
 
+def test_search_html_error_page_fails_closed_and_falls_back():
+    cli = import_cli_module()
+    error_html = "<html><body><h1>Something went wrong</h1><p>Temporary error</p></body></html>"
+
+    # 1. HTTP 200 HTML error page must allow JSON fallback to run and return results.
+    json_calls = []
+    cli.fetch_text = lambda url, **_kwargs: (error_html, url, "text/html")
+
+    def ok_json(url, **_kwargs):
+        json_calls.append(url)
+        return ({"results": [{"id": 9001, "title": "Fallback OIA", "url": "/request/9001"}]}, url, "application/json")
+
+    cli.fetch_json = ok_json
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
+    payload = json.loads(out.getvalue())
+    assert json_calls, "HTTP 200 HTML error page must not suppress JSON fallback"
+    assert payload["count"] == 1 and payload["results"][0]["id"] == 9001, payload
+
+    # 2. HTTP 200 HTML error page + failed JSON fallback must raise CliError, not ok-empty.
+    def fail_json(*_args, **_kwargs):
+        raise cli.CliError("http_error: 500", status="http_error")
+
+    cli.fetch_json = fail_json
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
+    except cli.CliError as exc:
+        assert exc.status in {"upstream_unavailable", "http_error"}, exc.status
+    else:
+        raise AssertionError("HTTP 200 HTML error page with failing fallback must not return ok-empty")
+
+    # 3. Genuine FYI no-results HTML page must still succeed with count == 0 without calling JSON fallback.
+    no_results_html = (
+        '<html><body><div id="general_search"><div class="results_section">'
+        "<h2>There were no results matching your query.</h2></div></div></body></html>"
+    )
+    cli.fetch_text = lambda url, **_kwargs: (no_results_html, url, "text/html")
+    fallback_called = []
+    cli.fetch_json = lambda url, **_kwargs: (fallback_called.append(url), ([], url, "application/json"))[1]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.cmd_search(argparse.Namespace(query_terms=["zzzznone"], limit=3, json=True))
+    payload = json.loads(out.getvalue())
+    assert payload["meta"]["status"] == "ok" and payload["count"] == 0 and payload["results"] == [], payload
+    assert not fallback_called, f"genuine no-results HTML should not trigger JSON fallback: {fallback_called}"
+    return True
+
+
 def test_search():
     proc = run(["search", "budget", "--json", "--limit", "3"])
     if proc.returncode != 0:
@@ -200,6 +250,7 @@ def main() -> None:
         test("live authorities --tag minister returns matching authorities[]", test_authorities),
         test("live authorities --query handles CSV text", test_authorities_query_ministry),
         test("fixture search total upstream failure is not OK-empty", test_search_failure_not_ok),
+        test("fixture search HTTP 200 HTML error page fails closed and allows fallback", test_search_html_error_page_fails_closed_and_falls_back),
         test("live body psc returns authority metadata", test_body),
         test("live request 1039 returns request metadata", test_request),
         test("live events 1039 returns events list", test_events),

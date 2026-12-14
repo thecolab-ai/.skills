@@ -418,6 +418,32 @@ def parse_search_html(html_doc: str) -> list[dict[str, Any]]:
     return candidates
 
 
+SEARCH_HTML_MARKERS = (
+    'id="general_search"',
+    "id='general_search'",
+    'class="results_section"',
+    "class='results_section'",
+    "there were no results matching your query",
+    "no results matching your query",
+)
+SEARCH_JSON_KEYS = ("results", "requests", "items", "rows", "records", "searches", "request")
+
+
+def is_valid_search_html(html_doc: str, parsed: list[dict[str, Any]]) -> bool:
+    if parsed:
+        return True
+    lowered = (html_doc or "").lower()
+    return any(marker in lowered for marker in SEARCH_HTML_MARKERS)
+
+
+def is_valid_search_json(payload: Any) -> bool:
+    if isinstance(payload, list):
+        return True
+    if isinstance(payload, dict):
+        return any(isinstance(payload.get(key), list) for key in SEARCH_JSON_KEYS)
+    return False
+
+
 def parse_search_json(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         candidates = payload
@@ -554,8 +580,14 @@ def cmd_search(args: argparse.Namespace) -> None:
     for base in SEARCH_URLS:
         try:
             html_doc, resolved, _ = fetch_text(f"{base}?query={encoded}")
-            saw_successful_response = True
             parsed = parse_search_html(html_doc)
+            if not is_valid_search_html(html_doc, parsed):
+                last_failure = CliError(
+                    f"unexpected HTML search response from {resolved}: missing FYI search results or no-results marker",
+                    status="upstream_unavailable",
+                )
+                continue
+            saw_successful_response = True
             source_url = resolved
             results = parsed
             if parsed:
@@ -570,6 +602,12 @@ def cmd_search(args: argparse.Namespace) -> None:
         for base in SEARCH_URLS:
             try:
                 payload, resolved, _content_type = fetch_json(f"{base}.json?query={encoded}")
+                if not is_valid_search_json(payload):
+                    last_failure = CliError(
+                        f"unexpected JSON search response from {resolved}: missing results list",
+                        status="upstream_unavailable",
+                    )
+                    continue
                 saw_successful_response = True
                 parsed = parse_search_json(payload)
                 source_url = resolved
