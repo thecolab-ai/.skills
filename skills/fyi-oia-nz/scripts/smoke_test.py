@@ -179,56 +179,54 @@ def test_search_failure_not_ok():
 
 def test_search_html_error_page_fails_closed_and_falls_back():
     cli = import_cli_module()
-    error_pages = (
-        "<html><body><h1>Something went wrong</h1><p>Temporary error</p></body></html>",
-        '<html><body><div id="general_search"><h1>Something went wrong</h1><p>Temporary error</p></div></body></html>',
-        '<html><body><div id="general_search"><div class="results_section"><p>Temporary error</p></div></div></body></html>',
-    )
+    def results(content):
+        return f'<div id="general_search"><div class="results_section">{content}</div></div>'
 
-    for error_html in error_pages:
-        # 1. HTTP 200 HTML error page (even inside general_search wrapper) must allow JSON fallback to run and return results.
+    args = argparse.Namespace(query_terms=["fixture"], limit=3, json=True)
+    for name, body, expected in (
+        ("HTTP 200 error", "<h1>Something went wrong</h1><p>Temporary error</p>", ([42], True)),
+        ("error inside general_search", '<div id="general_search"><p>Temporary error</p></div>', ([42], True)),
+        ("error inside results section", results("<p>Temporary error</p>"), ([42], True)),
+        ("empty copy with inline markup", results("<h2>There were <b>no results</b>\n matching your query.</h2>"), ([], False)),
+        ("populated results", results('<a href="/request/51/budget">Budget request</a>'), ([51], False)),
+        ("No results found copy", '<div id="general_search"><p>No results found.</p></div>', ([], False)),
+        ("gateway without backend route", "<h1>Service error</h1><p>The gateway didn't match any backend route.</p>", ([42], True)),
+        ("empty copy in a nested section with additional instructions",
+         results("<section><p>No <em>results</em> found.</p><p>Try another query.</p></section>"), ([], False)),
+        ("results with request IDs in an ordered list",
+         results('<ol><li><a href="/request/51/budget">Budget</a></li><li><a href="/request/52/rates">Rates</a></li></ol>'),
+         ([51, 52], False)),
+        ("no-results copy outside search", results("<p>Temporary error</p>") + "<footer>No requests found</footer>", ([42], True)),
+        ("no-results copy in script", results('<script>const text = "No requests found";</script>'), ([42], True)),
+    ):
         json_calls = []
-        cli.fetch_text = lambda url, _html=error_html, **_kwargs: (_html, url, "text/html")
+        cli.fetch_text = lambda url, **_kwargs: (body, url, "text/html")
 
         def ok_json(url, **_kwargs):
             json_calls.append(url)
-            return ({"results": [{"id": 9001, "title": "Fallback OIA", "url": "/request/9001"}]}, url, "application/json")
+            return ({"results": [{"id": 42, "title": "Fallback OIA", "url": "/request/42"}]}, url, "application/json")
 
         cli.fetch_json = ok_json
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
-            cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
+            cli.cmd_search(args)
         payload = json.loads(out.getvalue())
-        assert json_calls, f"HTTP 200 HTML error page must not suppress JSON fallback: {error_html!r}"
-        assert payload["count"] == 1 and payload["results"][0]["id"] == 9001, payload
+        assert payload["meta"]["status"] == "ok" and payload["count"] == len(expected[0]), (name, payload)
+        actual = ([row["id"] for row in payload["results"]], bool(json_calls))
+        assert actual == expected, (name, actual, expected)
 
-        # 2. HTTP 200 HTML error page + failed JSON fallback must raise CliError, not ok-empty.
-        def fail_json(*_args, **_kwargs):
-            raise cli.CliError("http_error: 500", status="http_error")
+        if expected[1]:
+            def fail_json(*_args, **_kwargs):
+                raise cli.CliError("http_error: 500", status="http_error")
 
-        cli.fetch_json = fail_json
-        try:
-            with contextlib.redirect_stdout(io.StringIO()):
-                cli.cmd_search(argparse.Namespace(query_terms=["fixture"], limit=3, json=True))
-        except cli.CliError as exc:
-            assert exc.status in {"upstream_unavailable", "http_error"}, exc.status
-        else:
-            raise AssertionError(f"HTTP 200 HTML error page with failing fallback must not return ok-empty: {error_html!r}")
-
-    # 3. Genuine FYI no-results HTML page must still succeed with count == 0 without calling JSON fallback.
-    no_results_html = (
-        '<html><body><div id="general_search"><div class="results_section">'
-        "<h2>There were no results matching your query.</h2></div></div></body></html>"
-    )
-    cli.fetch_text = lambda url, **_kwargs: (no_results_html, url, "text/html")
-    fallback_called = []
-    cli.fetch_json = lambda url, **_kwargs: (fallback_called.append(url), ([], url, "application/json"))[1]
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        cli.cmd_search(argparse.Namespace(query_terms=["zzzznone"], limit=3, json=True))
-    payload = json.loads(out.getvalue())
-    assert payload["meta"]["status"] == "ok" and payload["count"] == 0 and payload["results"] == [], payload
-    assert not fallback_called, f"genuine no-results HTML should not trigger JSON fallback: {fallback_called}"
+            cli.fetch_json = fail_json
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    cli.cmd_search(args)
+            except cli.CliError as exc:
+                assert exc.status == "http_error", (name, exc.status)
+            else:
+                raise AssertionError(f"{name}: invalid HTML and failing JSON returned success")
     return True
 
 

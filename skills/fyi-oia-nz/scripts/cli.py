@@ -17,6 +17,7 @@ import sys
 import urllib.parse
 from collections import Counter
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -418,22 +419,65 @@ def parse_search_html(html_doc: str) -> list[dict[str, Any]]:
     return candidates
 
 
-SEARCH_HTML_MARKERS = (
+SEARCH_EMPTY_MESSAGES = {
     "there were no results matching your query",
     "no results matching your query",
+    "no results found",
     "no requests found",
     "no matching requests",
-    "didn't match any",
-    "did not match any",
-)
+}
 SEARCH_JSON_KEYS = ("results", "requests", "items", "rows", "records", "searches", "request")
+
+
+class SearchEmptyMessageParser(HTMLParser):
+    _void = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+             "link", "meta", "param", "source", "track", "wbr"}
+    _blocks = {"article", "aside", "br", "div", "footer", "header", "main", "nav",
+               "h1", "h2", "h3", "h4", "h5", "h6", "li", "ol", "p", "section", "ul"}
+    _hidden = {"script", "style", "template"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.stack: list[tuple[str, bool, bool]] = []
+        self.text: list[str] = []
+        self.found = False
+
+    def _finish_block(self) -> None:
+        text = " ".join("".join(self.text).casefold().split()).removesuffix(".")
+        self.found = self.found or text in SEARCH_EMPTY_MESSAGES
+        self.text.clear()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        _, in_results, hidden = self.stack[-1] if self.stack else ("", False, False)
+        attrs = dict(attrs)
+        container = attrs.get("id") == "general_search" or "results_section" in (attrs.get("class") or "").split()
+        if not hidden and (tag in self._blocks or container):
+            self._finish_block()
+        if tag not in self._void:
+            self.stack.append((tag, in_results or container, hidden or tag in self._hidden))
+
+    def handle_endtag(self, tag: str) -> None:
+        for i in range(len(self.stack) - 1, -1, -1):
+            current, in_results, hidden = self.stack[i]
+            if current == tag:
+                parent_in_results = i > 0 and self.stack[i - 1][1]
+                if not hidden and (tag in self._blocks or (in_results and not parent_in_results)):
+                    self._finish_block()
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data: str) -> None:
+        if self.stack and self.stack[-1][1] and not self.stack[-1][2]:
+            self.text.append(data)
 
 
 def is_valid_search_html(html_doc: str, parsed: list[dict[str, Any]]) -> bool:
     if parsed:
         return True
-    text = strip_html(html_doc or "").lower()
-    return any(marker in text for marker in SEARCH_HTML_MARKERS)
+    parser = SearchEmptyMessageParser()
+    parser.feed(html_doc)
+    parser.close()
+    return parser.found
 
 
 def is_valid_search_json(payload: Any) -> bool:
