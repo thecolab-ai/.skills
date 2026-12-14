@@ -9,7 +9,17 @@ import sys
 from pathlib import Path
 
 CLI = Path(__file__).with_name("cli.py")
-NETWORK_MARKERS = ("network error", "timed out", "temporarily unavailable", "http 429", "http 5", "name or service not known")
+NETWORK_MARKERS = (
+    "network error",
+    "timed out",
+    "temporarily unavailable",
+    "http 429",
+    "http 5",
+    "name or service not known",
+    "connection reset",
+    "incomplete read",
+    "remote end closed",
+)
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -21,12 +31,12 @@ def require(condition: bool, message: str) -> None:
         raise AssertionError(message)
 
 
-def live_or_skip(result: subprocess.CompletedProcess[str]) -> bool:
+def live_or_skip(result: subprocess.CompletedProcess[str], label: str = "storefront") -> bool:
     if result.returncode == 0:
         return True
     detail = (result.stderr + result.stdout).lower()
-    if any(marker in detail for marker in NETWORK_MARKERS):
-        print("[SKIP] live storefront unavailable: " + detail.strip()[:240])
+    if result.returncode == 4 or any(marker in detail for marker in NETWORK_MARKERS):
+        print(f"[SKIP] live {label} unavailable: " + detail.strip()[:240])
         return False
     raise AssertionError(f"command failed ({result.returncode}): {result.stderr[:400]}")
 
@@ -120,13 +130,13 @@ def main() -> int:
     require("configured storefront" in foreign.stderr, "foreign URL rejection must be explicit")
 
     stores = run("stores", "--json")
-    if live_or_skip(stores):
+    if live_or_skip(stores, "stores"):
         store_data = json.loads(stores.stdout)
         require(store_data.get("source_url", "").startswith("https://"), "store page missing source_url")
         require(store_data.get("retrieved_at", "").endswith("Z"), "store page missing retrieved_at")
 
     search = run("search", "cot", "--limit", "3", "--json")
-    if not live_or_skip(search):
+    if not live_or_skip(search, "search"):
         print("Offline checks passed.")
         return 0
     payload = json.loads(search.stdout)
@@ -139,15 +149,19 @@ def main() -> int:
     first = products[0]
     require(first.get("handle"), "product missing handle")
     require(first.get("availability_scope") == "online storefront, not store stock", "availability scope unclear")
+    print(f"[PASS] live search ({len(products)} results)")
 
     detail = run("product", first["handle"], "--json")
-    if live_or_skip(detail):
+    if live_or_skip(detail, "product"):
         item = json.loads(detail.stdout)
         require(item.get("source_url", "").endswith(".js"), "detail source must be product .js")
         require(item.get("retrieved_at", "").endswith("Z"), "detail missing retrieved_at")
         require(item["product"]["handle"] == first["handle"], "detail handle mismatch")
+        require(item["product"].get("compare_at_price") != 0, "product compare_at_price must not be 0")
         require(isinstance(item["product"].get("variants"), list), "variants missing")
+        require(all(v.get("compare_at_price") != 0 for v in item["product"]["variants"]), "variant compare_at_price must not be 0")
         require(all(v.get("availability_scope") == "online storefront, not store stock" for v in item["product"]["variants"]), "variant scope unclear")
+        print(f"[PASS] live product ({first['handle']})")
 
     print("All smoke tests passed.")
     return 0
