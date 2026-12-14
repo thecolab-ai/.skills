@@ -10,6 +10,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -102,6 +103,10 @@ def test_fixtures(cli) -> bool:
                 print(f"[FAIL] fixture command_funds returned listings on {label}: {result['records']!r}", file=sys.stderr)
                 return False
     test_fund_link_context_fixtures(cli)
+    regressions = unittest.defaultTestLoader.loadTestsFromName("test_regressions.FundLinkRegressionTable")
+    if not unittest.TextTestRunner(verbosity=0).run(regressions).wasSuccessful():
+        print("[FAIL] fixture fund-link regression table", file=sys.stderr)
+        return False
     # Bare slug resolves to /<slug> (not dead /funds/<slug>/)
     captured_urls = []
     def fake_fund_fetch(url, **kw):

@@ -273,7 +273,12 @@ def resource_summary(resource: dict[str, Any]) -> dict[str, Any]:
 
 
 class LinkTextParser(HTMLParser):
-    _navigation_tags = {"nav", "header", "footer"}
+    # Site chrome is any <nav>, plus a <header>/<footer> that belongs to the page
+    # rather than to a piece of content. Per HTML5 sectioning, a header/footer
+    # inside <article>, <section>, <main> or <aside> is that content's own header
+    # (e.g. a fund card's <article><header><h3><a>), so it is not chrome.
+    _content_tags = {"article", "section", "main", "aside"}
+    _scope_tags = _content_tags | {"nav", "header", "footer"}
 
     def __init__(self, *, include_navigation: bool = True) -> None:
         super().__init__(convert_charrefs=True)
@@ -285,7 +290,8 @@ class LinkTextParser(HTMLParser):
         self._in_title = False
         self._skip = 0
         self._include_navigation = include_navigation
-        self._navigation: list[str] = []
+        # Open sectioning/chrome elements as (tag, is_chrome) pairs.
+        self._scopes: list[tuple[str, bool]] = []
         self.text_parts: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -295,10 +301,11 @@ class LinkTextParser(HTMLParser):
         if tag == "title":
             self._in_title = True
             self._title_parts = []
-        if tag in self._navigation_tags:
-            self._navigation.append(tag)
+        if tag in self._scope_tags:
+            in_content = any(name in self._content_tags for name, _chrome in self._scopes)
+            self._scopes.append((tag, tag == "nav" or (tag in {"header", "footer"} and not in_content)))
         if tag == "a":
-            self._href = attr.get("href") if self._include_navigation or not self._navigation else None
+            self._href = attr.get("href") if self._include_navigation or not self._in_chrome() else None
             self._text = []
         if tag in {"p", "li", "h1", "h2", "h3", "br"} and not self._skip:
             self.text_parts.append("\n")
@@ -306,8 +313,12 @@ class LinkTextParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in {"script", "style", "svg", "noscript"} and self._skip:
             self._skip -= 1
-        if self._navigation and self._navigation[-1] == tag:
-            self._navigation.pop()
+        if tag in self._scope_tags:
+            # Close the nearest open element of this name; a stray end tag is ignored.
+            for index in range(len(self._scopes) - 1, -1, -1):
+                if self._scopes[index][0] == tag:
+                    del self._scopes[index:]
+                    break
         if tag == "title":
             self._in_title = False
             title = " ".join("".join(self._title_parts).split())
@@ -321,6 +332,9 @@ class LinkTextParser(HTMLParser):
             self._text = []
         if tag in {"p", "li", "h1", "h2", "h3"} and not self._skip:
             self.text_parts.append("\n")
+
+    def _in_chrome(self) -> bool:
+        return any(chrome for _name, chrome in self._scopes)
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
