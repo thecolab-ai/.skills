@@ -39,6 +39,81 @@ def assert_exits(fn, label: str) -> SystemExit:
     raise AssertionError(f"{label}: expected SystemExit")
 
 
+def test_private_export_atomic_and_symlink_safety() -> None:
+    with tempfile.TemporaryDirectory() as tmpdir:
+        base = Path(tmpdir)
+        out_dir = base / "exports"
+        out_dir.mkdir(mode=0o700)
+
+        # (1) Overwriting an existing 0644 file must create a 0600 temp file in the same dir
+        # and atomically os.replace() it, never writing to the old 0644 inode.
+        existing = out_dir / "accounts.json"
+        existing.write_text("old-public-content", encoding="utf-8")
+        os.chmod(existing, 0o644)
+        old_stat = os.lstat(existing)
+        assert stat.S_IMODE(old_stat.st_mode) == 0o644
+
+        observed_write_modes: list[int] = []
+        observed_write_inodes: list[int] = []
+        orig_fdopen = cli.os.fdopen
+
+        def spy_fdopen(fd, *args, **kwargs):
+            st = os.fstat(fd)
+            observed_write_modes.append(stat.S_IMODE(st.st_mode))
+            observed_write_inodes.append(st.st_ino)
+            return orig_fdopen(fd, *args, **kwargs)
+
+        with existing.open("r", encoding="utf-8") as old_handle:
+            cli.os.fdopen = spy_fdopen
+            try:
+                cli.write_private_text(existing, "sensitive-banking-payload")
+            finally:
+                cli.os.fdopen = orig_fdopen
+
+            assert observed_write_modes == [0o600], f"temp file mode during write must be 0600, got {[oct(m) for m in observed_write_modes]}"
+            assert observed_write_inodes and observed_write_inodes[0] != old_stat.st_ino, (
+                "write_private_text wrote into the pre-existing 0644 inode instead of a new temp file"
+            )
+            new_stat = os.lstat(existing)
+            assert new_stat.st_ino != old_stat.st_ino, "existing file was not atomically replaced"
+            assert stat.S_IMODE(new_stat.st_mode) == 0o600, f"expected 0600 after replace, got {oct(stat.S_IMODE(new_stat.st_mode))}"
+            assert existing.read_text(encoding="utf-8") == "sensitive-banking-payload"
+            old_handle.seek(0)
+            assert old_handle.read() == "old-public-content", "old 0644 inode was modified during overwrite"
+            assert sorted(p.name for p in out_dir.iterdir()) == ["accounts.json"], "temp file leaked in export directory"
+
+        # (2) Pre-existing symlink at target path must be refused without touching symlink target.
+        outside = base / "outside-target.txt"
+        outside.write_text("sentinel-untouched", encoding="utf-8")
+        os.chmod(outside, 0o644)
+        link_path = out_dir / "me.json"
+        os.symlink(outside, link_path)
+
+        err_buf = io.StringIO()
+        with contextlib.redirect_stderr(err_buf):
+            exc = assert_exits(
+                lambda: cli.write_private_text(link_path, "secret-data"),
+                "pre-existing symlink target must be refused",
+            )
+        assert exc.code == 7, f"expected exit 7 for symlink refusal, got {exc.code!r}"
+        assert outside.read_text(encoding="utf-8") == "sentinel-untouched", "symlink target was modified"
+        assert stat.S_IMODE(outside.stat().st_mode) == 0o644, "symlink target permissions were modified"
+        assert link_path.is_symlink(), "symlink itself should not have been replaced"
+        assert sorted(p.name for p in out_dir.iterdir()) == ["accounts.json", "me.json"], "temp file leaked on symlink refusal"
+
+        # (3) Pre-existing dangling symlink must also be refused without creating its target.
+        dangling_target = base / "never-created.txt"
+        dangling_link = out_dir / "dangling.json"
+        os.symlink(dangling_target, dangling_link)
+        with contextlib.redirect_stderr(io.StringIO()):
+            exc_dangling = assert_exits(
+                lambda: cli.write_private_text(dangling_link, "secret-data"),
+                "dangling symlink target must be refused",
+            )
+        assert exc_dangling.code == 7, f"expected exit 7 for dangling symlink refusal, got {exc_dangling.code!r}"
+        assert not dangling_target.exists(), "dangling symlink target must not be created"
+
+
 def fixture_checks() -> None:
     accounts_data = json.loads((FIXTURES / "accounts-sample.json").read_text(encoding="utf-8"))
     tx_data = json.loads((FIXTURES / "transactions-sample.json").read_text(encoding="utf-8"))
@@ -147,6 +222,8 @@ def fixture_checks() -> None:
             )
         finally:
             cli.get_client = orig_get_client
+
+    test_private_export_atomic_and_symlink_safety()
 
     # 3. print_human handles non-dict items without AttributeError
     buf = io.StringIO()

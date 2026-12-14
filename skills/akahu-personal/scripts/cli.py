@@ -8,6 +8,7 @@ import os
 import re
 import stat
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -238,18 +239,41 @@ def cmd_endpoint(args):
     emit(maybe_redact(data, args.raw_account_numbers), True)
 
 
-def chmod_private(path):
+def _reject_unsafe_export_target(target: Path) -> None:
     try:
-        os.chmod(path, stat.S_IRUSR | stat.S_IWUSR)
-    except OSError:
-        pass
+        st = os.lstat(target)
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(st.st_mode):
+        die(f"refusing to write private export to symlink: {target}", code=7)
+    if not stat.S_ISREG(st.st_mode):
+        die(f"refusing to overwrite non-regular file: {target}", code=7)
 
 
 def write_private_text(path: Path, text: str) -> None:
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR)
-    with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
-        handle.write(text)
-    chmod_private(path)
+    target = Path(path)
+    _reject_unsafe_export_target(target)
+
+    fd, raw_tmp = tempfile.mkstemp(prefix=f".{target.name}.", suffix=".tmp", dir=str(target.parent))
+    tmp_path = Path(raw_tmp)
+    try:
+        os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR)
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+            fd = -1
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        _reject_unsafe_export_target(target)
+        os.replace(tmp_path, target)
+        tmp_path = None
+    finally:
+        if fd >= 0:
+            os.close(fd)
+        if tmp_path is not None:
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
 
 
 def cmd_export(args):
