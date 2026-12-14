@@ -882,6 +882,15 @@ def emit_board(data: dict[str, Any], as_json: bool) -> None:
         print_board(data)
 
 
+def print_board_errors(errors: list[dict[str, Any]]) -> None:
+    print(f"Unavailable boards ({len(errors)}):")
+    for err in errors:
+        airport = err.get("airport") or "?"
+        direction = err.get("direction")
+        label = f"{airport} {direction}" if direction else str(airport)
+        print(f"  {label}: {err.get('error') or 'lookup failed'}")
+
+
 def emit_boards(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
@@ -890,18 +899,30 @@ def emit_boards(data: dict[str, Any], as_json: bool) -> None:
             if index:
                 print()
             print_board(result)
+        errors = data.get("errors") or []
+        if errors:
+            if data["airports"]:
+                print()
+            print_board_errors(errors)
 
 
 def emit_flight_matches(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
         return
-    print(f"{data['query']}: {data['total_matches']} matches")
+    errors = data.get("errors") or []
+    suffix = f" (partial: {len(errors)} board(s) failed)" if errors else ""
+    print(f"{data['query']}: {data['total_matches']} matches{suffix}")
     if not data["flights"]:
-        print("  No matching flights currently listed.")
-        return
-    for flight in data["flights"]:
-        print(f"  {flight['airport']} {flight['direction']}: {flight_line(flight).strip()}")
+        if errors:
+            print("  No matching flights found on checked boards (lookup incomplete; some boards failed).")
+        else:
+            print("  No matching flights currently listed.")
+    else:
+        for flight in data["flights"]:
+            print(f"  {flight['airport']} {flight['direction']}: {flight_line(flight).strip()}")
+    if errors:
+        print_board_errors(errors)
 
 
 def emit_airports(data: dict[str, Any], as_json: bool) -> None:

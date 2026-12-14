@@ -132,6 +132,161 @@ def test_akl_fixture():
 results.append(test("fixture airport flight parser", test_akl_fixture))
 
 
+def test_partial_lookup_human_output_fixture():
+    import contextlib
+    import importlib.util
+    import io
+    from unittest.mock import patch
+
+    spec = importlib.util.spec_from_file_location("nz_airports_cli_partial", CLI)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+
+    # 1. Zero matches with failed boards must not report conclusive "No matching flights currently listed."
+    #    and must surface the failed boards in human output.
+    partial_empty = {
+        "query": "NZ123",
+        "airport": None,
+        "fetched_at": "2026-12-15T00:00:00+00:00",
+        "total_matches": 0,
+        "flights": [],
+        "errors": [
+            {
+                "airport": "AKL",
+                "direction": "arrivals",
+                "code": 3,
+                "error": "AKL FIDS requires AKL_API_USERNAME and AKL_API_PASSWORD",
+            },
+            {
+                "airport": "WLG",
+                "direction": "departures",
+                "code": 5,
+                "error": "upstream timeout",
+            },
+        ],
+    }
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        module.emit_flight_matches(partial_empty, as_json=False)
+    out = buf.getvalue()
+    assert "No matching flights currently listed." not in out, (
+        f"incomplete lookup falsely reported conclusive empty result: {out!r}"
+    )
+    assert "AKL arrivals" in out and "WLG departures" in out, (
+        f"failed boards missing from human flight output: {out!r}"
+    )
+    assert "upstream timeout" in out, f"error detail missing from human flight output: {out!r}"
+
+    # 2. Matches with failed boards must still surface failed boards in human output.
+    partial_match = {
+        "query": "NZ515",
+        "airport": None,
+        "fetched_at": "2026-12-15T00:00:00+00:00",
+        "total_matches": 1,
+        "flights": [
+            {
+                "airport": "CHC",
+                "direction": "arrivals",
+                "flight_numbers": ["NZ515"],
+                "primary_flight": "NZ515",
+                "origin": "Auckland",
+                "scheduled": "Tue 7:25 AM",
+                "status": "Landed",
+            }
+        ],
+        "errors": [
+            {
+                "airport": "AKL",
+                "direction": "arrivals",
+                "code": 3,
+                "error": "missing AKL credentials",
+            }
+        ],
+    }
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        module.emit_flight_matches(partial_match, as_json=False)
+    out = buf.getvalue()
+    assert "CHC arrivals" in out and "NZ515" in out, f"matched flight missing: {out!r}"
+    assert "AKL arrivals" in out and "missing AKL credentials" in out, (
+        f"failed board missing when matches exist: {out!r}"
+    )
+
+    # 3. Complete lookup with zero matches and no errors keeps normal message.
+    complete_empty = {
+        "query": "NZ999",
+        "airport": None,
+        "fetched_at": "2026-12-15T00:00:00+00:00",
+        "total_matches": 0,
+        "flights": [],
+    }
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        module.emit_flight_matches(complete_empty, as_json=False)
+    out = buf.getvalue()
+    assert "No matching flights currently listed." in out, f"unexpected complete empty output: {out!r}"
+    assert "Unavailable boards" not in out, f"unexpected errors section on complete lookup: {out!r}"
+
+    # 4. Multi-board human output surfaces failed boards too.
+    partial_boards = {
+        "direction": "arrivals",
+        "fetched_at": "2026-12-15T00:00:00+00:00",
+        "airports": [
+            {
+                "airport": "CHC",
+                "direction": "arrivals",
+                "source": "Christchurch Airport",
+                "total_flights": 0,
+                "returned": 0,
+                "flights": [],
+            }
+        ],
+        "errors": [
+            {
+                "airport": "AKL",
+                "direction": "arrivals",
+                "code": 3,
+                "error": "missing AKL credentials",
+            }
+        ],
+    }
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        module.emit_boards(partial_boards, as_json=False)
+    out = buf.getvalue()
+    assert "CHC arrivals" in out and "AKL arrivals" in out and "missing AKL credentials" in out, (
+        f"failed board missing from multi-board human output: {out!r}"
+    )
+
+    # 5. End-to-end cmd_flight offline probe (AKL fails, others empty).
+    def fake_fetch(code: str, direction: str, source: str | None = None):
+        if code == "ZQN":
+            module.die("ZQN unavailable", 5)
+        return module.board_result(code, direction, [], "")
+
+    args = module.build_parser().parse_args(["flight", "NZ123"])
+    buf = io.StringIO()
+    with (
+        patch.object(module, "_has_akl_fids_creds", return_value=False),
+        patch.object(module, "fetch_board", side_effect=fake_fetch),
+        contextlib.redirect_stdout(buf),
+    ):
+        module.cmd_flight(args)
+    out = buf.getvalue()
+    assert "No matching flights currently listed." not in out, f"cmd_flight hid partial failure: {out!r}"
+    assert "AKL arrivals" in out and "ZQN arrivals" in out and "ZQN unavailable" in out, (
+        f"cmd_flight human output did not list failed boards: {out!r}"
+    )
+
+    print("[PASS] fixture partial lookup human output surfaces failed boards")
+    return True
+
+
+results.append(test("fixture partial lookup human output", test_partial_lookup_human_output_fixture))
+
+
 def is_transient(stderr: str) -> bool:
     low = stderr.lower()
     return any(tok in low for tok in ("network error", "blocked", "timed out", "timeout", "http 5", "unavailable"))
