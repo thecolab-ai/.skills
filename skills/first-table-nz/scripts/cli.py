@@ -8,14 +8,17 @@ or account actions.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import datetime as dt
 from html.parser import HTMLParser
+import io
 import json
 import math
 import pathlib
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 from typing import Any
 
@@ -149,9 +152,38 @@ query AllAvailabilitySearch($restaurantIds: [Int]!, $date: String!, $people: Int
 """
 
 
-def die(message: str, code: int = 1) -> None:
+# Exit codes: 2 usage, 4 blocked/rate-limited, 5 transport, 6 schema/parse.
+EXIT_BLOCKED = 4
+EXIT_TRANSPORT = 5
+EXIT_SCHEMA = 6
+# When several upstream pages fail in one command (e.g. `cities`), the exit code
+# is the most severe failure seen, in this order: blocked (4) beats transport (5)
+# beats schema (6). A block/rate-limit means the rest of the data is unreliable
+# and the caller should back off; it must never be masked by a later 5/6.
+FAILURE_SEVERITY = (EXIT_BLOCKED, EXIT_TRANSPORT, EXIT_SCHEMA)
+
+
+class CliError(SystemExit):
+    """A classified failure. Subclasses SystemExit so it still exits with
+    ``code`` when uncaught; ``kind`` lets aggregating callers tell an expected
+    "this slug is not a city" or "HTTP 404" apart from a real failure."""
+
+    def __init__(self, message: str, code: int = 1, *, kind: str | None = None) -> None:
+        super().__init__(code)
+        self.message = message
+        self.kind = kind
+
+
+def die(message: str, code: int = 1, *, kind: str | None = None) -> None:
     print(f"error: {message}", file=sys.stderr)
-    raise SystemExit(code)
+    raise CliError(message, code, kind=kind)
+
+
+def most_severe(codes: list[int]) -> int:
+    for code in FAILURE_SEVERITY:
+        if code in codes:
+            return code
+    return max(codes) if codes else 1
 
 
 def _reject_non_finite(token: str) -> Any:
@@ -246,6 +278,9 @@ def http_json_or_text(url: str, *, data: bytes | None = None, headers: dict[str,
     except nzfetch.Blocked as exc:
         die(f"network error for {url}: {exc}", code=4)
     except nzfetch.FetchError as exc:
+        cause = exc.__cause__
+        if isinstance(cause, urllib.error.HTTPError) and cause.code in (404, 410):
+            die(str(exc), code=5, kind="not_found")
         die(str(exc), code=5)
     text = body.decode("utf-8", "replace")
     if "json" in ctype:
@@ -315,7 +350,7 @@ def city_page(slug: str) -> dict[str, Any]:
     data = next_data(page_url(slug))
     page = _extract_page(data)
     if page.get("className") != "City" and page.get("__typename") != "City":
-        die(f"{slug!r} did not resolve to a First Table city/region page", code=6)
+        die(f"{slug!r} did not resolve to a First Table city/region page", code=6, kind="not_city")
     return page
 
 
@@ -344,16 +379,31 @@ def discover_cities() -> list[dict[str, Any]]:
         if first not in {"about-us", "contact-us", "frequently-asked-questions", "gift-vouchers", "privacy-policy", "our-story", "partnerships", "competitions", "frequent-foodies", "our-community"}:
             slugs.add(first)
     rows = []
+    failures: list[CliError] = []
     for slug in sorted(slugs):
         try:
-            page = city_page(slug)
-            row = simple_city(page)
-            if row.get("id"):
-                rows.append(row)
-        except SystemExit:
+            # Per-slug messages are suppressed: a non-city hint slug is expected
+            # and not an error. Real failures are reported once, below.
+            with contextlib.redirect_stderr(io.StringIO()):
+                page = city_page(slug)
+        except CliError as exc:
+            if exc.kind in ("not_city", "not_found"):
+                continue
+            failures.append(exc)
             continue
-        except Exception:
-            continue
+        row = simple_city(page)
+        if row.get("id"):
+            rows.append(row)
+    if failures:
+        # Never return a silently truncated list: any blocked/transport/schema
+        # failure on a candidate city page fails the whole command.
+        code = most_severe([int(exc.code) for exc in failures])
+        for exc in failures:
+            print(f"error: {exc.message}", file=sys.stderr)
+        die(
+            f"{len(failures)} city page(s) failed ({len(rows)} succeeded); refusing to return a partial city list",
+            code=code,
+        )
     if not rows:
         die("could not discover any First Table NZ cities from upstream pages", code=6)
     return rows

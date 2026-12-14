@@ -89,4 +89,5 @@ python3 skills/first-table-nz/scripts/cli.py availability 1142,1698 --date 2026-
 - No API key, username, password, account cookie, or browser automation is required for the read-only commands
 - The CLI uses Python stdlib only
 - The upstream GraphQL and frontend SSR shapes are unofficial and can change; verify with live smoke tests before large workflows
+- Exit codes: `2` usage, `4` blocked or rate-limited, `5` transport/HTTP error, `6` schema/parse error. `cities` probes many pages: a slug that is not a city page (or returns HTTP 404/410) is skipped, but if any other city page fails, the command prints no list, reports each failed page on stderr, and exits with the most severe code seen (`4` before `5` before `6`). It never returns a silently truncated list with exit `0`
 - Availability responses can include cached or stale status fields from the upstream service; treat them as source metadata, not an agent-side guarantee

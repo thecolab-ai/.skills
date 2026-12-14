@@ -291,8 +291,267 @@ class FirstTableContractTests(unittest.TestCase):
         self.assertEqual(rows[0]["slug"], "auckland")
 
 
+# ---------------------------------------------------------------------------
+# Offline regression table (Hawk review #482). Every row drives cli.main() with
+# nzfetch.fetch_bytes patched to local fixtures; no network is used.
+# ---------------------------------------------------------------------------
+
+def _nd(payload_text: str, attrs: str = 'id="__NEXT_DATA__" type="application/json"') -> bytes:
+    return f"<html><body><script {attrs}>{payload_text}</script></body></html>".encode()
+
+
+def _page(page: dict) -> bytes:
+    return _nd(json.dumps({"props": {"pageProps": {"page": page}}}))
+
+
+def _city(cid: int, slug: str, title: str) -> bytes:
+    return _page({"className": "City", "id": cid, "title": title, "slug": slug,
+                  "restaurantCount": 10, "timeZone": "Pacific/Auckland"})
+
+
+HOME = _page({"className": "Home", "links": ["/auckland", "/wellington"]})
+NON_CITY = _page({"className": "Page"})
+SITE = "https://www.firsttable.co.nz"
+
+
+def _rate_limited(url: str) -> Exception:
+    return _NZ.RateLimited(f"{url} rate-limited after 1 attempt(s); retry later.")
+
+
+def _http_error(url: str, status: int) -> Exception:
+    import urllib.error
+    try:
+        raise _NZ.FetchError(f"HTTP {status} from {url}") from urllib.error.HTTPError(url, status, "x", None, None)  # type: ignore[arg-type]
+    except _NZ.FetchError as exc:
+        return exc
+
+
+_NZ = None  # set in setUpClass of the regression class
+
+
+def _router(pages: dict, default, graphql=None):
+    """pages: url -> bytes | Exception | callable(url)->...; default applies to any other URL."""
+
+    def fake(url, *, data=None, **_kw):
+        if data is not None:
+            if graphql is None:
+                raise AssertionError("unexpected GraphQL call")
+            result = graphql(json.loads(data.decode()))
+            if isinstance(result, Exception):
+                raise result
+            body, ctype = result
+            return body, ctype, url
+        item = pages.get(url, default)
+        if callable(item) and not isinstance(item, bytes):
+            item = item(url)
+        if isinstance(item, Exception):
+            raise item
+        return item, "text/html; charset=utf-8", url
+
+    return fake
+
+
+def _gql_json(obj) -> tuple[bytes, str]:
+    return json.dumps(obj).encode(), "application/json"
+
+
+class FirstTableRegressionTable(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        global _NZ
+        cls.cli = _load_cli()
+        _NZ = cls.cli.nzfetch
+
+    def run_main(self, argv, fetch):
+        out, err = io.StringIO(), io.StringIO()
+        code = 0
+        with mock.patch.object(self.cli.nzfetch, "fetch_bytes", side_effect=fetch), \
+                mock.patch.object(self.cli.time, "sleep", lambda *_a: None), \
+                mock.patch.object(sys, "argv", ["cli.py", *argv]), \
+                mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            try:
+                code = self.cli.main()
+            except SystemExit as exc:
+                code = exc.code if isinstance(exc.code, int) else 1
+        self.assertNotIn("Traceback", err.getvalue())
+        return code, out.getvalue(), err.getvalue()
+
+    # -- cities: aggregation must never exit 0 when a city page failed -------
+    def test_cities_failures_are_aggregated_with_most_severe_exit(self) -> None:
+        rl, h500 = _rate_limited, (lambda u: _http_error(u, 500))
+        inf = _nd('{"props":{"pageProps":{"page":{"className":"City","id":1,"rating":Infinity}}}}')
+        ok_auck = {SITE + "/": HOME, SITE + "/auckland": _city(1, "auckland", "Auckland")}
+        cases = [
+            # label, pages, default, expected exit
+            ("all_city_pages_429", {SITE + "/": HOME}, rl, 4),
+            ("one_ok_rest_429", ok_auck, rl, 4),
+            ("one_ok_one_429_rest_non_city", {**ok_auck, SITE + "/wellington": rl}, NON_CITY, 4),
+            ("one_ok_one_http500_rest_non_city", {**ok_auck, SITE + "/wellington": h500}, NON_CITY, 5),
+            ("one_ok_one_blocked_rest_non_city",
+             {**ok_auck, SITE + "/nelson": _NZ.Blocked("blocked (bot-challenge interstitial)")}, NON_CITY, 4),
+            ("one_ok_one_infinity_rest_non_city", {**ok_auck, SITE + "/wellington": inf}, NON_CITY, 6),
+            ("http500_and_infinity_mix", {**ok_auck, SITE + "/wellington": h500, SITE + "/nelson": inf}, NON_CITY, 5),
+            ("429_http500_infinity_mix",
+             {**ok_auck, SITE + "/wellington": h500, SITE + "/nelson": inf, SITE + "/otago": rl}, NON_CITY, 4),
+            ("every_city_page_infinity", {SITE + "/": HOME}, inf, 6),
+            ("homepage_429", {SITE + "/": rl}, NON_CITY, 4),
+            ("homepage_http500", {SITE + "/": h500}, NON_CITY, 5),
+        ]
+        for label, pages, default, expected in cases:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["cities", "--json"], _router(pages, default))
+                self.assertEqual(code, expected, msg=err)
+                self.assertEqual(out, "", msg="no truncated list may be emitted on failure")
+                self.assertIn("error:", err)
+
+    def test_cities_valid_rows_still_succeed(self) -> None:
+        two = {SITE + "/": HOME, SITE + "/auckland": _city(1, "auckland", "Auckland"),
+               SITE + "/wellington": _city(2, "wellington", "Wellington")}
+        cases = [
+            ("two_cities_rest_non_city", two, NON_CITY, [1, 2]),
+            ("two_cities_rest_404", two, (lambda u: _http_error(u, 404)), [1, 2]),
+            ("two_cities_rest_410", two, (lambda u: _http_error(u, 410)), [1, 2]),
+            ("one_city_rest_non_city", {SITE + "/": HOME, SITE + "/auckland": _city(1, "auckland", "Auckland")},
+             NON_CITY, [1]),
+            ("city_without_id_skipped", {**two, SITE + "/nelson": _page({"className": "City", "title": "x"})},
+             NON_CITY, [1, 2]),
+        ]
+        for label, pages, default, ids in cases:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["cities", "--json"], _router(pages, default))
+                self.assertEqual(code, 0, msg=err)
+                self.assertEqual([r["id"] for r in json.loads(out)], ids)
+                self.assertEqual(err, "", msg="non-city slugs must not print error noise")
+        code, out, _ = self.run_main(["cities"], _router(two, NON_CITY))
+        self.assertEqual(code, 0)
+        self.assertIn("Auckland", out)
+
+    def test_cities_schema_failures_exit_6(self) -> None:
+        cases = [
+            ("schema_home_no_city", _page({"className": "Home"}), NON_CITY),
+            ("home_missing_props", _nd('{"buildId":"x"}'), NON_CITY),
+            ("home_error_html", b"<html><body>502 Bad Gateway</body></html>", NON_CITY),
+            ("all_404", HOME, (lambda u: _http_error(u, 404))),
+        ]
+        for label, home, default in cases:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["cities", "--json"], _router({SITE + "/": home}, default))
+                self.assertEqual(code, 6, msg=err)
+                self.assertEqual(out, "")
+
+    # -- city / __NEXT_DATA__ probe rows ----------------------------------------
+    def test_city_next_data_probe_rows(self) -> None:
+        body = '{"props":{"pageProps":{"page":{"className":"City","id":1,"title":%s,"slug":"auckland"}}}}'
+        ok_cases = [
+            ("entities_kept", _nd(body % json.dumps('Tom &quot;Big&quot; &amp; Co')), 'Tom &quot;Big&quot; &amp; Co'),
+            ("attrs_reversed", _nd(body % '"A"', 'type="application/json" id="__NEXT_DATA__"'), "A"),
+            ("attrs_spaced", _nd(body % '"A"', 'id = "__NEXT_DATA__"  type = "application/json" '), "A"),
+            ("extra_attrs", _nd(body % '"A"', 'id="__NEXT_DATA__" type="application/json" crossorigin nonce="abc"'), "A"),
+            ("single_quoted", _nd(body % '"A"', "id='__NEXT_DATA__' type='application/json'"), "A"),
+            ("no_type", _nd(body % '"A"', 'id="__NEXT_DATA__"'), "A"),
+            ("markup_in_string", _nd(body % json.dumps("x </div> <b> y")), "x </div> <b> y"),
+            ("decoy_first",
+             b'<html><script id="__NEXT_DATA__x" type="application/json">{"props":{}}</script>'
+             b'<script type="application/json">{"a":1}</script>' + _nd(body % '"Real"'), "Real"),
+        ]
+        for label, doc, title in ok_cases:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["city", "auckland", "--json"], _router({}, doc))
+                self.assertEqual(code, 0, msg=err)
+                self.assertEqual(json.loads(out)["title"], title)
+        bad_cases = [
+            ("nan", _nd('{"props":{"pageProps":{"page":{"className":"City","id":1,"rating":NaN}}}}')),
+            ("502_no_next_data", b"<html><body>502 Bad Gateway</body></html>"),
+            ("text_javascript", _nd(body % '"A"', 'id="__NEXT_DATA__" type="text/javascript"')),
+            ("unclosed_script", b'<html><script id="__NEXT_DATA__" type="application/json">{"props":'),
+            ("root_list", _nd("[1,2]")),
+            ("props_string", _nd('{"props":"x"}')),
+        ]
+        for label, doc in bad_cases:
+            with self.subTest(label=label):
+                code, out, err = self.run_main(["city", "auckland", "--json"], _router({}, doc))
+                self.assertEqual(code, 6, msg=err)
+                self.assertEqual(out, "")
+
+    # -- availability / search / detail probe rows -----------------------------
+    def _avail_gql(self, slots: int = 8):
+        def handler(req):
+            ids = req["variables"]["restaurantIds"]
+            return _gql_json({"data": {"allAvailabilitySearch": [
+                {"restaurantId": rid, "available": True, "dataStatus": "LIVE", "syncStatus": "COMPLETE",
+                 "availableTimes": [{"date": "2026-12-15", "time": f"18:{i:02d}", "available": True}
+                                    for i in range(slots)]}
+                for rid in ids]}})
+        return handler
+
+    def test_availability_probe_rows(self) -> None:
+        for argv in (["12a"], ["-1"], ["0"], [""], ["1", "--limit", "0"], ["1", "--limit", "-2"]):
+            with self.subTest(argv=argv):
+                code, out, _ = self.run_main(["availability", *argv, "--json"], _router({}, NON_CITY, self._avail_gql()))
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+        for argv, ids in (([" 12 "], [12]), (["12, 34"], [12, 34]), (["1,,2"], [1, 2])):
+            with self.subTest(argv=argv):
+                code, out, err = self.run_main(["availability", *argv, "--json", "--no-refresh"],
+                                               _router({}, NON_CITY, self._avail_gql()))
+                self.assertEqual(code, 0, msg=err)
+                self.assertEqual([r["restaurant_id"] for r in json.loads(out)["results"]], ids)
+        code, out, _ = self.run_main(["availability", "123", "456", "--json", "--limit", "3", "--no-refresh"],
+                                     _router({}, NON_CITY, self._avail_gql()))
+        self.assertEqual(code, 0)
+        self.assertEqual([len(r["slots"]) for r in json.loads(out)["results"]], [3, 3])
+        code, out, _ = self.run_main(["availability", "123", "--limit", "3", "--no-refresh"],
+                                     _router({}, NON_CITY, self._avail_gql()))
+        self.assertEqual(code, 0)
+        self.assertEqual(len([ln for ln in out.splitlines() if ln.startswith("  ")]), 3)
+        bad_gql = [
+            ("html_interstitial", (b"<html>challenge</html>", "text/html")),
+            ("null_body", (b"null", "application/json")),
+            ("nan", (b'{"data":{"allAvailabilitySearch":[{"restaurantId":1,"x":NaN}]}}', "application/json")),
+        ]
+        for label, resp in bad_gql:
+            with self.subTest(label=label):
+                code, out, _ = self.run_main(["availability", "1", "--json", "--no-refresh"],
+                                             _router({}, NON_CITY, lambda _req, r=resp: r))
+                self.assertEqual(code, 6)
+                self.assertEqual(out, "")
+
+    def test_search_and_detail_probe_rows(self) -> None:
+        restaurant = {"__typename": "Restaurant", "id": 11, "title": "Thai Palace", "slug": "/auckland/thai-palace",
+                      "reviewSummary": "Great thai", "sessionTypes": ["dinner"], "region": {"id": 1, "menuTitle": "Auckland"}}
+
+        def gql(req):
+            if "AllRestaurantIds" in req["query"]:
+                return _gql_json({"data": {"allRestaurants": [{"id": 11}, {"id": 12}]}})
+            rid = req["variables"]["id"]
+            return _gql_json({"data": {"Restaurant": {**restaurant, "id": rid, "title": f"Thai {rid}"}}})
+
+        pages = {SITE + "/auckland": _city(1, "auckland", "Auckland")}
+        code, out, err = self.run_main(["search", "thai", "--json"], _router(pages, NON_CITY, gql))
+        self.assertEqual(code, 0, msg=err)
+        self.assertEqual(json.loads(out)["count"], 2)
+        code, out, _ = self.run_main(["search", "--limit", "1", "--json"], _router(pages, NON_CITY, gql))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["count"], 1)
+        code, out, _ = self.run_main(["detail", "11", "--json"], _router(pages, NON_CITY, gql))
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["id"], 11)
+        for argv in (["detail", "0"], ["search", "--limit", "0"]):
+            with self.subTest(argv=argv):
+                code, out, _ = self.run_main(argv, _router(pages, NON_CITY, gql))
+                self.assertEqual(code, 2)
+                self.assertEqual(out, "")
+        # A city page that is rate-limited during search still surfaces exit 4.
+        code, _, _ = self.run_main(["search", "thai"], _router({SITE + "/auckland": _rate_limited}, NON_CITY, gql))
+        self.assertEqual(code, 4)
+
+
 if __name__ == "__main__":
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(FirstTableContractTests)
+    loader = unittest.defaultTestLoader
+    suite = unittest.TestSuite([
+        loader.loadTestsFromTestCase(FirstTableContractTests),
+        loader.loadTestsFromTestCase(FirstTableRegressionTable),
+    ])
     outcome = unittest.TextTestRunner(verbosity=2).run(suite)
     if not outcome.wasSuccessful():
         raise SystemExit(1)
