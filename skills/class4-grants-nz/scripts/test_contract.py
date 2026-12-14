@@ -68,6 +68,40 @@ def fixture_checks() -> None:
     finally:
         nzfetch.fetch_bytes = orig_fetch_bytes
 
+    # 1b. Whitespace-only Final_Organisation_Name must also fall back to Organisation_Name
+    ws_csv = (
+        "Year_of_Accept/Decline,Status,Society_Name,Final_Organisation_Name,Organisation_Name,"
+        "Amount_Requested_Final,Amount_Granted_Final,Amount_Refunded_Clean,Category_1,Category_2,"
+        "Territorial_Local_Authority,Region\n"
+        '2024,Accepted,Fixture Gaming Trust,"   ",Wellington Rowing Club,"$3,000.00","$2,500.00",$0.00,'
+        "Sport,Rowing,Wellington City,Wellington\n"
+    ).encode("utf-8")
+    nzfetch.fetch_bytes = lambda url, **kwargs: (ws_csv, "text/csv", url)
+    try:
+        buf = io.StringIO()
+        rec_args = argparse.Namespace(
+            year=2024, status=None, society=None, recipient=None, category=None,
+            region=None, tla=None, query=None, limit=10, sort="granted", json=True,
+        )
+        with contextlib.redirect_stdout(buf):
+            cli.cmd_recipients(rec_args)
+        ws_out = json.loads(buf.getvalue())
+        ws_names = [r["name"] for r in ws_out["records"]]
+        assert ws_names == ["Wellington Rowing Club"], (
+            f"whitespace-only Final_Organisation_Name bypassed fallback: {ws_names!r}"
+        )
+
+        ws_rows = list(cli.csv_rows())
+        rec_filter_args = argparse.Namespace(
+            year=2024, status=None, society=None, recipient="Wellington Rowing", category=None,
+            region=None, tla=None, query=None,
+        )
+        assert len([r for r in ws_rows if cli.matches(r, rec_filter_args)]) == 1, (
+            "whitespace-only Final_Organisation_Name bypassed Organisation_Name fallback in matches()"
+        )
+    finally:
+        nzfetch.fetch_bytes = orig_fetch_bytes
+
     # 2. HTML block page or schema-drifted CSV fails closed (never silent empty match)
     for bad_body, ct, desc in (
         (b"<!DOCTYPE html><html><body>Incapsula incident</body></html>", "text/html", "HTML challenge in CSV"),

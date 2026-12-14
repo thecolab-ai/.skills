@@ -161,8 +161,10 @@ def matches(row: dict[str, str], args: argparse.Namespace) -> bool:
         return False
     if args.society and norm(args.society) not in norm(row.get("Society_Name")):
         return False
-    if args.recipient and norm(args.recipient) not in norm(row.get("Final_Organisation_Name") or row.get("Organisation_Name")):
-        return False
+    if args.recipient:
+        recipient_name = str(row.get("Final_Organisation_Name") or "").strip() or str(row.get("Organisation_Name") or "").strip()
+        if norm(args.recipient) not in norm(recipient_name):
+            return False
     if args.category and norm(args.category) not in (norm(row.get("Category_1")) + " " + norm(row.get("Category_2"))):
         return False
     if args.region and norm(args.region) not in norm(row.get("Region")):
@@ -281,10 +283,11 @@ def render_records(payload: dict[str, Any]) -> None:
     else:
         print(f"Class 4 grants preview: {payload['count']} rows")
     for row in payload.get("records", []):
+        recipient = str(row.get("Final_Organisation_Name") or "").strip() or str(row.get("Organisation_Name") or "").strip()
         print(
             "- "
             + f"{row.get('Year_of_Accept/Decline')} | {row.get('Status')} | {row.get('Society_Name')} -> "
-            + f"{row.get('Final_Organisation_Name') or row.get('Organisation_Name')} | "
+            + f"{recipient} | "
             + f"granted {row.get('Amount_Granted_Final')} | {row.get('Category_1')} / {row.get('Category_2')} | "
             + f"{row.get('Territorial_Local_Authority')}, {row.get('Region')}"
         )
@@ -309,8 +312,9 @@ def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_f
         scanned += 1
         if not matches(row, args):
             continue
-        raw_key = row.get(key_field) or (row.get(fallback_field) if fallback_field else None) or "Unknown"
-        key = str(raw_key).strip() or "Unknown"
+        primary = str(row.get(key_field) or "").strip()
+        fallback = str(row.get(fallback_field) or "").strip() if fallback_field else ""
+        key = primary or fallback or "Unknown"
         bucket = buckets[key]
         bucket["applications"] += 1
         status = norm(row.get("Status"))
