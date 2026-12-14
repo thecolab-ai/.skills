@@ -59,6 +59,28 @@ def check_provenance_contract() -> None:
         else:
             assert "error" not in payload
 
+    # Regression: --camera geojson must NOT switch output to machine JSON mode, while --format geojson must
+    completed = subprocess.run(
+        [sys.executable, str(cli), "infringements", "--camera", "geojson", "--from", "2026-05-02", "--to", "2026-05-01"],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=False,
+    )
+    assert completed.returncode == 2
+    assert not completed.stdout.strip(), f"--camera geojson triggered machine JSON stdout: {completed.stdout!r}"
+    assert "Error:" in completed.stderr
+
+    # Regression: smoke_test.live_probe must handle subprocess.TimeoutExpired as a skip rather than crashing
+    import io
+    from contextlib import redirect_stdout
+    from unittest.mock import patch
+    import smoke_test as smoke_mod
+    buf = io.StringIO()
+    with patch.object(smoke_mod.subprocess, "run", side_effect=subprocess.TimeoutExpired(["cli"], 40)), redirect_stdout(buf):
+        smoke_mod.live_probe(["alerts"])
+    assert "[SKIP]" in buf.getvalue(), f"live_probe did not emit [SKIP] on TimeoutExpired: {buf.getvalue()!r}"
+
     # Synthetic metadata tests do not claim a live source or a verified licence.
     meta = provenance("https://example.invalid/data", "Fixture publisher")
     assert "licence" not in meta and "latest_data" not in meta
