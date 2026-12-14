@@ -139,7 +139,6 @@ TRANSIENT_ARCGIS_MARKERS = (
     "temporarily unavailable",
     "service is starting",
     "service is being restarted",
-    "unable to complete operation",
     "timed out",
     "timeout",
 )
@@ -150,8 +149,11 @@ def is_transient_arcgis_error(error: Any) -> bool:
     if not isinstance(error, dict):
         return False
     code = error.get("code")
-    if isinstance(code, int) and not isinstance(code, bool) and (code >= 500 or code == 429):
-        return True
+    if isinstance(code, int) and not isinstance(code, bool):
+        if code >= 500 or code in {408, 429}:
+            return True
+        if 400 <= code < 500:
+            return False
     parts = [str(error.get("message") or "")]
     details = error.get("details")
     if isinstance(details, list):

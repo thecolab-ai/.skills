@@ -604,29 +604,34 @@ class CapabilityContractTests(unittest.TestCase):
         self.assertIn("upstream unavailable", payload["error"]["message"])
         self.assertIn("9017$SITE_NOT_INITIALIZED", payload["error"]["message"])
 
-        # Non-transient 4xx ArcGIS errors do not retry and do not say "upstream unavailable".
-        bad_query = json.dumps(
-            {"error": {"code": 400, "message": "Unable to perform query operation."}}
-        ).encode()
-        bad_calls = []
-
-        def always_400(req_url, **_kwargs):
-            bad_calls.append(req_url)
-            return bad_query, "application/json", req_url
-
-        stderr_400 = io.StringIO()
-        with (
-            mock.patch.object(CLI.nzfetch, "fetch_bytes", side_effect=always_400),
-            mock.patch.object(CLI.time, "sleep") as sleep_400,
-            contextlib.redirect_stderr(stderr_400),
-            self.assertRaises(SystemExit) as caught_400,
+        # Non-transient 4xx ArcGIS errors (including generic 400 "Unable to
+        # complete operation.") do not retry and do not say "upstream unavailable".
+        for non_transient in (
+            {"error": {"code": 400, "message": "Unable to perform query operation."}},
+            {"error": {"code": 400, "message": "Unable to complete operation."}},
+            {"error": {"code": 400, "message": "Invalid timeout parameter."}},
+            {"error": {"message": "Unable to complete operation."}},
         ):
-            CLI.fetch_json(url, {"f": "json"})
-        self.assertEqual(caught_400.exception.code, 5)
-        self.assertEqual(len(bad_calls), 1)
-        self.assertEqual(sleep_400.call_count, 0)
-        payload_400 = json.loads(stderr_400.getvalue())
-        self.assertNotIn("upstream unavailable", payload_400["error"]["message"])
+            bad_query = json.dumps(non_transient).encode()
+            bad_calls = []
+
+            def always_400(req_url, **_kwargs):
+                bad_calls.append(req_url)
+                return bad_query, "application/json", req_url
+
+            stderr_400 = io.StringIO()
+            with (
+                mock.patch.object(CLI.nzfetch, "fetch_bytes", side_effect=always_400),
+                mock.patch.object(CLI.time, "sleep") as sleep_400,
+                contextlib.redirect_stderr(stderr_400),
+                self.assertRaises(SystemExit) as caught_400,
+            ):
+                CLI.fetch_json(url, {"f": "json"})
+            self.assertEqual(caught_400.exception.code, 5)
+            self.assertEqual(len(bad_calls), 1, non_transient)
+            self.assertEqual(sleep_400.call_count, 0, non_transient)
+            payload_400 = json.loads(stderr_400.getvalue())
+            self.assertNotIn("upstream unavailable", payload_400["error"]["message"])
 
     def test_sensors_latest_month_fallback_does_not_pollute_stderr_and_validates_latest(self):
         meta_csv = (
