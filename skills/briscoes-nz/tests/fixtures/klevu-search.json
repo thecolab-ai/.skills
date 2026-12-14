@@ -1,0 +1,42 @@
+{
+  "queryResults": [
+    {
+      "id": "productList",
+      "meta": {
+        "totalResultsFound": 42
+      },
+      "records": [
+        {
+          "sku": "1129433",
+          "id": "99001",
+          "name": "Fixture Egyptian Cotton Bath Towel",
+          "brand": "Royal",
+          "basePrice": "39.99",
+          "salePrice": "19.99",
+          "price": "19.99",
+          "isDiscountPrice": "yes",
+          "inStock": "yes",
+          "currency": "NZD",
+          "category": "Bathroom;;Towels;;Sale",
+          "url": "https://www.briscoes.co.nz/product/1129433/fixture-towel/",
+          "image": "https://www.briscoes.co.nz/media/towel.jpg"
+        },
+        {
+          "sku": "1129434",
+          "id": "99002",
+          "name": "Fixture Regular Bath Mat",
+          "brand": "Royal",
+          "basePrice": "29.99",
+          "salePrice": "29.99",
+          "price": "29.99",
+          "isDiscountPrice": "no",
+          "inStock": "yes",
+          "currency": "NZD",
+          "category": "Bathroom;;Bath Mats",
+          "url": "https://www.briscoes.co.nz/product/1129434/fixture-mat/",
+          "image": "https://www.briscoes.co.nz/media/mat.jpg"
+        }
+      ]
+    }
+  ]
+}
