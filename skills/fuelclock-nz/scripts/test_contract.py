@@ -376,12 +376,71 @@ def test_review_478_numeric_fields_and_probe_rows() -> None:
     assert not failures, "review #478 regression failures:\n  " + "\n  ".join(failures)
 
 
+def test_review_478_transport_exit_codes() -> None:
+    """Review #478 nit 1: blocked (403/429/WAF) exits 4, transport failures
+    (URLError, timeout, 5xx) exit 5, both with a stderr message and no traceback."""
+    import email.message
+    import os
+    import urllib.error
+
+    def http_error(code: int):
+        headers = email.message.Message()
+        if code == 429:
+            headers["Retry-After"] = "30"
+        return urllib.error.HTTPError("https://fuelclock.nz/api/vessels", code, "err", headers, None)
+
+    # Raised from urlopen, so the real nzfetch.fetch_bytes classification is exercised.
+    urlopen_rows = [
+        ("HTTP 403", http_error(403), 4),
+        ("HTTP 429", http_error(429), 4),
+        ("HTTP 406 WAF", http_error(406), 4),
+        ("HTTP 503", http_error(503), 5),
+        ("HTTP 500", http_error(500), 5),
+        ("HTTP 502", http_error(502), 5),
+        ("URLError", urllib.error.URLError("name resolution failed"), 5),
+        ("socket timeout", TimeoutError("timed out"), 5),
+        ("connection reset", ConnectionResetError("reset by peer"), 5),
+    ]
+    # Raised straight from fetch_bytes (typed errors from the shared fetch layer).
+    fetch_rows = [
+        ("Blocked", cli.nzfetch.Blocked("blocked after 1 attempt(s)"), 4),
+        ("RateLimited", cli.nzfetch.RateLimited("rate-limited", retry_after="30"), 4),
+        ("FetchError", cli.nzfetch.FetchError("unavailable after 1 attempt(s)"), 5),
+        ("TimeoutError", TimeoutError("timed out"), 5),
+        ("OSError", OSError("network unreachable"), 5),
+    ]
+    failures = []
+    env = {k: v for k, v in os.environ.items() if k not in ("FETCH_PROXY", "PROXY_RETRIES")}
+    for argv in (["vessels"], ["prices", "--json"], ["watch"]):
+        for label, exc, want in urlopen_rows + fetch_rows:
+            err = io.StringIO()
+            code: object = 0
+            if (label, exc, want) in fetch_rows:
+                target = patch.object(cli.nzfetch, "fetch_bytes", side_effect=exc)
+            else:
+                target = patch.object(cli.nzfetch.urllib.request, "urlopen", side_effect=exc)
+            with target, patch.dict(os.environ, env, clear=True), \
+                    contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                try:
+                    code = cli.main(argv)
+                except SystemExit as e:
+                    code = e.code
+                except Exception as e:  # noqa: BLE001
+                    code = f"traceback:{type(e).__name__}"
+            if code != want:
+                failures.append(f"{argv} {label}: exit {code!r} != {want} (stderr={err.getvalue().strip()!r})")
+            elif not err.getvalue().startswith("fuelclock-nz: ") or "Traceback" in err.getvalue():
+                failures.append(f"{argv} {label}: unclear stderr {err.getvalue()!r}")
+    assert not failures, "review #478 transport exit-code failures:\n  " + "\n  ".join(failures)
+
+
 def fixture_checks() -> None:
     test_nz_timezone_and_py310_iso()
     test_fail_closed_empty_malformed_and_wrong_type()
     test_non_finite_rejected()
     test_valid_fixtures_end_to_end()
     test_review_478_numeric_fields_and_probe_rows()
+    test_review_478_transport_exit_codes()
 
 
 if __name__ == "__main__":

@@ -26,6 +26,8 @@ DEFAULT_TIMEOUT = 10
 
 PRICE_FUEL_ORDER = ["91", "95", "98", "diesel"]
 SUPPLY_FUEL_ORDER = ["petrol", "diesel", "jet"]
+EXIT_BLOCKED = 4
+EXIT_TRANSPORT_FAILURE = 5
 EXIT_SCHEMA_FAILURE = 6
 
 _ISO_TS_RE = re.compile(
@@ -115,11 +117,11 @@ def request_json(path: str, timeout: int = DEFAULT_TIMEOUT) -> Any:
     try:
         body, _ct, _final = nzfetch.fetch_bytes(url, timeout=timeout, accept="application/json")
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"blocked by upstream: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"upstream unavailable: {e}", code=EXIT_TRANSPORT_FAILURE)
     except (TimeoutError, OSError) as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=EXIT_TRANSPORT_FAILURE)
     raw = body.decode("utf-8", "replace")
     if not raw.strip():
         die(f"schema error: empty response body from {url}", code=EXIT_SCHEMA_FAILURE)
