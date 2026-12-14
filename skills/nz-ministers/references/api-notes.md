@@ -39,10 +39,10 @@ HTTP client until the cookies expire.
 
 ### Blocked / fallback states
 
-- No cache and no `--browser` → exits 2 with `{"error": "clearance_required", ...}`.
-- Cache stale mid-flight and no `--browser` → `{"error": "clearance_expired", ...}`.
-- CloakBrowser not installed → `{"error": "cloakbrowser_not_installed", ...}`.
-- CloakBrowser can't clear the wall → `{"error": "browser_blocked", ...}`.
+- No cache and no `--browser` → exits 4 with `{"error": "clearance_required", "blocked": true, ...}`.
+- Cache stale mid-flight and no `--browser` → exits 4 with `{"error": "clearance_expired", "blocked": true, ...}`.
+- CloakBrowser not installed → exits 4 with `{"error": "cloakbrowser_not_installed", "blocked": true, ...}`.
+- CloakBrowser can't clear the wall → exits 4 with `{"error": "browser_blocked", "blocked": true, ...}`.
 - CloakBrowser >= 0.7 refusing the session because the licence's concurrent-session
   limit is in use (`CloakBrowserLicenseError`, binary exit 76) →
   `{"error": "browser_session_limit", ...}` (exit 76); any other start-up failure

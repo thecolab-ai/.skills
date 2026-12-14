@@ -19,7 +19,9 @@ from __future__ import annotations
 import argparse
 import contextlib
 from datetime import datetime, timezone
+from html import unescape as _html_unescape
 import json
+import math
 import os
 import pathlib
 import re
@@ -34,6 +36,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://www.beehive.govt.nz"
+ALLOWED_HOSTS = frozenset({"www.beehive.govt.nz"})
 RSS_URL = f"{BASE}/rss.xml"
 CACHE_FILE = os.path.join(tempfile.gettempdir(), "nz-ministers-incap.json")
 CACHE_TTL_SECONDS = 300  # reuse browser-obtained Incapsula clearance (sessions are short-lived)
@@ -42,6 +45,14 @@ ARTICLE_TYPES = ("release", "speech", "feature")
 
 class ApiError(RuntimeError):
     """Upstream/network failure with a clean human message."""
+
+
+class BlockedError(ApiError):
+    """Upstream returned a bot-protection / Incapsula block."""
+
+
+class SchemaError(ApiError):
+    """Upstream returned unparseable or unexpected schema content."""
 
 
 class ClearanceUnavailable(RuntimeError):
@@ -58,7 +69,13 @@ def _open(url: str, headers: dict[str, str], timeout: int = 10) -> str:
     callers translate those into the skill's own ApiError / clearance flow."""
     accept = headers.get("Accept") or "*/*"
     extra = {k: v for k, v in headers.items() if k.lower() != "accept"}
-    return nzfetch.fetch_text(url, headers=extra, accept=accept, timeout=timeout)
+    return nzfetch.fetch_text(
+        url,
+        headers=extra,
+        accept=accept,
+        timeout=timeout,
+        allowed_hosts=ALLOWED_HOSTS,
+    )
 
 
 def is_incapsula(text: str) -> bool:
@@ -71,11 +88,11 @@ def fetch_rss() -> str:
     try:
         text = _open(RSS_URL, {"Accept": "application/rss+xml, application/xml, */*"})
     except nzfetch.Blocked as e:
-        raise ApiError("beehive RSS feed is temporarily blocked; try again shortly") from e
+        raise BlockedError("beehive RSS feed is temporarily blocked; try again shortly") from e
     except nzfetch.FetchError as e:
         raise ApiError(f"network error contacting beehive.govt.nz: {e}") from e
     if is_incapsula(text):
-        raise ApiError("beehive RSS feed is temporarily blocked; try again shortly")
+        raise BlockedError("beehive RSS feed is temporarily blocked; try again shortly")
     return text
 
 
@@ -91,7 +108,11 @@ def load_clearance() -> dict[str, str] | None:
         return None
     if not isinstance(data, dict) or not data.get("cookie") or not data.get("ua"):
         return None
-    if time.time() - float(data.get("ts", 0)) > CACHE_TTL_SECONDS:
+    try:
+        ts = float(data.get("ts", 0))
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(ts) or time.time() - ts > CACHE_TTL_SECONDS:
         return None
     return {"ua": data["ua"], "cookie": data["cookie"]}
 
@@ -102,7 +123,7 @@ def save_clearance(ua: str, cookie: str) -> None:
     tmp = CACHE_FILE + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
-        json.dump({"ua": ua, "cookie": cookie, "ts": time.time()}, fh)
+        json.dump({"ua": ua, "cookie": cookie, "ts": time.time()}, fh, allow_nan=False)
     os.replace(tmp, CACHE_FILE)
 
 
@@ -272,7 +293,8 @@ def fetch_protected(url: str, *, allow_browser: bool) -> str:
 # ---------------------------------------------------------------------------
 
 def _strip_tags(text: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text)).strip()
+    stripped = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", _html_unescape(stripped)).strip()
 
 
 def article_type_from_path(path: str) -> str:
@@ -284,10 +306,10 @@ def parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError as e:
-        raise ApiError(f"could not parse beehive RSS: {e}") from e
+        raise SchemaError(f"could not parse beehive RSS: {e}") from e
     items: list[dict[str, Any]] = []
     for item in root.iter("item"):
-        title = (item.findtext("title") or "").strip()
+        title = _html_unescape((item.findtext("title") or "").strip())
         link = (item.findtext("link") or "").strip()
         pub = (item.findtext("pubDate") or "").strip()
         if not link:
@@ -336,25 +358,50 @@ def parse_minister_articles(html: str) -> list[dict[str, Any]]:
     return out
 
 
-# The appointments view lists each role as one row. The row regex below is
-# specific enough (portfolio + position + archived fields, in order) to run over
-# the whole page, so we don't depend on isolating the (variably-nested) view div.
+# The appointments view lists each role as one row (either a <tr> table row or a
+# Drupal views-row container):
 #   <span class="views-field views-field-field-portfolio"><a href="/portfolio/..">Health</a></span>
 #   - <span class="views-field views-field-field-position">Minister</span>
 #   <span class="views-field views-field-field-archived"><span class="field-content">..</span></span>
+# Extraction is bounded per <tr> row when table rows are present, and the row regex
+# itself forbids crossing <tr>, </tr>, or another views-field-field-portfolio so an
+# incomplete row can never leak into or swallow the next row.
+_TR_RE = re.compile(r"<tr\b[^>]*>(.*?)</tr>", re.S | re.I)
+_APPT_SPLIT_RE = re.compile(r"(?=views-field-field-portfolio\b)", re.I)
 _APPT_ROW_RE = re.compile(
-    r'views-field-field-portfolio"><a\s+href="([^"]+)"[^>]*>(.*?)</a>.*?'
-    r'views-field-field-position">(.*?)</span>.*?'
-    r'views-field-field-archived"><span class="field-content">(.*?)</span>',
-    re.S,
+    r'views-field-field-portfolio\b[^"]*"[^>]*>'
+    r'(?:(?!</?tr\b|views-field-field-portfolio).)*?'
+    r'<a\b[^>]*\bhref="([^"]+)"[^>]*>((?:(?!</a>).)*?)</a>'
+    r'(?:(?!</?tr\b|views-field-field-portfolio).)*?'
+    r'views-field-field-position\b[^"]*"[^>]*>((?:(?!</?tr\b|</(?:span|td|div)>|views-field-field-portfolio).)*?)</(?:span|td|div)>'
+    r'(?:(?!</?tr\b|views-field-field-portfolio).)*?'
+    r'views-field-field-archived\b[^"]*"[^>]*>'
+    r'(?:\s*<span\s+class="field-content"[^>]*>((?:(?!</span>).)*?)</span>|((?:(?!</(?:span|td|div)>).)*?)</(?:span|td|div)>)',
+    re.S | re.I,
 )
 
 
-def parse_minister_roles(html: str) -> list[dict[str, Any]]:
+def _extract_appt_row(fragment: str) -> tuple[str, str, str, str] | None:
+    m = _APPT_ROW_RE.search(fragment)
+    if not m:
+        return None
+    url, portfolio, position, archived_span, archived_plain = m.groups()
+    archived = archived_span if archived_span is not None else (archived_plain or "")
+    return url, portfolio, position, archived
+
+
+def parse_minister_roles(html: str, base_url: str = BASE + "/") -> list[dict[str, Any]]:
     """Roles & responsibilities: each portfolio the minister holds + their position."""
     roles: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
-    for url, portfolio, position, archived in _APPT_ROW_RE.findall(html):
+    tr_rows = [
+        m.group(1) for m in _TR_RE.finditer(html) if "views-field-field-portfolio" in m.group(1)
+    ]
+    fragments = tr_rows if tr_rows else [
+        chunk for chunk in _APPT_SPLIT_RE.split(html) if "views-field-field-portfolio" in chunk
+    ]
+    matches = [row for fragment in fragments if (row := _extract_appt_row(fragment)) is not None]
+    for url, portfolio, position, archived in matches:
         name = _strip_tags(portfolio)
         pos = _strip_tags(position)
         key = (name, pos)
@@ -369,7 +416,7 @@ def parse_minister_roles(html: str) -> list[dict[str, Any]]:
                 # Mirror beehive's own "Health - Minister" phrasing rather than
                 # forcing "of"/"for", which varies by portfolio.
                 "title": f"{name} — {position}",
-                "url": BASE + url if url.startswith("/") else url,
+                "url": urllib.parse.urljoin(base_url, _html_unescape(url).strip()),
                 "archived": bool(_strip_tags(archived)),
             }
         )
@@ -386,7 +433,7 @@ def parse_minister_id(html: str) -> str | None:
     return m.group(1) if m else None
 
 
-def parse_latest_diary(html: str) -> dict[str, Any] | None:
+def parse_latest_diary(html: str, base_url: str = BASE + "/") -> dict[str, Any] | None:
     """The most recent ministerial diary (the minister's published calendar)."""
     view = re.search(
         r"view-ministerial-diaries\b.*?(?=</aside>|</section>|<aside\b|$)", html, re.S
@@ -396,32 +443,38 @@ def parse_latest_diary(html: str) -> dict[str, Any] | None:
     block = view.group(0)
     title = re.search(r'views-field-title">\s*<strong[^>]*>(.*?)</strong>', block, re.S)
     when = re.search(r'<time[^>]*datetime="([^"]+)"[^>]*>(.*?)</time>', block, re.S)
-    pdf = re.search(r'href="([^"]+\.pdf[^"]*)"', block)
+    pdf = re.search(r'href="([^"]+\.pdf[^"]*)"', block, re.I)
     if not (title or pdf):
         return None
+    pdf_url = (
+        urllib.parse.urljoin(base_url, _html_unescape(pdf.group(1)).strip())
+        if pdf
+        else None
+    )
     return {
         "title": _strip_tags(title.group(1)) if title else "",
         "published": when.group(1) if when else "",
         "published_label": _strip_tags(when.group(2)) if when else "",
-        "pdf_url": pdf.group(1) if pdf else None,
+        "pdf_url": pdf_url,
     }
 
 
 def diary_archive_url(html: str) -> str | None:
     m = re.search(r'href="(/search\?[^"]*ministerial_diary[^"]*)"', html)
-    return BASE + m.group(1).replace("&amp;", "&") if m else None
+    return urllib.parse.urljoin(BASE + "/", _html_unescape(m.group(1))) if m else None
 
 
 def parse_minister_profile(html: str, slug: str) -> dict[str, Any]:
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S)
     name = _strip_tags(h1.group(1)) if h1 else slug
+    page_url = f"{BASE}/minister/{slug}"
     return {
         "name": name,
         "slug": slug,
-        "url": f"{BASE}/minister/{slug}",
-        "roles": parse_minister_roles(html),
+        "url": page_url,
+        "roles": parse_minister_roles(html, base_url=page_url),
         "biography_url": parse_biography_url(html),
-        "latest_diary": parse_latest_diary(html),
+        "latest_diary": parse_latest_diary(html, base_url=page_url),
         "diary_archive_url": diary_archive_url(html),
     }
 
@@ -480,7 +533,7 @@ def cmd_latest(args: argparse.Namespace) -> int:
     items = items[: args.limit]
     payload = {"source": RSS_URL, "count": len(items), "results": items}
     if args.json:
-        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False))
+        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"Latest NZ government releases ({len(items)})")
         for i in items:
@@ -530,7 +583,7 @@ def cmd_minister(args: argparse.Namespace) -> int:
     profile["recent_articles"] = articles[:5]
     profile["article_count_on_page"] = len(articles)
     if args.json:
-        print(json.dumps(with_provenance(profile), indent=2, ensure_ascii=False))
+        print(json.dumps(with_provenance(profile), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(profile["name"])
         print(f"  {profile['url']}")
@@ -555,17 +608,18 @@ def cmd_minister(args: argparse.Namespace) -> int:
 
 def cmd_roles(args: argparse.Namespace) -> int:
     slug, html = _resolve_minister(args.minister, allow_browser=args.browser)
-    roles = parse_minister_roles(html)
+    page_url = f"{BASE}/minister/{slug}"
+    roles = parse_minister_roles(html, base_url=page_url)
     name_m = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S)
     payload = {
         "minister": slug,
         "name": _strip_tags(name_m.group(1)) if name_m else slug,
-        "url": f"{BASE}/minister/{slug}",
+        "url": page_url,
         "count": len(roles),
         "roles": roles,
     }
     if args.json:
-        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False))
+        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"{payload['name']} — roles & responsibilities ({len(roles)})")
         for r in roles:
@@ -576,17 +630,18 @@ def cmd_roles(args: argparse.Namespace) -> int:
 
 def cmd_diary(args: argparse.Namespace) -> int:
     slug, html = _resolve_minister(args.minister, allow_browser=args.browser)
-    diary = parse_latest_diary(html)
+    page_url = f"{BASE}/minister/{slug}"
+    diary = parse_latest_diary(html, base_url=page_url)
     payload = {
         "minister": slug,
-        "url": f"{BASE}/minister/{slug}",
+        "url": page_url,
         "latest_diary": diary,
         "archive_url": diary_archive_url(html),
         "note": "Beehive publishes the latest ministerial diary on the minister page. "
         "The full diary archive is behind a JavaScript search at archive_url.",
     }
     if args.json:
-        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False))
+        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         if diary:
             label = diary.get("published_label") or diary.get("published") or ""
@@ -613,7 +668,7 @@ def cmd_articles(args: argparse.Namespace) -> int:
         "results": articles,
     }
     if args.json:
-        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False))
+        print(json.dumps(with_provenance(payload), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"Articles by {slug} ({len(articles)})")
         for a in articles:
@@ -627,6 +682,16 @@ def cmd_articles(args: argparse.Namespace) -> int:
 # CLI
 # ---------------------------------------------------------------------------
 
+def _positive_int(value: str) -> int:
+    try:
+        n = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from exc
+    if n <= 0:
+        raise argparse.ArgumentTypeError("value must be a positive integer")
+    return n
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         description="Query NZ government ministers, portfolios, and press releases (beehive.govt.nz)."
@@ -634,7 +699,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="command", required=True)
 
     p_latest = sub.add_parser("latest", help="latest government releases/speeches (keyless RSS)")
-    p_latest.add_argument("--limit", type=int, default=20, help="max items (default 20)")
+    p_latest.add_argument("--limit", type=_positive_int, default=20, help="max items (default 20)")
     p_latest.add_argument("--type", choices=ARTICLE_TYPES, help="filter by content type")
     p_latest.add_argument("--json", action="store_true", help="emit JSON")
     p_latest.set_defaults(func=cmd_latest)
@@ -659,7 +724,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_art = sub.add_parser("articles", help="releases/speeches attributed to a minister")
     p_art.add_argument("minister", help="minister slug or name, e.g. 'hon-simeon-brown'")
-    p_art.add_argument("--limit", type=int, default=20, help="max items (default 20)")
+    p_art.add_argument("--limit", type=_positive_int, default=20, help="max items (default 20)")
     p_art.add_argument("--type", choices=ARTICLE_TYPES, help="filter by content type")
     p_art.add_argument("--browser", action="store_true", help="use CloakBrowser to clear beehive bot protection")
     p_art.add_argument("--json", action="store_true", help="emit JSON")
@@ -675,26 +740,27 @@ def main(argv: list[str] | None = None) -> int:
     except ClearanceUnavailable as e:
         msg = str(e)
         code = msg.split(":", 1)[0]
+        is_blocked = not isinstance(e, (BrowserSessionLimit, BrowserLaunchFailed))
         if getattr(args, "json", False):
-            print(
-                json.dumps(
-                    {
-                        "error": code,
-                        "message": msg,
-                        "recommendation": (
-                            "Another CloakBrowser session holds the licence's only seat. Close it and "
-                            "retry (a killed session frees its seat within about 4 minutes), or use "
-                            "`latest` which needs no browser."
-                            if isinstance(e, BrowserSessionLimit)
-                            else "CloakBrowser is installed but could not start; check the CloakBrowser "
-                            "install and licence, or use `latest` which needs no browser."
-                            if isinstance(e, BrowserLaunchFailed)
-                            else "Run once with --browser (requires CloakBrowser) to mint "
-                            "beehive clearance cookies, or use `latest` which needs no browser."
-                        ),
-                    },
-                    indent=2,
+            err_payload: dict[str, Any] = {
+                "error": code,
+                "message": msg,
+                "recommendation": (
+                    "Another CloakBrowser session holds the licence's only seat. Close it and "
+                    "retry (a killed session frees its seat within about 4 minutes), or use "
+                    "`latest` which needs no browser."
+                    if isinstance(e, BrowserSessionLimit)
+                    else "CloakBrowser is installed but could not start; check the CloakBrowser "
+                    "install and licence, or use `latest` which needs no browser."
+                    if isinstance(e, BrowserLaunchFailed)
+                    else "Run once with --browser (requires CloakBrowser) to mint "
+                    "beehive clearance cookies, or use `latest` which needs no browser."
                 ),
+            }
+            if is_blocked:
+                err_payload["blocked"] = True
+            print(
+                json.dumps(err_payload, indent=2, ensure_ascii=False, allow_nan=False),
                 file=sys.stderr,
             )
         else:
@@ -703,13 +769,49 @@ def main(argv: list[str] | None = None) -> int:
             return CLOAKBROWSER_SESSION_LIMIT_EXIT
         if isinstance(e, BrowserLaunchFailed):
             return 1
-        return 2
-    except ApiError as e:
+        return 4
+    except BlockedError as e:
         if getattr(args, "json", False):
-            print(json.dumps({"error": "upstream_error", "message": str(e)}, indent=2), file=sys.stderr)
+            print(
+                json.dumps(
+                    {"error": "blocked", "blocked": True, "message": str(e)},
+                    indent=2,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ),
+                file=sys.stderr,
+            )
         else:
             print(f"nz-ministers: {e}", file=sys.stderr)
-        return 1
+        return 4
+    except SchemaError as e:
+        if getattr(args, "json", False):
+            print(
+                json.dumps(
+                    {"error": "schema_failure", "message": str(e)},
+                    indent=2,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ),
+                file=sys.stderr,
+            )
+        else:
+            print(f"nz-ministers: {e}", file=sys.stderr)
+        return 6
+    except ApiError as e:
+        if getattr(args, "json", False):
+            print(
+                json.dumps(
+                    {"error": "upstream_error", "message": str(e)},
+                    indent=2,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ),
+                file=sys.stderr,
+            )
+        else:
+            print(f"nz-ministers: {e}", file=sys.stderr)
+        return 5
 
 
 if __name__ == "__main__":
