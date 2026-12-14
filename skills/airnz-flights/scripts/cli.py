@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import html
+import http.client
 import json
+import math
 import re
 import sys
 import urllib.error
@@ -22,6 +24,7 @@ from typing import Any
 
 BOOKING_HOST = "flightbookings.airnewzealand.co.nz"
 BASE = f"https://{BOOKING_HOST}"
+ALLOWED_HOSTS = frozenset({BOOKING_HOST, "www.airnewzealand.co.nz"})
 EXT_SEARCH_PATH = "/vbook/actions/ext-search"
 SEARCH_API_PATH = "/vbook/ajax/bui/flights/search"
 SELECT_ITINERARY_PATH = "/vbook/actions/selectitinerary"
@@ -157,9 +160,33 @@ def _request(
         raise RuntimeError(f"Air NZ returned HTTP {exc.code} for {url}: {body[:300]}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError(f"Air NZ request failed for {url}: {exc}") from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise RuntimeError(f"Air NZ request failed for {url}: {exc}") from exc
 
 
-def booking_url(origin: str, destination: str, depart_date: str) -> str:
+def resolve_redirect_url(redirect_url: str) -> str:
+    raw = str(redirect_url or "").strip()
+    if not raw:
+        raise RuntimeError("Air NZ returned an empty redirect URL")
+    resolved = urllib.parse.urljoin(f"{BASE}/", raw)
+    try:
+        parsed = urllib.parse.urlparse(resolved)
+        port = parsed.port
+    except ValueError as exc:
+        raise RuntimeError(f"Air NZ returned an invalid redirect URL: {raw!r}") from exc
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    if (
+        parsed.scheme != "https"
+        or hostname not in ALLOWED_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in {None, 443}
+    ):
+        raise RuntimeError(f"Air NZ redirect URL host is not allowed: {hostname or raw!r}")
+    return resolved
+
+
+def booking_url(origin: str, destination: str, depart_date: str, adults: int = 1) -> str:
     dt = datetime.strptime(depart_date, "%Y-%m-%d").date()
     month = dt.strftime("%b").upper()
     params = {
@@ -169,7 +196,7 @@ def booking_url(origin: str, destination: str, depart_date: str) -> str:
         "searchLegs[0].tripStartDate": str(dt.day),
         "tripType": "oneway",
         "searchType": "flexible",
-        "adults": "1",
+        "adults": str(adults),
         "children": "0",
         "infants": "0",
         "displaySearchForFlight": "true",
@@ -228,28 +255,89 @@ def extract_json_array(text: str, marker: str) -> list[Any]:
         elif ch == "]":
             depth -= 1
             if depth == 0:
-                return json.loads(text[array_start : i + 1])
+                try:
+                    parsed = json.loads(text[array_start : i + 1])
+                except json.JSONDecodeError as exc:
+                    raise RuntimeError(f"Air NZ fare page had invalid {marker} JSON: {exc}") from exc
+                if not isinstance(parsed, list):
+                    raise RuntimeError(f"Air NZ fare page {marker} payload was not a JSON array")
+                return parsed
     raise RuntimeError(f"Air NZ fare page had unterminated {marker} JSON array")
 
 
+def _require_dict(value: Any, label: str) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise RuntimeError(f"Air NZ {label} must be a JSON object")
+    return value
+
+
+def _optional_dict(value: Any, label: str) -> dict[str, Any]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise RuntimeError(f"Air NZ {label} must be a JSON object")
+    return value
+
+
+def _optional_list(value: Any, label: str) -> list[Any]:
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise RuntimeError(f"Air NZ {label} must be a JSON array")
+    return value
+
+
 def iso_from_airnz_parts(parts: list[Any] | None) -> str | None:
-    if not parts or len(parts) < 5:
+    if parts is None or parts == []:
         return None
-    year, month, day, hour, minute = [int(x) for x in parts[:5]]
+    if not isinstance(parts, list) or len(parts) < 5:
+        raise RuntimeError(f"Air NZ fare payload had invalid date/time parts: {parts!r}")
+    values: list[int] = []
+    for item in parts[:5]:
+        if isinstance(item, bool):
+            raise RuntimeError(f"Air NZ fare payload had invalid date/time part: {item!r}")
+        try:
+            values.append(int(item))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise RuntimeError(f"Air NZ fare payload had invalid date/time part: {item!r}") from exc
+    year, month, day, hour, minute = values
     return f"{year:04d}-{month:02d}-{day:02d}T{hour:02d}:{minute:02d}"
 
 
 def normalise_fare(raw: dict[str, Any]) -> dict[str, Any]:
+    raw = _require_dict(raw, "fare entry")
     code = str(raw.get("code") or "").lower()
     label = FARE_LABELS.get(code)
     if not label:
         aria = str(raw.get("aria") or "")
         label = aria.split(",", 1)[0].strip() or code or None
     price = raw.get("s-price")
-    if price is None:
+    if price is not None:
+        if isinstance(price, bool):
+            raise RuntimeError(f"Air NZ fare s-price has invalid type: {price!r}")
+        if isinstance(price, (int, float)):
+            if not math.isfinite(price):
+                raise RuntimeError(f"Air NZ fare s-price is not finite: {price!r}")
+        elif isinstance(price, str):
+            text = price.strip()
+            if not re.fullmatch(r"\d+(?:\.\d+)?", text):
+                raise RuntimeError(f"Air NZ fare s-price is not numeric: {price!r}")
+            price = float(text) if "." in text else int(text)
+            if not math.isfinite(price):
+                raise RuntimeError(f"Air NZ fare s-price is not finite: {price!r}")
+        else:
+            raise RuntimeError(f"Air NZ fare s-price has invalid type: {type(price).__name__}")
+    else:
         adult_price = str(raw.get("adultPrice") or "")
         digits = re.sub(r"[^0-9.]", "", adult_price)
-        price = float(digits) if "." in digits else int(digits) if digits else None
+        if not digits:
+            price = None
+        else:
+            if not re.fullmatch(r"\d+(?:\.\d+)?", digits):
+                raise RuntimeError(f"Air NZ fare adultPrice is malformed: {adult_price!r}")
+            price = float(digits) if "." in digits else int(digits)
+            if not math.isfinite(price):
+                raise RuntimeError(f"Air NZ fare adultPrice is not finite: {adult_price!r}")
     return {
         "code": code or None,
         "name": label,
@@ -264,25 +352,45 @@ def normalise_fare(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def normalise_leg_option(row: dict[str, Any]) -> dict[str, Any]:
+    row = _require_dict(row, "leg option")
     fares: list[dict[str, Any]] = []
-    for group in row.get("costs") or []:
-        for fare in group.get("costs") or []:
+    for group in _optional_list(row.get("costs"), "leg option costs"):
+        group_dict = _require_dict(group, "fare cost group")
+        for fare in _optional_list(group_dict.get("costs"), "fare cost group items"):
             fares.append(normalise_fare(fare))
     fares.sort(key=lambda f: float(f["price"]) if isinstance(f.get("price"), (int, float)) else float("inf"))
 
     segments = []
-    for seg in row.get("flights") or []:
+    for seg in _optional_list(row.get("flights"), "leg option flights"):
+        seg_dict = _require_dict(seg, "flight segment")
+        origin_ap = _optional_dict(seg_dict.get("originAirport"), "originAirport")
+        dest_ap = _optional_dict(seg_dict.get("destinationAirport"), "destinationAirport")
+        origin_inner = _optional_dict(origin_ap.get("airport"), "originAirport.airport")
+        dest_inner = _optional_dict(dest_ap.get("airport"), "destinationAirport.airport")
+        airline = _optional_dict(seg_dict.get("operatingAirline"), "operatingAirline")
+        equipment = _optional_dict(seg_dict.get("equipment"), "equipment")
         segments.append(
             {
-                "flight_number": seg.get("flightNumber"),
-                "origin": (seg.get("originAirport") or {}).get("airport", {}).get("code"),
-                "destination": (seg.get("destinationAirport") or {}).get("airport", {}).get("code"),
-                "departure": (seg.get("originAirport") or {}).get("dateTimeLocal"),
-                "arrival": (seg.get("destinationAirport") or {}).get("dateTimeLocal"),
-                "airline": (seg.get("operatingAirline") or {}).get("name"),
-                "aircraft": (seg.get("equipment") or {}).get("shortDesc"),
+                "flight_number": seg_dict.get("flightNumber"),
+                "origin": origin_inner.get("code"),
+                "destination": dest_inner.get("code"),
+                "departure": origin_ap.get("dateTimeLocal"),
+                "arrival": dest_ap.get("dateTimeLocal"),
+                "airline": airline.get("name"),
+                "aircraft": equipment.get("shortDesc"),
             }
         )
+
+    raw_no_of_flights = row.get("noOfFlights")
+    if raw_no_of_flights is None or raw_no_of_flights == "":
+        no_of_flights = 1
+    elif isinstance(raw_no_of_flights, bool):
+        raise RuntimeError(f"Air NZ leg option noOfFlights has invalid value: {raw_no_of_flights!r}")
+    else:
+        try:
+            no_of_flights = int(raw_no_of_flights)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise RuntimeError(f"Air NZ leg option noOfFlights has invalid value: {raw_no_of_flights!r}") from exc
 
     return {
         "id": row.get("id"),
@@ -292,7 +400,7 @@ def normalise_leg_option(row: dict[str, Any]) -> dict[str, Any]:
         "departure": iso_from_airnz_parts(row.get("departureDateTime")),
         "arrival": iso_from_airnz_parts(row.get("arrivalDateTime")),
         "duration": row.get("duration"),
-        "stops": max(int(row.get("noOfFlights") or 1) - 1, 0),
+        "stops": max(no_of_flights - 1, 0),
         "selling_out": bool(row.get("sellingOut")),
         "theme_code": row.get("themeCode"),
         "flights": segments,
@@ -301,13 +409,24 @@ def normalise_leg_option(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def normalise_timetable(data: dict[str, Any], origin: str, destination: str, depart_date: str, direct: bool) -> dict[str, Any]:
+def normalise_timetable(
+    data: dict[str, Any],
+    origin: str,
+    destination: str,
+    depart_date: str,
+    direct: bool,
+    adults: int = 1,
+) -> dict[str, Any]:
+    data = _require_dict(data, "timetable response")
+    if "flights" not in data or not isinstance(data["flights"], list):
+        raise RuntimeError("Air NZ timetable response missing flights list")
     flights = []
-    for row in data.get("flights") or []:
+    for row in data["flights"]:
+        row_dict = _require_dict(row, "timetable flight row")
         legs = []
-        raw_legs = row.get("legs") or {}
-        for key in sorted(raw_legs.keys(), key=lambda x: int(x) if str(x).isdigit() else str(x)):
-            leg = raw_legs[key]
+        raw_legs = _optional_dict(row_dict.get("legs"), "timetable flight legs")
+        for key in sorted(raw_legs.keys(), key=lambda x: (0, int(x)) if str(x).isdigit() else (1, str(x))):
+            leg = _require_dict(raw_legs[key], "timetable leg")
             legs.append(
                 {
                     "flight_number": leg.get("flight"),
@@ -319,18 +438,18 @@ def normalise_timetable(data: dict[str, Any], origin: str, destination: str, dep
             )
         flights.append(
             {
-                "id": row.get("Flight"),
+                "id": row_dict.get("Flight"),
                 "currency": None,
                 "origin": origin,
                 "destination": destination,
                 "departure": legs[0].get("departure") if legs else None,
                 "arrival": legs[-1].get("arrival") if legs else None,
-                "duration": row.get("Duration"),
+                "duration": row_dict.get("Duration"),
                 "stops": max(len(legs) - 1, 0),
                 "flights": legs,
                 "fares": [],
                 "lowest_fare": None,
-                "booking_url": booking_url(origin, destination, depart_date),
+                "booking_url": booking_url(origin, destination, depart_date, adults),
             }
         )
     if direct:
@@ -341,17 +460,19 @@ def normalise_timetable(data: dict[str, Any], origin: str, destination: str, dep
         "origin": origin,
         "destination": destination,
         "date": depart_date,
-        "adults": 1,
+        "adults": adults,
         "direct_only": direct,
         "currency": None,
-        "booking_search_url": booking_url(origin, destination, depart_date),
+        "booking_search_url": booking_url(origin, destination, depart_date, adults),
         "flights": flights,
         "fare_search_blocked": True,
         "notice": "Air NZ fare search hit request-auth/CAPTCHA from this environment; timetable rows only, no prices.",
     }
 
 
-async def fetch_timetable(origin: str, destination: str, depart_date: str, direct: bool) -> dict[str, Any]:
+async def fetch_timetable(
+    origin: str, destination: str, depart_date: str, direct: bool, adults: int = 1
+) -> dict[str, Any]:
     try:
         from playwright.async_api import async_playwright
     except Exception as exc:  # pragma: no cover - environment-specific
@@ -380,14 +501,20 @@ async def fetch_timetable(origin: str, destination: str, depart_date: str, direc
         await browser.close()
     if payload["status"] != 200:
         raise RuntimeError(f"Air NZ timetable feed returned HTTP {payload['status']}: {payload['text'][:200]}")
-    return normalise_timetable(json.loads(payload["text"]), origin, destination, depart_date, direct)
+    try:
+        parsed = json.loads(payload["text"])
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Air NZ timetable feed returned non-JSON: {payload['text'][:200]}") from exc
+    return normalise_timetable(parsed, origin, destination, depart_date, direct, adults=adults)
 
 
-def fetch_timetable_sync(origin: str, destination: str, depart_date: str, direct: bool) -> dict[str, Any]:
+def fetch_timetable_sync(
+    origin: str, destination: str, depart_date: str, direct: bool, adults: int = 1
+) -> dict[str, Any]:
     try:
         asyncio.get_running_loop()
     except RuntimeError:
-        return asyncio.run(fetch_timetable(origin, destination, depart_date, direct))
+        return asyncio.run(fetch_timetable(origin, destination, depart_date, direct, adults=adults))
 
     # Some sync browser libraries run user code inside an event-loop-owning thread.
     # Run the Playwright fallback in a fresh thread so asyncio.run() remains valid.
@@ -399,7 +526,7 @@ def fetch_timetable_sync(origin: str, destination: str, depart_date: str, direct
     def runner() -> None:
         nonlocal result, error
         try:
-            result = asyncio.run(fetch_timetable(origin, destination, depart_date, direct))
+            result = asyncio.run(fetch_timetable(origin, destination, depart_date, direct, adults=adults))
         except BaseException as exc:  # pragma: no cover - defensive cross-thread path
             error = exc
 
@@ -423,7 +550,9 @@ def build_fare_result(
     start_url: str,
     method: str,
 ) -> dict[str, Any]:
-    leg_options = [normalise_leg_option(row) for row in leg_rows if isinstance(row, dict)]
+    if not isinstance(leg_rows, list):
+        raise RuntimeError("Air NZ legOptions must be a JSON array")
+    leg_options = [normalise_leg_option(row) for row in leg_rows]
     if direct:
         leg_options = [row for row in leg_options if row.get("stops") == 0]
     leg_options.sort(
@@ -458,7 +587,7 @@ def fetch_fares_with_cloakbrowser(origin: str, destination: str, depart_date: st
             "Recommended for headless/anti-bot-sensitive public web workflows."
         ) from exc
 
-    start_url = booking_url(origin, destination, depart_date)
+    start_url = booking_url(origin, destination, depart_date, adults)
     try:
         return _cloakbrowser_fare_search(launch, start_url, origin, destination, depart_date, adults, direct)
     except TransientBrowserError as exc:
@@ -467,7 +596,7 @@ def fetch_fares_with_cloakbrowser(origin: str, destination: str, depart_date: st
         # timetable feed — the same recovery the CAPTCHA branch already uses —
         # rather than leaking a stack trace and hard-failing.
         try:
-            return fetch_timetable_sync(origin, destination, depart_date, direct)
+            return fetch_timetable_sync(origin, destination, depart_date, direct, adults=adults)
         except Exception as fallback_exc:  # noqa: BLE001 - report cleanly, no traceback
             raise RuntimeError(
                 "Air NZ browser fare search was blocked (network error: "
@@ -510,6 +639,7 @@ def _cloakbrowser_fare_search(
             }""",
             {"url": SEARCH_API_PATH, "payload": payload},
         )
+        search_result_raw = _require_dict(search_result_raw, "browser search response")
         status = int(search_result_raw.get("status") or 0)
         if status != 200:
             detail = str(search_result_raw.get("text") or "")[:300]
@@ -517,11 +647,16 @@ def _cloakbrowser_fare_search(
                 # Anti-bot block / upstream outage — recover via the timetable feed.
                 raise TransientBrowserError(f"search API returned HTTP {status}: {detail}")
             raise RuntimeError(f"Air NZ browser fare search returned HTTP {status}: {detail}")
-        search_result = json.loads(str(search_result_raw.get("text") or "{}"))
+        raw_text = str(search_result_raw.get("text") or "")
+        try:
+            search_result = json.loads(raw_text)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Air NZ browser fare search returned non-JSON: {raw_text[:300]}") from exc
+        search_result = _require_dict(search_result, "browser fare search payload")
         redirect_url = str(search_result.get("redirectUrl") or SELECT_ITINERARY_PATH)
         if "captcha" in redirect_url.lower():
-            return fetch_timetable_sync(origin, destination, depart_date, direct)
-        _browser_goto(page, f"{BASE}{redirect_url}")
+            return fetch_timetable_sync(origin, destination, depart_date, direct, adults=adults)
+        _browser_goto(page, resolve_redirect_url(redirect_url))
         select_html = page.content()
         return build_fare_result(
             extract_json_array(select_html, '"legOptions"'),
@@ -546,7 +681,7 @@ def fetch_fares(origin: str, destination: str, depart_date: str, adults: int, di
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
 
     # 1) Start the anonymous browser booking search session, as sniffed from the UI.
-    start_url = booking_url(origin, destination, depart_date)
+    start_url = booking_url(origin, destination, depart_date, adults)
     _request(opener, start_url, headers={"Accept": "text/html,application/xhtml+xml"})
 
     # 2) Submit the same JSON mutation the Next.js search page sends.
@@ -564,16 +699,17 @@ def fetch_fares(origin: str, destination: str, depart_date: str, adults: int, di
         search_result = json.loads(search_body)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Air NZ fare search returned non-JSON: {search_body[:300]}") from exc
+    search_result = _require_dict(search_result, "fare search payload")
     if search_result.get("type") != "REDIRECT":
         raise RuntimeError(f"Air NZ fare search did not return a results redirect: {search_result}")
     redirect_url = str(search_result.get("redirectUrl") or SELECT_ITINERARY_PATH)
     if "captcha" in redirect_url.lower():
-        return fetch_timetable_sync(origin, destination, depart_date, direct)
+        return fetch_timetable_sync(origin, destination, depart_date, direct, adults=adults)
 
     # 3) Read the public selection page and extract embedded fare legOptions JSON.
     _status, _ctype, select_html = _request(
         opener,
-        f"{BASE}{redirect_url}",
+        resolve_redirect_url(redirect_url),
         headers={"Accept": "text/html,application/xhtml+xml"},
     )
     return build_fare_result(
@@ -652,7 +788,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result = fetch_fares(args.origin, args.destination, args.date, args.adults, args.direct)
         if args.as_json:
-            print(json.dumps(result, indent=2, sort_keys=True))
+            print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
         else:
             print_human(result, args.limit)
         return 0
