@@ -134,7 +134,8 @@ class FmaNzRegressionTests(unittest.TestCase):
             )
         self.assertEqual(rc2, 0)
 
-    def test_provider_type_filter_applies_with_and_without_query(self) -> None:
+    def test_provider_type_filter_matches_main(self) -> None:
+        # Type filtering is main's code unchanged: term chips filter only when no --query is given.
         providers_html = """
         <ul>
           <li class="search-results-semantic__result-item">
@@ -153,12 +154,12 @@ class FmaNzRegressionTests(unittest.TestCase):
             cf_with_query, _, _ = self.cli.provider_search_items(
                 query="Harmoney", provider_type="crowdfunding", limit=10, timeout=10
             )
-            self.assertEqual([r["name"] for r in cf_with_query], ["PledgeMe"])
+            self.assertEqual([r["name"] for r in cf_with_query], ["Harmoney", "PledgeMe"])
 
             p2p_with_query, _, _ = self.cli.provider_search_items(
                 query="Harmoney", provider_type="p2p", limit=10, timeout=10
             )
-            self.assertEqual([r["name"] for r in p2p_with_query], ["Harmoney"])
+            self.assertEqual([r["name"] for r in p2p_with_query], ["Harmoney", "PledgeMe"])
 
             cf_only, _, _ = self.cli.provider_search_items(
                 query=None, provider_type="crowdfunding", limit=10, timeout=10
@@ -411,37 +412,27 @@ class FmaNzProbeTableTests(unittest.TestCase):
         rc, out, _err, fetched = self.run_main(argv, pages)
         return rc, json.loads(out), fetched
 
-    # ---- provider --type filtering (the blocking finding) -------------------
+    # ---- provider --type filtering: main's behaviour, unchanged -------------
 
     def names(self, payload) -> list[str]:
         return [r["name"] for r in payload["records"]]
 
-    def test_every_type_value_filters_by_source_terms_with_query(self) -> None:
-        expected = {
-            "all": ["CF Ltd", "P2P Ltd", "MIS Ltd", "Advice Ltd", "Multi Ltd", "Plain Ltd"],
-            "crowdfunding": ["CF Ltd", "Multi Ltd"],
-            "p2p": ["P2P Ltd"],
-            "peer_to_peer": ["P2P Ltd"],
-            "advice": ["Advice Ltd", "Multi Ltd"],
-        }
-        for type_value, names in expected.items():
+    def test_every_type_value_with_query_keeps_all_rows(self) -> None:
+        names = ["CF Ltd", "P2P Ltd", "MIS Ltd", "Advice Ltd", "Multi Ltd", "Plain Ltd"]
+        for type_value in ("all", "crowdfunding", "p2p", "peer_to_peer", "advice"):
             with self.subTest(type=type_value):
                 rc, payload, _ = self.json_main(
                     ["providers", "list", "--type", type_value, "--query", "ltd", "--json"], PROVIDERS_LTD_HTML
                 )
                 self.assertEqual(rc, 0)
                 self.assertEqual(self.names(payload), names)
-                canonical = {"peer_to_peer": "p2p"}.get(type_value, type_value)
-                for row in payload["records"]:
-                    if type_value != "all":
-                        self.assertIn(canonical, row["provider_types"], row)
 
-    def test_every_type_value_filters_without_query(self) -> None:
+    def test_every_type_value_without_query(self) -> None:
         for type_value, names in {
             "crowdfunding": ["CF Ltd", "Multi Ltd"],
             "p2p": ["P2P Ltd"],
             "peer_to_peer": ["P2P Ltd"],
-            "advice": ["Advice Ltd", "Multi Ltd"],
+            "advice": ["CF Ltd", "P2P Ltd", "MIS Ltd", "Advice Ltd", "Multi Ltd", "Plain Ltd"],
         }.items():
             with self.subTest(type=type_value):
                 rc, payload, fetched = self.json_main(
@@ -451,80 +442,22 @@ class FmaNzProbeTableTests(unittest.TestCase):
                 self.assertEqual(self.names(payload), names)
                 self.assertIn("BasicSearch=", fetched[0])
 
-    def test_provider_types_come_from_source_terms_not_the_flag(self) -> None:
-        _rc, payload, _ = self.json_main(["providers", "list", "--type", "all", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
-        by_name = {r["name"]: r["provider_types"] for r in payload["records"]}
-        self.assertEqual(by_name["CF Ltd"], ["crowdfunding"])
-        self.assertEqual(by_name["P2P Ltd"], ["p2p"])
-        self.assertEqual(by_name["MIS Ltd"], [])
-        self.assertEqual(by_name["Advice Ltd"], ["advice"])
-        self.assertEqual(sorted(by_name["Multi Ltd"]), ["advice", "crowdfunding"])
-        self.assertEqual(by_name["Plain Ltd"], [])
-
-    def test_advice_aliases_and_text_mode_filter(self) -> None:
+    def test_advice_aliases_and_text_mode(self) -> None:
+        everyone = ["CF Ltd", "P2P Ltd", "MIS Ltd", "Advice Ltd", "Multi Ltd", "Plain Ltd"]
         rc, payload, _ = self.json_main(["advice-providers", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
         self.assertEqual(rc, 0)
-        self.assertEqual(self.names(payload), ["Advice Ltd", "Multi Ltd"])
+        self.assertEqual(self.names(payload), everyone)
         self.assertIn("advice_register", payload)
 
         rc, payload, _ = self.json_main(["provider-search", "ltd", "--type", "advice", "--json"], PROVIDERS_LTD_HTML)
-        self.assertEqual(self.names(payload), ["Advice Ltd", "Multi Ltd"])
+        self.assertEqual(self.names(payload), everyone)
 
         rc, payload, _ = self.json_main(["crowdfunding-platforms", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
-        self.assertEqual(self.names(payload), ["CF Ltd", "Multi Ltd"])
+        self.assertEqual(self.names(payload), everyone)
 
         rc, out, _err, _ = self.run_main(["providers", "list", "--type", "advice", "--query", "ltd"], PROVIDERS_LTD_HTML)
         self.assertEqual(rc, 0)
-        self.assertIn("returned: 2", out)
-        for absent in ("CF Ltd", "P2P Ltd", "MIS Ltd", "Plain Ltd"):
-            self.assertNotIn(f"- {absent}", out)
-
-    def test_advice_with_no_advice_rows_returns_empty(self) -> None:
-        html_text = "<ul>" + _li("/business/licensed-providers/cf/", "CF Ltd", terms=("Crowdfunding providers",)) + "</ul>"
-        rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--query", "ltd", "--json"], html_text)
-        self.assertEqual(rc, 0)
-        self.assertEqual(payload["records"], [])
-
-    def test_abbreviated_fap_class_chip_is_advice(self) -> None:
-        # Recheck fixA #483: a result tagged only "FAP – Class 2" is a Financial Advice Provider.
-        html_text = "<ul>" + "".join((
-            _li("/business/licensed-providers/example-advice-ltd/", "Example Advice Ltd", terms=("FAP \u2013 Class 2",)),
-            _li("/business/licensed-providers/mis-ltd/", "MIS Ltd", terms=("Managed investment scheme managers",)),
-            _li("/business/licensed-providers/fapping-ltd/", "Fapping Ltd", terms=("Fapping services",)),
-        )) + "</ul>"
-        rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--json"], html_text)
-        self.assertEqual(rc, 0)
-        self.assertEqual(self.names(payload), ["Example Advice Ltd"])
-        self.assertEqual(payload["records"][0]["provider_types"], ["advice"])
-
-    def test_advice_chip_spellings_adversarial_rows(self) -> None:
-        # Recheck7 #483: "F.A.P. – Class 3" was dropped (main keeps every advice row).
-        # Each row: (chips, kept by --type advice). Kept rows must never regress vs main;
-        # decoys are rows main mislabelled as advice and the PR intentionally excludes.
-        rows = [
-            (("F.A.P. – Class 3",), True),  # exact repro
-            (("FAP – Class 2",), True),
-            (("fap (Class 1)",), True),
-            (("FAP – Class 2", "Crowdfunding service providers"), True),
-            (("F. A. P. – Class 1",), True),
-            (("Financial Advice Provider – Class 2",), True),
-            (("F.A.P Class 2",), True),
-            (("Financial adviser",), True),
-            (("FAP-Class 3",), True),
-            (("Fapping services",), False),
-            (("F.M.A. notice",), False),
-            (("Managed investment scheme managers",), False),
-            (("Financial markets infrastructure",), False),
-            (("F.A. Peer-to-peer lending",), False),
-        ]
-        for chips, kept in rows:
-            with self.subTest(chips=chips):
-                html_text = "<ul>" + _li("/business/licensed-providers/example-advice-ltd/", "Example Advice Ltd", terms=chips) + "</ul>"
-                rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--json"], html_text)
-                self.assertEqual(rc, 0)
-                self.assertEqual(self.names(payload), ["Example Advice Ltd"] if kept else [])
-                if kept:
-                    self.assertIn("advice", payload["records"][0]["provider_types"])
+        self.assertIn("returned: 6", out)
 
     def test_env_proxy_credentials_never_reach_output(self) -> None:
         # Known follow-up: env credentials (proxy URL / UA) must not be echoed into

@@ -117,11 +117,8 @@ PROVIDER_TYPES = {
     },
     "advice": {
         "query": "financial advice",
-        "labels": ["Financial advice providers"],
-        "term_filter": ["financial advice", "financial adviser"],
-        # Abbreviated licence chips such as "FAP – Class 2" or "F.A.P. – Class 3"
-        # (Financial Advice Provider). Dotted/spaced initials are collapsed by _norm_term.
-        "term_tokens": ["fap", "faps"],
+        "labels": ["financial advice"],
+        "term_filter": [],
         "source_names": [
             "FMA Financial Advice Provider page",
             "Financial Service Providers Register",
@@ -129,48 +126,6 @@ PROVIDER_TYPES = {
         "source_url": FMA_FINANCIAL_ADVICE_SERVICE_PAGE,
     },
 }
-
-# Canonical provider type for each --type choice (aliases collapse to one key).
-PROVIDER_TYPE_CANONICAL = {
-    "crowdfunding": "crowdfunding",
-    "p2p": "p2p",
-    "peer_to_peer": "p2p",
-    "advice": "advice",
-}
-
-
-def _norm_term(text: str) -> str:
-    """Lower-case a licence chip and collapse dotted or spaced initials.
-
-    "F.A.P. – Class 3", "F. A. P." and "FAP" all normalise to contain the word
-    "fap", so the abbreviation token matches every spelling of the initialism.
-    """
-    t = (text or "").lower()
-    # Drop a full stop that ends a single-letter word: "f.a.p." -> "fap".
-    t = re.sub(r"(?<=\b[a-z])\.", "", t)
-    t = re.sub(r"[\s-]+", " ", t).strip()
-    # Join runs of single letters separated by spaces: "f a p" -> "fap".
-    return re.sub(r"\b([a-z])\s(?=[a-z]\b)", r"\1", t)
-
-
-def provider_types_from_terms(terms: list[str]) -> list[str]:
-    """Derive canonical provider types from the licence term chips on a result.
-
-    The type comes from the upstream source data, never from the requested
-    --type flag, so a filter can only keep rows the source itself classifies.
-    """
-    normalized_terms = [_norm_term(t) for t in terms or []]
-    found: list[str] = []
-    for key, canonical in PROVIDER_TYPE_CANONICAL.items():
-        if canonical in found:
-            continue
-        needles = [_norm_term(n) for n in PROVIDER_TYPES[key]["term_filter"]]
-        tokens = PROVIDER_TYPES[key].get("term_tokens", [])
-        if any(n and n in t for n in needles for t in normalized_terms) or any(
-            re.search(rf"\b{re.escape(tok)}\b", t) for tok in tokens for t in normalized_terms
-        ):
-            found.append(canonical)
-    return found
 
 
 class UpstreamUnavailable(RuntimeError):
@@ -593,7 +548,6 @@ def provider_search_items(
     start = 0
     type_key = provider_type if provider_type in PROVIDER_TYPES else "all"
     cfg = PROVIDER_TYPES[type_key]
-    wanted_type = PROVIDER_TYPE_CANONICAL.get(type_key)
 
     query_to_use = query.strip() if query else None
     if not query_to_use and cfg["query"]:
@@ -611,9 +565,11 @@ def provider_search_items(
         scanned += len(items)
 
         for item in items:
-            item_types = provider_types_from_terms(item.get("terms", []))
-            if wanted_type and wanted_type not in item_types:
-                continue
+            if cfg["term_filter"]:
+                tag_text = [t.lower() for t in item.get("terms", [])]
+                if query is None:
+                    if not any(any(k in t for t in tag_text) for k in cfg["term_filter"]):
+                        continue
             records.append(
                 {
                     "id": item["id"],
@@ -621,7 +577,6 @@ def provider_search_items(
                     "source_url": item["url"],
                     "summary": item["summary"],
                     "terms": item["terms"],
-                    "provider_types": item_types,
                 }
             )
             if len(records) >= limit:

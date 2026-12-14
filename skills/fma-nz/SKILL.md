@@ -58,7 +58,7 @@ python3 skills/fma-nz/scripts/cli.py <command>
 
 - `warnings list [--query TEXT] [--since YYYY|YYYY-MM-DD] [--until YYYY|YYYY-MM-DD] [--limit N] [--json]` - search/paginate FMA warnings/alerts by text and date window
 - `warnings get <slug-or-url> [--json]` - fetch warning detail with source URL, dates, and summary
-- `providers list [--type crowdfunding|p2p|advice|all] [--query TEXT] [--limit N] [--json]` - search FMA licensed-provider listings; `--type` keeps only rows whose FMA licence term chips match that type (each record carries `provider_types` derived from those chips)
+- `providers list [--type crowdfunding|p2p|advice|all] [--query TEXT] [--limit N] [--json]` - search FMA licensed-provider listings with type hints
 - `providers get <slug-or-url-or-fsp-number> [--json]` - fetch one licensed-provider detail page
 - `providers sources [--type crowdfunding|p2p|advice|all] [--json]` - return curated source pages and capability notes
 - `provider-search <query> [--type crowdfunding|p2p|advice|all] [--limit N] [--json]` - convenience search wrapper over provider listing
