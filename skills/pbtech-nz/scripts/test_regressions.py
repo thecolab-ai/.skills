@@ -162,6 +162,20 @@ ROWS = [
      [("AAA", 11.0)]),
     ("unmarked col-6 with its own plain price block stays priced",
      '<div class="col-6"><div class="title">' + A + '</div><div class="price">' + PA + '</div></div>', [("AAA", 11.0)]),
+    # recheck 5 (#374 b97ce01): "regular" is the current price, not a was price
+    ("rc5 regular-price wrapper holds the current price",
+     item('<a data-product-code="CABL100" href="/product/CABL100">USB-C Cable 1m</a>'
+          '<div class="regular-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'),
+     [("CABL100", 19.99)]),
+    ("rc5 was-price wrapper still skipped beside a regular-price",
+     item(A + '<div class="was-price"><div class="ginc"><span class="full-price">$29.99</span></div></div>'
+          '<div class="regular-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'),
+     [("AAA", 19.99)]),
+    ("rc5 regular-price wrapper with only a struck amount gives no price",
+     item(A + '<div class="regular-price"><div class="ginc"><span class="full-price"><s>$29.99</s></span></div></div>'),
+     [("AAA", None)]),
+    ("rc5 strike nested inside an unmarked full-price span before the sale price",
+     item(A + '<span class="full-price"><s>$39.99</s></span><span class="full-price">$19.99</span>'), [("AAA", 19.99)]),
 ]
 
 MAINTENANCE = "<html><head><title>Maintenance</title></head><body><h1>We will be back soon</h1></body></html>"

@@ -63,7 +63,7 @@ HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 PROMO_CLASS = re.compile(r"cross-?sell|up-?sell|recommend|related|delivery|sponsor|advert|promo-block|offers?$", re.I)
 # Was/RRP prices: inside <del>/<s>/<strike>, struck through, or a was/old/rrp class.
 WAS_TAGS = {"del", "s", "strike"}
-WAS_CLASS = re.compile(r"(?:^|[-_])(?:was|old|rrp|strike|strikethrough|crossed|before|original|regular|line-through)(?:$|[-_])", re.I)
+WAS_CLASS = re.compile(r"(?:^|[-_])(?:was|old|rrp|strike|strikethrough|crossed|before|original|line-through)(?:$|[-_])", re.I)
 PRICE_AMOUNT = re.compile(r"^\$[0-9,]+(?:\.\d{2})?$")
 
 
@@ -160,6 +160,28 @@ class _CardDomIndexer(HTMLParser):
     def _text(self, node):
         return clean(self.page[node.content_start:node.content_end])
 
+    @staticmethod
+    def _is_was(node):
+        return node.tag in WAS_TAGS or any(WAS_CLASS.search(c) for c in _classes(node)) \
+            or "line-through" in (node.attrs.get("style") or "")
+
+    def _price_text(self, node):
+        """A price span's text without any struck/was markup nested inside it."""
+        cuts, pending = [], list(node.children)
+        while pending:
+            child = pending.pop()
+            if self._is_was(child):
+                cuts.append((child.start, child.end or node.content_end))
+            else:
+                pending.extend(child.children)
+        text, pos = [], node.content_start
+        for start, end in sorted(cuts):
+            if start >= pos:
+                text.append(self.page[pos:start])
+                pos = max(pos, end)
+        text.append(self.page[pos:node.content_end])
+        return clean(" ".join(text))
+
     def price_in(self, card, excluded=()):
         """The current price among this card's price spans.
 
@@ -179,8 +201,7 @@ class _CardDomIndexer(HTMLParser):
                 if current is not node and (_is_chrome(current) or current in excluded):
                     blocked = True
                     break
-                if current.tag in WAS_TAGS or any(WAS_CLASS.search(c) for c in classes) \
-                        or "line-through" in (current.attrs.get("style") or ""):
+                if self._is_was(current):
                     was = True
                 if "ginc" in classes:
                     in_ginc = True
@@ -188,17 +209,17 @@ class _CardDomIndexer(HTMLParser):
             if not blocked and not was:
                 usable.append((node, in_ginc))
         for node, in_ginc in usable:
-            text = self._text(node)
+            text = self._price_text(node)
             if in_ginc and any(c.startswith("full-price") or "full-price" in c for c in _classes(node)) and re.search(r"\d", text):
                 return text
         for node, _in_ginc in usable:
-            text = self._text(node)
+            text = self._price_text(node)
             if "price-dollar" not in _classes(node) and "price-cents" not in _classes(node) and PRICE_AMOUNT.match(text):
                 return text
         for index, (node, _in_ginc) in enumerate(usable):
             if "price-dollar" in _classes(node) and index + 1 < len(usable):
                 cents = usable[index + 1][0]
-                dollars, cents_text = self._text(node), self._text(cents)
+                dollars, cents_text = self._price_text(node), self._price_text(cents)
                 if "price-cents" in _classes(cents) and cents.parent is node.parent \
                         and re.fullmatch(r"\$[0-9,]+", dollars) and re.fullmatch(r"\.[0-9]{2}", cents_text):
                     return dollars + cents_text
