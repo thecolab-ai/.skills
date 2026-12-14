@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import codecs
 import datetime as dt
 import html
+import http.client
 import json
 import math
 import re
@@ -42,7 +44,7 @@ def is_allowed_url(url: str) -> bool:
         return False
     return (
         parsed.scheme == "https"
-        and parsed.hostname in {"animates.co.nz", "www.animates.co.nz"}
+        and parsed.hostname == "www.animates.co.nz"
         and parsed.username is None
         and parsed.password is None
         and port in (None, 443)
@@ -83,6 +85,8 @@ def fetch_text(url: str, timeout: int = 10, max_bytes: int = MAX_PAGE_BYTES) -> 
         raise CliError(f"network error calling {url}: {exc.reason}") from exc
     except TimeoutError as exc:
         raise CliError(f"request timed out after {timeout}s: {url}") from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise CliError(f"network error calling {url}: {exc}") from exc
 
 
 def as_number(value: Any) -> float | None:
@@ -97,14 +101,24 @@ def as_number(value: Any) -> float | None:
 
 def json_ld_objects(markup: str) -> list[dict[str, Any]]:
     objects: list[dict[str, Any]] = []
-    pattern = re.compile(r"<script[^>]*type=[\"']application/ld\+json[\"'][^>]*>(.*?)</script>", re.IGNORECASE | re.DOTALL)
+    pattern = re.compile(
+        r"<script[^>]*type\s*=\s*[\"']application/ld\+json[\"'][^>]*>(.*?)</script>",
+        re.IGNORECASE | re.DOTALL,
+    )
     for match in pattern.finditer(markup):
         try:
             value = json.loads(match.group(1).strip())
         except (json.JSONDecodeError, TypeError):
             continue
-        candidates = value.get("@graph", []) if isinstance(value, dict) and isinstance(value.get("@graph"), list) else [value]
-        objects.extend(item for item in candidates if isinstance(item, dict))
+        queue: list[Any] = value if isinstance(value, list) else [value]
+        for entry in queue:
+            if not isinstance(entry, dict):
+                continue
+            graph = entry.get("@graph")
+            if isinstance(graph, list):
+                objects.extend(item for item in graph if isinstance(item, dict))
+            else:
+                objects.append(entry)
     return objects
 
 
@@ -180,9 +194,11 @@ def search_ids(query: str, limit: int, timeout: int) -> tuple[list[str], int | N
         data = json.loads(text)
     except json.JSONDecodeError as exc:
         raise CliError(f"invalid JSON from {final_url}") from exc
-    ids = [str(item["id"]) for item in data.get("items", []) if isinstance(item, dict) and item.get("id") is not None]
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise CliError(f"unexpected search response schema from {final_url}")
+    ids = [str(item["id"]) for item in data["items"] if isinstance(item, dict) and item.get("id") is not None]
     total = data.get("total_count")
-    return ids[:limit], int(total) if isinstance(total, int) else None, final_url
+    return ids[:limit], int(total) if isinstance(total, int) and not isinstance(total, bool) else None, final_url
 
 
 def product_url(value: str) -> str:
@@ -254,6 +270,8 @@ def _open_storefront(url: str, timeout: int, accept: str, accept_gzip: bool = Fa
         raise CliError(f"network error calling {url}: {exc.reason}") from exc
     except TimeoutError as exc:
         raise CliError(f"request timed out after {timeout}s: {url}") from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise CliError(f"network error calling {url}: {exc}") from exc
     if not is_allowed_url(response.geturl()):
         response.close()
         raise CliError("refusing response outside the Animates HTTPS storefront")
@@ -279,25 +297,10 @@ def sitemap_matches(query: str, limit: int, timeout: int) -> tuple[list[tuple[st
     try:
         gzip_body = (response.headers.get("Content-Encoding") or "").strip().lower() == "gzip"
         inflater = zlib.decompressobj(16 + zlib.MAX_WBITS) if gzip_body else None
-        while len(matches) < limit:
-            try:
-                chunk = response.read(SITEMAP_CHUNK)
-            except TimeoutError as exc:
-                raise CliError(f"request timed out after {timeout}s: {sitemap_url}") from exc
-            if not chunk:
-                break
-            wire += len(chunk)
-            if wire > MAX_SITEMAP_WIRE_BYTES:
-                raise CliError(f"response from {sitemap_url} exceeded the {MAX_SITEMAP_WIRE_BYTES}-byte safety limit")
-            if inflater is not None:
-                try:
-                    chunk = inflater.decompress(chunk, MAX_SITEMAP_XML_BYTES - xml + 1)
-                except zlib.error as exc:
-                    raise CliError(f"invalid gzip body from {sitemap_url}") from exc
-            xml += len(chunk)
-            if xml > MAX_SITEMAP_XML_BYTES:
-                raise CliError(f"sitemap {sitemap_url} exceeded the {MAX_SITEMAP_XML_BYTES}-byte safety limit")
-            buffer += chunk.decode("utf-8", "replace")
+        decoder = codecs.getincrementaldecoder("utf-8")("replace")
+
+        def drain_buffer() -> None:
+            nonlocal buffer, scanned
             while len(matches) < limit:
                 end = buffer.find("</url>")
                 if end < 0:
@@ -309,6 +312,45 @@ def sitemap_matches(query: str, limit: int, timeout: int) -> tuple[list[tuple[st
                 hit = _url_block_match(block, tokens)
                 if hit and hit[0] not in {url for url, _ in matches}:
                     matches.append(hit)
+
+        while len(matches) < limit:
+            try:
+                chunk = response.read(SITEMAP_CHUNK)
+            except TimeoutError as exc:
+                raise CliError(f"request timed out after {timeout}s: {sitemap_url}") from exc
+            except (http.client.HTTPException, OSError) as exc:
+                raise CliError(f"network error reading {sitemap_url}: {exc}") from exc
+            if not chunk:
+                if inflater is not None:
+                    try:
+                        flushed = inflater.flush(MAX_SITEMAP_XML_BYTES - xml + 1)
+                    except zlib.error as exc:
+                        raise CliError(f"invalid gzip body from {sitemap_url}") from exc
+                    xml += len(flushed)
+                    if xml > MAX_SITEMAP_XML_BYTES or inflater.unconsumed_tail:
+                        raise CliError(f"sitemap {sitemap_url} exceeded the {MAX_SITEMAP_XML_BYTES}-byte safety limit")
+                    if not inflater.eof:
+                        raise CliError(f"incomplete gzip body from {sitemap_url}")
+                    if flushed:
+                        buffer += decoder.decode(flushed)
+                buffer += decoder.decode(b"", final=True)
+                drain_buffer()
+                break
+            wire += len(chunk)
+            if wire > MAX_SITEMAP_WIRE_BYTES:
+                raise CliError(f"response from {sitemap_url} exceeded the {MAX_SITEMAP_WIRE_BYTES}-byte safety limit")
+            if inflater is not None:
+                try:
+                    chunk = inflater.decompress(chunk, MAX_SITEMAP_XML_BYTES - xml + 1)
+                except zlib.error as exc:
+                    raise CliError(f"invalid gzip body from {sitemap_url}") from exc
+                if inflater.unconsumed_tail:
+                    raise CliError(f"sitemap {sitemap_url} exceeded the {MAX_SITEMAP_XML_BYTES}-byte safety limit")
+            xml += len(chunk)
+            if xml > MAX_SITEMAP_XML_BYTES:
+                raise CliError(f"sitemap {sitemap_url} exceeded the {MAX_SITEMAP_XML_BYTES}-byte safety limit")
+            buffer += decoder.decode(chunk)
+            drain_buffer()
             if len(buffer) > MAX_PAGE_BYTES:
                 raise CliError(f"sitemap {sitemap_url} has a <url> entry over {MAX_PAGE_BYTES} bytes")
     finally:
@@ -390,7 +432,7 @@ def snapshot(value: str, timeout: int) -> dict[str, Any]:
 
 def emit(data: dict[str, Any], json_output: bool) -> None:
     if json_output:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if data["command"] == "search":
         print(f"{data['count']} Animates result(s) for {data['query']!r}")
