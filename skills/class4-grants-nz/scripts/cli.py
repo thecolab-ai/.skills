@@ -9,14 +9,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import json
 import pathlib
 import re
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections import defaultdict
 from typing import Any, Callable, Iterable
 
@@ -24,6 +23,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
+ALLOWED_HOSTS = ("catalogue.data.govt.nz", "www.dia.govt.nz", "www.granted.govt.nz")
+REQUIRED_CSV_COLUMNS = ("Society_Name", "Status", "Amount_Granted_Final")
 CKAN_ACTION = CKAN_BASE + "/api/3/action/"
 GRANTS_DATASET = "class-4-grants-data"
 VENUES_DATASET = "class-4-gambling-venue-and-gaming-machine-numbers-quarterly-lists"
@@ -60,38 +61,36 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
-def request(url: str, timeout: int = 30):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    return urllib.request.urlopen(req, timeout=timeout)
-
-
 def fetch_json(url: str, timeout: int = 30) -> dict[str, Any]:
     try:
-        return nzfetch.fetch_json(url, timeout=timeout, accept="*/*")
+        return nzfetch.fetch_json(url, timeout=timeout, accept="*/*", allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"network error calling {url}: {e}", code=5)
 
 
 def fetch_text(url: str, timeout: int = 30) -> str:
     try:
-        with request(url, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        die(f"HTTP {e.code} from {url}: {raw[:240]}")
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        return nzfetch.fetch_text(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.Blocked as e:
+        die(f"network error calling {url}: {e}", code=4)
+    except nzfetch.FetchError as e:
+        die(f"network error calling {url}: {e}", code=5)
 
 
 def ckan(action: str, params: dict[str, Any]) -> dict[str, Any]:
     query = urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
     url = CKAN_ACTION + action + ("?" + query if query else "")
     data = fetch_json(url)
+    if not isinstance(data, dict):
+        die(f"unexpected CKAN {action} response schema: expected JSON object", code=6)
     if not data.get("success"):
-        die(f"CKAN {action} returned success=false: {data.get('error')}")
-    return {"source_url": url, "result": data.get("result", {})}
+        die(f"CKAN {action} returned success=false: {data.get('error')}", code=6)
+    result = data.get("result")
+    if not isinstance(result, dict):
+        die(f"unexpected CKAN {action} result schema", code=6)
+    return {"source_url": url, "result": result}
 
 
 def emit(payload: dict[str, Any], json_flag: bool, renderer: Callable[[dict[str, Any]], None]) -> None:
@@ -128,23 +127,35 @@ def clean_row(row: dict[str, str]) -> dict[str, Any]:
 
 def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
     try:
-        body, _ct, _final = nzfetch.fetch_bytes(
-            GRANTS_CSV_URL, timeout=timeout, accept="*/*"
+        body, content_type, _final = nzfetch.fetch_bytes(
+            GRANTS_CSV_URL,
+            timeout=timeout,
+            accept="text/csv,application/octet-stream,*/*",
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        die(f"network error downloading grants CSV: {e}")
+        die(f"network error downloading grants CSV: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"network error downloading grants CSV: {e}", code=5)
+    text = body.decode("utf-8-sig", errors="replace")
+    head = text.lstrip()[:512].lower()
+    if "html" in (content_type or "").lower() or head.startswith("<!doctype html") or head.startswith("<html") or "incapsula" in head:
+        die(f"network error downloading grants CSV: blocked HTML response from {GRANTS_CSV_URL}", code=4)
     try:
-        reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", errors="replace"), newline=""))
+        reader = csv.DictReader(io.StringIO(text, newline=""))
+        fieldnames = set(reader.fieldnames or ())
+        missing = [col for col in REQUIRED_CSV_COLUMNS if col not in fieldnames]
+        if missing:
+            die(f"unexpected grants CSV schema: missing required column(s): {', '.join(missing)}", code=6)
         for row in reader:
             yield row
     except csv.Error as e:
-        die(f"invalid grants CSV: {e}")
+        die(f"invalid grants CSV: {e}", code=6)
 
 
 def matches(row: dict[str, str], args: argparse.Namespace) -> bool:
-    if args.year and str(row.get("Year_of_Accept/Decline", "")) != str(args.year):
+    if args.year and str(row.get("Year_of_Accept/Decline", "")).strip() != str(args.year):
         return False
     if args.status and norm(row.get("Status")) != norm(args.status):
         return False
@@ -284,21 +295,22 @@ def cmd_funders(args: argparse.Namespace) -> None:
 
 
 def cmd_recipients(args: argparse.Namespace) -> None:
-    aggregate(args, key_field="Final_Organisation_Name", kind="recipients")
+    aggregate(args, key_field="Final_Organisation_Name", kind="recipients", fallback_field="Organisation_Name")
 
 
 def cmd_categories(args: argparse.Namespace) -> None:
     aggregate(args, key_field=args.field, kind="categories")
 
 
-def aggregate(args: argparse.Namespace, key_field: str, kind: str) -> None:
+def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_field: str | None = None) -> None:
     buckets: dict[str, dict[str, Any]] = defaultdict(lambda: {"applications": 0, "accepted": 0, "declined": 0, "requested": 0.0, "granted": 0.0, "refunded": 0.0})
     scanned = 0
     for row in csv_rows():
         scanned += 1
         if not matches(row, args):
             continue
-        key = (row.get(key_field) or "Unknown").strip() or "Unknown"
+        raw_key = row.get(key_field) or (row.get(fallback_field) if fallback_field else None) or "Unknown"
+        key = str(raw_key).strip() or "Unknown"
         bucket = buckets[key]
         bucket["applications"] += 1
         status = norm(row.get("Status"))
@@ -329,11 +341,12 @@ def render_aggregate(payload: dict[str, Any]) -> None:
 
 
 def cmd_society_websites(args: argparse.Namespace) -> None:
-    html = fetch_text(DIA_SOCIETIES_URL)
+    page_html = fetch_text(DIA_SOCIETIES_URL)
     links = []
-    for href, label in re.findall(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html, flags=re.I | re.S):
+    for raw_href, label in re.findall(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page_html, flags=re.I | re.S):
+        href = html.unescape(raw_href).strip()
         text = re.sub(r"<[^>]+>", " ", label)
-        text = re.sub(r"\s+", " ", text).strip()
+        text = re.sub(r"\s+", " ", html.unescape(text)).strip()
         if not text or not href:
             continue
         if "societ" in text.lower() or "trust" in text.lower() or "foundation" in text.lower() or "gaming" in text.lower() or "charity" in text.lower():
@@ -346,6 +359,8 @@ def cmd_society_websites(args: argparse.Namespace) -> None:
         if key not in seen:
             seen.add(key)
             unique.append(item)
+    if not unique:
+        die(f"unexpected DIA society-websites page markup at {DIA_SOCIETIES_URL}: no society links found", code=6)
     payload = {"kind": "society-websites", "source_url": DIA_SOCIETIES_URL, "count": len(unique[: args.limit]), "records": unique[: args.limit]}
     emit(payload, args.json, render_society_websites)
 
