@@ -353,6 +353,52 @@ class DimplesRegressionTests(unittest.TestCase):
             code, _data, err = self._stores(html)
             self.assertEqual(code, 6, f"{between}: {err}")
 
+    def test_stores_field_text_between_cards_fails_closed(self) -> None:
+        # final9 #432: a heading or link between cards is chrome only when it carries no
+        # store field (hours, clock time, street address, phone, tel/map link).
+        def card(name: str, addr: str, hours: str) -> str:
+            return (
+                f"<div class=store-location><h3 class=store-location__title>{name}</h3>"
+                f"<div class=store-location__text><p>{addr}</p><p>Opening Hours: {hours}</p></div></div>"
+            )
+        auckland = card("Auckland", "25 Kent Street, Newmarket", "Mon-Sat 10am-5pm")
+        hamilton = card("Hamilton", "10 Te Rapa Road", "Daily 10am-4pm")
+        leaked = (
+            "<h4>Hours: Sundays 10am\u20133pm</h4>",
+            "<a href='/pages/queen-st'>12 Queen Street, Auckland</a>",
+            "<h4>Sat 9:30\u20134:00</h4>",
+            "<a href='/pages/tauranga'>5 Cameron Road</a>",
+            "<h5>Ph 07 555 0202</h5>",
+            "<h2 class=store-location__text>Store Hours: 9-5</h2>",
+            "<a href='tel:091234'>09 1234</a>",
+        )
+        for between in leaked:
+            html = f"<main><div class=list>{auckland}{between}{hamilton}</div></main>".encode("utf-8")
+            code, _data, err = self._stores(html)
+            self.assertEqual(code, 6, f"{between}: {err}")
+        chrome = (
+            "<h2>Waikato stores</h2>",
+            "<div><h2>Waikato stores</h2></div>",
+            "<a href='/pages/map'>View all stores on a map</a>",
+            "<h2>Our 2 North Island stores</h2>",
+            "<a href='/pages/contact'>Contact us</a>",
+        )
+        for between in chrome:
+            html = f"<main><div class=list>{auckland}{between}{hamilton}</div></main>".encode("utf-8")
+            code, data, err = self._stores(html)
+            self.assertEqual(code, 0, f"{between}: {err}")
+            self.assertEqual([s["name"] for s in data["stores"]], ["Auckland", "Hamilton"])
+            self.assertEqual(data["stores"][1]["hours"], ["Daily 10am-4pm"])
+        dl_card = lambda name, addr, hours: (
+            f"<div class=store-location><h3 class=store-location__title>{name}</h3><dl class=store-location__text>"
+            f"<dt>Address</dt><dd>{addr}</dd><dt>Opening Hours: {hours}</dt></dl></div>"
+        )
+        html = ("<main><div class=list>" + dl_card("Auckland", "25 Kent Street", "Mon-Sat 10am-5pm")
+                + "<h2>Bay of Plenty stores</h2>" + dl_card("Tauranga", "5 Cameron Road", "Daily 10am-4pm") + "</div></main>").encode("utf-8")
+        code, data, err = self._stores(html)
+        self.assertEqual(code, 0, err)
+        self.assertEqual([s["name"] for s in data["stores"]], ["Auckland", "Tauranga"])
+
     def test_stores_unusable_pages_exit_6(self) -> None:
         for html in (
             b"<html><body><div class='locations'><h2>Auckland</h2><p>1 Queen St</p></div></body></html>",

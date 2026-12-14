@@ -635,19 +635,36 @@ def extract_stores(root: _Node) -> list[dict[str, Any]]:
 
 _CHROME_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "a"})
 
+# Text that reads like a store field (hours, a clock time, a street address or a
+# phone number). Regional headings ("Waikato stores") and navigation links
+# ("View all stores on a map") carry none of these.
+_STORE_FIELD_TEXT_RE = re.compile(
+    r"\bhours\b"
+    r"|\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b"
+    r"|\b\d{1,2}[:.]\d{2}\b"
+    r"|\b\d+[a-z]?\s+(?:[a-z'’-]+\s+){0,3}(?:street|st|road|rd|avenue|ave|drive|dr|highway|hwy|lane|ln|place|pl"
+    r"|terrace|tce|crescent|cres|way|parade|boulevard|blvd|quay|square|sq|close|court|ct)\b"
+    r"|(?:\+?64|\b0)[\s-]?\d{1,2}[\s-]?\d{3}[\s-]?\d{3,4}\b",
+    re.IGNORECASE,
+)
+_MAP_HREF_RE = re.compile(r"(?:^|[/.])(?:maps\.google\.|google\.[a-z.]+/maps|goo\.gl/maps|maps\.app\.goo\.gl|maps\.apple\.com)", re.IGNORECASE)
+
 
 def _is_listing_chrome(node: _Node) -> bool:
     """Regional headings and navigation links between store cards are page
     chrome, not store content that escaped its container. Anything holding a
-    store-location field or a phone link is still treated as leaked content."""
+    store-location field, a phone or map link, or text that reads like hours,
+    an address or a phone number is still treated as leaked content."""
     if node.tag not in _CHROME_TAGS:
         return False
     for child in (node, *_iter_nodes(node)):
         if any(cls.startswith(STORE_CLASS) for cls in child.classes):
             return False
-        if child.tag == "a" and child.attrs.get("href", "").strip().lower().startswith("tel:"):
-            return False
-    return True
+        if child.tag == "a":
+            href = child.attrs.get("href", "").strip()
+            if href.lower().startswith("tel:") or _MAP_HREF_RE.search(href):
+                return False
+    return not _STORE_FIELD_TEXT_RE.search(_text_of(node))
 
 
 def store_page(timeout: int) -> dict[str, Any]:
