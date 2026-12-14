@@ -207,6 +207,40 @@ class SearchFailClosed(unittest.TestCase):
         self.assertEqual(json.loads(out)["returned_count"], 1)
 
 
+OUTAGE_H1 = "<h1>Search is temporarily unavailable</h1>"
+# Re-check 7 (#453 ad18031): "No jobs found" is an empty search only as the results
+# <h1>; anywhere else on an outage page it must not turn the outage into success.
+NO_JOBS_FOUND_ROWS = [
+    ("outage h1 + footer 'No jobs found in your saved search'",
+     OUTAGE_H1 + "<footer>No jobs found in your saved search</footer>", 6),
+    ("h1 No jobs found + jobs_count=0", "<h1>No jobs found</h1><script>epn.jobs_count=0;</script>", 0),
+    ("extra whitespace in h1", "<h1>\n  No   jobs\n found  </h1><script>epn.jobs_count=0;</script>", 0),
+    ("uppercase h1", "<h1>NO JOBS FOUND</h1><script>epn.jobs_count=0;</script>", 0),
+    ("h1 + positive jobs_count", "<h1>No jobs found</h1><script>epn.jobs_count=42;</script>", 6),
+    ("h1, count absent", "<h1>No jobs found</h1>", 0),
+    ("h1 with nested span + query qualifier", "<h1><span>No jobs found</span> for &quot;zzqx&quot;</h1>", 0),
+    ("entity nbsp in h1", "<h1>No&nbsp;jobs found</h1>", 0),
+    ("outage + sidebar paragraph", "<h1>Something went wrong</h1><aside><p>No jobs found</p></aside>", 6),
+    ("outage + saved-search widget", OUTAGE_H1 + '<div class="saved-search">No jobs found nearby</div>', 6),
+    ("outage + nav h2", "<h1>Something went wrong</h1><nav><h2>No jobs found</h2></nav>", 6),
+    ("outage + commented-out h1", OUTAGE_H1 + "<!-- <h1>No jobs found</h1> -->", 6),
+    ("outage + h1 inside a script string", OUTAGE_H1 + '<script>var t="<h1>No jobs found</h1>";</script>', 6),
+    ("saved-search h1 mentioning it + outage h1",
+     "<h1>Saved searches: No jobs found yet</h1>" + OUTAGE_H1, 6),
+]
+
+
+class NoJobsFoundScope(unittest.TestCase):
+    def test_rows(self):
+        for name, body, expected in NO_JOBS_FOUND_ROWS:
+            with self.subTest(row=name):
+                code, out, err = run_cli(["search", "python", "--json"], FakeHTTPS(f"<html><body>{body}</body></html>"))
+                self.assertEqual(code, expected, (out, err))
+                self.assertNotIn("Traceback", err)
+                if expected == 0:
+                    self.assertEqual(json.loads(out)["jobs"], [])
+
+
 class SearchUrls(unittest.TestCase):
     def test_slug_regressions(self):
         cases = {

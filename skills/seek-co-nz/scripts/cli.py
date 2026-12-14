@@ -252,10 +252,21 @@ def parse_total_count(text: str) -> int | None:
     return None
 
 
+_H1 = re.compile(r"<h1\b[^>]*>(.*?)</h1\s*>", re.I | re.S)
+
+
 def _looks_like_empty_search(text: str) -> bool:
+    # "No jobs found" only counts as SEEK's results heading (the page <h1>), never
+    # as loose page text: an outage page with a footer or saved-search widget
+    # mentioning it must still fail closed.
+    live = re.sub(r"<!--.*?-->|<(script|template|noscript)\b.*?</\1\s*>", " ", text, flags=re.I | re.S)
+    for m in _H1.finditer(live):
+        heading = strip_tags(m.group(1))
+        if re.match(r"no jobs found\b", heading, flags=re.I):
+            return True
     return bool(
         re.search(
-            r'data-automation\s*=\s*["\']noResults["\']|no matching search results|couldn.?t find any jobs|\bno\s+jobs\s+found\b|\b0\s+jobs?\b',
+            r'data-automation\s*=\s*["\']noResults["\']|no matching search results|couldn.?t find any jobs|\b0\s+jobs?\b',
             html.unescape(text),  # SSR markup entity-encodes apostrophes (&#x27;)
             flags=re.I,
         )
