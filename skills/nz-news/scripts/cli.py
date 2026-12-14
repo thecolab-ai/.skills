@@ -256,11 +256,45 @@ _FEED_ROOT_RE = re.compile(
 )
 
 
+def _skip_doctype(text: str, pos: int) -> int | None:
+    """Advance past an XML <!DOCTYPE ...> declaration (including optional [...] subset)."""
+    length = len(text)
+    if pos + 9 >= length or text[pos:pos + 9].upper() != "<!DOCTYPE" or not text[pos + 9].isspace():
+        return None
+    i = pos + 10
+    quote: str | None = None
+    in_subset = False
+    while i < length:
+        ch = text[i]
+        if quote is not None:
+            if ch == quote:
+                quote = None
+            i += 1
+            continue
+        if in_subset and text.startswith("<!--", i):
+            end = text.find("-->", i + 4)
+            if end == -1:
+                return None
+            i = end + 3
+            continue
+        if ch in ('"', "'"):
+            quote = ch
+        elif ch == "[" and not in_subset:
+            in_subset = True
+        elif ch == "]" and in_subset:
+            in_subset = False
+        elif ch == ">" and not in_subset:
+            return i + 1
+        i += 1
+    return None
+
+
 def _has_feed_root(xml: str) -> bool:
     """Return True only when the document root element is RSS, Atom, or RDF."""
     text = xml.lstrip("\ufeff")
     pos = 0
     length = len(text)
+    seen_doctype = False
     while pos < length:
         while pos < length and text[pos].isspace():
             pos += 1
@@ -274,6 +308,12 @@ def _has_feed_root(xml: str) -> bool:
             if end == -1:
                 return False
             pos = end + 2
+        elif not seen_doctype and text[pos:pos + 9].upper() == "<!DOCTYPE":
+            end = _skip_doctype(text, pos)
+            if end is None:
+                return False
+            seen_doctype = True
+            pos = end
         else:
             break
     return bool(_FEED_ROOT_RE.match(text, pos))

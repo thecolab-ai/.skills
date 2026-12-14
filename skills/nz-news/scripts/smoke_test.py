@@ -90,6 +90,18 @@ class NewsFixtures(unittest.TestCase):
             self.assertIsNone(res['error'])
             self.assertEqual(res['items'], [])
 
+        # Valid RSS documents with <!DOCTYPE rss> prologs (including internal subsets) are accepted.
+        for doctype_rss in (
+            '<!DOCTYPE rss><rss version="2.0"><channel><item><title>Headline</title><link>https://example.invalid/story</link></item></channel></rss>',
+            '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE rss PUBLIC "-//Netscape Communications//DTD RSS 0.91//EN" "https://example.invalid/rss.dtd" [<!ENTITY gt ">">]>\n<!-- comment -->\n<rss version="0.91"><channel><item><title>Headline</title><link>https://example.invalid/story</link></item></channel></rss>',
+        ):
+            with self.subTest(doctype_rss=doctype_rss[:40]), patch.object(cli.nzfetch, 'fetch_text', return_value=doctype_rss):
+                res = cli.fetch_feed(feed)
+            self.assertTrue(res['ok'])
+            self.assertIsNone(res['error'])
+            self.assertEqual(len(res['items']), 1)
+            self.assertEqual(res['items'][0]['title'], 'Headline')
+
         failed = [{'feed': feed, 'items': [], 'ok': False, 'error': 'HTTP 503', 'durationMs': 1}]
         with patch.object(cli, 'fetch_feeds', return_value=failed), contextlib.redirect_stderr(io.StringIO()):
             for fn, ns in (
