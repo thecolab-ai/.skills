@@ -45,7 +45,12 @@ def parse_result(args: list[str], timeout: int = 60) -> tuple[subprocess.Complet
 def is_upstream_skip(result: subprocess.CompletedProcess, payload: dict) -> bool:
     if result.returncode == 0:
         return False
-    return payload.get("code") in {"blocked", "upstream_http", "upstream_schema"} or "network" in (result.stderr + result.stdout).lower()
+    code = payload.get("code")
+    if code in {"blocked", "upstream_http"}:
+        return True
+    if code:
+        return False
+    return "network" in (result.stderr + result.stdout).lower()
 
 
 results: list[bool] = []

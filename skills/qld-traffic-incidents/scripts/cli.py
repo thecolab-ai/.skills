@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import math
 import os
@@ -261,7 +262,7 @@ def fetch_bytes(url: str, *, timeout: float = TIMEOUT_SECONDS) -> tuple[int, dic
         headers = header_map(exc.headers)
         try:
             body = exc.read(MAX_BYTES + 1)
-        except (TimeoutError, socket.timeout, OSError) as read_error:
+        except (TimeoutError, socket.timeout, http.client.HTTPException, OSError) as read_error:
             raise SourceFailure(5, "network error: source request failed") from read_error
         if len(body) > MAX_BYTES:
             raise SourceFailure(6, "non-JSON or truncated JSON response") from exc
@@ -274,6 +275,8 @@ def fetch_bytes(url: str, *, timeout: float = TIMEOUT_SECONDS) -> tuple[int, dic
             raise reason from exc
         if isinstance(reason, (TimeoutError, socket.timeout)) or "timed out" in str(reason).lower():
             raise SourceFailure(5, "network error: source request timed out") from exc
+        raise SourceFailure(5, "network error: source request failed") from exc
+    except (http.client.HTTPException, OSError) as exc:
         raise SourceFailure(5, "network error: source request failed") from exc
     if status != 200:
         raise failure_from_status(status, headers)
@@ -441,6 +444,7 @@ def emit_failure(failure: SourceFailure, meta: dict[str, str], *, as_json: bool)
             error_envelope(failure.code, failure.message, meta, retry_after=failure.retry_after),
             indent=2,
             ensure_ascii=False,
+            allow_nan=False,
         ))
     else:
         message = failure.message
@@ -461,10 +465,10 @@ def emit_success(
     enriched = dict(meta)
     enriched["total_count"] = str(total_count)
     if output_format == "geojson":
-        print(json.dumps(feature_collection(records, enriched), indent=2, ensure_ascii=False))
+        print(json.dumps(feature_collection(records, enriched), indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     if as_json:
-        print(json.dumps(result_envelope(records, enriched), indent=2, ensure_ascii=False))
+        print(json.dumps(result_envelope(records, enriched), indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     licence = enriched.get("licence", "licence not stated")
     latest = enriched.get("latest_data", "not stated")

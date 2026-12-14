@@ -68,7 +68,7 @@ def fail_schema(message, meta):
 def valid_point(coords):
     if not isinstance(coords, (list, tuple)) or len(coords) < 2:
         return False
-    return (all(isinstance(v, (int, float)) and math.isfinite(v) for v in coords[:2])
+    return (all(not isinstance(v, bool) and isinstance(v, (int, float)) and math.isfinite(v) for v in coords[:2])
             and -180 <= coords[0] <= 180 and -90 <= coords[1] <= 90)
 
 
@@ -118,9 +118,10 @@ class Page(HTMLParser):
     """Extract text, table rows, region headings and public download links."""
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.rows, self.links, self.text = [], [], []
+        self.rows, self.tables, self.links, self.text = [], [], [], []
         self.region = ''
         self.heading = None
+        self._table = None
         self.row = None
         self.cell = None
         self.anchor = None
@@ -128,9 +129,10 @@ class Page(HTMLParser):
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if tag == 'h3': self.heading = []
+        if tag == 'table': self._table = []
         if tag == 'tr': self.row = []
         if tag in ('td', 'th') and self.row is not None: self.cell = []
-        if tag == 'a': self.anchor = [attrs.get('href', ''), []]
+        if tag == 'a': self.anchor = [attrs.get('href') or '', []]
 
     def handle_data(self, data):
         self.text.append(data)
@@ -144,22 +146,32 @@ class Page(HTMLParser):
         if tag in ('td', 'th') and self.cell is not None:
             self.row.append(' '.join(''.join(self.cell).split())); self.cell = None
         if tag == 'tr' and self.row is not None:
-            self.rows.append((self.region, self.row)); self.row = None
+            entry = (self.region, self.row)
+            self.rows.append(entry)
+            if self._table is not None:
+                self._table.append(entry)
+            self.row = None
+        if tag == 'table' and self._table is not None:
+            self.tables.append(self._table); self._table = None
         if tag == 'a' and self.anchor is not None:
             self.links.append((self.anchor[0], ' '.join(''.join(self.anchor[1]).split()))); self.anchor = None
 
 
 def parse_cameras(html, meta, bbox=None):
     page = Page(); page.feed(html)
-    headers = [r for _, r in page.rows if r[:3] == ['Suburb', 'Location', 'Camera type']]
-    if not headers:
+    if page._table is not None:
+        page.tables.append(page._table)
+    camera_tables = [t for t in page.tables if any(r[:3] == ['Suburb', 'Location', 'Camera type'] for _, r in t)]
+    if not camera_tables:
         fail_schema('NZTA camera table columns missing', meta)
+    camera_rows = [entry for table in camera_tables for entry in table]
     update = re.search(r'Last update:\s*(\d{1,2}\s+\w+\s+\d{4})', ' '.join(page.text))
     if update:
         try: meta['latest_data'] = datetime.strptime(update.group(1), '%d %B %Y').date().isoformat()
         except ValueError: fail_schema('NZTA camera update date invalid', meta)
     results = []
-    for region, row in page.rows:
+    data_row_count = 0
+    for region, row in camera_rows:
         if not row or row[0] in ('Suburb', 'Latitude', 'Longitude'): continue
         if len(row) != 5:
             fail_schema('NZTA camera row does not have five published columns', meta)
@@ -168,11 +180,12 @@ def parse_cameras(html, meta, bbox=None):
         except ValueError:
             fail_schema('NZTA camera coordinates are not numeric', meta)
         if not valid_point(point): fail_schema('NZTA camera coordinates are outside WGS84', meta)
+        data_row_count += 1
         if in_box(point, bbox):
             results.append(feature({'type': 'Point', 'coordinates': point},
                                   {'source': 'nzta-cameras', 'region': region, 'suburb': row[0],
                                    'location': row[1], 'camera_type': row[2]}, meta))
-    if not page.rows or not any(len(r) == 5 and r[0] != 'Suburb' for _, r in page.rows):
+    if data_row_count == 0:
         fail_schema('NZTA camera table contains no data rows', meta)
     return results
 
@@ -380,9 +393,20 @@ def build_parser():
     return parser
 
 
+def _wants_machine_output(argv):
+    if '--json' in argv:
+        return True
+    for idx, token in enumerate(argv):
+        if token == '--format=geojson':
+            return True
+        if token == '--format' and idx + 1 < len(argv) and argv[idx + 1] == 'geojson':
+            return True
+    return False
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    machine = '--json' in argv or any(v == 'geojson' or v == '--format=geojson' for v in argv)
+    machine = _wants_machine_output(argv)
     try:
         args = build_parser().parse_args(argv)
         extras = {}
@@ -409,17 +433,17 @@ def main(argv=None):
         if machine: print(json.dumps(result, ensure_ascii=False, allow_nan=False))
         else:
             print(f'{len(records)} records from {meta["publisher"]}')
-            for r in records: print(json.dumps(r.get('properties', r), ensure_ascii=False))
+            for r in records: print(json.dumps(r.get('properties', r), ensure_ascii=False, allow_nan=False))
             for warning in extras.get('warnings', []): print('Warning: ' + warning)
         return 0
     except SourceError as exc:
-        if machine: print(json.dumps(error_envelope(exc.code, str(exc), exc.meta, retry_after=exc.retry_after)))
+        if machine: print(json.dumps(error_envelope(exc.code, str(exc), exc.meta, retry_after=exc.retry_after), allow_nan=False))
         else: print('Error: ' + str(exc), file=sys.stderr)
         return exc.code
     except (ValueError, TypeError, KeyError) as exc:
         meta = provenance(BIKE, 'Multiple road safety publishers')
         message = 'Source schema or parser failure: ' + type(exc).__name__
-        if machine: print(json.dumps(error_envelope(6, message, meta)))
+        if machine: print(json.dumps(error_envelope(6, message, meta), allow_nan=False))
         else: print('Error: ' + message, file=sys.stderr)
         return 6
 

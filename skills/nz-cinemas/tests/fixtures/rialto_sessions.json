@@ -1,0 +1,43 @@
+{
+  "Success": true,
+  "Data": {
+    "SelectedDate": "2026-07-20",
+    "Dates": ["2026-07-20"],
+    "CinemaIds": [751],
+    "Movies": [
+      {
+        "Id": 9102,
+        "MovieCode": "RIA9102",
+        "HOCode": "HO00009102",
+        "AbsoluteId": null,
+        "Name": "Ocean's 8",
+        "Rating": "M",
+        "RunningTime": 110,
+        "MovieGenres": [{"Name": "Crime"}, {"Name": "Comedy"}],
+        "FirstSession": "2026-07-20T19:00:00",
+        "LastSession": "2026-07-20T19:00:00",
+        "CinemaIds": [751],
+        "PosterUrl": "https://www.rialto.co.nz/posters/oceans-8.jpg",
+        "MovieUrl": "/Movie/Oceans-8",
+        "CinemaModels": [
+          {
+            "Id": 751,
+            "Name": "Rialto Newmarket",
+            "Sessions": [
+              {
+                "Id": 75101,
+                "CinemaId": 751,
+                "StartTime": "2026-07-20T19:00:00",
+                "ScreenName": "Cinema 3",
+                "ScreenType": "Standard",
+                "Attributes": [{"Code": "SUB", "Name": "Subtitled"}],
+                "SeatsAvailable": 18,
+                "BookingUrl": null
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

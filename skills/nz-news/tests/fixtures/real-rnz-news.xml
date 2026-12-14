@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+<title>RNZ News Headlines</title>
+<description>The Latest News headlines from RNZ News</description>
+<link>https://www.rnz.co.nz/news</link>
+<copyright>Radio New Zealand</copyright>
+<ttl>60</ttl>
+<atom:link rel="self" type="application/rss+xml" href="https://www.rnz.co.nz/rss/news.xml"/>
+<item>
+  <title>Tech problems stop NZQA from using new $7m database</title>
+  <description>
+    <![CDATA[When the agency turned on the new system in September, it found problems.]]>
+  </description>
+  <pubDate>Tue, 15 Dec 2026 09:15:27 +1300</pubDate>
+  <link>https://www.rnz.co.nz/news/education/3213288/tech-problems-stop-nzqa-from-using-new-7m-database</link>
+  <guid isPermaLink="false">e68d2655b3ea4cd378cc4fb4a7042b5b0f3b3179</guid>
+</item>
+<item>
+  <title>'Your rights will suffer': Bainimarama urges Fijians to respect chiefs but keep them out of politics</title>
+  <description>
+    <![CDATA[Fiji's former Prime Minister Frank Bainimarama has issued a rallying call to the Fijian people to respect traditional chiefs in their traditional settings, but "not as a political entity".]]>
+  </description>
+  <pubDate>Tue, 15 Dec 2026 09:07:09 +1300</pubDate>
+  <link>https://www.rnz.co.nz/news/pacific/3206211/your-rights-will-suffer-bainimarama-urges-fijians-to-respect-chiefs-but-keep-them-out-of-politics</link>
+  <guid isPermaLink="false">02c9fcdb33c39c6cc674840e2464e644b5ea5844</guid>
+</item>
+<item>
+  <title>'Bad day': Fire crews battle large forest fire as high temperatures loom</title>
+  <description>
+    <![CDATA[Firefighters have worked through the night but the Eyrewell Forest blaze continues to bust through containment lines.]]>
+  </description>
+  <pubDate>Tue, 15 Dec 2026 08:52:50 +1300</pubDate>
+  <link>https://www.rnz.co.nz/news/emergencies_local/3215671/bad-day-fire-crews-battle-large-forest-fire-as-high-temperatures-loom</link>
+  <guid isPermaLink="false">bf66fc0fceada1088ead85baac4f2353258ff5b0</guid>
+</item>
+</channel>
+</rss>

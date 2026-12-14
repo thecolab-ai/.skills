@@ -253,6 +253,23 @@ def certain_next_break_queries() -> None:
 results.append(check("next-break preserves certain current and future break cases", certain_next_break_queries))
 
 
+def pre_published_year_next_break() -> None:
+    before_earliest = module.next_break(years, "2024-12-25")
+    assert before_earliest.get("kind") == "outside_published_years", f"unexpected next-break for 2024-12-25: {before_earliest}"
+    assert before_earliest["name"] is None
+    assert before_earliest["days_until"] is None
+    assert before_earliest["certainty"] == "unavailable"
+    assert "does not publish" in before_earliest["caveat"].lower()
+
+    # Neighbouring valid date inside the earliest published year still works
+    earliest_jan = module.next_break(years, "2025-01-15")
+    assert earliest_jan["name"] == "Summer holidays"
+    assert earliest_jan["certainty"] == "source_derived"
+
+
+results.append(check("next-break before earliest published year reports outside_published_years", pre_published_year_next_break))
+
+
 def source_prose_is_not_redistributed() -> None:
     markers = {
         "term": "TERM_SOURCE_PROSE_MUST_NOT_ESCAPE",
@@ -685,12 +702,25 @@ results.append(check("oversized timeout returns concise structured exit 2", over
 
 
 def live_probe(probe=run):
-    result = probe(['years', '--timeout', '10', '--json'], timeout=20)
-    if result.returncode in {4, 5}:
-        result = probe(['years', '--timeout', '10', '--json'], timeout=20)
+    result = None
+    for _ in range(2):
+        try:
+            result = probe(['years', '--timeout', '10', '--json'], timeout=20)
+        except subprocess.TimeoutExpired:
+            result = subprocess.CompletedProcess(
+                ['years', '--timeout', '10', '--json'],
+                5,
+                json.dumps({
+                    "status": "error",
+                    "code": 5,
+                    "error": "upstream_unavailable",
+                    "message": "live probe timed out",
+                }),
+                "",
+            )
+        if result.returncode not in {4, 5}:
+            return result
     return result
-
-
 
 
 def live_probe_contract():
@@ -699,6 +729,13 @@ def live_probe_contract():
         calls.append(args)
         return subprocess.CompletedProcess([], 5, '{}', '')
     assert live_probe(unavailable).returncode == 5 and len(calls) == 2
+    calls.clear()
+    def timed_out(*args, **kwargs):
+        calls.append(args)
+        raise subprocess.TimeoutExpired(cmd=args[0], timeout=20)
+    timeout_res = live_probe(timed_out)
+    assert timeout_res.returncode == 5 and len(calls) == 2
+    assert json.loads(timeout_res.stdout)["error"] == "upstream_unavailable"
     calls.clear()
     def schema_error(*args, **kwargs):
         calls.append(args)
@@ -710,7 +747,7 @@ def live_probe_contract():
     assert not valid_source_url('https://example.org/school-terms-and-holidays-dates')
     assert not valid_source_url('https://www.education.govt.nz/unrelated')
 
-results.append(check('live retry bound and strict canonical source identity', live_probe_contract))
+results.append(check('live retry bound, TimeoutExpired handling, and strict canonical source identity', live_probe_contract))
 
 
 if not all(results):
