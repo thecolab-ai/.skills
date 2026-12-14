@@ -124,6 +124,7 @@ def main() -> int:
         store_data = json.loads(stores.stdout)
         require(store_data.get("source_url", "").startswith("https://"), "store page missing source_url")
         require(store_data.get("retrieved_at", "").endswith("Z"), "store page missing retrieved_at")
+        print(f"[PASS] live stores: {store_data.get('title') or store_data.get('store_page_url')}")
 
     search = run("search", "cot", "--limit", "3", "--json")
     if not live_or_skip(search):
@@ -139,6 +140,7 @@ def main() -> int:
     first = products[0]
     require(first.get("handle"), "product missing handle")
     require(first.get("availability_scope") == "online storefront, not store stock", "availability scope unclear")
+    print(f"[PASS] live search: {len(products)} product(s), first={first['handle']}")
 
     detail = run("product", first["handle"], "--json")
     if live_or_skip(detail):
@@ -148,6 +150,7 @@ def main() -> int:
         require(item["product"]["handle"] == first["handle"], "detail handle mismatch")
         require(isinstance(item["product"].get("variants"), list), "variants missing")
         require(all(v.get("availability_scope") == "online storefront, not store stock" for v in item["product"]["variants"]), "variant scope unclear")
+        print(f"[PASS] live product: {item['product']['title']} ({len(item['product']['variants'])} variants)")
 
     print("All smoke tests passed.")
     return 0
