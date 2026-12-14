@@ -79,8 +79,13 @@ def product(raw: dict[str, Any]) -> dict[str, Any]:
     prices = [price for v in variants if isinstance(v, dict) and (price := price_nzd(v.get("price"))) is not None]
     available = raw.get("available")
     if available is None:
-        variant_avail = [v.get("available") for v in variants if isinstance(v, dict) and isinstance(v.get("available"), bool)]
-        available = any(variant_avail) if variant_avail else None
+        variant_avail = [v.get("available") if isinstance(v.get("available"), bool) else None for v in variants if isinstance(v, dict)]
+        if any(a is True for a in variant_avail):
+            available = True
+        elif variant_avail and all(a is False for a in variant_avail):
+            available = False
+        else:
+            available = None
     product_type = raw.get("product_type")
     if not product_type: product_type = raw.get("type") or ""
     return {"id": raw.get("id"), "title": raw.get("title") or "", "handle": raw.get("handle") or "", "url": BASE + "/products/" + str(raw.get("handle") or ""), "vendor": raw.get("vendor") or "", "product_type": product_type, "tags": normalize_tags(raw.get("tags")), "available": available, "price_min_nzd": min(prices) if prices else None, "price_max_nzd": max(prices) if prices else None, "variants": [{"id": v.get("id"), "title": v.get("title"), "sku": v.get("sku"), "available": v.get("available"), "price_nzd": price_nzd(v.get("price"))} for v in variants if isinstance(v, dict)], "images": normalize_images(raw.get("images"))}

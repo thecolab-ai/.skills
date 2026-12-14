@@ -112,6 +112,54 @@ def run_parser_tests() -> None:
         cli.emit({"source": "shopify-collections-json", "results": [{"title": "Dog Food", "url": cli.BASE + "/collections/dog-food"}]}, False)
     require("$-" not in buf.getvalue() and "Dog Food" in buf.getvalue(), f"bad collections human output: {buf.getvalue()!r}")
 
+    # 6. Derived product availability across variants uses three-valued logic:
+    #    any True -> True; all False -> False; otherwise (any unknown, no True) -> None.
+    base_prod = {"id": 99, "title": "Mixed Avail", "handle": "mixed-avail"}
+    mixed_unknown = cli.product({
+        **base_prod,
+        "variants": [
+            {"id": 1, "price": "10.00", "available": False},
+            {"id": 2, "price": "12.00"},
+        ],
+    })
+    require(
+        mixed_unknown["available"] is None,
+        f"expected available=None for [False, None] variants, got {mixed_unknown['available']!r}",
+    )
+    all_sold_out = cli.product({
+        **base_prod,
+        "variants": [
+            {"id": 1, "price": "10.00", "available": False},
+            {"id": 2, "price": "12.00", "available": False},
+        ],
+    })
+    require(
+        all_sold_out["available"] is False,
+        f"expected available=False for [False, False] variants, got {all_sold_out['available']!r}",
+    )
+    one_available_one_unknown = cli.product({
+        **base_prod,
+        "variants": [
+            {"id": 1, "price": "10.00", "available": True},
+            {"id": 2, "price": "12.00", "available": None},
+        ],
+    })
+    require(
+        one_available_one_unknown["available"] is True,
+        f"expected available=True for [True, None] variants, got {one_available_one_unknown['available']!r}",
+    )
+    all_unknown = cli.product({
+        **base_prod,
+        "variants": [
+            {"id": 1, "price": "10.00"},
+            {"id": 2, "price": "12.00", "available": None},
+        ],
+    })
+    require(
+        all_unknown["available"] is None,
+        f"expected available=None for [None, None] variants, got {all_unknown['available']!r}",
+    )
+
 
 def main() -> int:
     result = audit_skill(SKILL_DIR)
