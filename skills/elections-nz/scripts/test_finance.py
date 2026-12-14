@@ -16,6 +16,12 @@ sys.path.insert(0, str(SKILL.parents[1] / "lib"))
 
 import cli  # noqa: E402
 import nzfetch  # noqa: E402
+from election_results import (  # noqa: E402
+    parse_document_links,
+    parse_overall_results,
+    parse_turnout,
+    parse_winning_candidates,
+)
 from political_finance import (  # noqa: E402
     ANNUAL_URL,
     EXPENSE_URLS,
@@ -186,6 +192,115 @@ class CliTests(unittest.TestCase):
         error = json.loads(stderr)
         self.assertEqual(error["error"], "invalid_input_or_source_schema")
         self.assertIn("requested reporting year 2016", error["message"])
+
+    def test_cli_layout_schema_errors_exit_6_while_usage_errors_exit_2(self) -> None:
+        bad_annual = ANNUAL.replace("<td>$1,234.50</td>", '<td colspan="2">$1,234.50</td>', 1)
+        code, stdout, stderr = self.invoke(
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--json"], bad_annual
+        )
+        self.assertEqual(code, 6)
+        self.assertEqual(stdout, "")
+        self.assertIn("unsupported annual aggregate row layout", json.loads(stderr)["message"])
+
+        bad_expense = EXPENSES.replace("<td>$100.00</td>", '<td colspan="2">$100.00</td>', 1)
+        code, stdout, stderr = self.invoke(
+            ["finance-aggregates", "--kind", "expenses", "--year", "2023", "--json"], bad_expense
+        )
+        self.assertEqual(code, 6)
+        self.assertEqual(stdout, "")
+        self.assertIn("unsupported party-expense aggregate row layout", json.loads(stderr)["message"])
+
+        for argv in (
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--limit", "0", "--json"],
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--limit", "101", "--json"],
+            ["finance-aggregates", "--kind", "expenses", "--year", "2020", "--json"],
+            ["finance-rules", "--kind", "expenses", "--year", "2020", "--json"],
+            ["results", "--year", "2014", "--json"],
+            ["results", "--year", "2005", "--json"],
+            ["results", "--year", "1999", "--json"],
+        ):
+            code, stdout, stderr = self.invoke(argv, AssertionError("should not fetch on usage error"))
+            self.assertEqual(code, 2, f"expected exit 2 for {argv}, got {code}: {stderr}")
+            self.assertEqual(stdout, "")
+            self.assertEqual(json.loads(stderr)["error"], "invalid_input_or_source_schema")
+
+
+class DocumentLinksAndResultsTests(unittest.TestCase):
+    OVERALL = (FIXTURES / "overall-results.csv").read_text(encoding="utf-8")
+    TURNOUT = (FIXTURES / "turnout.csv").read_text(encoding="utf-8")
+    CANDIDATES = (FIXTURES / "winning-candidates.csv").read_text(encoding="utf-8")
+
+    def test_parse_document_links_accepts_elections_and_www_and_nested_markup(self) -> None:
+        html = (
+            '<section><h3>Example &amp; Co Party</h3>'
+            '<section><p>Nested note</p></section>'
+            '<a href="/assets/returns/relative.pdf"><span>Standard PDF</span></a> '
+            '<a href = "https://www.elections.nz/assets/returns/www-host.pdf"><span><strong>2023</strong> Return &amp; Audit</span></a> '
+            "<a data-note='a > b' href = '/assets/returns/spaced.xlsx'><em>Spaced</em> Attr</a> "
+            '<a href="https://example.com/external.pdf">Off host</a> '
+            '<a href="https://elections.nz.evil.test/spoof.pdf">Spoofed host</a> '
+            '<a href="http://elections.nz/insecure.pdf">Insecure</a> '
+            '<a href="https://user:pass@elections.nz/creds.pdf">Userinfo</a>'
+            '</section>'
+            '<li>Example &amp; Co Party<ul><li>2023</li></ul>'
+            '<a href="https://elections.nz/assets/returns/nested-li.csv"><span>CSV</span></a></li>'
+            '<section><table>'
+            '<tr><td>Example &amp; Co Party</td><td><a href="/assets/returns/row-match.pdf"><span>Row Match</span></a></td></tr>'
+            '<tr><td>Other Party</td><td><a href="/assets/returns/row-other.pdf">Row Other</a></td></tr>'
+            '</table></section>'
+            '<section><script>var party = "Example & Co Party";</script>'
+            '<a href="/assets/returns/in-script.pdf">Ignored</a></section>'
+        )
+        rows = parse_document_links(html, "https://elections.nz/finance", STAMP, "Example & Co Party")
+        by_url = {str(row["document_url"]): row for row in rows}
+        self.assertEqual(
+            set(by_url),
+            {
+                "https://elections.nz/assets/returns/relative.pdf",
+                "https://www.elections.nz/assets/returns/www-host.pdf",
+                "https://elections.nz/assets/returns/spaced.xlsx",
+                "https://elections.nz/assets/returns/nested-li.csv",
+                "https://elections.nz/assets/returns/row-match.pdf",
+            },
+        )
+        self.assertEqual(by_url["https://www.elections.nz/assets/returns/www-host.pdf"]["title"], "2023 Return & Audit")
+        self.assertEqual(by_url["https://elections.nz/assets/returns/spaced.xlsx"]["title"], "Spaced Attr")
+        self.assertEqual(by_url["https://elections.nz/assets/returns/relative.pdf"]["title"], "Standard PDF")
+
+        # Symmetric host acceptance when source_url uses www.elections.nz
+        www_html = (
+            '<section><h3>Example Party</h3>'
+            '<a href="https://elections.nz/assets/returns/bare-host.pdf">Bare host</a> '
+            '<a href="/assets/returns/www-relative.pdf">Relative</a></section>'
+        )
+        www_rows = parse_document_links(www_html, "https://www.elections.nz/finance", STAMP, "Example Party")
+        self.assertEqual(
+            {str(row["document_url"]) for row in www_rows},
+            {
+                "https://elections.nz/assets/returns/bare-host.pdf",
+                "https://www.elections.nz/assets/returns/www-relative.pdf",
+            },
+        )
+
+    def test_non_finite_numbers_rejected_as_schema_errors(self) -> None:
+        url = "https://archive.electionresults.govt.nz/electionresults_2023/statistics/csv/overall-results-summary.csv"
+        for bad in ("NaN", "Inf", "-Inf"):
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                parse_overall_results(self.OVERALL.replace("38.08", bad, 1), url, STAMP)
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                parse_turnout(self.TURNOUT.replace("80.30", bad, 1), url, STAMP)
+            with self.assertRaisesRegex(ValueError, "non-finite"):
+                parse_winning_candidates(self.CANDIDATES.replace("48.26%", f"{bad}%", 1), url, STAMP)
+
+        stdout, stderr = io.StringIO(), io.StringIO()
+        nan_csv = self.OVERALL.replace("38.08", "NaN", 1)
+        with patch.object(sys, "argv", ["cli.py", "results", "--year", "2023", "--limit", "1", "--json"]), patch.object(
+            cli.nzfetch, "fetch_text", return_value=nan_csv
+        ), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = cli.main()
+        self.assertEqual(code, 6)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("non-finite", json.loads(stderr.getvalue())["message"])
 
 
 class ResultsExportCliTests(unittest.TestCase):
