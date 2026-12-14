@@ -138,10 +138,13 @@ def _is_membership_heading(text: str, page_title: str) -> bool:
     )) or text.casefold() == f"{page_title.casefold()} membership"
 
 
-# A label such as "Former members" introduces a list of people who have left the
+# A short label such as "Former members" introduces a list of people who have left the
 # committee; it (and following lists until a new label or heading) is never the roster.
+# The whole label must be the heading: a sentence that merely mentions former members
+# ("... and excludes former members.") does not mark the list as former.
 _FORMER_LABEL = re.compile(
-    r"\b(?:former|past|previous|outgoing|retired|earlier)\b[^.]{0,40}\bmembers?(?:hip)?\b", re.I)
+    r"(?:former|past|previous|outgoing|retired|earlier)\s+(?:[\w-]+\s+){0,2}?members?(?:hip)?"
+    r"(?:\s+of\s+(?:the\s+)?(?:[\w-]+\s+){0,4}?committee)?", re.I)
 _OFFICER_ROLES = {"Chairperson", "Deputy Chairperson"}
 _NAME_PARTICLES = {"te", "o", "a", "ki", "van", "von", "de", "der", "den", "du", "da", "di", "le", "la", "mc", "and"}
 _NAME_WORD = re.compile(r"[^\W\d_][^\W\d_'’.-]*(?:['’.-][^\W\d_]*)*\.?")
@@ -200,7 +203,7 @@ class RosterParser(HTMLParser):
                 # state ("Current members:" after a former list restores eligibility).
                 clauses = [c for c in re.split(r"[.!?]+", " ".join("".join(self.label).split())) if c.strip()]
                 if clauses:
-                    self.former = bool(_FORMER_LABEL.search(clauses[-1]))
+                    self.former = bool(_FORMER_LABEL.fullmatch(clauses[-1].strip().rstrip(":").strip()))
             self.depth += 1
         elif tag == "li" and self.depth == 1:
             self._finish_item()

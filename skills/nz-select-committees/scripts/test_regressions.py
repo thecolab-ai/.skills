@@ -134,6 +134,17 @@ ROWS = [
     ("officer list does not absorb a list under the next heading",
      page("<h2>Committee membership</h2><ul><li>Aroha Example — Chairperson</li></ul>"
           "<h2>Staff</h2><ul><li>Clerk Example</li></ul>"), CHAIR),
+    # recheck 5 (#349 8e2935f): a sentence mentioning former members is not a former label
+    ("rc5 intro sentence mentioning former members keeps the roster",
+     "<h1>Health Committee</h1><h2>Committee membership</h2>"
+     "<p>The list below shows the current roster and excludes former members.</p>"
+     "<ul><li>Aroha Example — Chairperson</li><li>Tane Example — Member</li></ul>", TWO),
+    ("rc5 Previous members of the committee label still excluded",
+     page(committee(["Aroha Example — Chairperson", "Tane Example — Member"])
+          + "<p>Previous members of the committee:</p><ul><li>Moana Example — Chairperson</li></ul>"), TWO),
+    ("rc5 Former members heading still excluded",
+     page(committee(["Aroha Example — Chairperson", "Tane Example — Member"])
+          + "<h3>Former members</h3><ul><li>Moana Example — Member</li></ul>"), TWO),
 ]
 
 
