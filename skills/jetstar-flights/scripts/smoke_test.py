@@ -2,9 +2,15 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from datetime import date, timedelta
 from pathlib import Path
+
+OUTAGE_RE = re.compile(
+    r"fetch failed|network|timed? out|aborted|aborterror|http (?:403|406|429|451|5\d\d)",
+    re.I,
+)
 
 ROOT = Path(__file__).resolve().parents[3]
 DATE = (date.today() + timedelta(days=45)).isoformat()
@@ -24,7 +30,7 @@ cmd = ["node", str(MODULE), "search", "AKL", "WLG", DATE, "--days", "7", "--json
 proc = subprocess.run(cmd, text=True, capture_output=True, timeout=60)
 if proc.returncode != 0:
     detail = (proc.stderr or proc.stdout).strip()
-    if "fetch failed" in detail.lower() or "network" in detail.lower() or "timed out" in detail.lower():
+    if OUTAGE_RE.search(detail):
         print(f"[SKIP] Jetstar live assertion: upstream unavailable ({detail[:160]})")
         raise SystemExit(0)
     raise SystemExit(proc.stderr or proc.stdout)
