@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import html as html_lib
+from html.parser import HTMLParser
 import json
 import os
 import pathlib
@@ -234,16 +235,49 @@ def _strip_html(raw_html: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
+class _PanelStartFinder(HTMLParser):
+    def __init__(self, panel_id: str, line_starts: list[int]) -> None:
+        super().__init__(convert_charrefs=True)
+        self._panel_id = panel_id
+        self._line_starts = line_starts
+        self.body_start: int | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.body_start is not None:
+            return
+        for key, value in attrs:
+            if key == "id" and value == self._panel_id:
+                lineno, col = self.getpos()
+                raw_tag = self.get_starttag_text() or ""
+                if 1 <= lineno <= len(self._line_starts) and raw_tag:
+                    self.body_start = self._line_starts[lineno - 1] + col + len(raw_tag)
+                return
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        return
+
+
+def _find_panel_body_start(page_html: str, panel_id: str) -> int | None:
+    line_starts = [0]
+    idx = page_html.find("\n")
+    while idx != -1:
+        line_starts.append(idx + 1)
+        idx = page_html.find("\n", idx + 1)
+    finder = _PanelStartFinder(panel_id, line_starts)
+    finder.feed(page_html)
+    finder.close()
+    return finder.body_start
+
+
 def parse_directors_html(page_html: str) -> list[dict]:
     directors: list[dict] = []
 
     # Parse the directorsPanel section
-    panel_match = re.search(r'id=["\']directorsPanel["\'][^>]*>([\s\S]*?)(?:<div class="secondaryPanel|Generated on)', page_html)
-    if not panel_match:
-        panel_match = re.search(r'id=["\']directorsPanel["\'][^>]*>([\s\S]{0,150000})', page_html)
-    if not panel_match:
+    idx_start = _find_panel_body_start(page_html, "directorsPanel")
+    if idx_start is None:
         die("unrecognised Companies Office directors page; markup may have changed", 6)
-    panel = panel_match.group(1)
+    end_match = re.search(r'<div class="secondaryPanel|Generated on', page_html[idx_start:])
+    panel = page_html[idx_start: idx_start + end_match.start()] if end_match else page_html[idx_start: idx_start + 150000]
 
     # Split into individual director blocks: current directors use <td class="director">,
     # former directors inside <div class="historic"> use <div class="director">.
@@ -308,10 +342,9 @@ def fetch_directors(company_id: str) -> list[dict]:
 
 def parse_shareholders_html(page_html: str) -> dict:
     # Extract from shareholdersPanel to Generated on (don't stop at inner <div id=>)
-    panel_start = re.search(r'id=["\']shareholdersPanel["\'][^>]*>', page_html)
-    if not panel_start:
+    idx_start = _find_panel_body_start(page_html, "shareholdersPanel")
+    if idx_start is None:
         die("unrecognised Companies Office shareholdings page; markup may have changed", 6)
-    idx_start = panel_start.end()
     idx_end = page_html.find("Generated on", idx_start)
     panel = page_html[idx_start: idx_end if idx_end > idx_start else idx_start + 150000]
 

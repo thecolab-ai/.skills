@@ -165,6 +165,40 @@ def test_fixture_fail_closed_parsers():
         '</div>'
     )
     assert missing_ext_sh["total_shares"] == 100 and missing_ext_sh["extensive_shareholding"] is None, missing_ext_sh
+
+    # Valid panels with whitespace around id = must parse; data-id decoys must fail closed (exit 6).
+    spaced_sh = cli.parse_shareholders_html(
+        '<div id = "shareholdersPanel">'
+        '<div class="row"><label>Total Number of Shares:</label><span>100</span></div>'
+        '</div>'
+    )
+    assert spaced_sh["total_shares"] == 100, spaced_sh
+
+    spaced_dirs = cli.parse_directors_html(
+        '<div id = "directorsPanel">'
+        '<td class="director"><div class="row"><label>Full legal name:</label> Jane DOE </div></td>'
+        '</div>'
+    )
+    assert len(spaced_dirs) == 1 and spaced_dirs[0]["name"] == "Jane DOE", spaced_dirs
+
+    for label, fn, decoy_html in (
+        (
+            "shareholders data-id decoy",
+            cli.parse_shareholders_html,
+            '<div data-id="shareholdersPanel"><div class="captionText">No shareholders on record.</div></div>',
+        ),
+        (
+            "directors data-id decoy",
+            cli.parse_directors_html,
+            '<div data-id="directorsPanel"><div class="captionText">No directors on record.</div></div>',
+        ),
+    ):
+        try:
+            res = fn(decoy_html)
+        except SystemExit as exc:
+            assert exc.code == 6, f"{label}: expected exit 6, got {exc.code}"
+        else:
+            raise AssertionError(f"{label}: expected SystemExit(6), got {res!r}")
     return True
 
 
