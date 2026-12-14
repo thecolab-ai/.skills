@@ -53,6 +53,66 @@ def test_fixture_arcgis_helpers():
 results.append(test("fixture ArcGIS feature and deprivation normalization", test_fixture_arcgis_helpers))
 
 
+def test_fixture_missing_features_schema_error():
+    import argparse
+    import io
+    from contextlib import redirect_stderr, redirect_stdout
+    from unittest import mock
+
+    spec = importlib.util.spec_from_file_location("deprivation_cli_schema", CLI)
+    cli = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = cli
+    spec.loader.exec_module(cli)
+
+    # Genuine zero-match response must still return an empty list.
+    assert cli.features({"features": []}) == []
+
+    # Missing or malformed `features` must fail closed with schema error exit code 6.
+    bad_payloads = [
+        {},
+        {"features": None},
+        {"features": {}},
+        {"features": "bad"},
+        {"features": ["not-a-dict"]},
+        {"features": [{"no_attributes": 1}]},
+        [],
+    ]
+    for bad in bad_payloads:
+        err_buf = io.StringIO()
+        try:
+            with redirect_stderr(err_buf):
+                cli.features(bad)
+        except SystemExit as exc:
+            assert exc.code == 6, f"expected exit 6 for {bad!r}, got {exc.code!r}"
+        else:
+            raise AssertionError(f"expected SystemExit(6) for {bad!r}, got normal return")
+
+    # End-to-end cmd_search with missing `features` must exit 6 (not empty success).
+    args = argparse.Namespace(name="Auckland", level="sa2", limit=5, json=True)
+    with mock.patch.object(cli.nzfetch, "fetch_json", return_value={}):
+        err_buf = io.StringIO()
+        try:
+            with redirect_stderr(err_buf):
+                cli.cmd_search(args)
+        except SystemExit as exc:
+            assert exc.code == 6, f"expected exit 6 for missing features in cmd_search, got {exc.code!r}"
+        else:
+            raise AssertionError("cmd_search returned empty success on missing 'features'")
+
+    # Genuine zero-match cmd_search succeeds with empty results.
+    out_buf = io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_json", return_value={"features": []}):
+        with redirect_stdout(out_buf):
+            cli.cmd_search(args)
+    parsed = json.loads(out_buf.getvalue())
+    assert parsed["count"] == 0 and parsed["results"] == []
+    return True
+
+
+results.append(test("fixture missing or malformed ArcGIS features exits 6", test_fixture_missing_features_schema_error))
+
+
 def test_help():
     result = run(["--help"])
     return result.returncode == 0

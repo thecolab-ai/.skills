@@ -71,7 +71,9 @@ def query(layer_url: str, params: dict[str, str], timeout: int = 45) -> dict[str
         die(f"network error calling feature service: {e}")
     except nzfetch.FetchError as e:
         die(str(e))
-    if isinstance(data, dict) and data.get("error"):
+    if not isinstance(data, dict):
+        die("unexpected feature service response: expected JSON object", code=6)
+    if data.get("error"):
         err = data["error"]
         detail = err.get("message") or err
         details = err.get("details") or []
@@ -82,7 +84,17 @@ def query(layer_url: str, params: dict[str, str], timeout: int = 45) -> dict[str
 
 
 def features(data: dict[str, Any]) -> list[dict[str, Any]]:
-    return [f.get("attributes", {}) for f in data.get("features", [])]
+    if not isinstance(data, dict):
+        die("unexpected ArcGIS response: expected JSON object", code=6)
+    raw_features = data.get("features")
+    if not isinstance(raw_features, list):
+        die("unexpected ArcGIS response: missing or non-list 'features'", code=6)
+    rows: list[dict[str, Any]] = []
+    for item in raw_features:
+        if not isinstance(item, dict) or not isinstance(item.get("attributes"), dict):
+            die("unexpected ArcGIS response: malformed feature entry", code=6)
+        rows.append(item["attributes"])
+    return rows
 
 
 def as_int(raw: Any) -> int | None:
