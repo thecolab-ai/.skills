@@ -461,7 +461,7 @@ class LinkContextRegressionTests(unittest.TestCase):
         )
         self.assertEqual(self.urls(table, "Green Party"), ["https://elections.nz/assets/green.pdf"])
 
-    def test_period_heading_must_be_period_vocabulary_only(self) -> None:
+    def test_period_heading_must_not_name_a_party(self) -> None:
         # Recheck7 #466: a year in a heading does not make it a period heading;
         # "New Zealand First 2025" names a different party and disowns its link.
         def sub(heading: str, outer: str = "Green Party") -> str:
@@ -489,6 +489,14 @@ class LinkContextRegressionTests(unittest.TestCase):
             (sub("Donations received 2024/25"), doc),
             (sub("Annual returns"), doc),
             (sub("Green Party 2025"), doc),
+            # Final9: dated period headings with extra wording keep the party's link.
+            (sub("2025 returns (PDF)"), doc),
+            (sub("Amended returns 2025"), doc),
+            (sub("2025 returns – updated"), doc),
+            (sub("Returns lodged 2025"), doc),
+            (sub("2024 annual return (corrected)"), doc),
+            (sub("Election 2023: candidate returns"), doc),
+            (sub("Electoral Act 1993 returns 2025"), doc),
         ]
         for html, expected in rows:
             with self.subTest(html):

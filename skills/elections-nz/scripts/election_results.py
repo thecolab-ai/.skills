@@ -283,13 +283,42 @@ _PERIOD_WORDS = frozenset("""
 _PERIOD_TOKEN_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
 
 
+_PERIOD_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+# Words that only occur in party or candidate names, never in a reporting
+# period label. A dated heading containing one of these names a subject
+# ("New Zealand First 2025", "Independent candidates 2023"). "ACT" and "TOP"
+# only count in capitals so "Electoral Act 1993" or "top" stay neutral.
+_PARTY_NAME_WORDS = frozenset("""
+    party parties green greens labour national first zealand nz māori maori pāti pati
+    opportunity loyal outdoors democrats democratic alliance conservative conservatives
+    freedoms freedom vision newzeal cannabis legalise animal justice mana social credit
+    independent independents candidates
+""".split())
+_PARTY_ACRONYM_RE = re.compile(r"\b(?:ACT|TOP)\b")
+_OTHER_PARTIES_RE = re.compile(r"\bother\s+part(?:y|ies)\b", re.IGNORECASE)
+
+
 def _is_period_heading(text: str) -> bool:
-    """True only when every word of the heading is period/document vocabulary."""
+    """True for reporting-period subheadings that cannot themselves name a party.
+
+    Either every word is period/document vocabulary ("Annual returns",
+    "Year ended 31 December 2024"), or the heading carries a year and no word
+    that names a party ("2025 returns (PDF)", "Amended returns 2025").
+    """
     tokens = _PERIOD_TOKEN_RE.findall(text.casefold())
-    return bool(tokens) and all(
+    if not tokens:
+        return False
+    if all(
         token in _PERIOD_WORDS or token.isdigit() or re.fullmatch(r"\d+(?:st|nd|rd|th)", token)
         for token in tokens
-    )
+    ):
+        # "Other parties 2025" is all period words but names other parties.
+        return not _OTHER_PARTIES_RE.search(text)
+    if not _PERIOD_YEAR_RE.search(text):
+        return False
+    if _PARTY_ACRONYM_RE.search(text):
+        return False
+    return not any(token in _PARTY_NAME_WORDS for token in tokens)
 
 
 def _link_context(link: dict[str, object], needle: str, page_has_blocks: bool) -> str | None:
