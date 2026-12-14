@@ -103,9 +103,17 @@ def request_json(path: str, params: dict[str, Any], timeout: int = 15) -> Any:
     qs = urllib.parse.urlencode({k: str(v) for k, v in params.items()})
     url = f"{API_BASE}{path}?{qs}"
     try:
-        body, _ct, _final = nzfetch.fetch_bytes(url, timeout=timeout, accept="application/json")
+        body, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            accept="application/json",
+            allowed_hosts={"petrolmate.com.au"},
+            expect_json=True,
+        )
         raw = body.decode("utf-8", "replace")
         return json.loads(raw) if raw else None
+    except nzfetch.RateLimited as e:
+        die(f"rate limited: {e}")
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
@@ -115,7 +123,23 @@ def request_json(path: str, params: dict[str, Any], timeout: int = 15) -> Any:
 
 
 def _safe_float(v: Any, default: float) -> float:
-    return float(v) if v is not None else default
+    if v is None or isinstance(v, bool):
+        return default
+    try:
+        val = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return val if math.isfinite(val) else default
+
+
+def _finite_number(v: Any) -> float | None:
+    if v is None or isinstance(v, bool):
+        return None
+    try:
+        val = float(v)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return val if math.isfinite(val) else None
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -129,6 +153,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         * math.cos(math.radians(lat2))
         * math.sin(dlon / 2) ** 2
     )
+    a = min(1.0, max(0.0, a))
     return R * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
@@ -138,33 +163,33 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 def fmt_price(cents: str | float | None) -> str:
     """Format price in cents to dollars."""
-    try:
-        return f"${float(cents) / 100:.3f}"
-    except (ValueError, TypeError):
+    val = _finite_number(cents)
+    if val is None:
         return "-"
+    return f"${val / 100:.3f}"
 
 
 def fmt_dist(meters: float | None) -> str:
     """Format distance in human-readable form."""
-    if meters is None:
+    val = _finite_number(meters)
+    if val is None:
         return "?"
-    if meters >= 1000:
-        return f"{meters / 1000:.1f}km"
-    return f"{int(meters)}m"
+    if val >= 1000:
+        return f"{val / 1000:.1f}km"
+    return f"{int(val)}m"
 
 
 def fmt_age(hours_str: str | None) -> str:
     """Format hours_old as a friendly age string."""
-    try:
-        h = float(hours_str)
-        if h < 1:
-            return f"{int(h * 60)}m ago"
-        elif h < 24:
-            return f"{h:.0f}h ago"
-        else:
-            return f"{h / 24:.0f}d ago"
-    except (ValueError, TypeError):
+    h = _finite_number(hours_str)
+    if h is None:
         return "?"
+    if h < 1:
+        return f"{int(h * 60)}m ago"
+    elif h < 24:
+        return f"{h:.0f}h ago"
+    else:
+        return f"{h / 24:.0f}d ago"
 
 
 def fuel_label(fuel_name: str | None, fuel_code: str | None = None) -> str:
@@ -181,7 +206,7 @@ def fuel_label(fuel_name: str | None, fuel_code: str | None = None) -> str:
 def api_geoip() -> dict[str, Any]:
     """Get approximate location from IP."""
     data = request_json(API_GEOIP, {})
-    if not data or not data.get("success"):
+    if not isinstance(data, dict) or not data.get("success"):
         die("geoip lookup failed")
     return data
 
@@ -189,9 +214,10 @@ def api_geoip() -> dict[str, Any]:
 def api_geocode(address: str) -> dict[str, Any]:
     """Geocode an address."""
     data = request_json(API_GEOCODE, {"q": address})
-    if not data or not data.get("success") or not data.get("results"):
+    results = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(data, dict) or not data.get("success") or not isinstance(results, list) or not results or not isinstance(results[0], dict):
         die(f"could not geocode: {address}")
-    return data["results"][0]
+    return results[0]
 
 
 def api_stations(
@@ -212,11 +238,15 @@ def api_stations(
         "limit": min(limit, 100),
     }
     data = request_json(API_NEARBY, params)
-    if not data or not data.get("success"):
-        msg = data.get("error", "unknown error") if data else "no response"
+    if not isinstance(data, dict) or not data.get("success"):
+        msg = data.get("error", "unknown error") if isinstance(data, dict) else "invalid response"
         die(f"station search failed: {msg}")
 
-    stations = data.get("stations", [])
+    stations = data.get("stations")
+    if not isinstance(stations, list):
+        die("station search failed: missing stations list")
+    if not all(isinstance(s, dict) for s in stations):
+        die("station search failed: malformed station entry")
 
     # Add computed distance using haversine
     for s in stations:
@@ -232,8 +262,8 @@ def api_stations(
         brand_lower = brand.lower()
         stations = [
             s for s in stations
-            if brand_lower in (s.get("brand") or "").lower()
-            or brand_lower in (s.get("name") or "").lower()
+            if brand_lower in str(s.get("brand") or "").lower()
+            or brand_lower in str(s.get("name") or "").lower()
         ]
 
     return stations
@@ -244,7 +274,7 @@ def api_stations(
 # ---------------------------------------------------------------------------
 
 def emit_json(data: dict[str, Any]) -> None:
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def emit_stations(
@@ -258,6 +288,7 @@ def emit_stations(
     radius: float,
 ) -> None:
     """Print station results."""
+    shown_stations = stations[:limit]
     if as_json:
         emit_json({
             "filters": {
@@ -267,7 +298,8 @@ def emit_stations(
                 "fuel": fuel_type,
                 "sort": sort_by,
             },
-            "count": len(stations),
+            "count": len(shown_stations),
+            "total_found": len(stations),
             "stations": [
                 {
                     "name": s.get("name"),
@@ -283,7 +315,7 @@ def emit_stations(
                     "source": s.get("source"),
                     "timestamp": s.get("timestamp"),
                 }
-                for s in stations[:limit]
+                for s in shown_stations
             ],
         })
         return
@@ -291,8 +323,9 @@ def emit_stations(
     fuel_name = FUEL_TYPES.get(fuel_type, fuel_type)
     source_hint = ""
     if stations:
-        sources = {s.get("source", "") for s in stations}
-        source_hint = f" | Source: {', '.join(sorted(sources))}"
+        sources = {str(s["source"]).strip() for s in stations if s.get("source")}
+        if sources:
+            source_hint = f" | Source: {', '.join(sorted(sources))}"
 
     print(f"PetrolMate — {fuel_name} within {radius}km of ({lat}, {lon})")
     if sort_by == "price":
@@ -354,8 +387,10 @@ def cmd_search(args: argparse.Namespace) -> None:
         else:
             # Try PetrolMate geocoding
             geo = api_geocode(args.location)
-            lat = float(geo["lat"])
-            lon = float(geo["lon"])
+            lat = _finite_number(geo.get("lat"))
+            lon = _finite_number(geo.get("lon"))
+            if lat is None or lon is None:
+                die(f"geocode returned invalid coordinates for: {args.location}")
             if not args.json:
                 print(f"📍 {geo.get('address') or geo.get('name') or args.location}")
     elif args.lat is not None and args.lon is not None:
@@ -364,7 +399,10 @@ def cmd_search(args: argparse.Namespace) -> None:
             print(f"📍 ({lat}, {lon})")
     elif args.geoip:
         loc = api_geoip()
-        lat, lon = loc["latitude"], loc["longitude"]
+        lat = _finite_number(loc.get("latitude"))
+        lon = _finite_number(loc.get("longitude"))
+        if lat is None or lon is None:
+            die("geoip lookup returned invalid coordinates")
         if not args.json:
             print(f"📍 {loc.get('city', 'Unknown')}, {loc.get('country')} (from IP)")
     else:
@@ -420,7 +458,7 @@ def cmd_locations(args: argparse.Namespace) -> None:
     au = {k: v for k, v in LOCATIONS.items() if k not in nz}
 
     if args.json:
-        print(json.dumps({"nz": nz, "au": au}, indent=2, ensure_ascii=False))
+        print(json.dumps({"nz": nz, "au": au}, indent=2, ensure_ascii=False, allow_nan=False))
         return
 
     print("Known locations (AU + NZ):")
@@ -438,7 +476,7 @@ def cmd_locations(args: argparse.Namespace) -> None:
 def cmd_fuel_types(args: argparse.Namespace) -> None:
     """List fuel types."""
     if args.json:
-        print(json.dumps(FUEL_TYPES, indent=2, ensure_ascii=False))
+        print(json.dumps(FUEL_TYPES, indent=2, ensure_ascii=False, allow_nan=False))
         return
     print("Fuel types:")
     for code, label in FUEL_TYPES.items():
@@ -449,6 +487,36 @@ def cmd_fuel_types(args: argparse.Namespace) -> None:
 # CLI
 # ---------------------------------------------------------------------------
 
+def _positive_limit(raw: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("limit must be an integer") from exc
+    if value < 1 or value > 100:
+        raise argparse.ArgumentTypeError("limit must be between 1 and 100")
+    return value
+
+
+def _positive_radius(raw: str) -> float:
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("radius must be a number") from exc
+    if not math.isfinite(value) or value <= 0:
+        raise argparse.ArgumentTypeError("radius must be a positive finite number")
+    return value
+
+
+def _finite_coord(raw: str, label: str, lo: float, hi: float) -> float:
+    try:
+        value = float(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{label} must be a number") from exc
+    if not math.isfinite(value) or not (lo <= value <= hi):
+        raise argparse.ArgumentTypeError(f"{label} must be between {lo} and {hi}")
+    return value
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         description="PetrolMate — AU & NZ fuel price lookup via petrolmate.com.au"
@@ -458,8 +526,8 @@ def build_parser() -> argparse.ArgumentParser:
     # search
     sp = sub.add_parser("search", help="search stations near a location")
     sp.add_argument("--location", help="named location or address (e.g. 'st heliers', 'Sydney', 'Brisbane QLD')")
-    sp.add_argument("--lat", type=float, help="latitude")
-    sp.add_argument("--lon", type=float, help="longitude")
+    sp.add_argument("--lat", type=lambda s: _finite_coord(s, "latitude", -90.0, 90.0), help="latitude")
+    sp.add_argument("--lon", type=lambda s: _finite_coord(s, "longitude", -180.0, 180.0), help="longitude")
     sp.add_argument("--geoip", action="store_true", help="use IP-based location")
     sp.add_argument(
         "--fuel",
@@ -467,7 +535,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="ULP",
         help="fuel type (default: ULP)",
     )
-    sp.add_argument("--radius", type=float, default=5.0, help="search radius in km (default: 5, max: 50)")
+    sp.add_argument("--radius", type=_positive_radius, default=5.0, help="search radius in km (default: 5, max: 50)")
     sp.add_argument("--brand", help="filter by brand (case-insensitive substring, e.g. 'Shell', 'BP')")
     sp.add_argument(
         "--sort",
@@ -475,7 +543,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="price",
         help="sort by (default: price)",
     )
-    sp.add_argument("--limit", type=int, default=15, help="max results (default: 15, max: 100)")
+    sp.add_argument("--limit", type=_positive_limit, default=15, help="max results (default: 15, max: 100)")
     sp.add_argument("--json", action="store_true", help="JSON output")
     sp.set_defaults(func=cmd_search)
 
