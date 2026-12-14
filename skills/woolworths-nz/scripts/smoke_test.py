@@ -1757,7 +1757,7 @@ def test_akamai_detection_requires_challenge_page():
     _expect(["search", "milk", "--json"], _respond(500, json_500), 5, stderr_has="network error")
     big_page = (
         b"<html><head><title>Something went wrong</title>"
-        b'<script src="https://errors.edgesuite.net/akamai-boomerang.js"></script></head>'
+        b'<script src="/akamai-boomerang.js"></script><!-- errors.edgesuite.net --></head>'
         b"<body><p>Access denied to Reference #18.abc is not the cause.</p>"
         + b"<p>padding</p>" * 400
         + b"</body></html>"
