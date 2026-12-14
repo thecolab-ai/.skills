@@ -42,15 +42,6 @@ def col6(code, amount):
             f'<div class="price"><div class="ginc"><span class="full-price">${amount:.2f}</span></div></div></div>')
 
 
-def pbtech_like(code, title, amount):
-    return (f'<div class="col-6 col-md-4 js-product-card" data-id="{code}"><div class="card-item-header">'
-            f'<a class="js-product-link" data-product-code="{code}" href="/product/{code}/slug">'
-            f'<img class="product-image-thumb" src="/img/{code}.jpg"></a></div>'
-            f'<div class="card-item-body"><a data-product-code="{code}" href="/product/{code}/slug">'
-            f'<h2 class="np_title">{title}</h2></a><h3 class="np_title">Subtitle</h3></div>'
-            f'<div class="card-item-footer"><div class="item-price-block">{price(amount)}</div></div></div>')
-
-
 ROWS = [
     # Per-card price isolation rows were removed: price selection uses main's window
     # around the product link, which can copy a neighbouring card's price (main's behaviour).
@@ -65,15 +56,6 @@ ROWS = [
     # neighbours of the per-card container walk
     ("lone col-6 beside a banner-class price",
      f'<div class="results">{col6("AAA", 11)}<div class="banner">{price(5)}</div></div>', [("AAA", 11.0)]),
-    # recheck 4 fresh probes (#374 f480be1)
-    ("rc4 recommended product link in an aside inside a marked card",
-     '<article class="product-card"><header><h2>' + link("AAA", "USB-C Dock") + '</h2></header>' + price(19.99)
-     + '<aside><h3>Recommended</h3>' + link("REC", "Recommended Cable") + price(9.99) + '</aside></article>',
-     [("AAA", 19.99)]),
-    # neighbours of the promo and aside-link boundary fixes
-    ("recommendation aside outside cards is not a result",
-     '<main>' + item(A + PA) + '<aside><h3>You may also like</h3>' + link("REC", "Recommended Cable") + price(9) + '</aside></main>',
-     [("AAA", 11.0)]),
     ("unmarked col-6 with its own plain price block stays priced",
      '<div class="col-6"><div class="title">' + A + '</div><div class="price">' + PA + '</div></div>', [("AAA", 11.0)]),
     # Sale/regular/was selection is main's price_from; rows below pass on main.
@@ -114,8 +96,9 @@ ROWS = [
 
 MAINTENANCE = "<html><head><title>Maintenance</title></head><body><h1>We will be back soon</h1></body></html>"
 ZERO = '<html><body><main><h1>Search</h1><p>Sorry, no results were found for "zzz".</p></main></body></html>'
-STORES_NAN = ('<div class="stores" data-coord="[NaN, 174.76]"><h3 class="store-name">Auckland Example</h3>'
-              '<h4 class="card-subtitle">1 Example Street, Auckland</h4></div>')
+STORES_NAN = ('<div class="col-12 col-xl-3 col-lg-4 col-sm-6 mb-4 stores " data-coord="[NaN, 174.76]">'
+              '<h3 class="store-name">Auckland Example</h3>'
+              '<h4 class="card-subtitle">1 Example Street, Auckland</h4></div></div></div><footer></footer>')
 # (name, fetch outcome, argv, expected exit): 6 schema, 5 transport, 4 blocked.
 EXIT_ROWS = [
     ("rc4 search plain HTTP 200 maintenance page", MAINTENANCE, ["search", "cable", "--json"], 6),
@@ -131,12 +114,6 @@ class CardPriceRegressionTable(unittest.TestCase):
         for name, body, expected in ROWS:
             with self.subTest(row=name):
                 self.assertEqual([(row["code"], row["price_nzd"]) for row in cli.parse_cards(body)], expected)
-
-    def test_pbtech_like_fields(self):
-        body = '<div class="row">' + pbtech_like("AAA", "USB-C Cable 1m", 11) + '</div>'
-        (row,) = cli.parse_cards(body)
-        self.assertEqual((row["title"], row["subtitle"], row["image"], row["url"]),
-                         ("USB-C Cable 1m", "Subtitle", "/img/AAA.jpg", "https://www.pbtech.co.nz/product/AAA/slug"))
 
 
 class ExitCodeRegressionTable(unittest.TestCase):

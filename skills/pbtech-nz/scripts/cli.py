@@ -51,102 +51,15 @@ def positive_int(value):
  except ValueError as e: raise argparse.ArgumentTypeError('must be a positive integer') from e
  if n<=0: raise argparse.ArgumentTypeError('must be a positive integer')
  return n
-VOID_TAGS=frozenset({'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'})
-# Product links inside these are not search results (a recommendation inside an
-# aside is not a result). Price selection uses main's window around the link.
-CARD_CHROME = {"aside", "nav", "script", "style", "template"}
-
-
-def _classes(node):
-    return (node.attrs.get("class") or "").split()
-
-
-def _is_chrome(node):
-    classes = _classes(node)
-    return node.tag in CARD_CHROME or node.attrs.get("role") == "banner" or "banner" in classes
-
-
-class _CardNode:
-    def __init__(self, tag, start, content_start, attrs, parent):
-        self.tag = tag
-        self.start = start
-        self.content_start = content_start
-        self.end = None
-        self.content_end = None
-        self.attrs = dict(attrs)
-        self.parent = parent
-
-
-class _CardDomIndexer(HTMLParser):
-    """Finds product links (outside page chrome) and their offsets in the page."""
-
-    def __init__(self, page):
-        super().__init__()
-        self.page = page
-        self.line_starts = [0, *(match.end() for match in re.finditer(r"\n", page))]
-        self.stack = []
-        self.anchors = []
-
-    def _offset(self):
-        lineno, col = self.getpos()
-        return self.line_starts[lineno - 1] + col
-
-    def handle_starttag(self, tag, attrs):
-        start = self._offset()
-        content_start = start + len(self.get_starttag_text())
-        parent = self.stack[-1] if self.stack else None
-        node = _CardNode(tag, start, content_start, attrs, parent)
-        in_chrome = any(_is_chrome(open_node) for open_node in self.stack)
-        code = node.attrs.get("data-product-code")
-        if tag == "a" and code and not in_chrome:
-            self.anchors.append(node)
-        if tag not in VOID_TAGS:
-            self.stack.append(node)
-
-    def handle_startendtag(self, tag, attrs):
-        self.handle_starttag(tag, attrs)
-        if tag not in VOID_TAGS:
-            self._close_node(self.stack.pop(), self._offset() + len(self.get_starttag_text()))
-
-    def handle_endtag(self, tag):
-        start = self._offset()
-        end = self.page.index(">", start) + 1 if ">" in self.page[start:] else len(self.page)
-        for i in range(len(self.stack) - 1, -1, -1):
-            if self.stack[i].tag == tag:
-                while len(self.stack) - 1 > i:
-                    self._close_node(self.stack.pop(), start)
-                self._close_node(self.stack.pop(), start, end)
-                break
-
-    @staticmethod
-    def _close_node(node, content_end, end=None):
-        node.content_end = content_end
-        node.end = end if end is not None else content_end
-
-    def finalize(self):
-        while self.stack:
-            self._close_node(self.stack.pop(), len(self.page))
-
-
 def parse_cards(page, limit=20):
- if limit<=0: return []
  items=[]; seen=set()
- indexer = _CardDomIndexer(page)
- indexer.feed(page)
- indexer.close()
- indexer.finalize()
- for anchor in indexer.anchors:
-  code = anchor.attrs["data-product-code"]
-  if code in seen:
-   continue
-  title = clean(page[anchor.content_start:anchor.content_end]) or clean(anchor.attrs.get("title"))
-  if len(title) < 4:
-   continue
+ for m in re.finditer(r'<a[^>]+data-product-code=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S|re.I):
+  code=m.group(1); start=max(0,m.start()-500); end=min(len(page),m.start()+18000); block=page[start:end]
+  if code in seen: continue
   seen.add(code)
-  start=max(0,anchor.start-500); end=min(len(page),anchor.start+18000); block=page[start:end]
-  href = anchor.attrs.get("href") or ""
-  if not re.search(r"/product/" + re.escape(code) + r"(?:[/#?]|$)", "/" + href.lstrip("/"), re.I):
-   href = f"/product/{code}"
+  href=re.search(r'href=["\']([^"\']*product/'+re.escape(code)+r'[^"\']*)["\']', m.group(0), re.I)
+  title=clean(m.group(2)) or clean(re.search(r'title=["\']([^"\']+)',m.group(0)).group(1) if re.search(r'title=["\']([^"\']+)',m.group(0)) else '')
+  if len(title)<4: continue
   subtitle=''
   hm=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>', block, re.S|re.I)
   if hm: subtitle=clean(hm.group(1))
@@ -157,7 +70,7 @@ def parse_cards(page, limit=20):
   other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
   stock_text=clean(stock.group(2)) if stock else None
   price=price_from(block)
-  items.append({'code':code,'title':title,'subtitle':subtitle or None,'price':price,'price_nzd':numeric_price(price),'url':abs_url(href),'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':stock_text})
+  items.append({'code':code,'title':title,'subtitle':subtitle or None,'price':price,'price_nzd':numeric_price(price),'url':abs_url(href.group(1) if href else f'/product/{code}'),'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':stock_text})
   if len(items)>=limit: break
  return items
 def parse_product(page, url):
@@ -167,36 +80,31 @@ def parse_product(page, url):
  # contain combo/accessory cards that reuse product-card markup.
  h1pos=page.find('<h1')
  top=page[max(0,h1pos-15000):h1pos+90000] if h1pos!=-1 else page[:220000]
- h1=re.search(r'<h1[^>]*class=["\'][^"\']*np_title[^"\']*["\'][^>]*>(.*?)</h1>',top,re.S|re.I)
- h3=re.search(r'<h3[^>]*class=["\'][^"\']*np_title[^"\']*["\'][^>]*>(.*?)</h3>',top,re.S|re.I)
+ h1=re.search(r'<h1[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h1>',top,re.S|re.I)
+ h3=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>',top,re.S|re.I)
  title=clean((h1.group(1) if h1 else '')+' '+(h3.group(1) if h3 else ''))
- # Main detail price uses ginc spans (accept single or double quotes).
+ # Main detail price uses single-quoted ginc spans, unlike cards.
  price=None
- pm=re.search(r"<span\s+class=['\"]ginc['\"][^>]*>.*?<span[^>]*>\$</span>\s*<span[^>]*>([0-9,]+)</span>\s*<span[^>]*>(\.[0-9]{2})</span>",page[:max(220000,h1pos+1000)],re.S|re.I)
+ pm=re.search(r"<span class='ginc'[^>]*>.*?<span[^>]*>\$</span>\s*<span[^>]*>([0-9,]+)</span>\s*<span[^>]*>(\.[0-9]{2})</span>",page[:max(220000,h1pos+1000)],re.S|re.I)
  if pm: price='$'+pm.group(1)+pm.group(2)
  if not price:
-  sm=re.search(r"<span\s+class=['\"]sticky-price['\"]>(\$[0-9,]+(?:\.\d{2})?)</span>",top,re.S|re.I)
+  sm=re.search(r"<span class='sticky-price'>(\$[0-9,]+(?:\.\d{2})?)</span>",top,re.S|re.I)
   if sm: price=sm.group(1)
  facts={}
- for label,val in re.findall(r'<span class=["\']fw-semibold["\']>(Brand|MPN|Part #|UPC):?\s*</span>\s*(?:<a[^>]*>)?\s*<span>(.*?)</span>',top,re.S|re.I):
+ for label,val in re.findall(r'<span class="fw-semibold">(Brand|MPN|Part #|UPC):?\s*</span>\s*(?:<a[^>]*>)?\s*<span>(.*?)</span>',top,re.S|re.I):
   facts[clean(label)]=clean(val)
- stock=re.search(r'<div[^>]+class=["\'][^"\']*js-stock-info[^"\']*["\']([^>]*)>(.*?)</div>\s*</div>',top,re.S|re.I)
+ stock=re.search(r'<div[^>]+class="[^"]*js-stock-info[^"]*"([^>]*)>(.*?)</div>\s*</div>',top,re.S|re.I)
  attrs=stock.group(1) if stock else ''
  pb_stock=re.search(r'data-stock-pb=["\']([^"\']*)',attrs)
  other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
- img=re.search(r"<meta\s+property=['\"]og:image['\"]\s+content=['\"]([^'\"]+)['\"]",page,re.I)
+ img=re.search(r"<meta property='og:image' content='([^']+)'",page,re.I)
  return {'code':code or facts.get('Part #'),'title':title or None,'price':price,'price_nzd':numeric_price(price),'url':url,'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':clean(stock.group(2)) if stock else None,'part_number':facts.get('Part #') or code,'mpn':facts.get('MPN'),'brand':facts.get('Brand')}
 def parse_stores(page, limit=100, query=None):
- if limit<=0: return []
  rows=[]
- matches=list(re.finditer(r'<div[^>]*class=["\'][^"\']*\bstores\b[^"\']*["\'][^>]*data-coord=["\']\[([^\]]*)\]["\'][^>]*>', page, re.S|re.I))
- footer=re.search(r'<footer\b', page, re.I)
- page_end=footer.start() if footer else len(page)
- for idx,m in enumerate(matches):
-  next_start=matches[idx+1].start() if idx+1<len(matches) else page_end
-  block=page[m.end():min(next_start,page_end)]; coords=[x.strip() for x in m.group(1).split(',')]
-  name=clean(re.search(r'<h3[^>]*class=["\'][^"\']*store-name[^"\']*["\'][^>]*>(.*?)</h3>',block,re.S|re.I).group(1) if re.search(r'<h3[^>]*class=["\'][^"\']*store-name[^"\']*["\'][^>]*>(.*?)</h3>',block,re.S|re.I) else '')
-  addr=clean(re.search(r'<h4[^>]*class=["\'][^"\']*card-subtitle[^"\']*["\'][^>]*>(.*?)</h4>',block,re.S|re.I).group(1) if re.search(r'<h4[^>]*class=["\'][^"\']*card-subtitle[^"\']*["\'][^>]*>(.*?)</h4>',block,re.S|re.I) else '')
+ for m in re.finditer(r'<div class="[^"]*stores[^"]*"[^>]*data-coord="\[([^\]]*)\]"[^>]*>(.*?)(?=<div class="col-12 col-xl-3 col-lg-4 col-sm-6 mb-4 stores |</div>\s*</div>\s*</div>\s*<footer)', page, re.S|re.I):
+  block=m.group(2); coords=[x.strip() for x in m.group(1).split(',')]
+  name=clean(re.search(r'<h3[^>]*class="[^"]*store-name[^"]*"[^>]*>(.*?)</h3>',block,re.S|re.I).group(1) if re.search(r'<h3[^>]*class="[^"]*store-name[^"]*"[^>]*>(.*?)</h3>',block,re.S|re.I) else '')
+  addr=clean(re.search(r'<h4[^>]*class="[^"]*card-subtitle[^"]*"[^>]*>(.*?)</h4>',block,re.S|re.I).group(1) if re.search(r'<h4[^>]*class="[^"]*card-subtitle[^"]*"[^>]*>(.*?)</h4>',block,re.S|re.I) else '')
   phone=clean(re.search(r'href="tel:([^"]+)"[^>]*>(.*?)</a>',block,re.S|re.I).group(2) if re.search(r'href="tel:([^"]+)"[^>]*>(.*?)</a>',block,re.S|re.I) else '')
   link=re.search(r'href="(stores/[^"]+)"',block)
   maps=re.search(r'href="(https://www\.google\.com/maps/[^"]+)"',block)
@@ -228,12 +136,8 @@ def cmd_search(a):
   die(f'source schema changed: PB Tech search page for {a.query!r} had no product cards and no zero-results message',6)
  output({'kind':'search','source':'pbtech-nz','source_url':url,'query':a.query,'products':products},a.json)
 def cmd_product(a):
- target=a.code_or_url.strip()
- if target.startswith('http'):
-  url=target
- else:
-  cleaned=re.sub(r'^/?product/+','',target).strip('/')
-  url=BASE+'/product/'+urllib.parse.quote(cleaned,safe='/')
+ target=a.code_or_url
+ url=target if target.startswith('http') else BASE+'/product/'+target
  page,final=fetch(url)
  output({'kind':'product','source':'pbtech-nz','source_url':final,'product':parse_product(page,final)},a.json)
 def cmd_stores(a):
