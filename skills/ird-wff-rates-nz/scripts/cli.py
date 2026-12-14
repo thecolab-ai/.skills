@@ -170,7 +170,12 @@ ALIASES = {
 
 
 def fetch_text(url: str, timeout: int) -> str:
-    return nzfetch.fetch_text(url, timeout=timeout, accept="text/html,application/xhtml+xml")
+    return nzfetch.fetch_text(
+        url,
+        timeout=timeout,
+        accept="text/html,application/xhtml+xml",
+        allowed_hosts=("www.ird.govt.nz",),
+    )
 
 
 def page_probe(url: str, timeout: int) -> dict[str, Any]:
@@ -180,8 +185,9 @@ def page_probe(url: str, timeout: int) -> dict[str, Any]:
         return {"url": url, "available": False, "error": "upstream_unavailable", "detail": str(e)[:160]}
     txt = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[\s\S]*?</\1>", " ", raw, flags=re.I)))
     txt = re.sub(r"\s+", " ", txt).strip()
-    m = re.search(r"Last updated:\s*([^J]+?)(?:Jump back|Print|$)", txt, flags=re.I)
-    return {"url": url, "available": True, "last_updated": m.group(1).strip() if m else None, "text_sample": txt[:240]}
+    m = re.search(r"Last updated:\s*(.*?)(?:\s*(?:Jump back|Print)\b|$)", txt, flags=re.I)
+    last_updated = (m.group(1).strip() or None) if m else None
+    return {"url": url, "available": True, "last_updated": last_updated, "text_sample": txt[:240]}
 
 
 def envelope(data: Any, *, sources: list[str] | None = None, timeout: int = DEFAULT_TIMEOUT, probe: bool = False) -> dict[str, Any]:
@@ -195,7 +201,7 @@ def envelope(data: Any, *, sources: list[str] | None = None, timeout: int = DEFA
 
 def emit(obj: Any, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True))
+        print(json.dumps(obj, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
     else:
         print_human(obj)
 
@@ -234,6 +240,17 @@ def print_human(obj: Any) -> None:
             print("\nSources:")
             for s in obj["sources"]:
                 print(f"- {s}")
+        if obj.get("source_checks"):
+            print("\nSource checks:")
+            for check in obj["source_checks"]:
+                if check.get("available"):
+                    updated = check.get("last_updated") or "unknown"
+                    print(f"- {check['url']} (available, last updated: {updated})")
+                else:
+                    err = check.get("error", "unavailable")
+                    detail = check.get("detail")
+                    suffix = f": {detail}" if detail else ""
+                    print(f"- {check['url']} ({err}{suffix})")
     else:
         print(obj)
 
@@ -295,7 +312,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except KeyError as e:
         err = {"ok": False, "error": "not_found", "message": str(e).strip("'")}
-        print(json.dumps(err, ensure_ascii=False, indent=2) if getattr(args, "json", False) else err["message"], file=sys.stderr)
+        print(json.dumps(err, ensure_ascii=False, indent=2, allow_nan=False) if getattr(args, "json", False) else err["message"], file=sys.stderr)
         return 2
 
 

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -20,6 +19,7 @@ from ero_reports import (
     report_sections,
     require_report,
     resolve_institution_url,
+    school_id,
 )
 from result_contract import result_envelope, utc_now
 
@@ -49,8 +49,7 @@ def main():
             raise ValueError("--limit must be between 1 and 100")
 
         value = getattr(args, "school", None) or getattr(args, "school_id", None) or args.id
-        ident = re.search(r"(?:/institution/)?(\d+)", value)
-        ident = ident.group(1) if ident else None
+        ident = school_id(value)
 
         if args.command == "search":
             search_term = ident or value
@@ -81,21 +80,21 @@ def main():
         if args.command == "latest" and data[0].get("published_on"):
             env["meta"]["latest_data"] = data[0]["published_on"]
         if args.json:
-            print(json.dumps(env, indent=2, ensure_ascii=False))
+            print(json.dumps(env, indent=2, ensure_ascii=False, allow_nan=False))
         else:
-            print(json.dumps(data, indent=2, ensure_ascii=False))
+            print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except ValueError as exc:
-        print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 2 if str(exc).startswith(("--", "report/latest", "requested report ID")) else 6
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "message": str(exc), "retry_after": exc.retry_after}), file=sys.stderr)
+        print(json.dumps({"error": "rate_limited", "message": str(exc), "retry_after": exc.retry_after}, allow_nan=False), file=sys.stderr)
         return 4
     except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "blocked", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 4
     except nzfetch.FetchError as exc:
-        print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 5
 
 

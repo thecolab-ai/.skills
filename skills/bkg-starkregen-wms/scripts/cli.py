@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import math
 import ssl
@@ -293,13 +294,26 @@ def parse_feature_info(body: str) -> dict[str, object]:
     }
 
 
+FIXTURE_ROOT = (Path(__file__).resolve().parents[1] / "tests" / "fixtures").resolve()
+
+
 def read_fixture(path: str, cap: int) -> bytes:
     if path.startswith(("http://", "https://")):
         raise SkillError(2, "fixture must be a local file")
-    file_path = Path(path)
-    if not file_path.is_file():
+    candidate = Path(path)
+    if not candidate.is_absolute():
+        rel_fixture = (FIXTURE_ROOT / candidate).resolve()
+        if rel_fixture.is_relative_to(FIXTURE_ROOT) and rel_fixture.is_file():
+            resolved = rel_fixture
+        else:
+            resolved = candidate.resolve()
+    else:
+        resolved = candidate.resolve()
+    if not resolved.is_relative_to(FIXTURE_ROOT):
+        raise SkillError(2, "fixture must be inside the skill's tests/fixtures directory")
+    if not resolved.is_file():
         raise SkillError(2, "fixture file was not found")
-    data = file_path.read_bytes()
+    data = resolved.read_bytes()
     if len(data) > cap:
         raise SkillError(7, f"fixture exceeds the {cap} byte bound")
     return data
@@ -341,7 +355,7 @@ def fetch_official(url: str, cap: int, accept: str) -> tuple[bytes, str]:
         if exc.code in {403, 451}:
             raise SkillError(4, f"blocked: http {exc.code}") from exc
         raise SkillError(5, f"upstream unavailable: http {exc.code}") from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
         raise SkillError(5, f"network error: {exc}") from exc
     if status == 429:
         raise SkillError(4, "blocked: http 429", retry_after=retry_after)
@@ -410,13 +424,15 @@ def load_velocity(lat: float, lon: float, fixture: str | None) -> tuple[dict[str
     if fixture:
         payload = read_fixture(fixture, FEATUREINFO_BYTE_CAP)
         request_url = SOURCE_URL
-        text = payload.decode("utf-8")
     else:
         request_url, box = featureinfo_url(lat, lon)
         payload, content_type = fetch_official(request_url, FEATUREINFO_BYTE_CAP, "text/plain")
         if content_type and "text/plain" not in content_type.lower() and b"ServiceException" not in payload:
             raise SkillError(6, "GetFeatureInfo content type was not text/plain")
+    try:
         text = payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise SkillError(6, "GetFeatureInfo response was not valid UTF-8") from exc
     parsed = parse_feature_info(text)
     return parsed, box, request_url
 
@@ -452,7 +468,7 @@ def velocity_record(
 
 def emit_success(results: list[object], meta: dict[str, str], human: str, as_json: bool) -> int:
     if as_json:
-        print(json.dumps(result_envelope(results, meta), indent=2, ensure_ascii=False))
+        print(json.dumps(result_envelope(results, meta), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(human)
     return 0

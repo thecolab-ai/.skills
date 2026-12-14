@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service xml:base="https://www.odata.charities.govt.nz/" xmlns="http://www.w3.org/2007/app" xmlns:atom="http://www.w3.org/2005/Atom">
+  <workspace>
+    <atom:title>Default</atom:title>
+    <collection href="Activities"><atom:title>Activities</atom:title></collection>
+    <collection href="Officers"><atom:title>Officers</atom:title></collection>
+    <collection href="Organisations"><atom:title>Organisations</atom:title></collection>
+    <collection href="GrpOrgLatestReturns"><atom:title>GrpOrgLatestReturns</atom:title></collection>
+  </workspace>
+</service>

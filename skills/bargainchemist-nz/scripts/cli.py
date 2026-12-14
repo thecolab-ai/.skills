@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import pathlib
@@ -25,6 +26,7 @@ import nzfetch  # noqa: E402
 BASE_WEB = "https://www.bargainchemist.co.nz"
 BOOST_SEARCH_BASE = "https://services.mybcapps.com/bc-sf-filter/search"
 BOOST_SUGGEST_BASE = "https://services.mybcapps.com/bc-sf-filter/search/suggest"
+ALLOWED_HOSTS = frozenset({"services.mybcapps.com", "www.bargainchemist.co.nz"})
 SHOP = "bargain-chemist.myshopify.com"
 DEFAULT_LIMIT = 12
 MAX_LIMIT = 50
@@ -67,7 +69,14 @@ def request_json(url: str, params: dict[str, Any] | None = None, timeout: int = 
         "Referer": BASE_WEB + "/",
     }
     try:
-        body, _ct, final_url = nzfetch.fetch_bytes(url, headers=headers, timeout=timeout, accept="application/json, text/plain, */*")
+        body, _ct, final_url = nzfetch.fetch_bytes(
+            url,
+            headers=headers,
+            timeout=timeout,
+            accept="application/json, text/plain, */*",
+            expect_json=True,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
         raw = body.decode("utf-8", "replace")
         return json.loads(raw), final_url
     except nzfetch.Blocked as e:
@@ -86,13 +95,17 @@ def to_number(value: Any, *, cents: bool = False) -> float | None:
     if isinstance(value, (int, float)):
         amount = float(value)
     else:
-        text = re.sub(r"[^0-9.]+", "", str(value))
-        if not text:
+        text = str(value).strip()
+        text = re.sub(r"^(?:NZD|NZ\$|\$)\s*", "", text, flags=re.IGNORECASE)
+        text = text.replace(",", "")
+        if not re.fullmatch(r"[+-]?\d+(?:\.\d+)?", text):
             return None
         try:
             amount = float(text)
         except ValueError:
             return None
+    if not math.isfinite(amount) or amount < 0:
+        return None
     if cents:
         amount = amount / 100.0
     return round(amount, 2)
@@ -290,16 +303,20 @@ def normalize_suggestions(raw: Any) -> list[dict[str, Any]]:
 def search_products(term: str, *, limit: int, page: int, raw: bool = False) -> dict[str, Any]:
     started = time.perf_counter()
     data, source_url = request_json(BOOST_SEARCH_BASE, search_params(term, limit=limit, page=page))
-    products = data.get("products") if isinstance(data, dict) else []
-    results = [normalize_product(p, source="boost-commerce-search") for p in products or [] if isinstance(p, dict)]
+    if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+        raise ApiError(f"unexpected Boost search response schema from {source_url}")
+    products = data["products"]
+    if not all(isinstance(p, dict) for p in products):
+        raise ApiError(f"unexpected Boost search product item from {source_url}")
+    results = [normalize_product(p, source="boost-commerce-search") for p in products]
     output = {
         "source": "boost-commerce-search",
         "source_url": source_url,
         "query": term,
         "page": page,
         "limit": limit,
-        "total_product": data.get("total_product") if isinstance(data, dict) else None,
-        "total_page": data.get("total_page") if isinstance(data, dict) else None,
+        "total_product": data.get("total_product"),
+        "total_page": data.get("total_page"),
         "results": results,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
     }
@@ -311,15 +328,25 @@ def search_products(term: str, *, limit: int, page: int, raw: bool = False) -> d
 def suggest_products(term: str, *, limit: int, raw: bool = False) -> dict[str, Any]:
     started = time.perf_counter()
     data, source_url = request_json(BOOST_SUGGEST_BASE, suggest_params(term))
-    products = data.get("products") if isinstance(data, dict) else []
-    results = [normalize_product(p, source="boost-commerce-suggest") for p in products or [] if isinstance(p, dict)]
+    if not isinstance(data, dict) or ("products" not in data and "suggestions" not in data):
+        raise ApiError(f"unexpected Boost suggest response schema from {source_url}")
+    products = data.get("products")
+    suggestions_raw = data.get("suggestions")
+    if products is not None and not isinstance(products, list):
+        raise ApiError(f"unexpected Boost suggest products schema from {source_url}")
+    if suggestions_raw is not None and not isinstance(suggestions_raw, list):
+        raise ApiError(f"unexpected Boost suggest suggestions schema from {source_url}")
+    product_list = products or []
+    if not all(isinstance(p, dict) for p in product_list):
+        raise ApiError(f"unexpected Boost suggest product item from {source_url}")
+    results = [normalize_product(p, source="boost-commerce-suggest") for p in product_list]
     output = {
         "source": "boost-commerce-suggest",
         "source_url": source_url,
         "query": term,
         "limit": limit,
-        "total_product": data.get("total_product") if isinstance(data, dict) else None,
-        "suggestions": normalize_suggestions(data.get("suggestions") if isinstance(data, dict) else None),
+        "total_product": data.get("total_product"),
+        "suggestions": normalize_suggestions(suggestions_raw),
         "results": results[:limit],
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
     }
@@ -385,7 +412,9 @@ def product_detail(value: str, *, raw: bool = False) -> dict[str, Any]:
             fallback["elapsed_ms"] = round((time.perf_counter() - started) * 1000)
             return fallback
         raise ApiError(f"{e}; Boost fallback did not find handle {handle!r}") from e
-    product = normalize_product(data, source="shopify-product-json") if isinstance(data, dict) else {}
+    if not isinstance(data, dict) or not (data.get("handle") or data.get("title")):
+        raise ApiError(f"unexpected Shopify product response schema from {source_url}")
+    product = normalize_product(data, source="shopify-product-json")
     output = {
         "source": "shopify-product-json",
         "source_url": source_url,
@@ -450,7 +479,7 @@ def print_product_detail(result: dict[str, Any]) -> None:
 
 def emit(result: dict[str, Any], *, json_output: bool, mode: str) -> None:
     if json_output:
-        print(json.dumps(result, indent=2, ensure_ascii=False))
+        print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if mode == "suggest":
         print_suggest(result)

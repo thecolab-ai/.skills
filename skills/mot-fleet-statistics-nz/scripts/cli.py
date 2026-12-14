@@ -88,13 +88,17 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, s
     parsed = validate_source_url(url)
     if parsed.scheme == "file":
         path = Path(urllib.request.url2pathname(parsed.path))
-        return path.read_bytes(), url, "application/octet-stream"
+        try:
+            return path.read_bytes(), url, "application/octet-stream"
+        except OSError as exc:
+            raise SkillError(f"could not read local workbook file: {exc}", code="file_not_found", source_url=url) from exc
     try:
         body, content_type, final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
             headers=request_headers(url),
             context=ssl.create_default_context(),
+            allowed_hosts=ALLOWED_SOURCE_HOSTS,
         )
     except nzfetch.Blocked as exc:
         raise UpstreamBlocked(
@@ -191,17 +195,23 @@ def workbook_url_or_discover(url: str | None, timeout: int) -> tuple[str, dict[s
     return str(workbook_url), discovery
 
 
-def shared_strings(zf: zipfile.ZipFile) -> list[str]:
+def shared_strings(zf: zipfile.ZipFile, source_url: str = "") -> list[str]:
     if "xl/sharedStrings.xml" not in zf.namelist():
         return []
-    root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+    try:
+        root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
+    except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+        raise SkillError(f"corrupt XLSX sharedStrings.xml: {exc}", code="invalid_xlsx", source_url=source_url) from exc
     return ["".join(t.text or "" for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")) for si in root.findall("a:si", XLSX_NS)]
 
 
-def workbook_sheets(zf: zipfile.ZipFile) -> dict[str, str]:
-    workbook = ET.fromstring(zf.read("xl/workbook.xml"))
-    rels = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
-    relmap = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels}
+def workbook_sheets(zf: zipfile.ZipFile, source_url: str = "") -> dict[str, str]:
+    try:
+        workbook = ET.fromstring(zf.read("xl/workbook.xml"))
+        rels = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+    except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+        raise SkillError(f"corrupt XLSX workbook metadata: {exc}", code="invalid_xlsx", source_url=source_url) from exc
+    relmap = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels if "Id" in rel.attrib and "Target" in rel.attrib}
     sheets: dict[str, str] = {}
     for sheet in workbook.findall("a:sheets/a:sheet", XLSX_NS):
         name = sheet.attrib.get("name", "")
@@ -250,15 +260,18 @@ class Workbook:
             raise SkillError(f"invalid XLSX workbook: {exc}", code="invalid_xlsx", source_url=source_url) from exc
         self.source_url = source_url
         self.content_type = content_type
-        self.sheets = workbook_sheets(self.zf)
-        self.strings = shared_strings(self.zf)
+        self.sheets = workbook_sheets(self.zf, source_url=source_url)
+        self.strings = shared_strings(self.zf, source_url=source_url)
         if not self.sheets:
             raise SkillError("XLSX workbook contains no worksheets", code="no_sheets", source_url=source_url)
 
     def rows(self, sheet_name: str) -> list[list[str]]:
         if sheet_name not in self.sheets:
             raise SkillError(f"sheet {sheet_name!r} not found; available sheets: {', '.join(self.sheets)}", code="missing_sheet", source_url=self.source_url)
-        root = ET.fromstring(self.zf.read(self.sheets[sheet_name]))
+        try:
+            root = ET.fromstring(self.zf.read(self.sheets[sheet_name]))
+        except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+            raise SkillError(f"corrupt XLSX worksheet {sheet_name!r}: {exc}", code="invalid_xlsx", source_url=self.source_url) from exc
         rows: list[list[str]] = []
         for row in root.findall("a:sheetData/a:row", XLSX_NS):
             values: list[str] = []
@@ -282,8 +295,9 @@ def load_workbook(url: str, timeout: int) -> Workbook:
 
 
 def parse_year(value: str) -> int | None:
-    text = clean_text(value).replace(".0", "")
-    return int(text) if re.fullmatch(r"19\d{2}|20\d{2}", text) else None
+    text = clean_text(value)
+    match = re.fullmatch(r"(19\d{2}|20\d{2})(?:\.0+)?", text)
+    return int(match.group(1)) if match else None
 
 
 def sheet_summary(workbook: Workbook, sheet_name: str) -> dict[str, Any]:
@@ -374,7 +388,7 @@ def workbook_payload(url: str, sheet: str | None, limit: int, timeout: int) -> d
 
 def print_payload(payload: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, sort_keys=True))
+        print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
         return
     if payload.get("status") == "blocked":
         print(payload.get("message", "Source blocked."))
@@ -383,15 +397,46 @@ def print_payload(payload: dict[str, Any], as_json: bool) -> None:
     print(f"{payload.get('kind', 'result')}: {payload.get('status', 'ok')}")
     if payload.get("source_url"):
         print(f"Source: {payload['source_url']}")
+    src = payload.get("source")
+    if isinstance(src, dict):
+        if src.get("title"):
+            print(f"Dataset: {src['title']}")
+        if src.get("source_url"):
+            print(f"Source page: {src['source_url']}")
+        if src.get("coverage"):
+            print(f"Coverage: {src['coverage']}")
+    discovery = payload.get("workbook_discovery")
+    if isinstance(discovery, dict):
+        print(f"Workbook discovery: {discovery.get('status')}")
+        for item in discovery.get("workbooks") or []:
+            print(f"- {item.get('label')}: {item.get('url')}")
+        if discovery.get("status") == "blocked" and discovery.get("message"):
+            print(f"  {discovery['message']}")
     if payload.get("workbooks"):
         for item in payload["workbooks"]:
             print(f"- {item.get('label')}: {item.get('url')}")
+    if payload.get("tables"):
+        for tbl in payload["tables"]:
+            years = ", ".join(str(y) for y in (tbl.get("years") or []))
+            suffix = f" [years: {years}]" if years else ""
+            print(f"- {tbl.get('sheet')} ({tbl.get('row_count', 0)} rows){suffix}")
+    if payload.get("rows"):
+        print(f"Sheet: {payload.get('sheet')} ({payload.get('row_count', len(payload['rows']))} rows)")
+        for row in payload["rows"][:20]:
+            print("  " + " | ".join(str(cell) for cell in row))
     if payload.get("records"):
         for row in payload["records"][:10]:
             print(row)
 
 
-def cmd_datasets(args: argparse.Namespace) -> None:
+def is_blocked_payload(payload: dict[str, Any]) -> bool:
+    if payload.get("status") == "blocked":
+        return True
+    disc = payload.get("workbook_discovery")
+    return isinstance(disc, dict) and disc.get("status") == "blocked"
+
+
+def cmd_datasets(args: argparse.Namespace) -> int:
     payload: dict[str, Any] = {
         "status": "ok",
         "kind": "datasets",
@@ -414,9 +459,10 @@ def cmd_datasets(args: argparse.Namespace) -> None:
         payload["release_notes"] = []
         payload["release_notes_status"] = "blocked"
     print_payload(payload, args.json)
+    return 4 if is_blocked_payload(payload) else 0
 
 
-def cmd_tables(args: argparse.Namespace) -> None:
+def cmd_tables(args: argparse.Namespace) -> int:
     try:
         url, discovery = workbook_url_or_discover(args.url, args.timeout)
         workbook = load_workbook(url, args.timeout)
@@ -431,6 +477,7 @@ def cmd_tables(args: argparse.Namespace) -> None:
     except UpstreamBlocked as exc:
         payload = blocked_payload(exc, kind="tables")
     print_payload(payload, args.json)
+    return 4 if is_blocked_payload(payload) else 0
 
 
 def focused_payload(args: argparse.Namespace, kind: str, patterns: list[str], notes: list[str]) -> dict[str, Any]:
@@ -487,7 +534,7 @@ def fuel_counts_payload(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
-def cmd_vkt(args: argparse.Namespace) -> None:
+def cmd_vkt(args: argparse.Namespace) -> int:
     try:
         payload = focused_payload(
             args,
@@ -498,22 +545,25 @@ def cmd_vkt(args: argparse.Namespace) -> None:
     except UpstreamBlocked as exc:
         payload = blocked_payload(exc, kind="vkt")
     print_payload(payload, args.json)
+    return 4 if is_blocked_payload(payload) else 0
 
 
-def cmd_fuel_counts(args: argparse.Namespace) -> None:
+def cmd_fuel_counts(args: argparse.Namespace) -> int:
     try:
         payload = fuel_counts_payload(args)
     except UpstreamBlocked as exc:
         payload = blocked_payload(exc, kind="fuel_counts")
     print_payload(payload, args.json)
+    return 4 if is_blocked_payload(payload) else 0
 
 
-def cmd_workbook(args: argparse.Namespace) -> None:
+def cmd_workbook(args: argparse.Namespace) -> int:
     try:
         payload = workbook_payload(args.url, args.sheet, args.limit, args.timeout)
     except UpstreamBlocked as exc:
         payload = blocked_payload(exc, kind="workbook")
     print_payload(payload, args.json)
+    return 4 if is_blocked_payload(payload) else 0
 
 
 def add_common(parser: argparse.ArgumentParser) -> None:
@@ -564,15 +614,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        args.func(args)
-        return 0
+        return int(args.func(args) or 0)
     except SkillError as exc:
+        code_map = {
+            "blocked": 4,
+            "upstream_http": 5,
+            "invalid_xlsx": 6,
+            "no_sheets": 6,
+            "not_workbook": 6,
+            "workbook_not_found": 6,
+            "file_not_found": 2,
+            "invalid_input": 2,
+            "unsupported_source": 2,
+            "missing_sheet": 2,
+        }
+        exit_code = code_map.get(exc.code, 2)
         payload = {"status": "error", "code": exc.code, "message": str(exc), "source_url": exc.source_url}
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, sort_keys=True))
-            return 2
+            print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
+            return exit_code
         print(f"{exc.code}: {exc}", file=sys.stderr)
-        return 2
+        return exit_code
 
 
 if __name__ == "__main__":

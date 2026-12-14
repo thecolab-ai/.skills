@@ -9,6 +9,7 @@ from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 from html.parser import HTMLParser
+import http.client
 import io
 import json
 import math
@@ -189,7 +190,7 @@ def fetch_wcc_export(url):
         raise SkillError(f'network error: WCC export HTTP {exc.code}',
                          4 if exc.code in (403, 429, 451) else 5,
                          exc.headers.get('Retry-After') if exc.code == 429 else None) from exc
-    except (URLError, TimeoutError, OSError) as exc:
+    except (URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
         raise SkillError('network error: WCC export unavailable: ' + str(exc), 5) from exc
 
 
@@ -218,7 +219,15 @@ def fetch(url, args, binary=False, max_bytes=32 * 1024 * 1024):
     except nzfetch.Blocked as exc:
         raise SkillError(f'network error: blocked: {exc}', 4) from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(f'network error: {exc}', 5) from exc
+        text = str(exc)
+        low = text.lower()
+        if any(marker in low for marker in ('certificate_verify_failed', 'unable to get local issuer certificate', 'certificate verify failed')):
+            host = urlparse(url).hostname or url
+            raise SkillError(
+                f'network error: upstream TLS certificate verification failed for {host} (verification is not disabled): {text}',
+                5,
+            ) from exc
+        raise SkillError(f'network error: {text}', 5) from exc
     stamp = utc_now()
     if args.max_age > 0:
         temporaries = []
@@ -377,11 +386,12 @@ def sheets(body, streaming=False):
                         for c in element.findall('s:c', NS):
                             col = re.sub(r'\d', '', c.get('r', ''))
                             v = c.find('s:v', NS)
-                            value = v.text if v is not None else ''
+                            value = (v.text or '') if v is not None else ''
                             if c.get('t') == 's':
-                                value = shared[int(value)]
+                                value = shared[int(value)] if value != '' else ''
                             elif c.get('t') == 'inlineStr':
-                                value = ''.join(c.find('s:is', NS).itertext())
+                                inline = c.find('s:is', NS)
+                                value = ''.join(inline.itertext()) if inline is not None else ''
                             cells[col] = value
                         yield cells
                         parents[-2].remove(element)
@@ -545,8 +555,8 @@ class DownloadLinks(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag == 'a':
-            href = dict(attrs).get('href', '')
-            if unquote(href).lower().endswith('.xlsx'):
+            href = dict(attrs).get('href') or ''
+            if href and unquote(href).lower().endswith('.xlsx'):
                 self.links.append(href)
 
 
@@ -1269,7 +1279,7 @@ def main(argv=None):
         args = build_parser().parse_args(argv)
         result = execute(args)
         if machine:
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
         else:
             meta = result['meta']
             print(f"{meta['count']} records ({meta['matched_count']} matched)")
@@ -1285,7 +1295,7 @@ def main(argv=None):
         code = exc.code if isinstance(exc, SkillError) else 6
         if machine:
             meta = getattr(exc, 'meta', None) or (provenance(args.source) if args and getattr(args, 'source', None) else source_provenance(CYCLE_PAGE, 'Auckland Transport'))
-            print(json.dumps(error_envelope(code, str(exc), meta, retry_after=getattr(exc, 'retry_after', None))))
+            print(json.dumps(error_envelope(code, str(exc), meta, retry_after=getattr(exc, 'retry_after', None)), allow_nan=False))
         print(f'nz-traffic-counts: {exc}', file=sys.stderr)
         return code
     return 0

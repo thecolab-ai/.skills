@@ -7,29 +7,54 @@ from urllib.parse import urljoin, urlparse, parse_qs
 class Tables(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.rows=[]; self.tables=[]; self.table=None; self.table_depth=0
-        self.row=None; self.cell=None; self.href=None
+        self.rows=[]; self.tables=[]; self._stack=[]
+    def _close_cell(self, frame):
+        if frame["cell"] is not None:
+            frame["row"].append({"text":" ".join("".join(frame["cell"]).replace("\xa0"," ").split()),"href":frame["href"]})
+            frame["cell"]=None; frame["href"]=None
+    def _close_row(self, frame):
+        self._close_cell(frame)
+        if frame["row"] is not None:
+            self.rows.append(frame["row"])
+            frame["rows"].append(frame["row"])
+            frame["row"]=None
     def handle_starttag(self, tag, attrs):
         if tag == "table":
-            if self.table_depth == 0: self.table=[]
-            self.table_depth += 1
-        elif tag == "tr": self.row=[]
-        elif tag in {"td","th"} and self.row is not None: self.cell=[]; self.href=None
-        elif tag == "a" and self.cell is not None: self.href=dict(attrs).get("href")
-        elif tag == "br" and self.cell is not None: self.cell.append(" ")
+            self._stack.append({"rows": [], "row": None, "cell": None, "href": None})
+        elif not self._stack:
+            return
+        elif tag == "tr":
+            frame=self._stack[-1]
+            self._close_row(frame)
+            frame["row"]=[]
+        elif tag in {"td","th"}:
+            frame=self._stack[-1]
+            if frame["row"] is not None:
+                self._close_cell(frame)
+                frame["cell"]=[]; frame["href"]=None
+        elif tag == "a":
+            frame=self._stack[-1]
+            if frame["cell"] is not None:
+                href=dict(attrs).get("href")
+                if href is not None: frame["href"]=href
+        elif tag == "br":
+            frame=self._stack[-1]
+            if frame["cell"] is not None: frame["cell"].append(" ")
     def handle_data(self, data):
-        if self.cell is not None: self.cell.append(data)
+        if self._stack and self._stack[-1]["cell"] is not None:
+            self._stack[-1]["cell"].append(data)
     def handle_endtag(self, tag):
-        if tag in {"td","th"} and self.cell is not None:
-            self.row.append({"text":" ".join("".join(self.cell).replace("\xa0"," ").split()),"href":self.href}); self.cell=None
-        elif tag == "tr" and self.row is not None:
-            self.rows.append(self.row)
-            if self.table is not None: self.table.append(self.row)
-            self.row=None
-        elif tag == "table" and self.table_depth:
-            self.table_depth -= 1
-            if self.table_depth == 0 and self.table is not None:
-                self.tables.append(self.table); self.table=None
+        if not self._stack:
+            return
+        frame=self._stack[-1]
+        if tag in {"td","th"}:
+            self._close_cell(frame)
+        elif tag == "tr":
+            self._close_row(frame)
+        elif tag == "table":
+            self._close_row(frame)
+            self._stack.pop()
+            self.tables.append(frame["rows"])
 
 def parse_results(text, base, retrieved):
     p=Tables(); p.feed(text); out=[]
@@ -39,7 +64,12 @@ def parse_results(text, base, retrieved):
         header_index=next((index for index,row in enumerate(table) if [cell["text"].casefold() for cell in row] == expected),None)
         if header_index is not None: result_tables.append((table,header_index))
     if not result_tables:
-        if re.search(r'no (?:matching )?(?:recalls|results)', text, re.I): return []
+        if re.search(
+            r'no (?:matching )?(?:recalls|results)|nothing was found matching your search criteria',
+            text,
+            re.I,
+        ):
+            return []
         raise ValueError("Medsafe results page did not contain the expected results table")
     for table,header_index in result_tables:
         for row in table[header_index+1:]:
@@ -56,10 +86,15 @@ def parse_results(text, base, retrieved):
 
 def parse_detail(text, source, retrieved):
     p=Tables(); p.feed(text); fields={}
-    for row in p.rows:
-        if len(row)==2:
-            key=re.sub(r"[^a-z0-9]+","_",row[0]["text"].lower()).strip("_")
-            if key: fields[key]=row[1]["text"] or None
-    if "medsafe_reference" not in fields: raise ValueError("Medsafe detail table missing reference")
+    for table in p.tables:
+        candidate={}
+        for row in table:
+            if len(row)==2:
+                key=re.sub(r"[^a-z0-9]+","_",row[0]["text"].lower()).strip("_")
+                if key: candidate[key]=row[1]["text"] or None
+        if candidate.get("medsafe_reference"):
+            fields=candidate
+            break
+    if not fields.get("medsafe_reference"): raise ValueError("Medsafe detail table missing reference")
     fields.update({"id":fields["medsafe_reference"],"source_url":source,"retrieved_at":retrieved})
     return fields

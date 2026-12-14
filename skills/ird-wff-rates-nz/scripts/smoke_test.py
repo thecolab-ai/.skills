@@ -2,13 +2,25 @@
 """Smoke tests for ird-wff-rates-nz."""
 from __future__ import annotations
 
+import contextlib
+import importlib.util
+import io
 import json
 import subprocess
 import sys
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "scripts" / "cli.py"
+
+
+def _load_cli():
+    spec = importlib.util.spec_from_file_location("ird_wff_rates_smoke_cli", CLI)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -61,16 +73,57 @@ def test_unknown_year_clean_error() -> None:
     assert err["error"] == "not_found"
 
 
+def test_probe_parser_fixture() -> None:
+    cli = _load_cli()
+    sample = "<html><body><p>Last updated: 15 January 2026</p><a href='#'>Jump back</a></body></html>"
+    with mock.patch.object(cli, "fetch_text", return_value=sample):
+        probe = cli.page_probe(cli.SOURCES["best-start"], 5)
+    assert probe["available"] is True
+    assert probe["last_updated"] == "15 January 2026"
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        cli.print_human({"ok": True, "disclaimer": cli.DISCLAIMER, "data": cli.FAMILYBOOST, "source_checks": [probe]})
+    assert "Source checks:" in buf.getvalue()
+    assert "15 January 2026" in buf.getvalue()
+
+
+def test_live_probe() -> str:
+    data = assert_json(run("--timeout", "10", "credit", "get", "best-start", "--year", "2027", "--probe", "--json"))
+    checks = data.get("source_checks")
+    assert isinstance(checks, list) and len(checks) == 1
+    check = checks[0]
+    if not check.get("available"):
+        detail = check.get("detail") or check.get("error") or "upstream_unavailable"
+        return f"skip: upstream unavailable ({detail})"
+    assert check.get("text_sample"), "expected non-empty text_sample on available IRD page"
+    return "live"
+
+
 def main() -> int:
-    tests = [test_help, test_rates_json, test_credit_alias_json, test_familyboost_json, test_unknown_year_clean_error]
-    for test in tests:
+    tests = [
+        ("contract", test_help),
+        ("fixture", test_rates_json),
+        ("contract", test_credit_alias_json),
+        ("contract", test_familyboost_json),
+        ("contract", test_unknown_year_clean_error),
+        ("fixture", test_probe_parser_fixture),
+    ]
+    for kind, test in tests:
         try:
             test()
-            kind = "fixture" if test is test_rates_json else "contract"
             print(f"[PASS] {kind} {test.__name__}")
         except Exception as exc:
             print(f"not ok - {test.__name__}: {exc}", file=sys.stderr)
             return 1
+    try:
+        result = test_live_probe()
+        if result.startswith("skip:"):
+            print(f"[SKIP] live test_live_probe ({result[5:].strip()})")
+        else:
+            print("[PASS] live test_live_probe")
+    except Exception as exc:
+        print(f"not ok - test_live_probe: {exc}", file=sys.stderr)
+        return 1
     return 0
 
 

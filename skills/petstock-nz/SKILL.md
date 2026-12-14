@@ -55,13 +55,13 @@ Retrieve current public Petstock NZ catalogue, product, offer, price, and availa
 ## CLI
 
 ```bash
-python3 skills/petstock-nz/scripts/cli.py search "dog food" --limit 5 --json
+python3 skills/petstock-nz/scripts/cli.py search "dog food" --limit 5 --page 1 --json
 python3 skills/petstock-nz/scripts/cli.py product orijen-original-dog-food --json
 python3 skills/petstock-nz/scripts/cli.py price-snapshot 122731000059 --json
 python3 skills/petstock-nz/scripts/cli.py availability https://www.petstock.co.nz/products/orijen-original-dog-food --json
 ```
 
-The global `--timeout N` option goes before the command and defaults to 10 seconds.
+The global `--timeout N` option goes before the command and defaults to 10 seconds. `search` supports `--limit` (1–24, default 10) and `--page` (1–50, default 1).
 
 ## Interpretation rules
 

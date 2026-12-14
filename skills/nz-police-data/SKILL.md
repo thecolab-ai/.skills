@@ -32,23 +32,19 @@ Every command supports `--json`, bounded requests, stable exit codes, source URL
 ## Commands
 
 ```bash
-# discover victimisation statistics
+# discover victimisation statistics reports
 python3 scripts/cli.py victimisations --json
-# discover offender proceeding statistics
+# discover offender proceeding statistics reports
 python3 scripts/cli.py proceedings --json
-# discover offence trends
-python3 scripts/cli.py trend --offence VALUE --json
-# filter resources by area
-python3 scripts/cli.py area NAME --json
-# discover supported demographic dimensions
-python3 scripts/cli.py demographics --measure VALUE --json
 # show source definitions and interpretation resources
 python3 scripts/cli.py definitions --json
 # list official datasets and workbooks
 python3 scripts/cli.py datasets --json
 ```
 
-Add `--limit N` (1–100) to bound any command. Human output is the default.
+Unsupported row-level statistical filter commands (`trend --offence VALUE`, `area NAME`, `demographics --measure VALUE`) explicitly exit `7` (`unsupported_operation`) rather than returning fabricated rows, because Police Data NZ publishes interactive Tableau workbooks without a documented row-query API.
+
+Add `--limit N` (1–100) to bound any command. Human output is the default; pass `--json` for the structured JSON envelope.
 
 ## Coverage and interpretation
 
