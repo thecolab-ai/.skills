@@ -78,6 +78,72 @@ def test_fixture_estimate():
 results.append(test("fixture Stats NZ estimate normalization, macron folding, and schema/input guards", test_fixture_estimate))
 
 
+def test_fixture_ckan_schema_validation():
+    import argparse
+    import io
+    from contextlib import redirect_stderr
+    from unittest import mock
+
+    spec = importlib.util.spec_from_file_location("household_hardship_cli_schema", CLI)
+    cli = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = cli
+    spec.loader.exec_module(cli)
+
+    # Null or non-object CKAN `result` must exit 6 (never crash with AttributeError).
+    for bad_payload in (
+        {"success": True, "result": None},
+        {"success": True, "result": ["not-an-object"]},
+        {"success": True, "result": "bad"},
+        {"success": True, "result": {}},
+        {"success": True, "result": {"resources": None}},
+        {"success": True, "result": {"resources": "not-a-list"}},
+    ):
+        with mock.patch.object(cli.nzfetch, "fetch_json", return_value=bad_payload):
+            err_buf = io.StringIO()
+            try:
+                with redirect_stderr(err_buf):
+                    cli.resource_url(cli.DEFAULT_DATASET, cli.RESOURCE_HOUSEHOLDS)
+            except SystemExit as exc:
+                assert exc.code == 6, f"expected exit 6 for {bad_payload!r}, got {exc.code!r}"
+            else:
+                raise AssertionError(f"expected SystemExit(6) for {bad_payload!r}")
+
+    # Missing or non-list `results` in package_search must exit 6.
+    search_args = argparse.Namespace(query="wellbeing", limit=5, json=True)
+    for bad_search in (
+        {"success": True, "result": None},
+        {"success": True, "result": {}},
+        {"success": True, "result": {"results": None}},
+    ):
+        with mock.patch.object(cli.nzfetch, "fetch_json", return_value=bad_search):
+            err_buf = io.StringIO()
+            try:
+                with redirect_stderr(err_buf):
+                    cli.cmd_search(search_args)
+            except SystemExit as exc:
+                assert exc.code == 6, f"expected exit 6 for search {bad_search!r}, got {exc.code!r}"
+            else:
+                raise AssertionError(f"expected SystemExit(6) for search {bad_search!r}")
+
+    # Valid CKAN package response still resolves resource URL.
+    good_pkg = {
+        "success": True,
+        "result": {
+            "resources": [
+                {"name": "Household - Income series", "url": "https://catalogue.data.govt.nz/test.zip"},
+            ]
+        },
+    }
+    with mock.patch.object(cli.nzfetch, "fetch_json", return_value=good_pkg):
+        assert cli.resource_url(cli.DEFAULT_DATASET, cli.RESOURCE_HOUSEHOLDS) == "https://catalogue.data.govt.nz/test.zip"
+
+    return True
+
+
+results.append(test("fixture CKAN null/non-object result and invalid resources exit 6", test_fixture_ckan_schema_validation))
+
+
 def test_help():
     return run(["--help"]).returncode == 0
 

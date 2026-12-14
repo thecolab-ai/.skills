@@ -51,8 +51,8 @@ def read_json(url: str, timeout: int = 60) -> dict[str, Any]:
         die(f"network error calling {url}: {e}")
     except nzfetch.FetchError as e:
         die(f"network error calling {url}: {e}")
-    if not isinstance(payload, dict) or not payload.get("success") or "result" not in payload:
-        die(f"CKAN API reported failure for {url}")
+    if not isinstance(payload, dict) or not payload.get("success") or not isinstance(payload.get("result"), dict):
+        die(f"CKAN API returned unexpected response schema for {url}", code=6)
     return payload["result"]
 
 
@@ -73,11 +73,19 @@ def package_show(dataset: str) -> dict[str, Any]:
 
 def resource_url(dataset: str, name_substr: str) -> str:
     result = package_show(dataset)
+    resources = result.get("resources")
+    if not isinstance(resources, list):
+        die(f"unexpected CKAN package schema for '{dataset}': missing or non-list 'resources'", code=6)
     wanted = name_substr.lower()
-    for res in result.get("resources", []):
+    for res in resources:
+        if not isinstance(res, dict):
+            continue
         if wanted in str(res.get("name", "")).lower():
-            return str(res["url"])
-    available = ", ".join(str(r.get("name", "")) for r in result.get("resources", []))
+            url = res.get("url")
+            if not isinstance(url, str) or not url.strip():
+                die(f"dataset '{dataset}' resource '{res.get('name', '')}' has missing or invalid URL", code=6)
+            return url
+    available = ", ".join(str(r.get("name", "")) for r in resources if isinstance(r, dict))
     die(f"dataset '{dataset}' has no resource matching '{name_substr}' (available: {available})")
 
 
@@ -219,9 +227,13 @@ def cmd_search(args: argparse.Namespace) -> None:
         {"q": args.query, "rows": args.limit}
     )
     result = read_json(url)
+    raw_results = result.get("results")
+    if not isinstance(raw_results, list):
+        die(f"unexpected CKAN search schema for {url}: missing or non-list 'results'", code=6)
     datasets = [
         {"name": r.get("name"), "title": r.get("title"), "organisation": (r.get("organization") or {}).get("title")}
-        for r in result.get("results", [])
+        for r in raw_results
+        if isinstance(r, dict)
     ]
     payload = {
         "source": "Stats NZ / data.govt.nz (CKAN)",
@@ -245,10 +257,14 @@ def cmd_datasets(args: argparse.Namespace) -> None:
         {"q": "household economic survey wellbeing", "rows": 50}
     )
     result = read_json(url)
+    raw_results = result.get("results")
+    if not isinstance(raw_results, list):
+        die(f"unexpected CKAN search schema for {url}: missing or non-list 'results'", code=6)
     datasets = [
         {"name": r.get("name"), "title": r.get("title")}
-        for r in result.get("results", [])
-        if "wellbeing" in str(r.get("title", "")).lower() or "warm and dry" in str(r.get("title", "")).lower()
+        for r in raw_results
+        if isinstance(r, dict)
+        and ("wellbeing" in str(r.get("title", "")).lower() or "warm and dry" in str(r.get("title", "")).lower())
     ]
     payload = {
         "source": "Stats NZ / data.govt.nz (CKAN)",
