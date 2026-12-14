@@ -82,12 +82,47 @@ def test_fixture_weather_helpers():
     assert len(parsed["entries"]) == 1 and parsed["entries"][0]["title"] == "Heavy Rain Watch"
     detail = cli.parse_cap_alert(cap_xml)
     assert detail["level"] == "Yellow" and detail["areas"] == "The Tararua Range"
-    try:
-        cli.parse_warnings_atom("<html><body>not an atom feed</body></html>")
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("HTML shell must fail closed instead of returning empty warnings")
+    for bad_feed, label in (
+        ("<html><body>not an atom feed</body></html>", "HTML shell"),
+        (
+            '<feed xmlns="http://example.com/wrong-atom"><entry><title>Heavy Rain Warning</title></entry></feed>',
+            "wrong XML namespace",
+        ),
+        (
+            "<feed><entry><title>Heavy Rain Warning</title></entry></feed>",
+            "missing Atom XML namespace",
+        ),
+    ):
+        try:
+            cli.parse_warnings_atom(bad_feed)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{label} must fail closed instead of returning empty warnings")
+
+    for bad_cap, label in (
+        ('<alert xmlns="http://example.com/wrong-cap"><info><headline>Storm</headline></info></alert>', "wrong CAP namespace"),
+        ("<alert><info><headline>Storm</headline></info></alert>", "missing CAP namespace"),
+    ):
+        try:
+            cli.parse_cap_alert(bad_cap)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{label} must fail closed instead of returning empty CAP detail")
+
+    # End-to-end scrape_warnings must fail closed (exit 6) on a wrong-namespace feed, never report 0 warnings.
+    with patch.object(
+        cli,
+        "fetch_xml",
+        return_value='<feed xmlns="http://example.com/wrong-atom"><entry><title>Red Warning</title></entry></feed>',
+    ):
+        try:
+            cli.scrape_warnings()
+        except SystemExit as exc:
+            assert exc.code == 6, f"expected exit 6 on wrong-namespace warnings feed, got {exc.code}"
+        else:
+            raise AssertionError("scrape_warnings must fail closed on wrong XML namespace")
 
     # Regression: cmd_marine --json must still emit valid JSON when inland (no wave data).
     buf = io.StringIO()

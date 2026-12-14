@@ -579,8 +579,9 @@ def parse_warnings_atom(xml_text: str) -> dict[str, Any]:
         root = ET.fromstring(xml_text)
     except ET.ParseError as exc:
         raise ValueError(f"malformed MetService CAP Atom XML: {exc}") from exc
-    if not root.tag.endswith("}feed") and root.tag != "feed":
-        raise ValueError(f"unexpected MetService warnings XML root tag: {root.tag}")
+    expected_root = f"{{{ATOM_NS['atom']}}}feed"
+    if root.tag != expected_root:
+        raise ValueError(f"unexpected MetService warnings XML root tag: {root.tag} (expected {expected_root})")
 
     entries: list[dict[str, Any]] = []
     for entry in root.findall("atom:entry", ATOM_NS):
@@ -613,6 +614,9 @@ def parse_cap_alert(xml_text: str) -> dict[str, str]:
         root = ET.fromstring(xml_text)
     except ET.ParseError as exc:
         raise ValueError(f"malformed MetService CAP alert XML: {exc}") from exc
+    expected_root = f"{{{CAP_NS['cap']}}}alert"
+    if root.tag != expected_root:
+        raise ValueError(f"unexpected MetService CAP alert XML root tag: {root.tag} (expected {expected_root})")
     info = root.find("cap:info", CAP_NS)
     if info is None:
         return {}
@@ -649,7 +653,7 @@ def scrape_warnings() -> dict:
     try:
         feed = parse_warnings_atom(xml_text)
     except ValueError as exc:
-        die(f"failed to parse MetService warnings feed: {exc}")
+        die(f"failed to parse MetService warnings feed: {exc}", 6)
 
     warnings: list[dict[str, Any]] = []
     for entry in feed["entries"][:MAX_CAP_ALERTS]:
