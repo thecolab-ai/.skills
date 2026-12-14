@@ -111,6 +111,12 @@ def check_list_parser_fixture() -> None:
     assert records[0]["rfx_id"] == "123456"
     assert records[0]["close_date"] == "31 July 2026"
     assert records[0]["url"].startswith("https://www.gets.govt.nz/")
+    detail = module.parse_detail(
+        '<span class="legend">Overview</span><p>Inspect the bridge.</p>'
+        '<span class="legend">RFx Outcome</span><p>Awarded to Example Ltd.</p>',
+        "https://www.gets.govt.nz/ExternalTenderDetails.htm?id=123456",
+    )
+    assert detail["overview"] == "Inspect the bridge.", detail["overview"]
     print("[PASS] fixture GETS tender table parser")
 
 

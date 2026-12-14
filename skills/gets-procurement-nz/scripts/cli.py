@@ -178,6 +178,7 @@ class SectionTextParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = {k: v or "" for k, v in attrs}
         if tag == "span" and attr.get("class") == "legend":
+            self.in_overview = False
             self._after_overview = True
         elif tag in {"p", "br"} and self.in_overview:
             self.parts.append("\n")
