@@ -20,7 +20,20 @@ def run(args: list[str]) -> subprocess.CompletedProcess[str]:
 
 def is_upstream_blocked(result: subprocess.CompletedProcess[str]) -> bool:
     text = (result.stderr + "\n" + result.stdout).lower()
-    return result.returncode == 2 and any(term in text for term in ("blocked", "incapsula", "timeout", "network error", "http 403", "http 429"))
+    return result.returncode in {2, 4, 5} and any(
+        term in text
+        for term in (
+            "blocked",
+            "incapsula",
+            "timeout",
+            "timed out",
+            "network error",
+            "upstream unavailable",
+            "http 403",
+            "http 429",
+            "http 5",
+        )
+    )
 
 
 def test(name: str, fn):
@@ -30,9 +43,20 @@ def test(name: str, fn):
             print(f"[SKIP] {name} (upstream unavailable or blocked)")
             return "skip"
         status = "PASS" if outcome else "FAIL"
-        prefix = f"[{status}] contract" if status == "PASS" and name.startswith("--help") else f"[{status}] live" if status == "PASS" else f"[{status}]"
+        prefix = (
+            f"[{status}] contract"
+            if status == "PASS" and name.startswith("--help")
+            else f"[{status}]"
+            if status == "PASS" and name.startswith("fixture")
+            else f"[{status}] live"
+            if status == "PASS"
+            else f"[{status}]"
+        )
         print(f"{prefix} {name}")
         return bool(outcome)
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] {name} (timed out)")
+        return "skip"
     except Exception as e:
         print(f"[FAIL] {name}")
         print(f"  error: {e}")
@@ -85,6 +109,22 @@ def test_rates_get():
 
 
 results.append(test("rates get jobseeker-support returns tables", test_rates_get))
+
+
+def test_rates_home_help_headers():
+    result = run(["rates", "--year", "2026", "get", "home-help", "--json"])
+    if is_upstream_blocked(result):
+        print(f"  stderr: {result.stderr[:300]}")
+        return "skip"
+    if result.returncode != 0:
+        print(f"  stderr: {result.stderr[:500]}")
+        return False
+    data = json.loads(result.stdout)
+    tables = data.get("tables") or []
+    return bool(tables and tables[0].get("rows") and "Rate per hour, before tax" in tables[0]["rows"][0])
+
+
+results.append(test("rates --year 2026 get home-help preserves column header", test_rates_home_help_headers))
 
 
 def test_benefits_list():
@@ -140,7 +180,46 @@ def test_rate_table_fixture():
     assert section["slug"] == "synthetic-support"
     assert section["tables"][0]["context"] == "Weekly payment"
     assert section["tables"][0]["rows"] == [{"Situation": "Single", "Net weekly rate": "$420.00"}]
-    print("[PASS] fixture WINZ rate-table parser")
+
+    # Empty first <th> heading (e.g. WINZ Home Help table) must preserve column headers.
+    empty_head = module.parse_rate_section(
+        "Home Help",
+        """
+        <table>
+          <tr><th></th><th>Rate per hour, before tax</th></tr>
+          <tr><td>Excluding holiday pay</td><td>$25.21</td></tr>
+          <tr><td>Including holiday pay (8%)</td><td>$27.23</td></tr>
+        </table>
+        """,
+    )
+    assert empty_head["tables"][0]["headers"] == ["column_1", "Rate per hour, before tax"], empty_head["tables"][0]
+    assert empty_head["tables"][0]["rows"][0] == {
+        "column_1": "Excluding holiday pay",
+        "Rate per hour, before tax": "$25.21",
+    }, empty_head["tables"][0]["rows"]
+
+    # Parent flags placed before subcommand must not be clobbered by subparser defaults.
+    parser = module.build_parser()
+    parsed_year = parser.parse_args(["rates", "--year", "2025", "get", "home-help"])
+    assert parsed_year.year == 2025, parsed_year
+    parsed_json = parser.parse_args(["rates", "--json", "get", "home-help"])
+    assert parsed_json.json is True, parsed_json
+    parsed_ben = parser.parse_args(["benefits", "--json", "list"])
+    assert parsed_ben.json is True, parsed_ben
+
+    # Path-traversal benefit slugs must fail closed before network access.
+    bad_slug = run(["benefits", "get", "../other/page", "--json"])
+    assert bad_slug.returncode == 2, (bad_slug.returncode, bad_slug.stderr)
+
+    # Empty/changed A-Z benefit list HTML must fail closed rather than returning [].
+    try:
+        module.parse_benefit_list("<main><h1>Changed</h1></main>", "https://example.test/benefits", 200, 1)
+    except SystemExit as exc:
+        assert exc.code == 6, exc.code
+    else:
+        raise AssertionError("changed benefit-list markup must fail closed")
+
+    print("[PASS] fixture WINZ rate-table, empty-header, CLI flag, slug, and fail-closed parsers")
     return True
 
 
