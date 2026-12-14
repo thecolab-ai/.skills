@@ -146,61 +146,195 @@ def parse_attributes(tag: str) -> dict[str, str]:
     return {match.group(1): html_lib.unescape(match.group(2)) for match in re.finditer(r'([a-zA-Z_:][-a-zA-Z0-9_:.]*)="([^"]*)"', tag)}
 
 
-class _TagAttrParser(HTMLParser):
+_VOID_TAGS = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"})
+
+
+class _Node:
+    __slots__ = ("tag", "attrs", "children", "parent")
+
+    def __init__(self, tag: str, attrs: dict[str, str | None], parent: "_Node | None") -> None:
+        self.tag = tag
+        self.attrs = attrs
+        self.children: list["_Node | str"] = []
+        self.parent = parent
+
+    @property
+    def classes(self) -> set[str]:
+        return set((self.attrs.get("class") or "").lower().split())
+
+    @property
+    def node_id(self) -> str:
+        return (self.attrs.get("id") or "").strip().lower()
+
+    def iter(self):
+        for child in self.children:
+            if isinstance(child, _Node):
+                yield child
+                yield from child.iter()
+
+    def text(self, skip=None) -> str:
+        parts: list[str] = []
+        for child in self.children:
+            if isinstance(child, str):
+                parts.append(child)
+            elif skip is None or not skip(child):
+                parts.append(child.text(skip))
+        return " ".join(" ".join(parts).split())
+
+
+class _TreeBuilder(HTMLParser):
+    """Minimal, forgiving DOM builder on top of the stdlib html.parser."""
+
     def __init__(self) -> None:
-        super().__init__()
-        self.attrs: list[tuple[str, str | None]] = []
+        super().__init__(convert_charrefs=True)
+        self.root = _Node("#root", {}, None)
+        self.stack = [self.root]
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if not self.attrs:
-            self.attrs = [(name.lower(), value) for name, value in attrs]
+        node = _Node(tag.lower(), {name.lower(): value for name, value in attrs}, self.stack[-1])
+        self.stack[-1].children.append(node)
+        if node.tag not in _VOID_TAGS:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        node = _Node(tag.lower(), {name.lower(): value for name, value in attrs}, self.stack[-1])
+        self.stack[-1].children.append(node)
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == tag:
+                del self.stack[index:]
+                return
+
+    def handle_data(self, data: str) -> None:
+        self.stack[-1].children.append(data)
 
 
-def _control_is_disabled(opening_tag: str) -> bool:
-    parser = _TagAttrParser()
-    parser.feed(opening_tag)
-    attr_map = dict(parser.attrs)
-    if "disabled" in attr_map:
-        val = attr_map["disabled"]
+def _parse_tree(html: str) -> _Node:
+    builder = _TreeBuilder()
+    builder.feed(html)
+    builder.close()
+    return builder.root
+
+
+def _control_is_disabled(node: _Node) -> bool:
+    if "disabled" in node.attrs:
+        val = node.attrs["disabled"]
         if val is None or val.strip().lower() not in {"false", "0"}:
             return True
-    if (attr_map.get("aria-disabled") or "").strip().lower() == "true":
+    if (node.attrs.get("aria-disabled") or "").strip().lower() == "true":
         return True
-    classes = set((attr_map.get("class") or "").lower().split())
-    return bool(classes & {"disabled", "d-none", "o_hidden", "out_of_stock"})
+    return bool(node.classes & {"disabled", "d-none", "o_hidden", "out_of_stock"})
 
 
-def _parse_add_to_cart_available(html: str) -> bool:
-    for match in re.finditer(r"(<(?:a|button)\b[^>]*>)(.*?)</(?:a|button)>", html, re.IGNORECASE | re.DOTALL):
-        open_tag, inner = match.group(1), match.group(2)
-        visible = re.sub(r"<[^>]+>", " ", inner)
-        is_cart_control = (
-            "add to cart" in visible.lower()
-            or "add_to_cart" in open_tag.lower()
-            or "add-to-cart" in open_tag.lower()
-        )
-        if not is_cart_control:
-            continue
-        if not _control_is_disabled(open_tag):
+def _is_cart_control(node: _Node) -> bool:
+    if node.tag not in {"a", "button"}:
+        return False
+    markers = " ".join([node.node_id, " ".join(node.classes), (node.attrs.get("name") or "").lower()])
+    return "add_to_cart" in markers or "add-to-cart" in markers or "add to cart" in node.text().lower()
+
+
+# Classes that mark a secondary product card (related/accessory/alternative products,
+# search-grid cards). Cart controls inside these never describe the main product.
+_PRODUCT_CARD_CLASSES = frozenset({
+    "tp-product-item", "oe_product", "oe_product_cart", "o_carousel_product_card",
+    "o_wsale_product_grid_wrapper", "s_dynamic_snippet", "o_wsale_alternative_products",
+    "o_wsale_accessory_products", "oe_website_sale_alternative_products",
+})
+
+
+def _inside_product_card(node: _Node, scope: _Node) -> bool:
+    current = node.parent
+    while current is not None and current is not scope:
+        if current.classes & _PRODUCT_CARD_CLASSES:
             return True
+        current = current.parent
     return False
 
 
+def _main_product_scope(root: _Node) -> _Node:
+    """Return the main product container: `.js_main_product`, else `#product_detail`, else the page."""
+    for node in root.iter():
+        if "js_main_product" in node.classes:
+            return node
+    for node in root.iter():
+        if node.node_id == "product_detail":
+            return node
+    return root
+
+
+def _parse_add_to_cart_available(html: str) -> bool:
+    """Availability of the page's main product, decided only by its own cart control.
+
+    Odoo's main-product `#add_to_cart` button wins (searched in the main container first, never
+    inside a related/accessory product card). Otherwise the first cart control inside the main product container (outside nested product cards) decides.
+    No main-product cart control means not purchasable online.
+    """
+    root = _parse_tree(html)
+    scope = _main_product_scope(root)
+    for container in (scope, root):
+        for node in container.iter():
+            if node.node_id == "add_to_cart" and node.tag in {"a", "button"} and not _inside_product_card(node, container):
+                return not _control_is_disabled(node)
+    for node in scope.iter():
+        if _is_cart_control(node) and not _inside_product_card(node, scope):
+            return not _control_is_disabled(node)
+    return False
+
+
+_OOS_TEXT_RE = re.compile(r"\b(?:out\s+of\s+stock|sold\s+out)\b", re.IGNORECASE)
+
+
+def _is_title_node(node: _Node) -> bool:
+    return (node.attrs.get("itemprop") or "").lower() == "name" or bool(node.classes & {"tp-link-dark", "o_wsale_products_item_title"})
+
+
 def _card_availability(card: str) -> bool | None:
-    if re.search(r"\b(?:out\s+of\s+stock|sold\s+out)\b", card, re.IGNORECASE):
+    root = _parse_tree(card)
+    # Stock badges are visible text; the product title (link text and title attribute) is excluded.
+    if _OOS_TEXT_RE.search(root.text(skip=_is_title_node)):
         return False
-    if re.search(r"add\s+to\s+cart|add_to_cart|add-to-cart", card, re.IGNORECASE):
-        return _parse_add_to_cart_available(card)
+    for node in root.iter():
+        if _is_cart_control(node):
+            return not _control_is_disabled(node)
+    return None
+
+
+_EMPTY_SEARCH_RE = re.compile(
+    r"\bno\s+(?:results|products?)\s+(?:found\b|for\b)|\bno\s+products?\s+defined\b|didn['’]t\s+match\s+any\s+products",
+    re.IGNORECASE,
+)
+_EMPTY_SEARCH_HEADINGS = {"no results", "no results found", "no products found", "no product defined"}
+
+
+def _search_results_container(root: _Node) -> _Node | None:
+    for node in root.iter():
+        if node.node_id == "products_grid":
+            return node
+    for node in root.iter():
+        if "oe_website_sale" in node.classes:
+            return node
     return None
 
 
 def _is_empty_search_page(html: str) -> bool:
-    return bool(
-        re.search(
-            r"no\s+(?:results|products)\s+found|no\s+products?\s+defined|didn['’]t\s+match\s+any\s+products",
-            html,
-            re.IGNORECASE,
-        )
+    """True only when Odoo's results container itself says there are no results.
+
+    Wording elsewhere on the page (footer, banners) is ignored, and a container that still holds
+    anything product-shaped is treated as drift rather than as an empty result.
+    """
+    container = _search_results_container(_parse_tree(html))
+    if container is None:
+        return False
+    for node in container.iter():
+        if "data-product-template-id" in node.attrs or (node.tag == "input" and (node.attrs.get("name") or "") == "product_id"):
+            return False
+    if _EMPTY_SEARCH_RE.search(container.text()):
+        return True
+    return any(
+        node.tag in {"h1", "h2", "h3", "h4", "h5", "h6"} and node.text().strip(" .").lower() in _EMPTY_SEARCH_HEADINGS
+        for node in container.iter()
     )
 
 
