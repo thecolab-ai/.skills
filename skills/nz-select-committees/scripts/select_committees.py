@@ -145,6 +145,7 @@ def _is_membership_heading(text: str, page_title: str) -> bool:
 _FORMER_LABEL = re.compile(
     r"(?:former|past|previous|outgoing|retired|earlier)\s+(?:[\w-]+\s+){0,2}?members?(?:hip)?"
     r"(?:\s+of\s+(?:the\s+)?(?:[\w-]+\s+){0,4}?committee)?", re.I)
+_LABEL_QUALIFIER = re.compile(r"\s*(?:\([^()]*\d{4}[^()]*\)|,?\s*(?:since\s+)?\d{4}(?:\s*[-–—]\s*(?:\d{4}|present))?)$", re.I)
 _OFFICER_ROLES = {"Chairperson", "Deputy Chairperson"}
 _NAME_PARTICLES = {"te", "o", "a", "ki", "van", "von", "de", "der", "den", "du", "da", "di", "le", "la", "mc", "and"}
 _NAME_WORD = re.compile(r"[^\W\d_][^\W\d_'’.-]*(?:['’.-][^\W\d_]*)*\.?")
@@ -203,7 +204,10 @@ class RosterParser(HTMLParser):
                 # state ("Current members:" after a former list restores eligibility).
                 clauses = [c for c in re.split(r"[.!?]+", " ".join("".join(self.label).split())) if c.strip()]
                 if clauses:
-                    self.former = bool(_FORMER_LABEL.fullmatch(clauses[-1].strip().rstrip(":").strip()))
+                    label = clauses[-1].strip().rstrip(":").strip()
+                    # Drop a trailing date qualifier: "Former members (2020–2023)".
+                    label = _LABEL_QUALIFIER.sub("", label).rstrip(":").strip()
+                    self.former = bool(_FORMER_LABEL.fullmatch(label))
             self.depth += 1
         elif tag == "li" and self.depth == 1:
             self._finish_item()

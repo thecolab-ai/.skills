@@ -145,6 +145,18 @@ ROWS = [
     ("rc5 Former members heading still excluded",
      page(committee(["Aroha Example — Chairperson", "Tane Example — Member"])
           + "<h3>Former members</h3><ul><li>Moana Example — Member</li></ul>"), TWO),
+    # recheck 6 (#349 250dddd): a dated former-members label still excludes the former member
+    ("rc6 dated Former members label excludes the former member",
+     "<h1>Health Committee</h1><h2>Committee membership</h2>"
+     "<ul><li>Aroha Example — Chairperson</li></ul>"
+     "<p><strong>Former members (2020–2023):</strong></p>"
+     "<ul><li>Moana Example — Member</li></ul>", CHAIR),
+    ("rc6 Former members since 2023 label excludes the former member",
+     page(committee(["Aroha Example — Chairperson", "Tane Example — Member"])
+          + "<p>Former members, 2020-2023:</p><ul><li>Moana Example — Member</li></ul>"), TWO),
+    ("rc6 Current members (2023–present) label keeps the roster",
+     page("<h2>Committee membership</h2><p>Current members (2023–present):</p>"
+          "<ul><li>Aroha Example (Chairperson)</li><li>Tane Example</li></ul>"), TWO),
 ]
 
 
