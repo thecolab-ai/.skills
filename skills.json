@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-11-29",
-  "skill_count": 186,
+  "last_verified": "2026-12-15",
+  "skill_count": 188,
   "skills": [
     {
       "name": "airnz-flights",
@@ -271,6 +271,33 @@
       "last_verified": "2026-10-08",
       "health": "healthy",
       "maintainer": "@adam91holt"
+    },
+    {
+      "name": "auckland-transport-award-references",
+      "description": "Compare Auckland Transport contract register references with local MBIE award CSVs and manually checked GETS outcomes. Use to detect misleading matches across TPS and PWP suffixes, lots, reused references and changes in procurement status.",
+      "path": "skills/auckland-transport-award-references",
+      "category": "government",
+      "source_owner": "Auckland Transport and MBIE",
+      "source_type": "official",
+      "source_url": "https://www.mbie.govt.nz/cross-government-functions/new-zealand-government-procurement-and-property/open-data",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.mbie.govt.nz",
+        "at.govt.nz",
+        "www.gets.govt.nz"
+      ],
+      "last_verified": "2026-12-15",
+      "health": "gated",
+      "maintainer": "@tom19880509-star"
     },
     {
       "name": "baby-factory-nz",
@@ -1540,6 +1567,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "gets-supplier-history-nz",
+      "description": "Compare two local MBIE GETS supplier CSV releases by RFx ID. Use to check published supplier name or NZBN changes, repeated supplier profiles and different captures of the same report.",
+      "path": "skills/gets-supplier-history-nz",
+      "category": "government",
+      "source_owner": "Ministry of Business, Innovation and Employment",
+      "source_type": "official",
+      "source_url": "https://www.mbie.govt.nz/cross-government-functions/new-zealand-government-procurement-and-property/open-data",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.mbie.govt.nz"
+      ],
+      "last_verified": "2026-12-15",
+      "health": "gated",
+      "maintainer": "@tom19880509-star"
+    },
+    {
       "name": "gns-auckland-geology",
       "description": "Query GNS Science Auckland urban geological units from the public WFS. Use for a bounded WGS84 bounding-box lookup of unit code, stratigraphic name, age code, map scale, and polygon geometry. Do not use for active faults, shaking layers, or geological maps of other cities.",
       "path": "skills/gns-auckland-geology",
@@ -2694,6 +2746,7 @@
         "127.0.0.1",
         "clm.perfectgym.com.au",
         "pools.huttcity.govt.nz",
+        "portal.aucklandleisure.co.nz",
         "portal.hastingsdc.govt.nz",
         "recandsport.ccc.govt.nz",
         "terauparaha-arena.co.nz",

@@ -1,0 +1,53 @@
+{
+  "fetchedAt": "2026-12-15T12:00:00+00",
+  "source": "registry",
+  "govOnWaterByFuel": {
+    "petrol": 6.3,
+    "diesel": 5.2,
+    "jet": 4.1
+  },
+  "vessels": [
+    {
+      "name": "MV SOUTH STAR",
+      "fuelType": "diesel",
+      "status": "en-route",
+      "eta": "2026-12-18T12:00:00.123456+00",
+      "arrived": false,
+      "cargoML": 42000000,
+      "cargoDays": 4.0,
+      "origin": "Singapore",
+      "progressPct": 62.5,
+      "flagRisk": true,
+      "flagReason": "routing review",
+      "hormuzTransit": true
+    },
+    {
+      "name": "MT TASMAN TRADER",
+      "fuelType": "petrol",
+      "status": "confirmed",
+      "eta": "2026-12-15 12:00:00+00",
+      "arrived": false,
+      "cargoML": 35000000,
+      "cargoDays": 4.3,
+      "origin": "Yeosu",
+      "progressPct": 88.0,
+      "flagRisk": false,
+      "flagReason": null,
+      "hormuzTransit": false
+    },
+    {
+      "name": "MT WINTER RUNNER",
+      "fuelType": "jet",
+      "status": "scheduled",
+      "eta": "2026-07-15T12:00:00+00:00",
+      "arrived": true,
+      "cargoML": 24000000,
+      "cargoDays": 5.0,
+      "origin": "Ulsan",
+      "progressPct": 100.0,
+      "flagRisk": false,
+      "flagReason": null,
+      "hormuzTransit": false
+    }
+  ]
+}
