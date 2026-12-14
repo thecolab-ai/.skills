@@ -78,6 +78,88 @@ def run_spatial_tests():
         assert "network error" in run(common + ["--bbox", fixture["bbox"]], 1)
     print("[PASS] contract CAS spatial outages cannot return unfiltered CSV results")
 
+    # Regression 1: csv_crashes must return exact total_matching when NOT capped, and None when capped
+    sample_rows = [
+        {"OBJECTID": "1", "crashYear": "2025", "crashSeverity": "Fatal Crash", "region": "Auckland", "tlaName": "Auckland"},
+        {"OBJECTID": "2", "crashYear": "2025", "crashSeverity": "Fatal Crash", "region": "Auckland", "tlaName": "Auckland"},
+        {"OBJECTID": "3", "crashYear": "2025", "crashSeverity": "Fatal Crash", "region": "Auckland", "tlaName": "Auckland"},
+    ]
+    csv_args = module.build_parser().parse_args(["crashes", "--source", "csv", "--from", "2025-01-01", "--to", "2025-12-31", "--limit", "2", "--json"])
+    with patch.object(module, "request_csv_rows", return_value=(sample_rows, False)):
+        total, recs, _notes = module.csv_crashes(csv_args, 2025, 2025, 2)
+        assert total == 3 and len(recs) == 2, f"uncapped csv_crashes returned total={total!r}, len={len(recs)}"
+    with patch.object(module, "request_csv_rows", return_value=(sample_rows, True)):
+        total, recs, _notes = module.csv_crashes(csv_args, 2025, 2025, 2)
+        assert total is None and len(recs) == 2, f"capped csv_crashes should return total=None, got {total!r}"
+
+    # Regression 2: GeoJSON coordinates must reject NaN/Inf/half-null/out-of-bounds and map {x: None, y: None} to geometry=None
+    null_geom_resp = {
+        "features": [
+            {"attributes": {"OBJECTID": 10, "crashYear": 2025, "crashSeverity": "Minor Crash"}, "geometry": {"x": None, "y": None}}
+        ]
+    }
+    with patch.object(module, "crash_count", return_value=1), patch.object(module, "arcgis_query", return_value=null_geom_resp):
+        _t, recs = module.paged_crashes("1=1", 5, geometry=True)
+        assert recs[0]["geometry"] is None, f"null x/y geometry produced invalid Point: {recs[0]['geometry']!r}"
+
+    for bad_geom in ({"x": float("nan"), "y": -36.8}, {"x": 174.7, "y": None}, {"x": 200.0, "y": -36.8}, {"x": True, "y": -36.8}):
+        bad_resp = {"features": [{"attributes": {"OBJECTID": 11, "crashYear": 2025}, "geometry": bad_geom}]}
+        with patch.object(module, "crash_count", return_value=1), patch.object(module, "arcgis_query", return_value=bad_resp):
+            try:
+                module.paged_crashes("1=1", 5, geometry=True)
+                raise AssertionError(f"invalid GeoJSON geometry accepted: {bad_geom!r}")
+            except module.DataError:
+                pass
+
+    # Regression 3: request_csv_rows streams incrementally without reading the whole CSV past scan_cap
+    class StreamingCSVResponse:
+        def __init__(self):
+            self.reads = 0
+            self._lines = [
+                b"OBJECTID,crashYear,crashSeverity\n",
+                b"1,2025,Fatal Crash\n",
+                b"2,2025,Fatal Crash\n",
+                b"3,2025,Fatal Crash\n",
+                b"4,2025,Fatal Crash\n",
+            ]
+            self._idx = 0
+            self.headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def geturl(self):
+            return module.CSV_URL
+
+        def readline(self, size=-1):
+            self.reads += 1
+            if self._idx >= len(self._lines):
+                return b""
+            line = self._lines[self._idx]
+            self._idx += 1
+            return line
+
+        def read(self, size=-1):
+            if size == -1 or size is None:
+                raise AssertionError("request_csv_rows buffered the entire CSV instead of streaming")
+            return self.readline(size)
+
+    stream_resp = StreamingCSVResponse()
+
+    class StreamingOpener:
+        def open(self, req, timeout=None):
+            return stream_resp
+
+    with patch.object(module.urllib.request, "build_opener", return_value=StreamingOpener()):
+        rows, capped = module.request_csv_rows(2)
+        assert len(rows) == 2 and capped is True and stream_resp._idx < len(stream_resp._lines), (
+            f"request_csv_rows did not stream-stop at scan_cap: rows={len(rows)} capped={capped} idx={stream_resp._idx}"
+        )
+    print("[PASS] regression csv_crashes total_matching, streaming CSV cap, and GeoJSON coordinate validation")
+
 
 if __name__ == "__main__":
     run_spatial_tests()

@@ -20,6 +20,7 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
+ALLOWED_HOSTS = ("www.health.govt.nz",)
 CSV_URL = "https://www.health.govt.nz/system/files/LegalEntitySummaryAgedCare.csv"
 REST_HOME_LISTING = "https://www.health.govt.nz/regulation-legislation/certification-of-health-care-services/certified-providers/rest-homes"
 FACILITY_BASE = REST_HOME_LISTING + "/"
@@ -86,6 +87,7 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, s
             timeout=timeout,
             headers={"Referer": "https://www.health.govt.nz/"},
             context=ssl.create_default_context(),
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
         raise UpstreamBlocked(
@@ -107,7 +109,8 @@ def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str, str]
 
 
 def normalise_row(row: dict[str, str]) -> dict[str, Any]:
-    get = lambda name: clean_text(row.get(name, ""))
+    norm = {k.strip(): v for k, v in row.items() if isinstance(k, str)}
+    get = lambda name: clean_text(norm.get(name.strip(), ""))
     total_beds = get("Total Beds")
     period = get("Certification Period (Months)")
     premise_name = get("Premises Name")
@@ -121,12 +124,12 @@ def normalise_row(row: dict[str, str]) -> dict[str, Any]:
         "premises_website": get("Premises Website") or None,
         "premises_address": {
             "other": get("Premises Address Other") or None,
-            "street": get(" Premises Address"),
-            "suburb_or_road": get(" Premises Address Suburb/Road"),
-            "town_city": get(" Premises Address Town/City"),
-            "post_code": get(" Premises Address Post Code"),
+            "street": get("Premises Address"),
+            "suburb_or_road": get("Premises Address Suburb/Road"),
+            "town_city": get("Premises Address Town/City"),
+            "post_code": get("Premises Address Post Code"),
         },
-        "district_health_board": get(" DHB Name") or None,
+        "district_health_board": get("DHB Name") or None,
         "certificate_name": get("Certificate Name"),
         "certification_period_months": int(period) if period.isdigit() else None,
         "certificate_end_date": parse_date(get("Certificate/License End Date")),
@@ -134,18 +137,18 @@ def normalise_row(row: dict[str, str]) -> dict[str, Any]:
         "legal_name": get("Legal Name"),
         "legal_entity_address": {
             "other": get("Legal Entity Address Other") or None,
-            "street": get(" Legal Entity Address"),
-            "suburb_or_road": get(" Legal Entity Address Suburb/Road"),
-            "town_city": get(" Legal Entity Address Town/City"),
-            "post_code": get(" Legal Entity Address Post Code"),
+            "street": get("Legal Entity Address"),
+            "suburb_or_road": get("Legal Entity Address Suburb/Road"),
+            "town_city": get("Legal Entity Address Town/City"),
+            "post_code": get("Legal Entity Address Post Code"),
         },
         "legal_entity_postal_address": {
-            "street": get(" Legal Entity Postal Address"),
-            "suburb_or_road": get(" Legal Entity Postal Address Suburb/Road"),
-            "town_city": get(" Legal Entity Postal Address Town/City"),
-            "post_code": get(" Legal Entity Postal Address Post Code"),
+            "street": get("Legal Entity Postal Address"),
+            "suburb_or_road": get("Legal Entity Postal Address Suburb/Road"),
+            "town_city": get("Legal Entity Postal Address Town/City"),
+            "post_code": get("Legal Entity Postal Address Post Code"),
         },
-        "legal_entity_website": get(" Legal Entity Website") or None,
+        "legal_entity_website": get("Legal Entity Website") or None,
     }
 
 
@@ -154,7 +157,7 @@ def csv_rows(timeout: int = DEFAULT_TIMEOUT) -> tuple[list[dict[str, Any]], str]
     if text.lstrip().startswith("<"):
         raise UpstreamBlocked("Ministry of Health returned HTML instead of the certified-provider CSV.", code="blocked", source_url=final_url)
     reader = csv.DictReader(io.StringIO(text))
-    headers = set(reader.fieldnames or [])
+    headers = {h.strip() for h in (reader.fieldnames or []) if isinstance(h, str)}
     missing = sorted(REQUIRED_CSV_HEADERS - headers)
     if missing:
         raise SkillError(f"certified-provider CSV schema changed; missing required headers: {', '.join(missing)}", code="upstream_schema", source_url=final_url)
@@ -205,8 +208,14 @@ class FacilityParser(HTMLParser):
         self._href: str | None = None
         self._link_text: list[str] = []
         self._last_audit_date: str | None = None
+        self._skip_depth = 0
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style", "noscript"}:
+            self._skip_depth += 1
+            return
+        if self._skip_depth > 0:
+            return
         attrs_dict = {name: value or "" for name, value in attrs}
         if tag in {"h1", "h2", "h3", "h4"}:
             self._capture_heading = tag
@@ -216,6 +225,8 @@ class FacilityParser(HTMLParser):
             self._link_text = []
 
     def handle_data(self, data: str) -> None:
+        if self._skip_depth > 0:
+            return
         if data:
             self._text.append(data)
         if self._capture_heading:
@@ -224,6 +235,12 @@ class FacilityParser(HTMLParser):
             self._link_text.append(data)
 
     def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style", "noscript"}:
+            if self._skip_depth > 0:
+                self._skip_depth -= 1
+            return
+        if self._skip_depth > 0:
+            return
         if tag == self._capture_heading:
             heading = clean_text(" ".join(self._heading_text))
             lower = heading.lower()
@@ -283,7 +300,10 @@ def section_fields(text: str, start: str, labels: list[str], end: str) -> dict[s
     for idx, label in enumerate(labels):
         next_labels = [re.escape(item) for item in labels[idx + 1 :]]
         stop = "|".join(next_labels + [re.escape(end)])
-        pattern = re.compile(re.escape(label) + r"\s+(.*?)(?=\s+(?:" + stop + r")\s+|$)", re.I)
+        pattern = re.compile(
+            r"\b" + re.escape(label) + r"\s*:?\s*(.*?)(?=\s+(?:" + stop + r")\s*:?(?:\s+|$)|$)",
+            re.I,
+        )
         match = pattern.search(section)
         if match:
             result[key_text(label).replace(" ", "_")] = clean_text(match.group(1))
@@ -333,7 +353,7 @@ def blocked_payload(exc: UpstreamBlocked, *, kind: str, fallback: dict[str, Any]
 
 def output(payload: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, sort_keys=True))
+        print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
         return
     print(f"{payload.get('kind')}: {payload.get('status')}")
     if payload.get("source_url"):
@@ -460,12 +480,14 @@ def main(argv: list[str] | None = None) -> int:
         args.func(args)
         return 0
     except SkillError as exc:
+        code_map = {"blocked": 4, "upstream_http": 5, "upstream_schema": 6}
+        exit_code = code_map.get(exc.code, 2)
         payload = {"status": "error", "code": exc.code, "message": str(exc), "source_url": exc.source_url}
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, sort_keys=True))
-            return 2
+            print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
+            return exit_code
         print(f"healthcert-rest-homes-nz: {exc}", file=sys.stderr)
-        return 2
+        return exit_code
 
 
 if __name__ == "__main__":

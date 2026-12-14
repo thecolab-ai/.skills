@@ -4,7 +4,7 @@
 - Primary source: https://www.treasury.govt.nz/publications/budgets/forecasts
 - Authentication: none
 - Last verified: 2026-10-08
-- Current parsed publications: BEFU 2026 charts/data and 2026/27 Estimates expenditure workbooks
+- Current parsed publications: EFU charts/data (PREFU/BEFU/HYEFU) and 2026/27 Estimates expenditure workbooks (parsed read-only with Python stdlib `zipfile` and `xml.etree.ElementTree`, no `openpyxl` required)
 - Access: public and read-only; CC BY 4.0; hosts `treasury.govt.nz`, `www.treasury.govt.nz`
 
 `latest` is restricted to primary Budget, Half Year and Pre-election Economic and Fiscal Update

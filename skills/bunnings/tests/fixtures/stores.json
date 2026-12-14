@@ -1,0 +1,32 @@
+{
+  "pointOfServices": [
+    {
+      "name": "9489",
+      "displayName": "Bunnings New Lynn",
+      "urlRegion": "uppernorthisland",
+      "storeRegion": "Auckland",
+      "pricingRegion": "NI_Zone_9",
+      "address": {
+        "formattedAddress": "2-10 Titirangi Road, New Lynn, Auckland 0600",
+        "line1": "2-10 Titirangi Road",
+        "line2": "New Lynn",
+        "town": "Auckland",
+        "postalCode": "0600",
+        "phone": "09 826 2400"
+      },
+      "geoPoint": {"latitude": -36.91, "longitude": 174.68},
+      "hasClickAndCollect": true,
+      "hasDelivery": true,
+      "openingHours": {
+        "weekDayOpeningList": [
+          {
+            "weekDay": "Mon",
+            "closed": false,
+            "openingTime": {"formattedHour": "7:00 am"},
+            "closingTime": {"formattedHour": "7:00 pm"}
+          }
+        ]
+      }
+    }
+  ]
+}

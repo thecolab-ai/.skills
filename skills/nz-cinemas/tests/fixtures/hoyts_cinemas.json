@@ -1,0 +1,28 @@
+[
+  {
+    "id": "1013",
+    "loyaltyCode": "BMB",
+    "name": "Berkeley Mission Bay",
+    "slug": "berkeley-mission-bay",
+    "street": "85 Tamaki Drive",
+    "suburb": "Mission Bay",
+    "address": {"city": "Auckland"},
+    "latitude": -36.8492,
+    "longitude": 174.8325,
+    "features": ["Recliners"],
+    "link": "/cinemas/berkeley-mission-bay"
+  },
+  {
+    "id": "1004",
+    "loyaltyCode": "SYL",
+    "name": "Sylvia Park",
+    "slug": "sylvia-park",
+    "street": "286 Mt Wellington Highway",
+    "suburb": "Mt Wellington",
+    "address": {"city": "Auckland"},
+    "latitude": -36.9154,
+    "longitude": 174.8414,
+    "features": ["Xtremescreen", "LUX"],
+    "link": "/cinemas/sylvia-park"
+  }
+]

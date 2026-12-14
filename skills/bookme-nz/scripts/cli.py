@@ -7,6 +7,7 @@ No login, booking, checkout, browser automation, or third-party dependencies.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import html
 import json
 import os
@@ -14,15 +15,14 @@ import re
 import pathlib
 import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE_WEB = "https://www.bookme.co.nz"
+ALLOWED_HOSTS = ("www.bookme.co.nz",)
 CONTEXT = "/things-to-do"
 UA = os.environ.get(
     "BOOKME_NZ_USER_AGENT",
@@ -164,32 +164,52 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
         "X-Requested-With": "XMLHttpRequest",
     }
     try:
-        body, _ct, _final = nzfetch.fetch_bytes(url, headers=headers, timeout=timeout, accept="application/json, text/plain, */*")
+        body, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            headers=headers,
+            timeout=timeout,
+            accept="application/json, text/plain, */*",
+            allowed_hosts=ALLOWED_HOSTS,
+        )
         raw = body.decode("utf-8", "replace")
-        return json.loads(raw) if raw else None
+        if not raw.strip():
+            die(f"empty JSON response from {url}", code=6)
+        return json.loads(raw)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=5)
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"invalid JSON from {url}: {e}", code=6)
 
 
 def request_text(url_or_path: str, timeout: int = 25) -> str:
     url = absolute_url(url_or_path)
+    if not url:
+        die("invalid deal URL", code=2)
+    try:
+        parsed = urllib.parse.urlparse(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        _ = parsed.port
+    except ValueError as e:
+        die(f"invalid deal URL: {e}", code=2)
+    if parsed.scheme != "https" or host not in ALLOWED_HOSTS:
+        die(f"refusing off-allowlist URL: {url}", code=2)
     headers = {
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Referer": BASE_WEB + "/",
-        "User-Agent": UA,
     }
-    req = urllib.request.Request(url, headers=headers, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        die(f"HTTP {e.code} from {url}")
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        return nzfetch.fetch_text(
+            url,
+            headers=headers,
+            timeout=timeout,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.Blocked as e:
+        die(f"network error calling {url}: {e}", code=4)
+    except nzfetch.FetchError as e:
+        die(f"network error calling {url}: {e}", code=5)
 
 
 def absolute_url(path_or_url: str | None) -> str | None:
@@ -329,6 +349,7 @@ def build_deal_params(
     category: dict[str, Any] | None = None,
     require_deals: bool = True,
     subclassification: str | None = None,
+    dining_year: int | None = None,
 ) -> dict[str, Any]:
     params: dict[str, Any] = {
         "region": region,
@@ -345,7 +366,7 @@ def build_deal_params(
     if classification == "Dining":
         params["subclassification"] = subclassification or "dinner"
         params["restaurantDate"] = ""
-        params["restaurantDateYear"] = "2026"
+        params["restaurantDateYear"] = str(dining_year if dining_year is not None else dt.date.today().year)
     return params
 
 
@@ -379,9 +400,11 @@ def fetch_deal_page(
             subclassification=subclassification,
         )
         payload = request_json(CONTEXT + "/json/home/getdeals", params)
-        batch = [normalize_deal(x) for x in (payload or {}).get("deals", []) if isinstance(x, dict)]
+        if not isinstance(payload, dict) or not isinstance(payload.get("deals"), list):
+            die("unexpected Bookme getdeals response schema: missing deals list", code=6)
+        batch = [normalize_deal(x) for x in payload["deals"] if isinstance(x, dict)]
         deals.extend(batch)
-        list_complete = bool((payload or {}).get("list_complete"))
+        list_complete = bool(payload.get("list_complete"))
         if list_complete or len(deals) >= limit:
             break
         begin += page_size
@@ -506,7 +529,9 @@ def search_deals(args: argparse.Namespace) -> dict[str, Any]:
         path += f"/{urllib.parse.quote(subregion)}"
     path += f"/activities-text-search/{urllib.parse.quote(args.query)}/hot-deals"
     payload = request_json(path)
-    raw = (payload or {}).get("deals") or (payload or {}).get("results") or []
+    if not isinstance(payload, dict) or not (isinstance(payload.get("deals"), list) or isinstance(payload.get("results"), list)):
+        die("unexpected Bookme search response schema: missing deals/results list", code=6)
+    raw = payload.get("deals") if isinstance(payload.get("deals"), list) else payload.get("results", [])
     deals = [normalize_deal(x) for x in raw if isinstance(x, dict)]
     deals = [d for d in unique_deals(deals) if has_real_discount(d)]
     deals = sort_deals_client(deals, args.sort)[: args.limit]
@@ -599,7 +624,12 @@ def int_match(text: str, pattern: str) -> int | None:
 
 def float_match(text: str, pattern: str) -> float | None:
     m = re.search(pattern, text)
-    return float(m.group(1)) if m else None
+    if not m:
+        return None
+    try:
+        return float(m.group(1))
+    except ValueError:
+        return None
 
 
 def str_match(text: str, pattern: str) -> str | None:
@@ -644,6 +674,8 @@ def detail_for_target(target: str, region: str | None = None) -> dict[str, Any]:
     options = extract_price_options(html_text)
     best = best_price_option(options)
     operator = extract_operator(html_text)
+    if not schema and not options and not operator:
+        die(f"unexpected Bookme detail page schema at {url}: no product schema, operator, or price options found", code=6)
     deal_id = schema.get("sku") or schema.get("sku ") or (hint or {}).get("id")
     if not deal_id:
         m = re.search(r"/([0-9]+)(?:/)?$", str(url))
@@ -733,7 +765,8 @@ def cmd_categories(args: argparse.Namespace) -> None:
     if args.query:
         q = args.query.lower()
         rows = [c for c in rows if q in (c["slug"] + " " + c["name"] + " " + c["classification"]).lower()]
-    emit({"count": len(rows), "categories": rows[: args.limit]}, args.json)
+    rows = rows[: max(0, args.limit)]
+    emit({"count": len(rows), "categories": rows}, args.json)
 
 
 def price_line(deal: dict[str, Any]) -> str:
@@ -748,7 +781,7 @@ def price_line(deal: dict[str, Any]) -> str:
         bits.append(f"save {money(deal.get('saving'))}")
     if deal.get("coupon"):
         bits.append("coupon")
-    return " (" + ", ".join(bits[1:]) + ")" if len(bits) > 1 else bits[0]
+    return f"{bits[0]} (" + ", ".join(bits[1:]) + ")" if len(bits) > 1 else bits[0]
 
 
 def print_deals(data: dict[str, Any]) -> None:

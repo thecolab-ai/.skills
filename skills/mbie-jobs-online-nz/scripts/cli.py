@@ -31,13 +31,17 @@ def main():
    start=parse_input_date(a.from_date,"--from");end=parse_input_date(a.to_date,"--to")
    if start>end:raise LookupError("--from must not be after --to")
   if a.command=="skill-level" and a.number not in {1,2,3,4,5}:raise LookupError("skill level must be 1 to 5")
-  body,_,_=nzfetch.fetch_bytes(URL,timeout=45,allowed_hosts=ALLOWED);rows=parse_jobs_csv(body.decode("utf-8-sig"),URL,stamp)
-  if a.command=="definitions":data={"AVI":"All Vacancies Index based on raw unweighted advertisements from four job boards","unit":"index, not a vacancy count","seasonal_adjustment":"quarterly series are unadjusted","deduplication":"duplicates within and across job boards and months are removed","source_url":URL,"retrieved_at":stamp}
+  if a.command in {"occupation","industry","region"}:
+   term=(a.query if a.command=="occupation" else a.name).strip()
+   if not term:raise LookupError(f"{a.command} filter must not be empty")
+  if a.command=="definitions":
+   data={"AVI":"All Vacancies Index based on raw unweighted advertisements from four job boards","unit":"index, not a vacancy count","seasonal_adjustment":"quarterly series are unadjusted","deduplication":"duplicates within and across job boards and months are removed","source_url":URL,"retrieved_at":stamp}
   else:
+   body,_,_=nzfetch.fetch_bytes(URL,timeout=45,allowed_hosts=ALLOWED);rows=parse_jobs_csv(body.decode("utf-8-sig"),URL,stamp)
    if a.command=="latest":
     latest=max(r["period"] for r in rows);rows=[r for r in rows if r["period"]==latest]
-   elif a.command in {"occupation","industry"}:needle=(a.query if a.command=="occupation" else a.name).casefold();rows=[r for r in rows if r["dimension"]==a.command and needle in r["series"].casefold()]
-   elif a.command=="region":rows=[r for r in rows if a.name.casefold() in r["geography"].casefold()]
+   elif a.command in {"occupation","industry"}:needle=term.casefold();rows=[r for r in rows if r["dimension"]==a.command and needle in r["series"].casefold()]
+   elif a.command=="region":rows=[r for r in rows if term.casefold() in r["geography"].casefold()]
    elif a.command=="skill-level":
     labels={1:"Highly-Skilled",2:"Skilled",3:"Semi-Skilled",4:"Low-Skilled",5:"Unskilled"}
     rows=[r for r in rows if r["dimension"]=="skill_level" and r["series"]==labels[a.number]]

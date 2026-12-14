@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import codecs
+from email.message import Message
 import html
+from html.parser import HTMLParser
 import json
 import re
 import sys
@@ -42,9 +45,9 @@ ALT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,80}$")
 PAGE_RE = re.compile(r"^[A-Za-z0-9+/=_-]{1,1024}$")
 FIXTURE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}$")
 SUFFIXES = frozenset({".laz", ".las", ".lax", ".json"})
-JSON_LD_RE = re.compile(
-    r"<script[^>]*type=[\"']application/ld\+json[\"'][^>]*>\s*(.*?)\s*</script>",
-    re.IGNORECASE | re.DOTALL,
+META_CHARSET_RE = re.compile(
+    rb"<meta[^>]+charset\s*=\s*[\"']?\s*([A-Za-z0-9._-]+)",
+    re.IGNORECASE,
 )
 _FIXTURE_STATE: dict[str, Any] = {"name": None, "index": 0, "payload": None}
 
@@ -385,22 +388,106 @@ def _finite(value: float) -> bool:
     return value == value and value not in {float("inf"), float("-inf")}
 
 
+class _JsonLdExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._in_json_ld = False
+        self._chunks: list[str] = []
+        self.blocks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() != "script":
+            return
+        self._in_json_ld = False
+        self._chunks = []
+        for name, value in attrs:
+            if name.lower() == "type" and value is not None:
+                media_type = value.split(";", 1)[0].strip().lower()
+                if media_type == "application/ld+json":
+                    self._in_json_ld = True
+                break
+
+    def handle_data(self, data: str) -> None:
+        if self._in_json_ld:
+            self._chunks.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "script" and self._in_json_ld:
+            self.blocks.append("".join(self._chunks).strip())
+            self._in_json_ld = False
+            self._chunks = []
+
+
+def _extract_json_ld_blocks(page: str) -> list[str]:
+    extractor = _JsonLdExtractor()
+    extractor.feed(page)
+    extractor.close()
+    return extractor.blocks
+
+
+def _iter_json_ld_objects(payload: Any) -> list[dict[str, Any]]:
+    objects: list[dict[str, Any]] = []
+    if isinstance(payload, dict):
+        graph = payload.get("@graph")
+        if isinstance(graph, list):
+            objects.extend(item for item in graph if isinstance(item, dict))
+        if "@type" in payload or not isinstance(graph, list):
+            objects.append(payload)
+    elif isinstance(payload, list):
+        for item in payload:
+            if isinstance(item, dict):
+                graph = item.get("@graph")
+                if isinstance(graph, list):
+                    objects.extend(entry for entry in graph if isinstance(entry, dict))
+                if "@type" in item or not isinstance(graph, list):
+                    objects.append(item)
+    return objects
+
+
+def _is_dataset_type(kind: Any) -> bool:
+    if kind == "Dataset":
+        return True
+    return isinstance(kind, list) and any(item == "Dataset" for item in kind)
+
+
 def parse_dataset_page(page: str, opentopo_id: str) -> dict[str, Any]:
-    match = JSON_LD_RE.search(page)
-    if not match:
+    blocks = _extract_json_ld_blocks(page)
+    if not blocks:
         raise SchemaError("dataset page did not contain JSON-LD metadata")
-    script = match.group(1).replace("<\\/", "</")
-    payload = parse_json_document(script)
-    if isinstance(payload, list):
-        payload = next((item for item in payload if isinstance(item, dict)), None)
-    if not isinstance(payload, dict):
+    parse_error: SchemaError | None = None
+    saw_object = False
+    saw_dataset = False
+    payload: dict[str, Any] | None = None
+    for raw_block in blocks:
+        script = raw_block.replace("<\\/", "</")
+        try:
+            document = parse_json_document(script)
+        except SchemaError as exc:
+            if parse_error is None:
+                parse_error = exc
+            continue
+        candidates = _iter_json_ld_objects(document)
+        if not candidates:
+            if parse_error is None:
+                parse_error = SchemaError("dataset JSON-LD was not an object")
+            continue
+        saw_object = True
+        for candidate in candidates:
+            if _is_dataset_type(candidate.get("@type")):
+                saw_dataset = True
+                if _identifier(candidate) == opentopo_id:
+                    payload = candidate
+                    break
+        if payload is not None:
+            break
+    if payload is None:
+        if saw_dataset:
+            raise SchemaError("dataset JSON-LD identifier did not match the requested id")
+        if parse_error is not None:
+            raise parse_error
+        if saw_object:
+            raise SchemaError("dataset JSON-LD @type was not Dataset")
         raise SchemaError("dataset JSON-LD was not an object")
-    kind = payload.get("@type")
-    if kind != "Dataset" and kind != ["Dataset"]:
-        raise SchemaError("dataset JSON-LD @type was not Dataset")
-    found = _identifier(payload)
-    if found != opentopo_id:
-        raise SchemaError("dataset JSON-LD identifier did not match the requested id")
     name = optional_text(payload.get("name"), "dataset name")
     alternate = payload.get("alternateName")
     licence = payload.get("license")
@@ -645,6 +732,44 @@ def urllib_error_type() -> type:
     return urllib.error.HTTPError
 
 
+def _valid_encoding(name: str | None) -> str | None:
+    if not name:
+        return None
+    cleaned = name.strip().strip("\"'")
+    if not cleaned:
+        return None
+    try:
+        info = codecs.lookup(cleaned)
+    except LookupError:
+        return None
+    if not getattr(info, "_is_text_encoding", False):
+        return None
+    return cleaned
+
+
+def _declared_charset(content_type: str, body: bytes) -> str | None:
+    if content_type:
+        header = Message()
+        header["content-type"] = content_type.replace("\r", " ").replace("\n", " ")
+        charset = _valid_encoding(header.get_content_charset())
+        if charset:
+            return charset
+    match = META_CHARSET_RE.search(body[:4096])
+    if match:
+        return _valid_encoding(match.group(1).decode("ascii", "ignore"))
+    return None
+
+
+def decode_dataset_html(body: bytes, content_type: str = "") -> str:
+    charset = _declared_charset(content_type, body)
+    if charset:
+        return body.decode(charset, "replace")
+    try:
+        return body.decode("utf-8")
+    except UnicodeDecodeError:
+        return body.decode("latin-1")
+
+
 def retrieve(url: str, kind: str) -> tuple[int, str, str]:
     assert_allowed_url(url, kind)
     accept = {
@@ -653,7 +778,7 @@ def retrieve(url: str, kind: str) -> tuple[int, str, str]:
         "listing": "application/xml",
     }[kind]
     try:
-        body, _content_type, final_url = nzfetch.fetch_bytes(
+        body, content_type, final_url = nzfetch.fetch_bytes(
             url,
             timeout=TIMEOUT_SECONDS,
             accept=accept,
@@ -676,7 +801,7 @@ def retrieve(url: str, kind: str) -> tuple[int, str, str]:
     assert_allowed_url(final_url, kind)
     if len(body) > (CATALOG_MAX_BYTES if kind == "catalog" else DOCUMENT_MAX_BYTES):
         raise UpstreamError("upstream response exceeds the safety cap")
-    text = body.decode("latin-1") if kind == "dataset" else body.decode("utf-8", "replace")
+    text = decode_dataset_html(body, content_type) if kind == "dataset" else body.decode("utf-8", "replace")
     return 200, text, final_url
 
 
@@ -703,7 +828,7 @@ def emit_success(
             payload.update(extra)
         if warnings:
             payload["warnings"] = warnings
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     if as_json:
         payload = result_envelope(results, meta)
@@ -711,7 +836,7 @@ def emit_success(
             payload.update(extra)
         if warnings:
             payload["warnings"] = warnings
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     for line in lines:
         print(line)
@@ -727,18 +852,36 @@ def emit_error(
     retry_after: str | None = None,
 ) -> int:
     if as_json:
-        print(json.dumps(error_envelope(code, message, meta, retry_after=retry_after), indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                error_envelope(code, message, meta, retry_after=retry_after),
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        )
     else:
         print(f"nz-point-clouds: {message}", file=sys.stderr)
     return code
 
 
 def wants_json(args: argparse.Namespace) -> bool:
-    return bool(getattr(args, "json", False) or getattr(args, "format", "json") == "geojson")
+    return bool(getattr(args, "json", False) or getattr(args, "format", None) in {"json", "geojson"})
 
 
 def wants_geojson(args: argparse.Namespace) -> bool:
-    return getattr(args, "format", "json") == "geojson"
+    return getattr(args, "format", None) == "geojson"
+
+
+def _argv_wants_json(argv: list[str]) -> bool:
+    if "--json" in argv:
+        return True
+    for idx, token in enumerate(argv):
+        if token in {"--format=json", "--format=geojson"}:
+            return True
+        if token == "--format" and idx + 1 < len(argv) and argv[idx + 1] in {"json", "geojson"}:
+            return True
+    return False
 
 
 def mark_fixture(warnings: list[str], fixture: str | None) -> list[str]:
@@ -914,12 +1057,12 @@ def build_parser() -> ArgumentParser:
     collections.add_argument("--bbox", type=parse_nz_bbox, required=True, metavar="minLon,minLat,maxLon,maxLat")
     collections.add_argument("--limit", type=parse_limit, default=DEFAULT_LIMIT, help="1 to 50 records (default 20)")
     collections.add_argument("--offset", type=parse_offset, default=0, help="slice start from 0 to 500")
-    collections.add_argument("--format", choices=("json", "geojson"), default="json")
+    collections.add_argument("--format", choices=("json", "geojson"), default=None, help="emit machine-readable json or geojson")
     collections.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     collections.add_argument("--fixture", help="named fixture under tests/fixtures; not a live query")
     info = sub.add_parser("info", help="read one dataset's metadata, boundary box, and stated licence")
     info.add_argument("opentopo_id", type=parse_opentopo_id)
-    info.add_argument("--format", choices=("json", "geojson"), default="json")
+    info.add_argument("--format", choices=("json", "geojson"), default=None, help="emit machine-readable json or geojson")
     info.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     info.add_argument("--fixture", help="named fixture under tests/fixtures; not a live query")
     files = sub.add_parser("files", help="list file URLs and sizes when the dataset states CC-BY-4.0")
@@ -938,7 +1081,7 @@ def main(argv: list[str] | None = None) -> int:
     _FIXTURE_STATE["payload"] = None
     argv = sys.argv[1:] if argv is None else argv
     parser = build_parser()
-    as_json = "--json" in argv or "--format=geojson" in argv or ("--format" in argv and "geojson" in argv)
+    as_json = _argv_wants_json(argv)
     try:
         args = parser.parse_args(argv)
         if args.command == "collections":

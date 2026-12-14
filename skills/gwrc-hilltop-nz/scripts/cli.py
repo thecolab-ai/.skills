@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
 import sys
 from datetime import datetime, timedelta
@@ -110,9 +111,10 @@ def parse_site_list(root: ET.Element) -> list[dict[str, Any]]:
 
 def parse_float(raw: str | None) -> float | None:
     try:
-        return float(raw) if raw else None
+        val = float(raw) if raw else None
     except ValueError:
         return None
+    return val if (val is not None and math.isfinite(val)) else None
 
 
 def parse_measurement_list(root: ET.Element) -> list[dict[str, Any]]:
@@ -166,6 +168,8 @@ def parse_time_series(root: ET.Element) -> list[dict[str, Any]]:
             try:
                 value = float(raw)
             except ValueError:
+                continue
+            if not math.isfinite(value):
                 continue
             points.append({"time": when, "value": value})
         blocks.append(
@@ -241,7 +245,7 @@ def freshness_cutoff(times: list[str], hours: int) -> str | None:
 
 def emit(payload: dict[str, Any], as_json: bool, lines: list[str]) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for line in lines:
             print(line)
@@ -341,9 +345,13 @@ def cmd_latest(args: argparse.Namespace) -> None:
     # reading against actual NZ time and say so explicitly.
     age_hours = None
     try:
-        now = datetime.now(ZoneInfo("Pacific/Auckland")).replace(tzinfo=None)
-        age_hours = round((now - datetime.fromisoformat(latest["time"])).total_seconds() / 3600, 1)
-    except (ValueError, KeyError):
+        nz = ZoneInfo("Pacific/Auckland")
+        observed = datetime.fromisoformat(latest["time"].replace("Z", "+00:00"))
+        if observed.tzinfo is None:
+            observed = observed.replace(tzinfo=nz)
+        now = datetime.now(nz)
+        age_hours = round((now - observed.astimezone(nz)).total_seconds() / 3600, 1)
+    except (ValueError, KeyError, TypeError):
         pass
     stale = age_hours is not None and age_hours > args.window_hours
     payload = {

@@ -93,18 +93,17 @@ def meta(source_urls: list[str] | str, status: str = "ok") -> dict[str, Any]:
     }
 
 
-def is_upstream_blocked(code: int | None, body: str | None = None) -> bool:
-    if code in {401, 403, 429, 451}:
-        return True
-    if not body:
-        return False
-    text = body.lower()
-    return "blocked" in text or "forbidden" in text or "bot" in text or "captcha" in text
+ALLOWED_HOSTS = ["datainfoplus.stats.govt.nz"]
 
 
-def decode_response(response: urllib.response.addinfourl) -> str:
-    charset = response.headers.get_content_charset() or "utf-8"
-    return response.read().decode(charset, errors="replace")
+def positive_int(raw: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{raw!r} is not an integer") from exc
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer (>= 1)")
+    return value
 
 
 def request_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str]:
@@ -113,6 +112,7 @@ def request_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str]:
             url,
             timeout=timeout,
             accept="text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.8",
+            allowed_hosts=ALLOWED_HOSTS,
         )
         return body.decode("utf-8", "replace"), final_url
     except nzfetch.Blocked as exc:
@@ -127,6 +127,7 @@ def request_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[dict[str, An
             url,
             timeout=timeout,
             accept="application/json,text/plain;q=0.8,*/*;q=0.5",
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
         raise UpstreamError("upstream_blocked", f"Network error calling {url}: {exc}", url=url) from None
@@ -283,20 +284,26 @@ def search_scope(scope: str, query: str, limit: int, timeout: int) -> tuple[list
     cards = parse_search_cards(html_text)
     parsed = [item for item in (parse_search_card(card) for card in cards) if item is not None]
 
-    if not parsed and "No results were found" in html_text:
-        return [], final_url
+    if not parsed:
+        if "No results were found" in html_text:
+            return [], final_url
+        raise UpstreamError(
+            "schema_failure",
+            f"DataInfo+ search page at {final_url} contained neither result cards nor a no-results notice; markup may have changed",
+            url=final_url,
+        )
 
     seen = set()
     unique = []
     for item in parsed:
+        if len(unique) >= limit:
+            break
         item_key = f"{item['agency']}/{item['identifier']}"
         if item_key in seen:
             continue
         item["scope"] = scope
         seen.add(item_key)
         unique.append(item)
-        if len(unique) >= limit:
-            break
     return unique, final_url
 
 
@@ -310,17 +317,20 @@ def command_search(args: argparse.Namespace) -> dict[str, Any]:
         source_urls: list[str] = []
         scopes = ["codelists", "concepts", "qualitystandards", "concept-sets"]
         for scope in scopes:
-            items, source_url = search_scope(scope, query, limit, args.timeout)
+            if len(all_results) >= limit:
+                break
+            remaining = limit - len(all_results)
+            items, source_url = search_scope(scope, query, remaining, args.timeout)
             source_urls.append(source_url)
             for item in items:
+                if len(all_results) >= limit:
+                    break
                 key = f"{item['agency']}/{item['identifier']}"
                 if key in seen:
                     continue
                 item["search_scope"] = scope
                 seen.add(key)
                 all_results.append(item)
-                if len(all_results) >= limit:
-                    break
         status = "ok" if all_results else "not_found"
         return {
             "kind": "search",
@@ -704,7 +714,7 @@ def command_concordance(args: argparse.Namespace) -> dict[str, Any]:
         "status": status,
         "from": from_term,
         "to": to_term,
-        "query_count": len(matches),
+        "query_count": len(source_urls),
         "count": len(matches),
         "matches": matches,
         "meta": meta(source_urls or BASE_URL, status=status),
@@ -767,11 +777,15 @@ def print_human(data: dict[str, Any]) -> None:
 def emit_output(data: dict[str, Any], args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
+        if data.get("status") == "schema_failure":
+            return 6
         if data.get("status") in {"upstream_unavailable", "upstream_blocked"}:
             return 2
         return 0
 
     print_human(data)
+    if data.get("status") == "schema_failure":
+        return 6
     if data.get("status") in {"upstream_unavailable", "upstream_blocked"}:
         return 2
     return 0
@@ -779,7 +793,7 @@ def emit_output(data: dict[str, Any], args: argparse.Namespace) -> int:
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Query Stats NZ DataInfo+ classifications and standards metadata")
-    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="network timeout in seconds")
+    parser.add_argument("--timeout", type=positive_int, default=DEFAULT_TIMEOUT, help="network timeout in seconds")
 
     sub = parser.add_subparsers(dest="command", required=True)
 
@@ -791,7 +805,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="all",
         help="scope to search",
     )
-    search.add_argument("--limit", type=int, default=10)
+    search.add_argument("--limit", type=positive_int, default=10)
     search.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     search.set_defaults(func=command_search)
 
@@ -810,7 +824,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     cls_versions = cls_sub.add_parser("versions", help="fetch item version history")
     cls_versions.add_argument("identifier", help="item identifier or /item/{agency}/{id} URL")
     cls_versions.add_argument("--agency", default="nz.govt.stats", help="agency identifier when identifier is a raw UUID")
-    cls_versions.add_argument("--limit", type=int, default=25, help="max versions to return")
+    cls_versions.add_argument("--limit", type=positive_int, default=25, help="max versions to return")
     cls_versions.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     cls_versions.set_defaults(func=command_classification_versions)
 
@@ -819,7 +833,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     cls_categories.add_argument("--agency", default="nz.govt.stats", help="agency identifier when identifier is a raw UUID")
     cls_categories.add_argument("--code-limit", type=int, default=200, help="max codes to inspect for category references (0 for unlimited)")
     cls_categories.add_argument("--code-depth", type=int, default=2, help="maximum hierarchy depth to inspect")
-    cls_categories.add_argument("--limit", type=int, default=50, help="max categories to resolve")
+    cls_categories.add_argument("--limit", type=positive_int, default=50, help="max categories to resolve")
     cls_categories.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     cls_categories.set_defaults(func=command_classification_categories)
 
@@ -831,13 +845,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default="",
         help="comma-separated extra query variants (e.g. 'crosswalk, correspondence')",
     )
-    concordance.add_argument("--limit", type=int, default=10, help="max matches to return")
+    concordance.add_argument("--limit", type=positive_int, default=10, help="max matches to return")
     concordance.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     concordance.set_defaults(func=command_concordance)
 
     standards = sub.add_parser("standards", help="list/search quality standard metadata")
     standards.add_argument("query", nargs="?", help="optional filter text")
-    standards.add_argument("--limit", type=int, default=20, help="max standards to return")
+    standards.add_argument("--limit", type=positive_int, default=20, help="max standards to return")
     standards.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     standards.set_defaults(func=command_standards)
 
