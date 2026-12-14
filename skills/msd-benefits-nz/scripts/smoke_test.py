@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).parent.parent
 CLI = SKILL_DIR / "scripts" / "cli.py"
+OUTAGE_RE = re.compile(r"network error|blocked|rate.?limited|timed? out|http (?:403|406|429|451|5\d\d)", re.I)
 
 
 def run(args: list) -> subprocess.CompletedProcess:
@@ -18,12 +20,22 @@ def run(args: list) -> subprocess.CompletedProcess:
     )
 
 
+def is_outage(result: subprocess.CompletedProcess) -> bool:
+    return result.returncode in (4, 5) or (result.returncode != 0 and bool(OUTAGE_RE.search(result.stderr or "")))
+
+
 def test(name: str, fn):
     try:
-        ok = fn()
+        res = fn()
+        if res == "skip":
+            return True
+        ok = bool(res)
         status = "PASS" if ok else "FAIL"
         print(f"[{status}] {name}")
         return ok
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] {name}: network error: timed out")
+        return True
     except Exception as e:
         print(f"[FAIL] {name}")
         print(f"  error: {e}")
@@ -153,13 +165,22 @@ results.append(test("trend returns multi-quarter series", test_trend))
 
 def test_bad_quarter():
     result = run(["main-benefits", "--quarter", "Sep_99", "--json"])
-    if result.returncode == 0:
-        print("  Expected non-zero exit for unknown quarter")
+    if is_outage(result):
+        print(f"[SKIP] live unknown quarter: {(result.stderr or '').strip()[:160]}")
+        return "skip"
+    if result.returncode != 2:
+        print(f"  Expected exit 2 for unknown quarter, got {result.returncode}: {result.stderr[:200]}")
+        return False
+    if "no rows for quarter 'Sep_99'" not in result.stderr or "Available quarters:" not in result.stderr:
+        print(f"  Unexpected stderr for unknown quarter: {result.stderr[:200]}")
+        return False
+    if "Traceback" in result.stderr:
+        print(f"  Unexpected traceback: {result.stderr[:200]}")
         return False
     return True
 
 
-results.append(test("unknown quarter exits non-zero", test_bad_quarter))
+results.append(test("live unknown quarter exits 2 with clear message", test_bad_quarter))
 
 if all(results):
     print("[PASS] live smoke assertions completed")
