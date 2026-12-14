@@ -139,39 +139,68 @@ def _allowed_document_hosts(source_url: str) -> frozenset[str]:
     return frozenset({host})
 
 
+_HEADING_TAGS = {"h1": 1, "h2": 2, "h3": 3, "h4": 4, "h5": 5, "h6": 6}
+
+
+def _squash(parts: list[str]) -> str:
+    return " ".join("".join(parts).split())
+
+
 class _DocumentLinkParser(HTMLParser):
-    """Extract document links grouped by their innermost enclosing block element."""
+    """Extract document links with the block chain and headings that precede them.
+
+    Each ``section|article|tr|li`` block records its full text, its *own* text
+    (text not inside a nested block) and a stack of the headings that sit
+    directly in it. Every link records the chain of enclosing blocks from the
+    innermost outwards plus a snapshot of each block's heading stack at the
+    point the link starts, so a party heading in an outer section still governs
+    links inside nested rows or list items.
+    """
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.skip = 0
-        self.root: dict[str, object] = {"tag": None, "parts": [], "links": []}
+        self.root: dict[str, object] = self._new_block(None)
         self.block_stack: list[dict[str, object]] = [self.root]
         self.blocks: list[dict[str, object]] = []
+        self.links: list[dict[str, object]] = []
         self.active_link: dict[str, object] | None = None
+        self.active_heading: dict[str, object] | None = None
 
-    def _append_space(self) -> None:
+    @staticmethod
+    def _new_block(tag: str | None) -> dict[str, object]:
+        return {"tag": tag, "parts": [], "own_parts": [], "headings": []}
+
+    def _append_text(self, text: str) -> None:
         for block in self.block_stack:
-            parts = block["parts"]
-            assert isinstance(parts, list)
-            parts.append(" ")
+            block["parts"].append(text)  # type: ignore[union-attr]
+        self.block_stack[-1]["own_parts"].append(text)  # type: ignore[union-attr]
         if self.active_link is not None:
-            parts = self.active_link["parts"]
-            assert isinstance(parts, list)
-            parts.append(" ")
+            self.active_link["parts"].append(text)  # type: ignore[union-attr]
+        if self.active_heading is not None:
+            self.active_heading["parts"].append(text)  # type: ignore[union-attr]
 
     def _flush_link(self) -> None:
         if self.active_link is None:
             return
-        parts = self.active_link["parts"]
-        assert isinstance(parts, list)
-        title = " ".join("".join(parts).split())
-        owner = self.active_link["owner"]
-        assert isinstance(owner, dict)
-        links = owner["links"]
-        assert isinstance(links, list)
-        links.append((str(self.active_link["href"]), title))
+        self.active_link["title"] = _squash(self.active_link.pop("parts"))  # type: ignore[arg-type]
+        self.links.append(self.active_link)
         self.active_link = None
+
+    def _flush_heading(self) -> None:
+        heading = self.active_heading
+        if heading is None:
+            return
+        self.active_heading = None
+        text = _squash(heading["parts"])  # type: ignore[arg-type]
+        owner = heading["owner"]
+        if not text or owner not in self.block_stack:
+            return
+        stack = owner["headings"]  # type: ignore[index]
+        level = heading["level"]
+        while stack and stack[-1][0] >= level:
+            stack.pop()
+        stack.append((level, text))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         tag = tag.lower()
@@ -181,28 +210,30 @@ class _DocumentLinkParser(HTMLParser):
         if self.skip:
             return
         if tag in _BREAK_TAGS:
-            self._append_space()
+            self._append_text(" ")
+        if tag in _HEADING_TAGS:
+            self._flush_heading()
+            self.active_heading = {"level": _HEADING_TAGS[tag], "parts": [], "owner": self.block_stack[-1]}
         if tag in _BLOCK_TAGS:
-            block: dict[str, object] = {"tag": tag, "parts": [], "links": []}
+            block = self._new_block(tag)
             self.block_stack.append(block)
             self.blocks.append(block)
         if tag == "a":
             self._flush_link()
             href = (dict(attrs).get("href") or "").strip()
             if href:
-                self.active_link = {"href": href, "parts": [], "owner": self.block_stack[-1]}
+                self.active_link = {
+                    "href": href,
+                    "parts": [],
+                    "chain": [
+                        (block, tuple(block["headings"]))  # type: ignore[arg-type]
+                        for block in reversed(self.block_stack)
+                    ],
+                }
 
     def handle_data(self, data: str) -> None:
-        if self.skip:
-            return
-        for block in self.block_stack:
-            parts = block["parts"]
-            assert isinstance(parts, list)
-            parts.append(data)
-        if self.active_link is not None:
-            parts = self.active_link["parts"]
-            assert isinstance(parts, list)
-            parts.append(data)
+        if not self.skip:
+            self._append_text(data)
 
     def handle_endtag(self, tag: str) -> None:
         tag = tag.lower()
@@ -212,18 +243,55 @@ class _DocumentLinkParser(HTMLParser):
         if self.skip:
             return
         if tag in _BREAK_TAGS:
-            self._append_space()
+            self._append_text(" ")
         if tag == "a":
             self._flush_link()
+        if tag in _HEADING_TAGS:
+            self._flush_heading()
         if tag in _BLOCK_TAGS:
             for index in range(len(self.block_stack) - 1, 0, -1):
                 if self.block_stack[index]["tag"] == tag:
+                    if self.active_heading is not None and self.active_heading["owner"] in self.block_stack[index:]:
+                        self._flush_heading()
                     del self.block_stack[index:]
                     break
 
     def close(self) -> None:
         super().close()
         self._flush_link()
+        self._flush_heading()
+
+
+def _link_context(link: dict[str, object], needle: str, page_has_blocks: bool) -> str | None:
+    """Return the matching context for a link, or None when the query does not govern it.
+
+    Walk the enclosing blocks from the innermost outwards:
+    - the innermost block matches on its full text (row/item/section naming the party);
+    - any block whose nearest preceding headings exist decides the link: it matches
+      when one of those headings names the query, otherwise the link belongs to a
+      different heading and is rejected;
+    - an outer block without headings matches on its own text (text outside nested
+      blocks, e.g. ``<li>Party<ul><li><a>``); otherwise keep walking.
+    The page root only contributes headings, unless the page has no blocks at all.
+    """
+    chain = link["chain"]
+    assert isinstance(chain, list)
+    innermost_text = _squash(chain[0][0]["parts"])
+    for depth, (block, headings) in enumerate(chain):
+        is_root = block["tag"] is None
+        if depth == 0 and (not is_root or not page_has_blocks):
+            if needle in innermost_text.casefold():
+                return innermost_text
+        if headings:
+            heading_text = " ".join(text for _, text in headings)
+            if needle in heading_text.casefold():
+                return " ".join(f"{heading_text} {innermost_text}".split()) if depth else innermost_text
+            return None
+        if depth and not is_root:
+            own_text = _squash(block["own_parts"])
+            if needle in own_text.casefold():
+                return " ".join(f"{own_text} {innermost_text}".split())
+    return None
 
 
 def parse_document_links(html: str, source_url: str, retrieved_at: str, query: str) -> list[dict[str, object]]:
@@ -231,33 +299,30 @@ def parse_document_links(html: str, source_url: str, retrieved_at: str, query: s
     parser = _DocumentLinkParser()
     parser.feed(html)
     parser.close()
-    blocks = parser.blocks or [parser.root]
     needle = query.casefold()
+    page_has_blocks = bool(parser.blocks)
     results: list[dict[str, object]] = []
-    for block in blocks:
-        parts = block["parts"]
-        links = block["links"]
-        assert isinstance(parts, list) and isinstance(links, list)
-        block_text = " ".join("".join(parts).split())
-        if needle not in block_text.casefold():
+    for link in parser.links:
+        context = _link_context(link, needle, page_has_blocks)
+        if context is None:
             continue
-        for href, title in links:
-            url = urljoin(source_url, href)
-            parsed = urlparse(url)
-            if (
-                parsed.scheme != "https"
-                or (parsed.hostname or "").lower() not in allowed_hosts
-                or parsed.username
-                or parsed.password
-                or parsed.port not in (None, 443)
-                or not parsed.path.lower().endswith((".pdf", ".csv", ".xlsx"))
-            ):
-                continue
-            results.append({
-                "title": title or parsed.path.rsplit("/", 1)[-1],
-                "document_url": url,
-                "context": block_text[:600],
-                "source_url": source_url,
-                "retrieved_at": retrieved_at,
-            })
+        href, title = str(link["href"]), str(link["title"])
+        url = urljoin(source_url, href)
+        parsed = urlparse(url)
+        if (
+            parsed.scheme != "https"
+            or (parsed.hostname or "").lower() not in allowed_hosts
+            or parsed.username
+            or parsed.password
+            or parsed.port not in (None, 443)
+            or not parsed.path.lower().endswith((".pdf", ".csv", ".xlsx"))
+        ):
+            continue
+        results.append({
+            "title": title or parsed.path.rsplit("/", 1)[-1],
+            "document_url": url,
+            "context": context[:600],
+            "source_url": source_url,
+            "retrieved_at": retrieved_at,
+        })
     return list({row["document_url"]: row for row in results}.values())

@@ -354,5 +354,188 @@ class ResultsExportCliTests(unittest.TestCase):
         self.assertEqual((code, json.loads(stderr)["error"], urls), (5, "source_unavailable", [self.ARCHIVE]))
 
 
+class LinkContextRegressionTests(unittest.TestCase):
+    """Hawk r2 #466: a party heading in an outer block governs links in nested rows/items."""
+
+    SOURCE = "https://elections.nz/finance"
+
+    def urls(self, html: str, query: str, source: str | None = None) -> list[str]:
+        return [str(row["document_url"]) for row in parse_document_links(html, source or self.SOURCE, STAMP, query)]
+
+    def test_outer_heading_governs_links_in_nested_rows_and_items(self) -> None:
+        cases = {
+            "section > h3 > table > tr > a (review failing input)": (
+                '<section><h3>Green Party</h3><table>'
+                '<tr><td>Jane Doe</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr>'
+                '<tr><td>John Roe</td><td><a href="/assets/green-2.pdf">PDF</a></td></tr>'
+                '</table></section>'
+            ),
+            "section > h2 > ul > li > a": (
+                '<section><h2>Green Party</h2><ul>'
+                '<li><a href="/assets/green-1.pdf">2024 return</a></li>'
+                '<li><a href="/assets/green-2.pdf">2023 return</a></li></ul></section>'
+            ),
+            "article > h2 > ul > li > a": (
+                '<article><h2>Green Party</h2><ul>'
+                '<li><a href="/assets/green-1.pdf">2024 return</a></li>'
+                '<li><a href="/assets/green-2.pdf">2023 return</a></li></ul></article>'
+            ),
+            "li text > ul > li > a": (
+                '<ul><li>Green Party<ul>'
+                '<li><a href="/assets/green-1.pdf">2024 return</a></li>'
+                '<li><a href="/assets/green-2.pdf">2023 return</a></li></ul></li></ul>'
+            ),
+            "section > div > h3 wrapper > table > tr > a": (
+                '<section><div class="hdr"><h3><span>Green</span> Party</h3></div><table><tbody>'
+                '<tr><td><a href="/assets/green-1.pdf">PDF</a></td></tr>'
+                '<tr><td><a href="/assets/green-2.pdf">PDF</a></td></tr></tbody></table></section>'
+            ),
+            "h2 > h3 sub-heading > ul > li > a": (
+                '<section><h2>Green Party</h2><h3>2024 returns</h3><ul>'
+                '<li><a href="/assets/green-1.pdf">Return</a></li>'
+                '<li><a href="/assets/green-2.pdf">Audit</a></li></ul></section>'
+            ),
+            "root h2 > ul > li > a": (
+                '<h2>Green Party</h2><ul>'
+                '<li><a href="/assets/green-1.pdf">Return</a></li>'
+                '<li><a href="/assets/green-2.pdf">Audit</a></li></ul>'
+                '<h2>Labour Party</h2><ul><li><a href="/assets/labour-1.pdf">Return</a></li></ul>'
+            ),
+        }
+        expected = ["https://elections.nz/assets/green-1.pdf", "https://elections.nz/assets/green-2.pdf"]
+        for name, html in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.urls(html, "Green Party"), expected)
+
+    def test_other_party_context_stays_excluded(self) -> None:
+        cases = {
+            "other party row in a heading-less table": (
+                '<section><table>'
+                '<tr><td>Green Party</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr>'
+                '<tr><td>Labour Party</td><td><a href="/assets/labour-1.pdf">PDF</a></td></tr>'
+                '</table></section>'
+            ),
+            "sibling sections with their own headings and tables": (
+                '<section><h3>Green Party</h3><table><tr><td><a href="/assets/green-1.pdf">PDF</a></td></tr></table></section>'
+                '<section><h3>Labour Party</h3><table><tr><td><a href="/assets/labour-1.pdf">PDF</a></td></tr></table></section>'
+            ),
+            "later same-level heading in the same section": (
+                '<section><h2>Green Party</h2><ul><li><a href="/assets/green-1.pdf">PDF</a></li></ul>'
+                '<h2>Labour Party</h2><ul><li><a href="/assets/labour-1.pdf">PDF</a></li></ul></section>'
+            ),
+            "nested section with a different heading": (
+                '<section><h2>Green Party</h2><ul><li><a href="/assets/green-1.pdf">PDF</a></li></ul>'
+                '<section><h3>Labour Party</h3><ul><li><a href="/assets/labour-1.pdf">PDF</a></li></ul></section></section>'
+            ),
+            "sibling outer list items": (
+                '<ul><li>Green Party<ul><li><a href="/assets/green-1.pdf">PDF</a></li></ul></li>'
+                '<li>Labour Party<ul><li><a href="/assets/labour-1.pdf">PDF</a></li></ul></li></ul>'
+            ),
+        }
+        for name, html in cases.items():
+            with self.subTest(name):
+                self.assertEqual(self.urls(html, "Green Party"), ["https://elections.nz/assets/green-1.pdf"])
+
+    def test_heading_context_is_reported(self) -> None:
+        rows = parse_document_links(
+            '<section><h3>Green Party</h3><table><tr><td>Jane Doe</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr></table></section>',
+            self.SOURCE, STAMP, "Green Party",
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["title"], "PDF")
+        self.assertIn("Green Party", str(rows[0]["context"]))
+        self.assertIn("Jane Doe", str(rows[0]["context"]))
+
+    def test_review_link_probe_rows(self) -> None:
+        def wrap(anchor: str) -> str:
+            return f"<section><h3>Example Party</h3>{anchor}</section>"
+
+        kept = {
+            '<a href="/assets/x.pdf">x</a>': "https://elections.nz/assets/x.pdf",
+            '<a href="https://www.elections.nz/assets/w.pdf">w</a>': "https://www.elections.nz/assets/w.pdf",
+            '<a href="https://elections.nz/assets/b.pdf">b</a>': "https://elections.nz/assets/b.pdf",
+            "<a class='btn'  href = '/assets/g2.pdf' >g</a>": "https://elections.nz/assets/g2.pdf",
+            '<a data-href="/assets/wrong.pdf" href="/assets/right.pdf">r</a>': "https://elections.nz/assets/right.pdf",
+            '<A HREF="/assets/UPPER.PDF">u</A>': "https://elections.nz/assets/UPPER.PDF",
+            '<a href="/assets/q.pdf?a=1&amp;b=2">q</a>': "https://elections.nz/assets/q.pdf?a=1&b=2",
+            '<a href="/assets/v.pdf?v=2">v</a>': "https://elections.nz/assets/v.pdf?v=2",
+        }
+        for anchor, url in kept.items():
+            with self.subTest(kept=anchor):
+                self.assertEqual(self.urls(wrap(anchor), "Example Party"), [url])
+        for anchor in (
+            '<a href="https://evil.example/x.pdf">x</a>',
+            '<a href="//evil.example/x.pdf">x</a>',
+            '<a href="https://www.elections.nz.evil.example/x.pdf">x</a>',
+            '<a href="javascript:alert(1)//x.pdf">x</a>',
+            '<a href="http://elections.nz/assets/x.pdf">x</a>',
+        ):
+            with self.subTest(dropped=anchor):
+                self.assertEqual(self.urls(wrap(anchor), "Example Party"), [])
+        rows = parse_document_links(
+            wrap('<a href="/assets/g.pdf"><span>Green <strong>2025</strong> donation</span></a>'),
+            self.SOURCE, STAMP, "Example Party",
+        )
+        self.assertEqual([row["title"] for row in rows], ["Green 2025 donation"])
+        self.assertEqual(
+            self.urls(wrap('<a href="/assets/one.pdf">one <a href="/assets/two.pdf">two'), "Example Party"),
+            ["https://elections.nz/assets/one.pdf", "https://elections.nz/assets/two.pdf"],
+        )
+
+    def invoke(self, argv: list[str], response: str | Exception) -> tuple[int, str, str]:
+        stdout, stderr = io.StringIO(), io.StringIO()
+        kwargs = {"side_effect": response} if isinstance(response, Exception) else {"return_value": response}
+        with patch.object(sys, "argv", ["cli.py", *argv]), patch.object(
+            cli.nzfetch, "fetch_text", **kwargs
+        ), contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = cli.main()
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_cli_donations_with_section_heading_and_nested_rows(self) -> None:
+        html = (
+            '<section><h3>Green Party</h3><table>'
+            '<tr><td>Jane Doe</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr>'
+            '<tr><td>John Roe</td><td><a href="/assets/green-2.pdf">PDF</a></td></tr>'
+            '</table></section>'
+            '<section><h3>Labour Party</h3><table>'
+            '<tr><td>Ann Poe</td><td><a href="/assets/labour-1.pdf">PDF</a></td></tr></table></section>'
+        )
+        code, stdout, _ = self.invoke(["donations", "--party", "Green Party", "--json"], html)
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            [row["document_url"] for row in json.loads(stdout)["data"]],
+            ["https://elections.nz/assets/green-1.pdf", "https://elections.nz/assets/green-2.pdf"],
+        )
+
+    def test_cli_review_probe_rows_unchanged(self) -> None:
+        overall = (FIXTURES / "overall-results.csv").read_text(encoding="utf-8")
+        finance = (FIXTURES / "finance.html").read_text(encoding="utf-8")
+        for argv, response, count in (
+            (["results", "--year", "2023", "--limit", "3", "--json"], overall, 2),
+            (["results", "--year", "2017", "--json"], overall, 2),
+            (["finance-aggregates", "--kind", "annual", "--year", "2025", "--json"], ANNUAL, 4),
+            (["finance-rules", "--kind", "annual", "--year", "2025", "--json"], ANNUAL, 2),
+            (["finance-aggregates", "--kind", "expenses", "--year", "2023", "--json"], EXPENSES, 8),
+            (["donations", "--party", "Example Party", "--json"], finance, 1),
+        ):
+            with self.subTest(argv=argv):
+                code, stdout, _ = self.invoke(argv, response)
+                self.assertEqual(code, 0)
+                self.assertEqual(len(json.loads(stdout)["data"]), count)
+        for argv in (
+            ["results", "--year", "2023", "--json"],
+            ["finance-aggregates", "--kind", "annual", "--year", "2025", "--json"],
+        ):
+            with self.subTest(error_page=argv):
+                code, stdout, stderr = self.invoke(argv, "<html><body>Service error</body></html>")
+                self.assertEqual((code, stdout), (6, ""))
+                self.assertEqual(json.loads(stderr)["error"], "invalid_input_or_source_schema")
+            with self.subTest(transport=argv):
+                code, _, stderr = self.invoke(argv, nzfetch.FetchError("HTTP 503 from upstream"))
+                self.assertEqual((code, json.loads(stderr)["error"]), (5, "source_unavailable"))
+                code, _, stderr = self.invoke(argv, nzfetch.Blocked("official source challenge"))
+                self.assertEqual((code, json.loads(stderr)["error"]), (4, "blocked"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
