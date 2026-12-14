@@ -14,6 +14,9 @@ assert navigation==[] and empty==[]
 dissolved=parse_listing((S/"tests/fixtures/open-dissolved.html").read_text(),"https://www3.parliament.nz/en/pb/sc/make-a-submission/open/","2026-11-07T00:00:00Z")
 assert [r["title"] for r in dissolved]==["Example Amendment Bill","Sample Claims Settlement Bill"] and all(r["closing_date"] is None and r["closing_at"] is None and r["status"]=="open" and r["committee"] is None for r in dissolved)
 print("[PASS] fixture select-committee title, deadline, status, N/A deadline and canonical URL")
+import test_contract as _tc
+_tc.run_parser_tests()
+print("[PASS] fixture Radware exit-4 classification, nav-free membership, Deputy Chairperson role, and deadline bounds")
 for invalid in (("reports","--since","not-a-date"),("reports","--since","2026-02-30")):
  run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),*invalid,"--json"],capture_output=True,text=True,timeout=10)
  assert run.returncode==2 and "valid YYYY-MM-DD" in run.stderr
