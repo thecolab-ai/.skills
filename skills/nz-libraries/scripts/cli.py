@@ -196,6 +196,52 @@ def extract_balanced_element(text: str, open_tag_start: int, tag: str = "div") -
     return None
 
 
+_OPEN_TAG_RE = re.compile(r"""<([a-zA-Z][a-zA-Z0-9]*)((?:[^>"']|"[^"]*"|'[^']*')*)>""", re.S)
+_ATTR_RE = re.compile(r"""([^\s=/>"']+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?""", re.S)
+
+
+def parse_tag_attrs(attr_text: str) -> dict[str, str]:
+    """Parse the attribute section of an open tag. First occurrence of a name wins (HTML rule)."""
+    attrs: dict[str, str] = {}
+    for m in _ATTR_RE.finditer(attr_text):
+        name = m.group(1).lower()
+        if name in attrs:
+            continue
+        value = next((g for g in (m.group(2), m.group(3), m.group(4)) if g is not None), "")
+        attrs[name] = html_lib.unescape(value)
+    return attrs
+
+
+def attr_tokens(attrs: dict[str, str], name: str) -> set[str]:
+    """Whitespace-separated tokens of an attribute value (e.g. the class list)."""
+    return set(attrs.get(name, "").split())
+
+
+def iter_open_tags(text: str, tags: set[str] | None = None, pos: int = 0):
+    """Yield (match, tag_name_lower, attrs) for each open tag in text from pos onwards."""
+    for m in _OPEN_TAG_RE.finditer(text, pos):
+        name = m.group(1).lower()
+        if tags is not None and name not in tags:
+            continue
+        yield m, name, parse_tag_attrs(m.group(2))
+
+
+def find_tag_with_classes(text: str, tags: set[str] | None, classes: set[str], pos: int = 0):
+    """First open tag (from pos) whose class list contains every token in classes, exactly."""
+    for m, name, attrs in iter_open_tags(text, tags, pos):
+        if classes <= attr_tokens(attrs, "class"):
+            return m, name, attrs
+    return None
+
+
+def element_text_after(text: str, open_match: re.Match, tag: str) -> str | None:
+    """Raw inner HTML from an open tag up to the next matching close tag (non-nesting tags like h2)."""
+    close = re.search(rf"</{re.escape(tag)}\s*>", text[open_match.end() :], re.I)
+    if not close:
+        return None
+    return text[open_match.end() : open_match.end() + close.start()]
+
+
 def validate_allowed_url(url: str) -> None:
     try:
         parsed = urllib.parse.urlparse(url)
@@ -749,9 +795,10 @@ def bibliocommons_availability(network: str, raw_id: str):
 
 def parse_christchurch_branches():
     text = request_text("https://christchurch.bibliocommons.com/locations/locations?limit=0&fragment=true")
-    li_re = re.compile(r'<li\b[^>]*\bclass=["\'][^"\']*\blocation-information\b[^"\']*["\'][^>]*>', re.I)
     branches = []
-    for match in li_re.finditer(text):
+    for match, _, attrs in iter_open_tags(text, {"li"}):
+        if "location-information" not in attr_tokens(attrs, "class"):
+            continue
         extracted = extract_balanced_element(text, match.start(), "li")
         if extracted is None:
             continue
@@ -818,73 +865,56 @@ def parse_wellington_hours():
     return hours_by_name
 
 
-def _extract_href(tag_html: str) -> str | None:
-    match = re.search(r'\bhref\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|([^\s>]+))', tag_html, re.I)
-    if not match:
+def _wellington_tile_title(block: str) -> str | None:
+    found = find_tag_with_classes(block, {"h2"}, {"tile__title"})
+    if not found:
         return None
-    return match.group(1) or match.group(2) or match.group(3)
+    return element_text_after(block, found[0], "h2")
 
 
 def extract_wellington_tiles(text: str) -> list[tuple[str, str]]:
     tiles: list[tuple[str, str]] = []
-    container_re = re.compile(
-        r'<(div|li|article|section)\b[^>]*\bclass=["\'][^"\']*\btile\b[^"\']*["\'][^>]*>',
-        re.I,
-    )
+    container_tags = {"div", "li", "article", "section"}
     pos = 0
     found_tile_containers = False
     while True:
-        match = container_re.search(text, pos)
-        if not match:
+        found = find_tag_with_classes(text, container_tags, {"tile"}, pos)
+        if not found:
             break
-        extracted = extract_balanced_element(text, match.start(), match.group(1))
+        match, tag_name, _ = found
+        extracted = extract_balanced_element(text, match.start(), tag_name)
         if extracted is None:
             pos = match.end()
             continue
         block, end_pos = extracted
         pos = end_pos
-        if "tile__link" in block or "tile__title" in block:
+        link = find_tag_with_classes(block, {"a"}, {"tile__link"})
+        title = _wellington_tile_title(block)
+        if link or title is not None:
             found_tile_containers = True
-        link_match = re.search(
-            r'<a\b[^>]*\bclass=["\'][^"\']*\btile__link\b[^"\']*["\'][^>]*>',
-            block,
-            re.I,
-        )
-        title_match = re.search(
-            r'<h2\b[^>]*\bclass=["\'][^"\']*\btile__title\b[^"\']*["\'][^>]*>(.*?)</h2>',
-            block,
-            re.I | re.S,
-        )
-        if link_match and title_match:
-            href = _extract_href(link_match.group(0))
+        if link and title is not None:
+            href = link[2].get("href")
             if href:
-                tiles.append((href, title_match.group(1)))
+                tiles.append((href, title))
     if found_tile_containers:
         return tiles
-    anchor_re = re.compile(
-        r'<a\b[^>]*\bclass=["\'][^"\']*\btile__link\b[^"\']*["\'][^>]*>',
-        re.I,
-    )
     pos = 0
     while True:
-        match = anchor_re.search(text, pos)
-        if not match:
+        found = find_tag_with_classes(text, {"a"}, {"tile__link"}, pos)
+        if not found:
             break
+        match, _, attrs = found
         extracted = extract_balanced_element(text, match.start(), "a")
         if extracted is None:
             pos = match.end()
             continue
         block, end_pos = extracted
         pos = end_pos
-        title_match = re.search(
-            r'<h2\b[^>]*\bclass=["\'][^"\']*\btile__title\b[^"\']*["\'][^>]*>(.*?)</h2>',
-            block,
-            re.I | re.S,
-        )
-        if title_match:
-            href = _extract_href(match.group(0))
+        title = _wellington_tile_title(block)
+        if title is not None:
+            href = attrs.get("href")
             if href:
-                tiles.append((href, title_match.group(1)))
+                tiles.append((href, title))
     return tiles
 
 
@@ -938,22 +968,21 @@ def enrich_wellington_branch(branch):
         text = request_text(branch["url"], headers=wcl_headers())
     except SkillError:
         return branch
-    addr_heading = re.search(
-        r'<span\b[^>]*\bclass=["\'][^"\']*\bbilingual-h2__text--en\b[^"\']*["\'][^>]*>\s*Address\s*</span>',
-        text,
-        re.I | re.S,
-    )
-    if addr_heading:
-        after_heading = text[addr_heading.end() :]
+    heading_end = None
+    for span, _, attrs in iter_open_tags(text, {"span"}):
+        if "bilingual-h2__text--en" not in attr_tokens(attrs, "class"):
+            continue
+        label = re.match(r"\s*Address\s*</span\s*>", text[span.end() :], re.I)
+        if label:
+            heading_end = span.end() + label.end()
+            break
+    if heading_end is not None:
+        after_heading = text[heading_end:]
         section_end_match = re.search(r"<h[12]\b|</(?:section|article|main)>", after_heading, re.I)
         section_slice = after_heading[: section_end_match.start()] if section_end_match else after_heading
-        rich_match = re.search(
-            r'<div\b[^>]*\bclass=["\'][^"\']*\brich-text\b[^"\']*["\'][^>]*>',
-            section_slice,
-            re.I,
-        )
-        if rich_match:
-            rich_start = addr_heading.end() + rich_match.start()
+        rich = find_tag_with_classes(section_slice, {"div"}, {"rich-text"})
+        if rich:
+            rich_start = heading_end + rich[0].start()
             extracted = extract_balanced_element(text, rich_start, "div")
             if extracted is not None:
                 paragraphs = [p for p in re.findall(r"<p[^>]*>(.*?)</p>", extracted[0], re.I | re.S)]
@@ -1121,32 +1150,23 @@ def sirsi_url(network: str, path: str) -> str:
 
 
 def sirsi_field(block: str, field: str) -> str:
-    escaped = re.escape(field)
-    for match in re.finditer(
-        rf'<div\b[^>]*\bclass=["\'][^"\']*\b(?:displayElementText[^"\']*\b{escaped}|{escaped}[^"\']*\bdisplayElementText)\b[^"\']*["\'][^>]*>',
-        block,
-        re.I,
-    ):
-        extracted = extract_balanced_element(block, match.start(), "div")
-        if extracted is not None:
-            return clean_text(extracted[0])
-    for match in re.finditer(
-        rf'<div\b[^>]*\b(?:class|id)=["\'][^"\']*\b{escaped}\b[^"\']*["\'][^>]*>',
-        block,
-        re.I,
-    ):
-        if re.search(r'\bclass=["\'][^"\']*\bdisplayElementLabel\b', match.group(0), re.I):
+    for match, _, attrs in iter_open_tags(block, {"div"}):
+        if {"displayElementText", field} <= attr_tokens(attrs, "class"):
+            extracted = extract_balanced_element(block, match.start(), "div")
+            if extracted is not None:
+                return clean_text(extracted[0])
+    for match, _, attrs in iter_open_tags(block, {"div"}):
+        classes = attr_tokens(attrs, "class")
+        if field not in classes and field not in attr_tokens(attrs, "id"):
+            continue
+        if "displayElementLabel" in classes:
             continue
         extracted = extract_balanced_element(block, match.start(), "div")
         if extracted is None:
             continue
-        text_div = re.search(
-            r'<div\b[^>]*\bclass=["\'][^"\']*\bdisplayElementText\b[^"\']*["\'][^>]*>',
-            extracted[0],
-            re.I,
-        )
+        text_div = find_tag_with_classes(extracted[0], {"div"}, {"displayElementText"})
         if text_div:
-            val = extract_balanced_element(extracted[0], text_div.start(), "div")
+            val = extract_balanced_element(extracted[0], text_div[0].start(), "div")
             if val is not None:
                 return clean_text(val[0])
         return ""
@@ -1205,14 +1225,10 @@ def sirsi_detail_page(network: str, raw_id: str):
 
 
 def _sirsi_field_value_in_block(block: str, field: str) -> str:
-    val_match = re.search(
-        rf'<div\b[^>]*\bclass=["\'][^"\']*\b{re.escape(field)}_value\b[^"\']*["\'][^>]*>',
-        block,
-        re.I,
-    )
-    if not val_match:
+    found = find_tag_with_classes(block, {"div"}, {f"{field}_value"})
+    if not found:
         return ""
-    extracted = extract_balanced_element(block, val_match.start(), "div")
+    extracted = extract_balanced_element(block, found[0].start(), "div")
     if extracted is None:
         return ""
     return clean_text(extracted[0])

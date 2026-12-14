@@ -484,6 +484,349 @@ def test_sirsi_kotui_parsers_no_cross_row_leaks() -> None:
     ]
 
 
+# ---------------------------------------------------------------------------
+# Transport-level harness: patches urllib.request.OpenerDirector.open so that
+# both the nzfetch path and the Sirsi cookie-opener path run their real code.
+# ---------------------------------------------------------------------------
+
+class _FakeHTTPResponse:
+    def __init__(self, url: str, body: bytes, content_type: str = "text/html; charset=utf-8", final_url: str | None = None):
+        self._buf = io.BytesIO(body)
+        self._url = final_url or url
+        self.status = 200
+        self.code = 200
+        self.headers = Message()
+        self.headers["Content-Type"] = content_type
+
+    def geturl(self):
+        return self._url
+
+    def getcode(self):
+        return 200
+
+    def info(self):
+        return self.headers
+
+    def read(self, n=-1):
+        return self._buf.read() if n is None or n < 0 else self._buf.read(n)
+
+    def close(self):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+class _ZeroStream:
+    """A body that never ends (only the bounded reader may stop it)."""
+
+    def __init__(self):
+        self.total = 0
+
+    def read(self, n=-1):
+        n = 65536 if n is None or n < 0 else n
+        self.total += n
+        return b"x" * n
+
+
+def _transport(route):
+    """route(url, method) -> bytes | (bytes, content_type) | (bytes, content_type, final_url) | Exception."""
+
+    def fake_open(self, req, data=None, timeout=None):
+        url = req.full_url if isinstance(req, urllib.request.Request) else str(req)
+        method = req.get_method() if isinstance(req, urllib.request.Request) else "GET"
+        result = route(url, method)
+        if isinstance(result, BaseException):
+            raise result
+        if isinstance(result, _FakeHTTPResponse):
+            return result
+        if isinstance(result, bytes):
+            return _FakeHTTPResponse(url, result)
+        return _FakeHTTPResponse(url, *result)
+
+    return mock.patch.multiple(
+        "urllib.request.OpenerDirector", open=fake_open
+    )
+
+
+def _run_transport(argv: list[str], route) -> tuple[int, dict | None, str, str]:
+    cli._AUCKLAND_CUSTOMER_DOMAIN = "elgar.ap.iiivega.com"
+    with _transport(route), mock.patch.object(cli.nzfetch, "proxy_url", return_value=""):
+        rc, out, err = _run_cmd(argv)
+    assert "Traceback" not in err, err
+    try:
+        payload = json.loads(out) if out.strip() else None
+    except json.JSONDecodeError:
+        payload = None
+    return rc, payload, out, err
+
+
+def _all_down(url, method):
+    return urllib.error.URLError("connection refused (offline test)")
+
+
+WCL_HOURS_HTML = (
+    "<table><tr><th>Location</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr>"
+    "<tr><td>Karori Library</td>" + "<td>9am - 5pm</td>" * 7 + "</tr>"
+    "<tr><td>Newtown Library</td>" + "<td>10am - 5pm</td>" * 7 + "</tr>"
+    "<tr><td>Johnsonville Library | Waitohi</td>" + "<td>8am - 8pm</td>" * 7 + "</tr>"
+    "</table>"
+)
+
+
+def _wellington_route(locations_html: str):
+    def route(url, method):
+        if url == cli.WCL_LOCATIONS:
+            return locations_html.encode("utf-8")
+        if url == cli.WCL_HOURS:
+            return WCL_HOURS_HTML.encode("utf-8")
+        if url.startswith(cli.WCL_BASE + "/visit/locations/"):
+            return b"<html><body><p>No address section</p></body></html>"
+        return urllib.error.URLError("unexpected URL in test: " + url)
+
+    return route
+
+
+def _tile(slug: str, name: str, cls: str = "tile tile--location", tag: str = "div") -> str:
+    return (
+        f'<{tag} class="{cls}"><a class="tile__link" href="/visit/locations/{slug}/">'
+        f'<h2 class="tile__title">{name}</h2></a></{tag}>'
+    )
+
+
+def test_wellington_tile_class_tokens_exact() -> None:
+    three = _tile("karori", "Karori Library") + _tile("newtown", "Newtown Library") + _tile("johnsonville", "Johnsonville Library | Waitohi")
+    expected = ["Karori Library", "Newtown Library", "Johnsonville Library | Waitohi"]
+
+    # --- failing input (review r1): `tile-grid` wrapper must not be treated as a `tile` ---
+    html = f'<html><body><div class="tile-grid">{three}</div></body></html>'
+    rc, payload, out, _ = _run_transport(["branches", "--network", "wellington", "--json"], _wellington_route(html))
+    assert rc == 0, (rc, out)
+    names = [b["name"] for b in payload["branches"]]
+    assert names == expected, names
+    assert payload["branches"][1]["url"] == "https://www.wcl.govt.nz/visit/locations/newtown/", payload
+    assert payload["branches"][0]["hours"]["Monday"] == "9am - 5pm", payload
+
+    # --- failing input variant: `<ul class="tile-grid">` around `<li class="tile">` ---
+    li_three = "".join(_tile(s, n, "tile", "li") for s, n in [("karori", "Karori Library"), ("newtown", "Newtown Library"), ("johnsonville", "Johnsonville Library | Waitohi")])
+    html = f'<div class="tile-grid"><ul class="tile-grid__list">{li_three}</ul></div>'
+    assert [t[1] for t in cli.extract_wellington_tiles(html)] == expected
+
+    # --- passing probe r2: ul.tiles > li.tile, h2 nested in a div inside the link, plus hours ---
+    r2 = (
+        '<ul class="tiles">'
+        '<li class="tile"><a class="tile__link" href="/visit/locations/karori/"><div class="tile__body">'
+        '<h2 class="tile__title">Karori Library</h2></div></a></li>'
+        '<li class="tile"><a class="tile__link" href="/visit/locations/newtown/"><div class="tile__body">'
+        '<h2 class="tile__title">Newtown Library</h2></div></a></li>'
+        '</ul>'
+    )
+    rc, payload, out, _ = _run_transport(["branches", "--network", "wellington", "--json"], _wellington_route(r2))
+    assert rc == 0, (rc, out)
+    assert [b["name"] for b in payload["branches"]] == ["Karori Library", "Newtown Library"], payload
+    assert payload["branches"][0]["hours"]["Monday"] == "9am - 5pm", payload
+
+    # --- passing probe a7: shipped fixture (promo tile with no h2 before Karori) through transport ---
+    rc, payload, out, _ = _run_transport(
+        ["branches", "--network", "wellington", "--json"], _wellington_route(_read_fixture("wellington_locations.html"))
+    )
+    assert rc == 0, (rc, out)
+    karori = payload["branches"][0]
+    assert karori["name"] == "Karori Library" and karori["url"].endswith("/visit/locations/karori/"), karori
+
+    # --- own nearby rows ---
+    # Modifier-only classes (`tile--featured`, `tile__link--more`) are not the tokens themselves.
+    html = (
+        '<div class="tile--featured"><a class="tile__link--more" href="/visit/locations/promo/">'
+        '<h2 class="tile__title--promo">Promo</h2></a></div>'
+        f'<div class="tiles">{_tile("karori", "Karori Library", "tile")}{_tile("newtown", "Newtown Library", "card tile")}</div>'
+    )
+    assert cli.extract_wellington_tiles(html) == [
+        ("/visit/locations/karori/", "Karori Library"),
+        ("/visit/locations/newtown/", "Newtown Library"),
+    ], cli.extract_wellington_tiles(html)
+    # Attribute order, single quotes, extra whitespace and an <article> container.
+    html = (
+        "<article data-x='1' class='  tile\n tile--location '><a href='/visit/locations/karori/' class='tile__link'>"
+        "<h2 id='t1' class='tile__title'>Karori Library</h2></a></article>"
+    )
+    assert cli.extract_wellington_tiles(html) == [("/visit/locations/karori/", "Karori Library")]
+    # A `rich-text-intro` div before the real `rich-text` must not be taken as the address block.
+    detail = (
+        '<h2><span class="bilingual-h2__text--en">Address</span></h2>'
+        '<div class="rich-text-intro"><p>Find us here</p></div>'
+        '<div class="rich-text"><p>247 Karori Road, Karori, Wellington 6012</p></div>'
+    )
+    with mock.patch.object(cli, "request_text", return_value=detail):
+        branch = cli.enrich_wellington_branch({"url": "https://www.wcl.govt.nz/visit/locations/karori/"})
+    assert branch["address"] == "247 Karori Road, Karori, Wellington 6012", branch
+
+
+def test_hawk_probe_rows_through_transport() -> None:
+    # a1: branches, every upstream URLError -> exit 5 with 3 errors
+    rc, payload, out, _ = _run_transport(["branches", "--json"], _all_down)
+    assert rc == 5 and payload["count"] == 0 and len(payload["errors"]) == 3, (rc, out)
+
+    # a2: search without --network, all six down -> exit 5
+    rc, payload, out, _ = _run_transport(["search", "hobbit", "--json"], _all_down)
+    assert rc == 5 and payload["count"] == 0 and len(payload["errors"]) == 6, (rc, out)
+
+    # a3: branch Karori, all down -> exit 5 with upstream errors, not "no branch matched"
+    rc, payload, out, err = _run_transport(["branch", "Karori", "--json"], _all_down)
+    assert rc == 5, (rc, out, err)
+    assert "no branch matched" not in (out + err), (out, err)
+
+    # a4: Vega JSON POST answered with an HTML challenge -> blocked (4)
+    def vega_challenge(url, method):
+        if url.startswith(cli.AUCKLAND_API):
+            return (b"<html><head><title>Just a moment...</title></head><body>Checking your browser</body></html>", "text/html; charset=utf-8")
+        return urllib.error.URLError("offline")
+
+    rc, payload, out, err = _run_transport(["search", "luminaries", "--network", "auckland", "--json"], vega_challenge)
+    assert rc == 4, (rc, out, err)
+
+    # r5: Vega valid JSON, the other five networks down -> exit 0 with 1 result + 5 errors
+    vega_body = _read_fixture("auckland_vega_search.json").encode("utf-8")
+
+    def vega_ok(url, method):
+        if url.startswith(cli.AUCKLAND_API):
+            return (vega_body, "application/json")
+        return urllib.error.URLError("offline")
+
+    rc, payload, out, _ = _run_transport(["search", "luminaries", "--json"], vega_ok)
+    assert rc == 0 and payload["count"] == 1 and len(payload["errors"]) == 5, (rc, out)
+
+    # h1: Vega {"totalResults": NaN} -> schema (6)
+    def vega_nan(url, method):
+        return (b'{"totalResults": NaN, "data": []}', "application/json")
+
+    rc, _, out, err = _run_transport(["search", "x", "--network", "auckland", "--json"], vega_nan)
+    assert rc == 6, (rc, out, err)
+
+    # h2: Vega returns a JSON list for search and book -> schema (6), no traceback
+    def vega_list(url, method):
+        return (b"[1, 2, 3]", "application/json")
+
+    for argv in (["search", "x", "--network", "auckland", "--json"], ["book", "auckland:abc123", "--json"]):
+        rc, _, out, err = _run_transport(argv, vega_list)
+        assert rc == 6, (argv, rc, out, err)
+
+    kotui_detail = _read_fixture("kotui_detail.html").encode("utf-8")
+
+    # a5: Kotui detail final URL off-allowlist -> 5
+    def evil_final(url, method):
+        return (kotui_detail, "text/html; charset=utf-8", "https://evil.example.invalid/x")
+
+    rc, _, out, err = _run_transport(["book", "dunedin:SD_ILS:1", "--json"], evil_final)
+    assert rc == 5 and "allowlist" in (out + err), (rc, out, err)
+
+    # a6: Kotui detail body larger than the 16 MiB bound -> 5 with size-limit message
+    stream = _ZeroStream()
+
+    def huge(url, method):
+        resp = _FakeHTTPResponse(url, b"")
+        resp._buf = stream
+        return resp
+
+    rc, _, out, err = _run_transport(["book", "dunedin:SD_ILS:1", "--json"], huge)
+    assert rc == 5 and "size limit" in (out + err), (rc, out, err)
+    assert stream.total <= cli.MAX_RESPONSE_BYTES + 2 * cli.READ_CHUNK_BYTES, stream.total
+
+    # h4: Sirsi redirects to http downgrade / lookalike host / userinfo / non-default port -> rejected (5)
+    handler = cli._AllowlistRedirectHandler()
+    req = urllib.request.Request("https://ent.kotui.org.nz/client/en_AU/hamilton/")
+    for bad in (
+        "http://ent.kotui.org.nz/client/en_AU/hamilton/",
+        "https://ent.kotui.org.nz.evil.invalid/client/",
+        "https://user:pass@ent.kotui.org.nz/client/",
+        "https://ent.kotui.org.nz:8443/client/",
+    ):
+        try:
+            handler.redirect_request(req, None, 302, "Found", Message(), bad)
+            raise AssertionError(f"redirect to {bad} was accepted")
+        except cli.SkillError as exc:
+            assert exc.code == 5, (bad, exc.code)
+
+    # a8 / r3: Sirsi search with real-style multi-token classes and same-title rows
+    r3 = (
+        '<div id="results_cell0" class="results_cell">'
+        '<input type="hidden" value="ent://SD_ILS/0/SD_ILS:100" />'
+        '<a id="detailLink0" title="Pōtiki">Pōtiki</a>'
+        '<div class="displayElementWrapper INITIAL_AUTHOR_SRCH">'
+        '<div class="displayElementLabel text-h5 INITIAL_AUTHOR_SRCH_label">Author</div>'
+        '<div class="displayElementText text-p highlightMe INITIAL_AUTHOR_SRCH"><a href="#">Grace, Patricia</a></div></div>'
+        '<div class="displayElementWrapper PUBDATE_RANGE">'
+        '<div class="displayElementText text-p PUBDATE_RANGE">1986</div></div>'
+        '</div>'
+        '<div id="results_cell1" class="results_cell">'
+        '<input type="hidden" value="ent://SD_ILS/0/SD_ILS:101" />'
+        '<a id="detailLink1" title="Pōtiki">Pōtiki</a>'
+        '<div class="displayElementWrapper INITIAL_AUTHOR_SRCH">'
+        '<div class="displayElementLabel text-h5 INITIAL_AUTHOR_SRCH_label">Author</div></div>'
+        '<div class="displayElementWrapper PUBDATE_RANGE">'
+        '<div class="displayElementText text-p PUBDATE_RANGE">1995</div></div>'
+        '</div><div id="results_wrapper_bottom"></div>'
+    )
+    rc, payload, out, _ = _run_transport(["search", "potiki", "--network", "hamilton", "--json"], lambda u, m: r3.encode("utf-8"))
+    assert rc == 0, (rc, out)
+    rows = [(r["raw_id"], r["title"], r["author"], r["year"]) for r in payload["results"]]
+    assert rows == [("SD_ILS:100", "Pōtiki", "Grace, Patricia", "1986"), ("SD_ILS:101", "Pōtiki", "", "1995")], rows
+    rc, payload, out, _ = _run_transport(
+        ["search", "bone people", "--network", "hamilton", "--json"], lambda u, m: _read_fixture("kotui_search.html").encode("utf-8")
+    )
+    assert rc == 0 and payload["results"][1]["author"] == "", (rc, out)
+
+    # r4 / a9: Kotui detail with multi-class *_value divs and items inside a table
+    r4 = (
+        "<html><head><title>Pōtiki</title></head><body>"
+        '<div id="detail0_TITLE"><div class="displayElementText text-p TITLE_value">Pōtiki / Patricia Grace</div></div>'
+        '<div id="detail0_AUTHOR"><div class="displayElementText AUTHOR_value highlightMe">Grace, Patricia</div></div>'
+        "<table><tr>"
+        '<td id="detail0_child0_LOCATION"><div class="asyncFieldLOCATION LOCATION_value">Hamilton Central</div></td>'
+        '<td id="detail0_child0_CALLNUM"><div class="CALLNUM_value text-p">NZ F GRA</div></td>'
+        "</tr><tr>"
+        '<td id="detail0_child1_LOCATION"><div class="LOCATION_value">Hillcrest</div></td>'
+        '<td id="detail0_child1_CALLNUM"><div class="CALLNUM_value">NZ F GRA c.2</div></td>'
+        "</tr></table></body></html>"
+    )
+    rc, payload, out, _ = _run_transport(["book", "hamilton:SD_ILS:100", "--json"], lambda u, m: r4.encode("utf-8"))
+    assert rc == 0, (rc, out)
+    book = payload.get("book", payload)
+    assert book["title"] == "Pōtiki / Patricia Grace" and book["author"] == "Grace, Patricia", book
+    assert [(i.get("location"), i.get("callnum")) for i in book["items"]] == [
+        ("Hamilton Central", "NZ F GRA"),
+        ("Hillcrest", "NZ F GRA c.2"),
+    ], book["items"]
+    rc, payload, out, _ = _run_transport(["book", "dunedin:SD_ILS:1", "--json"], lambda u, m: kotui_detail)
+    assert rc == 0, (rc, out)
+    book = payload.get("book", payload)
+    assert book["author"] == "", book
+    assert [(i.get("location"), i.get("callnum")) for i in book["items"]] == [
+        (None, "NZ F HUL"),
+        ("Central Dunedin City", "NZ F HUL c.2"),
+    ], book["items"]
+
+    # a10: Christchurch Fendalton without phone must not take the footer phone
+    rc, payload, out, _ = _run_transport(
+        ["branches", "--network", "christchurch", "--json"], lambda u, m: _read_fixture("christchurch_locations.html").encode("utf-8")
+    )
+    assert rc == 0, (rc, out)
+    fendalton = [b for b in payload["branches"] if b["name"] == "Fendalton Library"][0]
+    assert fendalton["phone"] == "", fendalton
+
+    # a11 / r6: Auckland last branch must not take footer hours/address
+    rc, payload, out, _ = _run_transport(
+        ["branches", "--network", "auckland", "--json"], lambda u, m: _read_fixture("auckland_locations.html").encode("utf-8")
+    )
+    assert rc == 0, (rc, out)
+    whanga = payload["branches"][-1]
+    assert whanga["name"] == "Whangaparāoa Library", whanga
+    assert whanga["hours"]["Monday"] == "9am - 5pm" and whanga["address"] == "9 Main Street, Stanmore Bay", whanga
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -495,6 +838,8 @@ def main() -> int:
     test_wellington_branches_parser_boundaries()
     test_christchurch_parsers()
     test_sirsi_kotui_parsers_no_cross_row_leaks()
+    test_wellington_tile_class_tokens_exact()
+    test_hawk_probe_rows_through_transport()
     print("[PASS] nz-libraries fail-closed outage, allowlist/bounds, JSON challenge, and parser boundary tests")
     return 0
 
