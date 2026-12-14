@@ -152,11 +152,35 @@ def get_bill_by_id(bill_id: str) -> dict[str, Any]:
     return _request(f"{BILL_URL}/{urllib.parse.quote(bill_id)}")
 
 
-def resolve_bill(ref: str) -> dict[str, Any]:
-    """Resolve a bill id (GUID) or bill number (e.g. '324-1') to full detail."""
+def _parliament_matches(value: Any, parliament: int) -> bool:
+    if isinstance(value, bool):
+        return False
+    if isinstance(value, int):
+        return value == parliament
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip()) == parliament
+    return False
+
+
+def _describe_candidate(b: dict[str, Any]) -> str:
+    return (
+        f"{b.get('bill_number') or '?'} (Parliament {b.get('parliament') if b.get('parliament') is not None else '?'}) "
+        f"{b.get('title') or '?'} [id {b.get('id') or '?'}]"
+    )
+
+
+def resolve_bill(ref: str, parliament: int | None = None) -> dict[str, Any]:
+    """Resolve a bill id (GUID) or bill number (e.g. '324-1') to full detail.
+
+    Bill numbers restart each Parliament and titles can repeat, so a number or
+    title that matches more than one bill is an error (exit 2) listing the
+    candidates, unless ``parliament`` narrows it to exactly one.
+    """
     cleaned = ref.strip()
     if not cleaned:
         raise InputError("bill reference must not be empty")
+    if parliament is not None and parliament < 1:
+        raise InputError("--parliament must be >= 1")
     bill_id = cleaned
     if not GUID_RE.match(cleaned):
         found = search_bills(cleaned, "all", 20, 1)["results"]
@@ -164,15 +188,31 @@ def resolve_bill(ref: str) -> dict[str, Any]:
         exact = [b for b in found if (b.get("bill_number") or "").strip().lower() == needle]
         if not exact:
             exact = [b for b in found if (b.get("title") or "").strip().lower() == needle]
-        if not exact:
+        if parliament is not None:
+            exact = [b for b in exact if _parliament_matches(b.get("parliament"), parliament)]
+        # The same bill listed twice is not ambiguous; distinct ids are.
+        unique: dict[str, dict[str, Any]] = {}
+        for b in exact:
+            bid = b.get("id")
+            if not isinstance(bid, str) or not bid.strip():
+                raise SchemaError(f"matched bill {cleaned!r} is missing an id")
+            unique.setdefault(bid.strip(), b)
+        if not unique:
+            scope = f" in Parliament {parliament}" if parliament is not None else ""
             raise InputError(
-                f"no exact bill match found for {cleaned!r}; pass an exact bill number (e.g. '324-1') or GUID, or search with 'bills --keyword'"
+                f"no exact bill match found for {cleaned!r}{scope}; pass an exact bill number (e.g. '324-1') or GUID, or search with 'bills --keyword'"
             )
-        match = exact[0]
-        if not isinstance(match.get("id"), str) or not match["id"].strip():
-            raise SchemaError(f"matched bill {cleaned!r} is missing an id")
-        bill_id = match["id"]
-    return normalise_detail(get_bill_by_id(bill_id))
+        if len(unique) > 1:
+            listing = "; ".join(_describe_candidate(b) for b in unique.values())
+            raise InputError(
+                f"{cleaned!r} matches {len(unique)} bills (bill numbers restart each Parliament): {listing}. "
+                "Pass the bill id (GUID) or add --parliament N"
+            )
+        bill_id = next(iter(unique))
+    detail = normalise_detail(get_bill_by_id(bill_id))
+    if parliament is not None and not _parliament_matches(detail.get("parliament"), parliament):
+        raise InputError(f"bill {cleaned!r} belongs to Parliament {detail.get('parliament')}, not {parliament}")
+    return detail
 
 
 # ---------------------------------------------------------------------------
@@ -183,7 +223,16 @@ def page_url(bill_id: str | None) -> str | None:
     return f"{BASE}/v/6/{bill_id}" if bill_id else None
 
 
+_SUMMARY_STRING_FIELDS = ("id", "title", "billNumber")
+
+
 def normalise_summary(b: dict[str, Any]) -> dict[str, Any]:
+    for field in _SUMMARY_STRING_FIELDS:
+        value = b.get(field)
+        if value is not None and not isinstance(value, str):
+            raise SchemaError(
+                f"unexpected bills search response: '{field}' must be a string, got {type(value).__name__}"
+            )
     bid = b.get("id")
     return {
         "id": bid,
@@ -280,7 +329,7 @@ def cmd_bills(args: argparse.Namespace) -> int:
 
 
 def cmd_bill(args: argparse.Namespace) -> int:
-    bill = resolve_bill(args.bill)
+    bill = resolve_bill(args.bill, args.parliament)
     if args.json:
         print(json.dumps(bill, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
@@ -324,6 +373,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_bill = sub.add_parser("bill", help="show one bill's detail and stage timeline")
     p_bill.add_argument("bill", help="bill number (e.g. 324-1) or bill id (GUID)")
+    p_bill.add_argument("--parliament", type=int, help="Parliament number (e.g. 54) when a bill number or title repeats across Parliaments")
     p_bill.add_argument("--json", action="store_true", help="emit JSON")
     p_bill.set_defaults(func=cmd_bill)
 
