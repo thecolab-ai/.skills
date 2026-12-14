@@ -176,6 +176,16 @@ ROWS = [
      [("AAA", None)]),
     ("rc5 strike nested inside an unmarked full-price span before the sale price",
      item(A + '<span class="full-price"><s>$39.99</s></span><span class="full-price">$19.99</span>'), [("AAA", 19.99)]),
+    # recheck 6 (#374 0a94cdf): an explicit sale price beats the regular price on the same card
+    ("rc6 separate regular and sale prices return the sale price",
+     '<div class="item">\n  <a data-product-code="CABL100" href="/product/CABL100">USB-C Cable 1m</a>\n'
+     '  <div class="regular-price">\n    <div class="ginc price-display">Regular price <span class="full-price">$39.99</span></div>\n  </div>\n'
+     '  <div class="sale-price">\n    <div class="ginc">Sale price <span class="full-price">$19.99</span></div>\n  </div>\n</div>',
+     [("CABL100", 19.99)]),
+    ("rc6 sale price listed before the regular price still wins",
+     item(A + '<div class="sale-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'
+          '<div class="regular-price"><div class="ginc"><span class="full-price">$39.99</span></div></div>'),
+     [("AAA", 19.99)]),
 ]
 
 MAINTENANCE = "<html><head><title>Maintenance</title></head><body><h1>We will be back soon</h1></body></html>"

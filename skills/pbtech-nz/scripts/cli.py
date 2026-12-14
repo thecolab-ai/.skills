@@ -65,6 +65,8 @@ PROMO_CLASS = re.compile(r"cross-?sell|up-?sell|recommend|related|delivery|spons
 WAS_TAGS = {"del", "s", "strike"}
 WAS_CLASS = re.compile(r"(?:^|[-_])(?:was|old|rrp|strike|strikethrough|crossed|before|original|line-through)(?:$|[-_])", re.I)
 PRICE_AMOUNT = re.compile(r"^\$[0-9,]+(?:\.\d{2})?$")
+# A regular-price wrapper is the current price unless the card also shows a separate sale price.
+REGULAR_CLASS = re.compile(r"(?:^|[-_])regular(?:$|[-_])", re.I)
 
 
 def _classes(node):
@@ -194,7 +196,7 @@ class _CardDomIndexer(HTMLParser):
         for node in self.prices:
             if not (lo <= node.start < hi) or node is card:
                 continue
-            in_ginc = was = blocked = False
+            in_ginc = was = blocked = regular = False
             current = node
             while current is not None and current is not card:
                 classes = _classes(current)
@@ -203,11 +205,16 @@ class _CardDomIndexer(HTMLParser):
                     break
                 if self._is_was(current):
                     was = True
+                if any(REGULAR_CLASS.search(c) for c in classes):
+                    regular = True
                 if "ginc" in classes:
                     in_ginc = True
                 current = current.parent
             if not blocked and not was:
-                usable.append((node, in_ginc))
+                usable.append((node, in_ginc, regular))
+        if any(not regular for _node, _in_ginc, regular in usable):
+            usable = [item for item in usable if not item[2]]
+        usable = [(node, in_ginc) for node, in_ginc, _regular in usable]
         for node, in_ginc in usable:
             text = self._price_text(node)
             if in_ginc and any(c.startswith("full-price") or "full-price" in c for c in _classes(node)) and re.search(r"\d", text):
