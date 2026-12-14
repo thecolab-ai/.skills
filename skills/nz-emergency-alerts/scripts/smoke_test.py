@@ -40,6 +40,25 @@ except ValueError: pass
 else: raise AssertionError("oversized linked-entry feeds must fail closed")
 print("[PASS] fixture CAP 1.2 fields and polygon point matching")
 print("[PASS] complete bounded linked-entry retrieval precedes result filtering")
+cancel_xml = (
+    '<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">'
+    "<identifier>NZ-TEST-1-CANCEL</identifier>"
+    "<sender>official@example.govt.nz</sender>"
+    "<sent>2026-07-19T01:00:00Z</sent>"
+    "<status>Actual</status>"
+    "<msgType>Cancel</msgType>"
+    "<scope>Public</scope>"
+    "<references>official@example.govt.nz,NZ-TEST-1,2026-07-19T12:00:00+12:00</references>"
+    "</alert>"
+)
+cancel_alert = mod.parse_cap(ET.fromstring(cancel_xml), "https://alerthub.civildefence.govt.nz/alerts/cancel.xml", "2026-07-19T01:05:00Z")
+assert cancel_alert["message_type"] == "Cancel" and cancel_alert["areas"] == []
+offset_alert = {**alerts[0], "sent": "2026-07-19T12:00:00+12:00"}
+assert mod.active_alerts([offset_alert, cancel_alert], datetime(2026, 7, 19, 2, tzinfo=timezone.utc)) == [], "Cancel sent at 01:00Z must cancel Alert sent at 12:00+12:00 (00:00Z)"
+assert mod.area_matches_region(alerts[0]["areas"], "test square") is True
+assert mod.area_matches_region(alerts[0]["areas"], "polygons") is False
+assert mod.point_in_circle(41.2865, -5.2238, "-41.2865,174.7762 10") is False
+print("[PASS] fixture CAP 1.2 info-less Cancel, timezone sort, region matching, and antipodal circle")
 rss_body = (SKILL / "tests" / "fixtures" / "cap-rss.xml").read_bytes()
 rss_status, rss_alerts, rss_linked = mod.parse_feed(rss_body, "https://alerts.metservice.com/cap/rss", "2026-07-19T00:00:00Z")
 assert rss_status["title"] == "Metservice Public CAP Alerts" and rss_status["updated"] == "2026-07-19T00:00:00Z"

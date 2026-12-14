@@ -77,32 +77,39 @@ def parse_cap(node: ET.Element, source_url: str, retrieved_at: str) -> dict[str,
         raise ValueError(f"CAP alert missing required fields: {', '.join(missing)}")
     _parse_time(required["sent"])
     infos = node.findall(f"{{{CAP_NS}}}info")
-    if not infos:
+    msg_type_fold = required["msgType"].casefold()
+    if not infos and msg_type_fold not in {"cancel", "ack"}:
         raise ValueError("CAP alert contained no info blocks")
-    info = next((item for item in infos if (_direct_text(item, CAP_NS, "language") or "en").lower().startswith("en")), infos[0])
+    info = next((item for item in infos if (_direct_text(item, CAP_NS, "language") or "en").lower().startswith("en")), infos[0]) if infos else None
     areas: list[dict[str, object]] = []
-    for area in info.findall(f"{{{CAP_NS}}}area"):
-        geocodes = []
-        for geocode in area.findall(f"{{{CAP_NS}}}geocode"):
-            geocodes.append({
-                "name": _direct_text(geocode, CAP_NS, "valueName"),
-                "value": _direct_text(geocode, CAP_NS, "value"),
+    if info is not None:
+        for area in info.findall(f"{{{CAP_NS}}}area"):
+            geocodes = []
+            for geocode in area.findall(f"{{{CAP_NS}}}geocode"):
+                geocodes.append({
+                    "name": _direct_text(geocode, CAP_NS, "valueName"),
+                    "value": _direct_text(geocode, CAP_NS, "value"),
+                })
+            areas.append({
+                "description": _direct_text(area, CAP_NS, "areaDesc"),
+                "polygons": [" ".join((item.text or "").split()) for item in area.findall(f"{{{CAP_NS}}}polygon") if (item.text or "").strip()],
+                "circles": [" ".join((item.text or "").split()) for item in area.findall(f"{{{CAP_NS}}}circle") if (item.text or "").strip()],
+                "geocodes": geocodes,
             })
-        areas.append({
-            "description": _direct_text(area, CAP_NS, "areaDesc"),
-            "polygons": [" ".join((item.text or "").split()) for item in area.findall(f"{{{CAP_NS}}}polygon") if (item.text or "").strip()],
-            "circles": [" ".join((item.text or "").split()) for item in area.findall(f"{{{CAP_NS}}}circle") if (item.text or "").strip()],
-            "geocodes": geocodes,
-        })
     record: dict[str, object] = {
         "id": required["identifier"], "sender": required["sender"], "sent": required["sent"],
         "status": required["status"], "message_type": required["msgType"], "scope": required["scope"],
         "references": _direct_text(node, CAP_NS, "references"),
-        "event": _direct_text(info, CAP_NS, "event"), "severity": _direct_text(info, CAP_NS, "severity"),
-        "urgency": _direct_text(info, CAP_NS, "urgency"), "certainty": _direct_text(info, CAP_NS, "certainty"),
-        "effective": _direct_text(info, CAP_NS, "effective"), "onset": _direct_text(info, CAP_NS, "onset"),
-        "expires": _direct_text(info, CAP_NS, "expires"), "headline": _direct_text(info, CAP_NS, "headline"),
-        "description": _direct_text(info, CAP_NS, "description"), "instruction": _direct_text(info, CAP_NS, "instruction"),
+        "event": _direct_text(info, CAP_NS, "event") if info is not None else None,
+        "severity": _direct_text(info, CAP_NS, "severity") if info is not None else None,
+        "urgency": _direct_text(info, CAP_NS, "urgency") if info is not None else None,
+        "certainty": _direct_text(info, CAP_NS, "certainty") if info is not None else None,
+        "effective": _direct_text(info, CAP_NS, "effective") if info is not None else None,
+        "onset": _direct_text(info, CAP_NS, "onset") if info is not None else None,
+        "expires": _direct_text(info, CAP_NS, "expires") if info is not None else None,
+        "headline": _direct_text(info, CAP_NS, "headline") if info is not None else None,
+        "description": _direct_text(info, CAP_NS, "description") if info is not None else None,
+        "instruction": _direct_text(info, CAP_NS, "instruction") if info is not None else None,
         "areas": areas, "source_url": source_url, "retrieved_at": retrieved_at,
     }
     for field in ("effective", "onset", "expires"):
@@ -267,10 +274,13 @@ def point_in_circle(lat: float, lon: float, circle: str) -> bool:
         radius_km = float(radius_text)
     except ValueError as exc:
         raise ValueError("CAP circle contained an invalid coordinate or radius") from exc
+    if not (math.isfinite(centre_lat) and math.isfinite(centre_lon) and math.isfinite(radius_km) and radius_km >= 0):
+        raise ValueError("CAP circle contained an invalid coordinate or radius")
     phi1, phi2 = math.radians(lat), math.radians(centre_lat)
     delta_phi = math.radians(centre_lat - lat)
     delta_lambda = math.radians(centre_lon - lon)
     a = math.sin(delta_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
+    a = min(1.0, max(0.0, a))
     return 6371.0088 * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a)) <= radius_km
 
 
@@ -280,17 +290,44 @@ def area_contains(area: dict[str, object], lat: float, lon: float) -> bool:
     )
 
 
+def area_matches_region(areas: list[dict[str, object]], needle: str) -> bool:
+    q = needle.casefold().strip()
+    if not q:
+        return False
+    for area in areas:
+        if not isinstance(area, dict):
+            continue
+        desc = str(area.get("description") or "").casefold()
+        if q in desc:
+            return True
+        for geocode in area.get("geocodes") or []:
+            if isinstance(geocode, dict) and q in str(geocode.get("value") or "").casefold():
+                return True
+    return False
+
+
 def _referenced_ids(value: object) -> set[str]:
     if not isinstance(value, str):
         return set()
     return {part.split(",", 2)[1] for part in value.split() if part.count(",") >= 2}
 
 
+def _sent_sort_key(row: dict[str, object]) -> datetime:
+    raw = str(row.get("sent") or "")
+    try:
+        parsed = _parse_time(raw)
+        if parsed is not None:
+            return parsed
+    except ValueError:
+        pass
+    return datetime.min.replace(tzinfo=timezone.utc)
+
+
 def active_alerts(alerts: list[dict[str, object]], now: datetime) -> list[dict[str, object]]:
     # Keyed per feed so an identifier collision across publishers cannot dedupe
     # silently, and one feed's references cannot cancel another feed's alert.
     selected: dict[tuple[str, str], dict[str, object]] = {}
-    for alert in sorted(alerts, key=lambda row: str(row.get("sent") or "")):
+    for alert in sorted(alerts, key=_sent_sort_key):
         feed = str(alert.get("feed") or "")
         message_type = str(alert.get("message_type") or "")
         for referenced in _referenced_ids(alert.get("references")):
@@ -370,7 +407,7 @@ def main() -> int:
             data = active_alerts(alerts, now) if args.command != "alert" else alerts
             if args.command == "near":
                 data = [row for row in data if any(area_contains(area, args.lat, args.lon) for area in row.get("areas", []))]
-            elif args.command == "region": data = [row for row in data if args.name.casefold() in json.dumps(row.get("areas", []), ensure_ascii=False).casefold()]
+            elif args.command == "region": data = [row for row in data if area_matches_region(row.get("areas", []), args.name)]
             elif args.command == "agency": data = [row for row in data if args.name.casefold() in str(row.get("sender") or "").casefold()]
             elif args.command == "severity": data = [row for row in data if args.level.casefold() == str(row.get("severity") or "").casefold()]
             elif args.command == "alert": data = [row for row in data if args.id == row.get("id")]
