@@ -239,9 +239,11 @@ def parse_job_card(block: str) -> dict[str, Any]:
 
 
 def parse_total_count(text: str) -> int | None:
+    # Only result-specific counts. The site-wide "Find your ideal job at SEEK
+    # with N jobs" meta text appears on every page (including soft-404s and the
+    # homepage), so it is never a count for this search.
     for pattern in [
         r"<h1[^>]*>\s*([0-9,]+)\s+[^<]*jobs?",
-        r"Find your ideal job at SEEK with\s*([0-9,]+)",
         r"epn\.jobs_count=([0-9,]+)",
     ]:
         m = re.search(pattern, text, flags=re.I)
@@ -254,7 +256,7 @@ def _looks_like_empty_search(text: str) -> bool:
     return bool(
         re.search(
             r'data-automation\s*=\s*["\']noResults["\']|no matching search results|couldn.?t find any jobs|\b0\s+jobs?\b',
-            text,
+            html.unescape(text),  # SSR markup entity-encodes apostrophes (&#x27;)
             flags=re.I,
         )
     )
@@ -264,8 +266,14 @@ def parse_search_page(text: str, *, source_url: str, elapsed_ms: int, limit: int
     jobs = [parse_job_card(block) for block in extract_article_blocks(text)]
     jobs = [job for job in jobs if job.get("job_id") or job.get("title")]
     total_count = parse_total_count(text)
-    if not jobs and total_count is None and not _looks_like_empty_search(text):
-        die(f"schema error: no SEEK job cards or result count found at {source_url}", 6)
+    if not jobs:
+        # Fail closed: a page without job cards is only a genuine zero-result
+        # search when SEEK says so explicitly. A count alone cannot vouch for it
+        # (drifted card markup or a soft-404 still carries count text).
+        if not _looks_like_empty_search(text):
+            die(f"schema error: no SEEK job cards or explicit no-results marker found at {source_url}", 6)
+        if total_count:
+            die(f"schema error: SEEK reports {total_count} results but no job cards were parsed at {source_url}", 6)
     return {
         "source_url": source_url,
         "total_count": total_count,
@@ -365,8 +373,10 @@ def cmd_search(args: argparse.Namespace) -> None:
 
 def cmd_job(args: argparse.Namespace) -> None:
     job_id = args.job_id.strip()
-    if not re.fullmatch(r"\d+", job_id):
-        die("job id must be numeric digits only", 2)
+    # ASCII 0-9 only: str.isdigit()/\d also accept full-width and other Unicode
+    # digits, which cannot be sent in a request path.
+    if not job_id.isascii() or not re.fullmatch(r"[1-9][0-9]*", job_id):
+        die("job id must be a positive number using ASCII digits 0-9 only", 2)
     url = f"{BASE}/job/{job_id}"
     started = time.perf_counter()
     text, final_url = fetch_text(url)
