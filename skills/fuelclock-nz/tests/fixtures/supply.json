@@ -1,0 +1,73 @@
+{
+  "timestamp": "2026-07-15T12:00:00+00:00",
+  "anchorDate": "2026-07-12T11:59:00Z",
+  "mbieAsAtDate": "11:59pm Sunday 12 July",
+  "overallRisk": "moderate",
+  "countdownHours": 432.0,
+  "lowestFuel": {
+    "fuelType": "diesel",
+    "label": "Diesel",
+    "currentDays": 18.0,
+    "totalDays": 24.5,
+    "onLandDays": 14.0,
+    "onWaterDays": 4.0,
+    "msoThreshold": 21.0,
+    "belowMSO": true,
+    "calendarDaysToDepletion": 26.0,
+    "dailyConsumptionML": 10500000,
+    "currentStockML": 189000000,
+    "remainingOnWaterDays": 4.0,
+    "remainingOnWaterML": 42000000,
+    "mbieInCountryDays": 19.5
+  },
+  "fuelStates": [
+    {
+      "fuelType": "petrol",
+      "label": "Petrol",
+      "currentDays": 29.5,
+      "totalDays": 33.0,
+      "onLandDays": 24.5,
+      "onWaterDays": 5.0,
+      "msoThreshold": 28.0,
+      "belowMSO": false,
+      "calendarDaysToDepletion": 41.0,
+      "dailyConsumptionML": 8100000,
+      "currentStockML": 238950000,
+      "remainingOnWaterDays": 5.0,
+      "remainingOnWaterML": 40500000,
+      "mbieInCountryDays": 30.2
+    },
+    {
+      "fuelType": "diesel",
+      "label": "Diesel",
+      "currentDays": 18.0,
+      "totalDays": 24.5,
+      "onLandDays": 14.0,
+      "onWaterDays": 4.0,
+      "msoThreshold": 21.0,
+      "belowMSO": true,
+      "calendarDaysToDepletion": 26.0,
+      "dailyConsumptionML": 10500000,
+      "currentStockML": 189000000,
+      "remainingOnWaterDays": 4.0,
+      "remainingOnWaterML": 42000000,
+      "mbieInCountryDays": 19.5
+    },
+    {
+      "fuelType": "jet",
+      "label": "Jet Fuel",
+      "currentDays": 26.0,
+      "totalDays": 30.0,
+      "onLandDays": 21.0,
+      "onWaterDays": 5.0,
+      "msoThreshold": 24.0,
+      "belowMSO": false,
+      "calendarDaysToDepletion": 35.0,
+      "dailyConsumptionML": 4800000,
+      "currentStockML": 124800000,
+      "remainingOnWaterDays": 5.0,
+      "remainingOnWaterML": 24000000,
+      "mbieInCountryDays": 27.1
+    }
+  ]
+}

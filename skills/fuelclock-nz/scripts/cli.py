@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import pathlib
+import re
 import sys
 import time
 from typing import Any
@@ -24,12 +26,21 @@ DEFAULT_TIMEOUT = 10
 
 PRICE_FUEL_ORDER = ["91", "95", "98", "diesel"]
 SUPPLY_FUEL_ORDER = ["petrol", "diesel", "jet"]
+EXIT_BLOCKED = 4
+EXIT_TRANSPORT_FAILURE = 5
+EXIT_SCHEMA_FAILURE = 6
+
+_ISO_TS_RE = re.compile(
+    r"^(?P<date>\d{4}-\d{2}-\d{2})(?P<sep>[Tt ])(?P<time>\d{2}:\d{2}(?::\d{2})?)"
+    r"(?:\.(?P<frac>\d+))?"
+    r"(?P<tz>[Zz]|[+-]\d{2}(?::?\d{2}(?::\d{2})?)?)?$"
+)
 
 try:
     from zoneinfo import ZoneInfo
     NZ_TZ: dt.tzinfo = ZoneInfo("Pacific/Auckland")
 except Exception:
-    NZ_TZ = dt.timezone(dt.timedelta(hours=12), name="Pacific/Auckland")
+    NZ_TZ = dt.timezone(dt.timedelta(hours=12), name="NZST")
 
 
 def die(message: str, code: int = 1) -> None:
@@ -37,21 +48,90 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
+def _reject_non_finite(token: str) -> Any:
+    raise ValueError(f"non-finite JSON number: {token}")
+
+
+def _require_finite(value: Any, context: str = "response") -> None:
+    if isinstance(value, float) and not math.isfinite(value):
+        die(f"schema error in {context}: non-finite number {value!r}", code=EXIT_SCHEMA_FAILURE)
+    elif isinstance(value, dict):
+        for v in value.values():
+            _require_finite(v, context)
+    elif isinstance(value, list):
+        for item in value:
+            _require_finite(item, context)
+
+
+def _require_dict(value: Any, context: str) -> dict:
+    if not isinstance(value, dict):
+        die(f"schema error in {context}: expected JSON object, got {type(value).__name__}", code=EXIT_SCHEMA_FAILURE)
+    return value
+
+
+def _require_list_of_dicts(value: Any, context: str) -> list[dict]:
+    if not isinstance(value, list) or any(not isinstance(item, dict) for item in value):
+        die(f"schema error in {context}: expected list of objects", code=EXIT_SCHEMA_FAILURE)
+    return value
+
+
+# Numeric row fields validated at the parse boundary. A missing key keeps the
+# existing default; a present value must be a finite int/float (bool, str and
+# null are schema failures) unless the field is listed as nullable, in which
+# case null means "not reported" and renderers already skip it.
+PRICE_NUMERIC_FIELDS = ("price", "change7d", "change28d", "changePercent28d", "min", "max", "stationCount")
+SUPPLY_NUMERIC_FIELDS = (
+    "currentDays", "totalDays", "onLandDays", "onWaterDays", "msoThreshold",
+    "calendarDaysToDepletion", "dailyConsumptionML", "currentStockML",
+    "remainingOnWaterDays", "remainingOnWaterML", "mbieInCountryDays",
+)
+VESSEL_NUMERIC_FIELDS = ("cargoML", "cargoDays", "progressPct")
+VESSEL_NULLABLE_FIELDS = ("progressPct",)
+PRICE_NULLABLE_FIELDS = ("stationCount",)
+MARKET_NUMERIC_FIELDS = ("probability", "volume", "liquidity")
+MARKET_NULLABLE_FIELDS = ("liquidity",)
+SUBMARKET_NUMERIC_FIELDS = ("probability",)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _require_numeric_fields(
+    row: dict, fields: tuple[str, ...], context: str, nullable: tuple[str, ...] = ()
+) -> None:
+    for key in fields:
+        if key not in row:
+            continue
+        value = row[key]
+        if value is None and key in nullable:
+            continue
+        if not _is_number(value):
+            die(
+                f"schema error in {context}: field '{key}' must be a finite number, got {type(value).__name__} {value!r}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+
+
 def request_json(path: str, timeout: int = DEFAULT_TIMEOUT) -> Any:
     url = f"{BASE_URL}{path}"
     try:
         body, _ct, _final = nzfetch.fetch_bytes(url, timeout=timeout, accept="application/json")
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"blocked by upstream: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"upstream unavailable: {e}", code=EXIT_TRANSPORT_FAILURE)
     except (TimeoutError, OSError) as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=EXIT_TRANSPORT_FAILURE)
     raw = body.decode("utf-8", "replace")
+    if not raw.strip():
+        die(f"schema error: empty response body from {url}", code=EXIT_SCHEMA_FAILURE)
     try:
-        return json.loads(raw) if raw else None
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        parsed = json.loads(raw, parse_constant=_reject_non_finite)
+    except (json.JSONDecodeError, ValueError) as e:
+        die(f"invalid JSON from {url}: {e}", code=EXIT_SCHEMA_FAILURE)
+    _require_finite(parsed, url)
+    return parsed
 
 
 def positive_int(raw: str) -> int:
@@ -64,12 +144,38 @@ def positive_int(raw: str) -> int:
     return v
 
 
+def normalize_iso_timestamp(value: str) -> str:
+    text = value.strip()
+    m = _ISO_TS_RE.match(text)
+    if not m:
+        return text
+    sep = "T" if m.group("sep").lower() == "t" else " "
+    frac = m.group("frac")
+    frac_part = f".{frac[:6].ljust(6, '0')}" if frac is not None else ""
+    tz = m.group("tz") or ""
+    if tz in ("Z", "z"):
+        tz = "+00:00"
+    elif len(tz) == 3 and tz[0] in ("+", "-"):
+        tz = f"{tz}:00"
+    elif len(tz) == 5 and tz[0] in ("+", "-") and ":" not in tz:
+        tz = f"{tz[:3]}:{tz[3:]}"
+    return f"{m.group('date')}{sep}{m.group('time')}{frac_part}{tz}"
+
+
+def parse_iso_datetime(value: str) -> dt.datetime:
+    parsed = dt.datetime.fromisoformat(normalize_iso_timestamp(value))
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=dt.timezone.utc)
+    return parsed
+
+
 def format_nz_datetime(value: str | None) -> str:
     if not value:
         return "unknown"
     try:
-        d = dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")).astimezone(NZ_TZ)
-        return d.strftime("%-d %b %Y, %-I:%M %p NZST")
+        d = parse_iso_datetime(str(value)).astimezone(NZ_TZ)
+        tz_label = d.tzname() or "NZST"
+        return f"{d.strftime('%-d %b %Y, %-I:%M %p')} {tz_label}"
     except Exception:
         return str(value)
 
@@ -103,35 +209,80 @@ def format_percent(value: float) -> str:
 # --- Data fetchers ---
 
 def get_fuel_prices() -> dict:
-    return request_json("/api/fuel-prices") or {}
+    data = _require_dict(request_json("/api/fuel-prices"), "/api/fuel-prices")
+    if "prices" not in data:
+        die("schema error in /api/fuel-prices: missing 'prices' list", code=EXIT_SCHEMA_FAILURE)
+    for row in _require_list_of_dicts(data["prices"], "/api/fuel-prices prices"):
+        _require_numeric_fields(
+            row, PRICE_NUMERIC_FIELDS, "/api/fuel-prices prices", nullable=PRICE_NULLABLE_FIELDS
+        )
+    return data
 
 
 def get_supply_status() -> dict:
-    return request_json("/api/fuel-data") or {}
+    data = _require_dict(request_json("/api/fuel-data"), "/api/fuel-data")
+    if "fuelStates" not in data:
+        die("schema error in /api/fuel-data: missing 'fuelStates' list", code=EXIT_SCHEMA_FAILURE)
+    for row in _require_list_of_dicts(data["fuelStates"], "/api/fuel-data fuelStates"):
+        _require_numeric_fields(row, SUPPLY_NUMERIC_FIELDS, "/api/fuel-data fuelStates")
+    if data.get("lowestFuel") is not None:
+        lowest = _require_dict(data["lowestFuel"], "/api/fuel-data lowestFuel")
+        _require_numeric_fields(lowest, SUPPLY_NUMERIC_FIELDS, "/api/fuel-data lowestFuel")
+    _require_numeric_fields(data, ("countdownHours",), "/api/fuel-data", nullable=("countdownHours",))
+    return data
 
 
 def get_vessels() -> dict:
-    return request_json("/api/vessels") or {}
+    data = _require_dict(request_json("/api/vessels"), "/api/vessels")
+    if "vessels" not in data:
+        die("schema error in /api/vessels: missing 'vessels' list", code=EXIT_SCHEMA_FAILURE)
+    for row in _require_list_of_dicts(data["vessels"], "/api/vessels vessels"):
+        _require_numeric_fields(row, VESSEL_NUMERIC_FIELDS, "/api/vessels vessels", nullable=VESSEL_NULLABLE_FIELDS)
+    if data.get("govOnWaterByFuel") is not None:
+        gov = _require_dict(data["govOnWaterByFuel"], "/api/vessels govOnWaterByFuel")
+        _require_numeric_fields(gov, tuple(gov), "/api/vessels govOnWaterByFuel", nullable=tuple(gov))
+    return data
 
 
 def get_geopolitical_risk() -> dict:
-    markets = request_json("/api/polymarket") or []
+    markets = _require_list_of_dicts(request_json("/api/polymarket"), "/api/polymarket")
+    for m in markets:
+        _require_numeric_fields(m, MARKET_NUMERIC_FIELDS, "/api/polymarket", nullable=MARKET_NULLABLE_FIELDS)
+        if m.get("subMarkets") is not None:
+            for sub in _require_list_of_dicts(m["subMarkets"], "/api/polymarket subMarkets"):
+                _require_numeric_fields(sub, SUBMARKET_NUMERIC_FIELDS, "/api/polymarket subMarkets")
     fetched_at = None
+    fetched_ts: float | None = None
     for m in markets:
         lu = m.get("lastUpdated")
-        if lu and (fetched_at is None or lu > fetched_at):
-            fetched_at = lu
+        if not isinstance(lu, str) or not lu:
+            continue
+        try:
+            ts = parse_iso_datetime(lu).timestamp()
+        except Exception:
+            ts = None
+        if fetched_at is None:
+            fetched_at, fetched_ts = lu, ts
+        elif ts is not None and fetched_ts is not None:
+            if ts > fetched_ts:
+                fetched_at, fetched_ts = lu, ts
+        elif lu > fetched_at:
+            fetched_at, fetched_ts = lu, ts
     return {"markets": markets, "fetchedAt": fetched_at}
 
 
 def get_news() -> dict:
-    return request_json("/api/news") or {}
+    data = _require_dict(request_json("/api/news"), "/api/news")
+    if "articles" not in data:
+        die("schema error in /api/news: missing 'articles' list", code=EXIT_SCHEMA_FAILURE)
+    _require_list_of_dicts(data["articles"], "/api/news articles")
+    return data
 
 
 # --- View helpers ---
 
 def price_row_fuel(row: dict) -> str:
-    lower = row.get("type", "").lower()
+    lower = str(row.get("type") or "").lower()
     if "diesel" in lower:
         return "diesel"
     if lower.startswith("98"):
@@ -146,6 +297,7 @@ def price_label(fuel: str) -> str:
 
 
 def select_price_rows(rows: list[dict], fuel: str | None = None) -> list[dict]:
+    _require_finite(rows, "prices")
     filtered = [r for r in rows if not fuel or price_row_fuel(r) == fuel]
     filtered.sort(key=lambda r: PRICE_FUEL_ORDER.index(price_row_fuel(r)) if price_row_fuel(r) in PRICE_FUEL_ORDER else 99)
     return [
@@ -218,7 +370,7 @@ def eta_sort_value(vessel: dict) -> float:
     if not eta:
         return float("inf")
     try:
-        return dt.datetime.fromisoformat(str(eta).replace("Z", "+00:00")).timestamp()
+        return parse_iso_datetime(str(eta)).timestamp()
     except Exception:
         return float("inf")
 
@@ -252,16 +404,18 @@ def select_risk_rows(markets: list[dict], limit: int | None = None) -> list[dict
     ]
 
 
-def select_news_rows(articles: list[dict], limit: int | None = None) -> list[dict]:
+def news_sort_value(article: dict) -> float:
+    date_str = article.get("date")
+    if not date_str:
+        return 0.0
     try:
-        sorted_articles = sorted(
-            articles,
-            key=lambda a: dt.datetime.fromisoformat(str(a.get("date", "")).replace("Z", "+00:00")).timestamp()
-            if a.get("date") else 0,
-            reverse=True,
-        )
+        return parse_iso_datetime(str(date_str)).timestamp()
     except Exception:
-        sorted_articles = list(articles)
+        return 0.0
+
+
+def select_news_rows(articles: list[dict], limit: int | None = None) -> list[dict]:
+    sorted_articles = sorted(articles, key=news_sort_value, reverse=True)
     if limit is not None:
         sorted_articles = sorted_articles[:limit]
     return [
@@ -284,7 +438,8 @@ def render_prices(rows: list[dict], fetched_at: str, source: str, is_fallback: b
             f"- {r['label']}: {format_price(r['price'])}, "
             f"7d {format_direction(r['direction7d'])} {format_cents(r['change7d'])}, "
             f"28d {format_direction(r['direction28d'])} {format_cents(r['change28d'])} ({r['changePercent28d']:.1f}%), "
-            f"range {format_price(r['min'])} to {format_price(r['max'])} across {r['stationCount']:,} stations"
+            f"range {format_price(r['min'])} to {format_price(r['max'])}"
+            + (f" across {r['stationCount']:,} stations" if r["stationCount"] is not None else "")
         )
     if is_fallback:
         lines.append("")
@@ -301,7 +456,11 @@ def render_supply(rows: list[dict], meta: dict) -> str:
             f"Tightest fuel: {lowest['label']}, {format_days(lowest['currentDays'])} remaining, "
             f"gap to MSO {format_gap_to_mso(lowest['gapToMSODays'])}, depletion in {format_days(lowest['calendarDaysToDepletion'])}"
         )
-    lines.append(f"Countdown: {meta.get('countdownHours', 0):.1f} hours ({format_days((meta.get('countdownHours', 0)) / 24)})")
+    countdown = meta.get("countdownHours")
+    if countdown is None:
+        lines.append("Countdown: unknown")
+    else:
+        lines.append(f"Countdown: {countdown:.1f} hours ({format_days(countdown / 24)})")
     lines.append("")
     if not rows:
         lines.append("No fuels matched the selected filters.")
@@ -391,8 +550,12 @@ def render_news(rows: list[dict], fetched_at: str) -> str:
 # --- Commands ---
 
 def emit(data: Any, as_json: bool, render_fn) -> None:
+    _require_finite(data, "output")
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        try:
+            print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+        except ValueError as e:
+            die(f"schema error serializing output: {e}", code=EXIT_SCHEMA_FAILURE)
     else:
         print(render_fn())
 
