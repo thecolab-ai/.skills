@@ -5466,14 +5466,14 @@
       "source_type": "official",
       "source_url": "https://www.ombudsman.parliament.nz/resources",
       "auth": "none",
-      "access_mode": "public-api",
+      "access_mode": "html-readonly",
       "data_class": "public",
       "writes": false,
       "browser": false,
       "risk": "low",
       "cache_ttl": "24h",
       "schema_version": "1",
-      "skill_type": "public-api",
+      "skill_type": "html-readonly",
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.ombudsman.parliament.nz"
