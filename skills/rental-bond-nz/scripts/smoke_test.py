@@ -144,12 +144,12 @@ def run_fixtures() -> bool:
     assert metadata["area"] == "Auckland - Avondale" and period_start == "2026-05"
     print("[PASS] fixture Tenancy market-rent table parser")
 
-    # 1. --bedrooms 3 must NOT match "3+ bedrooms", while 3+ matches 3, 3+, and 4
+    # 1. --bedrooms matching (main's behaviour): 3 matches 3 and the 3+ rollup; 3+ matches 3, 3+, and 4
     exact_3 = module.parse_market_rent_payload({"Table": sample_table}, None, None, module.parse_bedrooms_arg("3"))
-    assert [r["size"] for r in exact_3] == ["3 bedrooms"], f"exact --bedrooms 3 matched wrong rows: {[r['size'] for r in exact_3]}"
+    assert [r["size"] for r in exact_3] == ["3 bedrooms", "3+ bedrooms"], f"--bedrooms 3 matched: {[r['size'] for r in exact_3]}"
     plus_3 = module.parse_market_rent_payload({"Table": sample_table}, None, None, module.parse_bedrooms_arg("3+"))
     assert [r["size"] for r in plus_3] == ["3 bedrooms", "3+ bedrooms", "4 bedrooms"]
-    print("[PASS] fixture exact --bedrooms 3 excludes 3+ rollup")
+    print("[PASS] fixture --bedrooms 3 / 3+ matching")
 
     # 2. Invalid --bedrooms must exit cleanly (code 2) without a Python traceback
     bad_bed = run(["market-rent", "--area", "Auckland - Avondale", "--bedrooms", "invalid", "--json"], timeout=20)
@@ -157,13 +157,15 @@ def run_fixtures() -> bool:
     assert "Traceback" not in bad_bed.stderr, f"uncaught traceback on bad --bedrooms: {bad_bed.stderr}"
     print("[PASS] fixture invalid --bedrooms fails cleanly without traceback")
 
-    # 3. CKAN fallback in cmd_datasets works even when Tenancy HTML page is blocked
+    # 3. cmd_datasets fails (no empty success) when the Tenancy page is blocked
     with mock.patch.object(module, "discover_tenancy_links", side_effect=module.BlockedError("incapsula blocked")):
-        with mock.patch.object(module, "discover_ckan_packages", return_value=[{"name": "rental-bond-data", "csv_resources": []}]):
-            ds = module.cmd_datasets(argparse.Namespace(query="", limit=5, timeout=10))
-            assert ds["ckan_count"] == 1 and ds["tenancy_asset_count"] == 0
-            assert ds.get("warnings"), "expected warning when Tenancy page was unavailable"
-    print("[PASS] fixture cmd_datasets preserves CKAN fallback when Tenancy page is blocked")
+        with mock.patch.object(module, "discover_ckan_packages", return_value=[]):
+            try:
+                module.cmd_datasets(argparse.Namespace(query="", limit=5, timeout=10))
+                raise AssertionError("cmd_datasets returned success when Tenancy was blocked")
+            except module.BlockedError:
+                pass
+    print("[PASS] fixture cmd_datasets fails when the Tenancy page is blocked")
 
     # 4. Current /market-rent-api/suggestLocations endpoint & fail-closed on {"error": ...} or 404
     assert module.MARKET_RENT_SUGGEST == "https://www.tenancy.govt.nz/market-rent-api/suggestLocations"
@@ -179,7 +181,7 @@ def run_fixtures() -> bool:
     with mock.patch.object(module, "fetch_text", return_value=(json.dumps({"Finder": "", "Table": sample_table}), module.MARKET_RENT_UPDATE)):
         payload, _url = module.fetch_market_rent("Auckland", "Avondale", timeout=10)
         parsed = module.parse_market_rent_payload(payload, None, "House", (3, False))
-        assert len(parsed) == 1 and parsed[0]["median_rent"] == 680
+        assert [r["median_rent"] for r in parsed] == [680, 780]
     with mock.patch.object(module, "fetch_text", return_value=('{"Finder": "x"}', module.MARKET_RENT_UPDATE)):
         try:
             module.fetch_market_rent("Auckland", "Avondale", timeout=10)

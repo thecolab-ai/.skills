@@ -149,9 +149,10 @@ class FailingInputTests(unittest.TestCase):
             market(MARKET_RENT_JSON),
         )
         self.assertEqual(code, 0, payload or err)
-        self.assertEqual(len(payload["records"]), 1)
-        row = payload["records"][0]
-        self.assertEqual((row["property_type"], row["size"], row["median_rent"]), ("House", "3 bedrooms", 680))
+        # main's --bedrooms 3 matching also keeps the "3+ bedrooms" rollup row.
+        sizes = [(r["property_type"], r["size"], r["median_rent"]) for r in payload["records"]]
+        self.assertIn(("House", "3 bedrooms", 680), sizes)
+        self.assertIn(("House", "3+ bedrooms", 780), sizes)
 
     def test_market_rent_area_resolved_via_suggest_then_json(self):
         routes = market(MARKET_RENT_JSON)
@@ -166,7 +167,6 @@ class FailingInputTests(unittest.TestCase):
         code, payload, err = run_cli(["datasets", "--json"], routes)
         self.assertEqual(code, 0, payload or err)
         self.assertEqual(payload["tenancy_asset_count"], 2)
-        self.assertEqual(payload["warnings"], [])
         urls = {row["url"] for row in payload["tenancy_asset_datasets"]}
         self.assertIn("https://www.tenancy.govt.nz" + TLA, urls)
 
@@ -254,16 +254,36 @@ class PassingProbeTests(unittest.TestCase):
         code, payload, _ = run_cli(
             ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market('{"Finder":"x"}')
         )
-        self.assertEqual(code, 6)  # missing required Table is a schema failure
+        self.assertEqual(code, 6)  # valid JSON missing the required Table is a schema failure
         self.assertEqual(payload["error"], "schema_failure")
 
-    def test_market_rent_ordinary_html_is_schema_not_blocked(self):
+    def test_market_rent_truncated_json_is_upstream(self):
+        code, payload, _ = run_cli(
+            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market('{"Finder": "x", "Tab')
+        )
+        self.assertEqual((code, payload["error"]), (5, "upstream_unavailable"))
+
+    def test_market_rent_ordinary_html_is_upstream_not_blocked(self):
         code, payload, _ = run_cli(
             ["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--json"],
             market(MARKET_RENT_HTML, HTML),
         )
-        self.assertEqual(code, 6)  # HTML without a challenge marker is not a block
-        self.assertEqual(payload["error"], "schema_failure")
+        self.assertEqual(code, 5)  # HTML without a challenge marker is not a block (main: upstream unavailable)
+        self.assertEqual(payload["error"], "upstream_unavailable")
+
+    def test_market_rent_captcha_gate_is_not_schema_failure(self):
+        gate = (
+            '<!doctype html><title>Security check</title><p>Complete the CAPTCHA to proceed.</p>\n'
+            '<form action="/verify"><div class="g-recaptcha" data-sitekey="fixture"></div>\n'
+            '<button>Continue</button></form>\n'
+            '<script src="/recaptcha/api.js"></script>'
+        )
+        code, payload, _ = run_cli(
+            ["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--json"],
+            market(gate, "text/html"),
+        )
+        self.assertNotEqual(code, 6)
+        self.assertEqual((code, payload["error"]), (5, "upstream_unavailable"))
 
     def test_market_rent_nan_cell(self):
         page = MARKET_RENT_HTML.replace("<td>$680</td>", "<td>NaN</td>")
@@ -278,6 +298,15 @@ class PassingProbeTests(unittest.TestCase):
         self.assertEqual(code, 6)
         code, _, _ = run_cli(["areas", "--query", "Auckland", "--json"], {SUGGEST: (200, NOT_FOUND_HTML, HTML)})
         self.assertEqual(code, 4)
+
+    def test_areas_two_letter_query_sent_unchanged(self):
+        stack, seen = transport({SUGGEST: (200, '{"suggestions":[{"value":"Auckland - Mt Eden","data":{"city":"Auckland"}}]}', JSON)})
+        out = io.StringIO()
+        with stack, contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main(["areas", "--query", "Mt", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())["count"], 1)
+        self.assertEqual([urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["query"] for u in seen], [["Mt"]])
 
     def test_areas_bad_suggestion_shapes(self):
         for body in ('{"suggestions":"oops"}', '{"foo":[]}'):
@@ -305,12 +334,12 @@ class PassingProbeTests(unittest.TestCase):
         code, _, _ = run_cli(["areas", "--query", "Auckland", "--json"], {SUGGEST: (200, SUGGEST_AUCKLAND, JSON, evil)})
         self.assertEqual(code, 5)
 
-    def test_datasets_ckan_fallback_when_tenancy_fails(self):
-        for tenancy in ((200, CHALLENGE_HTML, HTML), (404, "x", "text/plain")):
-            code, payload, _ = run_cli(["datasets", "--json"], {DATA_PAGE: tenancy, CKAN: (200, CKAN_OK, JSON)})
-            self.assertEqual(code, 0)
-            self.assertEqual(payload["ckan_count"], 1)
-            self.assertTrue(payload["warnings"])
+    def test_datasets_tenancy_failure_is_not_success(self):
+        ckan_empty = '{"success":true,"result":{"count":0,"results":[]}}'
+        for tenancy, want in (((200, CHALLENGE_HTML, HTML), 4), ((404, "x", "text/plain"), 6), ((503, "x", "text/plain"), 5)):
+            for ckan in (CKAN_OK, ckan_empty):
+                code, _, _ = run_cli(["datasets", "--json"], {DATA_PAGE: tenancy, CKAN: (200, ckan, JSON)})
+                self.assertEqual(code, want, (tenancy[0], ckan[:20]))
 
     def test_datasets_both_failing_is_blocked(self):
         code, payload, _ = run_cli(
@@ -349,9 +378,8 @@ class NearbyValidInputTests(unittest.TestCase):
         code, payload, _ = run_cli(
             ["datasets", "--json"], {DATA_PAGE: (200, page, HTML), CKAN: (200, CKAN_OK, JSON)}
         )
-        self.assertEqual(code, 0)
-        self.assertEqual(payload["tenancy_asset_count"], 0)
-        self.assertTrue(any("blocked" in w for w in payload["warnings"]))
+        self.assertEqual(code, 4)
+        self.assertEqual(payload["error"], "blocked")
 
 
 def run() -> int:

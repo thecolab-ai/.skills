@@ -303,11 +303,10 @@ def discover_ckan_packages(timeout: int, query: str, limit: int) -> list[dict[st
 
 
 def parse_suggested_areas(timeout: int, query: str) -> list[dict[str, str]]:
-    query = (query or "").strip()
+    if query and len(query) < 2:
+        query = query + query
     if not query:
-        query = "auck"
-    elif len(query) < 3:
-        query = (query * 3)[:3]
+        query = "au"
 
     query_url = MARKET_RENT_SUGGEST + "?" + urllib.parse.urlencode({"query": query})
     headers = {
@@ -476,11 +475,11 @@ def match_bedrooms(size: str, target: tuple[int, bool]) -> bool:
     parsed = parse_bedrooms(size)
     if not parsed:
         return False
-    row_n, row_plus = parsed
+    row_n, _ = parsed
     target_n, target_plus = target
     if target_plus:
         return row_n >= target_n
-    return row_n == target_n and not row_plus
+    return row_n == target_n
 
 
 def parse_market_rent_payload(payload: dict[str, Any], period_filter: str | None, property_filter: str | None,
@@ -513,12 +512,13 @@ def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, A
         "Accept": "application/json,text/html;q=0.8,*/*;q=0.2",
     }
     # Plain fetch: only a real challenge (nzfetch marker or 403/429) is blocked (4).
-    # A body that is not the expected JSON shape is a schema failure (6).
+    # A body that is not JSON (any HTML page or gate) is upstream unavailable, as on main;
+    # a JSON body without the required Finder/Table keys is a schema failure (6).
     text, final_url = fetch_text(url, timeout=timeout, headers=headers)
     try:
         payload = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise SchemaFailure(f"invalid JSON from {url}: {exc}") from exc
+        raise UpstreamUnavailable(f"invalid JSON from {url}: {exc}") from exc
     if not isinstance(payload, dict) or "Finder" not in payload or "Table" not in payload:
         raise SchemaFailure(f"Unexpected market-rent response from {url}")
     return payload, final_url
@@ -533,28 +533,8 @@ def emit(payload: dict[str, Any], as_json: bool, render) -> None:
 
 def cmd_datasets(args: argparse.Namespace) -> dict[str, Any]:
     filter_value = norm(args.query)
-    direct: list[dict[str, str]] = []
-    ckan: list[dict[str, Any]] = []
-    warnings: list[str] = []
-    tenancy_err: Exception | None = None
-    ckan_err: Exception | None = None
-
-    try:
-        direct = discover_tenancy_links(timeout=args.timeout, query_filter=filter_value)
-    except (UpstreamUnavailable, SchemaFailure) as exc:
-        tenancy_err = exc
-        warnings.append(f"tenancy.govt.nz discovery unavailable: {exc}")
-
-    try:
-        ckan = discover_ckan_packages(timeout=args.timeout, query="rental bond data", limit=args.limit)
-    except (UpstreamUnavailable, SchemaFailure) as exc:
-        ckan_err = exc
-        warnings.append(f"data.govt.nz CKAN discovery unavailable: {exc}")
-
-    if tenancy_err is not None and ckan_err is not None:
-        if isinstance(tenancy_err, BlockedError) or isinstance(ckan_err, BlockedError):
-            raise BlockedError(f"both Tenancy ({tenancy_err}) and CKAN ({ckan_err}) were unavailable")
-        raise UpstreamUnavailable(f"both Tenancy ({tenancy_err}) and CKAN ({ckan_err}) failed")
+    direct = discover_tenancy_links(timeout=args.timeout, query_filter=filter_value)
+    ckan = discover_ckan_packages(timeout=args.timeout, query="rental bond data", limit=args.limit)
 
     return {
         "kind": "tenancy_bond_datasets",
@@ -565,7 +545,6 @@ def cmd_datasets(args: argparse.Namespace) -> dict[str, Any]:
         },
         "generated_at": now_iso(),
         "query": args.query,
-        "warnings": warnings,
         "tenancy_asset_datasets": direct,
         "ckan_packages": ckan,
         "tenancy_asset_count": len(direct),
@@ -787,7 +766,7 @@ def main(argv: list[str] | None = None) -> int:
     datasets.set_defaults(func=cmd_datasets)
 
     areas = sub.add_parser("areas", help="discover city and suburb values for market-rent")
-    areas.add_argument("--query", default="auck", help="autocomplete text (min 3 chars)")
+    areas.add_argument("--query", default="au", help="autocomplete text")
     areas.add_argument("--city", help="optional city filter")
     areas.add_argument("--limit", type=int, default=60, help="max suggestions")
     areas.add_argument("--json", action="store_true", help="emit JSON")
