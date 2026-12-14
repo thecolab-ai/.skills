@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.eventfinda.co.nz"
-  thecolab.allowed_domains: "127.0.0.1,clm.perfectgym.com.au,pools.huttcity.govt.nz,portal.hastingsdc.govt.nz,recandsport.ccc.govt.nz,terauparaha-arena.co.nz,wellington.govt.nz,www.aquaticshastings.co.nz,www.aucklandleisure.co.nz,www.bellblockaquaticcentre.co.nz,www.clmnz.co.nz,www.dunedin.govt.nz,www.eventfinda.co.nz,www.h2oxtream.com,www.hamiltonpools.co.nz,www.hastingsdc.govt.nz,www.hbaquatic.co.nz,www.hepunataimoana.co.nz,www.kapiticoastaquatics.co.nz,www.mounthotpools.co.nz,www.napier.govt.nz,www.napieraquatic.co.nz,www.nelson.govt.nz,www.npdc.govt.nz,www.pncc.govt.nz,www.qldc.govt.nz,www.rotorualakescouncil.nz,www.splashplanet.co.nz,www.tasman.govt.nz,www.tauranga.govt.nz,www.taurangapools.co.nz,www.wdc.govt.nz,www.wharenuisportscentre.co.nz"
+  thecolab.allowed_domains: "127.0.0.1,clm.perfectgym.com.au,pools.huttcity.govt.nz,portal.aucklandleisure.co.nz,portal.hastingsdc.govt.nz,recandsport.ccc.govt.nz,terauparaha-arena.co.nz,wellington.govt.nz,www.aquaticshastings.co.nz,www.aucklandleisure.co.nz,www.bellblockaquaticcentre.co.nz,www.clmnz.co.nz,www.dunedin.govt.nz,www.eventfinda.co.nz,www.h2oxtream.com,www.hamiltonpools.co.nz,www.hastingsdc.govt.nz,www.hbaquatic.co.nz,www.hepunataimoana.co.nz,www.kapiticoastaquatics.co.nz,www.mounthotpools.co.nz,www.napier.govt.nz,www.napieraquatic.co.nz,www.nelson.govt.nz,www.npdc.govt.nz,www.pncc.govt.nz,www.qldc.govt.nz,www.rotorualakescouncil.nz,www.splashplanet.co.nz,www.tasman.govt.nz,www.tauranga.govt.nz,www.taurangapools.co.nz,www.wdc.govt.nz,www.wharenuisportscentre.co.nz"
   thecolab.last_verified: "2026-07-19"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
@@ -77,7 +77,7 @@ Run from this skill directory or point directly at the script:
 python3 skills/nz-council/scripts/cli.py --help
 ```
 
-Every data command supports `--json` and optional `--browser`. Browser mode imports CloakBrowser only when requested and is intended for public council/facility pages where direct HTTP is Cloudflare/Akamai/Incapsula/Radware challenged; it does not book, log in, submit forms, or bypass CAPTCHA/challenge pages. If CloakBrowser is missing the JSON error is `cloakbrowser_not_installed`; if the licence's concurrent-session limit is in use the JSON error is `browser_session_limit` (exit code 76); any other CloakBrowser start-up failure is `browser_launch_failed` (exit code 1).
+Every data command supports `--json` and optional `--browser` (for live-fetched commands/councils; static snapshot councils `rot`, `npl`, `npr`, `has`, `nsn`, `tdc`, `whg`, and `qldc` reject `--browser` with `browser_unsupported`, exit code 2). Browser mode imports CloakBrowser only when requested and is intended for public council/facility pages where direct HTTP is Cloudflare/Akamai/Incapsula/Radware challenged; it does not book, log in, submit forms, or bypass CAPTCHA/challenge pages. If CloakBrowser is missing the JSON error is `cloakbrowser_not_installed`; if the licence's concurrent-session limit is in use the JSON error is `browser_session_limit` (exit code 76); any other CloakBrowser start-up failure is `browser_launch_failed` (exit code 1).
 
 ## Commands
 
