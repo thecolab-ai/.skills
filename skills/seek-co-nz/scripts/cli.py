@@ -255,7 +255,7 @@ def parse_total_count(text: str) -> int | None:
 def _looks_like_empty_search(text: str) -> bool:
     return bool(
         re.search(
-            r'data-automation\s*=\s*["\']noResults["\']|no matching search results|couldn.?t find any jobs|\b0\s+jobs?\b',
+            r'data-automation\s*=\s*["\']noResults["\']|no matching search results|couldn.?t find any jobs|\bno\s+jobs\s+found\b|\b0\s+jobs?\b',
             html.unescape(text),  # SSR markup entity-encodes apostrophes (&#x27;)
             flags=re.I,
         )

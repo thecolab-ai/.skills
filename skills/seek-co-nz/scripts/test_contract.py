@@ -152,6 +152,19 @@ class SearchFailClosed(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertEqual(json.loads(out)["jobs"], [])
 
+    def test_valid_empty_no_jobs_found_with_zero_count(self):
+        # Re-check #453: "No jobs found" heading plus a zero result count is a real empty search.
+        page = "<h1>No jobs found</h1><script>epn.jobs_count=0;</script>"
+        code, out, err = run_cli(["search", "zzqx", "--json"], FakeHTTPS(page))
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual((data["jobs"], data["total_count"], data["returned_count"]), ([], 0, 0))
+
+    def test_no_jobs_found_with_positive_count_exits_6(self):
+        page = "<h1>No jobs found</h1><script>epn.jobs_count=42;</script>"
+        code, _out, _err = run_cli(["search", "zzqx", "--json"], FakeHTTPS(page))
+        self.assertEqual(code, 6)
+
     def test_realistic_two_card_page(self):
         code, out, err = run_cli(["search", "python", "--json"], FakeHTTPS(REALISTIC_TWO_CARDS))
         self.assertEqual(code, 0, err)
