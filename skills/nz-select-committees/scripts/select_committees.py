@@ -118,7 +118,8 @@ def parse_detail(html: str, source_url: str, retrieved_at: str) -> dict[str, obj
     body_html = re.sub(r"<(nav|header|footer)\b[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
     membership_section: str | None = None
     for heading_match in re.finditer(r"<h([1-6])\b[^>]*>(.*?)</h\1\s*>", body_html, re.I | re.S):
-        if re.search(r"\b(?:Members|Membership)\b", clean(heading_match.group(2)), re.I):
+        heading_text = clean(heading_match.group(2)).rstrip(":").strip()
+        if re.fullmatch(r"(?:(?:Current\s+)?(?:Select\s+)?(?:Committee\s+)?)?(?:Members|Membership)", heading_text, re.I):
             tail = body_html[heading_match.end():]
             stop_level = max(3, int(heading_match.group(1)))
             next_heading = re.search(rf"<h[1-{stop_level}]\b", tail, re.I)

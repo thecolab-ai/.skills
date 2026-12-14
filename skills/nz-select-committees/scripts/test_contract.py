@@ -107,7 +107,33 @@ def run_parser_tests() -> None:
             f"inline-markup membership heading {heading_html!r} dropped members: {inline_roles}",
         )
 
-    # 5. Malformed clock time in deadline must not crash with uncaught ValueError.
+    # 5. A preceding "Membership eligibility" heading must not hide the real Committee membership roster.
+    eligibility_then_roster_html = (
+        "<html><body>"
+        "<h1>Finance and Expenditure Committee</h1>"
+        "<h2>Membership eligibility</h2>"
+        "<ul><li>Must be a sitting Member of Parliament</li></ul>"
+        "<h2>Committee membership</h2>"
+        "<ul>"
+        "<li>Aroha Example — Chairperson</li>"
+        "<li>Tane Example — Member</li>"
+        "</ul>"
+        "<h2>Evidence</h2>"
+        "<ul><li>Not a member</li></ul>"
+        "</body></html>"
+    )
+    parsed_elig = sc.parse_detail(
+        eligibility_then_roster_html,
+        "https://www3.parliament.nz/en/pb/sc/scl/finance-and-expenditure/",
+        "2026-12-14T00:00:00Z",
+    )
+    elig_roles = [(m["name"], m["role"]) for m in parsed_elig["membership"]]
+    require(
+        elig_roles == [("Aroha Example", "Chairperson"), ("Tane Example", "Member")],
+        f"Membership eligibility heading captured instead of real roster: {elig_roles}",
+    )
+
+    # 6. Malformed clock time in deadline must not crash with uncaught ValueError.
     d_val, ts_val, tz_val = sc.parse_deadline("Submissions close 19 July 2026 at 13:75pm.")
     require(d_val == "2026-07-19" and ts_val is None and tz_val is None, f"unexpected bad-time parse: {(d_val, ts_val, tz_val)}")
 
