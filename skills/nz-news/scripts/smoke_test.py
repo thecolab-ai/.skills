@@ -113,6 +113,31 @@ class NewsFixtures(unittest.TestCase):
                     fn(ns)
                 self.assertEqual(cm.exception.code, 5)
 
+    def test_feed_root_prologs(self):
+        feed = {'id': 'synthetic', 'name': 'Synthetic', 'url': 'https://example.invalid/rss'}
+        channel = ('<channel><item><title>Headline</title>'
+                   '<link>https://example.invalid/story</link></item></channel>')
+        rss = f'<rss>{channel}</rss>'
+        for name, body, titles, error in (
+            ('HTML with RSS fragment', f'<html><body>{rss}</body></html>', [], 'unexpected non-feed response'),
+            ('simple DOCTYPE', '<!DOCTYPE rss>' + rss, ['Headline'], None),
+            ('declaration, comment and external DTD',
+             '<?xml version="1.0"?><!-- fixture --><!DOCTYPE rss SYSTEM "https://example.invalid/rss.dtd">' + rss,
+             ['Headline'], None),
+            ('DTD comment with bracket', '<!DOCTYPE rss [<!-- ] -->]>' + rss, ['Headline'], None),
+            ('DTD processing instruction with terminator', '<!DOCTYPE rss [<?fixture sample ]> text?>]>' + rss,
+             ['Headline'], None),
+            ('prefixed RDF root', f'<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#">{channel}</r:RDF>',
+             ['Headline'], None),
+            ('BOM and stylesheet PI before DOCTYPE',
+             '\ufeff<?xml-stylesheet href="/rss.xsl"?><!DOCTYPE rss>' + rss, ['Headline'], None),
+        ):
+            with self.subTest(case=name), patch.object(cli.nzfetch, 'fetch_text', return_value=body):
+                result = cli.fetch_feed(feed)
+                self.assertEqual(result['error'], error)
+                self.assertEqual(result['ok'], error is None)
+                self.assertEqual([item['title'] for item in result['items']], titles)
+
     def test_legacy_command_dispatch(self):
         for name, argv in (('cmd_summary',['summary','--json']), ('cmd_headlines',['headlines','--limit','2','--json']), ('cmd_search',['search','cyclone','--json'])):
             with self.subTest(command=name), patch.object(cli, name) as fn:

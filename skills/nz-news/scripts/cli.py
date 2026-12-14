@@ -19,6 +19,7 @@ import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
+from xml.parsers import expat
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -250,73 +251,30 @@ def parse_atom_items(xml: str, feed: dict) -> list[dict]:
     return items
 
 
-_FEED_ROOT_RE = re.compile(
-    r"<(?:(?:[A-Za-z_][\w.-]*:)?(?:rss|feed)|rdf:RDF)(?:\s[^>]*)?/?>",
-    re.IGNORECASE,
-)
-
-
-def _skip_doctype(text: str, pos: int) -> int | None:
-    """Advance past an XML <!DOCTYPE ...> declaration (including optional [...] subset)."""
-    length = len(text)
-    if pos + 9 >= length or text[pos:pos + 9].upper() != "<!DOCTYPE" or not text[pos + 9].isspace():
-        return None
-    i = pos + 10
-    quote: str | None = None
-    in_subset = False
-    while i < length:
-        ch = text[i]
-        if quote is not None:
-            if ch == quote:
-                quote = None
-            i += 1
-            continue
-        if in_subset and text.startswith("<!--", i):
-            end = text.find("-->", i + 4)
-            if end == -1:
-                return None
-            i = end + 3
-            continue
-        if ch in ('"', "'"):
-            quote = ch
-        elif ch == "[" and not in_subset:
-            in_subset = True
-        elif ch == "]" and in_subset:
-            in_subset = False
-        elif ch == ">" and not in_subset:
-            return i + 1
-        i += 1
-    return None
-
-
 def _has_feed_root(xml: str) -> bool:
-    """Return True only when the document root element is RSS, Atom, or RDF."""
-    text = xml.lstrip("\ufeff")
-    pos = 0
-    length = len(text)
-    seen_doctype = False
-    while pos < length:
-        while pos < length and text[pos].isspace():
-            pos += 1
-        if text.startswith("<!--", pos):
-            end = text.find("-->", pos + 4)
-            if end == -1:
-                return False
-            pos = end + 3
-        elif text.startswith("<?", pos):
-            end = text.find("?>", pos + 2)
-            if end == -1:
-                return False
-            pos = end + 2
-        elif not seen_doctype and text[pos:pos + 9].upper() == "<!DOCTYPE":
-            end = _skip_doctype(text, pos)
-            if end is None:
-                return False
-            seen_doctype = True
-            pos = end
-        else:
-            break
-    return bool(_FEED_ROOT_RE.match(text, pos))
+    """Parse through the root start tag, leaving item decoding to the feed readers."""
+    class RootFound(Exception):
+        pass
+
+    root = ""
+
+    def start_element(name: str, _attrs: dict) -> None:
+        nonlocal root
+        root = name
+        raise RootFound
+
+    parser = expat.ParserCreate(namespace_separator=" ")
+    parser.StartElementHandler = start_element
+    try:
+        # Stop at the root so item readers can still tolerate HTML entities in feeds.
+        parser.Parse(xml, True)
+    except RootFound:
+        return root.rsplit(" ", 1)[-1].lower() in {"rss", "feed"} or root == (
+            "http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF"
+        )
+    except expat.ExpatError:
+        return False
+    return False
 
 
 def fetch_feed(feed: dict) -> dict:
