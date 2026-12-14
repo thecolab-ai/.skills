@@ -130,7 +130,7 @@ def fetch(url: str, timeout: int, accept: str) -> tuple[bytes, str]:
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise StorefrontError(f"not found (HTTP 404): {url}", exit_code=EXIT_TRANSPORT) from exc
-        code = EXIT_BLOCKED if exc.code == 429 else EXIT_TRANSPORT
+        code = EXIT_BLOCKED if exc.code in (403, 429) else EXIT_TRANSPORT
         raise StorefrontError(f"upstream HTTP {exc.code}: {url}", exit_code=code) from exc
     except (urllib.error.URLError, TimeoutError, socket.timeout, http.client.HTTPException, OSError) as exc:
         reason = getattr(exc, "reason", exc)

@@ -88,6 +88,26 @@ class DimplesRegressionTests(unittest.TestCase):
             self.assertIn("network error", err.lower())
             self.assertNotIn("Traceback", err)
 
+    def test_http_403_and_429_exit_4_blocked(self) -> None:
+        url = "https://www.dimples.co.nz/pages/stores"
+        for status in (403, 429):
+            error = cli.urllib.error.HTTPError(url, status, "denied", {}, io.BytesIO(b"denied"))
+
+            class _DeniedOpener:
+                def open(self, request: object, timeout: int) -> _FakeResponse:
+                    raise error
+
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with (
+                patch.object(cli.urllib.request, "build_opener", return_value=_DeniedOpener()),
+                contextlib.redirect_stdout(stdout),
+                contextlib.redirect_stderr(stderr),
+            ):
+                code = cli.main(["stores", "--json"])
+            self.assertEqual(code, 4, f"expected blocked exit 4 for HTTP {status}, got {code}")
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertNotIn("Traceback", stderr.getvalue())
+
     def test_invalid_and_nonfinite_json_exits_6(self) -> None:
         url = "https://www.dimples.co.nz/products/test-item.js"
         for payload in (
