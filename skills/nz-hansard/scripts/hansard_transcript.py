@@ -8,6 +8,10 @@ from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 
 
+class AccessChallengeError(ValueError):
+    """Raised when Hansard HTML contains a bot/CAPTCHA access challenge."""
+
+
 class _Blocks(HTMLParser):
     BLOCKS = {"h1", "h2", "h3", "h4", "p", "li"}
 
@@ -15,6 +19,8 @@ class _Blocks(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.blocks: list[tuple[str, str]] = []
         self.current_tag: str | None = None
+        self.current_source_tag: str | None = None
+        self.current_depth: int = 0
         self.current: list[str] = []
         self.title = ""
         self.in_title = False
@@ -22,34 +28,72 @@ class _Blocks(HTMLParser):
         self.link_href: str | None = None
         self.link_text: list[str] = []
 
+    def _flush_current(self) -> None:
+        if self.current_tag:
+            text = " ".join("".join(self.current).split())
+            if text:
+                self.blocks.append((self.current_tag, text))
+        self.current_tag = None
+        self.current_source_tag = None
+        self.current_depth = 0
+        self.current = []
+
     def handle_starttag(self, tag: str, attrs) -> None:
-        if tag == "title": self.in_title = True
-        classes = set(dict(attrs).get("class", "").split())
-        if tag == "span" and "HpsProceedingHeading" in classes:
-            tag = "h2"
-        elif tag == "span" and "HpsSubjectHeading" in classes:
-            tag = "h3"
-        if tag in self.BLOCKS:
-            self.current_tag, self.current = tag, []
-        if tag == "a":
-            self.link_href, self.link_text = dict(attrs).get("href"), []
+        raw_tag = tag.lower()
+        attr_map = dict(attrs)
+        if raw_tag == "title":
+            self.in_title = True
+        classes = set((attr_map.get("class") or "").split())
+        mapped_tag = raw_tag
+        if raw_tag == "span" and "HpsProceedingHeading" in classes:
+            mapped_tag = "h2"
+        elif raw_tag == "span" and "HpsSubjectHeading" in classes:
+            mapped_tag = "h3"
+
+        if mapped_tag in self.BLOCKS:
+            if self.current_tag is None:
+                self.current_tag = mapped_tag
+                self.current_source_tag = raw_tag
+                self.current_depth = 1
+                self.current = []
+            elif raw_tag == "span" and mapped_tag in {"h2", "h3"} and self.current_tag == "p":
+                self._flush_current()
+                self.current_tag = mapped_tag
+                self.current_source_tag = raw_tag
+                self.current_depth = 1
+                self.current = []
+            elif raw_tag == self.current_source_tag:
+                self.current_depth += 1
+        elif self.current_tag is not None and raw_tag == self.current_source_tag:
+            self.current_depth += 1
+
+        if raw_tag == "a":
+            self.link_href, self.link_text = attr_map.get("href"), []
+
+    def handle_startendtag(self, tag: str, attrs) -> None:
+        raw_tag = tag.lower()
+        if raw_tag == "br" and self.current_tag:
+            self.current.append(" ")
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "title": self.in_title = False
-        if tag == "span" and self.current_tag in {"h2", "h3"}:
-            tag = self.current_tag
-        if tag == self.current_tag:
-            text = " ".join("".join(self.current).split())
-            if text: self.blocks.append((tag, text))
-            self.current_tag, self.current = None, []
-        if tag == "a" and self.link_href:
+        raw_tag = tag.lower()
+        if raw_tag == "title":
+            self.in_title = False
+        if self.current_tag is not None and raw_tag == self.current_source_tag:
+            self.current_depth -= 1
+            if self.current_depth <= 0:
+                self._flush_current()
+        if raw_tag == "a" and self.link_href:
             self.links.append((self.link_href, " ".join("".join(self.link_text).split())))
             self.link_href, self.link_text = None, []
 
     def handle_data(self, data: str) -> None:
-        if self.in_title: self.title += data
-        if self.current_tag: self.current.append(data)
-        if self.link_href: self.link_text.append(data)
+        if self.in_title:
+            self.title += data
+        if self.current_tag:
+            self.current.append(data)
+        if self.link_href:
+            self.link_text.append(data)
 
 
 def _slug(value: str) -> str:
@@ -58,8 +102,8 @@ def _slug(value: str) -> str:
 
 
 def parse_listing(html: str, source_url: str, retrieved_at: str) -> list[dict[str, object]]:
-    if re.search(r"radware captcha|hcaptcha|captcha page|awswaf", html, re.I):
-        raise ValueError("Hansard source returned an access challenge")
+    if re.search(r"radware captcha|radware page|perfdrive|hcaptcha|captcha page|awswaf", html, re.I):
+        raise AccessChallengeError("Hansard source returned an access challenge")
     parser = _Blocks(); parser.feed(html)
     rows: dict[str, dict[str, object]] = {}
     for href, title in parser.links:
@@ -98,10 +142,26 @@ def _speaker_turn(text: str) -> tuple[str, str | None, str, str] | None:
     return speaker, role, published, match.group(2).strip()
 
 
+def _transcript_status(html: str, title: str, blocks: list[tuple[str, str]]) -> str:
+    preamble_parts: list[str] = [title] if title else []
+    for tag, text in blocks:
+        if tag in {"h2", "h3"}:
+            break
+        preamble_parts.append(text)
+    preamble = " ".join(preamble_parts)
+    if re.search(r'\bclass\s*=\s*["\'][^"\']*\bdraft\b', html, re.I) or re.search(
+        r"\bprovisional\b|\bdraft transcript\b|\buncorrected\b", preamble, re.I
+    ):
+        return "provisional"
+    if re.search(r"\bcorrected transcript\b|\bcorrection\b|\bcorrected\b", preamble, re.I):
+        return "corrected"
+    return "official"
+
+
 def parse_transcript(html: str, source_url: str, retrieved_at: str) -> dict[str, object]:
-    if re.search(r"radware captcha|hcaptcha|captcha page|awswaf", html, re.I):
-        raise ValueError("Hansard source returned an access challenge")
-    parser = _Blocks(); parser.feed(html)
+    if re.search(r"radware captcha|radware page|perfdrive|hcaptcha|captcha page|awswaf", html, re.I):
+        raise AccessChallengeError("Hansard source returned an access challenge")
+    parser = _Blocks(); parser.feed(html); parser.close()
     sitting_text = next((m.group(1) for _, text in parser.blocks if (m := re.search(r"Sitting date:\s*(\d{1,2}\s+\w+\s+\d{4})", text, re.I))), None)
     title = next((text for tag, text in parser.blocks if tag == "h1" and re.search(r"\d{4}", text)), None)
     volume = next((m.group(1) for _, text in parser.blocks if (m := re.fullmatch(r"Volume\s+(\d+)", text, re.I))), None)
@@ -109,10 +169,7 @@ def parse_transcript(html: str, source_url: str, retrieved_at: str) -> dict[str,
     if not (sitting_text or title) or not url_date:
         raise ValueError("Hansard transcript page lacked sitting metadata")
     sitting_date = url_date.group(1)
-    visible = " ".join(text for _, text in parser.blocks)
-    if re.search(r'\bclass="[^"]*\bdraft\b', html, re.I) or re.search(r"\bprovisional\b|\bdraft transcript\b", visible, re.I): status = "provisional"
-    elif re.search(r"\bcorrected transcript\b|\bcorrection\b", visible, re.I): status = "corrected"
-    else: status = "official"
+    status = _transcript_status(html, parser.title, parser.blocks)
 
     debates: list[dict[str, object]] = []
     section: str | None = None
