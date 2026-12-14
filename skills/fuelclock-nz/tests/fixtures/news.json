@@ -1,0 +1,23 @@
+{
+  "fetchedAt": "2026-12-15T12:00:00Z",
+  "articles": [
+    {
+      "title": "Winter NZ fuel stock review published",
+      "source": "Synthetic Wire",
+      "date": "2026-07-15T12:00:00+00:00",
+      "url": "https://example.test/winter-review"
+    },
+    {
+      "title": "Summer tanker arrivals steady at Marsden Point",
+      "source": "Synthetic Energy Desk",
+      "date": "2026-12-15T12:00:00+00",
+      "url": "https://example.test/summer-arrivals"
+    },
+    {
+      "title": "Diesel retail margins narrow across North Island",
+      "source": "Synthetic Markets",
+      "date": "2026-12-14T18:30:00Z",
+      "url": "https://example.test/diesel-margins"
+    }
+  ]
+}
