@@ -1190,8 +1190,23 @@ def cmd_search(args: argparse.Namespace) -> None:
         or args.open_now
         or options
     ):
+        # Filters must never change the service type. Without --type, a query
+        # that names a known service type (e.g. "dentist") selects that branch;
+        # weekend filters on a free-text query would otherwise silently narrow a
+        # type-agnostic search to the default pharmacy branch, so refuse them.
+        type_value = args.type
+        if not type_value and args.query:
+            if slugish(args.query) in TYPE_ALIASES:
+                type_value = args.query
+            elif options:
+                die(
+                    "--open-saturday, --open-sunday and --open-weekends only work on typed branch listings; "
+                    f"add --type (e.g. --type pharmacy) to filter {args.query!r} by weekend opening, "
+                    "or search a service type such as `dentist`",
+                    code=EXIT_INVALID_INPUT,
+                )
         data = fetch_typed_results(
-            type_value=args.type,
+            type_value=type_value,
             query=args.query,
             region=args.region,
             near_text=args.near,
