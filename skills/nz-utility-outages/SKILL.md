@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.watercare.co.nz/home/faults-and-outages"
-  thecolab.allowed_domains: "www.watercare.co.nz, webapi.watercare.co.nz, help.vector.co.nz, www.welectricity.co.nz, www.kiwirail.co.nz, powernet.co.nz, api.integration.countiesenergy.co.nz, app.countiesenergy.co.nz"
+  thecolab.allowed_domains: "www.watercare.co.nz,webapi.watercare.co.nz,help.vector.co.nz,www.welectricity.co.nz,www.kiwirail.co.nz,powernet.co.nz,api.integration.countiesenergy.co.nz,app.countiesenergy.co.nz"
   thecolab.last_verified: "2026-10-08"
   thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"

@@ -5289,13 +5289,13 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.watercare.co.nz",
-        " webapi.watercare.co.nz",
-        " help.vector.co.nz",
-        " www.welectricity.co.nz",
-        " www.kiwirail.co.nz",
-        " powernet.co.nz",
-        " api.integration.countiesenergy.co.nz",
-        " app.countiesenergy.co.nz"
+        "webapi.watercare.co.nz",
+        "help.vector.co.nz",
+        "www.welectricity.co.nz",
+        "www.kiwirail.co.nz",
+        "powernet.co.nz",
+        "api.integration.countiesenergy.co.nz",
+        "app.countiesenergy.co.nz"
       ],
       "last_verified": "2026-10-08",
       "health": "degraded",

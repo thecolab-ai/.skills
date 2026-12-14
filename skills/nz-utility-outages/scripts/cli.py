@@ -307,7 +307,16 @@ def kiwirail_cards(page, status):
     total = re.fullmatch(r'(\d{1,4}) results? found', summary)
     if total is None and not re.fullmatch(r'(?i)no results? found\.?', summary):
         raise ValueError('KiwiRail project search summary changed')
+    count_value = int(total.group(1)) if total else 0
     chunks = re.split(r'<div class="card [^"]*card--project[^"]*"', page['results'])
+    if count_value == 0 and len(chunks) == 1:
+        lead_text = kiwirail_text(chunks[0])
+        if not lead_text or (
+            '<div class="card' not in chunks[0].lower()
+            and re.search(r'\bno\b.*\b(results?|projects?|works?)\b|\b0\s+results?\b', lead_text, re.I)
+        ):
+            return 0, []
+        raise ValueError('KiwiRail project cards changed')
     if chunks[0].strip():
         raise ValueError('KiwiRail project cards changed')
     cards = []
@@ -327,7 +336,6 @@ def kiwirail_cards(page, status):
         tags = [kiwirail_text(tag) for tag in re.findall(r'<li class="card__tag">(.*?)</li>', chunk, re.S)]
         cards.append({'status': badge.group(1), 'title': kiwirail_text(link.group(2)), 'link': href,
                       'date_text': kiwirail_text(dates.group(1)) if dates else None, 'tags': [tag for tag in tags if tag]})
-    count_value = int(total.group(1)) if total else 0
     if count_value < len(cards) or (count_value > len(cards) and not page['pagination'].strip()):
         raise ValueError('KiwiRail project count disagrees with its summary')
     return count_value, cards
@@ -537,7 +545,7 @@ def main(argv=None):
         code = 2 if isinstance(exc, InputError) else exc.code if isinstance(exc, SourceError) else 6
         message = str(exc) if isinstance(exc, (InputError, SourceError)) else f'source schema failure: {exc}'
         if as_json:
-            print(json.dumps(error_envelope(code, message, meta, retry_after=getattr(exc, 'retry_after', None)), indent=2))
+            print(json.dumps(error_envelope(code, message, meta, retry_after=getattr(exc, 'retry_after', None)), indent=2, allow_nan=False))
         else:
             print(f'nz-utility-outages: {message}', file=sys.stderr)
         return code
