@@ -430,20 +430,41 @@ def cmd_sources(args):
     return result_envelope(rows, {**record_meta(SOURCE_URL), 'data_kind': 'maintained_source_directory'})
 
 
+def field_renderer(*keys):
+    """Human line for catalogue-style records: the listed fields that are present."""
+    def render(values):
+        return ' | '.join(str(values[key]) for key in keys if key in values)
+    return render
+
+
+def render_river(values):
+    """Human line for a static River Maps segment metric (rivers command only)."""
+    value = 'N/A' if values.get('value') is None else str(values['value'])
+    if values.get('units'):
+        value = f'{value} {values["units"]}'
+    parts = [f'nzsegment {values["nzsegment"]}']
+    if values.get('catchment'):
+        parts.append(str(values['catchment']))
+    parts.append(f'{values.get("metric", "value")}: {value}')
+    if values.get('distance_km') is not None:
+        parts.append(f'{values["distance_km"]} km')
+    return ' | '.join(parts)
+
+
 def build_parser():
     parser = ArgumentParser(description='Keyless NIWA river catalogue, flood product coverage and Fish Passage surveys')
     sub = parser.add_subparsers(dest='command', required=True)
     sources = sub.add_parser('sources', help='list verified freshwater sources and access limits')
-    sources.set_defaults(func=cmd_sources)
+    sources.set_defaults(func=cmd_sources, render=field_renderer('id', 'access'))
     stations = sub.add_parser('stations', help='hourly station/parameter metadata, without observations')
     stations.add_argument('--region', type=region_name)
     add_spatial_arguments(stations)
-    stations.set_defaults(func=cmd_stations)
+    stations.set_defaults(func=cmd_stations, render=field_renderer('station', 'title'))
     flow = sub.add_parser('flow', help='report account gate for hourly observations (exit 4)')
     flow.add_argument('--station', required=True)
     flow.add_argument('--from', dest='date_from', type=instant)
     flow.add_argument('--to', dest='date_to', type=instant)
-    flow.set_defaults(func=cmd_flow)
+    flow.set_defaults(func=cmd_flow, render=field_renderer('station'))
     rivers = sub.add_parser('rivers', help='query static River Maps hydrology metrics near a point')
     rivers.add_argument('--near', required=True, type=point)
     add_spatial_arguments(rivers)
@@ -451,16 +472,16 @@ def build_parser():
     rivers.add_argument('--metric', choices=rivermaps.METRICS, default='Mean Flow')
     rivers.add_argument('--limit', type=positive_limit, default=5)
     rivers.add_argument('--radius-km', type=float, default=5, help='half-size of default search box (0.1–10 km)')
-    rivers.set_defaults(func=cmd_rivers)
+    rivers.set_defaults(func=cmd_rivers, render=render_river)
     flood = sub.add_parser('flood-hazard', help='regional flood product metadata and coverage footprints')
     flood.add_argument('--region', required=True, type=region_name)
     add_spatial_arguments(flood)
-    flood.set_defaults(func=cmd_flood)
+    flood.set_defaults(func=cmd_flood, render=field_renderer('title'))
     fish = sub.add_parser('fish-passage', help='query public instream structure assessments')
     add_spatial_arguments(fish)
     fish.add_argument('--limit', type=positive_limit, default=100)
     fish.add_argument('--offset', type=int, default=0)
-    fish.set_defaults(func=cmd_fish)
+    fish.set_defaults(func=cmd_fish, render=field_renderer('id', 'structure_type', 'recorded_date'))
     for command in (sources, stations, flow, rivers, flood, fish):
         command.add_argument('--json', action='store_true', help='emit provenance and machine-readable JSON')
     return parser
@@ -481,7 +502,9 @@ def main(argv=None):
         if getattr(args, 'offset', 0) < 0:
             raise Failure(2, '--offset must be non-negative')
         payload = args.func(args)
-    except (InputError, Failure, KeyError, TypeError, AttributeError) as exc:
+        # Serialise inside the guard so non-finite values fail as exit 6, not a traceback.
+        output = json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) if machine else None
+    except (InputError, Failure, KeyError, TypeError, AttributeError, ValueError, IndexError) as exc:
         code = exc.code if isinstance(exc, Failure) else 2 if isinstance(exc, InputError) else 6
         message = str(exc) if code != 6 or isinstance(exc, Failure) else 'source schema failure: malformed upstream response'
         if machine:
@@ -492,27 +515,14 @@ def main(argv=None):
             print('niwa-rivers-nz: ' + message, file=sys.stderr)
         return code
     if machine:
-        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
+        print(output)
     else:
         if payload['meta'].get('warning'):
             print(payload['meta']['warning'])
         rows = payload.get('results', payload.get('features', []))
         print(f'{len(rows)} record(s) from {payload["meta"]["source_url"]}')
         for row in rows:
-            values = row.get('properties', row)
-            if 'nzsegment' in values:
-                val = 'N/A' if values.get('value') is None else str(values['value'])
-                if values.get('units'):
-                    val = f'{val} {values["units"]}'
-                parts = [f'nzsegment {values["nzsegment"]}']
-                if values.get('catchment'):
-                    parts.append(str(values['catchment']))
-                parts.append(f'{values.get("metric", "value")}: {val}')
-                if values.get('distance_km') is not None:
-                    parts.append(f'{values["distance_km"]} km')
-                print(' | '.join(parts))
-            else:
-                print(' | '.join(str(values[key]) for key in ('id', 'station', 'title', 'structure_type', 'recorded_date', 'access') if key in values))
+            print(args.render(row.get('properties', row)))
     return 0
 
 

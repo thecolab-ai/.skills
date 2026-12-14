@@ -6,7 +6,7 @@ import argparse
 import copy
 import json
 import sys
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -255,9 +255,135 @@ def fixture_checks():
     print('[PASS] fixture gates, errors, provenance, Retry-After and outbound host bounds')
 
 
+def run_cli(argv):
+    out, err = StringIO(), StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        code = cli.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+def record_lines(stdout):
+    """Human output lines after the warning and the 'N record(s) from' header."""
+    lines = stdout.splitlines()
+    header = next(i for i, line in enumerate(lines) if ' record(s) from ' in line)
+    return lines[header + 1:]
+
+
+def human_output_regressions():
+    """Each command renders its own record shape; review #384 probe rows plus nearby inputs."""
+    transport = json.loads((FIXTURES / 'rivermaps.json').read_text())
+    call = rivermaps.frames(transport['frame'])[0]['custom']['leaflet-calls']['calls'][0]
+
+    def tooltip(text):
+        changed = copy.deepcopy(call)
+        changed['args'][4] = [text]
+        return changed
+
+    def rivers(metric, changed_call, extra=()):
+        def query(bbox, chosen):
+            assert chosen == metric
+            return rivermaps.parse_polylines(changed_call, chosen)[0], 'Synthetic description', 'Stream order ≥ 1'
+        with patch.object(rivermaps, 'query', side_effect=query):
+            return run_cli(['rivers', '--near', '174.71,-36.91', '--limit', '1', '--metric', metric, *extra])
+
+    # Row 1: fixture prediction renders a populated rivers line.
+    code, out, err = rivers('Mean Flow', call)
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Synthetic Creek | Mean Flow: 0.123 cumecs | 0.0 km'], out
+    # Row 5: zero is a value, not a blank.
+    code, out, _ = rivers('Mean Flow', tooltip('nzsegment: 9999999<br>Catchment: Synthetic Creek<br>Mean Flow: 0 cumecs'))
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Synthetic Creek | Mean Flow: 0.0 cumecs | 0.0 km'], out
+    # Row 6: categorical month metric has no units.
+    code, out, _ = rivers('Month lowest mean flow', tooltip(
+        'nzsegment: 9999999<br>Catchment: Synthetic Creek<br>Month lowest mean flow: April'))
+    assert code == 0 and record_lines(out) == [
+        'nzsegment 9999999 | Synthetic Creek | Month lowest mean flow: April | 0.0 km'], out
+    # Row 7: NaN tooltip becomes None and renders N/A.
+    code, out, _ = rivers('Mean Flow', tooltip('nzsegment: 9999999<br>Catchment: Synthetic Creek<br>Mean Flow: NaN cumecs'))
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Synthetic Creek | Mean Flow: N/A cumecs | 0.0 km'], out
+    # Row 8: empty catchment is omitted.
+    code, out, _ = rivers('Mean Flow', tooltip('nzsegment: 9999999<br>Catchment: <br>Mean Flow: 0.5 cumecs'))
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Mean Flow: 0.5 cumecs | 0.0 km'], out
+    # Nearby: other numeric metrics and grouped thousands.
+    code, out, _ = rivers('MALF', tooltip('nzsegment: 9999999<br>Catchment: Synthetic Creek<br>MALF: 1,234.5 cumecs'))
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Synthetic Creek | MALF: 1234.5 cumecs | 0.0 km'], out
+    code, out, _ = rivers('FRE3', tooltip('nzsegment: 9999999<br>Catchment: Synthetic Creek<br>FRE3: 12'))
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Synthetic Creek | FRE3: 12.0 | 0.0 km'], out
+    # Rows 11-12: non-finite or non-numeric tooltip values exit 6 without a traceback.
+    for raw in ('Inf', '1e400', 'abc'):
+        changed = tooltip(f'nzsegment: 9999999<br>Catchment: Synthetic Creek<br>Mean Flow: {raw} cumecs')
+        for extra in ((), ('--json',)):
+            code, out, err = rivers('Mean Flow', changed, extra)
+            assert code == 6 and 'Traceback' not in out + err, (raw, extra, out, err)
+            if extra:
+                assert json.loads(out)['error']['code'] == 6
+    # Row 9: 3D MultiLineString geometry renders a normal line.
+    base = rivermaps.parse_polylines(call, 'Mean Flow')[0][0]
+    row3d = {**base, 'geometry': {'type': 'MultiLineString',
+                                  'coordinates': [[[174.7, -36.9, 3.0], [174.72, -36.92, 4.0]]]}}
+    with patch.object(rivermaps, 'query', return_value=([row3d], 'd', 'v')):
+        code, out, _ = run_cli(['rivers', '--near', '174.71,-36.91', '--limit', '1'])
+    assert code == 0 and record_lines(out) == ['nzsegment 9999999 | Synthetic Creek | Mean Flow: 0.123 cumecs | 0.0 km'], out
+    # Row 13: a NaN reaching JSON output exits 6 with valid JSON instead of a traceback.
+    with patch.object(rivermaps, 'query', return_value=([{**base, 'value': float('nan')}], 'd', 'v')):
+        code, out, err = run_cli(['rivers', '--near', '174.71,-36.91', '--json'])
+    assert code == 6 and 'Traceback' not in err and json.loads(out)['error']['code'] == 6, (out, err)
+    print('[PASS] fixture rivers human rendering, values, catchment, 3D geometry and non-finite exits')
+
+    # Row 10: fish-passage surveys carry nzsegment but must use the survey renderer.
+    fpat = json.loads((FIXTURES / 'fpat.json').read_text())
+    with patch.object(cli, 'fetch', return_value=fpat):
+        code, out, err = run_cli(['fish-passage', '--bbox', '174.6,-37,174.9,-36.7'])
+    assert code == 0 and record_lines(out) == ['999999 | Culvert | 2026-01-02T00:00:00Z'], out
+    assert 'nzsegment' not in out and 'N/A' not in out
+    # Nearby: survey with value/units/catchment-like fields still uses survey fields only.
+    odd = copy.deepcopy(fpat)
+    odd['features'][0]['properties'].update(value=None, units='cumecs', catchment='X', metric='Mean Flow',
+                                            id=123, structure_type='Ford', recorded_date='2025-05-06')
+    with patch.object(cli, 'fetch', return_value=odd):
+        code, out, _ = run_cli(['fish-passage', '--limit', '1'])
+    assert code == 0 and record_lines(out) == ['123 | Ford | 2025-05-06'], out
+    # Nearby: survey without nzsegment.
+    plain = copy.deepcopy(fpat)
+    del plain['features'][0]['properties']['nzsegment']
+    with patch.object(cli, 'fetch', return_value=plain):
+        code, out, _ = run_cli(['fish-passage'])
+    assert code == 0 and record_lines(out) == ['999999 | Culvert | 2026-01-02T00:00:00Z'], out
+
+    # Stations, flood-hazard and sources keep their catalogue renderers.
+    page = cli.parse_products((FIXTURES / 'products.html').read_text())
+    with patch.object(cli, 'product_listing', return_value=([{**page['products'][0], 'source_url': cli.SOURCE_URL}], 1)):
+        code, out, _ = run_cli(['stations'])
+    station = cli.product_record({**page['products'][0], 'source_url': cli.SOURCE_URL}, 'hourly_series_metadata')
+    assert code == 0 and record_lines(out) == [f"{station['station']} | {station['title']}"], out
+    flood_row = {**page['products'][1], 'source_url': cli.FLOOD_URL}
+    flood = cli.product_record(flood_row, 'flood_product_metadata')
+    with patch.object(cli, 'product_listing', return_value=([flood_row], 1)):
+        code, out, _ = run_cli(['flood-hazard', '--region', flood['region']])
+    assert code == 0 and record_lines(out) == [flood['title']], out
+    code, out, _ = run_cli(['sources'])
+    assert code == 0 and record_lines(out)[2] == 'flood-hazard | public_metadata_account_gated_download', out
+    print('[PASS] fixture fish-passage, stations, flood and sources human renderers are per command')
+
+    # Rows 2-4: 2D and 3D rings.
+    square = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]
+    square3d = [[x, y, 7.5] for x, y in square]
+    assert cli.in_ring(5, 5, square3d) is True
+    assert cli.in_ring(15, 5, square3d) is False
+    assert cli.in_ring(5, 5, square) is True
+    # Row 14: a short boundary coordinate exits 6 rather than a traceback.
+    regional = json.loads((FIXTURES / 'regions.json').read_text())
+    regional['features'][0]['geometry']['coordinates'][0][0][0] = [174]
+    with patch.object(cli, 'product_listing', return_value=([{**page['products'][0], 'source_url': cli.SOURCE_URL}], 1)), \
+            patch.object(cli, 'positions', return_value=[[174.75, -36.91]]), patch.object(cli, 'fetch', return_value=regional):
+        code, out, err = run_cli(['stations', '--region', 'Auckland', '--json'])
+    assert code == 6 and 'Traceback' not in err and json.loads(out)['error']['code'] == 6, (out, err)
+    print('[PASS] fixture 2D/3D rings and malformed boundary coordinates')
+
+
 if __name__ == '__main__':
     try:
         fixture_checks()
+        human_output_regressions()
     except Exception as exc:
         print(f'[FAIL] fixture NIWA freshwater contract: {exc}')
         raise SystemExit(1)
