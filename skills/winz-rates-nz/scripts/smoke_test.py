@@ -270,6 +270,48 @@ def test_current_benefit_list_fixture():
 
 results.append(test("fixture current benefit-card parser", test_current_benefit_list_fixture))
 
+
+def test_default_rate_year_nz_boundary():
+    from datetime import date as real_date, datetime as real_datetime, timezone
+
+    module = load_cli_module()
+    utc_instant = real_datetime(2026, 3, 31, 12, 0, 0, tzinfo=timezone.utc)  # 2026-04-01 01:00 NZDT
+
+    class FakeDate(real_date):
+        @classmethod
+        def today(cls):
+            return utc_instant.date()
+
+    class FakeDateTime(real_datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return utc_instant.astimezone(tz) if tz is not None else utc_instant.replace(tzinfo=None)
+
+    orig_date = getattr(module, "date", None)
+    orig_datetime = getattr(module, "datetime", None)
+    try:
+        if orig_date is not None:
+            module.date = FakeDate
+        if orig_datetime is not None:
+            module.datetime = FakeDateTime
+        assert module.default_rate_year() == 2026, module.default_rate_year()
+        assert module.build_parser().parse_args(["rates"]).year == 2026
+    finally:
+        if orig_date is not None:
+            module.date = orig_date
+        if orig_datetime is not None:
+            module.datetime = orig_datetime
+
+    # Direct boundary checks around NZ 1 April midnight (2026-03-31 11:00Z == 2026-04-01 00:00 NZDT).
+    assert module.default_rate_year(real_datetime(2026, 3, 31, 10, 59, 59, tzinfo=timezone.utc)) == 2025
+    assert module.default_rate_year(real_datetime(2026, 3, 31, 11, 0, 0, tzinfo=timezone.utc)) == 2026
+    assert module.default_rate_year(real_datetime(2026, 3, 31, 12, 0, 0, tzinfo=timezone.utc)) == 2026
+    print("[PASS] fixture NZ Pacific/Auckland 1 April rate-year rollover")
+    return True
+
+
+results.append(test("fixture NZ Pacific/Auckland 1 April rate-year rollover", test_default_rate_year_nz_boundary))
+
 failures = [r for r in results if r is False]
 if failures:
     print(f"{len(failures)} test(s) failed.")

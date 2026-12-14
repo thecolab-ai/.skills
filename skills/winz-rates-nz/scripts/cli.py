@@ -14,8 +14,9 @@ import re
 import sys
 import time
 import urllib.parse
-from datetime import date
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -26,9 +27,17 @@ UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chr
 DEFAULT_TIMEOUT = 30
 
 
-def default_rate_year() -> int:
-    """Return the current NZ April benefit-rate year (rolls over each 1 April)."""
-    today = date.today()
+NZ_TZ = ZoneInfo("Pacific/Auckland")
+
+
+def default_rate_year(now: datetime | None = None) -> int:
+    """Return the current NZ April benefit-rate year (rolls over each 1 April NZ time)."""
+    if now is None:
+        today = datetime.now(NZ_TZ).date()
+    elif now.tzinfo is None:
+        today = now.replace(tzinfo=timezone.utc).astimezone(NZ_TZ).date()
+    else:
+        today = now.astimezone(NZ_TZ).date()
     return today.year if today.month >= 4 else today.year - 1
 
 
