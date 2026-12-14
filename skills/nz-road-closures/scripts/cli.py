@@ -164,20 +164,38 @@ def match_region(query: str | None, regions: list[dict[str, Any]]) -> dict[str, 
     if not query:
         return None
     raw = str(query).strip()
-    target = norm_text(raw)
-    exact: list[dict[str, Any]] = []
-    partial: list[dict[str, Any]] = []
-    for region in regions:
-        id_raws = {str(a).strip().lower() for a in (region.get("id"), region.get("tas_id")) if a is not None}
-        name_aliases = [region.get("name"), region.get("slug")]
-        name_raws = {str(a).strip().lower() for a in name_aliases if a is not None}
-        name_norms = [norm_text(a) for a in name_aliases if a is not None]
-        if raw.lower() in id_raws | name_raws or (target and target in name_norms):
-            exact.append(region)
-            continue
-        if target and not raw.isdigit() and any(target in a or a in target for a in name_norms if a):
-            partial.append(region)
-    matches = exact or partial
+    raw_lower = raw.lower()
+    if raw_lower.startswith(("tas:", "tas=")):
+        tas_target = raw_lower[4:].strip()
+        matches = [
+            region
+            for region in regions
+            if region.get("tas_id") is not None and str(region["tas_id"]).strip().lower() == tas_target
+        ]
+    else:
+        target = norm_text(raw)
+        exact_id: list[dict[str, Any]] = []
+        exact_name: list[dict[str, Any]] = []
+        exact_tas: list[dict[str, Any]] = []
+        partial: list[dict[str, Any]] = []
+        for region in regions:
+            rid = region.get("id")
+            if rid is not None and str(rid).strip().lower() == raw_lower:
+                exact_id.append(region)
+                continue
+            name_aliases = [region.get("name"), region.get("slug")]
+            name_raws = {str(a).strip().lower() for a in name_aliases if a is not None}
+            name_norms = [norm_text(a) for a in name_aliases if a is not None]
+            if raw_lower in name_raws or (target and target in name_norms):
+                exact_name.append(region)
+                continue
+            tas_id = region.get("tas_id")
+            if tas_id is not None and str(tas_id).strip().lower() == raw_lower:
+                exact_tas.append(region)
+                continue
+            if target and not raw.isdigit() and any(target in a or a in target for a in name_norms if a):
+                partial.append(region)
+        matches = exact_id or exact_name or exact_tas or partial
     if not matches:
         choices = ", ".join(r["name"] for r in regions if r.get("name"))
         raise CliError(f"unknown NZTA Journey Planner region: {query}. Known regions: {choices}")

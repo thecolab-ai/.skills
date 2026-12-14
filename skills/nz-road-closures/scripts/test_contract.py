@@ -26,6 +26,7 @@ def require(condition: bool, message: str) -> None:
 def run_parser_tests() -> None:
     regions = [
         {"id": 1, "tas_id": 1, "name": "Northland", "slug": "northland", "published_page": True},
+        {"id": 9, "tas_id": 2, "name": "Auckland", "slug": "auckland", "published_page": True},
         {"id": 10, "tas_id": 3, "name": "Waikato", "slug": "waikato", "published_page": True},
         {"id": 16, "tas_id": 9, "name": "Wellington", "slug": "wellington", "published_page": True},
         {"id": 21, "tas_id": 12, "name": "Canterbury", "slug": "canterbury", "published_page": True},
@@ -39,6 +40,23 @@ def run_parser_tests() -> None:
 
     matched_ten = cli.match_region("10", regions)
     require(matched_ten is not None and [r["id"] for r in matched_ten["regions"]] == [10], f"match_region('10') wrong: {matched_ten}")
+
+    # 1b. A number shared by one region's id (9=Auckland) and another region's tas_id (9=Wellington)
+    #     must prefer the primary id match rather than silently selecting both regions; explicit
+    #     tas:9 / tas=9 selects the TAS region, and non-colliding tas_id (12=Canterbury) still resolves.
+    matched_nine = cli.match_region("9", regions)
+    require(matched_nine is not None, "match_region('9') returned None")
+    nine_ids = [r["id"] for r in matched_nine["regions"]]
+    require(nine_ids == [9], f"match_region('9') collided across id and tas_id: {nine_ids}")
+
+    matched_tas_nine = cli.match_region("tas:9", regions)
+    require(matched_tas_nine is not None and [r["id"] for r in matched_tas_nine["regions"]] == [16], f"match_region('tas:9') wrong: {matched_tas_nine}")
+
+    matched_tas_eq_nine = cli.match_region("tas=9", regions)
+    require(matched_tas_eq_nine is not None and [r["id"] for r in matched_tas_eq_nine["regions"]] == [16], f"match_region('tas=9') wrong: {matched_tas_eq_nine}")
+
+    matched_tas_only = cli.match_region("12", regions)
+    require(matched_tas_only is not None and [r["id"] for r in matched_tas_only["regions"]] == [21], f"match_region('12') tas fallback wrong: {matched_tas_only}")
 
     # Name substring matching still works for text queries.
     matched_name = cli.match_region("well", regions)
