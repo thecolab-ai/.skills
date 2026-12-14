@@ -14,15 +14,18 @@ import csv
 import html
 import io
 import json
+import pathlib
 import re
 import sys
-import urllib.error
 import urllib.parse
-import urllib.request
 import zipfile
 from typing import Any, Callable
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
 STATS_BASE = "https://www.stats.govt.nz"
+ALLOWED_HOSTS = ("www.stats.govt.nz",)
 CSV_PAGE = STATS_BASE + "/large-datasets/csv-files-for-download/"
 UA = "child-poverty-nz-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 
@@ -102,20 +105,29 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
-def request(url: str, timeout: int = 90):
-    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    return urllib.request.urlopen(req, timeout=timeout)
-
-
 def read_url_text(url: str, timeout: int = 60) -> str:
     try:
-        with request(url, timeout=timeout) as resp:
-            return resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        die(f"HTTP {e.code} from {url}" + (f": {raw[:200].strip()}" if raw.strip() else ""))
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        return nzfetch.fetch_text(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.Blocked as e:
+        die(f"network error calling {url}: {e}", code=4)
+    except nzfetch.FetchError as e:
+        die(f"network error calling {url}: {e}", code=5)
+
+
+def parse_year_arg(raw: str | None, flag: str) -> int | None:
+    if raw is None:
+        return None
+    text = str(raw).strip()
+    if not text.isdigit():
+        die(f"invalid {flag} value {raw!r}: expected a 4-digit year (e.g. 2025)", code=2)
+    return int(text)
+
+
+def parse_row_year(row: dict[str, str]) -> int:
+    raw = str(row.get("Year") or "").strip()
+    if not raw.isdigit():
+        die(f"unexpected CSV row: non-numeric Year {raw!r}", code=6)
+    return int(raw)
 
 
 def absolute_stats_url(path: str) -> str:
@@ -166,11 +178,17 @@ def catalogue_releases() -> list[dict[str, str]]:
     try:
         data = json.loads(html.unescape(match.group(1)))
     except json.JSONDecodeError as e:
-        die(f"invalid embedded pageViewData JSON: {e}")
+        die(f"invalid embedded pageViewData JSON: {e}", code=6)
+    if not isinstance(data, dict) or not isinstance(data.get("PageBlocks"), list):
+        die("unexpected pageViewData schema in the Stats NZ CSV-files index", code=6)
 
     releases: list[dict[str, str]] = []
-    for block in data.get("PageBlocks", []):
+    for block in data["PageBlocks"]:
+        if not isinstance(block, dict):
+            continue
         for doc in block.get("BlockDocuments") or []:
+            if not isinstance(doc, dict):
+                continue
             title = str(doc.get("Title") or doc.get("Name") or "")
             link = doc.get("DocumentLink")
             if not link or str(doc.get("DocumentExtension") or "").lower() != "zip":
@@ -200,36 +218,53 @@ def latest_release() -> dict[str, str]:
 
 
 def load_zip(url: str) -> zipfile.ZipFile:
+    parsed = urllib.parse.urlparse(url)
+    host = (parsed.hostname or "").lower().rstrip(".")
+    if parsed.scheme != "https" or host not in ALLOWED_HOSTS:
+        die(f"refusing off-allowlist release URL: {url}", code=2)
     try:
-        with request(url, timeout=120) as resp:
-            blob = resp.read()
-    except urllib.error.HTTPError as e:
-        die(f"HTTP {e.code} downloading release ZIP {url}")
-    except urllib.error.URLError as e:
-        die(f"network error downloading release ZIP {url}: {e.reason}")
+        blob, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            accept="application/zip,application/octet-stream,*/*",
+            timeout=120,
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.Blocked as e:
+        die(f"network error downloading release ZIP {url}: {e}", code=4)
+    except nzfetch.FetchError as e:
+        die(f"network error downloading release ZIP {url}: {e}", code=5)
     try:
         return zipfile.ZipFile(io.BytesIO(blob))
     except zipfile.BadZipFile:
-        die(f"release at {url} was not a valid ZIP archive")
+        die(f"release at {url} was not a valid ZIP archive", code=6)
 
 
-def _read_csv(zf: zipfile.ZipFile, needle: str, anti: str = "") -> list[dict[str, str]]:
+def _read_csv(zf: zipfile.ZipFile, needle: str, anti: str = "", required_cols: tuple[str, ...] = ()) -> list[dict[str, str]]:
     name = next(
         (n for n in zf.namelist() if needle in n.lower() and n.lower().endswith(".csv") and (not anti or anti not in n.lower())),
         None,
     )
     if name is None:
-        die(f"could not find a '{needle}' CSV inside the release ZIP")
-    text = zf.read(name).decode("utf-8-sig")
-    return list(csv.DictReader(io.StringIO(text)))
+        die(f"could not find a '{needle}' CSV inside the release ZIP", code=6)
+    try:
+        text = zf.read(name).decode("utf-8-sig")
+    except (zipfile.BadZipFile, RuntimeError, UnicodeDecodeError) as e:
+        die(f"could not read '{name}' inside release ZIP: {e}", code=6)
+    reader = csv.DictReader(io.StringIO(text))
+    fieldnames = set(reader.fieldnames or ())
+    missing = [col for col in required_cols if col not in fieldnames]
+    if missing:
+        die(f"unexpected CSV schema in '{name}': missing required column(s): {', '.join(missing)}", code=6)
+    return list(reader)
 
 
 def national_rows(zf: zipfile.ZipFile) -> list[dict[str, str]]:
-    return _read_csv(zf, "national")
+    return _read_csv(zf, "national", required_cols=("MsCode", "Year", "EstCode", "Estimate"))
 
 
 def dem_rows(zf: zipfile.ZipFile) -> list[dict[str, str]]:
-    return _read_csv(zf, "reg-eth-dis")
+    return _read_csv(zf, "reg-eth-dis", required_cols=("MsCode", "Year", "DemCode", "EstCode", "Estimate"))
 
 
 def resolve_release(year: str | None) -> dict[str, str]:
@@ -282,15 +317,18 @@ def cmd_measures(args: argparse.Namespace) -> None:
 
 def cmd_national(args: argparse.Namespace) -> None:
     measure = valid_measure(args.measure)
-    rel = resolve_release(args.year)
+    year_arg = parse_year_arg(args.year, "--year")
+    from_arg = parse_year_arg(args.from_year, "--from")
+    to_arg = parse_year_arg(args.to_year, "--to")
+    rel = latest_release()
     zf = load_zip(rel["url"])
     rows = [r for r in national_rows(zf) if r.get("MsCode") == measure]
     if not rows:
-        die(f"measure {measure} not present in {rel['title']}")
+        die(f"measure {measure} not present in {rel['title']}", code=6)
 
     by_year: dict[int, dict[str, dict[str, Any]]] = {}
     for r in rows:
-        yr = int(r["Year"])
+        yr = parse_row_year(r)
         est = r.get("EstCode", "")
         if est not in NAT_EST:
             continue
@@ -303,8 +341,10 @@ def cmd_national(args: argparse.Namespace) -> None:
         }
 
     years = sorted(by_year)
-    start = int(args.from_year) if args.from_year else (int(args.year) if args.year else years[0])
-    end = int(args.to_year) if args.to_year else (int(args.year) if args.year else years[-1])
+    if not years:
+        die(f"no national observations found for {measure} in {rel['title']}", code=6)
+    start = from_arg if from_arg is not None else (year_arg if year_arg is not None else years[0])
+    end = to_arg if to_arg is not None else (year_arg if year_arg is not None else years[-1])
     selected = [y for y in years if start <= y <= end]
     if not selected:
         die("no observations matched the supplied year range")
@@ -355,10 +395,12 @@ def cmd_latest(args: argparse.Namespace) -> None:
     rel = latest_release()
     zf = load_zip(rel["url"])
     rows = national_rows(zf)
-    latest_year = max(int(r["Year"]) for r in rows)
+    if not rows:
+        die(f"no national rows present in {rel['title']}", code=6)
+    latest_year = max(parse_row_year(r) for r in rows)
     index: dict[str, dict[str, dict[str, Any]]] = {}
     for r in rows:
-        if int(r["Year"]) != latest_year:
+        if parse_row_year(r) != latest_year:
             continue
         index.setdefault(r["MsCode"], {})[r.get("EstCode", "")] = r
 
@@ -401,18 +443,21 @@ def cmd_latest(args: argparse.Namespace) -> None:
 
 def cmd_breakdown(args: argparse.Namespace) -> None:
     measure = valid_measure(args.measure)
+    year_arg = parse_year_arg(args.year, "--year")
     prefix = BREAKDOWN_PREFIX[args.by]
     prefixes = prefix if isinstance(prefix, tuple) else (prefix,)
-    rel = resolve_release(args.year)
+    rel = latest_release()
     zf = load_zip(rel["url"])
     rows = dem_rows(zf)
+    if not rows:
+        die(f"no disaggregated rows present in {rel['title']}", code=6)
 
-    years = sorted({int(r["Year"]) for r in rows})
-    target_year = int(args.year) if args.year else years[-1]
+    years = sorted({parse_row_year(r) for r in rows})
+    target_year = year_arg if year_arg is not None else years[-1]
 
     grouped: dict[str, dict[str, Any]] = {}
     for r in rows:
-        if r.get("MsCode") != measure or int(r["Year"]) != target_year:
+        if r.get("MsCode") != measure or parse_row_year(r) != target_year:
             continue
         dem = r.get("DemCode", "")
         if not any(dem.startswith(p) for p in prefixes):
@@ -471,7 +516,7 @@ def cmd_trend(args: argparse.Namespace) -> None:
             if r.get("MsCode") == measure and r.get("DemCode") == dem and r.get("EstCode") == "A_Proportion":
                 series.append(
                     {
-                        "year": int(r["Year"]),
+                        "year": parse_row_year(r),
                         "proportion_percent": as_float(r.get("Estimate")),
                         "lower_ci": as_float(r.get("LowerCIB")),
                         "upper_ci": as_float(r.get("UpperCIB")),
@@ -483,7 +528,7 @@ def cmd_trend(args: argparse.Namespace) -> None:
             if r.get("MsCode") == measure and r.get("EstCode") == "A_Proportion":
                 series.append(
                     {
-                        "year": int(r["Year"]),
+                        "year": parse_row_year(r),
                         "proportion_percent": as_float(r.get("Estimate")),
                         "lower_ci": as_float(r.get("LowerCIB")),
                         "upper_ci": as_float(r.get("UpperCIB")),
