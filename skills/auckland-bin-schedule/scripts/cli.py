@@ -176,6 +176,12 @@ def parse_section(lines: list[str], name: str) -> dict[str, Any] | None:
             break
     return {"next_dates": next_dates, "frequency": frequencies, "put_out": put_out}
 
+def _section_has_data(section: dict[str, Any] | None) -> bool:
+    if not isinstance(section, dict):
+        return False
+    return any(section.get("next_dates", {}).values()) or any(section.get("frequency", {}).values())
+
+
 def get_schedule(property_id: str) -> dict[str, Any]:
     url = DETAIL_URL.format(property_id=property_id)
     html = fetch_text(url)
@@ -186,14 +192,18 @@ def get_schedule(property_id: str) -> dict[str, Any]:
         idx = candidates[-1]
     except (ValueError, IndexError):
         raise ValueError("Source schema failure: could not parse collection-day page")
-    street = lines[idx + 1] if idx + 1 < len(lines) else ""
-    suburb = lines[idx + 2] if idx + 2 < len(lines) else ""
+    street = lines[idx + 1] if idx + 1 < household_idx else ""
+    suburb = lines[idx + 2] if idx + 2 < household_idx else ""
+    household = parse_section(lines, "Household collection")
+    commercial = parse_section(lines, "Commercial collection")
+    if not (_section_has_data(household) or _section_has_data(commercial)):
+        raise ValueError("Source schema failure: collection-day page had no recognisable service dates or frequencies")
     return {
         "property_id": property_id,
         "address": ", ".join([x for x in [street, suburb] if x]),
         "url": url,
-        "household": parse_section(lines, "Household collection"),
-        "commercial": parse_section(lines, "Commercial collection"),
+        "household": household,
+        "commercial": commercial,
         "source": "Auckland Council collection-day page",
         **provenance(url),
     }
@@ -224,10 +234,39 @@ def normalise_name(words: list[str]) -> str:
     return " ".join(words)
 
 
+def _strip_city_postcode(words: list[str]) -> list[str]:
+    suburb = list(words)
+    if suburb and re.fullmatch(r"\d{4}", suburb[-1]):
+        suburb.pop()
+    if suburb and suburb[-1] == "auckland":
+        suburb.pop()
+    return suburb
+
+
 def parse_address(value: str) -> dict[str, str] | None:
     """Parse only number[/unit], suffix, street type and optional suburb; never fuzzy match."""
     if re.search(r"\d\s*[-–]\s*\d", value):
         return None  # A number range is not an exact individual property address.
+    # When comma-separated (e.g. "10 Keywella Drive, Conifer Grove, Auckland 2112"),
+    # parse the street clause before the first comma so street-type words inside a
+    # suburb name (like "Grove" or "Lane") cannot hijack the street type.
+    if "," in value:
+        head_raw, tail_raw = value.split(",", 1)
+        head_norm = normalise_words(head_raw)
+        head_match = re.fullmatch(r"(?:unit )?(?:(\d+[a-z]?)/)?(\d+)([a-z]?) (.+)", head_norm)
+        if head_match:
+            unit, number, suffix, street_tail = head_match.groups()
+            street_words = street_tail.split()
+            if len(street_words) >= 2 and street_words[-1] in STREET_TYPES:
+                suburb = _strip_city_postcode(normalise_words(tail_raw).split())
+                return {
+                    "unit": unit or "",
+                    "number": str(int(number)),
+                    "suffix": suffix,
+                    "street": normalise_name(street_words[:-1]),
+                    "type": STREET_TYPES[street_words[-1]],
+                    "suburb": normalise_name(suburb),
+                }
     value = normalise_words(value)
     match = re.fullmatch(r"(?:unit )?(?:(\d+[a-z]?)/)?(\d+)([a-z]?) (.+)", value)
     if not match:
@@ -240,12 +279,13 @@ def parse_address(value: str) -> dict[str, str] | None:
                  and tuple(words[i:i + 2]) not in saint_suburbs]
     if not positions:
         return None
-    index = positions[-1]
-    suburb = words[index + 1:]
-    if suburb and re.fullmatch(r"\d{4}", suburb[-1]):
-        suburb.pop()
-    if suburb and suburb[-1] == "auckland":
-        suburb.pop()
+    # Follow the first contiguous run of street-type tokens so compound street names
+    # like "Park Rise Road" keep "Road", while trailing suburbs like "Conifer Grove"
+    # or "Green Lane" stay in the suburb clause.
+    index = positions[0]
+    while index + 1 in positions:
+        index += 1
+    suburb = _strip_city_postcode(words[index + 1:])
     return {"unit": unit or "", "number": str(int(number)), "suffix": suffix,
             "street": normalise_name(words[:index]), "type": STREET_TYPES[words[index]],
             "suburb": normalise_name(suburb)}

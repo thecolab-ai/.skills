@@ -192,6 +192,42 @@ def test_scores_and_pick():
     print("[PASS] fixture scored source items, stable numbering, strict suburb, explicit picks and invalid selections")
 
 
+def test_suburb_street_types_and_schedule_html():
+    # Suburbs containing street-type words (e.g. Conifer Grove, Green Lane) must not hijack street type.
+    for raw, expected in (
+        ("10 Keywella Drive, Conifer Grove", {"unit": "", "number": "10", "suffix": "", "street": "keywella", "type": "drive", "suburb": "conifer grove"}),
+        ("10 Keywella Drive Conifer Grove", {"unit": "", "number": "10", "suffix": "", "street": "keywella", "type": "drive", "suburb": "conifer grove"}),
+        ("10 Keywella Drive, Conifer Grove, Auckland 2112", {"unit": "", "number": "10", "suffix": "", "street": "keywella", "type": "drive", "suburb": "conifer grove"}),
+        ("10 Conifer Grove, Conifer Grove", {"unit": "", "number": "10", "suffix": "", "street": "conifer", "type": "grove", "suburb": "conifer grove"}),
+        ("10 Main Road Green Lane", {"unit": "", "number": "10", "suffix": "", "street": "main", "type": "road", "suburb": "green lane"}),
+        ("10 Park Rise Road Onehunga", {"unit": "", "number": "10", "suffix": "", "street": "park rise", "type": "road", "suburb": "onehunga"}),
+    ):
+        assert cli.parse_address(raw) == expected, (raw, cli.parse_address(raw))
+
+    # Valid saved HTML schedule fixture parses household dates, frequencies, and put-out instruction.
+    schedule_html = (S / "tests/fixtures/schedule-page.html").read_text(encoding="utf-8")
+    with patch.object(cli, "fetch_text", return_value=schedule_html):
+        parsed = cli.get_schedule("10000000001")
+    assert parsed["address"] == "12 Tawa Road, Onehunga"
+    assert parsed["household"]["next_dates"]["rubbish"] == "Friday, 1 August"
+    assert parsed["household"]["next_dates"]["recycling"] == "Friday, 8 August"
+    assert parsed["household"]["frequency"]["food_scraps"] == "Friday Every week"
+    assert parsed["household"]["put_out"].startswith("Put bins out")
+
+    # Label-drifted HTML with matching section headings but no parseable service dates/frequencies must fail closed (exit 6).
+    drifted_html = (
+        "<html><body><h1>Your collection day</h1><p>12 Tawa Road</p><p>Onehunga</p>"
+        "<h2>Household collection</h2><p>General waste:</p><p>Next Friday</p>"
+        "<h2>Where you can put your rubbish, food scraps and recycling for collection</h2></body></html>"
+    )
+    out = io.StringIO()
+    with patch.object(cli, "fetch_text", return_value=drifted_html), redirect_stdout(out):
+        code = cli.main(["schedule", "--property-id", "10000000001", "--json"])
+    assert code == 6, (code, out.getvalue())
+    assert json.loads(out.getvalue())["error"]["type"] == "schema_failure"
+    print("[PASS] fixture suburb street-type words and HTML schedule label-drift fail-closed")
+
+
 if __name__ == "__main__":
     status = run_contract_test(S)
     test_matching()
@@ -200,4 +236,5 @@ if __name__ == "__main__":
     test_limits_and_errors()
     test_normalised_upstream_query()
     test_scores_and_pick()
+    test_suburb_street_types_and_schedule_html()
     raise SystemExit(status)
