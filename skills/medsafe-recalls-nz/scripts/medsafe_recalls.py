@@ -39,7 +39,12 @@ def parse_results(text, base, retrieved):
         header_index=next((index for index,row in enumerate(table) if [cell["text"].casefold() for cell in row] == expected),None)
         if header_index is not None: result_tables.append((table,header_index))
     if not result_tables:
-        if re.search(r'no (?:matching )?(?:recalls|results)', text, re.I): return []
+        if re.search(
+            r'no (?:matching )?(?:recalls|results)|nothing was found matching your search criteria',
+            text,
+            re.I,
+        ):
+            return []
         raise ValueError("Medsafe results page did not contain the expected results table")
     for table,header_index in result_tables:
         for row in table[header_index+1:]:
@@ -56,10 +61,15 @@ def parse_results(text, base, retrieved):
 
 def parse_detail(text, source, retrieved):
     p=Tables(); p.feed(text); fields={}
-    for row in p.rows:
-        if len(row)==2:
-            key=re.sub(r"[^a-z0-9]+","_",row[0]["text"].lower()).strip("_")
-            if key: fields[key]=row[1]["text"] or None
-    if "medsafe_reference" not in fields: raise ValueError("Medsafe detail table missing reference")
+    for table in p.tables:
+        candidate={}
+        for row in table:
+            if len(row)==2:
+                key=re.sub(r"[^a-z0-9]+","_",row[0]["text"].lower()).strip("_")
+                if key: candidate[key]=row[1]["text"] or None
+        if candidate.get("medsafe_reference"):
+            fields=candidate
+            break
+    if not fields.get("medsafe_reference"): raise ValueError("Medsafe detail table missing reference")
     fields.update({"id":fields["medsafe_reference"],"source_url":source,"retrieved_at":retrieved})
     return fields
