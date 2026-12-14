@@ -101,6 +101,20 @@ def test_fixtures(cli) -> bool:
             else:
                 print(f"[FAIL] fixture command_funds returned listings on {label}: {result['records']!r}", file=sys.stderr)
                 return False
+    # Keep real fund links such as Community Events Fund on an otherwise empty page
+    events_fund_html = (
+        b'<html><body><a href="https://www.communitymatters.govt.nz/community-events-fund">'
+        b'Community Events Fund</a></body></html>'
+    )
+    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(events_fund_html, "text/html", cli.COMMUNITY_FUNDS_URL)):
+        try:
+            events_result = cli.command_funds(argparse.Namespace(limit=10, timeout=10, json=True))
+        except (cli.UpstreamUnavailable, ValueError) as exc:
+            print(f"[FAIL] fixture command_funds rejected real Community Events Fund link: {exc}", file=sys.stderr)
+            return False
+    if [r["slug"] for r in events_result.get("records", [])] != ["community-events-fund"]:
+        print(f"[FAIL] fixture command_funds unexpected records for Community Events Fund: {events_result!r}", file=sys.stderr)
+        return False
     # Bare slug resolves to /<slug> (not dead /funds/<slug>/)
     captured_urls = []
     def fake_fund_fetch(url, **kw):

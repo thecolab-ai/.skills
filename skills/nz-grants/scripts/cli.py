@@ -361,7 +361,6 @@ NON_FUND_PATH_MARKERS = (
 )
 NON_FUND_TOKENS = frozenset({
     "news",
-    "events",
     "blog",
     "calendar",
     "sitemap",
