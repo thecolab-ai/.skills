@@ -99,13 +99,15 @@ def test_ite_enrolments_live_or_blocked() -> bool | str:
         result = run(["ite-enrolments", "--from", "2024", "--to", "2025", "--json"], timeout=30)
     except subprocess.TimeoutExpired:
         return "skip"
-    assert result.returncode == 0
+    assert result.returncode in {0, 4}
     data = json.loads(result.stdout)
     assert data["status"] in {"ok", "blocked"}
     if data["status"] == "ok":
+        assert result.returncode == 0
         assert data["kind"] == "workbook_rows"
         assert data["records"]
     else:
+        assert result.returncode == 4
         assert data["code"] in {"blocked", "timeout", "unreachable"}
         return "skip"
     return True
@@ -119,14 +121,16 @@ def test_tds_live_or_blocked() -> bool | str:
         result = run(["tds", "--year", "2025", "--json"], timeout=30)
     except subprocess.TimeoutExpired:
         return "skip"
-    assert result.returncode == 0
+    assert result.returncode in {0, 4}
     data = json.loads(result.stdout)
     assert data["status"] in {"ok", "blocked"}
     if data["status"] == "ok":
+        assert result.returncode == 0
         assert data["kind"] == "tds_publications"
         assert data["publications"]
         assert all(item.get("year") == 2025 for item in data["publications"])
     else:
+        assert result.returncode == 4
         assert data["code"] in {"blocked", "timeout", "unreachable"}
         return "skip"
     return True
@@ -208,18 +212,67 @@ def test_workbook_absolute_target() -> bool:
 results.append(check("fixture workbook handles absolute relationship targets", test_workbook_absolute_target))
 
 
+def test_xlsx_and_error_edge_cases() -> bool:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("education_counts_edge_cli", CLI)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    # parse_year must only strip trailing .0, not turn "202.05" into 2025.
+    assert module.parse_year("2025.0") == 2025
+    assert module.parse_year("202.05") is None
+
+    # Cells omitting optional r="..." attribute must not overwrite column A.
+    with tempfile.TemporaryDirectory() as tmp:
+        spaced = Path(tmp) / "my workbook.xlsx"
+        with zipfile.ZipFile(spaced, "w") as zf:
+            zf.writestr("xl/workbook.xml", '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>')
+            zf.writestr("xl/_rels/workbook.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="xl/worksheets/sheet1.xml"/></Relationships>')
+            zf.writestr(
+                "xl/worksheets/sheet1.xml",
+                '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+                '<row r="1"><c t="inlineStr"><is><t>Sector</t></is></c><c t="inlineStr"><is><t>2024</t></is></c><c t="inlineStr"><is><t>2025</t></is></c></row>'
+                '<row r="2"><c t="inlineStr"><is><t>Primary</t></is></c><c t="inlineStr"><is><t>100</t></is></c><c t="inlineStr"><is><t>120</t></is></c></row>'
+                '</sheetData></worksheet>',
+            )
+        # Spaced file:// URI must decode %20 and parse columns without r="..."
+        data = parse_json(["workbook", "--url", spaced.as_uri(), "--json"])
+        assert any(r["year"] == 2025 and r["value"] == "120" and r["dimensions"].get("sector") == "Primary" for r in data["records"])
+
+        # Missing file:// and corrupt XLSX must fail cleanly without a Python traceback.
+        missing = run(["workbook", "--url", (Path(tmp) / "missing.xlsx").as_uri(), "--json"])
+        assert missing.returncode != 0 and "Traceback" not in missing.stderr
+        corrupt = Path(tmp) / "corrupt.xlsx"
+        with zipfile.ZipFile(corrupt, "w") as zf:
+            zf.writestr("not-xlsx.txt", "hello")
+        bad = run(["workbook", "--url", corrupt.as_uri(), "--json"])
+        assert bad.returncode != 0 and "Traceback" not in bad.stderr
+
+        # Non-positive --limit must be rejected with exit code 2.
+        zero_lim = run(["workbook", "--url", spaced.as_uri(), "--limit", "0", "--json"])
+        assert zero_lim.returncode == 2
+    return True
+
+
+results.append(check("fixture workbook handles omitted cell refs, spaced URIs, bad XLSX, parse_year and --limit", test_xlsx_and_error_edge_cases))
+
+
 def test_resources_block_or_ok() -> bool | str:
     try:
         result = run(["resources", "--dataset", "teacher-numbers", "--json"], timeout=30)
     except subprocess.TimeoutExpired:
         return "skip"
-    assert result.returncode == 0
+    assert result.returncode in {0, 4}
     data = json.loads(result.stdout)
     assert data["status"] in {"ok", "blocked"}
     if data["status"] == "ok":
+        assert result.returncode == 0
         assert data["count"] > 0
         assert data["resources"]
     else:
+        assert result.returncode == 4
         assert data["code"] in {"blocked", "timeout", "unreachable"}
         return "skip"
     return True
