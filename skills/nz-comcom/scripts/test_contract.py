@@ -1,12 +1,222 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test for this skill."""
-import sys
-from pathlib import Path
+"""Deterministic repository contract and parser fixture tests for nz-comcom."""
+from __future__ import annotations
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+import io
+import json
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = SKILL_DIR.parents[1]
+FIXTURES = SKILL_DIR / "tests" / "fixtures"
 sys.path.insert(0, str(REPO_ROOT / "lib"))
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
 
 from contract_test import run_contract_test  # noqa: E402
+import cli  # noqa: E402
+
+
+def _listing_html() -> str:
+    raw = (FIXTURES / "listing_cards.html").read_text(encoding="utf-8")
+    # Exceed the old 2000-char fixed slice so status and info sit well past char 2000.
+    return raw.replace("__LONG_PADDING__", "Detailed regulatory text. " * 110)
+
+
+def test_parse_cards_boundaries_nested_divs_and_unescaped_urls() -> None:
+    cards = cli.parse_cards(_listing_html(), 10)
+    assert len(cards) == 3, f"expected 3 cards, got {len(cards)}: {cards}"
+
+    # Card 1: must NOT bleed status/summary/meta from sibling sidebar.
+    c1 = cards[0]
+    assert c1["title"] == "Short Case Without Status", c1
+    assert c1["url"] == "https://www.comcom.govt.nz/case-register/case-register-entries/short-case/", c1
+    assert c1["status"] is None, f"bled status into card 1: {c1}"
+    assert c1["summary"] is None, f"bled summary into card 1: {c1}"
+    assert c1["meta"] is None, f"bled meta into card 1: {c1}"
+
+    # Card 2: >2000 chars, nested divs, attributes with spaces, &amp;copy=2 unescaped once.
+    c2 = cards[1]
+    assert c2["title"] == "Long Nested Case", c2
+    assert (
+        c2["url"]
+        == "https://www.comcom.govt.nz/case-register/case-register-entries/long-case/?tab=docs&copy=2&page=3"
+    ), c2
+    assert c2["status"] == "Open", f"truncated status past 2000 chars: {c2}"
+    assert c2["summary"] and "electricity & gas regulation." in c2["summary"], c2
+    assert len(c2["summary"]) > 2200, len(c2["summary"])
+    assert c2["meta"] == "Electricity Outcome: Determination issued", c2
+
+    # Card 3: single quotes, relative URL without leading slash, &amp; unescaped.
+    c3 = cards[2]
+    assert c3["title"] == "Sample & Relative News", c3
+    assert (
+        c3["url"]
+        == "https://www.comcom.govt.nz/news-and-media/news-and-events/2026/sample-release/?ref=home&lang=en"
+    ), c3
+    assert c3["status"] == "Closed", c3
+    assert c3["summary"] == "Brief summary for relative link test.", c3
+    assert c3["meta"] == "Published 12 July 2026", c3
+
+
+def test_parse_detail_fixture_pdfs_queries_fragments_and_unescape() -> None:
+    detail_html = (FIXTURES / "detail_page.html").read_text(encoding="utf-8")
+    page_url = "https://www.comcom.govt.nz/case-register/case-register-entries/asb-bank-ltd/"
+    detail = cli.parse_detail(detail_html, page_url)
+
+    assert detail["title"] == "ASB Bank Limited", detail
+    assert detail["url"] == page_url, detail
+    assert detail["summary"] == "Investigation into lender responsibility & consumer credit fees.", detail
+
+    docs = detail["documents"]
+    by_url = {d["url"]: d["name"] for d in docs}
+    expected_urls = [
+        "https://www.comcom.govt.nz/assets/pdf_file/0029/228476/Market-studies-guidelines.pdf",
+        "https://www.comcom.govt.nz/files/decision-report.pdf?v=2",
+        "https://www.comcom.govt.nz/files/appendix-tables.pdf#page=3",
+        "https://www.comcom.govt.nz/dmsdocument/4567?download=1&v=2",
+        "https://www.comcom.govt.nz/case-register/case-register-entries/asb-bank-ltd/attachments/summary.xlsx?rev=4&copy=1",
+        "https://www.comcom.govt.nz/files/final-determination.pdf",
+        "https://www.comcom.govt.nz/files/unnamed-annex.pdf?v=9",
+    ]
+    assert [d["url"] for d in docs] == expected_urls, docs
+    assert by_url["https://www.comcom.govt.nz/dmsdocument/4567?download=1&v=2"] == "Determination & reasons", docs
+    assert (
+        by_url[
+            "https://www.comcom.govt.nz/case-register/case-register-entries/asb-bank-ltd/attachments/summary.xlsx?rev=4&copy=1"
+        ]
+        == "Summary Workbook"
+    ), docs
+    assert by_url["https://www.comcom.govt.nz/files/unnamed-annex.pdf?v=9"] == "unnamed-annex.pdf", docs
+    assert not any("should-not-extract" in u for u in by_url), docs
+    assert not any("/search/" in u for u in by_url), docs
+
+
+def test_page_json_respects_limit() -> None:
+    detail_html = (FIXTURES / "detail_page.html").read_text(encoding="utf-8")
+    buf = io.StringIO()
+    with mock.patch.object(cli, "fetch", return_value=detail_html):
+        with redirect_stdout(buf):
+            rc = cli.main(["page", "/case-register/case-register-entries/asb-bank-ltd/", "--limit", "2", "--json"])
+    assert rc == 0, rc
+    payload = json.loads(buf.getvalue())
+    assert len(payload["documents"]) == 2, payload["documents"]
+    assert payload["documents"][1]["url"] == "https://www.comcom.govt.nz/files/decision-report.pdf?v=2", payload
+
+
+def test_limit_zero_and_negative_rejected_with_exit_2() -> None:
+    for argv in (
+        ["search", "grocery", "--limit", "0", "--json"],
+        ["search", "grocery", "--limit", "-1", "--json"],
+        ["cases", "--limit", "0", "--json"],
+        ["cases", "--keyword", "bank", "--limit", "-1", "--json"],
+        ["news", "--limit", "0", "--json"],
+        ["page", "/case-register/asb/", "--limit", "0", "--json"],
+        ["page", "/case-register/asb/", "--limit", "-1", "--json"],
+    ):
+        err = io.StringIO()
+        with mock.patch.object(cli, "fetch", side_effect=AssertionError("fetch must not run for invalid --limit")):
+            with redirect_stderr(err):
+                try:
+                    cli.main(argv)
+                    raise AssertionError(f"expected SystemExit(2) for {argv}")
+                except SystemExit as exc:
+                    assert exc.code == 2, f"{argv} exited with {exc.code}, stderr={err.getvalue()!r}"
+
+    # Direct Python API also refuses <= 0 instead of returning 1 card.
+    html = _listing_html()
+    for bad in (0, -1):
+        try:
+            cli.parse_cards(html, bad)
+            raise AssertionError(f"expected ValueError for parse_cards(html, {bad})")
+        except ValueError:
+            pass
+
+
+def test_empty_search_vs_html_drift_fail_closed() -> None:
+    # Legitimate zero-results search returns [] with exit 0.
+    empty_html = (FIXTURES / "empty_search.html").read_text(encoding="utf-8")
+    buf = io.StringIO()
+    with mock.patch.object(cli, "fetch", return_value=empty_html):
+        with redirect_stdout(buf):
+            rc = cli.main(["search", "xyzzy-nonexistent", "--json"])
+    assert rc == 0, rc
+    payload = json.loads(buf.getvalue())
+    assert payload["count"] == 0 and payload["results"] == [], payload
+
+    # Drifted/redesigned HTML (even with "No results found" in <script> and "10 results" in text) fails closed with exit 6.
+    drifted_html = (FIXTURES / "drifted_listing.html").read_text(encoding="utf-8")
+    for argv in (
+        ["search", "grocery", "--json"],
+        ["cases", "--json"],
+        ["news", "--json"],
+    ):
+        out = io.StringIO()
+        err = io.StringIO()
+        with mock.patch.object(cli, "fetch", return_value=drifted_html):
+            with redirect_stdout(out), redirect_stderr(err):
+                rc = cli.main(argv)
+        assert rc == 6, f"{argv}: expected exit 6 on HTML drift, got {rc} (stdout={out.getvalue()!r}, stderr={err.getvalue()!r})"
+        assert out.getvalue() == "", f"unexpected stdout on schema error: {out.getvalue()!r}"
+        err_payload = json.loads(err.getvalue())
+        assert err_payload["error"] == "schema_error", err_payload
+
+    # card--has-link present but inner card__link drifted -> also exit 6.
+    broken_card_html = '<html><body><article class="card card--has-link"><a class="renamed" href="/x">Broken</a></article></body></html>'
+    err = io.StringIO()
+    with mock.patch.object(cli, "fetch", return_value=broken_card_html):
+        with redirect_stderr(err):
+            rc = cli.main(["search", "grocery", "--json"])
+    assert rc == 6, rc
+
+    # Completely blank detail page fails closed with exit 6.
+    err = io.StringIO()
+    with mock.patch.object(cli, "fetch", return_value="<html><body></body></html>"):
+        with redirect_stderr(err):
+            rc = cli.main(["page", "/case-register/asb/", "--json"])
+    assert rc == 6, rc
+
+
+def test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host() -> None:
+    captured: dict[str, object] = {}
+
+    def fake_fetch_text(url: str, **kwargs: object) -> str:
+        captured["url"] = url
+        captured["kwargs"] = kwargs
+        return "<html></html>"
+
+    with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=fake_fetch_text):
+        cli.fetch("https://www.comcom.govt.nz/search/?q=test")
+
+    kwargs = captured["kwargs"]
+    assert isinstance(kwargs, dict)
+    allowed = kwargs.get("allowed_hosts")
+    assert allowed is not None and tuple(allowed) == ("www.comcom.govt.nz",), allowed
+
+    # Disallowed host in `page` fails closed with exit 2 without touching fetch.
+    err = io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_text") as mocked_fetch:
+        with redirect_stderr(err):
+            rc = cli.main(["page", "https://evil.example/case-register/asb/", "--json"])
+    assert rc == 2, rc
+    assert not mocked_fetch.called
+
+
+def main() -> int:
+    rc = run_contract_test(SKILL_DIR)
+    if rc != 0:
+        return rc
+    test_parse_cards_boundaries_nested_divs_and_unescaped_urls()
+    test_parse_detail_fixture_pdfs_queries_fragments_and_unescape()
+    test_page_json_respects_limit()
+    test_limit_zero_and_negative_rejected_with_exit_2()
+    test_empty_search_vs_html_drift_fail_closed()
+    test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host()
+    print("[PASS] nz-comcom parser, limit, drift, detail-fixture, and allowed_hosts contract tests")
+    return 0
+
 
 if __name__ == "__main__":
-    raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))
+    raise SystemExit(main())

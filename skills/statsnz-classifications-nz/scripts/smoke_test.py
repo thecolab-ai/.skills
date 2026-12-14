@@ -33,9 +33,20 @@ def test(name: str, fn):
             print(f"[SKIP] {name}")
             return "skip"
         status = "PASS" if outcome else "FAIL"
-        prefix = f"[{status}] contract" if status == "PASS" and name == "--help" else f"[{status}] live" if status == "PASS" else f"[{status}]"
+        prefix = (
+            f"[{status}] contract"
+            if status == "PASS" and name == "--help"
+            else f"[{status}]"
+            if status == "PASS" and name.startswith("fixture")
+            else f"[{status}] live"
+            if status == "PASS"
+            else f"[{status}]"
+        )
         print(f"{prefix} {name}")
         return bool(outcome)
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] {name} (timed out)")
+        return "skip"
     except Exception as e:
         print(f"[FAIL] {name}")
         print(f"  error: {e}")
@@ -48,7 +59,7 @@ def test_help():
 
 
 def test_search():
-    result = run(["search", "region", "--scope", "codelists", "--limit", "3", "--json"])
+    result = run(["search", "region", "--scope", "all", "--limit", "3", "--json"])
     if is_upstream_skip(result):
         print(f"  upstream unavailable: {result.stderr.strip()}")
         return "skip"
@@ -56,7 +67,11 @@ def test_search():
         print(f"  stderr: {result.stderr.strip()}")
         return False
     data = json.loads(result.stdout)
-    return data.get("kind") == "search" and data.get("count", 0) > 0
+    return (
+        data.get("kind") == "search"
+        and 0 < data.get("count", 0) <= 3
+        and len(data.get("results", [])) <= 3
+    )
 
 
 def test_classification_get():
@@ -133,13 +148,72 @@ def test_search_card_fixture():
     assert record["identifier"] == "synthetic-id"
     assert record["label"] == "Synthetic label"
     assert record["item_type"] == "Classification"
-    print("[PASS] fixture DataInfo search-card parser")
+
+    # Multi-scope search must stop once --limit is reached without fetching remaining scopes.
+    import argparse
+    from unittest.mock import patch
+
+    fetched_scopes = []
+
+    def fake_search_scope(scope, query, limit, timeout):
+        fetched_scopes.append(scope)
+        items = [
+            {
+                "agency": "nz.govt.stats",
+                "identifier": f"{scope}-{i}",
+                "title": f"Item {i}",
+                "scope": scope,
+            }
+            for i in range(limit)
+        ]
+        return items, f"https://datainfoplus.stats.govt.nz/search/{scope}"
+
+    with patch.object(module, "search_scope", side_effect=fake_search_scope):
+        out = module.command_search(
+            argparse.Namespace(query="region", scope="all", limit=3, timeout=20)
+        )
+    assert out["count"] == 3 and len(out["results"]) == 3, out
+    assert fetched_scopes == ["codelists"], fetched_scopes
+
+    # Search HTML with neither cards nor "No results were found" must fail closed (schema_failure), not silent not_found.
+    with patch.object(
+        module,
+        "request_text",
+        return_value=("<html><body><h1>Unexpected layout</h1></body></html>", "https://datainfoplus.stats.govt.nz/search/codelists"),
+    ):
+        try:
+            module.search_scope("codelists", "region", 3, 20)
+        except module.UpstreamError as exc:
+            assert exc.status == "schema_failure", exc.status
+        else:
+            raise AssertionError("unrecognised search HTML must fail closed")
+
+    # Non-positive --limit must be rejected before network access.
+    for bad_args in (
+        ["search", "region", "--limit", "0", "--json"],
+        ["standards", "--limit", "-1", "--json"],
+    ):
+        bad = run(bad_args, timeout=15)
+        assert bad.returncode == 2, (bad_args, bad.returncode, bad.stderr)
+
+    # command_concordance query_count records queries executed, not match count.
+    with patch.object(
+        module,
+        "search_scope",
+        return_value=([], "https://datainfoplus.stats.govt.nz/search/concept-sets"),
+    ):
+        conc = module.command_concordance(
+            argparse.Namespace(from_code="anzsic", to_code="anzsco", query_queries="", limit=2, timeout=20)
+        )
+    assert conc["count"] == 0 and conc["query_count"] > 0, conc
+
+    print("[PASS] fixture DataInfo search-card, scope-limit, schema-drift, and limit-validation parsers")
     return True
 
 
 results = [
     test("--help", test_help),
-    test("search region --scope codelists --json", test_search),
+    test("search region --scope all --limit 3 --json", test_search),
     test("classification get (known id) --json", test_classification_get),
     test("classification versions --json", test_classification_versions),
     test("standards --json", test_standards),

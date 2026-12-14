@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import pathlib
 import re
 import sys
@@ -20,7 +21,25 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://www.eventfinda.co.nz"
+ALLOWED_HOSTS = frozenset({"www.eventfinda.co.nz"})
+EXIT_INVALID_INPUT = 2
+EXIT_BLOCKED = 4
+EXIT_UPSTREAM_UNAVAILABLE = 5
+EXIT_SCHEMA_FAILURE = 6
+EXIT_UNSAFE_OPERATION = 7
 EVENT_TYPES = {"Event", "BusinessEvent", "ChildrensEvent", "ComedyEvent", "CourseInstance", "DanceEvent", "DeliveryEvent", "EducationEvent", "ExhibitionEvent", "Festival", "FoodEvent", "LiteraryEvent", "MusicEvent", "PublicationEvent", "SaleEvent", "ScreeningEvent", "SocialEvent", "SportsEvent", "TheaterEvent", "VisualArtsEvent"}
+JSON_LD_SCRIPT_RE = re.compile(
+    r"""<script\b[^>]*?(?<![\w-])type\s*=\s*(?:["']\s*application/ld\+json(?:\s*;[^"']*)?\s*["']|application/ld\+json(?=\s|>))[^>]*>(.*?)</script\s*>""",
+    flags=re.I | re.S,
+)
+_BLOCKED_TITLE_RE = re.compile(
+    r"\b(?:access denied|403 forbidden|just a moment|attention required|request blocked)\b",
+    flags=re.I,
+)
+_ERROR_TITLE_RE = re.compile(
+    r"\b(?:404\b|not found|page not found|500\b|internal server error|502\b|bad gateway|503\b|service unavailable|504\b|gateway timeout|error occurred)\b",
+    flags=re.I,
+)
 
 
 def die(message: str, code: int = 1) -> None:
@@ -33,34 +52,62 @@ def validate_eventfinda_url(url: str) -> str:
         parsed = urllib.parse.urlparse(url)
         port = parsed.port
     except ValueError:
-        die("event URL must use the declared Eventfinda NZ host")
+        die("event URL must use the declared Eventfinda NZ host", EXIT_UNSAFE_OPERATION)
     if (
         parsed.scheme != "https"
-        or (parsed.hostname or "").lower() not in {"eventfinda.co.nz", "www.eventfinda.co.nz"}
+        or (parsed.hostname or "").lower() not in ALLOWED_HOSTS
         or parsed.username is not None
         or parsed.password is not None
         or port not in (None, 443)
     ):
-        die("event URL must use the declared Eventfinda NZ host")
+        die("event URL must use the declared Eventfinda NZ host", EXIT_UNSAFE_OPERATION)
     return url
 
 
-def get(url_or_path: str, timeout: int = 30) -> tuple[str, str, int]:
-    if url_or_path.startswith("http://") or url_or_path.startswith("https://"):
-        url = url_or_path
+def resolve_eventfinda_url(url_or_path: str) -> str:
+    raw = url_or_path.strip()
+    if not raw:
+        die("event URL or path is required", EXIT_INVALID_INPUT)
+    parsed = urllib.parse.urlsplit(raw)
+    if parsed.scheme or raw.startswith("//"):
+        url = raw
     else:
-        url = BASE + (url_or_path if url_or_path.startswith("/") else "/" + url_or_path)
-    validate_eventfinda_url(url)
+        url = BASE + (raw if raw.startswith("/") else "/" + raw)
+    return validate_eventfinda_url(url)
+
+
+def get(url_or_path: str, timeout: int = 30) -> tuple[str, str, int]:
+    url = resolve_eventfinda_url(url_or_path)
     try:
         body, _ct, final_url = nzfetch.fetch_bytes(
-            url, timeout=timeout, accept="text/html,application/xhtml+xml", expect_json=False
+            url,
+            timeout=timeout,
+            accept="text/html,application/xhtml+xml",
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}", EXIT_BLOCKED)
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"network error: {e}", EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(str(e))
+        msg = str(e)
+        if "not in the declared allowlist" in msg or "redirect downgrade" in msg:
+            die(f"unsafe redirect: {msg}", EXIT_UNSAFE_OPERATION)
+        die(msg, EXIT_UPSTREAM_UNAVAILABLE)
     validate_eventfinda_url(final_url)
     return body.decode("utf-8", "replace"), final_url, 200
+
+
+def check_html_error_page(page_html: str) -> None:
+    if not page_html or not page_html.strip():
+        die("unexpected empty HTML response", EXIT_SCHEMA_FAILURE)
+    title_m = re.search(r"<title\b[^>]*>(.*?)</title>", page_html[:8000], flags=re.I | re.S)
+    title = strip_tags(title_m.group(1)) if title_m else ""
+    if title and _BLOCKED_TITLE_RE.search(title):
+        die(f"network error: blocked HTML page ({title})", EXIT_BLOCKED)
+    if title and _ERROR_TITLE_RE.search(title):
+        die(f"unexpected HTML error page ({title})", EXIT_SCHEMA_FAILURE)
 
 
 def strip_tags(value: str) -> str:
@@ -79,7 +126,7 @@ def absolutize(url: str | None) -> str | None:
 
 
 def attr(tag: str, name: str) -> str | None:
-    m = re.search(rf"\b{name}=['\"]([^'\"]+)['\"]", tag, flags=re.I)
+    m = re.search(rf"\b{name}\s*=\s*['\"]([^'\"]+)['\"]", tag, flags=re.I)
     return html.unescape(m.group(1)) if m else None
 
 
@@ -140,6 +187,9 @@ def list_path(location: str | None, category: str | None, page: int) -> str:
 def cmd_upcoming(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     body, final_url, status = get(list_path(args.location, args.category, args.page))
+    cards = event_cards(body, args.limit)
+    if not cards:
+        check_html_error_page(body)
     data = {
         "source_url": final_url,
         "status": status,
@@ -147,66 +197,148 @@ def cmd_upcoming(args: argparse.Namespace) -> None:
         "location": args.location or "new-zealand",
         "category": args.category,
         "page": args.page,
-        "events": event_cards(body, args.limit),
+        "events": cards,
     }
     emit_events(data, args.json)
 
 
 def cmd_search(args: argparse.Namespace) -> None:
     if not args.query.strip():
-        die("search query is required")
+        die("search query is required", EXIT_INVALID_INPUT)
     started = time.perf_counter()
     qs = urllib.parse.urlencode({"q": args.query, **({"page": args.page} if args.page > 1 else {})})
     body, final_url, status = get(f"/search?{qs}")
+    cards = event_cards(body, args.limit)
+    if not cards:
+        check_html_error_page(body)
     data = {
         "source_url": final_url,
         "status": status,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "query": args.query,
         "page": args.page,
-        "events": event_cards(body, args.limit),
+        "events": cards,
     }
     emit_events(data, args.json)
 
 
+def _reject_nonstandard_json_constant(constant: str) -> Any:
+    raise ValueError(f"non-standard JSON constant: {constant}")
+
+
+def _parse_finite_json_float(number: str) -> float:
+    value = float(number)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number: {number}")
+    return value
+
+
+def _strict_json_loads(raw: str) -> Any:
+    return json.loads(
+        raw,
+        parse_constant=_reject_nonstandard_json_constant,
+        parse_float=_parse_finite_json_float,
+    )
+
+
+def _unescape_text(value: Any) -> Any:
+    return html.unescape(value) if isinstance(value, str) else value
+
+
+def _has_type(obj: dict[str, Any], target: str) -> bool:
+    raw_type = obj.get("@type")
+    if isinstance(raw_type, list):
+        return any(str(item).split("/")[-1] == target for item in raw_type)
+    return str(raw_type or "").split("/")[-1] == target
+
+
+def _is_event_obj(obj: dict[str, Any]) -> bool:
+    raw_type = obj.get("@type")
+    types = raw_type if isinstance(raw_type, list) else [raw_type]
+    for item in types:
+        name = str(item or "").split("/")[-1]
+        if name in EVENT_TYPES or name.endswith("Event"):
+            return True
+    return False
+
+
 def json_ld_objects(page_html: str) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    for m in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', page_html, flags=re.I | re.S):
-        raw = html.unescape(m.group(1)).strip()
-        try:
-            parsed = json.loads(raw)
-        except json.JSONDecodeError:
+    for m in JSON_LD_SCRIPT_RE.finditer(page_html):
+        raw = m.group(1).strip()
+        if not raw:
             continue
-        if isinstance(parsed, list):
-            out.extend(x for x in parsed if isinstance(x, dict))
-        elif isinstance(parsed, dict):
-            out.append(parsed)
+        try:
+            parsed = _strict_json_loads(raw)
+        except (json.JSONDecodeError, ValueError):
+            continue
+        queue: list[Any] = parsed if isinstance(parsed, list) else [parsed]
+        for entry in queue:
+            if not isinstance(entry, dict):
+                continue
+            graph = entry.get("@graph")
+            if isinstance(graph, list) and "@type" not in entry:
+                out.extend(x for x in graph if isinstance(x, dict))
+            else:
+                out.append(entry)
     return out
 
 
 def simplify_offer(offer: dict[str, Any]) -> dict[str, Any]:
-    return {k: offer.get(k) for k in ("@id", "name", "price", "priceCurrency", "availability", "url") if offer.get(k) is not None}
+    return {
+        k: _unescape_text(offer.get(k))
+        for k in ("@id", "name", "price", "priceCurrency", "availability", "url")
+        if offer.get(k) is not None
+    }
+
+
+def _resolve_offers(raw_offers: Any, offers_by_id: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    if isinstance(raw_offers, dict):
+        offer_refs: list[Any] = [raw_offers]
+    elif isinstance(raw_offers, list):
+        offer_refs = raw_offers
+    elif isinstance(raw_offers, str):
+        offer_refs = [raw_offers]
+    else:
+        offer_refs = []
+    resolved: list[dict[str, Any]] = []
+    for ref in offer_refs:
+        if isinstance(ref, str):
+            if ref in offers_by_id:
+                resolved.append(simplify_offer(offers_by_id[ref]))
+            continue
+        if not isinstance(ref, dict):
+            continue
+        if ref.get("@id") in offers_by_id:
+            resolved.append(simplify_offer(offers_by_id[ref["@id"]]))
+        else:
+            simplified = simplify_offer(ref)
+            if simplified:
+                resolved.append(simplified)
+    return resolved
 
 
 def cmd_event(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     body, final_url, status = get(args.url_or_path)
     objs = json_ld_objects(body)
-    by_id = {o.get("@id"): o for o in objs if o.get("@id")}
-    places = {o.get("@id"): o for o in objs if o.get("@type") == "Place" and o.get("@id")}
-    offers = {o.get("@id"): o for o in objs if o.get("@type") == "Offer" and o.get("@id")}
-    events = [o for o in objs if str(o.get("@type", "")).split("/")[-1] in EVENT_TYPES or str(o.get("@type", "")).endswith("Event")]
+    places = {o.get("@id"): o for o in objs if _has_type(o, "Place") and o.get("@id")}
+    offers = {o.get("@id"): o for o in objs if _has_type(o, "Offer") and o.get("@id")}
+    events = [o for o in objs if _is_event_obj(o)]
     if not events:
-        die("no event JSON-LD found on page")
+        check_html_error_page(body)
+        die("no event JSON-LD found on page", EXIT_SCHEMA_FAILURE)
     first = events[0]
-    loc_ref = first.get("location") if isinstance(first.get("location"), dict) else {}
-    place = places.get(loc_ref.get("@id")) or (loc_ref if isinstance(loc_ref, dict) else {})
-    resolved_offers: list[dict[str, Any]] = []
-    for ref in first.get("offers") or []:
-        if isinstance(ref, dict) and ref.get("@id") in offers:
-            resolved_offers.append(simplify_offer(offers[ref["@id"]]))
-        elif isinstance(ref, dict):
-            resolved_offers.append(simplify_offer(ref))
+    loc_raw = first.get("location")
+    if isinstance(loc_raw, list):
+        loc_raw = next((item for item in loc_raw if isinstance(item, (dict, str))), {})
+    if isinstance(loc_raw, str):
+        place = places.get(loc_raw) or {}
+    elif isinstance(loc_raw, dict):
+        place = places.get(loc_raw.get("@id")) or loc_raw
+    else:
+        place = {}
+    resolved_offers = _resolve_offers(first.get("offers"), offers)
     sessions = []
     seen = set()
     for e in events:
@@ -216,18 +348,23 @@ def cmd_event(args: argparse.Namespace) -> None:
         seen.add(key)
         sessions.append({"start": e.get("startDate"), "end": e.get("endDate")})
     address = place.get("address") if isinstance(place.get("address"), dict) else {}
+    image = first.get("image")
+    if isinstance(image, str):
+        image = _unescape_text(image)
+    elif isinstance(image, list):
+        image = [_unescape_text(item) for item in image]
     event = {
-        "title": first.get("name"),
+        "title": _unescape_text(first.get("name")),
         "type": first.get("@type"),
-        "url": first.get("url") or final_url,
-        "description": first.get("description"),
-        "image": first.get("image"),
-        "venue": place.get("name"),
-        "venue_url": place.get("url") or place.get("@id"),
+        "url": _unescape_text(first.get("url")) or final_url,
+        "description": _unescape_text(first.get("description")),
+        "image": image,
+        "venue": _unescape_text(place.get("name")),
+        "venue_url": _unescape_text(place.get("url") or place.get("@id")),
         "address": {
-            "street": address.get("streetAddress"),
-            "locality": address.get("addressLocality"),
-            "country": address.get("addressCountry"),
+            "street": _unescape_text(address.get("streetAddress")),
+            "locality": _unescape_text(address.get("addressLocality")),
+            "country": _unescape_text(address.get("addressCountry")),
         },
         "geo": place.get("geo") if isinstance(place.get("geo"), dict) else None,
         "sessions": sessions,
@@ -245,7 +382,7 @@ def cmd_event(args: argparse.Namespace) -> None:
 
 def emit_events(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     print(f"Eventfinda events: showing {len(data['events'])} from {data['source_url']} ({data['elapsed_ms']} ms)")
     print()
@@ -261,7 +398,7 @@ def emit_events(data: dict[str, Any], as_json: bool) -> None:
 
 def emit_detail(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     e = data["event"]
     print(e.get("title"))
@@ -275,7 +412,11 @@ def emit_detail(data: dict[str, Any], as_json: bool) -> None:
     if len(e.get("sessions") or []) > 8:
         print(f"  ... {len(e['sessions']) - 8} more sessions")
     if e.get("offers"):
-        prices = [f"{o.get('name')}: ${o.get('price')}" for o in e["offers"][:5] if o.get("price")]
+        prices = [
+            f"{o.get('name') or 'Offer'}: ${o.get('price')}"
+            for o in e["offers"][:5]
+            if o.get("price") is not None and o.get("price") != ""
+        ]
         if prices:
             print("  offers: " + "; ".join(prices))
     print(f"  {e.get('url') or data.get('source_url')}")

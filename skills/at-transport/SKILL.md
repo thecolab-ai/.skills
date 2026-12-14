@@ -121,7 +121,7 @@ python3 skills/at-transport/scripts/cli.py stops Newmarket
 python3 skills/at-transport/scripts/cli.py stops 7155 --json
 ```
 
-### `nearby <lat,lon> [--radius N] [--limit N] [--json]`
+### `nearby --location <lat,lon> [--radius N] [--limit N] [--json]`
 
 Find stops near a geographic location. Radius in meters, defaults to 500m.
 

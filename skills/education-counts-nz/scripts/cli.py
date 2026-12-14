@@ -8,8 +8,8 @@ import datetime as dt
 import html
 import json
 import os
+import posixpath
 import re
-import ssl
 import sys
 import urllib.parse
 import zipfile
@@ -23,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://www.educationcounts.govt.nz"
-DEFAULT_TIMEOUT = 10
+DEFAULT_TIMEOUT = 20
 XLSX_NS = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 OFFICE_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
@@ -69,7 +69,16 @@ class SkillError(RuntimeError):
 
 
 class UpstreamBlocked(SkillError):
-    pass
+    def __init__(
+        self,
+        message: str,
+        *,
+        code: str = "blocked",
+        source_url: str | None = None,
+        retry_after: str | None = None,
+    ):
+        super().__init__(message, code=code, source_url=source_url)
+        self.retry_after = retry_after
 
 
 def clean_text(value: Any) -> str:
@@ -125,15 +134,25 @@ def request_headers(url: str) -> dict[str, str]:
 def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, str]:
     parsed = validate_source_url(url)
     if parsed.scheme == "file":
-        path = Path(parsed.path)
-        return path.read_bytes(), url, "application/octet-stream"
+        path = Path(urllib.parse.unquote(parsed.path))
+        try:
+            return path.read_bytes(), url, "application/octet-stream"
+        except OSError as exc:
+            raise SkillError(f"cannot read local file {path}: {exc}", code="file_not_found", source_url=url) from exc
     try:
         body, content_type, final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
-            headers=request_headers(url),
-            context=ssl.create_default_context(),
+            expect_json=False,
+            allowed_hosts=ALLOWED_SOURCE_HOSTS,
         )
+    except nzfetch.RateLimited as exc:
+        raise UpstreamBlocked(
+            f"Education Counts rate-limited this request (retry_after={exc.retry_after}). {exc}",
+            code="rate_limited",
+            source_url=url,
+            retry_after=exc.retry_after,
+        ) from exc
     except nzfetch.Blocked as exc:
         raise UpstreamBlocked(
             f"Education Counts blocked this request; the public source may be bot-blocking this network. {exc}",
@@ -362,6 +381,8 @@ def blocked_payload(exc: UpstreamBlocked, *, kind: str, dataset: str | None = No
         "fetched_at": fetched_at(),
         "note": "The source is public but blocked this HTTP client; use the source_url in a browser or retry from another network.",
     }
+    if exc.retry_after is not None:
+        payload["retry_after"] = exc.retry_after
     if dataset:
         payload["dataset"] = dataset
         payload["manifest"] = DATASETS.get(dataset)
@@ -385,7 +406,13 @@ def workbook_sheets(zf: zipfile.ZipFile) -> dict[str, str]:
         rid = sheet.attrib.get(OFFICE_REL, "")
         target = relmap.get(rid)
         if name and target:
-            sheets[name] = target.lstrip("/") if target.startswith("/") else "xl/" + target.lstrip("/")
+            if target.startswith("/"):
+                resolved = posixpath.normpath(target.lstrip("/"))
+            elif target.startswith("xl/"):
+                resolved = posixpath.normpath(target)
+            else:
+                resolved = posixpath.normpath("xl/" + target)
+            sheets[name] = resolved
     return sheets
 
 
@@ -414,22 +441,30 @@ def cell_text(cell: ET.Element, strings: list[str]) -> str:
 
 def xlsx_rows(blob: bytes, sheet_name: str | None = None) -> tuple[list[list[str]], list[str], str]:
     try:
-        zf = zipfile.ZipFile(BytesIO(blob))
-    except zipfile.BadZipFile as exc:
+        with zipfile.ZipFile(BytesIO(blob)) as zf:
+            sheets = workbook_sheets(zf)
+            if not sheets:
+                raise SkillError("XLSX workbook contains no worksheets", code="no_sheets")
+            selected = sheet_name if sheet_name in sheets else next(iter(sheets))
+            if sheet_name and sheet_name not in sheets:
+                raise SkillError(
+                    f"sheet {sheet_name!r} not found; available sheets: {', '.join(sheets)}",
+                    code="missing_sheet",
+                )
+            strings = shared_strings(zf)
+            root = ET.fromstring(zf.read(sheets[selected]))
+    except SkillError:
+        raise
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
         raise SkillError(f"invalid XLSX workbook: {exc}", code="invalid_xlsx") from exc
-    sheets = workbook_sheets(zf)
-    if not sheets:
-        raise SkillError("XLSX workbook contains no worksheets", code="no_sheets")
-    selected = sheet_name if sheet_name in sheets else next(iter(sheets))
-    if sheet_name and sheet_name not in sheets:
-        raise SkillError(f"sheet {sheet_name!r} not found; available sheets: {', '.join(sheets)}", code="missing_sheet")
-    strings = shared_strings(zf)
-    root = ET.fromstring(zf.read(sheets[selected]))
     rows: list[list[str]] = []
     for row in root.findall("a:sheetData/a:row", XLSX_NS):
         values: list[str] = []
+        next_col = 0
         for cell in row.findall("a:c", XLSX_NS):
-            idx = col_index(cell.attrib.get("r", "A1"))
+            ref = cell.attrib.get("r")
+            idx = col_index(ref) if ref else next_col
+            next_col = idx + 1
             while len(values) <= idx:
                 values.append("")
             values[idx] = cell_text(cell, strings)
@@ -441,7 +476,7 @@ def xlsx_rows(blob: bytes, sheet_name: str | None = None) -> tuple[list[list[str
 
 
 def parse_year(value: str) -> int | None:
-    text = clean_text(value).replace(".0", "")
+    text = re.sub(r"\.0+$", "", clean_text(value))
     return int(text) if re.fullmatch(r"20\d{2}|19\d{2}", text) else None
 
 
@@ -516,32 +551,32 @@ def choose_resource(dataset: str, desired_key: str, timeout: int) -> dict[str, A
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
-        return
-    status = data.get("status")
-    if status == "blocked":
-        print(f"Blocked: {data.get('message')}")
-        print(f"Source: {data.get('source_url')}")
-        return
-    kind = data.get("kind")
-    if kind == "dataset_list":
-        print("Education Counts teacher workforce datasets:")
-        for item in data["datasets"]:
-            print(f"- {item['name']}: {item['title']} ({item['release_date']})")
-    elif kind == "resources":
-        print(f"{data.get('title')}: {data.get('count')} resources")
-        for item in data.get("resources", []):
-            print(f"- {item['resource_key']}: {item['label']} [{item['format']}] {item['url']}")
-    elif kind == "tds_publications":
-        print("Teacher Demand and Supply Planning Projection publication pages:")
-        for item in data["publications"]:
-            suffix = f" ({item.get('resource_count')} resources)" if "resource_count" in item else ""
-            print(f"- {item.get('year') or '-'}: {item['title']} {item.get('url', '')}{suffix}")
-    elif kind == "workbook_rows":
-        print(f"Workbook rows from {data.get('sheet')}: {len(data.get('records', []))} records shown")
-        for row in data.get("records", [])[:20]:
-            print("- " + json.dumps(row, ensure_ascii=False))
     else:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        status = data.get("status")
+        if status == "blocked":
+            print(f"Blocked: {data.get('message')}")
+            print(f"Source: {data.get('source_url')}")
+        elif data.get("kind") == "dataset_list":
+            print("Education Counts teacher workforce datasets:")
+            for item in data["datasets"]:
+                print(f"- {item['name']}: {item['title']} ({item['release_date']})")
+        elif data.get("kind") == "resources":
+            print(f"{data.get('title')}: {data.get('count')} resources")
+            for item in data.get("resources", []):
+                print(f"- {item['resource_key']}: {item['label']} [{item['format']}] {item['url']}")
+        elif data.get("kind") == "tds_publications":
+            print("Teacher Demand and Supply Planning Projection publication pages:")
+            for item in data["publications"]:
+                suffix = f" ({item.get('resource_count')} resources)" if "resource_count" in item else ""
+                print(f"- {item.get('year') or '-'}: {item['title']} {item.get('url', '')}{suffix}")
+        elif data.get("kind") == "workbook_rows":
+            print(f"Workbook rows from {data.get('sheet')}: {len(data.get('records', []))} records shown")
+            for row in data.get("records", [])[:20]:
+                print("- " + json.dumps(row, ensure_ascii=False))
+        else:
+            print(json.dumps(data, indent=2, ensure_ascii=False))
+    if data.get("status") == "blocked":
+        raise SystemExit(4)
 
 
 def cmd_list(args: argparse.Namespace) -> None:
@@ -692,6 +727,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
+    if getattr(args, "limit", None) is not None and args.limit < 1:
+        payload = {"status": "error", "code": "invalid_input", "message": "--limit must be at least 1", "source_url": None}
+        if getattr(args, "json", False):
+            print(json.dumps(payload, indent=2, ensure_ascii=False), file=sys.stderr)
+        else:
+            print("education-counts-nz: --limit must be at least 1", file=sys.stderr)
+        raise SystemExit(2)
     try:
         args.func(args)
     except SkillError as exc:

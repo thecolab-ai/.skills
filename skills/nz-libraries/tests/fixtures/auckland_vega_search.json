@@ -1,0 +1,42 @@
+{
+  "totalResults": 1,
+  "data": [
+    {
+      "id": "3b4b3224-44e2-5e5d-a627-823679741a24",
+      "title": "The Luminaries",
+      "primaryAgent": {
+        "label": "Catton, Eleanor"
+      },
+      "publicationDate": "2013",
+      "identifiers": {
+        "isbn": "9781869407742"
+      },
+      "materialTabs": [
+        {
+          "name": "Book",
+          "type": "physical",
+          "itemCount": 14,
+          "locationsTotalResults": 9,
+          "recordIds": ["100001"],
+          "availability": {
+            "status": {
+              "general": "Available"
+            }
+          }
+        },
+        {
+          "name": "eBook",
+          "type": "electronic",
+          "itemCount": 4,
+          "locationsTotalResults": 1,
+          "recordIds": ["100002"],
+          "availability": {
+            "status": {
+              "electronicLocator": "Available online"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -252,21 +252,21 @@ def fmt_pct(value: float | None) -> str:
     return "n/a" if value is None else f"{value:.1f}%"
 
 
-def period_tuple(raw: str) -> tuple[int, int]:
+def period_tuple(raw: str, *, end: bool = False) -> tuple[int, int]:
     text = str(raw).strip()
     match = re.fullmatch(r"(\d{4})\.(\d{1,2})", text) or re.fullmatch(r"(\d{4})-(\d{2})(?:-\d{2})?", text)
     if match:
         return int(match.group(1)), int(match.group(2))
     match = re.fullmatch(r"(\d{4})", text)
     if match:
-        return int(match.group(1)), 12
+        return int(match.group(1)), (12 if end else 1)
     die(f"could not parse period: {raw}")
 
 
-def period_arg(raw: str | None) -> tuple[int, int] | None:
+def period_arg(raw: str | None, *, end: bool = False) -> tuple[int, int] | None:
     if not raw:
         return None
-    return period_tuple(raw)
+    return period_tuple(raw, end=end)
 
 
 def filter_period_rows(
@@ -275,8 +275,8 @@ def filter_period_rows(
     end: str | None,
     period_field: str = "Period",
 ) -> list[dict[str, str]]:
-    start_key = period_arg(start)
-    end_key = period_arg(end)
+    start_key = period_arg(start, end=False)
+    end_key = period_arg(end, end=True)
     kept = []
     for row in rows:
         key = period_tuple(row.get(period_field, ""))
@@ -330,11 +330,59 @@ def cpi_doc() -> dict[str, str]:
     )
 
 
-def fpi_doc() -> dict[str, str]:
-    return find_catalog_doc(
-        ["food price index", "index numbers"],
-        ["seasonally adjusted", "weighted average"],
+MONTH_NAMES = {
+    "january": 1,
+    "february": 2,
+    "march": 3,
+    "april": 4,
+    "may": 5,
+    "june": 6,
+    "july": 7,
+    "august": 8,
+    "september": 9,
+    "october": 10,
+    "november": 11,
+    "december": 12,
+}
+
+
+def _release_date_key(doc: dict[str, str]) -> tuple[int, int]:
+    haystack = " ".join([doc.get("title", ""), doc.get("filename", "")]).lower()
+    match = re.search(
+        r"\b(" + "|".join(MONTH_NAMES) + r")[\s-]+(20\d{2})\b",
+        haystack,
     )
+    if match:
+        return int(match.group(2)), MONTH_NAMES[match.group(1)]
+    return (0, 0)
+
+
+def select_fpi_doc(docs: list[dict[str, str]]) -> dict[str, str]:
+    """Select the newest Selected price indexes CSV (which replaced standalone FPI CSVs after Sep 2023)."""
+    spi_blocked = ("weighted average", "seasonally adjusted", "infoshare")
+    spi_matches = [
+        doc
+        for doc in docs
+        if doc.get("extension") == "csv"
+        and "selected price indexes" in " ".join([doc.get("title", ""), doc.get("name", ""), doc.get("filename", "")]).lower()
+        and not any(
+            term in " ".join([doc.get("title", ""), doc.get("name", ""), doc.get("filename", "")]).lower()
+            for term in spi_blocked
+        )
+    ]
+    if spi_matches:
+        spi_matches.sort(key=_release_date_key, reverse=True)
+        return spi_matches[0]
+    fpi_blocked = ("seasonally adjusted", "weighted average")
+    for doc in docs:
+        haystack = " ".join([doc.get("title", ""), doc.get("name", ""), doc.get("filename", "")]).lower()
+        if doc.get("extension") == "csv" and all(t in haystack for t in ("food price index", "index numbers")) and not any(t in haystack for t in fpi_blocked):
+            return doc
+    die("could not find Stats NZ catalogue item matching Selected price indexes or Food price index")
+
+
+def fpi_doc() -> dict[str, str]:
+    return select_fpi_doc(catalog_documents())
 
 
 def gdp_doc() -> dict[str, str]:
@@ -635,6 +683,8 @@ def cmd_migration(args: argparse.Namespace) -> None:
             "status": row.get("status"),
             "month_of_release": row.get("month_of_release"),
         }
+    if not grouped:
+        die(f"no valid migration observations found in {doc['title']}")
     latest_month = max(grouped)
     latest = grouped[latest_month]
     arrivals = latest.get("arrivals", {}).get("estimate")

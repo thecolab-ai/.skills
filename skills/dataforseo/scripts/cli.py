@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import math
 import os
 import sys
 import time
@@ -31,6 +32,7 @@ BASE_URL = "https://api.dataforseo.com"
 USER_AGENT = "thecolab-skills-dataforseo/1.0"
 DEFAULT_TIMEOUT = 60  # Labs/backlinks live calls can be slow
 API_HOST = "api.dataforseo.com"
+EXIT_SCHEMA_FAILURE = 6
 
 # Friendly location aliases -> DataForSEO location_code.
 # Full list: https://api.dataforseo.com/v3/serp/google/locations
@@ -88,6 +90,69 @@ def dig(obj, path, default=None):
     return cur
 
 
+def _reject_non_finite(token):
+    raise ValueError(f"non-finite JSON constant: {token}")
+
+
+def _is_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _first_not_none(*values):
+    for value in values:
+        if value is not None:
+            return value
+    return None
+
+
+def _fmt_val(value, default="-"):
+    return default if value is None else value
+
+
+def _ensure_finite(value, path):
+    if isinstance(value, float) and not math.isfinite(value):
+        die(f"unexpected response schema for {path}: non-finite number", code=EXIT_SCHEMA_FAILURE)
+    elif isinstance(value, dict):
+        for item in value.values():
+            _ensure_finite(item, path)
+    elif isinstance(value, list):
+        for item in value:
+            _ensure_finite(item, path)
+
+
+def _expect_dict(value, label, path):
+    if not isinstance(value, dict):
+        die(
+            f"unexpected response schema for {path}: expected object for {label}, got {type(value).__name__}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    return value
+
+
+def _expect_dict_list(value, label, path):
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        die(
+            f"unexpected response schema for {path}: expected list for {label}, got {type(value).__name__}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    for idx, item in enumerate(value):
+        if not isinstance(item, dict):
+            die(
+                f"unexpected response schema for {path}: expected object at {label}[{idx}], got {type(item).__name__}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+    return value
+
+
+def _result_items(result, path):
+    if not result:
+        return []
+    first = _expect_dict(result[0], "result[0]", path)
+    return _expect_dict_list(first.get("items"), "result[0].items", path)
+
+
 def strip_www(domain):
     """Drop a leading 'www.' prefix. NOT str.lstrip, which strips a char set
     (e.g. 'wise.com'.lstrip('www.') -> 'ise.com')."""
@@ -138,7 +203,10 @@ class DataForSEOClient:
         """Core HTTP call. Returns the parsed JSON envelope (unvalidated)."""
         url = f"{BASE_URL}/{path.lstrip('/')}"
         validate_api_url(url)
-        body = json.dumps(payload).encode("utf-8") if payload is not None else None
+        try:
+            body = json.dumps(payload, allow_nan=False).encode("utf-8") if payload is not None else None
+        except ValueError as exc:
+            die(f"invalid request payload for {path}: {exc}")
         headers = {
             "Authorization": self.auth_header,
             "Accept": "application/json",
@@ -162,9 +230,9 @@ class DataForSEOClient:
         except urllib.error.URLError as exc:
             die(f"DataForSEO request failed for {path}: {exc.reason}")
         try:
-            return json.loads(raw)
-        except json.JSONDecodeError as exc:
-            die(f"DataForSEO returned non-JSON for {path}: {exc}")
+            return json.loads(raw, parse_constant=_reject_non_finite)
+        except (json.JSONDecodeError, ValueError) as exc:
+            die(f"DataForSEO returned non-JSON for {path}: {exc}", code=EXIT_SCHEMA_FAILURE)
 
     def post(self, path, payload):
         """POST a live endpoint; validate envelope + first task; return its result list."""
@@ -180,17 +248,19 @@ class DataForSEOClient:
 
     def _first_task_result(self, data, path):
         """Validate envelope + first task, return that task's `result` list."""
+        data = _expect_dict(data, "response", path)
+        _ensure_finite(data, path)
         status = data.get("status_code")
         if status != 20000:
             die(f"DataForSEO error {status} for {path}: {data.get('status_message')}")
-        tasks = data.get("tasks") or []
+        tasks = _expect_dict_list(data.get("tasks"), "tasks", path)
         if not tasks:
             die(f"DataForSEO returned no tasks for {path}")
         task = tasks[0]
         tstatus = task.get("status_code")
         if tstatus != 20000:
             die(f"DataForSEO task error {tstatus} for {path}: {task.get('status_message')}")
-        return task.get("result") or []
+        return _expect_dict_list(task.get("result"), "tasks[0].result", path)
 
 
 # DataForSEO task-status codes that mean "still working, keep polling".
@@ -203,32 +273,41 @@ def run_task(client, base, payload, timeout=180, interval=6):
     `base` is the endpoint stem, e.g. 'v3/app_data/apple/app_searches'.
     Returns the first task's `result` list, or dies on error / timeout.
     """
-    posted = client.post_raw(f"{base}/task_post", payload)
+    post_path = f"{base}/task_post"
+    posted = _expect_dict(client.post_raw(post_path, payload), "response", post_path)
+    _ensure_finite(posted, post_path)
     if posted.get("status_code") != 20000:
-        die(f"DataForSEO error for {base}/task_post: {posted.get('status_message')}")
-    tasks = posted.get("tasks") or []
+        die(f"DataForSEO error for {post_path}: {posted.get('status_message')}")
+    tasks = _expect_dict_list(posted.get("tasks"), "tasks", post_path)
     if not tasks:
-        die(f"DataForSEO returned no task for {base}/task_post")
+        die(f"DataForSEO returned no task for {post_path}")
     task = tasks[0]
     if task.get("status_code") not in (20000, 20100):
-        die(f"DataForSEO task error {task.get('status_code')} for {base}/task_post: "
+        die(f"DataForSEO task error {task.get('status_code')} for {post_path}: "
             f"{task.get('status_message')}")
     task_id = task.get("id")
     if not task_id:
-        die(f"DataForSEO returned no task id for {base}/task_post")
+        die(f"DataForSEO returned no task id for {post_path}")
 
+    get_path = f"{base}/task_get/advanced/{task_id}"
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         time.sleep(interval)
-        got = client.get(f"{base}/task_get/advanced/{task_id}")
-        t = (got.get("tasks") or [{}])[0]
+        got = _expect_dict(client.get(get_path), "response", get_path)
+        _ensure_finite(got, get_path)
+        if got.get("status_code") not in (None, 20000):
+            die(f"DataForSEO error {got.get('status_code')} for {get_path}: {got.get('status_message')}")
+        got_tasks = _expect_dict_list(got.get("tasks"), "tasks", get_path)
+        if not got_tasks:
+            die(f"unexpected response schema for {get_path}: missing tasks", code=EXIT_SCHEMA_FAILURE)
+        t = got_tasks[0]
         code = t.get("status_code")
         # Task-level 20000 = task complete. Return its result even when empty —
         # a zero-match query (no ranking apps, no reviews) is a valid empty set,
         # not a reason to poll until timeout. Still-pending tasks report a
         # _TASK_PENDING code, never 20000, so this can't return early.
         if code == 20000:
-            return t.get("result") or []
+            return _expect_dict_list(t.get("result"), "tasks[0].result", get_path)
         if code not in _TASK_PENDING:
             die(f"DataForSEO task {task_id} failed ({code}): {t.get('status_message')}")
     die(f"DataForSEO task {task_id} not ready after {timeout}s; try a higher --timeout")
@@ -247,7 +326,10 @@ def get_client(args):
 
 def emit(args, human_lines, json_payload):
     if getattr(args, "json", False):
-        print(json.dumps(json_payload, indent=2, ensure_ascii=False))
+        try:
+            print(json.dumps(json_payload, indent=2, ensure_ascii=False, allow_nan=False))
+        except ValueError as exc:
+            die(f"unexpected response schema: cannot serialize JSON ({exc})", code=EXIT_SCHEMA_FAILURE)
     else:
         print("\n".join(human_lines) if human_lines else "(no results)")
 
@@ -284,8 +366,9 @@ def cmd_serp(args):
         "language_code": args.language,
         "depth": depth,
     }]
-    result = get_client(args).post("v3/serp/google/organic/live/advanced", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/serp/google/organic/live/advanced"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     organic = [i for i in items if i.get("type") == "organic"]
 
     if args.domain:
@@ -317,7 +400,7 @@ def cmd_serp(args):
         return
 
     rows = [
-        (i.get("rank_absolute"), truncate(i.get("domain"), 30), truncate(i.get("title"), 50))
+        (_fmt_val(i.get("rank_absolute")), truncate(i.get("domain"), 30), truncate(i.get("title"), 50))
         for i in organic[: args.limit]
     ]
     lines = [f"Top {len(rows)} organic results for '{args.keyword}' [{args.location}]:", ""]
@@ -337,12 +420,12 @@ def cmd_volume(args):
         (
             truncate(i.get("keyword"), 40),
             i.get("search_volume") if i.get("search_volume") is not None else "-",
-            f"{i.get('cpc'):.2f}" if isinstance(i.get("cpc"), (int, float)) else "-",
-            i.get("competition") or "-",
+            f"{i.get('cpc'):.2f}" if _is_number(i.get("cpc")) else "-",
+            i.get("competition") if i.get("competition") not in (None, "") else "-",
         )
         for i in result
     ]
-    rows.sort(key=lambda r: (r[1] if isinstance(r[1], int) else -1), reverse=True)
+    rows.sort(key=lambda r: (r[1] if _is_number(r[1]) else -1), reverse=True)
     lines = [f"Search volume [{args.location}]:", ""]
     lines += fmt_table(rows, ["keyword", "volume", "cpc", "competition"])
     emit(args, lines, {"items": result})
@@ -356,21 +439,26 @@ def cmd_suggestions(args):
         "language_code": args.language,
         "limit": args.limit,
     }]
-    result = get_client(args).post("v3/dataforseo_labs/google/keyword_suggestions/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/dataforseo_labs/google/keyword_suggestions/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = []
     for i in items:
         # keyword_suggestions items are flat (keyword_info.*), unlike ranked_keywords
         # which nests under keyword_data.*; accept either for robustness.
         kw = i.get("keyword") or dig(i, "keyword_data.keyword")
-        vol = dig(i, "keyword_info.search_volume") or dig(i, "keyword_data.keyword_info.search_volume")
-        cpc = dig(i, "keyword_info.cpc")
-        if cpc is None:
-            cpc = dig(i, "keyword_data.keyword_info.cpc")
+        vol = _first_not_none(
+            dig(i, "keyword_info.search_volume"),
+            dig(i, "keyword_data.keyword_info.search_volume"),
+        )
+        cpc = _first_not_none(
+            dig(i, "keyword_info.cpc"),
+            dig(i, "keyword_data.keyword_info.cpc"),
+        )
         rows.append((
             truncate(kw, 45),
             vol if vol is not None else "-",
-            f"{cpc:.2f}" if isinstance(cpc, (int, float)) else "-",
+            f"{cpc:.2f}" if _is_number(cpc) else "-",
         ))
     lines = [f"Keyword suggestions for '{args.seed}' [{args.location}]:", ""]
     lines += fmt_table(rows, ["keyword", "volume", "cpc"])
@@ -385,8 +473,9 @@ def cmd_ranked(args):
         "language_code": args.language,
         "limit": args.limit,
     }]
-    result = get_client(args).post("v3/dataforseo_labs/google/ranked_keywords/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/dataforseo_labs/google/ranked_keywords/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = []
     for i in items:
         kw = dig(i, "keyword_data.keyword")
@@ -408,19 +497,26 @@ def cmd_competitors(args):
         "language_code": args.language,
         "limit": args.limit,
     }]
-    result = get_client(args).post("v3/dataforseo_labs/google/competitors_domain/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/dataforseo_labs/google/competitors_domain/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = []
     for i in items:
         dom = i.get("domain")
         inter = i.get("intersections")
-        count = dig(i, "full_domain_metrics.organic.count") or dig(i, "metrics.organic.count")
-        etv = dig(i, "full_domain_metrics.organic.etv") or dig(i, "metrics.organic.etv")
+        count = _first_not_none(
+            dig(i, "full_domain_metrics.organic.count"),
+            dig(i, "metrics.organic.count"),
+        )
+        etv = _first_not_none(
+            dig(i, "full_domain_metrics.organic.etv"),
+            dig(i, "metrics.organic.etv"),
+        )
         rows.append((
             truncate(dom, 35),
             inter if inter is not None else "-",
             count if count is not None else "-",
-            f"{etv:.0f}" if isinstance(etv, (int, float)) else "-",
+            f"{etv:.0f}" if _is_number(etv) else "-",
         ))
     lines = [f"Competitors of {args.domain} [{args.location}]:", "", "(intersections = shared ranking keywords, etv = est. traffic value)"]
     lines += fmt_table(rows, ["domain", "shared_kw", "organic_kw", "etv"])
@@ -434,21 +530,25 @@ def cmd_domain(args):
         "location_code": loc,
         "language_code": args.language,
     }]
-    result = get_client(args).post("v3/dataforseo_labs/google/domain_rank_overview/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
-    metrics = dig(items[0], "metrics", {}) if items else {}
-    organic = metrics.get("organic") or {}
-    paid = metrics.get("paid") or {}
+    path = "v3/dataforseo_labs/google/domain_rank_overview/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
+    raw_metrics = items[0].get("metrics") if items else None
+    metrics = {} if raw_metrics is None else _expect_dict(raw_metrics, "items[0].metrics", path)
+    raw_organic = metrics.get("organic")
+    organic = {} if raw_organic is None else _expect_dict(raw_organic, "metrics.organic", path)
+    raw_paid = metrics.get("paid")
+    paid = {} if raw_paid is None else _expect_dict(raw_paid, "metrics.paid", path)
     payload_out = {"target": args.domain, "metrics": metrics}
     lines = [
         f"Domain overview for {args.domain} [{args.location}]:",
         "",
-        f"  Organic keywords : {organic.get('count', '-')}",
-        f"  Est. traffic (ETV): {organic.get('etv', '-')}",
-        f"  Pos 1            : {organic.get('pos_1', '-')}",
-        f"  Pos 2-3          : {organic.get('pos_2_3', '-')}",
-        f"  Pos 4-10         : {organic.get('pos_4_10', '-')}",
-        f"  Paid keywords    : {paid.get('count', '-')}",
+        f"  Organic keywords : {_fmt_val(organic.get('count'))}",
+        f"  Est. traffic (ETV): {_fmt_val(organic.get('etv'))}",
+        f"  Pos 1            : {_fmt_val(organic.get('pos_1'))}",
+        f"  Pos 2-3          : {_fmt_val(organic.get('pos_2_3'))}",
+        f"  Pos 4-10         : {_fmt_val(organic.get('pos_4_10'))}",
+        f"  Paid keywords    : {_fmt_val(paid.get('count'))}",
     ]
     emit(args, lines, payload_out)
 
@@ -461,12 +561,12 @@ def cmd_backlinks(args):
     lines = [
         f"Backlink summary for {args.domain}:",
         "",
-        f"  Backlinks              : {summary.get('backlinks', '-')}",
-        f"  Referring domains      : {summary.get('referring_domains', '-')}",
-        f"  Referring main domains : {summary.get('referring_main_domains', '-')}",
-        f"  Referring pages        : {summary.get('referring_pages', '-')}",
-        f"  Broken backlinks       : {summary.get('broken_backlinks', '-')}",
-        f"  Domain rank            : {summary.get('rank', '-')}",
+        f"  Backlinks              : {_fmt_val(summary.get('backlinks'))}",
+        f"  Referring domains      : {_fmt_val(summary.get('referring_domains'))}",
+        f"  Referring main domains : {_fmt_val(summary.get('referring_main_domains'))}",
+        f"  Referring pages        : {_fmt_val(summary.get('referring_pages'))}",
+        f"  Broken backlinks       : {_fmt_val(summary.get('broken_backlinks'))}",
+        f"  Domain rank            : {_fmt_val(summary.get('rank'))}",
     ]
     emit(args, lines, payload_out)
 
@@ -477,10 +577,11 @@ def cmd_refdomains(args):
         "limit": args.limit,
         "order_by": ["rank,desc"],
     }]
-    result = get_client(args).post("v3/backlinks/referring_domains/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/backlinks/referring_domains/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = [
-        (truncate(i.get("domain"), 40), i.get("backlinks", "-"), i.get("rank", "-"))
+        (truncate(i.get("domain"), 40), _fmt_val(i.get("backlinks")), _fmt_val(i.get("rank")))
         for i in items
     ]
     lines = [f"Referring domains for {args.domain} (top {len(rows)} by rank):", ""]
@@ -501,8 +602,9 @@ def cmd_ideas(args):
         "language_code": args.language,
         "limit": args.limit,
     }]
-    result = get_client(args).post("v3/dataforseo_labs/google/keyword_ideas/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/dataforseo_labs/google/keyword_ideas/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = []
     for i in items:
         kw = i.get("keyword") or dig(i, "keyword_data.keyword")
@@ -512,10 +614,10 @@ def cmd_ideas(args):
         rows.append((
             truncate(kw, 40),
             vol if vol is not None else "-",
-            f"{cpc:.2f}" if isinstance(cpc, (int, float)) else "-",
+            f"{cpc:.2f}" if _is_number(cpc) else "-",
             intent or "-",
         ))
-    rows.sort(key=lambda r: (r[1] if isinstance(r[1], int) else -1), reverse=True)
+    rows.sort(key=lambda r: (r[1] if _is_number(r[1]) else -1), reverse=True)
     lines = [f"Keyword ideas related to {args.seeds} [{args.location}] (semantic, not seed-matched):", ""]
     lines += fmt_table(rows, ["keyword", "volume", "cpc", "intent"])
     emit(args, lines, {"seeds": args.seeds, "items": items})
@@ -531,8 +633,9 @@ def cmd_related(args):
         "depth": args.depth,
         "limit": args.limit,
     }]
-    result = get_client(args).post("v3/dataforseo_labs/google/related_keywords/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/dataforseo_labs/google/related_keywords/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = []
     for i in items:
         kw = dig(i, "keyword_data.keyword")
@@ -541,9 +644,9 @@ def cmd_related(args):
         rows.append((
             truncate(kw, 45),
             vol if vol is not None else "-",
-            f"{cpc:.2f}" if isinstance(cpc, (int, float)) else "-",
+            f"{cpc:.2f}" if _is_number(cpc) else "-",
         ))
-    rows.sort(key=lambda r: (r[1] if isinstance(r[1], int) else -1), reverse=True)
+    rows.sort(key=lambda r: (r[1] if _is_number(r[1]) else -1), reverse=True)
     lines = [f"Searches related to '{args.seed}' [{args.location}] (depth {args.depth}):", ""]
     lines += fmt_table(rows, ["keyword", "volume", "cpc"])
     emit(args, lines, {"seed": args.seed, "depth": args.depth, "items": items})
@@ -552,8 +655,9 @@ def cmd_related(args):
 def cmd_intent(args):
     """Classify keywords as informational / navigational / commercial / transactional."""
     payload = [{"keywords": args.keywords, "language_code": args.language}]
-    result = get_client(args).post("v3/dataforseo_labs/google/search_intent/live", payload)
-    items = (dig(result[0], "items", []) if result else []) or []
+    path = "v3/dataforseo_labs/google/search_intent/live"
+    result = get_client(args).post(path, payload)
+    items = _result_items(result, path)
     rows = []
     for i in items:
         kw = i.get("keyword")
@@ -562,7 +666,7 @@ def cmd_intent(args):
         rows.append((
             truncate(kw, 45),
             label or "-",
-            f"{prob:.0%}" if isinstance(prob, (int, float)) else "-",
+            f"{prob:.0%}" if _is_number(prob) else "-",
         ))
     lines = ["Search intent:", ""]
     lines += fmt_table(rows, ["keyword", "intent", "confidence"])
@@ -593,18 +697,19 @@ def cmd_appsearch(args):
     }]
     base = _store_base(args, "app_searches")
     result = run_task(get_client(args), base, payload, timeout=args.timeout)
-    items = (dig(result[0], "items", []) if result else []) or []
+    items = _result_items(result, base)
     apps = [i for i in items if i.get("type", "app") != "check_url"][: args.limit]
     rows = []
     for i in apps:
         rating = dig(i, "rating.value")
-        votes = dig(i, "rating.votes_count")
+        votes = _first_not_none(dig(i, "rating.votes_count"), i.get("reviews_count"))
+        app_id = _first_not_none(i.get("app_id"), i.get("id"), i.get("bundle_id"))
         rows.append((
-            i.get("rank_absolute", "-"),
+            _fmt_val(i.get("rank_absolute")),
             truncate(i.get("title"), 34),
-            f"{rating:.1f}" if isinstance(rating, (int, float)) else "-",
-            votes if votes is not None else i.get("reviews_count", "-"),
-            truncate(i.get("app_id") or i.get("id") or i.get("bundle_id"), 24),
+            f"{rating:.1f}" if _is_number(rating) else "-",
+            _fmt_val(votes),
+            truncate(app_id, 24),
         ))
     lines = [f"Apps ranking for '{args.keyword}' in the {args.store} store [{args.location}]:", ""]
     lines += fmt_table(rows, ["#", "app", "rating", "ratings#", "app_id"])
@@ -614,7 +719,7 @@ def cmd_appsearch(args):
 def _review_rating(r):
     rating = r.get("rating", {})
     rv = rating.get("value") if isinstance(rating, dict) else rating
-    return rv if isinstance(rv, (int, float)) else None
+    return rv if _is_number(rv) else None
 
 
 def cmd_appreviews(args):
@@ -635,10 +740,13 @@ def cmd_appreviews(args):
         task["sort_by"] = args.sort
     base = _store_base(args, "app_reviews")
     result = run_task(get_client(args), base, [task], timeout=args.timeout)
-    items = (dig(result[0], "items", []) if result else []) or []
+    items = _result_items(result, base)
     reviews = items[: args.limit]
     if args.worst:
-        reviews = sorted(reviews, key=lambda r: (_review_rating(r) is None, _review_rating(r) or 0))
+        reviews = sorted(
+            reviews,
+            key=lambda r: ((rv := _review_rating(r)) is None, 0 if rv is None else rv),
+        )
     if args.json:
         emit(args, [], {"app_id": args.app_id, "store": args.store, "items": reviews})
         return
@@ -646,9 +754,10 @@ def cmd_appreviews(args):
     lines = [f"Reviews for app {args.app_id} ({args.store}, {order}):", ""]
     for r in reviews:
         rv = _review_rating(r)
-        stars = ("★" * int(rv) + "☆" * (5 - int(rv))) if rv is not None else "?"
+        stars = ("★" * max(0, min(5, int(rv))) + "☆" * (5 - max(0, min(5, int(rv))))) if rv is not None else "?"
         title = r.get("title") or ""
-        text = (r.get("review_text") or r.get("text") or "").strip().replace("\n", " ")
+        raw_text = _first_not_none(r.get("review_text"), r.get("text"))
+        text = ("" if raw_text is None else str(raw_text)).strip().replace("\n", " ")
         lines.append(f"{stars}  {truncate(title, 60)}")
         if text:
             lines.append(f"     {truncate(text, 160)}")
@@ -664,7 +773,7 @@ def cmd_appreviews(args):
 
 def _bucket(value, table, default):
     """table: list of (min_inclusive, label) high→low. Returns first match."""
-    if value is not None:
+    if _is_number(value):
         for lo, label in table:
             if value >= lo:
                 return label
@@ -677,16 +786,18 @@ def cmd_validate(args):
     client = get_client(args)
 
     # 1. Discovery — semantic ideas (carry intent) + related expansion.
+    ideas_path = "v3/dataforseo_labs/google/keyword_ideas/live"
     ideas = client.post(
-        "v3/dataforseo_labs/google/keyword_ideas/live",
+        ideas_path,
         [{"keywords": [seed], "location_code": loc, "language_code": args.language, "limit": args.limit}],
     )
-    idea_items = (dig(ideas[0], "items", []) if ideas else []) or []
+    idea_items = _result_items(ideas, ideas_path)
+    related_path = "v3/dataforseo_labs/google/related_keywords/live"
     related = client.post(
-        "v3/dataforseo_labs/google/related_keywords/live",
+        related_path,
         [{"keyword": seed, "location_code": loc, "language_code": args.language, "depth": 2, "limit": args.limit}],
     )
-    rel_items = (dig(related[0], "items", []) if related else []) or []
+    rel_items = _result_items(related, related_path)
 
     cand = {}
     for i in idea_items:
@@ -702,21 +813,28 @@ def cmd_validate(args):
         if not kw:
             continue
         c = cand.setdefault(kw, {})
-        c.setdefault("volume", dig(i, "keyword_data.keyword_info.search_volume"))
-        c.setdefault("cpc", dig(i, "keyword_data.keyword_info.cpc"))
+        if c.get("volume") is None:
+            c["volume"] = dig(i, "keyword_data.keyword_info.search_volume")
+        if c.get("cpc") is None:
+            c["cpc"] = dig(i, "keyword_data.keyword_info.cpc")
 
-    ranked = sorted(cand.items(), key=lambda kv: (kv[1].get("volume") or 0), reverse=True)
+    ranked = sorted(
+        cand.items(),
+        key=lambda kv: (kv[1].get("volume") if _is_number(kv[1].get("volume")) else -1),
+        reverse=True,
+    )
     top = ranked[:15]
 
     # 2. Clean intent classification — anchor on the seed plus top discovered terms.
     top_kws = list(dict.fromkeys([seed] + [k for k, _ in top[:9]]))
     intents = {}
     if top_kws:
+        intent_path = "v3/dataforseo_labs/google/search_intent/live"
         ir = client.post(
-            "v3/dataforseo_labs/google/search_intent/live",
+            intent_path,
             [{"keywords": top_kws, "language_code": args.language}],
         )
-        for it in ((dig(ir[0], "items", []) if ir else []) or []):
+        for it in _result_items(ir, intent_path):
             intents[it.get("keyword")] = dig(it, "keyword_intent.label")
 
     # 3. Anchor demand on the seed itself — discovered terms drift off-target.
@@ -724,16 +842,17 @@ def cmd_validate(args):
         "v3/keywords_data/google_ads/search_volume/live",
         [{"keywords": [seed], "location_code": loc, "language_code": args.language}],
     )
-    seed_item = (sv[0] if sv else {}) or {}
+    seed_item = sv[0] if sv else {}
     seed_vol = seed_item.get("search_volume")
     seed_cpc = seed_item.get("cpc")
 
     # 4. SERP on the seed — is the actual query owned by content or apps?
+    serp_path = "v3/serp/google/organic/live/advanced"
     serp = client.post(
-        "v3/serp/google/organic/live/advanced",
+        serp_path,
         [{"keyword": seed, "location_code": loc, "language_code": args.language, "depth": 10}],
     )
-    serp_organic = [x for x in ((dig(serp[0], "items", []) if serp else []) or []) if x.get("type") == "organic"]
+    serp_organic = [x for x in _result_items(serp, serp_path) if x.get("type") == "organic"]
     app_hosts = {"play.google.com", "apps.apple.com", "itunes.apple.com"}
     serp_apps = sum(1 for x in serp_organic if (x.get("domain") or "") in app_hosts)
 
@@ -744,36 +863,40 @@ def cmd_validate(args):
         [{"keyword": seed, "location_code": loc, "language_code": args.language, "depth": max(args.limit, 10)}],
         timeout=args.timeout,
     )
-    app_items = (dig(apps[0], "items", []) if apps else []) or []
+    app_items = _result_items(apps, appbase)
     top_apps = [a for a in app_items if a.get("title")][:10]
 
     def app_votes(a):
         v = dig(a, "rating.votes_count")
-        return v if isinstance(v, (int, float)) else (a.get("reviews_count") or 0)
+        if _is_number(v):
+            return v
+        rc = a.get("reviews_count")
+        return rc if _is_number(rc) else 0
 
     max_votes = max((app_votes(a) for a in top_apps), default=0)
 
     # ---- scoring (transparent heuristics) ----
-    vols = [c.get("volume") or 0 for _, c in top]
+    vols = [c["volume"] if _is_number(c.get("volume")) else 0 for _, c in top]
     max_vol = max(vols, default=0)
     sum_vol = sum(vols)
-    cpcs = [c["cpc"] for _, c in top if isinstance(c.get("cpc"), (int, float)) and c["cpc"] > 0]
+    cpcs = [c["cpc"] for _, c in top if _is_number(c.get("cpc")) and c["cpc"] > 0]
     median_cpc = sorted(cpcs)[len(cpcs) // 2] if cpcs else 0.0
     labels = [lbl for lbl in intents.values() if lbl]
     dom_intent = Counter(labels).most_common(1)[0][0] if labels else None
 
     demand = _bucket(seed_vol, [(5000, "high"), (1000, "moderate"), (100, "low")], "negligible")
-    anchor_cpc = seed_cpc if isinstance(seed_cpc, (int, float)) and seed_cpc > 0 else median_cpc
+    anchor_cpc = seed_cpc if _is_number(seed_cpc) and seed_cpc > 0 else median_cpc
     commercial = _bucket(anchor_cpc, [(2.0, "high"), (0.75, "moderate")], "low")
     appcomp = _bucket(max_votes, [(100000, "entrenched"), (10000, "strong"), (1000, "moderate")], "open (white space)")
     serp_type = "content-dominated (SEO-winnable)" if serp_apps <= 1 else (
         "app-competitive" if serp_apps >= 3 else "mixed")
 
+    seed_vol_display = seed_vol if _is_number(seed_vol) else 0
     flags = []
     if demand in ("negligible", "low"):
-        flags.append(f"'{seed}' itself gets {seed_vol or 0:,}/mo — category search won't get you found.")
+        flags.append(f"'{seed}' itself gets {seed_vol_display:,}/mo — category search won't get you found.")
     elif demand == "high":
-        flags.append(f"'{seed}' gets {seed_vol:,}/mo — real direct demand.")
+        flags.append(f"'{seed}' gets {seed_vol_display:,}/mo — real direct demand.")
     if serp_type.startswith("content"):
         flags.append(f"'{truncate(seed, 30)}' SERP is content-dominated — an SEO/content channel is winnable.")
     if appcomp.startswith("open"):
@@ -791,8 +914,8 @@ def cmd_validate(args):
 
     suggestion = None
     if top_apps:
-        aid = top_apps[0].get("app_id") or top_apps[0].get("id")
-        if aid:
+        aid = _first_not_none(top_apps[0].get("app_id"), top_apps[0].get("id"))
+        if aid not in (None, ""):
             suggestion = (f"python3 skills/dataforseo/scripts/cli.py appreviews {aid} "
                           f"--store {args.store} --worst --limit 30"
                           f"   # mine '{truncate(top_apps[0].get('title'), 30)}' for the wedge")
@@ -815,7 +938,7 @@ def cmd_validate(args):
     lines = [
         f"═══ Idea validation: '{seed}'  [{args.location}, {args.store} store] ═══",
         "",
-        f"  Seed demand     : {demand}   ('{truncate(seed, 28)}' = {seed_vol or 0:,}/mo)",
+        f"  Seed demand     : {demand}   ('{truncate(seed, 28)}' = {seed_vol_display:,}/mo)",
         f"  Discovery       : {len([v for v in vols if v])} related terms, ceiling {max_vol:,}/mo (breadth; may drift off-target)",
         f"  Commercial      : {commercial}   (CPC ${anchor_cpc:.2f})",
         f"  Dominant intent : {dom_intent or '-'}",
@@ -827,13 +950,13 @@ def cmd_validate(args):
     lines += [f"   • {f}" for f in flags]
     lines += ["", "  Top demand (discovered — review for off-target semantic matches):", ""]
     krows = [(truncate(k, 40), v.get("volume") if v.get("volume") is not None else "-",
-              f"{v['cpc']:.2f}" if isinstance(v.get("cpc"), (int, float)) else "-",
+              f"{v['cpc']:.2f}" if _is_number(v.get("cpc")) else "-",
               intents.get(k) or v.get("intent") or "-") for k, v in top]
     lines += fmt_table(krows, ["keyword", "volume", "cpc", "intent"])
     if top_apps:
         lines += ["", "  Incumbent apps:", ""]
-        arows = [(a.get("rank_absolute", "-"), truncate(a.get("title"), 34),
-                  f"{dig(a, 'rating.value'):.1f}" if isinstance(dig(a, "rating.value"), (int, float)) else "-",
+        arows = [(_fmt_val(a.get("rank_absolute")), truncate(a.get("title"), 34),
+                  f"{dig(a, 'rating.value'):.1f}" if _is_number(dig(a, "rating.value")) else "-",
                   app_votes(a)) for a in top_apps]
         lines += fmt_table(arows, ["#", "app", "rating", "ratings#"])
     if suggestion:

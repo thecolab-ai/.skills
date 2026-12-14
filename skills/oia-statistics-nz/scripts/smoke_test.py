@@ -422,6 +422,10 @@ def main() -> int:
             return 1
         print("[PASS] live Housing New Zealand lookup stays OrgID 145")
 
+    import test_contract as _tc
+    _tc.run_parser_tests()
+    print("[PASS] fixture OIA weighted totals, human emit, inlineStr OOXML, and recovery state reset")
+
     totals = run(["totals", "--period", latest_period or "latest", "--json"], timeout=120)
     if totals.returncode == 2:
         skip, message = is_upstream_skip(totals)
@@ -444,6 +448,13 @@ def main() -> int:
     print(f"[PASS] live totals returned requests_handled={totals_data['totals'].get('requests_handled')}")
 
     complaints = run(["complaints", "--period", latest_period or "latest", "--sort", "complaints", "--limit", "5", "--json"], timeout=120)
+    if complaints.returncode == 2:
+        skip, message = is_upstream_skip(complaints)
+        if skip:
+            print(f"SKIP: upstream unavailable ({message})")
+            return 0
+        print(complaints.stderr or complaints.stdout, file=sys.stderr)
+        return 1
     if complaints.returncode != 0:
         print(complaints.stderr or complaints.stdout, file=sys.stderr)
         return 1

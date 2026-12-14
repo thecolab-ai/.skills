@@ -1,0 +1,7 @@
+trip_id,arrival_time,departure_time,stop_id,stop_sequence
+T-MTIA-OUT,08:15:00,08:15:00,9711-f00ba411,1
+T-MTIA-OUT,08:55:00,08:55:00,9790-c0ffee99,2
+T-MTIA-IN,09:30:00,09:30:00,9790-c0ffee99,1
+T-MTIA-IN,10:10:00,10:10:00,9711-f00ba411,2
+T-DEV-OUT,08:30:00,08:30:00,9901-newpier9,1
+T-DEV-OUT,08:42:00,08:42:00,9902-newdev01,2

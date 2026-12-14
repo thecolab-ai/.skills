@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
 import nzfetch  # noqa: E402
-from hansard_transcript import oral_question_excerpt, parse_listing, parse_transcript  # noqa: E402
+from hansard_transcript import AccessChallengeError, oral_question_excerpt, parse_listing, parse_transcript  # noqa: E402
 from result_contract import result_envelope, utc_now  # noqa: E402
 
 HOME = "https://hansard.parliament.nz/"
@@ -32,7 +32,14 @@ def parser() -> argparse.ArgumentParser:
 
 
 def _fetch(url: str) -> str:
-    return nzfetch.fetch_text(url, timeout=30, allowed_hosts=ALLOWED, browser_headers=False, headers={"User-Agent": "curl/8.7.1", "Accept": "*/*"})
+    try:
+        return nzfetch.fetch_text(url, timeout=30, allowed_hosts=ALLOWED, browser_headers=False, headers={"User-Agent": "curl/8.7.1", "Accept": "*/*"})
+    except nzfetch.FetchError as exc:
+        if isinstance(exc, nzfetch.Blocked):
+            raise
+        if re.search(r"validate\.perfdrive\.com|perfdrive\.com|radware", str(exc), re.I):
+            raise nzfetch.Blocked(f"Hansard redirected to bot-challenge host: {exc}") from exc
+        raise
 
 
 def parse_input_date(value: str, option: str) -> date:
@@ -75,7 +82,7 @@ def main() -> int:
             if args.command == "latest":
                 data = listing[:args.limit]; source_url = HOME
                 envelope = result_envelope(ok=True, source_name="New Zealand Parliament Hansard", source_url=source_url, retrieved_at=stamp, freshness="listing-dependent", query=vars(args), data=data, warnings=WARNINGS, blocked=False)
-                print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False)); return 0
+                print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False, allow_nan=False)); return 0
             if args.command in {"search", "speaker", "bill"}:
                 selected = listing[:args.sittings]
                 data = []
@@ -86,7 +93,7 @@ def main() -> int:
                 source_url = HOME
                 warnings = WARNINGS + [f"Undated search covered the latest {len(selected)} official sitting(s); use --date for an exact sitting or --sittings to adjust the bounded corpus."]
                 envelope = result_envelope(ok=True, source_name="New Zealand Parliament Hansard", source_url=source_url, retrieved_at=stamp, freshness="bounded listing corpus", query=vars(args), data=data, warnings=warnings, blocked=False)
-                print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False)); return 0
+                print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False, allow_nan=False)); return 0
             chosen = str(listing[0]["sitting_date"])
         source_url, record = _load_sitting(chosen, stamp)
         if args.command == "oral-questions": data = oral_question_excerpt(record)[:args.limit]
@@ -98,18 +105,18 @@ def main() -> int:
         else:
             data = record
         envelope = result_envelope(ok=True, source_name="New Zealand Parliament Hansard", source_url=source_url, retrieved_at=stamp, freshness="sitting-dependent", query=vars(args), data=data, warnings=WARNINGS, blocked=False)
-        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
+        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except LookupError as exc:
-        print(json.dumps({"error": "invalid_input", "message": str(exc)}), file=sys.stderr); return 2
+        print(json.dumps({"error": "invalid_input", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 2
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}), file=sys.stderr); return 4
-    except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr); return 4
+        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}, allow_nan=False), file=sys.stderr); return 4
+    except (nzfetch.Blocked, AccessChallengeError) as exc:
+        print(json.dumps({"error": "blocked", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:
-        print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr); return 5
+        print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 5
     except (ValueError, KeyError) as exc:
-        print(json.dumps({"error": "source_schema_failure", "message": str(exc)}), file=sys.stderr); return 6
+        print(json.dumps({"error": "source_schema_failure", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 6
 
 
 if __name__ == "__main__":

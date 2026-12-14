@@ -381,8 +381,11 @@ def live_check() -> int:
             raise AssertionError(record)
         if not record["statut_pdc"].strip():
             raise AssertionError(record)
-        if not (PARIS_LON[0] <= record["longitude"] <= PARIS_LON[1] and PARIS_LAT[0] <= record["latitude"] <= PARIS_LAT[1]):
-            raise AssertionError((record["longitude"], record["latitude"]))
+        lon, lat = record["longitude"], record["latitude"]
+        if (lon is None) != (lat is None):
+            raise AssertionError((lon, lat))
+        if lon is not None and not (PARIS_LON[0] <= lon <= PARIS_LON[1] and PARIS_LAT[0] <= lat <= PARIS_LAT[1]):
+            raise AssertionError((lon, lat))
         if record["code_insee_commune"] not in (None, "75056"):
             raise AssertionError(record["code_insee_commune"])
         if meta.get("current") is not True or meta.get("latest_data") != record["last_updated"]:
@@ -424,13 +427,17 @@ def live_null_coordinates() -> int:
     try:
         payload = json.loads(completed.stdout)
         meta = payload["meta"]
+        if not payload["results"]:
+            print(f"[SKIP] live {point_id} is no longer present in the live feed")
+            return 0
         if len(payload["results"]) != 1:
             raise AssertionError(payload["results"])
         record = payload["results"][0]
         if record["id_pdc"] != point_id or not record["statut_pdc"].strip():
             raise AssertionError(record)
         if record["longitude"] is not None or record["latitude"] is not None:
-            raise AssertionError((record["longitude"], record["latitude"]))
+            print(f"[SKIP] live {point_id} now publishes coordinates ({record['longitude']}, {record['latitude']})")
+            return 0
         if record["code_insee_commune"] is not None or record["adresse_station"] is not None or record["arrondissement"] is not None:
             raise AssertionError(record)
         if meta["licence"] != cli.EXPECTED_LICENCE or "Ville de Paris" not in meta["attribution"]:

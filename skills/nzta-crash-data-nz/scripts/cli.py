@@ -10,13 +10,16 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import http.client
 import io
 import json
 import math
 import pathlib
 import re
 import sys
+import urllib.error
 import urllib.parse
+import urllib.request
 from typing import Any, Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -44,6 +47,12 @@ PAGE_SIZE = 2000
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 5000
 DEFAULT_SCAN_CAP = 100000
+MAX_CSV_STREAM_BYTES = 64 * 1024 * 1024
+ALLOWED_HOSTS = frozenset({
+    "catalogue.data.govt.nz",
+    "opendata-nzta.opendata.arcgis.com",
+    "services.arcgis.com",
+})
 
 SEVERITY_VALUES = {
     "fatal": "Fatal Crash",
@@ -175,8 +184,10 @@ def request_json(
     try:
         body, _ct, _final = nzfetch.fetch_bytes(
             target, timeout=timeout, accept="application/json", headers=headers, data=data,
-            expect_json=True, max_bytes=8 * 1024 * 1024,
+            expect_json=True, max_bytes=8 * 1024 * 1024, allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as exc:
+        raise DataError(f"network error: rate_limited: {exc}") from exc
     except nzfetch.Blocked as exc:
         raise DataError(f"network error: {exc}") from exc
     except nzfetch.FetchError as exc:
@@ -187,22 +198,45 @@ def request_json(
         raise DataError(f"invalid JSON from {url}: {exc}") from exc
 
 
+def _iter_csv_lines(response: Any) -> Any:
+    total_bytes = 0
+    first = True
+    while True:
+        raw_line = response.readline(1024 * 1024)
+        if not raw_line:
+            break
+        total_bytes += len(raw_line)
+        if total_bytes > MAX_CSV_STREAM_BYTES:
+            raise DataError(f"CSV mirror exceeded the {MAX_CSV_STREAM_BYTES}-byte streaming safety cap")
+        text = raw_line.decode("utf-8-sig" if first else "utf-8", "replace")
+        first = False
+        yield text
+
+
 def request_csv_rows(scan_cap: int) -> tuple[list[dict[str, str]], bool]:
+    headers = {
+        "User-Agent": nzfetch.DEFAULT_UA,
+        "Accept": "text/csv,text/plain,*/*;q=0.8",
+        "Accept-Encoding": "identity",
+    }
+    request = urllib.request.Request(CSV_URL, headers=headers)
+    opener = urllib.request.build_opener(nzfetch._AllowlistRedirectHandler(ALLOWED_HOSTS))
+    rows: list[dict[str, str]] = []
     try:
-        body, _ct, _final = nzfetch.fetch_bytes(
-            CSV_URL, timeout=TIMEOUT, accept="text/csv"
-        )
-    except nzfetch.Blocked as exc:
+        with opener.open(request, timeout=TIMEOUT) as response:
+            final_url = response.geturl()
+            nzfetch._validate_outbound_url(final_url, ALLOWED_HOSTS)
+            reader = csv.DictReader(_iter_csv_lines(response))
+            for index, row in enumerate(reader, start=1):
+                if index > scan_cap:
+                    return rows, True
+                rows.append(row)
+    except urllib.error.HTTPError as exc:
+        raise DataError(f"network error downloading CKAN/ArcGIS CSV mirror: HTTP {exc.code}") from exc
+    except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
         raise DataError(f"network error downloading CKAN/ArcGIS CSV mirror: {exc}") from exc
     except nzfetch.FetchError as exc:
         raise DataError(f"error downloading CKAN/ArcGIS CSV mirror: {exc}") from exc
-    rows: list[dict[str, str]] = []
-    try:
-        reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace")))
-        for index, row in enumerate(reader, start=1):
-            if index > scan_cap:
-                return rows, True
-            rows.append(row)
     except csv.Error as exc:
         raise DataError(f"invalid CSV from CKAN/ArcGIS mirror: {exc}") from exc
     return rows, False
@@ -240,7 +274,7 @@ def emit(payload: dict[str, Any], json_flag: bool, renderer: Callable[[dict[str,
     for feature in payload.get("features", []):
         feature["properties"].update(provenance)
     if json_flag:
-        print(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False))
     else:
         renderer(payload)
 
@@ -330,6 +364,22 @@ def arcgis_stats(where: str, stats: list[dict[str, str]], **extra: Any) -> list[
     return [feature.get("attributes") or {} for feature in data.get("features") or []]
 
 
+def _parse_point_geometry(point: Any) -> dict[str, Any] | None:
+    if point is None or point == {}:
+        return None
+    if not isinstance(point, dict):
+        raise DataError("invalid ArcGIS geometry: expected an object")
+    x = point.get("x")
+    y = point.get("y")
+    if x is None and y is None:
+        return None
+    if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+        raise DataError("invalid ArcGIS geometry coordinates")
+    if not (math.isfinite(x) and math.isfinite(y) and -180 <= x <= 180 and -90 <= y <= 90):
+        raise DataError("invalid ArcGIS geometry coordinates: non-finite or outside WGS84")
+    return {"type": "Point", "coordinates": [x, y]}
+
+
 def paged_crashes(where: str, limit: int, spatial: dict[str, Any] | None = None,
                   geometry: bool = False) -> tuple[int, list[dict[str, Any]]]:
     total = crash_count(where, spatial)
@@ -357,8 +407,7 @@ def paged_crashes(where: str, limit: int, spatial: dict[str, Any] | None = None,
         for feature in features:
             record = clean_crash_record(feature.get("attributes") or {})
             if geometry:
-                point = feature.get("geometry") or {}
-                record["geometry"] = {"type": "Point", "coordinates": [point["x"], point["y"]]} if "x" in point and "y" in point else None
+                record["geometry"] = _parse_point_geometry(feature.get("geometry"))
             records.append(record)
         offset += len(features)
     return total, records
@@ -399,12 +448,15 @@ def compact_join(*parts: Any) -> str | None:
 
 
 def as_int(value: Any) -> int | None:
-    if value in (None, "", "Null"):
+    if isinstance(value, bool) or value in (None, "", "Null"):
         return None
     try:
-        return int(float(str(value)))
-    except (TypeError, ValueError):
+        num = float(str(value))
+    except (TypeError, ValueError, OverflowError):
         return None
+    if not math.isfinite(num):
+        return None
+    return int(num)
 
 
 def probe_sources() -> list[dict[str, Any]]:
@@ -776,15 +828,16 @@ def csv_crashes(
 ) -> tuple[int | None, list[dict[str, Any]], list[str]]:
     rows, capped = request_csv_rows(args.scan_cap)
     matched = []
+    total_matched = 0
     for row in rows:
         if csv_matches(row, start_year, end_year, args.severity, args.region):
-            matched.append(clean_crash_record(row))
-            if len(matched) >= limit:
-                break
+            total_matched += 1
+            if len(matched) < limit:
+                matched.append(clean_crash_record(row))
     notes = [f"CSV mirror fallback scanned at most {args.scan_cap} rows to avoid a full-history download."]
     if capped:
-        notes.append("CSV scan cap was reached; total_matching is only matched rows seen before the cap.")
-    return len(matched) if capped else None, matched, notes
+        notes.append("CSV scan cap was reached; total_matching is unknown because later rows were not scanned.")
+    return (None if capped else total_matched), matched, notes
 
 
 def csv_road_toll(args: argparse.Namespace, year: int, notes: list[str]) -> dict[str, Any]:
