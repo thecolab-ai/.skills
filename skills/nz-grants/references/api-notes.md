@@ -37,7 +37,7 @@ Returned opportunity records are deliberately source-backed and conservative: ti
 
 ## Caveats and outage behaviour
 
-- CommunityMatters can return HTTP 403 from headless/cloud environments due to Incapsula/Cloudflare-style protection. This skill reports `upstream_unavailable` and exits 2; smoke tests skip cleanly in that case.
+- CommunityMatters can return HTTP 403 from headless/cloud environments due to Incapsula/Cloudflare-style protection. This skill reports `blocked` and exits 4 (transport failures exit 5, HTTP 200 pages without fund links or the documented CSV columns exit 6); smoke tests skip cleanly on 4 and 5.
 - DIA/data.govt.nz CSV downloads can be large, so Class 4 commands stream rows and cap returned records with `--limit` while still computing totals for all matches.
 - XLSX resources are not parsed because repository convention is Python standard library only. The implementation prefers CSV resources and documents the limitation.
 - Frozen Lottery recipient CSVs on CKAN are out of scope for this skill.

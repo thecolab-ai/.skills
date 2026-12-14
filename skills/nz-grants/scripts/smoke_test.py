@@ -182,9 +182,9 @@ def main() -> int:
         return 1
 
     class4 = run(["class4", "--period", "2024-H2", "--limit", "1", "--json"], timeout=180)
-    if class4.returncode == 2:
+    if class4.returncode in (4, 5):
         data = parse_json_output(class4)
-        if data.get("error") == "upstream_unavailable":
+        if data.get("error") in ("upstream_unavailable", "blocked"):
             print("SKIP: Class 4 upstream unavailable: " + data.get("message", ""))
         else:
             print(class4.stderr, file=sys.stderr)
@@ -200,9 +200,9 @@ def main() -> int:
         print(f"[PASS] live class4 returned {data['returned']} of {data['matched']} matching rows")
 
     funds = run(["funds", "--limit", "3", "--json"], timeout=60)
-    if funds.returncode == 2:
+    if funds.returncode in (4, 5):
         data = parse_json_output(funds)
-        if data.get("error") == "upstream_unavailable":
+        if data.get("error") in ("upstream_unavailable", "blocked"):
             print("SKIP: CommunityMatters upstream unavailable: " + data.get("message", ""))
             return 0
         print(funds.stderr, file=sys.stderr)

@@ -2,12 +2,16 @@
 """Cumulative CommunityMatters fund-link regression table from every review round.
 
 Each row is (name, page HTML, expected fund slugs); [] means the command must fail
-closed with UpstreamUnavailable ("no CommunityMatters fund links found").
+closed (SourceSchemaError, "no CommunityMatters fund links found"). EXIT_ROWS pin the
+public exit codes for schema, transport and blocked states plus strict JSON output.
 The live funds page sits behind a Cloudflare challenge for plain clients, so the
 page-shaped rows are synthetic, modelled on a typical government site layout.
 """
 import argparse
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
+import io
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -128,6 +132,59 @@ ROWS = [
      + card("lottery-environment-and-heritage", "Lottery Environment and Heritage Fund")
      + '</div><aside><a href="/funding-news">Funding news</a></aside></main>' + SITE_FOOTER + '</body></html>',
      ["lottery-community", "community-organisations-grants-scheme", "lottery-environment-and-heritage"]),
+    # recheck 4 fresh probes (#338 624bdee)
+    ("rc4 page header/footer funds plus article header/footer funds",
+     '<header><a href="/archive-fund">Archived Community Fund</a></header>'
+     '<main><article><header><h2><a href="/lottery-community">Lottery Community Fund</a></h2></header>'
+     '<footer><a href="/community-events-fund">Community Events Fund</a></footer></article></main>'
+     '<footer><a href="/footer-fund">Footer Fund</a></footer>', ["lottery-community", "community-events-fund"]),
+    ("rc4 nested sections with header fund and inner nav",
+     '<section><section><header><a href="/heritage-scheme">Heritage Scheme</a></header>'
+     '<nav><a href="/archive-fund">Archive Fund</a></nav><a href="/lottery-community">Lottery Community Fund</a>'
+     '</section></section>', ["heritage-scheme", "lottery-community"]),
+    ("rc4 aside featuring COGS plus separate nested nav",
+     '<main><a href="/lottery-community">Lottery Community Fund</a></main>'
+     '<aside><a href="/community-organisations-grants-scheme">Community Organisation Grants Scheme</a></aside>'
+     '<div><nav><nav><a href="/archive-fund">Archive Fund</a></nav></nav></div>',
+     ["lottery-community", "community-organisations-grants-scheme"]),
+    ("rc4 layout section around explicit banner and contentinfo",
+     '<section class="page-wrapper">'
+     '<header role="banner"><a href="/archive-fund">Archived Community Fund</a></header>'
+     '<main><a href="/lottery-community">Lottery Community Fund</a></main>'
+     '<footer role="contentinfo"><a href="/archive-fund">Archived Community Fund</a></footer>'
+     '</section>', ["lottery-community"]),
+    ("rc4 related-links aside with ul role=navigation",
+     '<main><a href="/lottery-community">Lottery Community Fund</a></main>'
+     '<aside class="related"><h2>Related</h2><ul role="navigation">'
+     '<li><a href="/archive-fund">Archived Community Fund</a></li></ul></aside>', ["lottery-community"]),
+    # this round: neighbours of the landmark-role fix
+    ("div role=banner inside a layout section is chrome",
+     '<section><div role="banner"><a href="/archive-fund">Archive Fund</a></div>'
+     '<a href="/heritage-scheme">Heritage Scheme</a></section>', ["heritage-scheme"]),
+    ("div role=navigation with nested divs stays chrome until its own end tag",
+     '<div role="navigation"><div><div>Menu</div></div><a href="/archive-fund">Archive Fund</a></div>'
+     '<div><a href="/lottery-community">Lottery Community Fund</a></div>', ["lottery-community"]),
+    ("div role=main makes its header content",
+     '<div role="main"><header><h1><a href="/community-events-fund">Community Events Fund</a></h1></header></div>',
+     ["community-events-fund"]),
+    ("role list naming navigation among other tokens",
+     '<section><ul role="list navigation"><li><a href="/archive-fund">Archive Fund</a></li></ul>'
+     '<article><a href="/arts-fellowship">Arts Fellowship</a></article></section>', ["arts-fellowship"]),
+]
+
+# (name, fetch outcome, command argv, expected exit code). Every fail-closed state
+# maps to the repository contract: 6 schema, 5 transport, 4 blocked.
+MAINTENANCE_PAGE = b"<!doctype html><html><head><title>Maintenance</title></head><body><h1>We will be back soon</h1></body></html>"
+CLASS4_NAN_CSV = (
+    b"Status,Amount_Requested_Final,Amount_Granted_Final,Amount_Refunded_Clean,Date_of_Accept/Decline\n"
+    b"Accepted,NaN,Infinity,-inf,2024-08-01\n"
+)
+EXIT_ROWS = [
+    ("rc4 funds plain HTTP 200 maintenance page is schema", MAINTENANCE_PAGE, ["funds", "--json"], 6),
+    ("rc4 funds transport error", "fetch_error", ["funds", "--json"], 5),
+    ("rc4 funds blocked fetch", "blocked", ["funds", "--json"], 4),
+    ("class4 HTML maintenance page in place of CSV is schema", MAINTENANCE_PAGE, ["class4", "--json"], 6),
+    ("rc4 class4 NaN amounts emit strict JSON", CLASS4_NAN_CSV, ["class4", "--json"], 0),
 ]
 
 
@@ -144,6 +201,38 @@ class FundLinkRegressionTable(unittest.TestCase):
                 self.assertEqual(actual, expected)
 
 
+class ExitCodeRegressionTable(unittest.TestCase):
+    def test_rows(self):
+        cli = load_cli()
+
+        def outcome(body):
+            def fake_fetch(url, **_kw):
+                if "/api/3/action/" in url:
+                    raise cli.nzfetch.FetchError("catalogue unavailable")  # use the fallback CSV URL
+                if body == "fetch_error":
+                    raise cli.nzfetch.FetchError(f"{url} unavailable after 1 attempt(s) (timed out)")
+                if body == "blocked":
+                    raise cli.nzfetch.Blocked(f"{url} blocked after 1 attempt(s) (HTTP 403)")
+                return body, "text/html", url
+            return fake_fetch
+
+        for name, body, argv, expected in EXIT_ROWS:
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with self.subTest(row=name), patch.object(cli.nzfetch, "fetch_bytes", side_effect=outcome(body)), \
+                    redirect_stdout(stdout), redirect_stderr(stderr):
+                code = cli.main(argv)
+            with self.subTest(row=name):
+                self.assertEqual(code, expected, stderr.getvalue())
+                emitted = stdout.getvalue() if code == 0 else stderr.getvalue()
+                # Strict JSON: no bare NaN/Infinity tokens anywhere in the output.
+                json.loads(emitted, parse_constant=lambda token: self.fail(f"non-finite JSON {token}"))
+                if expected == 4:
+                    self.assertIs(json.loads(emitted).get("blocked"), True)
+
+
 if __name__ == "__main__":
-    result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(FundLinkRegressionTable))
+    suite = unittest.TestSuite()
+    for case in (FundLinkRegressionTable, ExitCodeRegressionTable):
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)

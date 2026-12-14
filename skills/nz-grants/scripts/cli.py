@@ -14,6 +14,7 @@ import csv
 import html as html_lib
 import io
 import json
+import math
 import pathlib
 import re
 import sys
@@ -46,10 +47,28 @@ DEFAULT_TIMEOUT = 20
 MAX_LIMIT = 200
 
 MONEY_FIELDS = ("Amount_Requested_Final", "Amount_Granted_Final", "Amount_Refunded_Clean")
+CLASS4_REQUIRED_FIELDS = ("Status",) + MONEY_FIELDS
 
 
 class UpstreamUnavailable(RuntimeError):
-    pass
+    """Transport failure: the source could not be reached (exit 5)."""
+
+    exit_code = 5
+    error = "upstream_unavailable"
+
+
+class UpstreamBlocked(UpstreamUnavailable):
+    """The source answered with a block, challenge or rate limit (exit 4)."""
+
+    exit_code = 4
+    error = "blocked"
+
+
+class SourceSchemaError(UpstreamUnavailable):
+    """The source answered but not in the expected shape (exit 6)."""
+
+    exit_code = 6
+    error = "source_schema_changed"
 
 
 def die(message: str, code: int = 1) -> None:
@@ -72,7 +91,7 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT, *, expect_json: bool =
         )
         return body
     except nzfetch.Blocked as exc:
-        raise UpstreamUnavailable(f"network error fetching {url}: {exc}") from exc
+        raise UpstreamBlocked(f"blocked fetching {url}: {exc}") from exc
     except nzfetch.FetchError as exc:
         raise UpstreamUnavailable(str(exc)) from exc
 
@@ -86,7 +105,7 @@ def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise UpstreamUnavailable(f"invalid JSON from {url}: {exc}") from exc
+        raise SourceSchemaError(f"invalid JSON from {url}: {exc}") from exc
 
 
 def ckan(action: str, params: dict[str, Any], timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
@@ -131,16 +150,21 @@ def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, st
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
-        raise UpstreamUnavailable(f"network error downloading Class 4 CSV: {exc}") from exc
+        raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {exc}") from exc
     except nzfetch.FetchError as exc:
         raise UpstreamUnavailable(f"error downloading Class 4 CSV: {exc}") from exc
     text = io.StringIO(body.decode("utf-8-sig", "replace"))
     try:
         reader = csv.DictReader(text)
+        # An HTTP 200 error/maintenance page parses as a one-column "CSV"; require
+        # the documented columns so it fails closed instead of matching nothing.
+        missing = [field for field in CLASS4_REQUIRED_FIELDS if field not in (reader.fieldnames or [])]
+        if missing:
+            raise SourceSchemaError(f"source schema changed: Class 4 CSV is missing columns {', '.join(missing)}")
         for row in reader:
             yield row
     except csv.Error as exc:
-        raise UpstreamUnavailable(f"invalid Class 4 CSV: {exc}") from exc
+        raise SourceSchemaError(f"source schema: invalid Class 4 CSV: {exc}") from exc
 
 
 def norm(value: Any) -> str:
@@ -152,9 +176,11 @@ def money(value: Any) -> float:
     if not text or text.lower() in {"n/a", "na", "-", ".."}:
         return 0.0
     try:
-        return float(text)
+        number = float(text)
     except ValueError:
         return 0.0
+    # float() accepts "NaN"/"Infinity"; those are not amounts and are not valid JSON.
+    return number if math.isfinite(number) else 0.0
 
 
 def parse_date(value: Any) -> tuple[int | None, int | None]:
@@ -273,12 +299,19 @@ def resource_summary(resource: dict[str, Any]) -> dict[str, Any]:
 
 
 class LinkTextParser(HTMLParser):
-    # Site chrome is any <nav>, plus a <header>/<footer> that belongs to the page
-    # rather than to a piece of content. Per HTML5 sectioning, a header/footer
-    # inside <article>, <section>, <main> or <aside> is that content's own header
-    # (e.g. a fund card's <article><header><h3><a>), so it is not chrome.
+    # Site chrome is any <nav>, any element carrying an explicit chrome landmark
+    # role (banner, contentinfo, navigation), plus a role-less <header>/<footer>
+    # that belongs to the page rather than to a piece of content. Per HTML5
+    # sectioning, a header/footer inside <article>, <section>, <main> or <aside>
+    # (or an element with a content landmark role) is that content's own header
+    # (e.g. a fund card's <article><header><h3><a>), so it is not chrome. An
+    # explicit ARIA landmark role always wins over that nesting rule, because a
+    # CMS may wrap the page banner and footer in a generic layout <section>.
     _content_tags = {"article", "section", "main", "aside"}
     _scope_tags = _content_tags | {"nav", "header", "footer"}
+    _chrome_roles = {"banner", "contentinfo", "navigation"}
+    _content_roles = {"main", "article", "region", "complementary"}
+    _void_tags = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
     def __init__(self, *, include_navigation: bool = True) -> None:
         super().__init__(convert_charrefs=True)
@@ -290,9 +323,26 @@ class LinkTextParser(HTMLParser):
         self._in_title = False
         self._skip = 0
         self._include_navigation = include_navigation
-        # Open sectioning/chrome elements as (tag, is_chrome) pairs.
-        self._scopes: list[tuple[str, bool]] = []
+        # Open scoping elements as (tag, is_chrome, is_content) triples. Elements
+        # sharing a tag name with an open role-bearing scope are tracked as
+        # neutral entries so their end tags cannot close that scope early.
+        self._scopes: list[tuple[str, bool, bool]] = []
         self.text_parts: list[str] = []
+
+    def _open_scope(self, tag: str, attr: dict[str, str | None]) -> None:
+        if tag in self._void_tags:
+            return
+        roles = set((attr.get("role") or "").lower().split())
+        in_content = any(content for _name, _chrome, content in self._scopes)
+        if roles & self._chrome_roles:
+            self._scopes.append((tag, True, False))
+        elif roles & self._content_roles:
+            self._scopes.append((tag, False, True))
+        elif tag in self._scope_tags:
+            chrome = tag == "nav" or (tag in {"header", "footer"} and not in_content)
+            self._scopes.append((tag, chrome, tag in self._content_tags))
+        elif any(name == tag for name, _chrome, _content in self._scopes):
+            self._scopes.append((tag, False, False))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = dict(attrs)
@@ -301,9 +351,7 @@ class LinkTextParser(HTMLParser):
         if tag == "title":
             self._in_title = True
             self._title_parts = []
-        if tag in self._scope_tags:
-            in_content = any(name in self._content_tags for name, _chrome in self._scopes)
-            self._scopes.append((tag, tag == "nav" or (tag in {"header", "footer"} and not in_content)))
+        self._open_scope(tag, attr)
         if tag == "a":
             self._href = attr.get("href") if self._include_navigation or not self._in_chrome() else None
             self._text = []
@@ -313,12 +361,11 @@ class LinkTextParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in {"script", "style", "svg", "noscript"} and self._skip:
             self._skip -= 1
-        if tag in self._scope_tags:
-            # Close the nearest open element of this name; a stray end tag is ignored.
-            for index in range(len(self._scopes) - 1, -1, -1):
-                if self._scopes[index][0] == tag:
-                    del self._scopes[index:]
-                    break
+        # Close the nearest open scope of this name; a stray end tag is ignored.
+        for index in range(len(self._scopes) - 1, -1, -1):
+            if self._scopes[index][0] == tag:
+                del self._scopes[index:]
+                break
         if tag == "title":
             self._in_title = False
             title = " ".join("".join(self._title_parts).split())
@@ -334,7 +381,7 @@ class LinkTextParser(HTMLParser):
             self.text_parts.append("\n")
 
     def _in_chrome(self) -> bool:
-        return any(chrome for _name, chrome in self._scopes)
+        return any(chrome for _name, chrome, _content in self._scopes)
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
@@ -450,7 +497,12 @@ def command_funds(args: argparse.Namespace) -> dict[str, Any]:
         if len(records) >= args.limit:
             break
     if not records:
-        raise UpstreamUnavailable(f"no CommunityMatters fund links found at {COMMUNITY_FUNDS_URL}")
+        # The page answered (HTTP 200) but holds no fund links: a maintenance or
+        # error page, or a changed layout. That is a source-schema failure, not
+        # a transport outage, and must never read as an empty healthy listing.
+        raise SourceSchemaError(
+            f"source schema changed: no CommunityMatters fund links found at {COMMUNITY_FUNDS_URL}"
+        )
     return {
         "kind": "fund_opportunities",
         "source": "CommunityMatters public funds page",
@@ -533,7 +585,7 @@ def print_fund(data: dict[str, Any]) -> None:
 
 def emit(data: dict[str, Any], json_flag: bool, human) -> None:
     if json_flag:
-        print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True))
+        print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
     else:
         human(data)
 
@@ -582,12 +634,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"nz-grants: {exc}", file=sys.stderr)
         return 1
     except UpstreamUnavailable as exc:
-        payload = {"error": "upstream_unavailable", "message": str(exc)}
+        payload = {"error": exc.error, "message": str(exc)}
+        if exc.exit_code == 4:
+            payload["blocked"] = True
         if getattr(args, "json", False):
-            print(json.dumps(payload, ensure_ascii=False, indent=2), file=sys.stderr)
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), file=sys.stderr)
         else:
-            print(f"Upstream unavailable: {exc}", file=sys.stderr)
-        return 2
+            label = {4: "Blocked", 6: "Source schema changed"}.get(exc.exit_code, "Upstream unavailable")
+            print(f"{label}: {exc}", file=sys.stderr)
+        return exc.exit_code
 
 
 if __name__ == "__main__":

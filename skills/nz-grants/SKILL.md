@@ -65,7 +65,7 @@ Commands:
 
 ## Operational notes
 
-CommunityMatters may return Incapsula/Cloudflare-style HTTP 403 from headless environments. The CLI reports `upstream_unavailable` with exit code 2 instead of trying to bypass the protection. Smoke tests treat that condition as a clean skip.
+CommunityMatters may return Incapsula/Cloudflare-style HTTP 403 from headless environments. The CLI reports `blocked` with exit code 4 instead of trying to bypass the protection; an unreachable source is `upstream_unavailable` (exit 5) and an HTTP 200 page without the expected funds or CSV columns is `source_schema_changed` (exit 6). Smoke tests treat exits 4 and 5 as a clean skip.
 
 ## Resources
 
