@@ -63,7 +63,7 @@ def test_help():
 
 
 def test_authorities():
-    proc = run(["authorities", "--tag", "council", "--limit", "3", "--json"])
+    proc = run(["authorities", "--tag", "minister", "--limit", "3", "--json"])
     if proc.returncode != 0:
         if is_skip(proc.stderr, proc.stdout):
             print(f"  [SKIP] upstream unavailable: {proc.stderr.strip()[:180]}")
@@ -74,7 +74,8 @@ def test_authorities():
     if payload.get("kind") != "authorities":
         print(f"  stdout: {proc.stdout[:220]}")
         return False
-    return isinstance(payload.get("authorities"), list)
+    rows = payload.get("authorities")
+    return isinstance(rows, list) and len(rows) > 0 and all("minister" in row.get("tags", []) for row in rows)
 
 
 def test_authorities_query_ministry():
@@ -144,8 +145,21 @@ def import_cli_module():
 
 def test_search_parser_fixture():
     cli = import_cli_module()
-    rows = cli.parse_search_html('<a href="/request/1234/example_request"><strong>Example OIA request</strong></a>')
-    return rows == [{"id": 1234, "title": "Example OIA request", "url": "https://fyi.org.nz/request/1234/example_request"}]
+    rows = cli.parse_search_html(
+        '<a href="/request/1234/example_request"><strong>Example &#x27;OIA&#x27; &amp; LGOIMA request</strong></a>'
+        "<a href='/request/5678/second'>Second request</a>"
+    )
+    assert rows == [
+        {"id": 1234, "title": "Example 'OIA' & LGOIMA request", "url": "https://fyi.org.nz/request/1234/example_request"},
+        {"id": 5678, "title": "Second request", "url": "https://fyi.org.nz/request/5678/second"},
+    ], rows
+    assert cli.normalize_tag_list("minister defunct") == ["defunct", "minister"]
+    assert cli.normalize_tag_list("primary_school school:primary, defunct") == ["defunct", "primary_school", "school:primary"]
+    req_id, slug = cli.parse_request_id("request/1039-example-slug")
+    assert req_id == "1039" and slug == "/request/1039-example-slug", (req_id, slug)
+    # Normal OIA text containing words like "incapacity" or "access denied" must not trip detect_blocked.
+    cli.detect_blocked("<html><body><h1>OIA on incapacity and access denied decisions</h1></body></html>", "https://fyi.org.nz/search/all?query=incapacity")
+    return True
 
 
 def test_search_failure_not_ok():
@@ -164,7 +178,7 @@ def test_search_failure_not_ok():
 
 
 def test_search():
-    proc = run(["search", "request", "--json", "--limit", "3"])
+    proc = run(["search", "budget", "--json", "--limit", "3"])
     if proc.returncode != 0:
         if is_skip(proc.stderr, proc.stdout):
             print(f"  [SKIP] upstream unavailable: {proc.stderr.strip()[:180]}")
@@ -175,20 +189,21 @@ def test_search():
     if payload.get("kind") != "request_search":
         print(f"  stdout: {proc.stdout[:220]}")
         return False
-    return isinstance(payload.get("results"), list)
+    rows = payload.get("results")
+    return isinstance(rows, list) and len(rows) > 0 and all("&#x27;" not in (r.get("title") or "") for r in rows)
 
 
 def main() -> None:
     checks = [
-        test("fixture FYI search HTML parsing", test_search_parser_fixture),
+        test("fixture FYI search HTML, CSV tags, request IDs and block detection", test_search_parser_fixture),
         test("--help exits 0", test_help),
-        test("authorities --tag returns authorities[]", test_authorities),
-        test("authorities --query handles Botany CSV text", test_authorities_query_ministry),
-        test("search total upstream failure is not OK-empty", test_search_failure_not_ok),
-        test("body psc returns authority metadata", test_body),
-        test("request 1039 returns request metadata", test_request),
-        test("events 1039 returns events list", test_events),
-        test("search request returns request_search payload", test_search),
+        test("live authorities --tag minister returns matching authorities[]", test_authorities),
+        test("live authorities --query handles CSV text", test_authorities_query_ministry),
+        test("fixture search total upstream failure is not OK-empty", test_search_failure_not_ok),
+        test("live body psc returns authority metadata", test_body),
+        test("live request 1039 returns request metadata", test_request),
+        test("live events 1039 returns events list", test_events),
+        test("live search budget returns request_search results", test_search),
     ]
     if all(checks):
         print("All smoke tests passed")
