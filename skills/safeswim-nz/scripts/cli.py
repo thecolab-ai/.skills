@@ -10,14 +10,17 @@ import argparse
 import json
 import math
 import pathlib
+import re
 import sys
 import time
+import urllib.parse
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://safeswim.org.nz/api"
+ALLOWED_HOSTS = frozenset({"safeswim.org.nz"})
 UA = "thecolab-ai-skills/safeswim-nz (+https://github.com/thecolab-ai/.skills)"
 _CACHE: dict[str, tuple[float, Any]] = {}
 _CACHE_TTL = 2.0  # seconds
@@ -26,12 +29,28 @@ QUALITY_RANK = {"GREEN": 0, "AMBER": 1, "RED": 2, "RED+": 3, "BLACK": 4}
 QUALITY_STATUSES = tuple(QUALITY_RANK)
 
 
-def die(message: str, code: int = 1) -> None:
-    print(f"safeswim-nz: {message}", file=sys.stderr)
+def die(message: str, code: int = 1, *, as_json: bool = False) -> None:
+    if as_json:
+        error_type = {
+            2: "invalid_input",
+            4: "blocked",
+            5: "upstream_unavailable",
+            6: "schema_failure",
+        }.get(code, "error")
+        print(
+            json.dumps(
+                {"ok": False, "error": {"code": code, "type": error_type, "message": message}},
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        )
+    else:
+        print(f"safeswim-nz: {message}", file=sys.stderr)
     raise SystemExit(code)
 
 
-def fetch(path: str) -> Any:
+def fetch(path: str, *, as_json: bool = False) -> Any:
     """Fetch JSON from the SafeSwim API with brief in-process caching."""
     now = time.time()
     if path in _CACHE:
@@ -40,11 +59,16 @@ def fetch(path: str) -> Any:
             return data
     url = BASE + path
     try:
-        data = nzfetch.fetch_json(url, timeout=25)
+        data = nzfetch.fetch_json(url, timeout=25, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}", code=4, as_json=as_json)
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"network error: {e}", code=4, as_json=as_json)
     except nzfetch.FetchError as e:
-        die(str(e))
+        msg = str(e)
+        if "json" in msg.lower() or "non-json" in msg.lower():
+            die(f"schema error: {msg}", code=6, as_json=as_json)
+        die(f"upstream unavailable: {msg}", code=5, as_json=as_json)
     _CACHE[path] = (time.time(), data)
     return data
 
@@ -83,8 +107,8 @@ def positive_float(value: str) -> float:
         parsed = float(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError("must be a number") from exc
-    if parsed <= 0:
-        raise argparse.ArgumentTypeError("must be greater than 0")
+    if not math.isfinite(parsed) or parsed <= 0:
+        raise argparse.ArgumentTypeError("must be a finite number greater than 0")
     return parsed
 
 
@@ -93,7 +117,7 @@ def latitude(value: str) -> float:
         parsed = float(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError("must be a number") from exc
-    if not -90 <= parsed <= 90:
+    if not math.isfinite(parsed) or not -90 <= parsed <= 90:
         raise argparse.ArgumentTypeError("must be between -90 and 90")
     return parsed
 
@@ -103,9 +127,16 @@ def longitude(value: str) -> float:
         parsed = float(value)
     except ValueError as exc:
         raise argparse.ArgumentTypeError("must be a number") from exc
-    if not -180 <= parsed <= 180:
+    if not math.isfinite(parsed) or not -180 <= parsed <= 180:
         raise argparse.ArgumentTypeError("must be between -180 and 180")
     return parsed
+
+
+def location_slug(value: str) -> str:
+    slug = value.strip()
+    if not slug or len(slug) > 128 or ".." in slug or re.search(r"[/\\?#\s]", slug):
+        raise argparse.ArgumentTypeError("must be a single SafeSwim location slug without path separators or query characters")
+    return slug
 
 
 def quality_status(value: str) -> str:
@@ -130,12 +161,12 @@ def display_value(value: Any) -> Any:
     return "?" if value is None or value == "" else value
 
 
-def get_locations(payload: Any) -> list[dict[str, Any]]:
+def get_locations(payload: Any, *, as_json: bool = False) -> list[dict[str, Any]]:
     if not isinstance(payload, dict):
-        die("unexpected /locations response shape")
-    locations = payload.get("locations") or []
+        die("schema error: unexpected /locations response shape", code=6, as_json=as_json)
+    locations = payload.get("locations")
     if not isinstance(locations, list):
-        die("unexpected /locations.locations response shape")
+        die("schema error: unexpected /locations.locations response shape", code=6, as_json=as_json)
     return [loc for loc in locations if isinstance(loc, dict)]
 
 
@@ -144,8 +175,8 @@ def get_locations(payload: Any) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 def cmd_list(args: argparse.Namespace) -> None:
-    payload = fetch("/locations")
-    locations = get_locations(payload)
+    payload = fetch("/locations", as_json=args.json)
+    locations = get_locations(payload, as_json=args.json)
     results = []
     query = (args.search or "").lower()
 
@@ -177,7 +208,7 @@ def cmd_list(args: argparse.Namespace) -> None:
             "count": len(results),
             "total": len(locations),
             "locations": results,
-        }, indent=2, ensure_ascii=False))
+        }, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"SafeSwim NZ locations: {len(results)} shown (of {len(locations)} total)")
         for item in results:
@@ -189,9 +220,10 @@ def cmd_list(args: argparse.Namespace) -> None:
 
 def cmd_detail(args: argparse.Namespace) -> None:
     slug = args.slug
-    payload = fetch(f"/locations/{slug}")
+    quoted_slug = urllib.parse.quote(slug, safe="")
+    payload = fetch(f"/locations/{quoted_slug}", as_json=args.json)
     if not isinstance(payload, dict) or not payload:
-        die(f"no data returned for location '{slug}'")
+        die(f"schema error: no data returned for location '{slug}'", code=6, as_json=args.json)
 
     forecasts = payload.get("forecasts") or {}
     if not isinstance(forecasts, dict):
@@ -247,7 +279,7 @@ def cmd_detail(args: argparse.Namespace) -> None:
     }
 
     if args.json:
-        print(json.dumps({"kind": "detail", "location": detail}, indent=2, ensure_ascii=False))
+        print(json.dumps({"kind": "detail", "location": detail}, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"SafeSwim: {detail['name']}")
         print(f"  Patrolled: {'Yes' if detail['patrolled'] else 'No'}")
@@ -284,13 +316,21 @@ def cmd_nearby(args: argparse.Namespace) -> None:
     radius = args.radius
     min_risk = args.min_risk or ""
 
-    payload = fetch("/locations")
-    locations = get_locations(payload)
+    payload = fetch("/locations", as_json=args.json)
+    locations = get_locations(payload, as_json=args.json)
 
     results = []
     for loc in locations:
         pos = loc.get("position")
-        if not pos or len(pos) < 2:
+        if (
+            not isinstance(pos, list)
+            or len(pos) < 2
+            or isinstance(pos[0], bool)
+            or isinstance(pos[1], bool)
+            or not isinstance(pos[0], (int, float))
+            or not isinstance(pos[1], (int, float))
+            or not (math.isfinite(pos[0]) and math.isfinite(pos[1]))
+        ):
             continue
         dist = haversine_km(lat, lon, pos[0], pos[1])
         if dist > radius:
@@ -318,7 +358,7 @@ def cmd_nearby(args: argparse.Namespace) -> None:
             "min_risk": min_risk or None,
             "count": len(results),
             "locations": results,
-        }, indent=2, ensure_ascii=False))
+        }, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         q_filter = f" (status at/above {min_risk})" if min_risk else ""
         print(f"SafeSwim locations within {radius}km of {lat:.4f}, {lon:.4f}{q_filter}: {len(results)} found")
@@ -338,7 +378,7 @@ def main() -> None:
     list_parser.set_defaults(func=cmd_list)
 
     detail_parser = sub.add_parser("detail", help="Full forecast detail for a SafeSwim location")
-    detail_parser.add_argument("slug", help="Location slug (e.g. takapuna)")
+    detail_parser.add_argument("slug", type=location_slug, help="Location slug (e.g. takapuna)")
     detail_parser.add_argument("--json", action="store_true")
     detail_parser.set_defaults(func=cmd_detail)
 

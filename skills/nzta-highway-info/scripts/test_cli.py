@@ -17,6 +17,7 @@ from unittest import mock
 SKILL_DIR = Path(__file__).resolve().parents[1]
 CLI = SKILL_DIR / "scripts" / "cli.py"
 FIXTURE = SKILL_DIR / "tests" / "fixtures" / "source-sample.json"
+sys.path.insert(0, str(SKILL_DIR.parents[1] / "lib"))
 
 spec = importlib.util.spec_from_file_location("nzta_highway_info_cli", CLI)
 assert spec and spec.loader
@@ -228,6 +229,37 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(module.InputError):
             module.filter_items(items, region=None, query=None, limit=0)
 
+    def test_latest_update_compares_mixed_offsets_by_utc_instant(self) -> None:
+        # 2026-09-03T01:00:00Z is 2026-09-03T13:00:00+12:00 (3h later than 10:00:00+12:00),
+        # even though lexicographically "01:00:00Z" < "10:00:00+12:00".
+        items = [
+            {"last_updated_at": "2026-09-03T10:00:00+12:00"},
+            {"last_updated_at": "2026-09-03T01:00:00Z"},
+        ]
+        self.assertEqual(module.latest_update(items), "2026-09-03T01:00:00Z")
+        # Across NZST/NZDT transition: 01:30+12:00 (13:30 UTC) is later than 02:15+13:00 (13:15 UTC)
+        dst_items = [
+            {"last_updated_at": "2026-09-27T02:15:00+13:00"},
+            {"last_updated_at": "2026-09-27T01:30:00+12:00"},
+        ]
+        self.assertEqual(module.latest_update(dst_items), "2026-09-27T01:30:00+12:00")
+
+    def test_fetch_json_routes_through_nzfetch(self) -> None:
+        import nzfetch  # type: ignore[import-not-found]
+        calls: list[dict[str, Any]] = []
+
+        def fake_fetch_bytes(url: str, **kwargs: Any):
+            calls.append({"url": url, **kwargs})
+            return b'{"response":{"camera":[]}}', "application/json", url
+
+        with mock.patch.object(nzfetch, "fetch_bytes", side_effect=fake_fetch_bytes):
+            payload = module.fetch_json(module.API_ROOT + "cameras/all")
+        self.assertEqual(payload, {"response": {"camera": []}})
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(set(calls[0].get("allowed_hosts") or ()), {"trafficnz.info"})
+        self.assertTrue(calls[0].get("expect_json"))
+        self.assertEqual(calls[0].get("max_bytes"), module.MAX_RESPONSE_BYTES)
+
 
 class CliTests(unittest.TestCase):
     def run_cli(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -255,20 +287,27 @@ spec.loader.exec_module(module)
 class FakeResponse:
     headers = {{}}
 
-    def __enter__(self):
-        return self
+    def __init__(self):
+        self._buf = {body!r}
+        self._pos = 0
 
-    def __exit__(self, exc_type, exc, traceback):
-        return False
+    def geturl(self):
+        return module.API_ROOT + "cameras/all"
 
-    def read(self, size):
-        return {body!r}
+    def read(self, size=-1):
+        if size < 0:
+            out = self._buf[self._pos:]
+            self._pos = len(self._buf)
+            return out
+        out = self._buf[self._pos:self._pos + size]
+        self._pos += len(out)
+        return out
 
 class FakeOpener:
     def open(self, request, timeout):
         return FakeResponse()
 
-module.build_opener = lambda *handlers: FakeOpener()
+module.nzfetch.urllib.request.build_opener = lambda *handlers: FakeOpener()
 raise SystemExit(module.main(["cameras", "--json"]))
 """
         return subprocess.run(
@@ -296,13 +335,10 @@ spec.loader.exec_module(module)
 class FakeResponse:
     headers = {{}}
 
-    def __enter__(self):
-        return self
+    def geturl(self):
+        return module.API_ROOT + "cameras/all"
 
-    def __exit__(self, exc_type, exc, traceback):
-        return False
-
-    def read(self, size):
+    def read(self, size=-1):
         if {exception_name!r} == "reset":
             raise ConnectionResetError("connection reset by peer")
         raise IncompleteRead(b'{{"response":', 20)
@@ -311,7 +347,7 @@ class FakeOpener:
     def open(self, request, timeout):
         return FakeResponse()
 
-module.build_opener = lambda *handlers: FakeOpener()
+module.nzfetch.urllib.request.build_opener = lambda *handlers: FakeOpener()
 raise SystemExit(module.main(["cameras", "--json"]))
 """
         return subprocess.run(
@@ -342,7 +378,7 @@ class FakeOpener:
             raise RemoteDisconnected("remote end closed connection without response")
         raise BadStatusLine("malformed status line")
 
-module.build_opener = lambda *handlers: FakeOpener()
+module.nzfetch.urllib.request.build_opener = lambda *handlers: FakeOpener()
 raise SystemExit(module.main(["cameras", "--json"]))
 """
         return subprocess.run(
@@ -562,49 +598,37 @@ raise SystemExit(module.main(["cameras", "--json"]))
 
 class NetworkBoundaryTests(unittest.TestCase):
     def test_non_standard_json_constants_are_rejected_at_every_depth(self) -> None:
-        class FakeResponse:
-            def __init__(self, body: bytes) -> None:
-                self.body = body
-                self.headers: dict[str, str] = {}
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, exc_type, exc, traceback):
-                return False
-
-            def read(self, size):
-                return self.body
-
         for constant in (b"NaN", b"Infinity", b"-Infinity"):
             body = b'{"response":{"camera":[]},"metadata":{"deep":[' + constant + b"]}}"
-            opener = mock.Mock()
-            opener.open.return_value = FakeResponse(body)
             with (
                 self.subTest(constant=constant),
-                mock.patch.object(module, "build_opener", return_value=opener),
+                mock.patch.object(
+                    module.nzfetch,
+                    "fetch_bytes",
+                    return_value=(body, "application/json", module.API_ROOT + "cameras/all"),
+                ),
                 self.assertRaises(module.SchemaError),
             ):
                 module.fetch_json(module.API_ROOT + "cameras/all")
 
     def test_blocked_http_status_remains_distinct(self) -> None:
-        opener = mock.Mock()
-        opener.open.side_effect = module.HTTPError(
-            module.API_ROOT, 403, "Forbidden", {}, None
-        )
         with (
-            mock.patch.object(module, "build_opener", return_value=opener),
+            mock.patch.object(
+                module.nzfetch,
+                "fetch_bytes",
+                side_effect=module.nzfetch.Blocked("HTTP 403"),
+            ),
             self.assertRaises(module.BlockedError),
         ):
             module.fetch_json(module.API_ROOT + "cameras/all")
 
     def test_other_http_status_remains_upstream_error(self) -> None:
-        opener = mock.Mock()
-        opener.open.side_effect = module.HTTPError(
-            module.API_ROOT, 503, "Unavailable", {}, None
-        )
         with (
-            mock.patch.object(module, "build_opener", return_value=opener),
+            mock.patch.object(
+                module.nzfetch,
+                "fetch_bytes",
+                side_effect=module.nzfetch.FetchError("HTTP 503"),
+            ),
             self.assertRaises(module.UpstreamError),
         ):
             module.fetch_json(module.API_ROOT + "cameras/all")
@@ -614,7 +638,7 @@ class NetworkBoundaryTests(unittest.TestCase):
 
         class RedirectingOpener:
             def open(self, request, timeout):
-                handler = module.NZTARedirectHandler()
+                handler = module.nzfetch._AllowlistRedirectHandler(frozenset(module.ALLOWED_HOSTS))
                 handler.redirect_request(
                     request,
                     None,
@@ -627,31 +651,24 @@ class NetworkBoundaryTests(unittest.TestCase):
                 foreign_contacted = True
 
         with (
-            mock.patch.object(module, "build_opener", return_value=RedirectingOpener()),
+            mock.patch.object(
+                module.nzfetch.urllib.request,
+                "build_opener",
+                return_value=RedirectingOpener(),
+            ),
             self.assertRaises(module.SchemaError),
         ):
             module.fetch_json(module.API_ROOT + "cameras/all")
         self.assertFalse(foreign_contacted)
 
-    def test_malformed_content_length_is_schema_error(self) -> None:
-        class FakeResponse:
-            def __init__(self) -> None:
-                self.headers = {"Content-Length": "not-a-number"}
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, exc_type, exc, traceback):
-                return False
-
-            def read(self, size):
-                return b'{"response":{"camera":[]}}'
-
-        opener = mock.Mock()
-        opener.open.return_value = FakeResponse()
+    def test_oversized_response_is_upstream_error(self) -> None:
         with (
-            mock.patch.object(module, "build_opener", return_value=opener),
-            self.assertRaises(module.SchemaError),
+            mock.patch.object(
+                module.nzfetch,
+                "fetch_bytes",
+                side_effect=module.nzfetch.ResponseTooLarge("too large"),
+            ),
+            self.assertRaises(module.UpstreamError),
         ):
             module.fetch_json(module.API_ROOT + "cameras/all")
 

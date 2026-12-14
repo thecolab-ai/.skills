@@ -190,20 +190,18 @@ def request_adsb_aircraft(code: str) -> tuple[list[dict[str, Any]], str]:
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        return [], f"network error calling adsb.lol: {e}"
+        die(f"network error calling adsb.lol: {e}", 4)
     except nzfetch.FetchError as e:
-        return [], f"adsb.lol fetch failed: {e}"
+        die(f"adsb.lol fetch failed: {e}", 5)
     raw = body.decode("utf-8", "replace")
     try:
-        payload = json.loads(raw) if raw else {}
+        payload = json.loads(raw) if raw else None
     except json.JSONDecodeError as e:
-        return [], f"invalid JSON from adsb.lol: {e}"
+        die(f"invalid JSON from adsb.lol: {e}", 6)
 
-    if not isinstance(payload, dict):
-        return [], "unexpected adsb.lol payload shape"
-    aircraft = payload.get("ac")
-    if not isinstance(aircraft, list):
-        return [], clean(payload.get("msg"))
+    if not isinstance(payload, dict) or not isinstance(payload.get("ac"), list):
+        die("unexpected adsb.lol payload shape", 6)
+    aircraft = payload["ac"]
     rows = [row for row in aircraft if isinstance(row, dict)]
     if len(rows) > ADSB_MAX_AIRCRAFT:
         return rows[:ADSB_MAX_AIRCRAFT], f"capped ADS-B aircraft at {ADSB_MAX_AIRCRAFT} of {len(rows)}"
@@ -561,25 +559,38 @@ def fetch_zqn(direction: str) -> dict[str, Any]:
     return board_result("ZQN", direction, flights, "")
 
 
-def fetch_wlg(direction: str) -> dict[str, Any]:
-    query = urllib.parse.urlencode({"direction": "A" if direction == "arrivals" else "D"})
-    url = f"{WLG_FLIGHTS}?{query}"
-    text = request_text(url)
-    match = re.search(
-        r'<script[^>]*type=["\']application/json["\'][^>]*data-flights[^>]*>\s*(\{.*?\})\s*</script>',
-        text,
-        re.S,
-    )
-    if not match:
-        die(f"could not find Wellington embedded flight JSON at {url}")
+_WLG_SCRIPT_RE = re.compile(
+    r"<script\b(?P<attrs>[^>]*)>\s*(?P<body>\{.*?\})\s*</script>",
+    re.S | re.I,
+)
+
+
+def parse_wlg_html(text: str, direction: str, url: str) -> dict[str, Any]:
+    body = None
+    for match in _WLG_SCRIPT_RE.finditer(text):
+        attrs = match.group("attrs")
+        if re.search(r'\bdata-flights\b', attrs, re.I) and re.search(
+            r'type\s*=\s*["\']application/json["\']', attrs, re.I
+        ):
+            body = match.group("body")
+            break
+    if body is None:
+        die(f"could not find Wellington embedded flight JSON at {url}", 6)
     try:
-        payload = json.loads(html.unescape(match.group(1)))
+        payload = json.loads(html.unescape(body))
     except json.JSONDecodeError as e:
-        die(f"invalid Wellington embedded flight JSON at {url}: {e}")
+        die(f"invalid Wellington embedded flight JSON at {url}: {e}", 6)
     rows = payload.get("flights") or []
     day = clean(payload.get("day"))
     flights = [normalize_wlg(row, direction, day) for row in rows if isinstance(row, dict)]
     return board_result("WLG", direction, flights, clean(payload.get("last_updated")))
+
+
+def fetch_wlg(direction: str) -> dict[str, Any]:
+    query = urllib.parse.urlencode({"direction": "A" if direction == "arrivals" else "D"})
+    url = f"{WLG_FLIGHTS}?{query}"
+    text = request_text(url)
+    return parse_wlg_html(text, direction, url)
 
 
 def adsb_url(code: str) -> str:
@@ -664,18 +675,54 @@ def selected_airports(raw: str | None) -> list[str]:
     return [code] if code else list(AIRPORTS)
 
 
+def _has_akl_fids_creds() -> bool:
+    return bool(os.environ.get("AKL_API_USERNAME") and os.environ.get("AKL_API_PASSWORD"))
+
+
+def _try_fetch_board(code: str, direction: str, source: str | None = None) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    if code == "AKL" and source != "adsb" and not _has_akl_fids_creds():
+        return None, {
+            "airport": "AKL",
+            "direction": direction,
+            "code": 3,
+            "error": "AKL FIDS requires AKL_API_USERNAME and AKL_API_PASSWORD (or use --airport AKL --source adsb)",
+        }
+    import io
+    from contextlib import redirect_stderr
+
+    err_buf = io.StringIO()
+    try:
+        with redirect_stderr(err_buf):
+            return fetch_board(code, direction, source), None
+    except SystemExit as exc:
+        msg = err_buf.getvalue().strip().removeprefix("nz-airports:").strip() or f"failed with exit {exc.code}"
+        return None, {"airport": code, "direction": direction, "code": int(exc.code or 1), "error": msg}
+
+
 def cmd_board(args: argparse.Namespace, direction: str) -> None:
     validate_source_args(args)
-    results = [limited_board(fetch_board(code, direction, args.source), args.limit) for code in selected_airports(args.airport)]
     if args.airport:
-        emit_board(results[0], args.json)
-    else:
-        data = {
-            "direction": direction,
-            "fetched_at": now_iso(),
-            "airports": results,
-        }
-        emit_boards(data, args.json)
+        emit_board(limited_board(fetch_board(args.airport, direction, args.source), args.limit), args.json)
+        return
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    for code in selected_airports(None):
+        board, err = _try_fetch_board(code, direction, args.source)
+        if board is not None:
+            results.append(limited_board(board, args.limit))
+        elif err is not None:
+            errors.append(err)
+    if not results:
+        summary = "; ".join(f"{e['airport']}: {e['error']}" for e in errors)
+        die(f"all airports failed ({summary})", errors[0]["code"] if errors else 1)
+    data: dict[str, Any] = {
+        "direction": direction,
+        "fetched_at": now_iso(),
+        "airports": results,
+    }
+    if errors:
+        data["errors"] = errors
+    emit_boards(data, args.json)
 
 
 def cmd_arrivals(args: argparse.Namespace) -> None:
@@ -690,19 +737,35 @@ def cmd_flight(args: argparse.Namespace) -> None:
     validate_source_args(args)
     needle = args.flight_number.upper().replace(" ", "")
     matches: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    succeeded = 0
     for code in selected_airports(args.airport):
         for direction in ("arrivals", "departures"):
-            result = fetch_board(code, direction, args.source)
+            if args.airport:
+                result = fetch_board(code, direction, args.source)
+                err = None
+            else:
+                result, err = _try_fetch_board(code, direction, args.source)
+            if err is not None:
+                errors.append(err)
+                continue
+            assert result is not None
+            succeeded += 1
             for flight in result["flights"]:
                 if needle in flight.get("flight_numbers", []):
                     matches.append(flight)
-    data = {
+    if succeeded == 0 and errors:
+        summary = "; ".join(f"{e['airport']}: {e['error']}" for e in errors)
+        die(f"all airport lookups failed ({summary})", errors[0]["code"])
+    data: dict[str, Any] = {
         "query": needle,
         "airport": airport_code(args.airport),
         "fetched_at": now_iso(),
         "total_matches": len(matches),
         "flights": matches,
     }
+    if errors:
+        data["errors"] = errors
     emit_flight_matches(data, args.json)
 
 
@@ -819,6 +882,15 @@ def emit_board(data: dict[str, Any], as_json: bool) -> None:
         print_board(data)
 
 
+def print_board_errors(errors: list[dict[str, Any]]) -> None:
+    print(f"Unavailable boards ({len(errors)}):")
+    for err in errors:
+        airport = err.get("airport") or "?"
+        direction = err.get("direction")
+        label = f"{airport} {direction}" if direction else str(airport)
+        print(f"  {label}: {err.get('error') or 'lookup failed'}")
+
+
 def emit_boards(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
@@ -827,18 +899,30 @@ def emit_boards(data: dict[str, Any], as_json: bool) -> None:
             if index:
                 print()
             print_board(result)
+        errors = data.get("errors") or []
+        if errors:
+            if data["airports"]:
+                print()
+            print_board_errors(errors)
 
 
 def emit_flight_matches(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         print(json.dumps(data, indent=2, ensure_ascii=False))
         return
-    print(f"{data['query']}: {data['total_matches']} matches")
+    errors = data.get("errors") or []
+    suffix = f" (partial: {len(errors)} board(s) failed)" if errors else ""
+    print(f"{data['query']}: {data['total_matches']} matches{suffix}")
     if not data["flights"]:
-        print("  No matching flights currently listed.")
-        return
-    for flight in data["flights"]:
-        print(f"  {flight['airport']} {flight['direction']}: {flight_line(flight).strip()}")
+        if errors:
+            print("  No matching flights found on checked boards (lookup incomplete; some boards failed).")
+        else:
+            print("  No matching flights currently listed.")
+    else:
+        for flight in data["flights"]:
+            print(f"  {flight['airport']} {flight['direction']}: {flight_line(flight).strip()}")
+    if errors:
+        print_board_errors(errors)
 
 
 def emit_airports(data: dict[str, Any], as_json: bool) -> None:
@@ -874,7 +958,7 @@ def validate_source_args(args: argparse.Namespace) -> None:
 
 
 def add_board_args(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--airport", choices=sorted(AIRPORTS), help="airport code; defaults to all supported airports")
+    parser.add_argument("--airport", type=str.upper, choices=sorted(AIRPORTS), help="airport code; defaults to all supported airports")
     parser.add_argument("--limit", type=positive_int, default=20, help="max flights to show per airport (default 20)")
     parser.add_argument(
         "--source",
@@ -899,7 +983,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("flight", help="lookup a flight number across current boards")
     sp.add_argument("flight_number", help="flight number, e.g. NZ5640")
-    sp.add_argument("--airport", choices=sorted(AIRPORTS), help="airport code; defaults to all supported airports")
+    sp.add_argument("--airport", type=str.upper, choices=sorted(AIRPORTS), help="airport code; defaults to all supported airports")
     sp.add_argument(
         "--source",
         choices=["fids", "adsb"],

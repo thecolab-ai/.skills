@@ -56,6 +56,40 @@ def check_fixtures():
         pass
     else:
         raise AssertionError('truncated inventory accepted')
+    for bad_payload in ([], None, {'features': [{'attributes': None}]}):
+        try:
+            parse_inventory(bad_payload)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f'malformed inventory accepted: {bad_payload!r}')
+    corrupt_zip = bytearray(daily)
+    # Flip bytes inside the first compressed entry payload to trigger zlib decompression failure.
+    idx = corrupt_zip.find(b'xl/workbook.xml')
+    assert idx > 0
+    for offset in range(idx + 20, min(idx + 40, len(corrupt_zip))):
+        corrupt_zip[offset] ^= 0xFF
+    try:
+        parse_patronage(bytes(corrupt_zip), 'daily')
+    except (ValueError, BadZipFile):
+        pass
+    else:
+        raise AssertionError('corrupt XLSX deflate stream accepted')
+    from zipfile import ZIP_DEFLATED, ZipFile
+    enc_buf = io.BytesIO()
+    with ZipFile(enc_buf, 'w', compression=ZIP_DEFLATED) as zf:
+        zf.writestr('xl/workbook.xml', b'<workbook/>' * 20)
+    enc_zip = bytearray(enc_buf.getvalue())
+    enc_zip[6] |= 1
+    cd_offset = enc_zip.find(b'PK\x01\x02')
+    assert cd_offset > 0
+    enc_zip[cd_offset + 8] |= 1
+    try:
+        parse_patronage(bytes(enc_zip), 'daily')
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('encrypted XLSX archive accepted')
     print('[PASS] fixture schema drift and truncated inventory fail closed')
     html = (FIXTURES / 'downloads.html').read_text()
     assert len(download_links(html, cli.AT_PAGE, 'monthly')) == 1

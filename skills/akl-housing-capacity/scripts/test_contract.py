@@ -413,6 +413,16 @@ def provenance_checks():
     assert error.getvalue() == ""
     payload = json.loads(capture.getvalue())
     assert payload["error"]["type"] == "schema_failure" and payload["results"] == []
+    no_row1 = replace_member((FIXTURES / "hud.xlsx").read_bytes(), "xl/worksheets/sheet2.xml", b'r="1"', b'r="99"')
+    capture = io.StringIO()
+    error = io.StringIO()
+    with patch.object(cli.nzfetch, "fetch_text", return_value='<a href="/assets/housing-dashboard-data-download.xlsx">x</a>'), \
+         patch.object(cli, "fetch_workbook", return_value=no_row1), \
+         contextlib.redirect_stdout(capture), contextlib.redirect_stderr(error):
+        assert cli.main(["housing-update", "--source", "hud", "--json"]) == 6
+    assert error.getvalue() == ""
+    payload = json.loads(capture.getvalue())
+    assert payload["error"]["type"] == "schema_failure" and payload["results"] == []
     capture = io.StringIO()
     error = io.StringIO()
     with patch.object(cli.nzfetch, "fetch_text", return_value='<a href="https://www.hud.govt.nz:8443/assets/housing-dashboard-data-download.xlsx">x</a>'), \

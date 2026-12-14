@@ -28,7 +28,8 @@ def fetch_rejected(final_url):
  return False
 def run(*args): return subprocess.run([sys.executable,str(CLI),*args],capture_output=True,text=True,timeout=30)
 def live(args):
- r=run(*args)
+ try:r=run(*args)
+ except subprocess.TimeoutExpired:print("[SKIP] live endpoint timed out");return None
  if r.returncode:
   detail=(r.stderr+r.stdout).lower()
   if is_outage(detail):print("[SKIP] live endpoint unavailable:",r.stderr.strip()[:180]);return None
@@ -72,15 +73,35 @@ try:
  assert cli.product_price('<script type="application/ld+json">{}</script>'+fallback_fixture)==(7.25,"NZ$7.25")
 finally:cli.json.loads=original_json_loads
 print("[PASS] fixture Product JSON-LD yields price only with explicit NZD evidence")
+agg_fixture='''<script type="application/ld+json">{"@type":"Product","offers":{"@type":"AggregateOffer","price":null,"lowPrice":"12.50","priceCurrency":"NZD"}}</script>'''
+assert cli.product_price(agg_fixture)==(12.5,"NZ$12.50"), f"AggregateOffer null price fallback broken: {cli.product_price(agg_fixture)}"
+print("[PASS] fixture AggregateOffer falls back to lowPrice when price is null")
+orig_get=cli.get
+try:
+ search_html='''<a href="/product/raw-essentials-chicken-venison-mix">Raw Essentials Chicken &amp; Venison Mix</a><a href="/product/raw-essentials-chicken-mince">Raw Essentials Chicken Mince</a>'''
+ cli.get=lambda url,timeout:(search_html,url)
+ res=cli.search("chicken venison","dog",1,12,10)
+ assert [r["url"] for r in res["results"]]==[cli.BASE+"/product/raw-essentials-chicken-venison-mix"], f"multi-word search failed: {res['results']}"
+ res_single=cli.search("chicken","dog",1,12,10)
+ assert len(res_single["results"])==2
+ print("[PASS] fixture multi-word search matches punctuated titles and hyphenated URLs")
+ detail_html='''<html><head><title>Chicken &amp; Venison</title><meta content="Fresh NZ raw food for cats &amp; dogs' health" name = "description"></head><body><h1>Chicken &amp; Venison</h1>'''+agg_fixture+'''</body></html>'''
+ cli.get=lambda url,timeout:(detail_html,url)
+ det=cli.detail(cli.BASE+"/product/raw-essentials-chicken-venison-mix",10)
+ assert det["product"]["description"]=="Fresh NZ raw food for cats & dogs' health", f"meta description parse failed: {det['product']['description']!r}"
+ assert det["product"]["price_nzd"]==12.5
+ print("[PASS] fixture detail parses reversed/spaced meta description and AggregateOffer price")
+finally:
+ cli.get=orig_get
 data=live(["search","chicken","--limit","2","--json"])
 if data is not None:
  assert data["source_url"] and data["retrieved_at"] and data["results"] and all("/product/" in row["url"] for row in data["results"]);print("[PASS] live search JSON metadata and product links")
-detail=live(["product","https://rawessentials.co.nz/product/raw-essentials-chicken-venison-mix","--json"])
-if detail is not None:
- assert detail["product"]["url"] and detail["retrieved_at"]
- assert isinstance(detail["product"]["price_nzd"],(int,float)) and detail["product"]["price_nzd"]>0
- assert detail["product"]["price_text"] not in (None,"$",[])
- print("[PASS] live detail JSON with evidenced NZD price")
+ detail=live(["product",data["results"][0]["url"],"--json"])
+ if detail is not None:
+  assert detail["product"]["url"] and detail["retrieved_at"]
+  assert isinstance(detail["product"]["price_nzd"],(int,float)) and detail["product"]["price_nzd"]>0
+  assert detail["product"]["price_text"] not in (None,"$",[])
+  print("[PASS] live detail JSON with evidenced NZD price")
 stores=live(["stores","--json"])
 if stores is not None:assert stores["source_url"] and isinstance(stores["results"],list);print("[PASS] live stores JSON")
 print("Smoke test complete.")

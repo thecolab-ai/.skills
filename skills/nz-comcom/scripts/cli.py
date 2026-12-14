@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import html as htmllib
+from html.parser import HTMLParser
 import json
 import pathlib
 import re
@@ -22,22 +23,90 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://www.comcom.govt.nz"
+ALLOWED_HOSTS = ("www.comcom.govt.nz",)
 DOC_EXT_RE = re.compile(r"\.(pdf|docx?|xlsx?|pptx?|csv)$", re.I)
+
+_VOID_TAGS = frozenset({
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+})
+_SKIP_TEXT_TAGS = frozenset({"script", "style", "template"})
+_BLOCK_TAGS = frozenset({
+    "address", "article", "aside", "blockquote", "br", "dd", "div", "dl", "dt",
+    "figcaption", "figure", "footer", "h1", "h2", "h3", "h4", "h5", "h6",
+    "header", "hr", "li", "main", "nav", "ol", "p", "pre", "section",
+    "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul",
+})
+_EMPTY_RESULTS_RE = re.compile(
+    r"(?:"
+    r"\bno\s+(?:search\s+)?results?\b"
+    r"|\b0\s+(?:search\s+|matching\s+)?results?\b"
+    r"|\bshowing\s+0\s+(?:of\s+0\s+)?(?:results?|items?|entries)\b"
+    r"|\bdid\s+not\s+match\s+any\b"
+    r"|\bno\s+matching\s+(?:results?|items?|entries|cases|pages|documents)\b"
+    r"|\bno\s+(?:items|entries|cases|articles|news|media\s+releases)\s+"
+    r"(?:found|available|match|to\s+display)\b"
+    r"|\bnothing\s+found\b"
+    r"|\bcould\s*(?:not|n['’]t)\s+find\s+any\b"
+    r")",
+    re.I,
+)
 
 
 class ApiError(RuntimeError):
     """Upstream/network failure with a clean human message."""
+
+    exit_code = 5
+    error_code = "upstream_error"
+
+
+class InputError(ApiError):
+    """Invalid user input or disallowed URL."""
+
+    exit_code = 2
+    error_code = "invalid_input"
+
+
+class BlockedError(ApiError):
+    """Upstream WAF/bot-block or rate limit."""
+
+    exit_code = 4
+    error_code = "blocked"
+
+
+class SchemaError(ApiError):
+    """Upstream HTML structure drifted from expected parser selectors."""
+
+    exit_code = 6
+    error_code = "schema_error"
+
+
+def _dump_json(payload: Any) -> str:
+    return json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False)
+
+
+def positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}") from exc
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer (got {parsed})")
+    return parsed
 
 
 def fetch(url: str, timeout: int = 20) -> str:
     ctx = ssl.create_default_context()
     try:
         return nzfetch.fetch_text(
-            url, timeout=timeout, accept="text/html,*/*",
+            url,
+            timeout=timeout,
+            accept="text/html,*/*",
             context=ctx,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        raise ApiError(f"network error contacting comcom.govt.nz: {e}") from e
+        raise BlockedError(f"network error contacting comcom.govt.nz: {e}") from e
     except nzfetch.FetchError as e:
         raise ApiError(str(e)) from e
 
@@ -46,70 +115,343 @@ def clean(text: str) -> str:
     return htmllib.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))).strip()
 
 
-def absolute(href: str) -> str:
-    if href.startswith("http"):
-        return href
-    return BASE + href if href.startswith("/") else f"{BASE}/{href}"
+def _collapse_ws(parts: list[str]) -> str:
+    return re.sub(r"\s+", " ", "".join(parts)).strip()
+
+
+def absolute(href: str, base: str = BASE + "/") -> str:
+    raw = href.strip()
+    if raw.startswith(("http://", "https://")):
+        return raw
+    return urllib.parse.urljoin(base, raw)
 
 
 # ---------------------------------------------------------------------------
 # Parsing
 # ---------------------------------------------------------------------------
 
-_LINK_RE = re.compile(r'class="card__link"\s+href="([^"]+)"[^>]*>(.*?)</a>', re.S)
-_STATUS_RE = re.compile(r'card__status[^"]*">(.*?)</div>', re.S)
-_SUMMARY_RE = re.compile(r'card__summary">(.*?)</div>', re.S)
-_INFO_RE = re.compile(r'card__info">(.*?)</div>', re.S)
+def _is_document_href(href: str) -> bool:
+    raw = href.strip()
+    if not raw or raw.startswith("#"):
+        return False
+    parts = urllib.parse.urlsplit(raw)
+    if parts.scheme and parts.scheme.lower() not in ("http", "https"):
+        return False
+    path = parts.path
+    path_lower = path.lower()
+    return (
+        "/assets/" in path_lower
+        or "/__data/" in path_lower
+        or "dmsdocument" in path_lower
+        or bool(DOC_EXT_RE.search(path))
+    )
+
+
+class _CardParser(HTMLParser):
+    """Stream-parse SilverStripe `card--has-link` elements along real DOM boundaries."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[str] = []
+        self.skip_depth: int | None = None
+        self.visible_parts: list[str] = []
+        self.raw_card_blocks = 0
+        self.cards: list[dict[str, Any]] = []
+
+        self.card_depth: int | None = None
+        self.cur_href: str | None = None
+        self.cur_title: str | None = None
+        self.cur_status: str | None = None
+        self.cur_summary: str | None = None
+        self.cur_info: str | None = None
+        self.captures: dict[str, tuple[int, list[str]]] = {}
+
+    def _finish_capture(self, key: str) -> None:
+        entry = self.captures.pop(key, None)
+        if entry is None:
+            return
+        text = _collapse_ws(entry[1]) or None
+        if key == "link":
+            self.cur_title = text
+        elif key == "status":
+            self.cur_status = text
+        elif key == "summary":
+            self.cur_summary = text
+        elif key == "info":
+            self.cur_info = text
+
+    def finalize_open_card(self) -> None:
+        if self.card_depth is None:
+            return
+        for key in list(self.captures):
+            self._finish_capture(key)
+        if self.cur_href and self.cur_title:
+            self.cards.append({
+                "title": self.cur_title,
+                "url": absolute(self.cur_href),
+                "status": self.cur_status,
+                "summary": self.cur_summary,
+                "meta": self.cur_info,
+            })
+        self.card_depth = None
+        self.cur_href = None
+        self.cur_title = None
+        self.cur_status = None
+        self.cur_summary = None
+        self.cur_info = None
+        self.captures.clear()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        is_void = tag in _VOID_TAGS
+        if not is_void:
+            self.stack.append(tag)
+        depth = len(self.stack)
+
+        if self.skip_depth is not None:
+            return
+        if tag in _SKIP_TEXT_TAGS or "hidden" in attr_map:
+            if not is_void:
+                self.skip_depth = depth
+            return
+
+        if tag in _BLOCK_TAGS:
+            self.visible_parts.append(" ")
+            for _, buf in self.captures.values():
+                buf.append(" ")
+
+        classes = set(attr_map.get("class", "").split())
+        if self.card_depth is None and "card--has-link" in classes and not is_void:
+            self.raw_card_blocks += 1
+            self.card_depth = depth
+            self.cur_href = None
+            self.cur_title = None
+            self.cur_status = None
+            self.cur_summary = None
+            self.cur_info = None
+            self.captures.clear()
+
+        if self.card_depth is not None and not is_void:
+            if tag == "a" and "card__link" in classes and self.cur_href is None and "link" not in self.captures:
+                href = attr_map.get("href", "").strip()
+                if href:
+                    self.cur_href = href
+                    self.captures["link"] = (depth, [])
+            if (
+                "status" not in self.captures
+                and self.cur_status is None
+                and any(c.startswith("card__status") for c in classes)
+            ):
+                self.captures["status"] = (depth, [])
+            if (
+                "summary" not in self.captures
+                and self.cur_summary is None
+                and any(c == "card__summary" or c.startswith("card__summary--") for c in classes)
+            ):
+                self.captures["summary"] = (depth, [])
+            if (
+                "info" not in self.captures
+                and self.cur_info is None
+                and any(c == "card__info" or c.startswith("card__info--") for c in classes)
+            ):
+                self.captures["info"] = (depth, [])
+
+    def handle_data(self, data: str) -> None:
+        if self.skip_depth is not None:
+            return
+        self.visible_parts.append(data)
+        for _, buf in self.captures.values():
+            buf.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in _VOID_TAGS:
+            return
+        match_idx: int | None = None
+        for idx in range(len(self.stack) - 1, -1, -1):
+            if self.stack[idx] == tag:
+                match_idx = idx
+                break
+        if match_idx is None:
+            return
+        del self.stack[match_idx:]
+        new_depth = len(self.stack)
+
+        if self.skip_depth is not None:
+            if new_depth < self.skip_depth:
+                self.skip_depth = None
+            return
+
+        if tag in _BLOCK_TAGS:
+            self.visible_parts.append(" ")
+            for _, buf in self.captures.values():
+                buf.append(" ")
+
+        for key in list(self.captures):
+            cap_depth, _ = self.captures[key]
+            if new_depth < cap_depth:
+                self._finish_capture(key)
+
+        if self.card_depth is not None and new_depth < self.card_depth:
+            self.finalize_open_card()
+
+
+class _DetailParser(HTMLParser):
+    """Parse title, meta description, and document links from a ComCom detail page."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.stack: list[str] = []
+        self.skip_depth: int | None = None
+        self.h1_text: str | None = None
+        self.title_text: str | None = None
+        self.description: str | None = None
+        self.links: list[tuple[str, str]] = []
+
+        self._h1_capture: tuple[int, list[str]] | None = None
+        self._title_capture: tuple[int, list[str]] | None = None
+        self._link_capture: tuple[int, str, list[str]] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        tag = tag.lower()
+        attr_map = {k.lower(): (v or "") for k, v in attrs}
+        is_void = tag in _VOID_TAGS
+        if not is_void:
+            self.stack.append(tag)
+        depth = len(self.stack)
+
+        if self.skip_depth is not None:
+            return
+        if tag in _SKIP_TEXT_TAGS:
+            if not is_void:
+                self.skip_depth = depth
+            return
+
+        if tag == "meta" and self.description is None:
+            if attr_map.get("name", "").strip().lower() == "description":
+                content = _collapse_ws([attr_map.get("content", "")])
+                if content:
+                    self.description = content
+            return
+
+        if tag in _BLOCK_TAGS:
+            if self._h1_capture is not None:
+                self._h1_capture[1].append(" ")
+            if self._link_capture is not None:
+                self._link_capture[2].append(" ")
+
+        if tag == "h1" and self.h1_text is None and self._h1_capture is None and not is_void:
+            self._h1_capture = (depth, [])
+        elif tag == "title" and self.title_text is None and self._title_capture is None and not is_void:
+            self._title_capture = (depth, [])
+        elif tag == "a" and self._link_capture is None and not is_void:
+            href = attr_map.get("href", "").strip()
+            if href:
+                self._link_capture = (depth, href, [])
+
+    def handle_data(self, data: str) -> None:
+        if self.skip_depth is not None:
+            return
+        if self._h1_capture is not None:
+            self._h1_capture[1].append(data)
+        if self._title_capture is not None:
+            self._title_capture[1].append(data)
+        if self._link_capture is not None:
+            self._link_capture[2].append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        tag = tag.lower()
+        if tag in _VOID_TAGS:
+            return
+        match_idx: int | None = None
+        for idx in range(len(self.stack) - 1, -1, -1):
+            if self.stack[idx] == tag:
+                match_idx = idx
+                break
+        if match_idx is None:
+            return
+        del self.stack[match_idx:]
+        new_depth = len(self.stack)
+
+        if self.skip_depth is not None:
+            if new_depth < self.skip_depth:
+                self.skip_depth = None
+            return
+
+        if tag in _BLOCK_TAGS:
+            if self._h1_capture is not None:
+                self._h1_capture[1].append(" ")
+            if self._link_capture is not None:
+                self._link_capture[2].append(" ")
+
+        if self._h1_capture is not None and new_depth < self._h1_capture[0]:
+            text = _collapse_ws(self._h1_capture[1])
+            if text:
+                self.h1_text = text
+            self._h1_capture = None
+        if self._title_capture is not None and new_depth < self._title_capture[0]:
+            text = _collapse_ws(self._title_capture[1])
+            if text:
+                self.title_text = text
+            self._title_capture = None
+        if self._link_capture is not None and new_depth < self._link_capture[0]:
+            _, href, buf = self._link_capture
+            self.links.append((href, _collapse_ws(buf)))
+            self._link_capture = None
 
 
 def parse_cards(html: str, limit: int) -> list[dict[str, Any]]:
-    cards: list[dict[str, Any]] = []
-    # Listings share the `card--has-link` component; the leading class varies by
-    # page (e.g. `card card--media-release-page card--has-link`), so split on the
-    # common token rather than the full class string.
-    for chunk in html.split('card--has-link')[1:]:
-        chunk = chunk[:2000]  # a card block is small; cap to avoid bleeding into the next
-        link = _LINK_RE.search(chunk)
-        if not link:
-            continue
-        href, title = link.group(1), clean(link.group(2))
-        if not title:
-            continue
-        status = _STATUS_RE.search(chunk)
-        summary = _SUMMARY_RE.search(chunk)
-        info = _INFO_RE.search(chunk)
-        card = {
-            "title": title,
-            "url": absolute(href),
-            "status": clean(status.group(1)) if status else None,
-            "summary": clean(summary.group(1)) if summary else None,
-            "meta": clean(info.group(1)) if info else None,
-        }
-        cards.append(card)
-        if len(cards) >= limit:
-            break
-    return cards
+    if limit <= 0:
+        raise ValueError(f"limit must be a positive integer (got {limit})")
+    parser = _CardParser()
+    parser.feed(html)
+    parser.close()
+    parser.finalize_open_card()
+
+    if parser.cards:
+        return parser.cards[:limit]
+    if parser.raw_card_blocks > 0:
+        raise SchemaError(
+            "source schema changed: found card--has-link blocks but could not parse any result cards"
+        )
+    visible = _collapse_ws(parser.visible_parts)
+    if visible and _EMPTY_RESULTS_RE.search(visible):
+        return []
+    raise SchemaError(
+        "source schema changed: no result cards (card--has-link) or empty-results marker found in HTML"
+    )
 
 
 def parse_detail(html: str, url: str) -> dict[str, Any]:
-    h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S)
-    title_tag = re.search(r"<title>(.*?)</title>", html, re.S)
-    desc = re.search(r'<meta name="description" content="([^"]*)"', html)
-    # Documents/reports: links to files or the CMS asset store.
+    parser = _DetailParser()
+    parser.feed(html)
+    parser.close()
+
+    base = url if url.startswith(("http://", "https://")) else BASE + "/"
     docs: list[dict[str, str]] = []
     seen: set[str] = set()
-    for href, text in re.findall(r'<a[^>]+href="([^"]+)"[^>]*>(.*?)</a>', html, re.S):
-        if "/assets/" in href or "/__data/" in href or "dmsdocument" in href or DOC_EXT_RE.search(href):
-            full = absolute(href)
-            if full in seen:
-                continue
-            seen.add(full)
-            label = clean(text) or full.rsplit("/", 1)[-1]
-            docs.append({"name": label, "url": full})
+    for href, text in parser.links:
+        if not _is_document_href(href):
+            continue
+        full = absolute(href, base=base)
+        if full in seen:
+            continue
+        seen.add(full)
+        path_name = urllib.parse.urlsplit(full).path.rsplit("/", 1)[-1]
+        label = text or path_name or full
+        docs.append({"name": label, "url": full})
+
+    title = parser.h1_text or parser.title_text
+    summary = parser.description
+    if title is None and summary is None and not docs:
+        raise SchemaError(
+            "source schema changed: could not parse page title, summary, or documents from HTML"
+        )
     return {
-        "title": clean(h1.group(1)) if h1 else (clean(title_tag.group(1)) if title_tag else None),
+        "title": title,
         "url": url,
-        "summary": clean(desc.group(1)) if desc else None,
+        "summary": summary,
         "documents": docs,
     }
 
@@ -123,7 +465,7 @@ def cmd_search(args: argparse.Namespace) -> int:
     cards = parse_cards(fetch(url), args.limit)
     payload = {"query": args.query, "source": url, "count": len(cards), "results": cards}
     if args.json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(_dump_json(payload))
     else:
         print(f"Commerce Commission search for {args.query!r} ({len(cards)})")
         for c in cards:
@@ -137,14 +479,16 @@ def cmd_search(args: argparse.Namespace) -> int:
 def cmd_cases(args: argparse.Namespace) -> int:
     if args.keyword:
         url = f"{BASE}/search/?q=" + urllib.parse.quote(args.keyword)
-        cards = [c for c in parse_cards(fetch(url), 50) if "/case-register/" in c["url"]][: args.limit]
+        cards = [
+            c for c in parse_cards(fetch(url), max(50, args.limit)) if "/case-register/" in c["url"]
+        ][: args.limit]
         source = url
     else:
         source = f"{BASE}/case-register/case-register-entries/"
         cards = parse_cards(fetch(source), args.limit)
     payload = {"keyword": args.keyword, "source": source, "count": len(cards), "results": cards}
     if args.json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(_dump_json(payload))
     else:
         kw = f" matching {args.keyword!r}" if args.keyword else ""
         print(f"Commerce Commission case register{kw} ({len(cards)})")
@@ -163,7 +507,7 @@ def cmd_news(args: argparse.Namespace) -> int:
     cards = parse_cards(fetch(source), args.limit)
     payload = {"year": args.year, "source": source, "count": len(cards), "results": cards}
     if args.json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(_dump_json(payload))
     else:
         print(f"Commerce Commission news & media ({len(cards)})")
         for c in cards:
@@ -175,22 +519,33 @@ def cmd_news(args: argparse.Namespace) -> int:
 
 
 def cmd_page(args: argparse.Namespace) -> int:
-    ref = args.url
-    url = ref if ref.startswith("http") else absolute(ref if ref.startswith("/") else "/" + ref)
-    parsed = urllib.parse.urlparse(url)
-    if parsed.scheme != "https" or (parsed.hostname or "").lower() != "www.comcom.govt.nz":
-        raise ApiError("page only fetches comcom.govt.nz URLs")
+    ref = args.url.strip()
+    url = ref if "://" in ref else absolute(ref if ref.startswith("/") else "/" + ref)
+    try:
+        parsed = urllib.parse.urlparse(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise InputError(f"invalid URL: {args.url!r}") from exc
+    if (
+        parsed.scheme != "https"
+        or (parsed.hostname or "").lower() != "www.comcom.govt.nz"
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+    ):
+        raise InputError("page only fetches https://www.comcom.govt.nz URLs")
     detail = parse_detail(fetch(url), url)
+    docs = detail["documents"][: args.limit]
     if args.json:
-        print(json.dumps(detail, indent=2, ensure_ascii=False))
+        print(_dump_json({**detail, "documents": docs}))
     else:
         print(detail.get("title") or url)
         print(f"  {url}")
         if detail.get("summary"):
             print(f"\n  {detail['summary']}")
-        if detail.get("documents"):
-            print(f"\n  Documents ({len(detail['documents'])}):")
-            for d in detail["documents"][: args.limit]:
+        if docs:
+            print(f"\n  Documents ({len(docs)}):")
+            for d in docs:
                 print(f"    {d['name']}")
                 print(f"      {d['url']}")
     return 0
@@ -204,25 +559,25 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_search = sub.add_parser("search", help="site-wide search across cases, decisions, reports, guidelines")
     p_search.add_argument("query", help="search terms, e.g. 'grocery market study'")
-    p_search.add_argument("--limit", type=int, default=20, help="max results (default 20)")
+    p_search.add_argument("--limit", type=positive_int, default=20, help="max results (default 20)")
     p_search.add_argument("--json", action="store_true", help="emit JSON")
     p_search.set_defaults(func=cmd_search)
 
     p_cases = sub.add_parser("cases", help="case register entries (recent, or filtered by keyword)")
     p_cases.add_argument("-k", "--keyword", help="filter case register by keyword")
-    p_cases.add_argument("--limit", type=int, default=20, help="max entries (default 20)")
+    p_cases.add_argument("--limit", type=positive_int, default=20, help="max entries (default 20)")
     p_cases.add_argument("--json", action="store_true", help="emit JSON")
     p_cases.set_defaults(func=cmd_cases)
 
     p_news = sub.add_parser("news", help="news, media releases, and report announcements")
     p_news.add_argument("--year", type=int, help="filter to a calendar year, e.g. 2026")
-    p_news.add_argument("--limit", type=int, default=20, help="max items (default 20)")
+    p_news.add_argument("--limit", type=positive_int, default=20, help="max items (default 20)")
     p_news.add_argument("--json", action="store_true", help="emit JSON")
     p_news.set_defaults(func=cmd_news)
 
     p_page = sub.add_parser("page", help="fetch a comcom page/case and list its documents (reports/PDFs)")
     p_page.add_argument("url", help="comcom.govt.nz URL or path, e.g. /case-register/case-register-entries/asb-bank-ltd/")
-    p_page.add_argument("--limit", type=int, default=50, help="max documents to list (default 50)")
+    p_page.add_argument("--limit", type=positive_int, default=50, help="max documents to list (default 50)")
     p_page.add_argument("--json", action="store_true", help="emit JSON")
     p_page.set_defaults(func=cmd_page)
 
@@ -235,10 +590,10 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except ApiError as e:
         if getattr(args, "json", False):
-            print(json.dumps({"error": "upstream_error", "message": str(e)}, indent=2), file=sys.stderr)
+            print(_dump_json({"error": e.error_code, "message": str(e)}), file=sys.stderr)
         else:
             print(f"nz-comcom: {e}", file=sys.stderr)
-        return 1
+        return e.exit_code
 
 
 if __name__ == "__main__":

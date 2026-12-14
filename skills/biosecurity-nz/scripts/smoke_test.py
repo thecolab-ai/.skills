@@ -147,17 +147,30 @@ def import_requirements_no_results_check() -> None:
     assert data["type_choices"] == [], data
 
 
+def html_and_contract_fixture_check() -> None:
+    import importlib.util
+
+    contract_path = Path(__file__).with_name("test_contract.py")
+    spec = importlib.util.spec_from_file_location("biosecurity_contract_mod", contract_path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    module.fixture_checks()
+
+
 def main() -> None:
     checks = [
         ("fixture pest record parser", pest_record_fixture_check),
+        ("fixture HTML parsers, allowlist, and fail-closed error handling", html_and_contract_fixture_check),
         ("contract help", help_check),
-        ("sources", sources_check),
-        ("pest search happy path", pest_search_check),
-        ("pest search no results edge", pest_no_results_check),
-        ("notifiable filter", notifiable_check),
-        ("import requirements happy path", import_requirements_check),
-        ("import requirements no results edge", import_requirements_no_results_check),
-        ("responses ok or blocked", responses_blocked_or_ok_check),
+        ("live sources", sources_check),
+        ("live pest search happy path", pest_search_check),
+        ("live pest search no results edge", pest_no_results_check),
+        ("live notifiable filter", notifiable_check),
+        ("live import requirements happy path", import_requirements_check),
+        ("live import requirements no results edge", import_requirements_no_results_check),
+        ("live responses ok or blocked", responses_blocked_or_ok_check),
     ]
     ok = [check(name, fn) for name, fn in checks]
     if all(ok):

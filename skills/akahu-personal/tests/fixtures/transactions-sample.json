@@ -1,0 +1,20 @@
+{
+  "contains_personal_data": false,
+  "success": true,
+  "items": [
+    {
+      "_id": "trans_fixture_1",
+      "_account": "acc_fixture_1",
+      "date": "2026-12-10T01:00:00Z",
+      "amount": -42.5,
+      "balance": 1208.0,
+      "type": "EFTPOS",
+      "description": "Transfer to 98-7654-7654321-01",
+      "merchant": {"name": "Fixture Grocer"},
+      "category": {
+        "name": "Supermarkets",
+        "groups": {"personal_finance": {"name": "Food"}}
+      }
+    }
+  ]
+}
