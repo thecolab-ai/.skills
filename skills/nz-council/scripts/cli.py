@@ -1533,9 +1533,8 @@ def fetch_text(url_or_path: str, base: str = "", headers: dict[str, str] | None 
     body, final_url, status, error = fetch_text_result(url_or_path, base, headers, timeout)
     if _is_allowlist_error(error):
         die(error or "outbound URL host is not in the declared allowlist", code=5)
-    if BROWSER_MODE and (error or not body or (status is not None and status >= 400) or is_bot_wall(body)):
-        browser_body = fetch_text_cloakbrowser(final_url)
-        return browser_body, final_url, 200
+    # No CloakBrowser fallback here: like main, a blocked direct fetch through
+    # fetch_text (Eventfinda, Auckland Leisure and other callers) fails closed.
     if error:
         die(error, code=classify_error_code(error, status))
     if body and is_bot_wall(body):

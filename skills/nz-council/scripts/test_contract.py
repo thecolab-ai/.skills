@@ -151,54 +151,29 @@ def regression_checks() -> None:
         assert smoke.test_events() is True
     assert "[SKIP]" not in buf.getvalue()
 
-    # 4. --browser wired on events, event, and live councils; rejected on static-only councils
+    # 4. --browser never widens the CloakBrowser fallback to fetch_text callers:
+    # a blocked direct fetch for Eventfinda (events, event) and Auckland Leisure
+    # fails closed with exit 4 and must not launch the browser.
     fake_cloak = types.SimpleNamespace(launch=lambda **kw: None)
-
-    # 4a. events --browser falls back to CloakBrowser when direct HTTP is blocked
     browser_calls: list[str] = []
-    def fake_browser_events(url: str, timeout_ms: int = 90000) -> str:
+    def fake_browser_any(url: str, timeout_ms: int = 90000) -> str:
         browser_calls.append(url)
         return SAMPLE_EVENTFINDA_LIST_HTML
 
-    with patch.dict(sys.modules, {"cloakbrowser": fake_cloak}), \
-            patch.object(cli, "fetch_text_result", return_value=(None, "https://www.eventfinda.co.nz/whatson/events/new-zealand", None, "network error (blocked): HTTP 403")), \
-            patch.object(cli, "fetch_text_cloakbrowser", side_effect=fake_browser_events):
-        code, stdout, stderr = _run_cli(cli, ["events", "--limit", "3", "--json", "--browser"])
-    assert code == 0, f"events --browser failed: code={code} stderr={stderr!r}"
-    assert len(browser_calls) == 1, f"events --browser did not call fetch_text_cloakbrowser: {browser_calls}"
-    ev_payload = json.loads(stdout)
-    assert len(ev_payload["events"]) == 1 and ev_payload["events"][0]["title"] == "Synthetic Concert"
-
-    # 4b. event --browser falls back to CloakBrowser when direct HTTP is blocked
-    browser_calls.clear()
-    def fake_browser_event(url: str, timeout_ms: int = 90000) -> str:
-        browser_calls.append(url)
-        return SAMPLE_EVENTFINDA_DETAIL_HTML
-
-    with patch.dict(sys.modules, {"cloakbrowser": fake_cloak}), \
-            patch.object(cli, "fetch_text_result", return_value=(None, "https://www.eventfinda.co.nz/2026/synthetic-concert/auckland", None, "network error (blocked): HTTP 403")), \
-            patch.object(cli, "fetch_text_cloakbrowser", side_effect=fake_browser_event):
-        code, stdout, stderr = _run_cli(cli, ["event", "/2026/synthetic-concert/auckland", "--json", "--browser"])
-    assert code == 0, f"event --browser failed: code={code} stderr={stderr!r}"
-    assert len(browser_calls) == 1, "event --browser did not call fetch_text_cloakbrowser"
-    detail_payload = json.loads(stdout)
-    assert detail_payload["event"]["title"] == "Synthetic Concert"
-
-    # 4c. Live council (akl) --browser falls back to CloakBrowser when direct HTTP is blocked
-    browser_calls.clear()
-    def fake_browser_akl(url: str, timeout_ms: int = 90000) -> str:
-        browser_calls.append(url)
-        return SAMPLE_AKL_LISTING_HTML
-
-    with patch.dict(sys.modules, {"cloakbrowser": fake_cloak}), \
-            patch.object(cli, "fetch_text_result", return_value=(None, "https://www.aucklandleisure.co.nz/umbraco/surface/LocationListing/RenderLocationListing", None, "network error (blocked): HTTP 403")), \
-            patch.object(cli, "fetch_text_cloakbrowser", side_effect=fake_browser_akl), \
-            patch.object(cli, "enrich_akl_hours", side_effect=lambda cards: cards):
-        code, stdout, stderr = _run_cli(cli, ["pools", "--council", "akl", "--limit", "1", "--json", "--browser"])
-    assert code == 0, f"pools --council akl --browser failed: code={code} stderr={stderr!r}"
-    assert len(browser_calls) == 1, "pools --council akl --browser did not call fetch_text_cloakbrowser"
-    akl_payload = json.loads(stdout)
-    assert len(akl_payload["pools"]) == 1 and akl_payload["pools"][0]["name"] == "Tepid Baths"
+    for argv, blocked_url in (
+        (["events", "--limit", "3", "--json", "--browser"], "https://www.eventfinda.co.nz/whatson/events/new-zealand"),
+        (["event", "/2026/synthetic-concert/auckland", "--json", "--browser"], "https://www.eventfinda.co.nz/2026/synthetic-concert/auckland"),
+        (["pools", "--council", "akl", "--limit", "1", "--json", "--browser"], "https://www.aucklandleisure.co.nz/umbraco/surface/LocationListing/RenderLocationListing"),
+    ):
+        browser_calls.clear()
+        with patch.dict(sys.modules, {"cloakbrowser": fake_cloak}), \
+                patch.object(cli, "fetch_text_result", return_value=(None, blocked_url, None, "network error (blocked): HTTP 403")), \
+                patch.object(cli, "fetch_text_cloakbrowser", side_effect=fake_browser_any), \
+                patch.object(cli, "enrich_akl_hours", side_effect=lambda cards: cards):
+            code, stdout, stderr = _run_cli(cli, argv)
+        cli.BROWSER_MODE = False
+        assert code == 4, f"{argv[0]} --browser on blocked fetch_text expected exit 4, got {code}: {stderr!r}"
+        assert browser_calls == [], f"{argv[0]} --browser launched CloakBrowser via fetch_text: {browser_calls}"
 
     # 4d. Static-only councils explicitly reject --browser with exit 2 (never silent no-op)
     for static_council in ("whg", "rot", "qldc"):
@@ -459,7 +434,7 @@ def bot_wall_regression_checks() -> None:
     )
     assert code == 6, f"event without JSON-LD: got {code} ({stderr!r})"
 
-    # --- A4: events --browser falls back to CloakBrowser once when direct fetch is Blocked
+    # --- A4: events --browser with a Blocked direct fetch exits 4 without launching CloakBrowser
     cloak_calls: list[str] = []
 
     def fake_cloak(url, timeout_ms=90000):
@@ -470,7 +445,7 @@ def bot_wall_regression_checks() -> None:
             patch.object(cli, "fetch_text_cloakbrowser", side_effect=fake_cloak):
         code, stdout, stderr, _t = _with_transport(cli, [(EF_LISTING_URL, nzf.Blocked("HTTP 403"))], ["events", "--json", "--browser"])
     cli.BROWSER_MODE = False
-    assert code == 0 and len(json.loads(stdout)["events"]) == 2 and len(cloak_calls) == 1, (code, stderr, cloak_calls)
+    assert code == 4 and cloak_calls == [], (code, stderr, cloak_calls)
 
     # --- A5: allowlist admits the Auckland Leisure portal, rejects lookalikes
     assert "portal.aucklandleisure.co.nz" in cli.ALLOWED_HOSTS
