@@ -10,7 +10,9 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import os
+import pathlib
 import re
 import sys
 import time
@@ -19,6 +21,19 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 from typing import Any
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
+# This skill makes one direct request per call and never retries through
+# nzfetch's environment-configured rotating proxy (FETCH_PROXY / HTTPS_PROXY):
+# no bot-protection evasion. nzfetch has no per-call switch for that path, so
+# pin its proxy lookup to "direct" for this process.
+nzfetch.proxy_url = lambda: ""
+
+
+class BlockedError(RuntimeError):
+    """Raised when direct HTTP reaches an upstream bot/challenge/rate-limit block."""
 
 
 class BrowserUnavailableError(RuntimeError):
@@ -74,6 +89,7 @@ def browser_start_error(exc: BaseException) -> BrowserUnavailableError:
     )
 
 BASE_WEB = "https://www.thewarehouse.co.nz"
+ALLOWED_HOSTS = frozenset({"www.thewarehouse.co.nz"})
 SEARCH_PATH = "/search/updategrid"
 PRODUCT_PATH = "/on/demandware.store/Sites-twl-Site/default/Product-Show"
 STORES_PATH = "/on/demandware.store/Sites-twl-Site/default/Stores-FindStores"
@@ -111,6 +127,11 @@ REGIONS = {
     "wgn": "NZ-WGN",
     "tasman": "NZ-TAS",
     "tas": "NZ-TAS",
+    "nelson": "NZ-TAS",
+    "nsn": "NZ-TAS",
+    "nz-nsn": "NZ-TAS",
+    "nelson / tasman": "NZ-TAS",
+    "nelson-tasman": "NZ-TAS",
     "marlborough": "NZ-MBH",
     "mbh": "NZ-MBH",
     "west coast": "NZ-WTC",
@@ -242,6 +263,7 @@ def request(
     accept: str = "text/html,application/xhtml+xml,application/json",
     timeout: int = 25,
     allow_statuses: tuple[int, ...] = (),
+    expect_json: bool = False,
 ) -> tuple[str, str]:
     url = url_with_params(path, params)
     headers = {
@@ -251,42 +273,67 @@ def request(
         "Referer": BASE_WEB + "/",
         "User-Agent": UA,
     }
-    req = urllib.request.Request(url, headers=headers, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            raw = resp.read().decode("utf-8", "replace")
-            return raw, resp.geturl()
-    except urllib.error.HTTPError as e:
-        raw = e.read().decode("utf-8", "replace")
-        if e.code in allow_statuses:
-            return raw, e.geturl()
-        detail = raw[:300].strip().replace("\n", " ")
-        die(f"HTTP {e.code} from {url}: {detail}")
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        body, _ct, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            headers=headers,
+            accept=accept,
+            expect_json=expect_json,
+            browser_headers=False,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.RateLimited as e:
+        raise BlockedError(f"network error: rate_limited: retry_after={e.retry_after}: {e}") from e
+    except nzfetch.Blocked as e:
+        raise BlockedError(f"network error: blocked calling {url}: {e}") from e
+    except nzfetch.FetchError as e:
+        msg = str(e)
+        for status_code in allow_statuses:
+            if f"HTTP {status_code}" in msg:
+                return "", url
+        die(f"upstream unavailable: {msg}", 5)
+    raw = body.decode("utf-8", "replace")
+    if looks_blocked(raw):
+        raise BlockedError(f"network error: direct request reached blocked/challenge page at {final_url}")
+    return raw, final_url
 
 
 def request_json(path: str, params: dict[str, Any] | None = None, *, browser: bool = False) -> Any:
-    fetch = browser_request if browser else request
-    raw, url = fetch(path, params, accept="application/json, text/plain, */*")
+    if browser:
+        raw, url = browser_request(path, params, accept="application/json, text/plain, */*")
+    else:
+        raw, url = request(path, params, accept="application/json, text/plain, */*", expect_json=True)
     try:
         return json.loads(raw)
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"schema error: invalid JSON from {url}: {e}", 6)
+
+
+# A money token: space-grouped thousands ("$1 299.00"; &nbsp;/narrow spaces are
+# normalised to a space by clean_text), comma-grouped digits, or a bare decimal.
+MONEY_TOKEN_RE = re.compile(r"\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?![\d,])(?:\.\d+)?|\d[\d,]*(?:\.\d+)?|\.\d+")
+# Price sub-elements: the current (sale) price, and former/list prices to skip.
+PRICE_CURRENT_CLASSES = {"sales", "sale-price", "now-price"}
+PRICE_FORMER_CLASSES = {"strike-through", "list", "was", "was-price", "then-price"}
 
 
 def as_float(value: Any) -> float | None:
-    if value in (None, "", "na"):
+    if value in (None, "", "na") or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
-    text = re.sub(r"[^0-9.]+", "", str(value))
-    if not text:
+        parsed = float(value)
+        return parsed if math.isfinite(parsed) else None
+    # Take the first money token only; never join digits from separate amounts
+    # (e.g. "$24.50 Save $5" must be 24.5, not 24.505).
+    match = MONEY_TOKEN_RE.search(str(value))
+    if not match:
         return None
     try:
-        return float(text)
+        parsed = float(re.sub(r"[,\s]", "", match.group(0)))
     except ValueError:
         return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def money(value: Any) -> str:
@@ -326,6 +373,9 @@ def load_json_attr(value: str | None) -> dict[str, Any]:
         return {}
 
 
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
 class ProductTileParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -334,7 +384,10 @@ class ProductTileParser(HTMLParser):
         self.div_depth = 0
         self.capture_key: str | None = None
         self.capture_tag: str | None = None
+        self.capture_depth = 0
         self.capture_parts: list[str] = []
+        self.price_stack: list[tuple[str, str]] = []
+        self.price_parts: dict[str, list[str]] = {}
 
     def handle_starttag(self, tag: str, attrs_raw: list[tuple[str, str | None]]) -> None:
         attrs = dict(attrs_raw)
@@ -346,24 +399,31 @@ class ProductTileParser(HTMLParser):
                 "_ga": load_json_attr(attrs.get("data-ga-product")),
             }
             self.div_depth = 1
+            self.capture_key = None
+            self.capture_tag = None
+            self.capture_depth = 0
+            self.capture_parts = []
             return
 
         if self.current is None:
             return
 
+        started_capture = False
         if tag == "div":
             self.div_depth += 1
             if "availability-stock-status" in cls:
                 self.current["availability"] = attrs.get("data-stock-status")
                 self.current["orderable"] = bool_attr(attrs.get("data-orderable"))
-            if "price" in cls and attrs.get("data-test-id") == "price":
+            if "price" in cls and attrs.get("data-test-id") == "price" and self.capture_key is None:
                 self.start_capture("price_text", tag)
+                started_capture = True
         elif tag == "a":
             href = attrs.get("href")
             if href and "/p/" in href and not self.current.get("source_url"):
                 self.current["source_url"] = urllib.parse.urljoin(BASE_WEB, href)
-            if "link" in cls:
+            if "link" in cls and self.capture_key is None:
                 self.start_capture("link_text", tag)
+                started_capture = True
         elif tag == "img" and "tile-image" in cls:
             src = attrs.get("src")
             if src:
@@ -371,29 +431,75 @@ class ProductTileParser(HTMLParser):
             if attrs.get("alt"):
                 self.current["image_alt"] = attrs.get("alt")
 
+        if not started_capture and self.capture_tag == tag:
+            self.capture_depth += 1
+        if self.capture_key == "price_text" and not started_capture and tag not in VOID_TAGS:
+            inherited = self.price_stack[-1][1] if self.price_stack else "other"
+            if cls & PRICE_FORMER_CLASSES:
+                role = "former"
+            elif cls & PRICE_CURRENT_CLASSES:
+                role = "current"
+            else:
+                role = inherited
+            self.price_stack.append((tag, role))
+
     def handle_data(self, data: str) -> None:
         if self.current is not None and self.capture_key:
             self.capture_parts.append(data)
+            if self.capture_key == "price_text":
+                role = self.price_stack[-1][1] if self.price_stack else "other"
+                self.price_parts.setdefault(role, []).append(data)
 
     def handle_endtag(self, tag: str) -> None:
         if self.current is None:
             return
+        if self.capture_key == "price_text" and self.price_stack:
+            for index in range(len(self.price_stack) - 1, -1, -1):
+                if self.price_stack[index][0] == tag:
+                    del self.price_stack[index:]
+                    break
         if self.capture_tag == tag:
-            self.current[self.capture_key or "text"] = clean_text("".join(self.capture_parts))
-            self.capture_key = None
-            self.capture_tag = None
-            self.capture_parts = []
+            self.capture_depth -= 1
+            if self.capture_depth <= 0:
+                if self.capture_key == "price_text":
+                    self.current["price_text"] = self.first_price_text()
+                else:
+                    self.current[self.capture_key or "text"] = clean_text("".join(self.capture_parts))
+                self.capture_key = None
+                self.capture_tag = None
+                self.capture_depth = 0
+                self.capture_parts = []
         if tag == "div":
             self.div_depth -= 1
             if self.div_depth <= 0:
                 self.products.append(normalize_tile_product(self.current))
                 self.current = None
                 self.div_depth = 0
+                self.capture_key = None
+                self.capture_tag = None
+                self.capture_depth = 0
+                self.capture_parts = []
 
     def start_capture(self, key: str, tag: str) -> None:
         self.capture_key = key
         self.capture_tag = tag
+        self.capture_depth = 1
         self.capture_parts = []
+        self.price_stack = []
+        self.price_parts = {}
+
+    def first_price_text(self) -> str:
+        """Return the first money token of the price element.
+
+        Prefer the current (sales) price child; otherwise skip former/list
+        prices; never concatenate digits from separate amounts.
+        """
+        for roles in (("current",), ("other",), ("current", "other", "former")):
+            for role in roles:
+                match = MONEY_TOKEN_RE.search(clean_text("".join(self.price_parts.get(role, []))))
+                if match:
+                    return match.group(0)
+        return ""
 
 
 def normalize_tile_product(item: dict[str, Any]) -> dict[str, Any]:
@@ -509,9 +615,12 @@ def product_query(*, query: str | None = None, specials: bool = False, limit: in
         fetch = browser_request if browser and not browser_blocked else request
         try:
             markup, _ = fetch(SEARCH_PATH, params)
-        except BrowserBlockedError:
+        except BrowserBlockedError as browser_exc:
             browser_blocked = True
-            markup, _ = request(SEARCH_PATH, params)
+            try:
+                markup, _ = request(SEARCH_PATH, params)
+            except BlockedError:
+                raise browser_exc
         page_products = parse_products(markup, force_special=specials)
         if suppress_fuzzy_fallback and query:
             page_products = [p for p in page_products if product_contains_query_literal(p, query)]
@@ -682,9 +791,12 @@ def cmd_product(args: argparse.Namespace) -> None:
     if args.browser:
         try:
             markup, final_url = browser_request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
-        except BrowserBlockedError:
+        except BrowserBlockedError as browser_exc:
             browser_blocked = True
-            markup, final_url = request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
+            try:
+                markup, final_url = request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
+            except BlockedError:
+                raise browser_exc
     else:
         markup, final_url = request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
     product = parse_detail_product(markup, args.sku, final_url)
@@ -724,9 +836,12 @@ def cmd_stores(args: argparse.Namespace) -> None:
     browser_blocked = False
     try:
         payload = request_json(STORES_PATH, params, browser=args.browser)
-    except BrowserBlockedError:
+    except BrowserBlockedError as browser_exc:
         browser_blocked = True
-        payload = request_json(STORES_PATH, params, browser=False)
+        try:
+            payload = request_json(STORES_PATH, params, browser=False)
+        except BlockedError:
+            raise browser_exc
     stores = parse_stores_payload(payload)
     data = {
         "method": "direct public HTTP after blocked browser fallback" if browser_blocked else ("CloakBrowser public page fetch" if args.browser else "direct public HTTP"),
@@ -798,7 +913,13 @@ def print_stores(data: dict[str, Any]) -> None:
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         cleaned = {k: v for k, v in data.items() if v is not None}
-        print(json.dumps(cleaned, indent=2, ensure_ascii=False))
+        try:
+            text = json.dumps(cleaned, indent=2, ensure_ascii=False, allow_nan=False)
+        except ValueError as exc:
+            # Upstream JSON such as 1e309, NaN or Infinity parses to a
+            # non-finite float that strict JSON cannot represent.
+            die(f"schema error: upstream returned a non-finite number: {exc}", 6)
+        print(text)
     elif "stores" in data:
         print_stores(data)
     else:
@@ -867,7 +988,7 @@ def main(argv: list[str] | None = None) -> int:
             }
             exit_code = 2
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ERROR: {payload['message']}", file=sys.stderr)
             print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)
@@ -879,11 +1000,22 @@ def main(argv: list[str] | None = None) -> int:
             "recommendation": "Rerun without --browser for the direct public HTTP path, or retry later; do not attempt to bypass CAPTCHA/challenge pages.",
         }
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ERROR: {payload['message']}", file=sys.stderr)
             print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)
-        return 3
+        return 4
+    except BlockedError as exc:
+        payload = {
+            "error": "blocked",
+            "message": str(exc),
+            "recommendation": "Upstream returned a block or bot challenge; retry later or use --browser when permitted.",
+        }
+        if getattr(args, "json", False):
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
+        else:
+            print(f"the-warehouse-nz: {payload['message']}", file=sys.stderr)
+        return 4
     return 0
 
 
