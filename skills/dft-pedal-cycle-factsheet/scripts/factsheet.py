@@ -6,6 +6,7 @@ import io
 import re
 import ssl
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
@@ -13,11 +14,11 @@ from urllib.parse import urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree import ElementTree
 
-FACTSHEET_URL = (
+RELEASE_URL = (
     "https://www.gov.uk/government/statistics/"
-    "reported-road-casualties-great-britain-vulnerable-road-user-factsheets/"
-    "reported-road-casualties-great-britain-pedal-cycle-factsheet-2025"
+    "reported-road-casualties-great-britain-vulnerable-road-user-factsheets"
 )
+FACTSHEET_URL = RELEASE_URL
 PUBLISHER = "Department for Transport"
 LICENCE = "Open Government Licence v3.0 except where otherwise stated"
 USER_AGENT = (
@@ -41,12 +42,21 @@ MAX_TEXT = 1_500
 DEFAULT_PREVIEW = 25
 MAX_PREVIEW = 100
 TRAILING_ROW_REPEAT = 1_000
-EMPTY_COLUMN_REPEAT = 8
 MAX_NONEMPTY_REPEAT = 8
 
-PUBLICATION_LICENCE = (
-    "This publication is licensed under the terms of the "
-    "Open Government Licence v3.0 except where otherwise stated."
+LICENCE_STATEMENT = re.compile(
+    r"(?:this publication is licensed under the terms of the|"
+    r"all content is available under the)\s+"
+    r"open government licence\s+v?3(?:\.0)?,?\s+except where otherwise stated\b",
+    re.IGNORECASE,
+)
+BLOCK_TAGS = frozenset(
+    {
+        "address", "article", "aside", "blockquote", "br", "dd", "div", "dl",
+        "dt", "footer", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hr",
+        "li", "main", "nav", "ol", "p", "pre", "section", "table", "td", "th",
+        "tr", "ul",
+    }
 )
 NUMERIC_TYPES = {"float", "double", "percentage", "currency"}
 SIBLING_MARKERS = ("pedestrian", "e-scooter", "escooter", "motorcycle", "motorcyclist")
@@ -202,6 +212,32 @@ class _AnchorParser(HTMLParser):
             self._parts.append(data)
 
 
+class _TextExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style"}:
+            self._skip += 1
+        elif not self._skip and tag in BLOCK_TAGS:
+            self._parts.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style"} and self._skip:
+            self._skip -= 1
+        elif not self._skip and tag in BLOCK_TAGS:
+            self._parts.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip:
+            self._parts.append(data)
+
+    def text(self) -> str:
+        return _normalise_space("".join(self._parts))
+
+
 def error_for_http_status(status: int, retry_after: str | None = None) -> FactsheetError:
     """Map an HTTP status that is not a redirect into a typed error."""
     if status in {403, 406, 429, 451}:
@@ -253,13 +289,47 @@ def _normalise_space(text: str) -> str:
     return " ".join(text.split())
 
 
+def _visible_text(html: str) -> str:
+    parser = _TextExtractor()
+    try:
+        parser.feed(html)
+        parser.close()
+    except Exception as exc:
+        raise FactsheetError(6, "release page HTML could not be read") from exc
+    return parser.text()
+
+
 def assert_factsheet_page(html: str) -> None:
-    """Require the pedal-cycle publication identity and its own licence sentence."""
-    if "pedal cycle factsheet" not in html.casefold():
+    """Require the pedal-cycle publication identity and an OGL v3.0 licence sentence."""
+    visible = _visible_text(html)
+    if "pedal cycle factsheet" not in visible.casefold():
         raise FactsheetError(6, "release page is not the pedal-cycle factsheet")
-    compact = _normalise_space(html)
-    if PUBLICATION_LICENCE not in compact:
+    if not LICENCE_STATEMENT.search(visible):
         raise FactsheetError(6, "publication licence statement was not found")
+
+
+def pedal_factsheet_links(html: str, base_url: str) -> list[str]:
+    """Return distinct pedal-cycle HTML factsheet URLs under the release page."""
+    prefix = official_url(base_url).rstrip("/") + "/"
+    selected: list[str] = []
+    for href, text in _anchors(html):
+        absolute = urljoin(base_url, href)
+        if urlparse(absolute).path.lower().endswith(".ods"):
+            continue
+        blob = f"{text} {absolute}".casefold()
+        if any(marker in blob for marker in SIBLING_MARKERS):
+            continue
+        if "pedal" not in blob or "cycle" not in blob or "factsheet" not in blob:
+            continue
+        try:
+            clean = official_url(absolute)
+        except FactsheetError:
+            continue
+        if not clean.startswith(prefix):
+            continue
+        if clean not in selected:
+            selected.append(clean)
+    return selected
 
 
 def pedal_ods_links(html: str, base_url: str) -> list[str]:
@@ -358,16 +428,16 @@ def _read_capped(archive: zipfile.ZipFile, name: str) -> bytes:
             blob = handle.read(MAX_XML_BYTES + 1)
     except RuntimeError as exc:
         raise FactsheetError(7, "ODS member could not be read within bounds") from exc
+    except (zipfile.BadZipFile, zlib.error, EOFError) as exc:
+        raise FactsheetError(6, "ODS member is corrupt") from exc
     if len(blob) > MAX_XML_BYTES:
         raise FactsheetError(7, "ODS member exceeded the read cap")
     return blob
 
 
 def _repeat(element: ElementTree.Element, name: str) -> int:
-    raw = _attr(element, name) or "1"
-    if not raw.isdigit() or raw.startswith("0") and raw != "0":
-        if not re.fullmatch(r"[1-9][0-9]{0,8}", raw):
-            raise FactsheetError(6, "ODS repeat count is malformed")
+    attr = _attr(element, name)
+    raw = "1" if attr is None else attr
     if not re.fullmatch(r"[1-9][0-9]{0,8}", raw):
         raise FactsheetError(6, "ODS repeat count is malformed")
     return int(raw)
@@ -418,21 +488,18 @@ def _parse_sheet(table: ElementTree.Element, elements: list[int]) -> Sheet:
             if elements[0] > MAX_CELL_ELEMENTS:
                 raise FactsheetError(7, "ODS worksheet exceeded the cell cap")
             column_repeat = _repeat(child, "number-columns-repeated")
-            spanned = _repeat(child, "number-columns-spanned") if _attr(child, "number-columns-spanned") else 1
-            if kind == "covered-table-cell" or _cell_from(child, row_number, column) is None:
-                if column_repeat >= EMPTY_COLUMN_REPEAT:
-                    break
-                column += column_repeat
-                if column > MAX_COLUMNS:
-                    break
-                continue
-            cell = _cell_from(child, row_number, column)
+            if _attr(child, "number-columns-spanned") is not None:
+                _repeat(child, "number-columns-spanned")
+            cell = None if kind == "covered-table-cell" else _cell_from(child, row_number, column)
             if cell is None:
+                column += column_repeat
                 continue
             nonempty = True
             copies = max(column_repeat, 1)
-            if copies > MAX_NONEMPTY_REPEAT or spanned > MAX_NONEMPTY_REPEAT:
+            if copies > MAX_NONEMPTY_REPEAT:
                 raise FactsheetError(7, "ODS cell repeat exceeded the bounds")
+            if column + copies - 1 > MAX_COLUMNS:
+                raise FactsheetError(7, "ODS worksheet exceeded the column cap")
             for offset in range(copies):
                 row_cells.append(
                     Cell(
@@ -444,8 +511,6 @@ def _parse_sheet(table: ElementTree.Element, elements: list[int]) -> Sheet:
                     )
                 )
             column += copies
-            if column > MAX_COLUMNS:
-                raise FactsheetError(7, "ODS worksheet exceeded the column cap")
         if not nonempty:
             if row_repeat >= TRAILING_ROW_REPEAT:
                 break
@@ -572,6 +637,7 @@ def workbook_record(
     numeric_preview: list[dict[str, object]] = []
     semantic_preview: list[dict[str, object]] = []
     numeric_total = 0
+    selected_semantic = 0
     sheet_records: list[dict[str, object]] = []
     missing_note = None
     for sheet in sheets:
@@ -605,19 +671,21 @@ def workbook_record(
                     )
                 continue
             kind = _semantic_kind(cell.text)
-            if kind and sheet in selected and len(semantic_preview) < limit:
-                semantic_preview.append(
-                    {
-                        "sheet": sheet.name,
-                        "row": cell.row,
-                        "column": cell.column,
-                        "column_header": header_name,
-                        "unit": unit,
-                        "row_label": row_label or None,
-                        "kind": kind,
-                        "text": cell.text,
-                    }
-                )
+            if kind and sheet in selected:
+                selected_semantic += 1
+                if len(semantic_preview) < limit:
+                    semantic_preview.append(
+                        {
+                            "sheet": sheet.name,
+                            "row": cell.row,
+                            "column": cell.column,
+                            "column_header": header_name,
+                            "unit": unit,
+                            "row_label": row_label or None,
+                            "kind": kind,
+                            "text": cell.text,
+                        }
+                    )
         numeric_total += numeric_count
         sheet_records.append(
             {
@@ -661,7 +729,10 @@ def workbook_record(
         "numeric_preview": numeric_preview,
         "semantic_preview": semantic_preview,
         "preview_limit": limit,
-        "preview_truncated": isinstance(selected_numeric, int) and selected_numeric > len(numeric_preview),
+        "preview_truncated": (
+            (isinstance(selected_numeric, int) and selected_numeric > len(numeric_preview))
+            or selected_semantic > len(semantic_preview)
+        ),
         "missing_data_note": missing_note,
         "next_publication": next_publication,
         "requests": [item.as_dict() for item in requests],
@@ -751,25 +822,28 @@ def load_workbook(
             limit=limit,
             sheet_name=sheet_name,
             requests=[],
-            factsheet_url=FACTSHEET_URL,
-            release_url=FACTSHEET_URL,
+            factsheet_url=RELEASE_URL,
+            release_url=RELEASE_URL,
             ods_url=None,
             read="fixture",
         )
-    factsheet_body, factsheet_fetch = fetch_url(FACTSHEET_URL, kind="page", max_bytes=MAX_PAGE_BYTES)
-    factsheet_html = factsheet_body.decode("utf-8", "replace")
-    assert_factsheet_page(factsheet_html)
-    requests = [factsheet_fetch]
-    release_url = factsheet_fetch.url
-    ods_links = pedal_ods_links(factsheet_html, factsheet_fetch.url)
+    release_body, release_fetch = fetch_url(RELEASE_URL, kind="page", max_bytes=MAX_PAGE_BYTES)
+    release_html = release_body.decode("utf-8", "replace")
+    assert_factsheet_page(release_html)
+    requests = [release_fetch]
+    release_url = release_fetch.url
+    factsheet_links = pedal_factsheet_links(release_html, release_url)
+    factsheet_url = factsheet_links[0] if len(factsheet_links) == 1 else release_url
+    ods_links = pedal_ods_links(release_html, release_url)
     if not ods_links:
-        parent = linked_parent_release(factsheet_html, factsheet_fetch.url)
-        if parent is None:
+        if len(factsheet_links) != 1:
             raise FactsheetError(6, "release page did not link a pedal-cycle ODS")
-        parent_body, parent_fetch = fetch_url(parent, kind="page", max_bytes=MAX_PAGE_BYTES)
-        requests.append(parent_fetch)
-        release_url = parent_fetch.url
-        ods_links = pedal_ods_links(parent_body.decode("utf-8", "replace"), parent_fetch.url)
+        factsheet_body, factsheet_fetch = fetch_url(factsheet_links[0], kind="page", max_bytes=MAX_PAGE_BYTES)
+        factsheet_html = factsheet_body.decode("utf-8", "replace")
+        assert_factsheet_page(factsheet_html)
+        requests.append(factsheet_fetch)
+        factsheet_url = factsheet_fetch.url
+        ods_links = pedal_ods_links(factsheet_html, factsheet_fetch.url)
     if len(ods_links) != 1:
         raise FactsheetError(6, "release page did not identify exactly one pedal-cycle ODS")
     ods_body, ods_fetch = fetch_url(ods_links[0], kind="ods", max_bytes=MAX_ODS_BYTES)
@@ -780,7 +854,7 @@ def load_workbook(
         limit=limit,
         sheet_name=sheet_name,
         requests=requests,
-        factsheet_url=factsheet_fetch.url,
+        factsheet_url=factsheet_url,
         release_url=release_url,
         ods_url=ods_fetch.url,
         read="live",
