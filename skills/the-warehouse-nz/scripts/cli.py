@@ -913,7 +913,13 @@ def print_stores(data: dict[str, Any]) -> None:
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         cleaned = {k: v for k, v in data.items() if v is not None}
-        print(json.dumps(cleaned, indent=2, ensure_ascii=False, allow_nan=False))
+        try:
+            text = json.dumps(cleaned, indent=2, ensure_ascii=False, allow_nan=False)
+        except ValueError as exc:
+            # Upstream JSON such as 1e309, NaN or Infinity parses to a
+            # non-finite float that strict JSON cannot represent.
+            die(f"schema error: upstream returned a non-finite number: {exc}", 6)
+        print(text)
     elif "stores" in data:
         print_stores(data)
     else:

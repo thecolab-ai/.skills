@@ -229,9 +229,43 @@ def no_proxy_retry_checks() -> None:
     print("[PASS] blocked request is not retried through FETCH_PROXY/HTTPS_PROXY")
 
 
+def non_finite_number_checks() -> None:
+    """Upstream 1e309/NaN/Infinity must exit 6 (schema), never a traceback or invalid JSON."""
+
+    def stores(lat: str, lon: str = "174.0", extra: str = "") -> str:
+        return '{"stores":{"stores":[{"ID":"1","name":"Fixture","latitude":%s,"longitude":%s%s}]}}' % (lat, lon, extra)
+
+    json_ct = "application/json"
+    rows = [
+        (["stores", "--json"], stores("1e309"), 6),
+        (["stores", "--json"], stores("-36.8", "-1e309"), 6),
+        (["stores", "--json"], stores("NaN"), 6),
+        (["stores", "--json"], stores("Infinity"), 6),
+        (["stores", "--json"], stores("-36.8", "174.0", ',"isOpenNow":1e999'), 6),
+        (["stores", "--json"], stores("-36.85"), 0),
+        (["stores", "--json"], stores("null", "null"), 0),
+        (["stores", "--json"], stores('"1e309"'), 0),
+        (["stores"], stores("1e309"), 0),
+    ]
+    for argv, body, want in rows:
+        rc, out, err = run_cli(argv, body=body, content_type=json_ct)
+        assert rc == want, (argv, body, rc, out, err)
+        if want == 6:
+            assert out == "" and "schema error" in err, (body, out, err)
+        elif "--json" in argv:
+            json.loads(out, parse_constant=lambda c: (_ for _ in ()).throw(AssertionError(c)))
+    # Same guard covers product listings: a non-finite GTM barcode.
+    markup = tile("N1", link("Widget", "N1") + '<div class="price" data-test-id="price">$5.00</div>',
+                  gtm='{"id":"N1","name":"Widget","price":"5.00","productEAN":1e309}')
+    rc, out, err = run_cli(["search", "widget", "--json"], body=markup)
+    assert rc == 6 and out == "" and "schema error" in err, (rc, out, err)
+    print("[PASS] non-finite upstream numbers exit 6 with no traceback or invalid JSON")
+
+
 if __name__ == "__main__":
     fixture_checks()
     price_checks()
     regression_probe_checks()
     no_proxy_retry_checks()
+    non_finite_number_checks()
     raise SystemExit(run_contract_test(SKILL))
