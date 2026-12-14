@@ -25,6 +25,12 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
+# This skill makes one direct request per call and never retries through
+# nzfetch's environment-configured rotating proxy (FETCH_PROXY / HTTPS_PROXY):
+# no bot-protection evasion. nzfetch has no per-call switch for that path, so
+# pin its proxy lookup to "direct" for this process.
+nzfetch.proxy_url = lambda: ""
+
 
 class BlockedError(RuntimeError):
     """Raised when direct HTTP reaches an upstream bot/challenge/rate-limit block."""
@@ -304,7 +310,9 @@ def request_json(path: str, params: dict[str, Any] | None = None, *, browser: bo
         die(f"schema error: invalid JSON from {url}: {e}", 6)
 
 
-MONEY_TOKEN_RE = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+")
+# A money token: space-grouped thousands ("$1 299.00"; &nbsp;/narrow spaces are
+# normalised to a space by clean_text), comma-grouped digits, or a bare decimal.
+MONEY_TOKEN_RE = re.compile(r"\d{1,3}(?:[ \u00a0\u202f\u2009]\d{3})+(?![\d,])(?:\.\d+)?|\d[\d,]*(?:\.\d+)?|\.\d+")
 # Price sub-elements: the current (sale) price, and former/list prices to skip.
 PRICE_CURRENT_CLASSES = {"sales", "sale-price", "now-price"}
 PRICE_FORMER_CLASSES = {"strike-through", "list", "was", "was-price", "then-price"}
@@ -322,7 +330,7 @@ def as_float(value: Any) -> float | None:
     if not match:
         return None
     try:
-        parsed = float(match.group(0).replace(",", ""))
+        parsed = float(re.sub(r"[,\s]", "", match.group(0)))
     except ValueError:
         return None
     return parsed if math.isfinite(parsed) else None

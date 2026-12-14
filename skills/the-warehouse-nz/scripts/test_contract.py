@@ -115,6 +115,11 @@ def price_checks() -> None:
         ("unclassed value + promo text", '<div class="price" data-test-id="price"><div>NZ</div><div>$1,299.00</div><div>Save $200</div></div>', 1299.0),
         ("plain single price", '<div class="price" data-test-id="price">$7.00</div>', 7.0),
         ("only a was price", '<div class="price" data-test-id="price"><span class="strike-through">$29.99</span></div>', 29.99),
+        # Review regression: a grouping (non-breaking) space must not truncate $1 299.00 to $1.00.
+        ("sales with &nbsp; thousands group", '<div class="price" data-test-id="price"><span class="sales">$1&nbsp;299.00</span></div>', 1299.0),
+        ("sales with narrow-space thousands group", '<div class="price" data-test-id="price"><span class="sales">$1\u202f299.00</span></div>', 1299.0),
+        ("nested sale From + Save sibling", '<div class="price" data-test-id="price"><div class="sales"><span>From $1,049.00</span></div><div class="promo">Save $100</div></div>', 1049.0),
+        ("sale NZD + multibuy sibling", '<div class="price" data-test-id="price"><div class="sales">NZD $24.50</div><div class="promo">2 for $40</div></div>', 24.5),
     ]
     failures = []
     for label, price_html, want in rows:
@@ -185,8 +190,48 @@ def regression_probe_checks() -> None:
     print("[PASS] hostile upstream probes fail closed (403/500/maintenance/challenge)")
 
 
+def no_proxy_retry_checks() -> None:
+    """A block must never be retried through nzfetch's env rotating proxy."""
+    calls: list[object] = []
+
+    def fake_open(self, req, data=None, timeout=None):
+        calls.append(self)
+        headers = email.message.Message()
+        headers["Content-Type"] = "text/html"
+        raise urllib.error.HTTPError(req.full_url, 403, "fixture", headers, io.BytesIO(b"Forbidden"))
+
+    saved = {k: os.environ.get(k) for k in ("FETCH_PROXY", "HTTPS_PROXY", "https_proxy", "PROXY_RETRIES")}
+    os.environ.update({
+        "FETCH_PROXY": "http://user:secret@proxy.invalid:8080",
+        "HTTPS_PROXY": "http://user:secret@proxy.invalid:8080",
+        "PROXY_RETRIES": "3",
+    })
+    original = urllib.request.OpenerDirector.open
+    urllib.request.OpenerDirector.open = fake_open
+    try:
+        assert cli.nzfetch.proxy_url() == "", "nzfetch proxy lookup must be pinned to direct"
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = cli.main(["search", "toys", "--json"])
+            except SystemExit as exc:
+                rc = exc.code
+    finally:
+        urllib.request.OpenerDirector.open = original
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+    assert rc == 4, (rc, out.getvalue(), err.getvalue())
+    assert len(calls) == 1, f"expected one direct attempt, got {len(calls)}"
+    assert "secret" not in out.getvalue() + err.getvalue()
+    print("[PASS] blocked request is not retried through FETCH_PROXY/HTTPS_PROXY")
+
+
 if __name__ == "__main__":
     fixture_checks()
     price_checks()
     regression_probe_checks()
+    no_proxy_retry_checks()
     raise SystemExit(run_contract_test(SKILL))
