@@ -98,6 +98,23 @@ def die(message: str, code: int = 1) -> NoReturn:
     raise SystemExit(code)
 
 
+def _is_akamai_block(exc: BaseException) -> bool:
+    cause = exc.__cause__
+    if not isinstance(cause, urllib.error.HTTPError):
+        return False
+    if cause.code in (403, 406, 429, 451):
+        return True
+    if cause.code != 500:
+        return False
+    try:
+        raw = cause.read(4096).decode("utf-8", "replace").lower()
+    except Exception:
+        return False
+    return "access denied" in raw and (
+        "edgesuite.net" in raw or "akamai" in raw or "reference #" in raw
+    )
+
+
 def request_json(
     path: str, params: dict[str, Any] | None = None, timeout: int = 20
 ) -> Any:
@@ -117,15 +134,18 @@ def request_json(
             timeout=timeout,
             headers=headers,
             accept="application/json, text/plain, */*",
+            allowed_hosts={"www.woolworths.co.nz"},
         )
         raw = body.decode("utf-8", "replace")
         return json.loads(raw) if raw else None
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"blocked: network error: {e}", 4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        if _is_akamai_block(e):
+            die(f"blocked: Akamai Access Denied ({e})", 4)
+        die(f"network error: {e}", 5)
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"invalid JSON from {url}: {e}", 6)
 
 
 def graphql_json(payload: dict[str, Any], timeout: int = 20) -> Any:
@@ -145,14 +165,16 @@ def graphql_json(payload: dict[str, Any], timeout: int = 20) -> Any:
             url,
             timeout=timeout,
             headers=headers,
-            data=json.dumps(payload).encode("utf-8"),
+            data=json.dumps(payload, allow_nan=False).encode("utf-8"),
             method="POST",
             allowed_hosts={"www.woolworths.co.nz"},
         )
     except nzfetch.Blocked as exc:
-        die(f"network error: {exc}")
+        die(f"blocked: network error: {exc}", 4)
     except nzfetch.FetchError as exc:
-        die(str(exc))
+        if _is_akamai_block(exc):
+            die(f"blocked: Akamai Access Denied ({exc})", 4)
+        die(f"network error: {exc}", 5)
 
 
 def load_session_cookies() -> list[dict[str, Any]]:
@@ -417,6 +439,7 @@ def account_api(
     *,
     params: dict[str, Any] | None = None,
     retry_auth: bool = True,
+    allow_login: bool = True,
 ) -> Any:
     if not path.startswith("/") or path.startswith("//"):
         die("unsafe account API path")
@@ -426,7 +449,12 @@ def account_api(
         if clean:
             url += "?" + urllib.parse.urlencode(clean)
     request_method = method.upper()
-    cookies = ensure_account_session()
+    if allow_login:
+        cookies = ensure_account_session()
+    else:
+        cookies = load_session_cookies()
+        if not cookies:
+            return None
     if request_method in {"POST", "PUT", "PATCH", "DELETE"}:
         # Woolworths refreshes Akamai/session cookies on ordinary account reads.
         # Refresh them before a mutation so the first write in a new CLI process
@@ -439,7 +467,7 @@ def account_api(
     )
     body = None
     if data is not None:
-        body = json.dumps(data).encode("utf-8")
+        body = json.dumps(data, allow_nan=False).encode("utf-8")
     if request_method in {"POST", "PUT", "PATCH", "DELETE"}:
         token = xsrf_token(cookies)
         if not token:
@@ -459,11 +487,13 @@ def account_api(
             try:
                 return json.loads(raw)
             except json.JSONDecodeError:
-                if request_method == "GET" and retry_auth:
+                if request_method == "GET" and retry_auth and allow_login:
                     ensure_account_session(force=True)
                     return account_api(
                         method, path, data, params=params, retry_auth=False
                     )
+                if request_method == "GET" and not allow_login:
+                    return None
                 if request_method != "GET":
                     die(
                         "Woolworths returned a non-JSON response after an account "
@@ -473,9 +503,11 @@ def account_api(
                 die("Woolworths returned a non-JSON account response; run `auth login`")
     except urllib.error.HTTPError as exc:
         update_session_from_response(cookies, getattr(exc, "headers", None))
-        if exc.code in (401, 403) and retry_auth:
+        if exc.code in (401, 403) and retry_auth and allow_login:
             ensure_account_session(force=True)
             return account_api(method, path, data, params=params, retry_auth=False)
+        if exc.code in (401, 403) and not allow_login:
+            return None
         detail = ""
         try:
             payload = json.loads(exc.read().decode("utf-8", "replace"))
@@ -519,7 +551,7 @@ def account_graphql(
     url += "?" + urllib.parse.urlencode({"op-name": operation})
     request = urllib.request.Request(
         url,
-        data=json.dumps(payload).encode("utf-8"),
+        data=json.dumps(payload, allow_nan=False).encode("utf-8"),
         headers=headers,
         method="POST",
     )
@@ -559,7 +591,17 @@ def parse_graphql(call, payload: Any, **kwargs: Any) -> Any:
     try:
         return call(payload, **kwargs)
     except graphql_api.GraphQLContractError as exc:
-        die(f"Woolworths GraphQL contract error: {exc}")
+        die(f"Woolworths GraphQL contract error: {exc}", 6)
+
+
+def positive_int(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("value must be an integer")
+    if parsed < 1:
+        raise argparse.ArgumentTypeError("value must be at least 1")
+    return parsed
 
 
 def positive_quantity(value: str) -> float:
@@ -700,13 +742,17 @@ def products_query(
     }.get(target)
     if not mode:
         die(f"unsupported product query target: {target}")
+    if page < 1:
+        die("--page must be at least 1", 2)
+    if limit < 1:
+        die("--limit must be at least 1", 2)
     value = category_id if mode == "category" else search
     started = time.perf_counter()
     request = graphql_api.product_search_request(
         mode=mode,
         value=value,
-        page=max(1, page),
-        limit=min(max(1, limit), 48),
+        page=page,
+        limit=min(limit, 48),
     )
     parsed = parse_graphql(graphql_api.parse_product_search, graphql_json(request))
     products = parsed["products"][:limit]
@@ -742,6 +788,10 @@ def cmd_search(args: argparse.Namespace) -> None:
 
 
 def cmd_specials(args: argparse.Namespace) -> None:
+    if args.page < 1:
+        die("--page must be at least 1", 2)
+    if args.limit < 1:
+        die("--limit must be at least 1", 2)
     if args.query:
         fetch_size = min(48, max(24, args.limit * 4))
         request = graphql_api.product_search_request(
@@ -753,7 +803,9 @@ def cmd_specials(args: argparse.Namespace) -> None:
         started = time.perf_counter()
         parsed = parse_graphql(graphql_api.parse_product_search, graphql_json(request))
         products = [
-            product for product in parsed["products"] if product.get("is_special")
+            product
+            for product in parsed["products"]
+            if product.get("is_special") or product.get("is_club_price")
         ][: args.limit]
         data = {
             "target": "specials",
@@ -805,7 +857,7 @@ def cmd_categories(args: argparse.Namespace) -> None:
     payload = graphql_json(request)
     data = parse_graphql(graphql_api.parse_categories, payload)
     if args.json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
     children = data.get("children") if isinstance(data, dict) else None
     for category in children or []:
@@ -816,7 +868,7 @@ def cmd_categories(args: argparse.Namespace) -> None:
 def price_label(p: dict[str, Any]) -> str:
     original = p.get("price")
     sale = p.get("sale_price")
-    if p.get("is_special") and sale is not None and sale != original:
+    if (p.get("is_special") or p.get("is_club_price")) and sale is not None and sale != original:
         label = f"{money(sale)} special"
         if original is not None:
             label += f" (was {money(original)})"
@@ -863,14 +915,14 @@ def print_products(data: dict[str, Any]) -> None:
 
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print_products(data)
 
 
 def emit_json_or_summary(data: Any, as_json: bool, label: str) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if isinstance(data, list):
         print(f"{len(data)} {label}")
@@ -932,16 +984,30 @@ def cmd_auth_login(args: argparse.Namespace) -> None:
 def cmd_auth_status(args: argparse.Namespace) -> None:
     path = session_file()
     if not path.exists():
-        print("No cached Woolworths session")
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "session_file": str(path),
+                        "cached": False,
+                        "authenticated": False,
+                    },
+                    indent=2,
+                    allow_nan=False,
+                )
+            )
+        else:
+            print("No cached Woolworths session")
         return
-    data = account_api("GET", "/bff/get-user")
+    data = account_api("GET", "/bff/get-user", retry_auth=False, allow_login=False)
     is_authenticated = authenticated_user(data)
     if args.json:
         safe = {
             "session_file": str(path),
+            "cached": True,
             "authenticated": is_authenticated,
         }
-        print(json.dumps(safe, indent=2))
+        print(json.dumps(safe, indent=2, allow_nan=False))
     else:
         if not is_authenticated:
             die("cached Woolworths session is not authenticated; run `auth login`")
@@ -1057,7 +1123,7 @@ def cmd_invoice_items(args: argparse.Namespace) -> None:
         die(str(exc), 2)
 
     if args.json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
     summary = data["summary"]
     print(
@@ -1311,7 +1377,7 @@ def resolve_variant_key(
 
 def emit_cart(cart: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(cart, indent=2, ensure_ascii=False))
+        print(json.dumps(cart, indent=2, ensure_ascii=False, allow_nan=False))
         return
     print(
         f"{cart.get('unique_products', 0)} trolley product(s); "
@@ -1404,16 +1470,16 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
 
     sp = sub.add_parser("search", help="search products")
     sp.add_argument("query")
-    sp.add_argument("--limit", type=int, default=10)
-    sp.add_argument("--page", type=int, default=1)
+    sp.add_argument("--limit", type=positive_int, default=10)
+    sp.add_argument("--page", type=positive_int, default=1)
     sp.add_argument("--size", help="filter returned products by size text, e.g. 2L")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_search)
 
     sp = sub.add_parser("specials", help="list specials, optionally filtered by query")
     sp.add_argument("query", nargs="?")
-    sp.add_argument("--limit", type=int, default=10)
-    sp.add_argument("--page", type=int, default=1)
+    sp.add_argument("--limit", type=positive_int, default=10)
+    sp.add_argument("--page", type=positive_int, default=1)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_specials)
 
@@ -1421,8 +1487,8 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
     sp.add_argument(
         "category_id", help="category key returned by the categories command"
     )
-    sp.add_argument("--limit", type=int, default=10)
-    sp.add_argument("--page", type=int, default=1)
+    sp.add_argument("--limit", type=positive_int, default=10)
+    sp.add_argument("--page", type=positive_int, default=1)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_browse)
 
@@ -1457,7 +1523,7 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
     auth_logout.set_defaults(func=cmd_auth_logout)
 
     sp = sub.add_parser("orders", help="list personal past orders")
-    sp.add_argument("--page", type=int, default=1)
+    sp.add_argument("--page", type=positive_int, default=1)
     sp.add_argument("--date-filter", help="server date filter, e.g. 180")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_orders)
@@ -1471,8 +1537,8 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
         "order-items", help="list items from a past order, or all past orders"
     )
     sp.add_argument("order_id", help="order id or 'all'")
-    sp.add_argument("--page", type=int, default=1)
-    sp.add_argument("--limit", type=int, default=48)
+    sp.add_argument("--page", type=positive_int, default=1)
+    sp.add_argument("--limit", type=positive_int, default=48)
     sp.add_argument("--sort")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_order_items)
@@ -1493,8 +1559,8 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
     sp.set_defaults(func=cmd_invoice_items)
 
     sp = sub.add_parser("favourites", help="list personal Woolworths favourites")
-    sp.add_argument("--page", type=int, default=1)
-    sp.add_argument("--limit", type=int, default=48)
+    sp.add_argument("--page", type=positive_int, default=1)
+    sp.add_argument("--limit", type=positive_int, default=48)
     sp.add_argument("--sort")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_favourites)
@@ -1505,8 +1571,8 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
 
     sp = sub.add_parser("list", help="read the products in one saved list")
     sp.add_argument("list_id")
-    sp.add_argument("--page", type=int, default=1)
-    sp.add_argument("--limit", type=int, default=48)
+    sp.add_argument("--page", type=positive_int, default=1)
+    sp.add_argument("--limit", type=positive_int, default=48)
     sp.add_argument("--sort")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_list_detail)
@@ -1526,14 +1592,17 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_list_delete)
 
-    for command, help_text, handler in (
-        ("list-add", "add a product to a personal saved list", cmd_list_add),
-        ("list-update", "set a saved-list product quantity", cmd_list_update),
+    for command, help_text, handler, qty_required in (
+        ("list-add", "add a product to a personal saved list", cmd_list_add, False),
+        ("list-update", "set a saved-list product quantity", cmd_list_update, True),
     ):
         sp = sub.add_parser(command, help=help_text)
         sp.add_argument("list_id")
         sp.add_argument("sku")
-        sp.add_argument("--quantity", type=positive_quantity, default=1)
+        if qty_required:
+            sp.add_argument("--quantity", type=positive_quantity, required=True)
+        else:
+            sp.add_argument("--quantity", type=positive_quantity, default=1)
         sp.add_argument("--json", action="store_true")
         sp.set_defaults(func=handler)
 
@@ -1550,13 +1619,16 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_cart)
 
-    for command, help_text, func in (
-        ("cart-add", "increment a product quantity in the trolley", cmd_cart_add),
-        ("cart-update", "set a product quantity in the trolley", cmd_cart_update),
+    for command, help_text, func, qty_required in (
+        ("cart-add", "increment a product quantity in the trolley", cmd_cart_add, False),
+        ("cart-update", "set a product quantity in the trolley", cmd_cart_update, True),
     ):
         sp = sub.add_parser(command, help=help_text)
         sp.add_argument("sku")
-        sp.add_argument("--quantity", type=positive_quantity, default=1)
+        if qty_required:
+            sp.add_argument("--quantity", type=positive_quantity, required=True)
+        else:
+            sp.add_argument("--quantity", type=positive_quantity, default=1)
         sp.add_argument("--unit", choices=("Each", "Kg"), default="Each")
         sp.add_argument("--json", action="store_true")
         sp.set_defaults(func=func)

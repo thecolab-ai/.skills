@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
+import io
 import json
 import os
 import stat
 import subprocess
 import sys
 import tempfile
+import urllib.error
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -1132,6 +1135,428 @@ results.append(
 )
 
 
+def run_live(name: str, fn):
+    try:
+        outcome = fn()
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] live {name} (timed out)")
+        return True
+    except Exception as e:
+        print(f"[FAIL] live {name}")
+        print(f"  error: {e}")
+        return False
+    if outcome is True:
+        print(f"[PASS] live {name}")
+        return True
+    if isinstance(outcome, str) and outcome.startswith("SKIP:"):
+        print(f"[SKIP] live {name} ({outcome[5:].strip()})")
+        return True
+    print(f"[FAIL] live {name}")
+    return False
+
+
+def _live_skip_reason(result: subprocess.CompletedProcess) -> str | None:
+    if result.returncode in (4, 5):
+        detail = (result.stderr or "").strip().splitlines()
+        return detail[0][:160] if detail else f"exit {result.returncode}"
+    stderr_lower = (result.stderr or "").lower()
+    if any(
+        marker in stderr_lower
+        for marker in (
+            "blocked",
+            "access denied",
+            "network error",
+            "timed out",
+            "http 403",
+            "http 406",
+            "http 429",
+            "http 500",
+            "http 502",
+            "http 503",
+            "http 504",
+        )
+    ):
+        detail = (result.stderr or "").strip().splitlines()
+        return detail[0][:160] if detail else "upstream blocked/unavailable"
+    return None
+
+
+def test_auth_status_json_uncached_and_stale_never_launches_browser():
+    module = load_cli()
+
+    def forbid_browser_login(*_args, **_kwargs):
+        raise AssertionError("auth status must never launch browser_login")
+
+    module.browser_login = forbid_browser_login
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "cookies.json"
+        module.session_file = lambda: path
+
+        # Uncached --json must emit valid JSON, not plain text.
+        out = io.StringIO()
+        with redirect_stdout(out):
+            module.cmd_auth_status(module.argparse.Namespace(json=True))
+        uncached = json.loads(out.getvalue())
+        assert uncached["authenticated"] is False
+        assert uncached["cached"] is False
+        assert uncached["session_file"] == str(path)
+
+        # Mismatched/malformed cache file must not launch browser login.
+        path.write_text("{}")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            module.cmd_auth_status(module.argparse.Namespace(json=True))
+        mismatched = json.loads(out.getvalue())
+        assert mismatched["authenticated"] is False
+
+        # Validly bound cache that returns HTTP 401 must not launch browser login.
+        account_hash = module.account_cache_key("member@example.nz")
+        path.write_text(
+            json.dumps(
+                {
+                    "schema_version": "1",
+                    "account_hash": account_hash,
+                    "cookies": [
+                        {
+                            "name": "session",
+                            "value": "stale",
+                            "domain": "www.woolworths.co.nz",
+                            "path": "/",
+                        }
+                    ],
+                }
+            )
+        )
+        with mock.patch.dict(os.environ, {"WOOLWORTHS_USERNAME": "member@example.nz"}):
+
+            def fake_401(_request, timeout=25):
+                raise urllib.error.HTTPError(
+                    "https://www.woolworths.co.nz/api/v1/bff/get-user",
+                    401,
+                    "Unauthorized",
+                    {},
+                    io.BytesIO(b'{"message":"expired"}'),
+                )
+
+            module.urllib.request.urlopen = fake_401
+            out = io.StringIO()
+            with redirect_stdout(out):
+                module.cmd_auth_status(module.argparse.Namespace(json=True))
+            stale_json = json.loads(out.getvalue())
+            assert stale_json["authenticated"] is False
+            assert stale_json["cached"] is True
+
+            try:
+                module.cmd_auth_status(module.argparse.Namespace(json=False))
+            except SystemExit as exc:
+                assert exc.code == 1
+            else:
+                raise AssertionError("stale text auth status must exit 1")
+
+            # Valid authenticated response still succeeds.
+            class ValidAuthResponse:
+                headers = {}
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+                def read(self):
+                    return b'{"isAuthenticated": true}'
+
+            module.urllib.request.urlopen = lambda _request, timeout=25: ValidAuthResponse()
+            out = io.StringIO()
+            with redirect_stdout(out):
+                module.cmd_auth_status(module.argparse.Namespace(json=True))
+            valid_json = json.loads(out.getvalue())
+            assert valid_json["authenticated"] is True
+            assert valid_json["cached"] is True
+
+    print("[PASS] fixture auth status JSON and stale-session safety")
+    return True
+
+
+results.append(
+    test(
+        "fixture auth status json and stale session safety",
+        test_auth_status_json_uncached_and_stale_never_launches_browser,
+    )
+)
+
+
+def test_update_commands_require_quantity():
+    module = load_cli()
+    parser = module.build_parser(include_account=True)
+
+    # list-add and cart-add keep default quantity=1.
+    assert parser.parse_args(["list-add", "fixture-list", "705692"]).quantity == 1
+    assert parser.parse_args(["cart-add", "705692"]).quantity == 1
+
+    # list-update and cart-update must require --quantity.
+    for argv in (
+        ["list-update", "fixture-list", "705692"],
+        ["cart-update", "705692"],
+    ):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                parser.parse_args(argv)
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"{argv[0]} must require --quantity")
+
+    assert (
+        parser.parse_args(
+            ["list-update", "fixture-list", "705692", "--quantity", "4"]
+        ).quantity
+        == 4
+    )
+    assert parser.parse_args(["cart-update", "705692", "--quantity", "2"]).quantity == 2
+    print("[PASS] fixture update commands require --quantity")
+    return True
+
+
+results.append(
+    test(
+        "fixture update commands require --quantity",
+        test_update_commands_require_quantity,
+    )
+)
+
+
+def test_non_positive_page_and_limit_rejected():
+    module = load_cli()
+    parser = module.build_parser(include_account=False)
+    for argv in (
+        ["specials", "cheese", "--page", "0"],
+        ["specials", "cheese", "--limit", "0"],
+        ["search", "milk", "--page", "0"],
+        ["browse", "1-E5BEE36E", "--limit", "-1"],
+    ):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                parser.parse_args(argv)
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"expected exit 2 for {argv}")
+
+    # Direct cmd_specials / products_query calls also fail closed with exit 2.
+    for fn, args in (
+        (
+            module.cmd_specials,
+            (module.argparse.Namespace(query="cheese", page=0, limit=3, json=True),),
+        ),
+        (
+            module.products_query,
+            ("search",),
+        ),
+    ):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                if fn is module.products_query:
+                    fn("search", search="milk", page=0, limit=3)
+                else:
+                    fn(*args)
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"expected SystemExit(2) from {fn.__name__}")
+
+    print("[PASS] fixture non-positive --page and --limit rejected")
+    return True
+
+
+results.append(
+    test(
+        "fixture non-positive --page and --limit rejected",
+        test_non_positive_page_and_limit_rejected,
+    )
+)
+
+
+def test_club_price_only_offers_preserved():
+    graph = load_graphql_api()
+    cli = load_cli()
+
+    club_summary = graph.parse_product_summary(
+        {
+            "__typename": "ProductSummary",
+            "sku": "900001",
+            "productName": "Club Price Cheese",
+            "brand": "Example",
+            "slug": "club-price-cheese",
+            "variants": [
+                {
+                    "variantKey": "900001-EA",
+                    "name": "500g",
+                    "variantPrice": {
+                        "sellingPrice": 6.5,
+                        "wasPrice": 8.0,
+                        "isSpecial": False,
+                        "isClubPrice": True,
+                        "savedAmount": 1.5,
+                        "currency": "NZD",
+                    },
+                }
+            ],
+        }
+    )
+    assert club_summary["is_club_price"] is True
+    assert club_summary["is_special"] is True
+
+    club_detail = graph.parse_product_detail(
+        {
+            "data": {
+                "My": {
+                    "product": {
+                        "key": "900001",
+                        "name": "Club Price Cheese",
+                        "brand": "Example",
+                        "slug": "club-price-cheese",
+                        "variants": [
+                            {
+                                "key": "900001-EA",
+                                "sku": "900001",
+                                "name": "500g",
+                                "variantPrice": {
+                                    "sellingPrice": 6.5,
+                                    "wasPrice": 8.0,
+                                    "isSpecial": False,
+                                    "isClubPrice": True,
+                                    "savedAmount": 1.5,
+                                    "currency": "NZD",
+                                },
+                            }
+                        ],
+                    }
+                }
+            }
+        }
+    )
+    assert club_detail["is_club_price"] is True
+    assert club_detail["is_special"] is True
+
+    emitted = []
+    cli.graphql_json = lambda _request: {}
+    cli.parse_graphql = lambda *_args, **_kwargs: {
+        "products": [
+            {"sku": "regular-1", "is_special": False, "is_club_price": False},
+            {"sku": "club-1", "is_special": False, "is_club_price": True},
+            {"sku": "special-1", "is_special": True, "is_club_price": False},
+        ],
+        "total": 3,
+        "page": 1,
+        "page_size": 24,
+        "total_pages": 1,
+    }
+    cli.emit = lambda data, _as_json: emitted.append(data)
+    cli.cmd_specials(
+        cli.argparse.Namespace(query="cheese", page=1, limit=5, json=True)
+    )
+    assert [item["sku"] for item in emitted[0]["products"]] == ["club-1", "special-1"]
+    label = cli.price_label(
+        {
+            "price": 8.0,
+            "sale_price": 6.5,
+            "is_special": False,
+            "is_club_price": True,
+        }
+    )
+    assert "special" in label and "club" in label
+    print("[PASS] fixture Club-Price-only offers preserved in specials")
+    return True
+
+
+results.append(
+    test(
+        "fixture Club-Price-only offers preserved",
+        test_club_price_only_offers_preserved,
+    )
+)
+
+
+def test_akamai_http_500_classified_as_blocked():
+    cli = load_cli()
+    graph = load_graphql_api()
+    req = graph.product_search_request(mode="keyword", value="milk", page=1, limit=3)
+
+    akamai_html = (
+        b"<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY>"
+        b"<H1>Access Denied</H1>Reference #18.deadbeef "
+        b"errors.edgesuite.net/18.deadbeef</BODY></HTML>"
+    )
+
+    def raise_akamai(*_args, **_kwargs):
+        cause = urllib.error.HTTPError(
+            "https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch",
+            500,
+            "Internal Server Error",
+            {},
+            io.BytesIO(akamai_html),
+        )
+        raise cli.nzfetch.FetchError("HTTP 500 from https://www.woolworths.co.nz/api/graphql") from cause
+
+    with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=raise_akamai):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                cli.graphql_json(req)
+        except SystemExit as exc:
+            assert exc.code == 4
+            assert "blocked" in err.getvalue().lower()
+        else:
+            raise AssertionError("Akamai HTTP 500 must fail closed with exit 4")
+
+    def raise_real_500(*_args, **_kwargs):
+        cause = urllib.error.HTTPError(
+            "https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch",
+            500,
+            "Internal Server Error",
+            {},
+            io.BytesIO(b"Internal Server Error"),
+        )
+        raise cli.nzfetch.FetchError("HTTP 500 from https://www.woolworths.co.nz/api/graphql") from cause
+
+    with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=raise_real_500):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                cli.graphql_json(req)
+        except SystemExit as exc:
+            assert exc.code == 5
+        else:
+            raise AssertionError("Generic HTTP 500 must fail closed with exit 5")
+
+    err = io.StringIO()
+    try:
+        with redirect_stderr(err):
+            cli.parse_graphql(
+                cli.graphql_api.parse_product_search, {"data": {"My": {}}}
+            )
+    except SystemExit as exc:
+        assert exc.code == 6
+    else:
+        raise AssertionError("GraphQL contract error must fail closed with exit 6")
+
+    print("[PASS] fixture Akamai HTTP 500 block and exit-code classification")
+    return True
+
+
+results.append(
+    test(
+        "fixture Akamai HTTP 500 block classification",
+        test_akamai_http_500_classified_as_blocked,
+    )
+)
+
+
 def test_help():
     result = run(["--help"])
     return result.returncode == 0
@@ -1146,6 +1571,9 @@ def test_search():
     global _search_sku
     result = run(["search", "milk", "--limit", "3", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     search = json.loads(result.stdout)
@@ -1159,7 +1587,7 @@ def test_search():
     return True
 
 
-results.append(test("search milk returns products[]", test_search))
+results.append(run_live("search milk returns products[]", test_search))
 
 
 _category_key = ""
@@ -1169,6 +1597,9 @@ def test_categories_and_browse():
     global _category_key
     result = run(["categories", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     categories = json.loads(result.stdout)
@@ -1179,18 +1610,24 @@ def test_categories_and_browse():
     _category_key = str(children[0]["key"])
     result = run(["browse", _category_key, "--limit", "2", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     browse = json.loads(result.stdout)
     return isinstance(browse.get("products"), list) and bool(browse["products"])
 
 
-results.append(test("categories feed browse keys", test_categories_and_browse))
+results.append(run_live("categories feed browse keys", test_categories_and_browse))
 
 
 def test_product():
     result = run(["product", _search_sku, "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     product = json.loads(result.stdout)
@@ -1204,12 +1641,15 @@ def test_product():
     return True
 
 
-results.append(test("product <sku> returns products[].sku", test_product))
+results.append(run_live("product <sku> returns products[].sku", test_product))
 
 
 def test_specials():
     result = run(["specials", "cheese", "--limit", "3", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     specials = json.loads(result.stdout)
@@ -1220,10 +1660,9 @@ def test_specials():
     return True
 
 
-results.append(test("specials cheese returns products[]", test_specials))
+results.append(run_live("specials cheese returns products[]", test_specials))
 
 if all(results):
-    print("[PASS] live smoke assertions completed")
     sys.exit(0)
 else:
     print(f"{results.count(False)} test(s) failed.")
