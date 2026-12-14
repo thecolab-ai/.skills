@@ -66,9 +66,30 @@ class NewsFixtures(unittest.TestCase):
         import contextlib
         import io
         feed = {'id': 'synthetic', 'name': 'Synthetic', 'url': 'https://example.invalid/rss', 'format': 'rss'}
-        with patch.object(cli.nzfetch, 'fetch_text', return_value='<html><body>Maintenance</body></html>'):
-            res = cli.fetch_feed(feed)
-        self.assertFalse(res['ok'])
+        for html_body in (
+            '<html><body>Maintenance</body></html>',
+            '<!DOCTYPE html><html><head><title>Error</title></head><body><rss><channel/></rss></body></html>',
+            '<html><body><p>Upstream error mentioning <rss version="2.0"><channel></channel></rss></p></body></html>',
+            '<!-- <rss> --><html><body>Error page</body></html>',
+            '<html><body><rss><channel><item><title>Fake</title><link>https://example.invalid/1</link></item></channel></rss></body></html>',
+        ):
+            with self.subTest(html_body=html_body[:40]), patch.object(cli.nzfetch, 'fetch_text', return_value=html_body):
+                res = cli.fetch_feed(feed)
+            self.assertFalse(res['ok'])
+            self.assertIsNotNone(res['error'])
+            self.assertEqual(res['items'], [])
+
+        # Legitimate empty XML feeds (with XML declaration, stylesheet PI, or comments) remain healthy.
+        for empty_feed_xml in (
+            '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Empty</title></channel></rss>',
+            '\ufeff<?xml version="1.0"?><?xml-stylesheet type="text/xsl" href="/rss.xsl"?><!-- comment --><feed xmlns="http://www.w3.org/2005/Atom"><title>Empty</title></feed>',
+        ):
+            with self.subTest(empty_feed_xml=empty_feed_xml[:40]), patch.object(cli.nzfetch, 'fetch_text', return_value=empty_feed_xml):
+                res = cli.fetch_feed(feed)
+            self.assertTrue(res['ok'])
+            self.assertIsNone(res['error'])
+            self.assertEqual(res['items'], [])
+
         failed = [{'feed': feed, 'items': [], 'ok': False, 'error': 'HTTP 503', 'durationMs': 1}]
         with patch.object(cli, 'fetch_feeds', return_value=failed), contextlib.redirect_stderr(io.StringIO()):
             for fn, ns in (

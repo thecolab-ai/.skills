@@ -250,6 +250,35 @@ def parse_atom_items(xml: str, feed: dict) -> list[dict]:
     return items
 
 
+_FEED_ROOT_RE = re.compile(
+    r"<(?:(?:[A-Za-z_][\w.-]*:)?(?:rss|feed)|rdf:RDF)(?:\s[^>]*)?/?>",
+    re.IGNORECASE,
+)
+
+
+def _has_feed_root(xml: str) -> bool:
+    """Return True only when the document root element is RSS, Atom, or RDF."""
+    text = xml.lstrip("\ufeff")
+    pos = 0
+    length = len(text)
+    while pos < length:
+        while pos < length and text[pos].isspace():
+            pos += 1
+        if text.startswith("<!--", pos):
+            end = text.find("-->", pos + 4)
+            if end == -1:
+                return False
+            pos = end + 3
+        elif text.startswith("<?", pos):
+            end = text.find("?>", pos + 2)
+            if end == -1:
+                return False
+            pos = end + 2
+        else:
+            break
+    return bool(_FEED_ROOT_RE.match(text, pos))
+
+
 def fetch_feed(feed: dict) -> dict:
     start = time.monotonic()
     try:
@@ -259,9 +288,9 @@ def fetch_feed(feed: dict) -> dict:
             accept="application/rss+xml,application/atom+xml,application/xml,text/xml,*/*",
         )
         duration_ms = round((time.monotonic() - start) * 1000)
-        items = parse_atom_items(xml, feed) if feed.get("format") == "atom" else parse_rss_items(xml, feed)
-        if not items and not re.search(r"<(?:rss|feed|rdf:RDF)\b", xml[:4000], re.IGNORECASE):
+        if not _has_feed_root(xml):
             return {"feed": feed, "items": [], "ok": False, "error": "unexpected non-feed response", "durationMs": duration_ms}
+        items = parse_atom_items(xml, feed) if feed.get("format") == "atom" else parse_rss_items(xml, feed)
         return {"feed": feed, "items": items, "ok": True, "error": None, "durationMs": duration_ms}
     except nzfetch.Blocked as e:
         return {"feed": feed, "items": [], "ok": False, "error": f"network error: {e}", "durationMs": round((time.monotonic() - start) * 1000)}
