@@ -267,7 +267,9 @@ def _has_feed_root(xml: str) -> bool:
     parser.StartElementHandler = start_element
     try:
         # Stop at the root so item readers can still tolerate HTML entities in feeds.
-        parser.Parse(xml, True)
+        # Many servers (WordPress/PHP especially) emit whitespace or a BOM before
+        # the XML declaration, which Expat would otherwise reject outright.
+        parser.Parse(xml.lstrip("﻿ \t\r\n"), True)
     except RootFound:
         return root.rsplit(" ", 1)[-1].lower() in {"rss", "feed"} or root == (
             "http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF"

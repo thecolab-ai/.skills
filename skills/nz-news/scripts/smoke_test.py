@@ -10,6 +10,7 @@ from unittest.mock import patch
 import cli
 from test_interviews import InterviewTests
 from test_search import SearchMatcherTests
+from test_regressions import FeedRegressionTable
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 CLI = SKILL_DIR / 'scripts/cli.py'
@@ -147,7 +148,7 @@ class NewsFixtures(unittest.TestCase):
 
 
 def main():
-    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(NewsFixtures), unittest.defaultTestLoader.loadTestsFromTestCase(InterviewTests), unittest.defaultTestLoader.loadTestsFromTestCase(SearchMatcherTests)])
+    suite = unittest.TestSuite([unittest.defaultTestLoader.loadTestsFromTestCase(NewsFixtures), unittest.defaultTestLoader.loadTestsFromTestCase(InterviewTests), unittest.defaultTestLoader.loadTestsFromTestCase(SearchMatcherTests), unittest.defaultTestLoader.loadTestsFromTestCase(FeedRegressionTable)])
     result = unittest.TextTestRunner(verbosity=1).run(suite)
     if not result.wasSuccessful():
         return 1
