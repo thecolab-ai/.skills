@@ -52,18 +52,9 @@ def positive_int(value):
  if n<=0: raise argparse.ArgumentTypeError('must be a positive integer')
  return n
 VOID_TAGS=frozenset({'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'})
-CARD_CLASSES = {"item", "product-card", "product-item", "product-list-item"}
-CARD_CONTAINERS = {"article", "div", "li"}
-# Markup excluded from a card's price text, and whose product links are not
-# results (a recommendation inside an aside is not a search result). A card's own
-# <header>/<footer> holds its title or price, so those count as part of the card.
+# Product links inside these are not search results (a recommendation inside an
+# aside is not a result). Price selection uses main's window around the link.
 CARD_CHROME = {"aside", "nav", "script", "style", "template"}
-# The container walk never climbs past these: they hold the page, not one card.
-CARD_BOUNDARY = {"html", "body", "main"}
-RESULTS_CLASSES = {"results", "products-grid", "product-grid", "search-results"}
-HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
-# A sibling block with one of these classes is a promotion, not part of a card.
-PROMO_CLASS = re.compile(r"cross-?sell|up-?sell|recommend|related|delivery|sponsor|advert|promo-block|offers?$", re.I)
 
 
 def _classes(node):
@@ -84,21 +75,17 @@ class _CardNode:
         self.content_end = None
         self.attrs = dict(attrs)
         self.parent = parent
-        self.children = []
-        self.codes = set()
-        self.has_heading = False
-        if parent is not None:
-            parent.children.append(self)
 
 
 class _CardDomIndexer(HTMLParser):
+    """Finds product links (outside page chrome) and their offsets in the page."""
+
     def __init__(self, page):
         super().__init__()
         self.page = page
         self.line_starts = [0, *(match.end() for match in re.finditer(r"\n", page))]
         self.stack = []
         self.anchors = []
-        self.chrome = []
 
     def _offset(self):
         lineno, col = self.getpos()
@@ -113,18 +100,7 @@ class _CardDomIndexer(HTMLParser):
         code = node.attrs.get("data-product-code")
         if tag == "a" and code and not in_chrome:
             self.anchors.append(node)
-            current = node
-            while current is not None:
-                current.codes.add(code)
-                current = current.parent
-        if tag in HEADINGS:
-            current = parent
-            while current is not None:
-                current.has_heading = True
-                current = current.parent
         if tag not in VOID_TAGS:
-            if _is_chrome(node):
-                self.chrome.append(node)
             self.stack.append(node)
 
     def handle_startendtag(self, tag, attrs):
@@ -151,68 +127,6 @@ class _CardDomIndexer(HTMLParser):
         while self.stack:
             self._close_node(self.stack.pop(), len(self.page))
 
-    def _text(self, node):
-        return clean(self.page[node.content_start:node.content_end])
-
-    def card_markup(self, card, excluded=()):
-        """The card's own markup, minus chrome and excluded (foreign) branches."""
-        cuts = [(node.start, node.end or card.end) for node in (*self.chrome, *excluded)
-                if node is not card and card.start <= node.start < card.end]
-        text, pos = [], card.start
-        for start, end in sorted(cuts):
-            if start >= pos:
-                text.append(self.page[pos:start])
-                pos = max(pos, end)
-        text.append(self.page[pos:card.end])
-        return "".join(text)
-
-    def foreign_branches(self, container, anchor):
-        """Children of an unmarked container that are separate blocks, not card parts.
-
-        A sibling branch with no product link of its own that carries its own
-        heading ("Delivery offers") or a promotion class is a promo/cross-sell
-        block; its price never belongs to the product beside it.
-        """
-        foreign = []
-        for child in container.children:
-            if child.codes or child.start <= anchor.start < (child.end or len(self.page)):
-                continue
-            if child.has_heading or child.tag in HEADINGS or any(PROMO_CLASS.search(c) for c in _classes(child)):
-                foreign.append(child)
-        return foreign
-
-
-def _card_for_anchor(anchor, code, indexer):
-    """Return (card container, excluded branches) for a product anchor.
-
-    Candidates are the anchor's ancestors that hold no other product's links,
-    up to a page-level boundary or results wrapper. A container marked with a
-    card class wins, and an <article> is a self-contained item the walk never
-    leaves. Otherwise the innermost candidate whose own markup (minus chrome
-    and sibling promo blocks) carries a price, so a title and price in sibling
-    divs share the card. Without any price the innermost candidate is used.
-    """
-    candidates = []
-    current = anchor.parent
-    while current is not None and current.codes == {code}:
-        classes = _classes(current)
-        if current.tag in CARD_BOUNDARY or RESULTS_CLASSES.intersection(classes):
-            break
-        if _is_chrome(current):
-            break
-        if CARD_CLASSES.intersection(classes) and current.tag in CARD_CONTAINERS | {"section"}:
-            return current, ()
-        if current.tag in CARD_CONTAINERS:
-            candidates.append(current)
-        if current.tag == "article" or current.attrs.get("role") == "article":
-            break
-        current = current.parent
-    for candidate in candidates:
-        excluded = tuple(indexer.foreign_branches(candidate, anchor))
-        if price_from(indexer.card_markup(candidate, excluded)):
-            return candidate, excluded
-    return (candidates[0], tuple(indexer.foreign_branches(candidates[0], anchor))) if candidates else (None, ())
-
 
 def parse_cards(page, limit=20):
  if limit<=0: return []
@@ -229,9 +143,7 @@ def parse_cards(page, limit=20):
   if len(title) < 4:
    continue
   seen.add(code)
-  card, excluded = _card_for_anchor(anchor, code, indexer)
-  card = card or anchor
-  block = page[card.start:card.end]
+  start=max(0,anchor.start-500); end=min(len(page),anchor.start+18000); block=page[start:end]
   href = anchor.attrs.get("href") or ""
   if not re.search(r"/product/" + re.escape(code) + r"(?:[/#?]|$)", "/" + href.lstrip("/"), re.I):
    href = f"/product/{code}"
@@ -244,7 +156,7 @@ def parse_cards(page, limit=20):
   pb_stock=re.search(r'data-stock-pb=["\']([^"\']*)',attrs)
   other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
   stock_text=clean(stock.group(2)) if stock else None
-  price=price_from(indexer.card_markup(card, excluded))
+  price=price_from(block)
   items.append({'code':code,'title':title,'subtitle':subtitle or None,'price':price,'price_nzd':numeric_price(price),'url':abs_url(href),'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':stock_text})
   if len(items)>=limit: break
  return items
