@@ -243,70 +243,83 @@ def _strip_city_postcode(words: list[str]) -> list[str]:
     return suburb
 
 
-def parse_address(value: str) -> dict[str, str] | None:
-    """Parse only number[/unit], suffix, street type and optional suburb; never fuzzy match."""
-    if re.search(r"\d\s*[-–]\s*\d", value):
-        return None  # A number range is not an exact individual property address.
-    # When comma-separated (e.g. "10 Keywella Drive, Conifer Grove, Auckland 2112"),
-    # parse the street clause before the first comma so street-type words inside a
-    # suburb name (like "Grove" or "Lane") cannot hijack the street type.
-    if "," in value:
-        head_raw, tail_raw = value.split(",", 1)
-        head_norm = normalise_words(head_raw)
-        head_match = re.fullmatch(r"(?:unit )?(?:(\d+[a-z]?)/)?(\d+)([a-z]?) (.+)", head_norm)
-        if head_match:
-            unit, number, suffix, street_tail = head_match.groups()
-            street_words = street_tail.split()
-            if len(street_words) >= 2 and street_words[-1] in STREET_TYPES:
-                suburb = _strip_city_postcode(normalise_words(tail_raw).split())
-                return {
-                    "unit": unit or "",
-                    "number": str(int(number)),
-                    "suffix": suffix,
-                    "street": normalise_name(street_words[:-1]),
-                    "type": STREET_TYPES[street_words[-1]],
-                    "suburb": normalise_name(suburb),
-                }
-    value = normalise_words(value)
-    match = re.fullmatch(r"(?:unit )?(?:(\d+[a-z]?)/)?(\d+)([a-z]?) (.+)", value)
-    if not match:
-        return None
-    unit, number, suffix, tail = match.groups()
-    words = tail.split()
-    # A suburb's leading St is a name prefix, not the street-type boundary.
-    saint_suburbs = {("st", "heliers"), ("st", "johns"), ("st", "marys"), ("st", "lukes")}
-    positions = [i for i, word in enumerate(words) if i > 0 and word in STREET_TYPES
-                 and tuple(words[i:i + 2]) not in saint_suburbs]
-    if not positions:
-        return None
-    # Follow the first contiguous run of street-type tokens so compound street names
-    # like "Park Rise Road" keep "Road", while trailing suburbs like "Conifer Grove"
-    # or "Green Lane" stay in the suburb clause.
-    index = positions[0]
-    while index + 1 in positions:
-        index += 1
-    suburb = _strip_city_postcode(words[index + 1:])
+ADDRESS_HEAD = re.compile(r"(?:unit )?(?:(\d+[a-z]?)/)?(\d+)([a-z]?) (.+)")
+# A suburb's leading St is a name prefix, not the street-type boundary.
+SAINT_SUBURBS = {("st", "heliers"), ("st", "johns"), ("st", "marys"), ("st", "lukes")}
+
+
+def _split_points(words: list[str]) -> list[int]:
+    """Possible street-type boundaries, most likely first.
+
+    A boundary is the last token of a contiguous run of street-type words (so
+    "Park Rise Road" keeps "Road"). Earlier runs are preferred, so trailing
+    suburbs such as "Conifer Grove" or "Green Lane" stay in the suburb. The one
+    exception is a run ending in "St": that token doubles as the "Saint" name
+    prefix ("Mount St John Avenue"), so when a later boundary exists it is tried
+    first. Every boundary is still returned so exact matching can let the
+    comma-delimited Council address decide between genuinely ambiguous readings.
+    """
+    positions = {i for i, word in enumerate(words) if i > 0 and word in STREET_TYPES
+                 and tuple(words[i:i + 2]) not in SAINT_SUBURBS}
+    ends = sorted(i for i in positions if i + 1 not in positions)
+    saint_like = [i for i in ends if words[i] == "st" and i != ends[-1]]
+    return [i for i in ends if i not in saint_like] + saint_like
+
+
+def _build(unit: str | None, number: str, suffix: str, words: list[str], index: int,
+           extra_suburb: list[str]) -> dict[str, str]:
+    suburb = _strip_city_postcode(words[index + 1:] + extra_suburb)
     return {"unit": unit or "", "number": str(int(number)), "suffix": suffix,
             "street": normalise_name(words[:index]), "type": STREET_TYPES[words[index]],
             "suburb": normalise_name(suburb)}
 
 
-def exact_properties(items: list[dict[str, str]], query: str) -> list[dict[str, str]]:
-    wanted = parse_address(query)
-    if wanted is None:
+def address_candidates(value: str) -> list[dict[str, str]]:
+    """All structurally valid readings of an address, most likely first; never fuzzy."""
+    if re.search(r"\d\s*[-–]\s*\d", value):
+        return []  # A number range is not an exact individual property address.
+    # When comma-separated (e.g. "10 Keywella Drive, Conifer Grove, Auckland 2112"),
+    # the street type must sit in the clause before the first comma, so street-type
+    # words in the suburb name (like "Grove" or "Lane") cannot hijack it.
+    if "," in value:
+        head_raw, tail_raw = value.split(",", 1)
+        head_match = ADDRESS_HEAD.fullmatch(normalise_words(head_raw))
+        if head_match:
+            unit, number, suffix, street_tail = head_match.groups()
+            words = street_tail.split()
+            tail = normalise_words(tail_raw).split()
+            found = [_build(unit, number, suffix, words, i, tail) for i in _split_points(words)]
+            if found:
+                return found
+    match = ADDRESS_HEAD.fullmatch(normalise_words(value))
+    if not match:
         return []
+    unit, number, suffix, tail = match.groups()
+    words = tail.split()
+    return [_build(unit, number, suffix, words, i, []) for i in _split_points(words)]
+
+
+def parse_address(value: str) -> dict[str, str] | None:
+    """Parse only number[/unit], suffix, street type and optional suburb; never fuzzy match."""
+    found = address_candidates(value)
+    return found[0] if found else None
+
+
+def _same_property(wanted: dict[str, str], found: dict[str, str]) -> bool:
+    if not all(found[key] == wanted[key] for key in ("number", "suffix", "street", "type")):
+        return False
+    if wanted["unit"] and found["unit"] != wanted["unit"]:
+        return False
+    return not (wanted["suburb"] and found["suburb"] != wanted["suburb"])
+
+
+def exact_properties(items: list[dict[str, str]], query: str) -> list[dict[str, str]]:
+    wanted = address_candidates(query)
     matches = []
     for item in items:
         found = parse_address(item.get("address", ""))
-        if found is None:
-            continue
-        if not all(found[key] == wanted[key] for key in ("number", "suffix", "street", "type")):
-            continue
-        if wanted["unit"] and found["unit"] != wanted["unit"]:
-            continue
-        if wanted["suburb"] and found["suburb"] != wanted["suburb"]:
-            continue
-        matches.append(item)
+        if found is not None and any(_same_property(reading, found) for reading in wanted):
+            matches.append(item)
     return list({item["id"]: item for item in matches}.values())
 
 
@@ -326,16 +339,21 @@ MATCH_WEIGHTS = {"number": 25, "suffix": 10, "street": 30, "type": 15,
 
 def rank_properties(items: list[dict[str, Any]], query: str) -> list[dict[str, Any]]:
     """Score component equality, not fuzzy similarity; 100 requires a full address."""
-    wanted = parse_address(query)
+    readings = address_candidates(query) or [None]
     exact_ids = {item["id"] for item in exact_properties(items, query)}
     ranked = []
     for item in {item["id"]: item for item in items}.values():
         found = parse_address(item["address"])
-        components = {key: bool(wanted is not None and found is not None
-                                and wanted[key] == found[key]
-                                and (key != "suburb" or wanted[key]))
-                      for key in MATCH_WEIGHTS}
-        score = sum(weight for key, weight in MATCH_WEIGHTS.items() if components[key])
+        # Score against whichever structural reading of the query fits this item best.
+        score, components = -1, {}
+        for wanted in readings:
+            parts = {key: bool(wanted is not None and found is not None
+                               and wanted[key] == found[key]
+                               and (key != "suburb" or wanted[key]))
+                     for key in MATCH_WEIGHTS}
+            total = sum(weight for key, weight in MATCH_WEIGHTS.items() if parts[key])
+            if total > score:
+                score, components = total, parts
         ranked.append({**item, "match_score": score, "match_components": components,
                        "exact_match": item["id"] in exact_ids,
                        "auto_selectable": all(components.values())})

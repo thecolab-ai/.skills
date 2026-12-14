@@ -3,6 +3,7 @@
 import importlib.util
 import io
 import json
+import re
 import sys
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -228,6 +229,124 @@ def test_suburb_street_types_and_schedule_html():
     print("[PASS] fixture suburb street-type words and HTML schedule label-drift fail-closed")
 
 
+def _run_schedule(query, addresses, html, extra=()):
+    """Offline end-to-end run: synthetic Council items, saved schedule HTML, no network."""
+    items = {"items": [{"id": f"1000000000{i}", "address": a} for i, a in enumerate(addresses)]}
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(cli, "current_public_token", return_value="synthetic-public-token"), \
+         patch.object(cli, "fetch_json", return_value=items) as fetch, \
+         patch.object(cli, "fetch_text", return_value=html), \
+         redirect_stdout(out), redirect_stderr(err):
+        code = cli.main(["schedule", *extra, *([query] if query else []), "--json"])
+    sent = None
+    if fetch.call_args:
+        sent = cli.urllib.parse.parse_qs(cli.urllib.parse.urlparse(fetch.call_args.args[0]).query)["query"][0]
+    assert "Traceback" not in err.getvalue(), err.getvalue()
+    return code, json.loads(out.getvalue()), sent
+
+
+def _addr(street, kind, suburb="", number="10", suffix="", unit=""):
+    return {"unit": unit, "number": number, "suffix": suffix, "street": street,
+            "type": kind, "suburb": suburb}
+
+
+# Rows from the #414 review probe table (row number in the comment) plus nearby valid inputs.
+PARSE_ROWS_414 = [
+    ("10 Mount St John Avenue Epsom", _addr("mount st john", "avenue", "epsom")),        # 12 (blocker)
+    ("10 Mt St John Ave Epsom", _addr("mount st john", "avenue", "epsom")),              # 12 variant
+    ("10 Mount St John Avenue, Epsom", _addr("mount st john", "avenue", "epsom")),       # 13
+    ("10 Mount St John Avenue, Epsom, Auckland 1023", _addr("mount st john", "avenue", "epsom")),
+    ("10 Keywella Drive Conifer Grove", _addr("keywella", "drive", "conifer grove")),    # 1
+    ("12 Grove Road, Conifer Grove", _addr("grove", "road", "conifer grove", "12")),     # 2
+    ("12 Grove Road Conifer Grove, Auckland 2112", _addr("grove", "road", "conifer grove", "12")),  # 15
+    ("1 Grove Road Green Lane", _addr("grove", "road", "green lane", "1")),
+    ("5 Bay View Road, Mount Eden", _addr("bay view", "road", "mount eden", "5")),       # 8
+    ("5 Bay View Road Mount Eden", _addr("bay view", "road", "mount eden", "5")),        # 8
+    ("3/10 Park Terrace, Grafton", _addr("park", "terrace", "grafton", unit="3")),       # 9
+    ("12A Tawa Rd Onehunga", _addr("tawa", "road", "onehunga", "12", "a")),             # 10
+    ("12A Grove Road, Conifer Grove", _addr("grove", "road", "conifer grove", "12", "a")),  # 10
+    ("10 Park Rise Road Onehunga", _addr("park rise", "road", "onehunga")),             # 11
+    ("5 Green Lane East Remuera", _addr("green", "lane", "east remuera", "5")),          # 11
+    ("12 St Heliers Bay Road St Heliers", _addr("st heliers bay", "road", "st heliers", "12")),  # 11
+    ("8 Way Street Grey Lynn", _addr("way", "street", "grey lynn", "8")),                # 11
+    ("4 Queen St Ponsonby", _addr("queen", "street", "ponsonby", "4")),                  # nearby
+    ("7 Saint Vincent Avenue Remuera", _addr("st vincent", "avenue", "remuera", "7")),   # nearby
+    ("2 Queen St, St Marys Bay", _addr("queen", "street", "st marys bay", "2")),         # nearby
+]
+UNPARSED_ROWS_414 = ["Conifer Grove", "Flat 2, 7 Beach Road, Mairangi Bay", ", , ,", "12 , Road"]  # 6, 14, 18
+# (query, Council items, expected selected index, expected upstream query or None)
+E2E_ROWS_414 = [
+    ("10 Mount St John Avenue Epsom", ["10 Mount St John Avenue, Epsom, Auckland 1023"], 0,
+     "10 mount st john avenue epsom"),                                                   # 12 (blocker)
+    ("10 Mt St John Ave Epsom", ["10 Mount St John Avenue, Epsom, Auckland 1023",
+                                "10 Mount St John Street, Epsom, Auckland 1023"], 0, None),
+    ("10 Keywella Drive Conifer Grove", ["10 Keywella Drive, Conifer Grove, Auckland 2112"], 0,
+     "10 keywella drive conifer grove"),                                                 # 1
+    ("12 Grove Road, Conifer Grove", ["12 Grove Road, Conifer Grove, Auckland 2112"], 0, None),  # 2
+    ("12 Grove Road Conifer Grove, Auckland 2112", ["12 Grove Road, Conifer Grove, Auckland 2112"], 0,
+     "12 grove road conifer grove"),                                                     # 15
+    ("1 Queen Street, Auckland Central", ["1 Queen Street, Auckland Central, Auckland 1010"], 0, None),  # 7
+    ("3/10 Park Terrace, Grafton", ["3/10 Park Terrace, Grafton", "4/10 Park Terrace, Grafton"], 0, None),  # 9
+    ("10 Queen St Green Lane", ["10 Queen Street, Green Lane, Auckland 1051"], 0, None),  # nearby
+]
+
+
+def _check_parse_row(raw, expected):
+    assert cli.parse_address(raw) == expected, (raw, cli.parse_address(raw))
+
+
+def _check_unparsed_row(raw):
+    assert cli.parse_address(raw) is None, (raw, cli.parse_address(raw))
+
+
+def _check_e2e_row(query, addresses, want, sent_query):
+    html = (S / "tests/fixtures/schedule-page.html").read_text(encoding="utf-8")
+    code, payload, sent = _run_schedule(query, addresses, html)
+    result = payload["results"][0]
+    assert code == 0 and result["status"] == "exact", (query, code, result.get("status"))
+    assert result["matched_property"]["id"] == f"1000000000{want}", (query, result["matched_property"])
+    assert result["household"]["next_dates"]["rubbish"] == "Friday, 1 August", query
+    if sent_query:
+        assert sent == sent_query, (query, sent)
+
+
+def _check_schedule_page_rows():
+    """Rows 3, 4, 5, 17 (schedule page drift/empty/no food scraps/blocked) and row 19."""
+    html = (S / "tests/fixtures/schedule-page.html").read_text(encoding="utf-8")
+    drifted = (html.replace("Rubbish:", "General waste:").replace("Recycling:", "Mixed:")
+               .replace("Food scraps:", "Organics:").replace("<h4>", "<h5>").replace("</h4>", "</h5>")
+               .replace("Rubbish</h5>", "Waste</h5>").replace("Recycling</h5>", "Mixed</h5>")
+               .replace("Food scraps</h5>", "Organics</h5>"))
+    empty = re.sub(r"<div>.*</div>", "", html, flags=re.S)
+    blocked = (S / "tests/fixtures/blocked-live.html").read_text(encoding="utf-8")
+    for page in (drifted, empty, blocked):
+        code, payload, _ = _run_schedule(None, [], page, ("--property-id", "10000000001"))
+        assert code == 6 and payload["error"]["type"] == "schema_failure", (code, payload)
+    no_food = re.sub(r"<span>Food scraps:</span>\s*<span>[^<]*</span>", "", html)
+    no_food = re.sub(r"<div>\s*<h4>Food scraps</h4>.*?</div>", "", no_food, flags=re.S)
+    code, payload, _ = _run_schedule(None, [], no_food, ("--property-id", "10000000001"))
+    household = payload["results"][0]["household"]
+    assert code == 0 and household["next_dates"]["food_scraps"] is None, payload
+    assert household["frequency"]["food_scraps"] is None and household["next_dates"]["rubbish"], household
+    code, payload, _ = _run_schedule("9" * 5000 + " Tawa Road Onehunga", [], html)
+    assert code == 6 and "error" in payload, (code, payload)
+
+
+def review_414_checks():
+    """Every regression row as an independent zero-argument check."""
+    return ([lambda r=r, e=e: _check_parse_row(r, e) for r, e in PARSE_ROWS_414]
+            + [lambda r=r: _check_unparsed_row(r) for r in UNPARSED_ROWS_414]
+            + [lambda row=row: _check_e2e_row(*row) for row in E2E_ROWS_414]
+            + [_check_schedule_page_rows])
+
+
+def test_review_414_probe_regressions():
+    checks = review_414_checks()
+    for check in checks:
+        check()
+    print(f"[PASS] fixture #414 review probes: {len(checks)} rows incl. Mount St John, Conifer Grove, units, saints, drift")
+
+
 if __name__ == "__main__":
     status = run_contract_test(S)
     test_matching()
@@ -237,4 +356,5 @@ if __name__ == "__main__":
     test_normalised_upstream_query()
     test_scores_and_pick()
     test_suburb_street_types_and_schedule_html()
+    test_review_414_probe_regressions()
     raise SystemExit(status)
