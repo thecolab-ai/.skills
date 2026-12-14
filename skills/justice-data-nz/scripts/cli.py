@@ -65,12 +65,24 @@ def key_text(value: Any) -> str:
     return re.sub(r"[^a-z0-9]+", " ", clean_text(value).lower()).strip()
 
 
-def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, str]:
+def fetch_bytes(
+    url: str,
+    timeout: int = DEFAULT_TIMEOUT,
+    *,
+    expect_json: bool = False,
+    accept: str | None = None,
+) -> tuple[bytes, str, str]:
+    default_accept = (
+        "application/json,*/*;q=0.8"
+        if expect_json
+        else "text/html,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*;q=0.8"
+    )
     try:
         body, content_type, final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
-            accept="text/html,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*;q=0.8",
+            accept=accept or default_accept,
+            expect_json=expect_json,
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
             context=ssl.create_default_context(),
         )
@@ -86,12 +98,12 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, s
 
 
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str]:
-    body, final_url, _ = fetch_bytes(url, timeout=timeout)
+    body, final_url, _ = fetch_bytes(url, timeout=timeout, expect_json=False)
     return body.decode("utf-8", errors="replace"), final_url
 
 
 def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
-    body, _, _ = fetch_bytes(url, timeout=timeout)
+    body, _, _ = fetch_bytes(url, timeout=timeout, expect_json=True)
     try:
         return json.loads(body.decode("utf-8", errors="replace"))
     except json.JSONDecodeError as exc:
@@ -268,10 +280,10 @@ class Workbook:
         self.source_url = source_url
         try:
             self.zf = zipfile.ZipFile(BytesIO(body))
-        except zipfile.BadZipFile as exc:
+            self.shared_strings = self._read_shared_strings()
+            self.sheets = self._read_sheet_paths()
+        except (zipfile.BadZipFile, KeyError, ET.ParseError) as exc:
             raise CliError(f"invalid XLSX workbook from {source_url}: {exc}", code="invalid_xlsx", source_url=source_url) from exc
-        self.shared_strings = self._read_shared_strings()
-        self.sheets = self._read_sheet_paths()
 
     def _read_shared_strings(self) -> list[str]:
         if "xl/sharedStrings.xml" not in self.zf.namelist():
@@ -311,8 +323,11 @@ class Workbook:
         return raw
 
     def rows(self, sheet_name: str) -> list[list[str]]:
-        path = self.sheets[sheet_name]
-        root = ET.fromstring(self.zf.read(path))
+        try:
+            path = self.sheets[sheet_name]
+            root = ET.fromstring(self.zf.read(path))
+        except (KeyError, ET.ParseError) as exc:
+            raise CliError(f"invalid XLSX worksheet {sheet_name}: {exc}", code="invalid_xlsx", source_url=self.source_url) from exc
         rows: list[list[str]] = []
         for row in root.findall("a:sheetData/a:row", XML_NS):
             values: list[str] = []
@@ -380,6 +395,16 @@ def row_year_columns(row: list[str]) -> list[tuple[int, int]]:
         text = clean_text(value)
         if re.fullmatch(r"(19|20)\d{2}", text):
             years.append((index, int(text)))
+            continue
+        fy = re.fullmatch(r"((?:19|20)\d{2})\s*/\s*((?:19|20)?\d{2})", text)
+        if fy:
+            start_year = int(fy.group(1))
+            end_raw = fy.group(2)
+            end_year = int(end_raw) if len(end_raw) == 4 else (start_year // 100) * 100 + int(end_raw)
+            if end_year < start_year:
+                end_year += 100
+            if end_year == start_year + 1:
+                years.append((index, end_year))
     return years
 
 
@@ -462,6 +487,8 @@ def extract_year_rows(
             value = clean_text(row[index] if index < len(row) else "")
             if value:
                 previous_dimensions[index] = value
+                for deeper in [k for k in previous_dimensions if k > index]:
+                    del previous_dimensions[deeper]
             elif index in previous_dimensions:
                 value = previous_dimensions[index]
             dim_values.append(value)
@@ -510,8 +537,15 @@ def filter_records(records: list[dict[str, Any]], query: str | None, *, key_cont
 def filter_age_group(records: list[dict[str, Any]], age_group: str) -> list[dict[str, Any]]:
     if age_group.lower() == "all":
         return records
-    filtered = filter_records(records, age_group, key_contains="age group")
-    return filtered or records
+    has_age_col = any(
+        "age group" in key_text(key)
+        for record in records
+        for key in record
+        if key not in {"value", "raw_value"}
+    )
+    if not has_age_col:
+        return records
+    return filter_records(records, age_group, key_contains="age group")
 
 
 def source_info(table: dict[str, Any], workbook: Workbook | None = None) -> dict[str, Any]:
