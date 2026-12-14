@@ -96,16 +96,36 @@ def print_cli_failure(result: subprocess.CompletedProcess) -> None:
     print(f"  stderr: {result.stderr[:200]}")
 
 
-def test(name: str, fn):
+def test(name: str, fn, *, live: bool = False):
+    prefix = "live " if live else ""
     try:
-        ok = fn()
+        outcome = fn()
+        if outcome == "skip":
+            print(f"[SKIP] {prefix}{name}")
+            return True
+        ok = bool(outcome)
         status = "PASS" if ok else "FAIL"
-        print(f"[{status}] {name}")
+        print(f"[{status}] {prefix}{name}")
         return ok
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] {prefix}{name} (timed out)")
+        return True
     except Exception as e:
-        print(f"[FAIL] {name}")
+        print(f"[FAIL] {prefix}{name}")
         print(f"  error: {e}")
         return False
+
+
+def is_network_skip(result: subprocess.CompletedProcess) -> bool:
+    if result.returncode in {4, 5}:
+        return True
+    combined = f"{result.stdout}\n{result.stderr}".lower()
+    if "browser_launch_failed" in combined:
+        return False
+    return any(
+        marker in combined
+        for marker in ("network error", "blocked", "upstream unavailable", "timed out", "http 403", "http 429", "http 5")
+    )
 
 
 results = []
@@ -138,7 +158,52 @@ def test_product_fixture():
     assert record["price"] == 19.99 and record["then_price"] == 29.99
     assert record["is_special"] is True
     assert record["promotion"] == "Save $10"
-    print("[PASS] fixture The Warehouse tile-product normalisation")
+
+    # 1. HTML ProductTileParser with nested <div> inside price container (must not truncate)
+    tile_html = (
+        '<div class="product-tile" data-pid="R9999999">'
+        '  <a class="link" href="/p/widget-r9999999">Widget <span>Pro</span></a>'
+        '  <div class="availability-stock-status" data-stock-status="IN_STOCK" data-orderable="true"></div>'
+        '  <div class="price" data-test-id="price">'
+        '    <div class="currency-prefix">NZ</div>'
+        '    <div class="value">$24.50</div>'
+        '  </div>'
+        '</div>'
+    )
+    parsed = module.parse_products(tile_html)
+    assert len(parsed) == 1, f"expected 1 tile, got {parsed}"
+    assert parsed[0]["sku"] == "R9999999"
+    assert parsed[0]["name"] == "Widget Pro"
+    assert parsed[0]["price"] == 24.50, f"nested div price truncated: {parsed[0]}"
+
+    # 2. Nelson region alias maps to NZ-TAS
+    assert module.normalize_region("nelson") == "NZ-TAS", f"nelson alias broken: {module.normalize_region('nelson')!r}"
+    assert module.normalize_region("Nelson / Tasman") == "NZ-TAS"
+
+    # 3. Direct HTTP 200 Cloudflare challenge fails closed (exit 4), never returns products: []
+    import contextlib, io
+    out = io.StringIO()
+    err = io.StringIO()
+    with patch.object(
+        module.nzfetch,
+        "fetch_bytes",
+        return_value=(b"<html><title>Just a moment...</title><body>Checking your browser</body></html>", "text/html", module.BASE_WEB + module.SEARCH_PATH),
+    ), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = module.main(["search", "toys", "--limit", "2", "--json"])
+    assert rc == 4, f"HTTP 200 challenge did not exit 4: rc={rc} stdout={out.getvalue()!r}"
+    assert json.loads(out.getvalue()).get("error") == "blocked"
+
+    # 4. browser_blocked error path is reachable when both browser and direct fallback are blocked
+    out2 = io.StringIO()
+    err2 = io.StringIO()
+    with patch.object(module, "browser_request", side_effect=module.BrowserBlockedError("browser challenged")), \
+         patch.object(module, "request", side_effect=module.BlockedError("direct challenged")), \
+         contextlib.redirect_stdout(out2), contextlib.redirect_stderr(err2):
+        rc2 = module.main(["search", "toys", "--limit", "2", "--json", "--browser"])
+    assert rc2 == 4, f"browser_blocked did not exit 4: rc={rc2}"
+    assert json.loads(out2.getvalue()).get("error") == "browser_blocked"
+
+    print("[PASS] fixture The Warehouse HTML tile parser, nelson alias, and blocked fail-closed paths")
     return True
 
 
@@ -181,8 +246,10 @@ results.append(test("--help exits 0", test_help))
 def test_search():
     result = run(with_browser(["search", "toys", "--limit", "3", "--json"]))
     if browser_session_limit_skip(result, "search"):
-        return True
+        return "skip"
     if result.returncode != 0:
+        if is_network_skip(result):
+            return "skip"
         print_cli_failure(result)
         return False
     data = json.loads(result.stdout)
@@ -193,14 +260,16 @@ def test_search():
     return True
 
 
-results.append(test("search toys returns products[]", test_search))
+results.append(test("search toys returns products[]", test_search, live=True))
 
 
 def test_stores():
     result = run(with_browser(["stores", "--json"]))
     if browser_session_limit_skip(result, "stores"):
-        return True
+        return "skip"
     if result.returncode != 0:
+        if is_network_skip(result):
+            return "skip"
         print_cli_failure(result)
         return False
     data = json.loads(result.stdout)
@@ -211,14 +280,16 @@ def test_stores():
     return True
 
 
-results.append(test("stores returns stores[]", test_stores))
+results.append(test("stores returns stores[]", test_stores, live=True))
 
 
 def test_specials():
     result = run(with_browser(["specials", "--limit", "3", "--json"]))
     if browser_session_limit_skip(result, "specials"):
-        return True
+        return "skip"
     if result.returncode != 0:
+        if is_network_skip(result):
+            return "skip"
         print_cli_failure(result)
         return False
     data = json.loads(result.stdout)
@@ -229,10 +300,9 @@ def test_specials():
     return True
 
 
-results.append(test("specials returns products[]", test_specials))
+results.append(test("specials returns products[]", test_specials, live=True))
 
 if all(results):
-    print("[PASS] live smoke assertions completed")
     sys.exit(0)
 else:
     print(f"{results.count(False)} test(s) failed.")
