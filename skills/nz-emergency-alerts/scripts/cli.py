@@ -78,7 +78,7 @@ def parse_cap(node: ET.Element, source_url: str, retrieved_at: str) -> dict[str,
     _parse_time(required["sent"])
     infos = node.findall(f"{{{CAP_NS}}}info")
     msg_type_fold = required["msgType"].casefold()
-    if not infos and msg_type_fold not in {"cancel", "ack"}:
+    if not infos and msg_type_fold not in {"cancel", "ack", "error"}:
         raise ValueError("CAP alert contained no info blocks")
     info = next((item for item in infos if (_direct_text(item, CAP_NS, "language") or "en").lower().startswith("en")), infos[0]) if infos else None
     areas: list[dict[str, object]] = []
@@ -329,12 +329,15 @@ def active_alerts(alerts: list[dict[str, object]], now: datetime) -> list[dict[s
     selected: dict[tuple[str, str], dict[str, object]] = {}
     for alert in sorted(alerts, key=_sent_sort_key):
         feed = str(alert.get("feed") or "")
-        message_type = str(alert.get("message_type") or "")
-        for referenced in _referenced_ids(alert.get("references")):
-            selected.pop((feed, referenced), None)
-        if message_type.casefold() == "cancel":
-            continue
+        message_type = str(alert.get("message_type") or "").casefold()
         if str(alert.get("status") or "").casefold() != "actual":
+            continue
+        if message_type in {"ack", "error"}:
+            continue
+        if message_type in {"update", "cancel"}:
+            for referenced in _referenced_ids(alert.get("references")):
+                selected.pop((feed, referenced), None)
+        if message_type == "cancel" or message_type not in {"alert", "update"}:
             continue
         effective = _parse_time(str(alert.get("effective") or alert.get("onset") or alert.get("sent") or ""))
         expires = _parse_time(str(alert.get("expires") or ""))
