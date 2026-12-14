@@ -36,6 +36,7 @@ results = []
 
 def test_akl_fixture():
     import importlib.util
+    from unittest.mock import patch
 
     spec = importlib.util.spec_from_file_location("nz_airports_cli", CLI)
     assert spec and spec.loader
@@ -59,11 +60,103 @@ def test_akl_fixture():
     assert record["flight_numbers"] == ["NZ123", "UA999"]
     assert record["destination_airport_code"] == "WLG"
     assert record["is_domestic"] is True
-    print("[PASS] fixture Auckland Airport FIDS normalisation")
+
+    chc = module.normalize_chc(
+        {
+            "flightNumbers": ["NZ 515", "SQ4360"],
+            "airports": ["Auckland"],
+            "airlineCode": "NZ",
+            "airlineName": "Air New Zealand",
+            "scheduled": "Tue 7:25 AM",
+            "estimateActual": "Tue 7:20 AM",
+            "gate": "18",
+            "status": "Landed",
+        },
+        "arrivals",
+        "Domestic",
+    )
+    assert chc["primary_flight"] == "NZ515" and chc["origin"] == "Auckland" and chc["is_domestic"] is True
+
+    zqn = module.normalize_zqn(
+        {
+            "flightList": ["JQ 293"],
+            "from": "Auckland",
+            "destination": "Queenstown",
+            "schDate": "2026-12-15",
+            "schTime": "09:15",
+            "isDomestic": True,
+            "status": "On Time",
+        },
+        "arrivals",
+    )
+    assert zqn["primary_flight"] == "JQ293" and zqn["airline_code"] == "JQ" and zqn["scheduled"] == "2026-12-15 09:15"
+
+    wlg_html = (
+        '<html><script data-flights type="application/json">'
+        '{"day":"2026-12-15","last_updated":"1m","flights":[{"flight_number":"NZ 5300","place":"Nelson",'
+        '"carrier_code":"NZ","carrier_name":"Air New Zealand","scheduled":"06:55","estimated":"06:50",'
+        '"gate":"9","status_text":"Arrived","zone":"D"}]}'
+        "</script></html>"
+    )
+    wlg_board = module.parse_wlg_html(wlg_html, "arrivals", "https://www.wellingtonairport.co.nz/flights/?direction=A")
+    assert wlg_board["total_flights"] == 1 and wlg_board["flights"][0]["primary_flight"] == "NZ5300"
+
+    # Lowercase --airport must be accepted by argparse
+    parsed_args = module.build_parser().parse_args(["arrivals", "--airport", "chc", "--json"])
+    assert parsed_args.airport == "CHC"
+
+    # ADS-B fetch failures must fail closed (raise SystemExit with non-zero code), never return empty success
+    import contextlib
+    import io
+    with contextlib.redirect_stderr(io.StringIO()):
+        with patch.object(module.nzfetch, "fetch_bytes", side_effect=module.nzfetch.Blocked("blocked")):
+            try:
+                module.request_adsb_aircraft("AKL")
+            except SystemExit as exc:
+                assert exc.code == 4, f"expected exit 4 for blocked ADS-B, got {exc.code}"
+            else:
+                raise AssertionError("request_adsb_aircraft swallowed Blocked error")
+
+        with patch.object(module.nzfetch, "fetch_bytes", return_value=(b"not json", "application/json", "https://api.adsb.lol/")):
+            try:
+                module.request_adsb_aircraft("AKL")
+            except SystemExit as exc:
+                assert exc.code == 6, f"expected exit 6 for invalid ADS-B JSON, got {exc.code}"
+            else:
+                raise AssertionError("request_adsb_aircraft swallowed invalid JSON")
+
+    print("[PASS] fixture Auckland/CHC/ZQN/WLG/ADS-B parsers, lowercase airport, and fail-closed ADS-B")
     return True
 
 
 results.append(test("fixture airport flight parser", test_akl_fixture))
+
+
+def is_transient(stderr: str) -> bool:
+    low = stderr.lower()
+    return any(tok in low for tok in ("network error", "blocked", "timed out", "timeout", "http 5", "unavailable"))
+
+
+def test_live_public_board(code: str, extra_args: list[str] | None = None):
+    args = ["arrivals", "--airport", code, "--limit", "3", "--json"] + (extra_args or [])
+    result = run(args)
+    if result.returncode != 0:
+        if is_transient(result.stderr):
+            print(f"  [SKIP] {code} upstream unavailable: {result.stderr.strip()[:160]}")
+            return True
+        print(f"  stderr: {result.stderr[:200]}")
+        return False
+    data = json.loads(result.stdout)
+    if not isinstance(data.get("flights"), list):
+        print(f"  stdout: {result.stdout[:200]}")
+        print(f"  Expected flights[] in {code} arrivals response")
+        return False
+    return True
+
+
+results.append(test("live arrivals CHC returns flights[] (keyless)", lambda: test_live_public_board("CHC")))
+results.append(test("live arrivals WLG returns flights[] (keyless)", lambda: test_live_public_board("WLG")))
+results.append(test("live arrivals AKL ADS-B returns flights[] (keyless)", lambda: test_live_public_board("AKL", ["--source", "adsb"])))
 
 
 def test_help():
