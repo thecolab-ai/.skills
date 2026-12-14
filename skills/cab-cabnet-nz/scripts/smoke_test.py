@@ -129,8 +129,8 @@ def main() -> int:
     checks = [
         ("fixture category taxonomy flattening", test_fixture_categories),
         ("contract --help includes command names", test_help),
-        ("categories returns filtered public taxonomy", test_categories),
-        ("sources discovers public CAB material and blocked CABNET reporting", test_sources),
+        ("live categories returns filtered public taxonomy", test_categories),
+        ("live sources discovers public CAB material and blocked CABNET reporting", test_sources),
         ("contract enquiries returns explicit structured-export blocked state", test_enquiries_blocked),
         ("contract invalid year is rejected", test_invalid_year),
     ]

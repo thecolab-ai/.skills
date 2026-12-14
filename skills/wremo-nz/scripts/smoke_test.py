@@ -53,6 +53,33 @@ def main() -> int:
         assert article["paragraphs"][0].startswith("Heavy rain is forecast")
         assert "emergency plans" in article["paragraphs"][1], "inline tags must be flattened"
 
+        # Inline SVG <path> / <picture> before the opening <p> must NOT match as <p> and bleed nav/chrome into paragraph 1.
+        svg_page = (
+            "<html><head><title>Water update | WREMO</title></head><body>"
+            '<nav><svg><path d="M0 0"></path></svg>Toggle child menu</nav>'
+            '<picture><img alt="banner"></picture>'
+            "<p>Opening paragraph about emergency water storage for Wellington households.</p>"
+            "<P>Second uppercase paragraph with preparedness guidance for the whole region.</P>"
+            "</body></html>"
+        )
+        svg_article = cli.parse_article(svg_page)
+        assert len(svg_article["paragraphs"]) == 2, svg_article
+        assert svg_article["paragraphs"][0].startswith("Opening paragraph about emergency water"), svg_article
+        assert "Toggle child menu" not in svg_article["paragraphs"][0], svg_article
+        assert svg_article["paragraphs"][1].startswith("Second uppercase paragraph"), svg_article
+
+        # An HTTP 200 page with zero article paragraphs must fail closed with exit 6 (schema failure).
+        import argparse
+        from unittest.mock import patch
+
+        with patch.object(cli, "fetch_page", return_value=("<html><body><div>Empty</div></body></html>", "https://www.wremo.nz/news-and-events/wremo-news/empty")):
+            try:
+                cli.cmd_article(argparse.Namespace(article="empty", json=True))
+            except SystemExit as exc:
+                assert exc.code == 6, f"expected exit 6 on empty article schema drift, got {exc.code}"
+            else:
+                raise AssertionError("empty HTTP 200 article must fail closed")
+
     def fixture_degraded_card():
         page = (FIXTURES / "news-listing-sample.html").read_text(encoding="utf-8")
         # Remove the FIRST card's date div: its date must become None and the
@@ -68,6 +95,9 @@ def main() -> int:
         assert cli.parse_date("21 July 2026") == "2026-07-21"
         assert cli.parse_date("6 September 2024") == "2024-09-06", "full month names must parse"
         assert cli.parse_date("99 Jan 2024") is None, "impossible days must not emit pseudo-ISO"
+        assert cli.parse_date("31 Feb 2024") is None, "impossible calendar dates must return None"
+        assert cli.parse_date("29 Feb 2025") is None, "non-leap Feb 29 must return None"
+        assert cli.parse_date("29 Feb 2024") == "2024-02-29", "leap-year Feb 29 must parse"
         assert cli.parse_date("") is None and cli.parse_date("yesterday") is None
 
     results.append(check("fixture news listing parser", fixture_listing))
@@ -75,31 +105,46 @@ def main() -> int:
     results.append(check("fixture article extraction and boilerplate filter", fixture_article))
     results.append(check("fixture NZ date parsing", fixture_dates))
 
-    def live(name: str, args: list[str], assertion) -> None:
-        completed = subprocess.run(
-            [sys.executable, str(CLI), *args],
-            text=True,
-            capture_output=True,
-            timeout=60,
-            check=False,
-        )
+    def live(name: str, args: list[str], assertion):
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(CLI), *args],
+                text=True,
+                capture_output=True,
+                timeout=60,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"[SKIP] live {name}: upstream unavailable: timed out after 60s")
+            return None
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
             if "network error" in stderr or "upstream unavailable" in stderr:
                 print(f"[SKIP] live {name}: {stderr}")
-                return
+                return None
             raise AssertionError(f"exit {completed.returncode}: {stderr}")
-        if not assertion(json.loads(completed.stdout)):
+        payload = json.loads(completed.stdout)
+        if not assertion(payload):
             raise AssertionError(f"live assertion for {name} evaluated false")
         print(f"[PASS] live {name}")
+        return payload
 
     def run_live() -> bool:
         try:
-            live(
+            news = live(
                 "news listing",
                 ["news", "--limit", "3", "--json"],
                 lambda d: bool(d["items"]) and all(i["title"] and i["url"] for i in d["items"]),
             )
+            if news and news.get("items"):
+                slug = news["items"][0]["slug"]
+                live(
+                    "article extraction",
+                    ["article", slug, "--json"],
+                    lambda d: d.get("kind") == "article"
+                    and d.get("paragraph_count", 0) >= 1
+                    and bool(d.get("paragraphs")),
+                )
             return True
         except Exception as exc:  # noqa: BLE001
             print(f"[FAIL] live probe: {exc}")

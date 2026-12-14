@@ -8,6 +8,7 @@ import math
 import posixpath
 import re
 import xml.etree.ElementTree as ET
+import zlib
 from datetime import date, timedelta
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
@@ -55,6 +56,13 @@ def download_links(html, base, kind):
 
 def workbook(body):
     """Read sparse cells, shared/inline strings, cached formula values and date epoch."""
+    try:
+        return _read_workbook(body)
+    except (zlib.error, RuntimeError) as exc:
+        raise ValueError(f'corrupt or unsupported workbook archive: {exc}') from exc
+
+
+def _read_workbook(body):
     with ZipFile(io.BytesIO(body)) as archive:
         if sum(item.file_size for item in archive.infolist()) > 64 * 1024 * 1024:
             raise ValueError('workbook expands beyond 64 MiB')
@@ -242,16 +250,25 @@ def parse_metlink(body):
 
 
 def parse_inventory(payload):
-    if 'error' in payload or not isinstance(payload.get('features'), list) or payload.get('exceededTransferLimit'):
+    if not isinstance(payload, dict) or 'error' in payload or not isinstance(payload.get('features'), list) or payload.get('exceededTransferLimit'):
         raise ValueError('parking inventory returned an error or incomplete features')
     records = []
     for feature in payload['features']:
-        a = feature['attributes']
-        if not {'OBJECTID', 'SHORTDESCRIPTION', 'AVAILABLESPACES', 'TOTALSPACES'} <= a.keys():
+        if not isinstance(feature, dict):
+            raise ValueError('parking inventory feature is not an object')
+        a = feature.get('attributes')
+        if not isinstance(a, dict) or not {'OBJECTID', 'SHORTDESCRIPTION', 'AVAILABLESPACES', 'TOTALSPACES'} <= a.keys():
             raise ValueError('parking inventory fields have changed')
-        geom = feature.get('geometry') or {}
+        geom = feature.get('geometry')
+        if not isinstance(geom, dict):
+            raise ValueError('parking inventory WGS84 point missing or invalid')
         lon, lat = geom.get('x'), geom.get('y')
-        if lon is None or lat is None or not (-180 <= lon <= 180 and -90 <= lat <= 90):
+        if (
+            isinstance(lon, bool) or isinstance(lat, bool)
+            or not isinstance(lon, (int, float)) or not isinstance(lat, (int, float))
+            or not (math.isfinite(lon) and math.isfinite(lat))
+            or not (-180 <= lon <= 180 and -90 <= lat <= 90)
+        ):
             raise ValueError('parking inventory WGS84 point missing or invalid')
         records.append({'id': a['OBJECTID'], 'name': a['SHORTDESCRIPTION'], 'suburb': a.get('SUBURB'),
                         'total_spaces': a['TOTALSPACES'], 'available_spaces': a['AVAILABLESPACES'],

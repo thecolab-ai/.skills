@@ -2,7 +2,7 @@
 name: jetstar-flights
 description: "Search public Jetstar New Zealand one-way fare-cache flight availability through a no-login Node CLI. Use when the task involves Jetstar route/date fare snapshots, low-fare availability, flight IDs, prices, or machine-readable current Jetstar availability. Read-only; no login, Club Jetstar account, booking, seat hold, payment, manage-booking, or checkout actions."
 license: MIT
-compatibility: "Requires Python 3.10+ and network access for live data"
+compatibility: "Requires Node.js 18+, Python 3.10+, and network access for live data"
 metadata:
   thecolab.category: "transport"
   thecolab.source_owner: "Jetstar"

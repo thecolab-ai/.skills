@@ -74,7 +74,10 @@ def main() -> int:
     blocked_failure = None
     search_commands = {"search", "citation", "judge", "judgment"}
     if args.command in search_commands:
-        query = getattr(args, "query", None) or getattr(args, "citation", None) or getattr(args, "name", None) or getattr(args, "id", None)
+        query = (getattr(args, "query", None) or getattr(args, "citation", None) or getattr(args, "name", None) or getattr(args, "id", None) or "").strip()
+        if not query:
+            print(json.dumps({"error": "invalid_input", "message": "search query must not be empty"}), file=sys.stderr)
+            return 2
         url = SEARCH_URL + "?" + urlencode({"Search": query, "start": 0})
         try:
             document = nzfetch.fetch_text(url, timeout=30, allowed_hosts=ALLOWED)
@@ -92,12 +95,20 @@ def main() -> int:
                 ]
             enriched = []
             candidate_cap = min(max(args.limit * 3, 20), 50)
-            for row in rows[:candidate_cap]:
+            for idx, row in enumerate(rows[:candidate_cap]):
                 try:
                     detail_document = nzfetch.fetch_text(row["case_page_url"], timeout=20, allowed_hosts=ALLOWED)
                     detail = parse_case_page(detail_document, row["case_page_url"], stamp)
                     detail.update({key: row[key] for key in ("search_source_url", "search_query", "search_match_basis", "search_excerpt")})
                     enriched.append(detail)
+                except nzfetch.RateLimited as exc:
+                    failures.append(f"{row['citation']}: detail rate limited (retry_after={exc.retry_after})")
+                    enriched.extend(rows[idx:candidate_cap])
+                    break
+                except nzfetch.Blocked as exc:
+                    failures.append(f"{row['citation']}: detail blocked: {exc}")
+                    enriched.extend(rows[idx:candidate_cap])
+                    break
                 except (nzfetch.FetchError, ValueError) as exc:
                     failures.append(f"{row['citation']}: detail unavailable: {exc}")
                     enriched.append(row)

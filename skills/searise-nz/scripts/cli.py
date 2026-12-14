@@ -58,12 +58,12 @@ class SourceSchemaError(ValueError):
 
 class StructuredArgumentParser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        print(json.dumps({"error": "invalid_input", "message": message}), file=sys.stderr)
+        print(json.dumps({"error": "invalid_input", "message": message}, allow_nan=False), file=sys.stderr)
         raise SystemExit(2)
 
 
 def die(message: str, code: int = 1, error: str = "invalid_input") -> None:
-    print(json.dumps({"error": error, "message": message}, ensure_ascii=False), file=sys.stderr)
+    print(json.dumps({"error": error, "message": message}, ensure_ascii=False, allow_nan=False), file=sys.stderr)
     raise SystemExit(code)
 
 
@@ -109,9 +109,38 @@ def parse_float(raw: str | None) -> float | None:
     return value if value is not None and math.isfinite(value) else None
 
 
+VLM_REQUIRED_COLUMNS = frozenset(
+    {
+        "Site ID",
+        "Lon",
+        "Lat",
+        "Vertical Rate (mm/yr)",
+        "Vertical Rate - BOP corrected (mm/yr)",
+        "1-sigma uncertainty (mm/yr)",
+        "Number of obs",
+        "Quality Factor",
+    }
+)
+
+
 def parse_sites(rows: Iterable[dict[str, str]]) -> list[dict[str, Any]]:
+    fieldnames = getattr(rows, "fieldnames", None)
+    if fieldnames is not None:
+        missing = VLM_REQUIRED_COLUMNS - set(fieldnames)
+        if missing:
+            raise SourceSchemaError(
+                "VLM CSV is missing required columns: " + ", ".join(sorted(missing))
+            )
     sites = []
+    checked_row_headers = fieldnames is not None
     for row in rows:
+        if not checked_row_headers:
+            missing = VLM_REQUIRED_COLUMNS - set(row)
+            if missing:
+                raise SourceSchemaError(
+                    "VLM CSV is missing required columns: " + ", ".join(sorted(missing))
+                )
+            checked_row_headers = True
         site_id = (row.get("Site ID") or "").strip()
         lon = parse_float(row.get("Lon"))
         lat = parse_float(row.get("Lat"))
@@ -165,11 +194,16 @@ def normalise_scenario(ssp: str, forcing: str) -> str:
     Both must normalise to one label so filters behave identically.
     """
     try:
-        level = f"{float(forcing.strip()):.1f}"
+        numeric = float(forcing.strip())
     except (AttributeError, ValueError) as exc:
         raise SourceSchemaError(
             f"projection CSV scenario must be a numeric forcing level, got {forcing!r}"
         ) from exc
+    if not math.isfinite(numeric):
+        raise SourceSchemaError(
+            f"projection CSV scenario forcing level must be finite, got {forcing!r}"
+        )
+    level = f"{numeric:.1f}"
     return f"{ssp.strip().upper()}-{level}"
 
 
@@ -188,7 +222,7 @@ def normalise_scenario_filter(raw: str) -> str:
             "invalid_input",
         )
     try:
-        return normalise_scenario(ssp, forcing)
+        label = normalise_scenario(ssp, forcing)
     except SourceSchemaError:
         die(
             f"invalid --scenario {raw!r}: expected a label like SSP2-4.5",
@@ -196,6 +230,13 @@ def normalise_scenario_filter(raw: str) -> str:
             "invalid_input",
         )
         raise  # unreachable; die() exits
+    if label not in PROJECTION_SCENARIOS:
+        die(
+            f"invalid --scenario {raw!r}: supported scenarios are {', '.join(sorted(PROJECTION_SCENARIOS))}",
+            2,
+            "invalid_input",
+        )
+    return label
 
 
 PROJECTION_BASE_COLUMNS = frozenset({"Confidence", "site", "year", "SSP", "scenario"})
@@ -431,7 +472,7 @@ def normalize_record(data: dict[str, Any]) -> dict[str, Any]:
 
 def emit(payload: dict[str, Any], as_json: bool, lines: list[str]) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for line in lines:
             print(line)
@@ -456,7 +497,10 @@ def cmd_record(args: argparse.Namespace) -> None:
 
 
 def load_sites() -> list[dict[str, Any]]:
-    sites = parse_sites(fetch_csv(VLM_URL, timeout=60))
+    try:
+        sites = parse_sites(fetch_csv(VLM_URL, timeout=60))
+    except SourceSchemaError as exc:
+        die(str(exc), 6, "source_schema_failure")
     if not sites:
         die(
             "no site rows parsed from the VLM CSV; the published columns may have changed",
@@ -467,11 +511,12 @@ def load_sites() -> list[dict[str, Any]]:
 
 
 def cmd_sites(args: argparse.Namespace) -> None:
+    near_coords = parse_latlon(args.near) if args.near else None
     sites = load_sites()
     total = len(sites)
     near = None
-    if args.near:
-        lat, lon = parse_latlon(args.near)
+    if near_coords is not None:
+        lat, lon = near_coords
         near = {"lat": lat, "lon": lon}
         for site in sites:
             site["distance_km"] = round(haversine_km(lat, lon, site["lat"], site["lon"]), 2)
@@ -628,6 +673,8 @@ def multi_projection_payload(
 
 
 def cmd_projections(args: argparse.Namespace) -> None:
+    if args.scenario is not None:
+        normalise_scenario_filter(args.scenario)
     url = PROJ_NOVLM_URL if args.no_vlm else PROJ_VLM_URL
     try:
         grouped = scan_projection_rows(fetch_csv(url, timeout=120), args.site_ids)

@@ -84,6 +84,7 @@ class JsonArgumentParser(argparse.ArgumentParser):
                         "source_url": SOURCE_URL,
                     },
                     indent=2,
+                    allow_nan=False,
                 )
             )
             self.exit(2)
@@ -621,6 +622,21 @@ def classify_date(years: list[dict[str, Any]], value: str) -> dict[str, Any]:
 
 def next_break(years: list[dict[str, Any]], value: str) -> dict[str, Any]:
     query = parse_query_date(value)
+    published_years = {item["year"] for item in years}
+    if query.year not in published_years and years and query.year < years[-1]["year"]:
+        return {
+            "kind": "outside_published_years",
+            "name": None,
+            "start": None,
+            "end": None,
+            "days_until": None,
+            "description": None,
+            "certainty": "unavailable",
+            "caveat": (
+                f"The Ministry page does not publish a complete year covering {query.isoformat()} "
+                f"(published years: {years[0]['year']}-{years[-1]['year']})."
+            ),
+        }
     prior_summer = pre_opening_summer_holiday(years, query)
     if prior_summer is not None:
         return {
@@ -786,7 +802,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def emit(payload: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return
     kind = payload.get("kind")
     if kind == "years":
@@ -812,11 +828,14 @@ def emit(payload: dict[str, Any], as_json: bool) -> None:
             print(f"Caveat: {result['caveat']}")
     elif kind == "next_break":
         result = payload["break"]
-        print(f"{result['name']}: {result['description']}")
-        if result["days_until"] is None:
-            print("Days until: school-dependent")
+        if result.get("kind") == "outside_published_years":
+            print(f"{payload['date']}: outside_published_years ({result['certainty']})")
         else:
-            print(f"Days until: {result['days_until']}")
+            print(f"{result['name']}: {result['description']}")
+            if result["days_until"] is None:
+                print("Days until: school-dependent")
+            else:
+                print(f"Days until: {result['days_until']}")
         if result.get("next_fixed_break"):
             next_fixed = result["next_fixed_break"]
             print(
@@ -864,7 +883,7 @@ def main() -> int:
         }
         stream = sys.stdout if getattr(args, "json", False) else sys.stderr
         if getattr(args, "json", False):
-            print(json.dumps(failure, indent=2, ensure_ascii=False), file=stream)
+            print(json.dumps(failure, indent=2, ensure_ascii=False, allow_nan=False), file=stream)
         else:
             print(f"school-terms-nz: {exc}", file=stream)
         return exc.exit_code

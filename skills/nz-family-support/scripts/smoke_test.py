@@ -84,11 +84,15 @@ def test_pathway_housing() -> bool:
 
 def test_invalid_source() -> bool:
     r = run(["show", "not-a-source", "--json"])
-    if r.returncode == 0:
-        print("expected non-zero return code")
+    if r.returncode != 2:
+        print(f"expected exit code 2, got {r.returncode}")
         return False
     data = json.loads(r.stderr)
-    return data.get("error") == "invalid_input" and "unknown source id" in data.get("message", "")
+    return (
+        data.get("error") == "invalid_input"
+        and data.get("code") == 2
+        and "unknown source id" in data.get("message", "")
+    )
 
 
 def test_verify_first_url() -> bool:
@@ -99,14 +103,19 @@ def test_verify_first_url() -> bool:
         if ok:
             print("[PASS] live official support URL verification")
         return ok
-    # Upstream/network failures are acceptable skips for smoke tests.
+    # Upstream/network or WAF block failures (exit 4/5) are acceptable skips for smoke tests.
+    if r.returncode not in (4, 5):
+        print(f"unexpected exit code {r.returncode}")
+        print(r.stdout[:300])
+        print(r.stderr[:300])
+        return False
     try:
         data = json.loads(r.stdout)
     except json.JSONDecodeError:
         print(f"  [SKIP] live verify unavailable: {r.stderr[:160]}")
         return True
     result = (data.get("results") or [{}])[0]
-    if result.get("error") or result.get("status", 500) >= 500:
+    if result.get("blocked") or result.get("error") or result.get("status", 500) >= 500:
         print(f"  [SKIP] live verify unavailable: {result}")
         return True
     print(r.stdout[:300])

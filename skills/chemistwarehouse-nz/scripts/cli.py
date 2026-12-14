@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import os
 import re
 import pathlib
@@ -26,6 +27,7 @@ from typing import Any
 
 BASE_API = "https://www.chemistwarehouse.co.nz/searchapiv2"
 BASE_WEB = "https://www.chemistwarehouse.co.nz"
+ALLOWED_HOSTS = ("www.chemistwarehouse.co.nz",)
 SOURCE = "chemistwarehouse-nz-searchapiv2"
 ROOT_LOCATION = "//catalog01/en_AU/categories<{catalog01_chemnz}"
 
@@ -64,12 +66,23 @@ def request_json(path: str, params: dict[str, Any], timeout: int = 25) -> tuple[
         "Referer": BASE_WEB + "/",
     }
     try:
-        # This searchapiv2 endpoint returns HTTP 500 when sent the full Chrome
-        # Client-Hint / Sec-Fetch-* header set; a lean request (browser_headers
-        # =False) returns real data. Let nzfetch own the UA but skip the hints.
-        body, _ct, _final = nzfetch.fetch_bytes(url, headers=headers, timeout=timeout, accept="application/json,text/plain,*/*", browser_headers=False)
+        # Use nzfetch's default browser headers: Chemist Warehouse's WAF now
+        # rejects bare/lean requests (browser_headers=False) with HTTP 403 while
+        # accepting full browser headers on all searchapiv2 endpoints.
+        body, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            headers=headers,
+            timeout=timeout,
+            accept="application/json,text/plain,*/*",
+            allowed_hosts=ALLOWED_HOSTS,
+        )
         raw = body.decode("utf-8", "replace")
-        return json.loads(raw), url
+        parsed = json.loads(raw)
+        # /searchapiv2/suggest returns a double-encoded JSON string containing
+        # the JSON object payload.
+        if isinstance(parsed, str):
+            parsed = json.loads(parsed)
+        return parsed, url
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}")
     except nzfetch.FetchError as e:
@@ -94,21 +107,23 @@ def first_dict(value: Any) -> dict[str, Any]:
 
 
 def to_float(value: Any) -> float | None:
-    if value is None or value == "":
+    if value is None or value == "" or isinstance(value, bool):
         return None
     try:
-        return float(str(value).replace("$", "").replace(",", ""))
-    except (TypeError, ValueError):
+        num = float(str(value).replace("$", "").replace(",", ""))
+    except (TypeError, ValueError, OverflowError):
         return None
+    return num if math.isfinite(num) else None
 
 
 def to_int(value: Any) -> int | None:
-    if value is None or value == "":
+    if value is None or value == "" or isinstance(value, bool):
         return None
     try:
-        return int(float(str(value).replace(",", "")))
-    except (TypeError, ValueError):
+        num = float(str(value).replace(",", ""))
+    except (TypeError, ValueError, OverflowError):
         return None
+    return int(num) if math.isfinite(num) else None
 
 
 def to_bool(value: Any) -> bool | None:
@@ -212,15 +227,26 @@ def normalize_product(source_item: dict[str, Any], *, include_description: bool 
 
 
 def search_items(payload: Any) -> tuple[int | None, list[dict[str, Any]]]:
-    if not isinstance(payload, dict):
-        return None, []
-    universes = payload.get("universes") if isinstance(payload.get("universes"), dict) else {}
-    universe = first_dict(universes.get("universe"))
-    section = universe.get("items-section") if isinstance(universe.get("items-section"), dict) else {}
-    results = section.get("results") if isinstance(section.get("results"), dict) else {}
+    if not isinstance(payload, dict) or not isinstance(payload.get("universes"), dict):
+        die("unexpected searchapiv2 search schema: missing universes object", code=6)
+    universe = first_dict(payload["universes"].get("universe"))
+    if not universe:
+        die("unexpected searchapiv2 search schema: missing universe entry", code=6)
+    section = universe.get("items-section")
+    if not isinstance(section, dict):
+        die("unexpected searchapiv2 search schema: missing items-section object", code=6)
+    raw_results = section.get("results")
+    if raw_results is not None and not isinstance(raw_results, dict):
+        die("unexpected searchapiv2 search schema: invalid items-section.results object", code=6)
+    raw_items = section.get("items")
+    if raw_items is not None and not isinstance(raw_items, dict):
+        die("unexpected searchapiv2 search schema: invalid items-section.items object", code=6)
+    if raw_results is None and raw_items is None:
+        die("unexpected searchapiv2 search schema: items-section missing results and items", code=6)
+    results = raw_results or {}
     total = to_int(results.get("total-items"))
     items = []
-    item_block = section.get("items") if isinstance(section.get("items"), dict) else {}
+    item_block = raw_items or {}
     for item in as_list(item_block.get("item")):
         if isinstance(item, dict):
             items.append(item)
@@ -265,23 +291,24 @@ def product_id_from_ref(ref: str) -> str:
         match = re.search(r"/buy/(\d+)(?:/|$)", parsed.path)
         if match:
             return match.group(1)
+        die("product URL must contain /buy/<id>/ or fh_secondid=<id>", code=2)
     if text.isdigit():
         return text
-    match = re.search(r"\b(\d{3,})\b", text)
+    match = re.search(r"/buy/(\d+)(?:/|$)", text)
     if match:
         return match.group(1)
-    die("product must be a numeric product ID or /buy/<id>/ product URL")
+    die("product must be a numeric product ID or /buy/<id>/ product URL", code=2)
 
 
-def cmd_suggest(args: argparse.Namespace) -> None:
-    started = time.perf_counter()
-    limit = clamp_limit(args.limit)
-    payload, url = request_json("/suggest", {"identifier": "nz", "search": args.term})
+def parse_suggest_groups(
+    payload: Any, *, limit: int
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    if not isinstance(payload, dict) or not isinstance(payload.get("suggestionGroups"), list):
+        die("unexpected searchapiv2 suggest schema: missing suggestionGroups list", code=6)
     keywords: list[dict[str, Any]] = []
     categories: list[dict[str, Any]] = []
     products: list[dict[str, Any]] = []
-    groups = payload.get("suggestionGroups") if isinstance(payload, dict) else []
-    for group in as_list(groups):
+    for group in payload["suggestionGroups"]:
         if not isinstance(group, dict):
             continue
         index_name = group.get("indexName")
@@ -304,6 +331,14 @@ def cmd_suggest(args: argparse.Namespace) -> None:
         elif index_name == "3products":
             for item in suggestions[:limit]:
                 products.append(normalize_product(item))
+    return keywords, categories, products
+
+
+def cmd_suggest(args: argparse.Namespace) -> None:
+    started = time.perf_counter()
+    limit = clamp_limit(args.limit)
+    payload, url = request_json("/suggest", {"identifier": "nz", "search": args.term})
+    keywords, categories, products = parse_suggest_groups(payload, limit=limit)
     data = {
         "kind": "suggest",
         "source": SOURCE,
@@ -330,7 +365,10 @@ def cmd_search(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     limit = clamp_limit(args.limit)
     page = max(1, args.page)
-    location = ROOT_LOCATION + "/$s=" + args.term
+    safe_term = re.sub(r"[/<>\{\}]+", " ", str(args.term)).strip()
+    if not safe_term:
+        die("search term must not be empty", code=2)
+    location = ROOT_LOCATION + "/$s=" + safe_term
     payload, url = request_json(
         "/search",
         {

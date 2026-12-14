@@ -1,0 +1,13 @@
+{
+  "data": [
+    {
+      "attributes": {
+        "route_id": "STH-201",
+        "route_short_name": "STH",
+        "route_long_name": "Southern Line",
+        "route_type": 2,
+        "agency_id": "AT"
+      }
+    }
+  ]
+}

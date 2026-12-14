@@ -2,6 +2,7 @@
 """Fixture checks and one bounded live probe for Queensland traffic incidents."""
 from __future__ import annotations
 
+import http.client
 import io
 import json
 import os
@@ -11,6 +12,7 @@ import sys
 import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
@@ -179,6 +181,72 @@ def exercise_fixtures() -> list[str]:
             assert error["error"]["code"] == 2
             assert error["error"]["type"] == "invalid_input"
         lines.append("[PASS] contract malformed arguments exit 2 before fetch")
+
+        class _MockResponse:
+            def __init__(self, chunks: list[bytes], exc: Exception | None = None) -> None:
+                self._chunks = list(chunks)
+                self._exc = exc
+                self.status = 200
+                self.headers = {"Content-Type": "application/json"}
+
+            def __enter__(self) -> "_MockResponse":
+                return self
+
+            def __exit__(self, *_args: object) -> bool:
+                return False
+
+            def geturl(self) -> str:
+                return cli.DATASET_URL
+
+            def read(self, _size: int = -1) -> bytes:
+                if self._chunks:
+                    return self._chunks.pop(0)
+                if self._exc is not None:
+                    raise self._exc
+                return b""
+
+        class _MockOpener:
+            def __init__(self, response: _MockResponse) -> None:
+                self._response = response
+
+            def open(self, *_args: object, **_kwargs: object) -> _MockResponse:
+                return self._response
+
+        with mock.patch.object(
+            urllib.request,
+            "build_opener",
+            return_value=_MockOpener(_MockResponse([b'{"ok":', b" true}"])),
+        ):
+            status, _headers, body = cli.fetch_bytes(cli.DATASET_URL)
+            assert status == 200 and body == b'{"ok": true}'
+
+        for stream_exc in (
+            http.client.IncompleteRead(b'{"partial":'),
+            ConnectionResetError("connection reset mid-stream"),
+        ):
+            with mock.patch.object(
+                urllib.request,
+                "build_opener",
+                return_value=_MockOpener(_MockResponse([b'{"partial":'], exc=stream_exc)),
+            ):
+                try:
+                    cli.fetch_bytes(cli.DATASET_URL)
+                except cli.SourceFailure as failure:
+                    assert failure.code == 5, f"expected exit 5, got {failure.code}"
+                else:
+                    raise AssertionError(f"stream error {stream_exc!r} did not fail closed")
+        lines.append("[PASS] fixture mid-stream HTTP/OS read errors map to upstream_unavailable")
+
+        with mock.patch.object(
+            subprocess,
+            "run",
+            side_effect=subprocess.TimeoutExpired(cmd=["cli.py"], timeout=40),
+        ):
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                timeout_rc = live_probe()
+            assert timeout_rc == 5 and "timed out" in buf.getvalue().lower()
+        lines.append("[PASS] fixture live probe handles subprocess.TimeoutExpired cleanly")
     finally:
         cli.fetch_json = original_fetch
     return lines
@@ -187,14 +255,18 @@ def exercise_fixtures() -> list[str]:
 def live_probe() -> int:
     env = os.environ.copy()
     env.pop(cli.FIXTURE_ENV, None)
-    completed = subprocess.run(
-        [sys.executable, str(SCRIPT_DIR / "cli.py"), "incidents", "--limit", "1", "--json"],
-        capture_output=True,
-        text=True,
-        timeout=40,
-        check=False,
-        env=env,
-    )
+    try:
+        completed = subprocess.run(
+            [sys.executable, str(SCRIPT_DIR / "cli.py"), "incidents", "--limit", "1", "--json"],
+            capture_output=True,
+            text=True,
+            timeout=40,
+            check=False,
+            env=env,
+        )
+    except subprocess.TimeoutExpired:
+        print("[SKIP] live incidents timed out after 40s")
+        return 5
     text = "\n".join(part for part in (completed.stdout, completed.stderr) if part)
     if completed.returncode != 0:
         if OUTAGE.search(text):

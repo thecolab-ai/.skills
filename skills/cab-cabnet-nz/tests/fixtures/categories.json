@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "name": "Housing, land and environment",
+    "slug": "housing",
+    "url": "/category/housing",
+    "relatedArticleCount": 42,
+    "children": [
+      {
+        "id": 2,
+        "name": "Tenancy",
+        "slug": "tenancy",
+        "url": "/category/tenancy",
+        "relatedArticleCount": 18
+      }
+    ]
+  }
+]

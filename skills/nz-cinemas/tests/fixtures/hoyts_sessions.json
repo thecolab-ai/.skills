@@ -1,0 +1,28 @@
+[
+  {
+    "id": "HS001",
+    "cinemaId": "1013",
+    "movieId": "HO00008315",
+    "date": "2026-07-20T19:30:00",
+    "screenName": "Cinema 2",
+    "typeId": "Standard",
+    "allTags": ["Recliner"],
+    "link": "/ticketing/seats?cinemaId=1013&sessionId=HS001",
+    "disabled": false,
+    "soldOut": false,
+    "sellingFast": true
+  },
+  {
+    "id": "HS002",
+    "cinemaId": "1004",
+    "movieId": "HO00008316",
+    "date": "2026-07-20T20:00:00",
+    "screenName": "Xtremescreen 1",
+    "typeId": "XTREME",
+    "originalTags": ["Xtremescreen"],
+    "link": "/ticketing/seats?cinemaId=1004&sessionId=HS002",
+    "disabled": false,
+    "soldOut": false,
+    "sellingFast": false
+  }
+]
