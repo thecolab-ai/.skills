@@ -40,9 +40,14 @@ def test_fixture_arcgis_helpers():
     assert spec.loader is not None
     sys.modules[spec.name] = cli
     spec.loader.exec_module(cli)
-    data = {"features": [{"attributes": {"SA12023_V1_00": "7000000", "NZDep2023": "10"}}]}
+    data = {"features": [{"attributes": {"SA12023_code": "7000000", "NZDep2023": "10"}}]}
     rows = cli.features(data)
-    return len(rows) == 1 and cli.as_int(rows[0]["NZDep2023"]) == 10 and cli.decile_band(10).startswith("most deprived")
+    assert len(rows) == 1 and rows[0]["SA12023_code"] == "7000000"
+    assert cli.as_int(rows[0]["NZDep2023"]) == 10 and cli.decile_band(10).startswith("most deprived")
+    # Apostrophes must be doubled for SQL safety and macrons folded to ASCII.
+    assert cli.like_clause("SA32023_name", "Hawke's Bay") == "UPPER(SA32023_name) LIKE UPPER('%Hawke''s Bay%')"
+    assert cli.like_clause("SA22023_name", "Māngere") == "UPPER(SA22023_name) LIKE UPPER('%Mangere%')"
+    return True
 
 
 results.append(test("fixture ArcGIS feature and deprivation normalization", test_fixture_arcgis_helpers))
@@ -111,6 +116,39 @@ def test_search():
 
 
 results.append(test("search returns results", test_search))
+
+
+def test_search_hex_prefix_and_macron():
+    # Suburbs starting with two hex digits (e.g. Bayswater -> %Ba) must not be corrupted by unencoded %.
+    r_hex = run(["search", "--name", "Bayswater", "--level", "sa2", "--limit", "5", "--json"])
+    if r_hex.returncode != 0:
+        print(f"  Bayswater stderr: {r_hex.stderr[:200]}")
+        return False
+    d_hex = json.loads(r_hex.stdout)
+    if not any("Bayswater" in (row.get("sa2_name") or "") for row in d_hex.get("results", [])):
+        print(f"  Bayswater missing: {r_hex.stdout[:200]}")
+        return False
+
+    # Macron place names must match ASCII-stored SA2 names.
+    r_mac = run(["search", "--name", "Māngere", "--level", "sa2", "--limit", "5", "--json"])
+    if r_mac.returncode != 0:
+        print(f"  Māngere stderr: {r_mac.stderr[:200]}")
+        return False
+    d_mac = json.loads(r_mac.stdout)
+    if d_mac.get("count", 0) < 1:
+        print(f"  Māngere empty: {r_mac.stdout[:200]}")
+        return False
+
+    # Apostrophe in SA3 region name (e.g. Hawke's Bay) must not cause SQL syntax error.
+    r_apos = run(["region", "--sa3", "Hawke's Bay", "--limit", "5", "--json"])
+    if r_apos.returncode != 0:
+        print(f"  Hawke's Bay stderr: {r_apos.stderr[:200]}")
+        return False
+    d_apos = json.loads(r_apos.stdout)
+    return d_apos.get("count", 0) >= 1
+
+
+results.append(test("live search handles hex-prefix suburbs, macrons, and apostrophes", test_search_hex_prefix_and_macron))
 
 
 def test_decile():

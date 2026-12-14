@@ -19,6 +19,7 @@ import json
 import pathlib
 import re
 import sys
+import unicodedata
 import urllib.parse
 from typing import Any, Callable
 
@@ -46,6 +47,10 @@ SA2_CODE_RE = re.compile(r"^\d{6}$")
 SAFE_TEXT_RE = re.compile(r"^[A-Za-z0-9 ()'\-/.,&]+$")
 
 
+SOURCE_LABEL = "NZDep2023 (University of Otago / Stats NZ)"
+ALLOWED_HOSTS = frozenset({"services6.arcgis.com"})
+
+
 def die(message: str, code: int = 1) -> None:
     print(f"deprivation-nz: {message}", file=sys.stderr)
     raise SystemExit(code)
@@ -55,11 +60,13 @@ def query(layer_url: str, params: dict[str, str], timeout: int = 45) -> dict[str
     """Run an ArcGIS REST query and return the decoded JSON body."""
     base = {"f": "json", "returnGeometry": "false"}
     base.update(params)
-    url = layer_url + "?" + urllib.parse.urlencode(base, safe="=,'%")
+    url = layer_url + "?" + urllib.parse.urlencode(base)
     try:
         data = nzfetch.fetch_json(
-            url, timeout=timeout, accept="application/json"
+            url, timeout=timeout, accept="application/json", allowed_hosts=ALLOWED_HOSTS
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error calling feature service: rate_limited (retry_after={e.retry_after}): {e}")
     except nzfetch.Blocked as e:
         die(f"network error calling feature service: {e}")
     except nzfetch.FetchError as e:
@@ -96,15 +103,23 @@ def as_float(raw: Any) -> float | None:
         return None
 
 
+def fold_macrons(text: str) -> str:
+    """Fold Unicode diacritics (e.g. Māori macrons) to ASCII to match ArcGIS names."""
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", text) if unicodedata.category(ch) != "Mn"
+    )
+
+
 def like_clause(field: str, text: str) -> str:
-    """Build a case-insensitive ArcGIS LIKE clause, validating the input."""
-    cleaned = text.strip()
+    """Build a case-insensitive ArcGIS LIKE clause, validating and SQL-escaping the input."""
+    cleaned = fold_macrons(text.strip())
     if not cleaned:
         die("search text cannot be empty")
     if not SAFE_TEXT_RE.match(cleaned):
         die("search text contains unsupported characters")
+    escaped = cleaned.replace("'", "''")
     # ArcGIS hosted services support UPPER() for case-insensitive matching.
-    return f"UPPER({field}) LIKE UPPER('%{cleaned}%')"
+    return f"UPPER({field}) LIKE UPPER('%{escaped}%')"
 
 
 def emit_json(payload: dict[str, Any]) -> None:
@@ -143,7 +158,7 @@ def cmd_sa1(args: argparse.Namespace) -> None:
     row = rows[0]
     decile = as_int(row.get("NZDep2023"))
     payload = {
-        "source": "NZDep2023 (University of Auckland / Stats NZ)",
+        "source": SOURCE_LABEL,
         "url": ITEM_PAGE,
         "level": "SA1",
         "sa1_code": row.get("SA12023_code"),
@@ -175,7 +190,7 @@ def cmd_sa2(args: argparse.Namespace) -> None:
     row = rows[0]
     decile = as_int(row.get("SA2_average_NZDep2023"))
     payload = {
-        "source": "NZDep2023 (University of Auckland / Stats NZ)",
+        "source": SOURCE_LABEL,
         "url": ITEM_PAGE,
         "level": "SA2",
         "sa2_code": row.get("SA22023_code"),
@@ -241,7 +256,7 @@ def cmd_search(args: argparse.Namespace) -> None:
                 }
             )
     payload = {
-        "source": "NZDep2023 (University of Auckland / Stats NZ)",
+        "source": SOURCE_LABEL,
         "url": ITEM_PAGE,
         "query": args.name,
         "level": level,
@@ -308,7 +323,7 @@ def cmd_decile(args: argparse.Namespace) -> None:
             for row in features(data)
         ]
     payload = {
-        "source": "NZDep2023 (University of Auckland / Stats NZ)",
+        "source": SOURCE_LABEL,
         "url": ITEM_PAGE,
         "level": args.level,
         "decile": value,
@@ -358,7 +373,7 @@ def cmd_region(args: argparse.Namespace) -> None:
     deciles = [r["average_nzdep2023_decile"] for r in results if r["average_nzdep2023_decile"] is not None]
     avg = round(sum(deciles) / len(deciles), 2) if deciles else None
     payload = {
-        "source": "NZDep2023 (University of Auckland / Stats NZ)",
+        "source": SOURCE_LABEL,
         "url": ITEM_PAGE,
         "query": args.sa3,
         "level": "SA2",
@@ -391,7 +406,7 @@ def cmd_stats(args: argparse.Namespace) -> None:
             }
         )
     payload = {
-        "source": "NZDep2023 (University of Auckland / Stats NZ)",
+        "source": SOURCE_LABEL,
         "url": ITEM_PAGE,
         "level": "SA1",
         "total_sa1_areas": total,
@@ -402,7 +417,8 @@ def cmd_stats(args: argparse.Namespace) -> None:
         print(f"NZDep2023 SA1 decile distribution (total {p['total_sa1_areas']} areas)")
         print("decile  sa1_count  share")
         for d in p["distribution"]:
-            print(f"  {d['decile']:>2}    {d['sa1_count']:>8}   {d['share_percent']}%")
+            count_text = f"{d['sa1_count']:>8}" if d.get("sa1_count") is not None else "     n/a"
+            print(f"  {d['decile']:>2}    {count_text}   {d['share_percent']}%")
         print(f"Source: {p['source']}")
 
     output(payload, args.json, render)
