@@ -226,7 +226,7 @@ def no_proxy_retry_checks() -> None:
     assert rc == 4, (rc, out.getvalue(), err.getvalue())
     assert len(calls) == 1, f"expected one direct attempt, got {len(calls)}"
     assert "secret" not in out.getvalue() + err.getvalue()
-    print("[PASS] blocked request is not retried through FETCH_PROXY/HTTPS_PROXY")
+    print("[PASS] blocked request is not retried through a rotating proxy")
 
 
 def non_finite_number_checks() -> None:
