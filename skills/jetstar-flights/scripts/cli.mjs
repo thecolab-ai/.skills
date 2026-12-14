@@ -26,7 +26,7 @@ function parseArgs(argv) {
     else if (arg === '--limit') opts.limit = Number(argv[++i]);
     else throw new Error(`Unknown flag: ${arg}`);
   }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(opts.date)) throw new Error('DATE must be YYYY-MM-DD');
+  parseIsoDate(opts.date);
   if (opts.origin === opts.destination) throw new Error('origin and destination must differ');
   if (!Number.isInteger(opts.days) || opts.days < 1 || opts.days > 31) throw new Error('--days must be an integer from 1 to 31');
   if (!Number.isInteger(opts.adults) || opts.adults < 1 || opts.adults > 9) throw new Error('--adults must be an integer from 1 to 9');
@@ -34,8 +34,26 @@ function parseArgs(argv) {
   return opts;
 }
 
+export function parseIsoDate(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) throw new Error('DATE must be YYYY-MM-DD');
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (
+    Number.isNaN(d.getTime()) ||
+    d.getUTCFullYear() !== year ||
+    d.getUTCMonth() + 1 !== month ||
+    d.getUTCDate() !== day
+  ) {
+    throw new Error(`Invalid calendar date: ${iso}`);
+  }
+  return d;
+}
+
 function addDays(iso, days) {
-  const d = new Date(`${iso}T00:00:00Z`);
+  const d = parseIsoDate(iso);
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
@@ -68,16 +86,29 @@ async function fetchAvailability(opts) {
     });
     const body = await res.text();
     if (!res.ok) throw new Error(`Jetstar API returned HTTP ${res.status}: ${body.slice(0, 300)}`);
-    return JSON.parse(body);
+    try {
+      return JSON.parse(body);
+    } catch (e) {
+      throw new Error(`Jetstar API returned invalid JSON: ${e.message}`);
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error('Request timed out after 30s (AbortError)');
+    }
+    throw err;
   } finally {
     clearTimeout(timer);
   }
 }
 
 export function flatten(raw, opts) {
+  if (!Array.isArray(raw)) {
+    throw new Error('Jetstar API returned unexpected non-array payload');
+  }
   const flights = [];
   const routeKey = `${opts.origin}${opts.destination}`.toLowerCase();
   for (const batch of raw) {
+    if (!batch || typeof batch !== 'object') continue;
     const route = batch.routes?.[routeKey];
     const byDate = route?.flights || {};
     for (const [yyyymmdd, rows] of Object.entries(byDate)) {
@@ -105,11 +136,14 @@ export function flatten(raw, opts) {
   return { source: 'jetstar.com', origin: opts.origin, destination: opts.destination, from: opts.date, days: opts.days, flights };
 }
 
-function printHuman(result, limit) {
+export function printHuman(result, limit) {
   console.log(`Jetstar flights: ${result.flights.length} found`);
   for (const f of result.flights.slice(0, limit)) {
     const sold = f.sold_out ? ' SOLD OUT' : '';
-    console.log(`- ${f.departure} → ${f.arrival} | flightId ${f.flight_id} | ${f.stops} stops | ${f.currency} $${f.price}${sold}`);
+    const price = typeof f.price === 'number' && Number.isFinite(f.price)
+      ? `${f.currency ? `${f.currency} ` : ''}$${f.price}`
+      : 'N/A';
+    console.log(`- ${f.departure} → ${f.arrival} | flightId ${f.flight_id} | ${f.stops} stops | ${price}${sold}`);
   }
 }
 
