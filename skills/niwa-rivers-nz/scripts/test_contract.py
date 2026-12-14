@@ -65,6 +65,15 @@ def fixture_checks():
         assert cli.in_region([174.75, -36.91], geometry)
         assert not cli.in_region([174.71, -36.94], geometry), 'holes excluded'
         assert not cli.in_region([170, -40], geometry)
+        def add_z(coords):
+            if coords and isinstance(coords[0], (int, float)):
+                return [coords[0], coords[1], 12.5]
+            return [add_z(item) for item in coords]
+
+        geometry_3d = {'type': geometry['type'], 'coordinates': add_z(geometry['coordinates'])}
+        assert cli.in_region([174.75, -36.91, 5.0], geometry_3d), '3D GeoJSON coordinates must work'
+        assert not cli.in_region([174.71, -36.94, 5.0], geometry_3d), '3D holes must still be excluded'
+        assert not cli.in_region([170, -40, 0.0], geometry_3d)
     assert cli.intersects_bbox(hourly['geometry'], (174.7, -37, 174.8, -36.9))
     assert not cli.intersects_bbox(hourly['geometry'], (170, -45, 171, -44))
     assert cli.region_name('Manawatū-Whanganui') == 'Manawatu-Whanganui'
@@ -142,6 +151,13 @@ def fixture_checks():
         assert len(result['features']) == 1
         assert result['meta']['data_kind'] == 'static_modelled_river_metric'
         assert 'latest_data' not in result['meta']
+        human_out = StringIO()
+        with redirect_stdout(human_out):
+            assert cli.main(['rivers', '--near', '174.71,-36.91', '--limit', '1']) == 0
+        lines = [line for line in human_out.getvalue().splitlines() if line.strip()]
+        assert any('9999999' in line and 'Synthetic Creek' in line and '0.123' in line for line in lines), (
+            f'rivers human output missing segment data: {human_out.getvalue()!r}'
+        )
     invalid_call = copy.deepcopy(call)
     invalid_call['args'][1] = ['1']
     try:

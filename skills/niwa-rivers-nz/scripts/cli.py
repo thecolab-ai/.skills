@@ -219,7 +219,9 @@ def intersects_bbox(geometry, bbox):
 
 def in_ring(lon, lat, ring):
     inside = False
-    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+    for p1, p2 in zip(ring, ring[1:] + ring[:1]):
+        x1, y1 = p1[0], p1[1]
+        x2, y2 = p2[0], p2[1]
         if (y1 > lat) != (y2 > lat) and lon < (x2-x1)*(lat-y1)/(y2-y1)+x1:
             inside = not inside
     return inside
@@ -484,12 +486,13 @@ def main(argv=None):
         message = str(exc) if code != 6 or isinstance(exc, Failure) else 'source schema failure: malformed upstream response'
         if machine:
             print(json.dumps(error_envelope(code, message, record_meta(source, licence),
-                                           retry_after=getattr(exc, 'retry_after', None)), ensure_ascii=False))
+                                           retry_after=getattr(exc, 'retry_after', None)),
+                             ensure_ascii=False, allow_nan=False))
         else:
             print('niwa-rivers-nz: ' + message, file=sys.stderr)
         return code
     if machine:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         if payload['meta'].get('warning'):
             print(payload['meta']['warning'])
@@ -497,7 +500,19 @@ def main(argv=None):
         print(f'{len(rows)} record(s) from {payload["meta"]["source_url"]}')
         for row in rows:
             values = row.get('properties', row)
-            print(' | '.join(str(values[key]) for key in ('id', 'station', 'title', 'structure_type', 'recorded_date', 'access') if key in values))
+            if 'nzsegment' in values:
+                val = 'N/A' if values.get('value') is None else str(values['value'])
+                if values.get('units'):
+                    val = f'{val} {values["units"]}'
+                parts = [f'nzsegment {values["nzsegment"]}']
+                if values.get('catchment'):
+                    parts.append(str(values['catchment']))
+                parts.append(f'{values.get("metric", "value")}: {val}')
+                if values.get('distance_km') is not None:
+                    parts.append(f'{values["distance_km"]} km')
+                print(' | '.join(parts))
+            else:
+                print(' | '.join(str(values[key]) for key in ('id', 'station', 'title', 'structure_type', 'recorded_date', 'access') if key in values))
     return 0
 
 
