@@ -284,13 +284,34 @@ def test_fixture_expert_merge():
     assert len(rows) == 1 and rows[0]["name"] == "Jane & Smith"
     assert "&amp;" not in (rows[0]["profile_url"] or "")
 
-    # Duplicate works across sources must not duplicate sample_works entries.
+    # Duplicate works across sources must not duplicate sample_works entries or inflate matching_works,
+    # even when overlap exceeds the 3-item sample_works cap.
     a = {"aroha": cli.new_expert("Aroha Example")}
     b = {"aroha": cli.new_expert("Aroha Example")}
     cli.add_work(a["aroha"], "Freshwater", 2025, "https://example.invalid/10.1/x", ["UoA"], "openalex")
     cli.add_work(b["aroha"], "Freshwater", 2025, "10.1/x", ["UoA"], "crossref")
     merged = cli.merge_experts(a, b)["aroha"]
     assert len(merged["sample_works"]) == 1, merged["sample_works"]
+    assert merged["matching_works"] == 1, merged["matching_works"]
+
+    # Four-work overlap across two sources must deduplicate to matching_works == 4 (not 5),
+    # while still emitting at most 3 sample_works and remaining JSON-serializable.
+    oa = {"aroha": cli.new_expert("Aroha Example")}
+    cr = {"aroha": cli.new_expert("Aroha Example")}
+    for i in range(1, 5):
+        cli.add_work(oa["aroha"], f"River study {i}", 2020 + i, f"https://example.invalid/10.1234/nz.{i}", ["UoA"], "openalex")
+        cli.add_work(cr["aroha"], f"River study {i}", 2020 + i, f"10.1234/NZ.{i}", ["UoA"], "crossref")
+    merged_four = cli.merge_experts(oa, cr)["aroha"]
+    assert merged_four["matching_works"] == 4, f"expected deduplicated matching_works == 4, got {merged_four['matching_works']}"
+    assert len(merged_four["sample_works"]) == 3, merged_four["sample_works"]
+    assert not any(k.startswith("_") for k in merged_four), f"internal key leaked: {merged_four.keys()}"
+    json.dumps(merged_four)
+
+    # Four overlapping works plus one distinct fifth work in the second source must yield 5.
+    cli.add_work(cr["aroha"], "River study 5", 2026, "10.1234/nz.5", ["UoA"], "crossref")
+    merged_five = cli.merge_experts(oa, cr)["aroha"]
+    assert merged_five["matching_works"] == 5, f"expected 5 unique works, got {merged_five['matching_works']}"
+    assert len(merged_five["sample_works"]) == 3, merged_five["sample_works"]
     return True
 
 

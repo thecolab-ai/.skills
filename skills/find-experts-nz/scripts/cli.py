@@ -134,15 +134,21 @@ def new_expert(name: str) -> dict:
 
 
 def add_work(e: dict, title, year, doi, insts, source):
-    e["matching_works"] += 1
+    work = {"title": title, "year": year, "doi": doi}
+    wk = _work_dedupe_key(work)
+    work_keys = e.setdefault("_work_keys", set())
+    if not wk or wk not in work_keys:
+        if wk:
+            work_keys.add(wk)
+        e["matching_works"] += 1
+        if len(e["sample_works"]) < 3 and title:
+            e["sample_works"].append(work)
     if source not in e["sources"]:
         e["sources"].append(source)
     e["latest_year"] = max(e["latest_year"], year or 0)
     for nm in insts:
         if nm and nm not in e["institutions"]:
             e["institutions"].append(nm)
-    if len(e["sample_works"]) < 3 and title:
-        e["sample_works"].append({"title": title, "year": year, "doi": doi})
 
 
 def openalex_experts(args) -> dict:
@@ -304,32 +310,61 @@ def _work_dedupe_key(work: dict) -> str:
     if doi:
         if doi.startswith(("http://", "https://")):
             doi = urllib.parse.urlparse(doi).path.lstrip("/")
+        elif doi.startswith("doi:"):
+            doi = doi[4:].strip()
         return "doi:" + doi
-    return "title:" + re.sub(r"\s+", " ", (work.get("title") or "").strip().lower())
+    title = re.sub(r"\s+", " ", (work.get("title") or "").strip().lower())
+    return ("title:" + title) if title else ""
+
+
+def _public_expert(e: dict) -> dict:
+    return {
+        "openalex_id": e["openalex_id"],
+        "name": e["name"],
+        "orcid": e["orcid"],
+        "institutions": list(e["institutions"]),
+        "matching_works": e["matching_works"],
+        "latest_year": e["latest_year"],
+        "sample_works": list(e["sample_works"][:3]),
+        "sources": list(e["sources"]),
+        "fields": list(e.get("fields", [])),
+        "profile_url": e.get("profile_url"),
+    }
 
 
 def merge_experts(*maps) -> dict:
     merged: dict[str, dict] = {}
+    seen_work_keys: dict[str, set[str]] = {}
+    unkeyed_counts: dict[str, int] = {}
     for m in maps:
         for key, e in m.items():
+            e_keys = set(e.get("_work_keys") or ())
+            if not e_keys and e.get("sample_works"):
+                e_keys = {wk for wk in (_work_dedupe_key(w) for w in e["sample_works"]) if wk}
+            e_unkeyed = max(0, e["matching_works"] - len(e_keys))
             if key not in merged:
-                merged[key] = e
+                t = _public_expert(e)
+                seen_work_keys[key] = set(e_keys)
+                unkeyed_counts[key] = e_unkeyed
+                t["matching_works"] = len(seen_work_keys[key]) + unkeyed_counts[key]
+                merged[key] = t
                 continue
             t = merged[key]
             t["openalex_id"] = t["openalex_id"] or e["openalex_id"]
             t["orcid"] = t["orcid"] or e["orcid"]
             t["profile_url"] = t["profile_url"] or e.get("profile_url")
-            seen_works = {_work_dedupe_key(w) for w in t["sample_works"]}
-            dup_count = 0
+            seen_work_keys[key].update(e_keys)
+            unkeyed_counts[key] += e_unkeyed
+            t["matching_works"] = len(seen_work_keys[key]) + unkeyed_counts[key]
+            sample_keys = {wk for wk in (_work_dedupe_key(w) for w in t["sample_works"]) if wk}
             for w in e["sample_works"]:
                 wk = _work_dedupe_key(w)
-                if wk in seen_works:
-                    dup_count += 1
+                if wk and wk in sample_keys:
                     continue
-                seen_works.add(wk)
+                if wk:
+                    sample_keys.add(wk)
                 if len(t["sample_works"]) < 3:
                     t["sample_works"].append(w)
-            t["matching_works"] += max(0, e["matching_works"] - dup_count)
             t["latest_year"] = max(t["latest_year"], e["latest_year"])
             for nm in e["institutions"]:
                 if nm not in t["institutions"]:
