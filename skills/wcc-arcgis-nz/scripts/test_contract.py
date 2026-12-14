@@ -555,6 +555,127 @@ class CapabilityContractTests(unittest.TestCase):
                     category,
                 )
 
+    def test_transient_arcgis_json_error_retries_and_reports_upstream_unavailable(self):
+        url = (
+            "https://gis.wellingtonwater.co.nz/server1/rest/services/"
+            "Modelling/WCC100yrCC2025FloodDepths_FB/MapServer"
+        )
+        transient = json.dumps(
+            {"error": {"code": 500, "message": "9017$SITE_NOT_INITIALIZED"}}
+        ).encode()
+        healthy = json.dumps({"layers": [{"id": 0, "name": "Flood"}]}).encode()
+
+        # Recovers if a retry succeeds after SITE_NOT_INITIALIZED.
+        calls = []
+
+        def recover(req_url, **_kwargs):
+            calls.append(req_url)
+            body = transient if len(calls) == 1 else healthy
+            return body, "application/json", req_url
+
+        with (
+            mock.patch.object(CLI.nzfetch, "fetch_bytes", side_effect=recover),
+            mock.patch.object(CLI.time, "sleep") as sleep_mock,
+        ):
+            data, _ = CLI.fetch_json(url, {"f": "json"})
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(sleep_mock.call_count, 1)
+        self.assertEqual(data["layers"][0]["name"], "Flood")
+
+        # Exhausted transient ArcGIS errors emit "upstream unavailable" so
+        # callers and smoke tests treat outages separately from parser bugs.
+        exhaust_calls = []
+
+        def always_transient(req_url, **_kwargs):
+            exhaust_calls.append(req_url)
+            return transient, "application/json", req_url
+
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(CLI.nzfetch, "fetch_bytes", side_effect=always_transient),
+            mock.patch.object(CLI.time, "sleep"),
+            contextlib.redirect_stderr(stderr),
+            self.assertRaises(SystemExit) as caught,
+        ):
+            CLI.fetch_json(url, {"f": "json"})
+        self.assertEqual(caught.exception.code, 5)
+        self.assertEqual(len(exhaust_calls), CLI.TRANSIENT_ARCGIS_RETRIES + 1)
+        payload = json.loads(stderr.getvalue())
+        self.assertIn("upstream unavailable", payload["error"]["message"])
+        self.assertIn("9017$SITE_NOT_INITIALIZED", payload["error"]["message"])
+
+        # Non-transient 4xx ArcGIS errors (including generic 400 "Unable to
+        # complete operation.") do not retry and do not say "upstream unavailable".
+        for non_transient in (
+            {"error": {"code": 400, "message": "Unable to perform query operation."}},
+            {"error": {"code": 400, "message": "Unable to complete operation."}},
+            {"error": {"code": 400, "message": "Invalid timeout parameter."}},
+            {"error": {"message": "Unable to complete operation."}},
+        ):
+            bad_query = json.dumps(non_transient).encode()
+            bad_calls = []
+
+            def always_400(req_url, **_kwargs):
+                bad_calls.append(req_url)
+                return bad_query, "application/json", req_url
+
+            stderr_400 = io.StringIO()
+            with (
+                mock.patch.object(CLI.nzfetch, "fetch_bytes", side_effect=always_400),
+                mock.patch.object(CLI.time, "sleep") as sleep_400,
+                contextlib.redirect_stderr(stderr_400),
+                self.assertRaises(SystemExit) as caught_400,
+            ):
+                CLI.fetch_json(url, {"f": "json"})
+            self.assertEqual(caught_400.exception.code, 5)
+            self.assertEqual(len(bad_calls), 1, non_transient)
+            self.assertEqual(sleep_400.call_count, 0, non_transient)
+            payload_400 = json.loads(stderr_400.getvalue())
+            self.assertNotIn("upstream unavailable", payload_400["error"]["message"])
+
+    def test_sensors_latest_month_fallback_does_not_pollute_stderr_and_validates_latest(self):
+        meta_csv = (
+            "COUNTLINE_ID,NAME,LATITUDE_START_LINE,LONGITUDE_START_LINE,EARLIEST,LATEST\n"
+            "90001,Cuba Street,-41.29,174.77,2026-01-01,2026-08-01\n"
+        )
+        july_csv = (
+            "COUNTLINE_ID,COUNTLINE_DATE,COUNTLINE_HOUR,DIRECTION_COUNT,COUNTLINE_TRANSPORT_CLASS,DIRECTION\n"
+            "90001,2026-07-31,9,15,Pedestrian,N\n"
+        )
+
+        def fake_text(url, **_kwargs):
+            if url == CLI.SENSOR_META_URL:
+                return meta_csv
+            if "2026_08.csv" in url:
+                raise CLI.nzfetch.FetchError("HTTP 404 Not Found")
+            if "2026_07.csv" in url:
+                return july_csv
+            raise AssertionError(f"unexpected URL {url}")
+
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with (
+            mock.patch.object(CLI.nzfetch, "fetch_text", side_effect=fake_text),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            CLI.main(["sensors-latest", "--json"])
+        self.assertEqual(stderr.getvalue(), "")
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(payload["month"], "2026-07")
+        self.assertEqual(payload["counts"][0]["latest_date_count"], 15)
+
+        bad_meta_csv = (
+            "COUNTLINE_ID,NAME,LATITUDE_START_LINE,LONGITUDE_START_LINE,EARLIEST,LATEST\n"
+            "90001,Cuba Street,-41.29,174.77,2026-01-01,not-a-date\n"
+        )
+        with mock.patch.object(CLI.nzfetch, "fetch_text", return_value=bad_meta_csv):
+            self.assert_rejected(
+                lambda: CLI.main(["sensors-latest", "--json"]),
+                6,
+                "malformed_response",
+            )
+
     def test_skill_documents_source_native_capabilities_and_limits(self):
         skill = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
         notes = (SKILL_DIR / "references" / "source-notes.md").read_text(encoding="utf-8")

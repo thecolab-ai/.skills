@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import pathlib
@@ -184,6 +185,7 @@ def request_json(url: str, payload: dict[str, Any], timeout: int = 25) -> Any:
             headers=headers,
             timeout=timeout,
             accept="application/json, text/plain, */*",
+            expect_json=True,
             allowed_hosts=ALLOWED_HOSTS,
         )
         raw = raw_bytes.decode("utf-8", "replace")
@@ -202,11 +204,14 @@ def graphql(query: str, variables: dict[str, Any] | None = None) -> dict[str, An
         payload["variables"] = variables
     data = request_json(GRAPHQL_URL, payload)
     if not isinstance(data, dict):
-        die("unexpected GraphQL response")
+        die("unexpected GraphQL response", 6)
     if data.get("errors"):
         messages = "; ".join(str(e.get("message", e)) for e in data["errors"] if isinstance(e, dict))
         die(f"GraphQL error: {messages or data['errors']}")
-    return data.get("data") or {}
+    inner = data.get("data")
+    if not isinstance(inner, dict):
+        die("unexpected GraphQL response: missing data object", 6)
+    return inner
 
 
 def klevu_config() -> dict[str, str]:
@@ -234,12 +239,13 @@ def klevu_config() -> dict[str, str]:
 
 
 def to_number(value: Any) -> float | None:
-    if value in (None, ""):
+    if value in (None, "") or isinstance(value, bool):
         return None
     try:
-        return float(str(value).replace(",", ""))
+        parsed = float(str(value).replace(",", ""))
     except Exception:
         return None
+    return parsed if math.isfinite(parsed) else None
 
 
 def money(value: Any) -> str:
@@ -342,16 +348,24 @@ def klevu_search(query: str, *, limit: int = 10, page: int = 1) -> dict[str, Any
     started = time.perf_counter()
     payload_out = request_json(cfg["url"], payload)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
-    results = (payload_out or {}).get("queryResults") or []
-    result = next((r for r in results if isinstance(r, dict) and r.get("id") == "productList"), {})
-    meta = result.get("meta") or {}
-    records = result.get("records") or []
-    products = [parse_klevu_product(r) for r in records if isinstance(r, dict)]
+    if not isinstance(payload_out, dict) or not isinstance(payload_out.get("queryResults"), list):
+        die("unexpected Klevu search response schema", 6)
+    results = payload_out["queryResults"]
+    result = next((r for r in results if isinstance(r, dict) and r.get("id") == "productList"), None)
+    if result is None:
+        die("unexpected Klevu search response: missing productList result", 6)
+    meta = result.get("meta")
+    if meta is not None and not isinstance(meta, dict):
+        die("unexpected Klevu search response: invalid meta object", 6)
+    records = result.get("records")
+    if not isinstance(records, list) or not all(isinstance(r, dict) for r in records):
+        die("unexpected Klevu search response: missing records array", 6)
+    products = [parse_klevu_product(r) for r in records]
     return {
         "source": "klevu",
         "query": query,
         "count": len(products),
-        "total_count": meta.get("totalResultsFound"),
+        "total_count": (meta or {}).get("totalResultsFound"),
         "page": current_page,
         "page_size": size,
         "elapsed_ms": elapsed_ms,
@@ -543,6 +557,8 @@ def cmd_specials(args: argparse.Namespace) -> None:
     data["query"] = args.query
     data["framing"] = "Klevu sale/deal discovery verified against Magento price_range; Briscoes does not expose a dedicated public specials endpoint"
     data["verification"] = "Each returned product has Magento final_price below regular_price."
+    data["source_total_count"] = data.get("total_count")
+    data["total_count"] = None
     data["products"] = specials
     data["count"] = len(data["products"])
     data["page_size"] = limit
@@ -615,7 +631,7 @@ def print_products(data: dict[str, Any]) -> None:
         name = (p.get("name") or "").strip()
         title = f"{brand} {name}".strip()
         stock = "in stock" if p.get("in_stock") else (p.get("stock_status") or "stock unknown")
-        print(f"{p.get('sku'):>8}  {title}")
+        print(f"{str(p.get('sku') or '-'):>8}  {title}")
         bits = [price_label(p), str(stock).lower()]
         if p.get("category"):
             bits.append(str(p["category"]))
@@ -632,7 +648,8 @@ def print_stores(data: dict[str, Any]) -> None:
     print(f"{label}: {data.get('count', 0)} stores ({data.get('elapsed_ms')} ms)")
     print()
     for s in data.get("stores") or []:
-        print(f"{s.get('store_id'):>4}  {s.get('name')}")
+        store_id = "-" if s.get("store_id") is None else str(s.get("store_id"))
+        print(f"{store_id:>4}  {s.get('name') or ''}")
         bits = [s.get("address"), s.get("phone"), s.get("email")]
         print("      " + " | ".join(str(x) for x in bits if x))
         hours = s.get("hours") or []
@@ -644,14 +661,14 @@ def print_stores(data: dict[str, Any]) -> None:
 
 def emit_products(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print_products(data)
 
 
 def emit_stores(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print_stores(data)
 

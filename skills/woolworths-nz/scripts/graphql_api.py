@@ -394,7 +394,7 @@ def parse_product_summary(item: dict[str, Any]) -> dict[str, Any]:
         "package_type": "",
         "price": original_price,
         "sale_price": sale_price,
-        "is_special": bool(price.get("isSpecial")),
+        "is_special": bool(price.get("isSpecial") or price.get("isClubPrice")),
         "is_club_price": bool(price.get("isClubPrice")),
         "save_price": price.get("savedAmount"),
         "currency": price.get("currency") or "NZD",
@@ -500,7 +500,7 @@ def parse_product_detail(payload: Any) -> dict[str, Any]:
         if price.get("wasPrice") is not None
         else selling_price,
         "sale_price": selling_price,
-        "is_special": bool(price.get("isSpecial")),
+        "is_special": bool(price.get("isSpecial") or price.get("isClubPrice")),
         "is_club_price": bool(price.get("isClubPrice")),
         "save_price": price.get("savedAmount"),
         "currency": price.get("currency") or "NZD",

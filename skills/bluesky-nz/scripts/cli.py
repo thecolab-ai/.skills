@@ -20,6 +20,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://api.bsky.app/xrpc/"
+ALLOWED_HOSTS = frozenset({"api.bsky.app"})
 SOURCE_NAME = "Bluesky public AppView"
 HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9.-]{2,252}$")
 DID_RE = re.compile(r"^did:[a-z0-9]+:[A-Za-z0-9._%:-]+$")
@@ -39,7 +40,7 @@ def die(message: str, code: int = 1) -> None:
 def get(method: str, params: dict[str, Any]) -> tuple[dict[str, Any], str]:
     url = BASE + method + "?" + urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
     try:
-        data = nzfetch.fetch_json(url, timeout=30)
+        data = nzfetch.fetch_json(url, timeout=30, allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.RateLimited as exc:
         die(f"network error: rate_limited: retry_after={exc.retry_after}: {exc}", 4)
     except nzfetch.Blocked as exc:
@@ -64,8 +65,8 @@ def post_web_url(uri: str | None, handle: str | None) -> str | None:
 
 
 def normalise_post(post: dict[str, Any]) -> dict[str, Any]:
-    author = post.get("author") or {}
-    record = post.get("record") or {}
+    author = post.get("author") if isinstance(post.get("author"), dict) else {}
+    record = post.get("record") if isinstance(post.get("record"), dict) else {}
     handle = author.get("handle")
     return {
         "author_handle": handle,
@@ -141,7 +142,7 @@ def clean_handle(raw: str) -> str:
 
 def emit(payload: dict[str, Any], as_json: bool, lines: list[str]) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for line in lines:
             print(line)
@@ -171,7 +172,11 @@ def cmd_search(args: argparse.Namespace) -> None:
         "app.bsky.feed.searchPosts",
         {"q": args.query, "limit": args.limit, "sort": args.sort, "since": args.since, "lang": args.lang},
     )
-    posts = [normalise_post(p) for p in data.get("posts", [])]
+    if not isinstance(data, dict) or not isinstance(data.get("posts"), list):
+        die("schema error: search response missing a posts array", 6)
+    if not all(isinstance(p, dict) for p in data["posts"]):
+        die("schema error: search posts entry is not an object", 6)
+    posts = [normalise_post(p) for p in data["posts"]]
     payload = {
         "kind": "search",
         "source": SOURCE_NAME,
@@ -217,17 +222,20 @@ def cmd_feed(args: argparse.Namespace) -> None:
 def cmd_profile(args: argparse.Namespace) -> None:
     handle = clean_handle(args.handle)
     data, url = get("app.bsky.actor.getProfile", {"actor": handle})
+    if not isinstance(data, dict) or not isinstance(data.get("handle"), str) or not data["handle"].strip():
+        die("schema error: profile response missing a handle", 6)
+    profile_handle = data["handle"].strip()
     payload = {
         "kind": "profile",
         "source": SOURCE_NAME,
         "source_url": url,
-        "handle": data.get("handle"),
+        "handle": profile_handle,
         "display_name": data.get("displayName"),
         "description": data.get("description"),
         "followers": data.get("followersCount"),
         "posts": data.get("postsCount"),
         "created_at": data.get("createdAt"),
-        "url": f"https://bsky.app/profile/{data.get('handle')}",
+        "url": f"https://bsky.app/profile/{profile_handle}",
     }
     emit(
         payload,

@@ -30,7 +30,7 @@ TEMPLATE = SKILL / "assets" / "template"
 
 class Parser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
-        print(json.dumps({"error": "invalid_input", "message": message}), file=sys.stderr)
+        print(json.dumps({"error": "invalid_input", "message": message}, allow_nan=False), file=sys.stderr)
         raise SystemExit(2)
 
 
@@ -224,7 +224,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     def add(name: str, fn: Callable[[Any], dict], help_text: str) -> argparse.ArgumentParser:
         sp = sub.add_parser(name, help=help_text, description=help_text)
-        sp.add_argument("--json", action="store_true", help="emit the machine-readable result envelope")
+        sp.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="emit the machine-readable result envelope")
         sp.set_defaults(fn=fn)
         return sp
 
@@ -357,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         return 130
     if args.json or code:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         data = dict(payload["data"])
         data["warnings"] = payload["warnings"]

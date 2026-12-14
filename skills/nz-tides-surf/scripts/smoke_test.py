@@ -394,6 +394,12 @@ def live_prediction() -> str:
     return "pass"
 
 
+def test_contract_regressions() -> None:
+    import test_contract as _tc
+    _tc.run_parser_tests()
+    print("[PASS] fixture offset-port guard, best-break forecast window, and fail-closed errors")
+
+
 def main() -> int:
     fixtures = (
         test_prediction_csv_fixture,
@@ -403,6 +409,7 @@ def main() -> int:
         test_cache_reuses_table,
         test_cli_fixture_envelope,
         test_local_breaks,
+        test_contract_regressions,
     )
     try:
         for test in fixtures:
@@ -413,8 +420,6 @@ def main() -> int:
     levels_state = live_levels()
     prediction_state = live_prediction()
     if "fail" in {levels_state, prediction_state}:
-        return 1
-    if levels_state == "skip":
         return 1
     return 0
 

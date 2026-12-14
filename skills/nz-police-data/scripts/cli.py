@@ -15,12 +15,30 @@ def parser():
  x=c.add_parser("area");x.add_argument("name");x.add_argument("--limit",type=int,default=50);x.add_argument("--json",action="store_true")
  x=c.add_parser("demographics");x.add_argument("--measure",required=True);x.add_argument("--limit",type=int,default=50);x.add_argument("--json",action="store_true")
  return r
+def format_human(command, data):
+ lines=[]
+ if command=="definitions" and isinstance(data,dict):
+  lines.append("New Zealand Police — Police Data NZ definitions")
+  for key in ("RCVS","RCOS","update_cadence","licence","source_url"):
+   if data.get(key):lines.append(f"  {key}: {data[key]}")
+  for w in data.get("warnings") or []:lines.append(f"  Warning: {w}")
+  return "\n".join(lines)
+ if isinstance(data,list):
+  lines.append(f"Police Data NZ ({command}): {len(data)} report(s)")
+  for row in data:
+   lines.append(f"- {row.get('title')} [{row.get('measure')}]")
+   lines.append(f"  Report: {row.get('report_url')}")
+   tb=row.get("tableau")
+   if isinstance(tb,dict) and tb.get("tableau_url"):lines.append(f"  Tableau: {tb['tableau_url']}")
+   elif isinstance(tb,dict) and tb.get("status"):lines.append(f"  Tableau: {tb['status']}")
+  return "\n".join(lines)
+ return json.dumps(data,indent=2,ensure_ascii=False,allow_nan=False)
 def main():
  a=parser().parse_args();stamp=utc_now()
  try:
   if not 1<=a.limit<=100:raise ValueError("--limit must be between 1 and 100")
   if a.command in {"trend","area","demographics"}:
-   print(json.dumps({"error":"unsupported_operation","code":7,"message":"The official Tableau surface has no stable documented row-query API, so this requested statistical filter cannot be applied honestly. Use `datasets` to open the official report."}),file=sys.stderr);return 7
+   print(json.dumps({"error":"unsupported_operation","code":7,"message":"The official Tableau surface has no stable documented row-query API, so this requested statistical filter cannot be applied honestly. Use `datasets` to open the official report."},allow_nan=False),file=sys.stderr);return 7
   html=nzfetch.fetch_text(SOURCE,timeout=30,allowed_hosts=ALLOWED);reports=parse_catalog(html,SOURCE,stamp)
   if a.command=="victimisations":reports=[r for r in reports if r["measure"]=="victimisations"]
   elif a.command=="proceedings":reports=[r for r in reports if r["measure"]=="proceedings"]
@@ -35,11 +53,11 @@ def main():
     except (nzfetch.FetchError,ValueError):report["tableau"]={"status":"unavailable_or_schema_changed"}
     report["requested_filters"]={k:v for k,v in vars(a).items() if k not in {"json","limit","command"}};data.append(report)
   env=result_envelope(ok=True,source_name="New Zealand Police - Police Data NZ",source_url=SOURCE,retrieved_at=stamp,freshness="updated on the last working day of each month",query=vars(a),data=data,warnings=WARN,blocked=False)
-  if a.json:print(json.dumps(env,indent=2,ensure_ascii=False))
-  else:print(json.dumps(data,indent=2,ensure_ascii=False))
+  if a.json:print(json.dumps(env,indent=2,ensure_ascii=False,allow_nan=False))
+  else:print(format_human(a.command,data))
   return 0
- except ValueError as e:print(json.dumps({"error":"invalid_input_or_source_schema","message":str(e)}),file=sys.stderr);return 2 if str(e).startswith("--") else 6
- except nzfetch.RateLimited as e:print(json.dumps({"error":"rate_limited","message":str(e),"retry_after":e.retry_after}),file=sys.stderr);return 4
- except nzfetch.Blocked as e:print(json.dumps({"error":"blocked","message":str(e)}),file=sys.stderr);return 4
- except nzfetch.FetchError as e:print(json.dumps({"error":"source_unavailable","message":str(e)}),file=sys.stderr);return 5
+ except ValueError as e:print(json.dumps({"error":"invalid_input_or_source_schema","message":str(e)},allow_nan=False),file=sys.stderr);return 2 if str(e).startswith("--") else 6
+ except nzfetch.RateLimited as e:print(json.dumps({"error":"rate_limited","message":str(e),"retry_after":e.retry_after},allow_nan=False),file=sys.stderr);return 4
+ except nzfetch.Blocked as e:print(json.dumps({"error":"blocked","message":str(e)},allow_nan=False),file=sys.stderr);return 4
+ except nzfetch.FetchError as e:print(json.dumps({"error":"source_unavailable","message":str(e)},allow_nan=False),file=sys.stderr);return 5
 if __name__=="__main__":raise SystemExit(main())

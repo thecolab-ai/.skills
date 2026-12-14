@@ -1,7 +1,7 @@
 """Parse Education Review Office institution pages with section provenance."""
 from __future__ import annotations
 
-import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -22,7 +22,36 @@ PAGE_UPDATED = re.compile(
     r"\bpage\s+updated:?\s*(?:\d{1,2}:\d{2}\s*[ap]\.?m\.?\s+)?\d{1,2}\s+[a-z]+\s+\d{4}",
     re.IGNORECASE,
 )
+IGNORED_TAGS = {"nav", "footer", "script", "style", "form"}
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+SCHOOL_ID_DIGITS_RE = re.compile(r"^[0-9]+$")
+INSTITUTION_URL_RE = re.compile(
+    r"^(?:https?://(?:www\.)?ero\.govt\.nz)?/institution/([0-9]+)(?:[/?#]|$)",
+    re.IGNORECASE,
+)
+REPORT_ID_RE = re.compile(r"^([0-9]+)/(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|date-unknown):[^\s/]*$")
+BLOCK_TITLE_OR_HEADING = re.compile(
+    r"^(?:access\s+denied|403\s+forbidden|forbidden|request\s+blocked|security\s+check|"
+    r"attention\s+required|just\s+a\s+moment|verify\s+you\s+are\s+human|"
+    r"bot\s+verification|captcha(?:\s+(?:challenge|verification|required))?)\b"
+    r"|\b(?:access\s+denied|attention\s+required!\s*\|\s*cloudflare|"
+    r"captcha\s+(?:challenge|verification|required)|"
+    r"please\s+verify\s+you\s+are\s+human)\b",
+    re.IGNORECASE,
+)
+BLOCK_INTERSTITIAL = re.compile(
+    r"\b(?:access\s+denied|you\s+don['’]t\s+have\s+permission\s+to\s+access|"
+    r"you\s+do\s+not\s+have\s+permission\s+to\s+access|"
+    r"complete\s+(?:the\s+)?captcha|solve\s+(?:the\s+)?captcha|"
+    r"verify\s+you\s+are\s+human|verifying\s+you\s+are\s+human|"
+    r"checking\s+your\s+browser|enable\s+javascript\s+and\s+cookies\s+to\s+continue|"
+    r"request\s+unsuccessful|cf-browser-verification|incapsula|awswaf)\b",
+    re.IGNORECASE,
+)
+WAF_SHELL_MARKER = re.compile(
+    r"_incapsula_resource|cf-browser-verification|cf-chl-|cf_chl_|token\.awswaf\.com|gokuprops",
+    re.IGNORECASE,
+)
 
 
 class Extract(HTMLParser):
@@ -36,18 +65,26 @@ class Extract(HTMLParser):
         self.links = []
         self.active_link = None
         self.ignored = []
+        self.in_title = False
+        self.title_parts = []
+        self.page_text_parts = []
 
     def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
         if tag in VOID_TAGS:
             if not self.ignored and tag == "br" and self.current:
                 self.current["parts"].append("\n")
             return
-        self.depth += 1
-        attributes = dict(attrs)
-        if tag in {"nav", "footer", "script", "style", "form"}:
-            self.ignored.append((tag, self.depth))
+        if tag in IGNORED_TAGS:
+            self.ignored.append(tag)
+            return
         if self.ignored:
             return
+        if tag == "title":
+            self.in_title = True
+            return
+        self.depth += 1
+        attributes = dict(attrs)
         if tag in {"h1", "h2", "h3", "h4", "h5"}:
             self.heading = (tag, self.depth)
             self.heading_parts = []
@@ -57,6 +94,11 @@ class Extract(HTMLParser):
             self.current["parts"].append("\n")
 
     def handle_data(self, data):
+        if self.in_title:
+            self.title_parts.append(data)
+            return
+        if "script" not in self.ignored and "style" not in self.ignored:
+            self.page_text_parts.append(data)
         if self.ignored:
             return
         if self.heading:
@@ -67,26 +109,33 @@ class Extract(HTMLParser):
             self.active_link["parts"].append(data)
 
     def handle_endtag(self, tag):
+        tag = tag.lower()
         if tag in VOID_TAGS:
             return
-        if self.ignored and self.ignored[-1] == (tag, self.depth):
-            self.ignored.pop()
         if self.ignored:
-            self.depth -= 1
+            if tag in self.ignored:
+                for idx in range(len(self.ignored) - 1, -1, -1):
+                    if self.ignored[idx] == tag:
+                        del self.ignored[idx:]
+                        break
             return
-        if tag == "a" and self.active_link and self.active_link["depth"] == self.depth:
+        if tag == "title":
+            self.in_title = False
+            return
+        if tag == "a" and self.active_link:
             self.links.append([self.active_link["href"], "".join(self.active_link["parts"])])
             self.active_link = None
-        if self.heading and self.heading[0] == tag and self.heading[1] == self.depth:
+        if self.heading and self.heading[0] == tag:
             title = " ".join("".join(self.heading_parts).split())
             if title:
                 self.current = {"level": int(tag[1]), "heading": title, "parts": []}
                 self.sections.append(self.current)
             self.heading = None
             self.heading_parts = []
-        self.depth -= 1
+        self.depth = max(0, self.depth - 1)
 
     def handle_startendtag(self, tag, attrs):
+        tag = tag.lower()
         self.handle_starttag(tag, attrs)
         if tag not in VOID_TAGS:
             self.handle_endtag(tag)
@@ -100,11 +149,29 @@ def _institution_title(title, url):
     return " ".join(part.capitalize() for part in slug.split("-") if part)
 
 
+def _is_access_challenge(html, parser, links, sections):
+    if links:
+        return False
+    title = " ".join("".join(parser.title_parts).split())
+    page_text = " ".join("".join(parser.page_text_parts).split())
+    title_blocked = bool(title and BLOCK_TITLE_OR_HEADING.search(title))
+    all_headings_blocked = bool(sections) and all(BLOCK_TITLE_OR_HEADING.search(s["heading"]) for s in sections)
+    has_real_sections = bool(sections) and not all_headings_blocked
+    if has_real_sections:
+        return title_blocked and not report_sections({"sections": sections})
+    if title_blocked or all_headings_blocked:
+        return True
+    if BLOCK_INTERSTITIAL.search(page_text):
+        return True
+    return bool(WAF_SHELL_MARKER.search(html[:6000]))
+
+
 def parse_page(html, source_url, retrieved_at):
-    if re.search(r"captcha|access denied", html, re.IGNORECASE):
-        raise ValueError("ERO source returned an access challenge")
+    if not isinstance(html, str) or not html.strip():
+        raise ValueError("ERO page contained no recognisable institutions or report sections")
     parser = Extract()
     parser.feed(html)
+    parser.close()
     host = urlparse(source_url).hostname
     links = {}
     link_scores = {}
@@ -132,14 +199,39 @@ def parse_page(html, source_url, retrieved_at):
                 "provenance": {"format": "html", "section_heading": section["heading"], "section_index": index},
             }
         )
+    if _is_access_challenge(html, parser, links, sections):
+        raise nzfetch.Blocked("ERO source returned an access challenge")
     if not sections and not links:
         raise ValueError("ERO page contained no recognisable institutions or report sections")
     return {"institutions": list(links.values()), "sections": sections}
 
 
+def _reject_non_finite(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("ERO reports index returned non-finite numeric values")
+    if isinstance(value, dict):
+        for item in value.values():
+            _reject_non_finite(item)
+    elif isinstance(value, list):
+        for item in value:
+            _reject_non_finite(item)
+
+
 def school_id(value):
-    match = re.search(r"(?:/institution/)?(\d+)", value)
-    return match.group(1) if match else None
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text:
+        return None
+    if SCHOOL_ID_DIGITS_RE.fullmatch(text):
+        return text
+    match = INSTITUTION_URL_RE.match(text)
+    if match:
+        return match.group(1)
+    match = REPORT_ID_RE.match(text)
+    if match:
+        return match.group(1)
+    return None
 
 
 def fetch_reports_index(search_term, *, page_number=1, page_size=100, timeout=10):
@@ -147,9 +239,10 @@ def fetch_reports_index(search_term, *, page_number=1, page_size=100, timeout=10
         f"{REPORTS_API_URL}?searchTerm={quote_plus(search_term)}"
         f"&pageNumber={page_number}&pageSize={page_size}"
     )
-    payload = json.loads(nzfetch.fetch_text(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS))
+    payload = nzfetch.fetch_json(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
     if not isinstance(payload, dict):
         raise ValueError("ERO reports index returned an unexpected payload")  # noqa: TRY004
+    _reject_non_finite(payload)
     return payload
 
 
@@ -157,13 +250,14 @@ def _matches_report_organisation(row, query):
     ident = school_id(query)
     if ident:
         return str(row.get("moeNumberDisplay") or row.get("moeNumber") or "") == ident
-    needle = query.casefold()
+    needle = query.strip().casefold()
     return needle in str(row.get("name") or "").casefold()
 
 
 def _report_organisation_rows(payload):
     if not isinstance(payload, dict) or "reportOrganisation" not in payload:
         raise ValueError("ERO reports index returned an unexpected payload")
+    _reject_non_finite(payload)
     rows = payload["reportOrganisation"]
     if not isinstance(rows, list):
         raise ValueError("ERO reports index returned an unexpected payload")  # noqa: TRY004
@@ -192,7 +286,13 @@ def resolve_report_organisation_url(payload, query):
     rows = _report_organisation_rows(payload)
     for row in rows:
         if isinstance(row, dict) and _matches_report_organisation(row, query):
-            return urljoin("https://www.ero.govt.nz", str(row.get("url") or ""))
+            raw_url = str(row.get("url") or "").strip()
+            if not raw_url:
+                raise ValueError("ERO reports index returned an unexpected payload")
+            resolved = urljoin("https://www.ero.govt.nz", raw_url)
+            if urlparse(resolved).hostname not in ALLOWED_HOSTS:
+                raise ValueError("ERO reports index returned an unexpected payload")
+            return resolved
     raise ValueError("ERO institution ID was not present in the official reports index")
 
 
