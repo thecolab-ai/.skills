@@ -11,6 +11,7 @@ import csv
 import datetime as dt
 import io
 import json
+import math
 import re
 import statistics
 import sys
@@ -367,6 +368,19 @@ def _reject_non_finite(token: str) -> Any:
     raise ValueError(f"non-finite JSON constant: {token}")
 
 
+def _finite_json_float(token: str) -> float:
+    # Overflowing literals such as 1e999 bypass parse_constant and decode to inf.
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number: {token}")
+    return value
+
+
+def loads_finite_json(raw: str) -> Any:
+    """json.loads that rejects NaN/Infinity constants and overflowing numbers."""
+    return json.loads(raw, parse_constant=_reject_non_finite, parse_float=_finite_json_float)
+
+
 def nz_today() -> dt.date:
     try:
         tz = ZoneInfo("Pacific/Auckland")
@@ -390,7 +404,7 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
     if not raw:
         return None
     try:
-        return json.loads(raw, parse_constant=_reject_non_finite)
+        return loads_finite_json(raw)
     except (json.JSONDecodeError, ValueError) as e:
         die(f"invalid JSON from {url}: {e}", code=6)
 
@@ -423,7 +437,7 @@ def request_url_json(
         method=method_arg,
     )
     raw = payload.decode("utf-8", "replace")
-    return json.loads(raw, parse_constant=_reject_non_finite) if raw else None
+    return loads_finite_json(raw) if raw else None
 
 
 def read_url_text(url: str, timeout: int = 30) -> str:
@@ -547,6 +561,9 @@ def iso_date_from_emi(raw: str) -> str:
 
 
 def as_float(raw: Any) -> float | None:
+    """Parse an upstream numeric cell. Blank or non-numeric text gives None;
+    a non-finite value (NaN, inf, or an overflowing literal such as 1e999) is
+    upstream schema drift and exits 6 rather than leaking into the output."""
     if raw is None:
         return None
     if isinstance(raw, str):
@@ -554,9 +571,12 @@ def as_float(raw: Any) -> float | None:
     if raw == "":
         return None
     try:
-        return float(raw)
+        value = float(raw)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(value):
+        die(f"schema failure: upstream data contained a non-finite number ({raw!r})", code=6)
+    return value
 
 
 def as_int(raw: Any) -> int | None:
@@ -1106,7 +1126,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
         prices.append(
             {
                 "trading_date": iso_date_from_emi(row.get("TradingDate", "")),
-                "trading_period": int(row.get("TradingPeriod") or 0),
+                "trading_period": as_int(row.get("TradingPeriod")) or 0,
                 "point_of_connection": row.get("PointOfConnection"),
                 "dollars_per_mwh": value,
             }
@@ -2330,7 +2350,7 @@ def solar_fail(args: argparse.Namespace, exc: SolarCommandError, source_url: str
         payload = error_envelope(
             exc.code, exc.message, meta, retry_after=exc.retry_after
         )
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"nz-electricity: {exc.message}", file=sys.stderr)
     raise SystemExit(exc.code)
@@ -2680,8 +2700,15 @@ def cmd_solar_streets(args: argparse.Namespace) -> None:
 
 
 def emit(data: dict[str, Any], as_json: bool, render: Callable[[dict[str, Any]], str]) -> None:
+    # Serialise in both modes so a non-finite number that slipped past the
+    # parsers (e.g. an overflowing sum) fails closed as schema exit 6 rather
+    # than a traceback or a "nan" in human output.
+    try:
+        text = json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False)
+    except ValueError as e:
+        die(f"schema failure: output contained a value that is not valid JSON ({e})", code=6)
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+        print(text)
     else:
         print(render(data))
 
@@ -2803,7 +2830,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except OverflowError as e:
+        # Finite but absurdly large upstream numbers can overflow summaries
+        # (sums, means); treat that as schema drift, not a crash.
+        die(f"schema failure: upstream numbers overflowed while summarising ({e})", code=6)
     return 0
 
 
