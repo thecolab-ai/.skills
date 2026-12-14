@@ -318,6 +318,9 @@ def get_trip_updates() -> list[dict]:
         tu = e.get("trip_update") or {}
         if not isinstance(tu, dict):
             continue
+        trip = tu.get("trip")
+        if not isinstance(trip, dict):
+            trip = {}
         raw_stu = tu.get("stop_time_update")
         stu_list = raw_stu if isinstance(raw_stu, list) else ([raw_stu] if isinstance(raw_stu, dict) else [])
         for stu in stu_list:
@@ -325,7 +328,7 @@ def get_trip_updates() -> list[dict]:
                 continue
             updates.append({
                 "id": e.get("id", ""),
-                "trip": tu.get("trip") or {},
+                "trip": trip,
                 "stop_time_update": stu,
                 "vehicle": tu.get("vehicle"),
                 "timestamp": tu.get("timestamp") or 0,
@@ -452,7 +455,31 @@ def get_network_status() -> dict:
         lvl = a["severity_level"]
         by_severity[lvl] = by_severity.get(lvl, 0) + 1
 
-    active = [t for t in trip_updates if t["trip"].get("schedule_relationship") != 3]
+    seen_trips: set[tuple[Any, ...]] = set()
+    active: list[dict] = []
+    for idx, t in enumerate(trip_updates):
+        trip = t.get("trip")
+        trip_dict = trip if isinstance(trip, dict) else {}
+        if trip_dict.get("schedule_relationship") == 3:
+            continue
+        trip_id = trip_dict.get("trip_id")
+        if trip_id:
+            key: tuple[Any, ...] = (
+                "trip",
+                trip_id,
+                trip_dict.get("start_date") or "",
+                trip_dict.get("start_time") or "",
+            )
+        elif t.get("id"):
+            key = ("entity", t["id"])
+        elif isinstance(trip, dict):
+            key = ("trip_obj", id(trip))
+        else:
+            key = ("row", idx)
+        if key in seen_trips:
+            continue
+        seen_trips.add(key)
+        active.append(t)
     delayed = [t for t in active if abs(t.get("delay") or 0) > 120]
     total_delay = sum((t.get("delay") or 0) for t in active)
     avg_delay = total_delay / len(active) if active else 0

@@ -82,6 +82,74 @@ def fixture_checks() -> None:
         cli._stops_cache = None
         cli._routes_cache = None
 
+    # 4b. get_network_status counts each trip once even with multiple stop_time_updates
+    #     and does not weight avg_delay_seconds or on_time_percentage by stop count.
+    multi_stop_single_trip = {
+        "response": {
+            "entity": [
+                {
+                    "id": "tu-two-stops",
+                    "trip_update": {
+                        "trip": {"trip_id": "t-single", "route_id": "STH-201", "start_time": "09:00:00"},
+                        "stop_time_update": [
+                            {"stop_id": "133-p1", "departure": {"delay": 300}},
+                            {"stop_id": "133-p2", "departure": {"delay": 300}},
+                        ],
+                        "delay": 300,
+                    },
+                }
+            ]
+        }
+    }
+    weighted_stops_two_trips = {
+        "response": {
+            "entity": [
+                {
+                    "id": "tu-delayed-1stop",
+                    "trip_update": {
+                        "trip": {"trip_id": "t-delayed", "route_id": "STH-201", "start_time": "09:00:00"},
+                        "stop_time_update": [
+                            {"stop_id": "133-p1", "departure": {"delay": 300}},
+                        ],
+                        "delay": 300,
+                    },
+                },
+                {
+                    "id": "tu-ontime-3stops",
+                    "trip_update": {
+                        "trip": {"trip_id": "t-ontime", "route_id": "STH-201", "start_time": "09:05:00"},
+                        "stop_time_update": [
+                            {"stop_id": "133-p1", "departure": {"delay": 0}},
+                            {"stop_id": "133-p2", "departure": {"delay": 0}},
+                            {"stop_id": "133-p3", "departure": {"delay": 0}},
+                        ],
+                        "delay": 0,
+                    },
+                },
+            ]
+        }
+    }
+    for payload, expected in (
+        (multi_stop_single_trip, {"active_trips": 1, "delayed_trips": 1, "avg_delay_seconds": 300, "on_time_percentage": 0.0}),
+        (weighted_stops_two_trips, {"active_trips": 2, "delayed_trips": 1, "avg_delay_seconds": 150, "on_time_percentage": 50.0}),
+    ):
+        def _fake_status_req(path: str, timeout: int = 15, _p=payload):
+            if path == "/realtime/legacy/servicealerts":
+                return {"response": {"entity": []}}
+            if path == "/realtime/legacy/tripupdates":
+                return _p
+            if path == "/realtime/legacy/vehiclelocations":
+                return {"response": {"entity": []}}
+            raise AssertionError(f"unexpected path: {path}")
+
+        cli.request_json = _fake_status_req
+        try:
+            st = cli.get_network_status()
+            for field, want in expected.items():
+                assert st[field] == want, f"expected {field}={want}, got {st[field]} in {st}"
+        finally:
+            cli.request_json = original_req
+
     # 5. format_nz_full uses NZDT in summer and NZST in winter (not hardcoded NZST)
     summer = cli.format_nz_full("2026-12-15T00:00:00Z")
     winter = cli.format_nz_full("2026-07-15T00:00:00Z")
