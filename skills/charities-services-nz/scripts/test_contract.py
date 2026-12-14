@@ -2,8 +2,11 @@
 """Deterministic repository contract test and parser fixture checks for charities-services-nz."""
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import sys
+import types
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -27,6 +30,38 @@ def assert_raises(exc_type, fn, label: str) -> Exception:
     except exc_type as exc:
         return exc
     raise AssertionError(f"{label}: expected {exc_type.__name__}")
+
+
+def test_collections_rejects_xml_error_document() -> None:
+    odata_error_xml = (
+        '<?xml version="1.0" encoding="utf-8"?>'
+        '<error xmlns="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">'
+        '<code /><message xml:lang="en-US">Service unavailable</message>'
+        '</error>'
+    )
+    for bad_xml, desc in (
+        (odata_error_xml, "OData XML error document"),
+        ("<error><message>Upstream error</message></error>", "generic XML error document"),
+        ('<service xmlns="http://www.w3.org/2007/app"></service>', "service document missing workspace"),
+        ('<service xmlns="http://www.w3.org/2007/app"><workspace /></service>', "service document with no collections"),
+    ):
+        assert_raises(cli.UpstreamUnavailable, lambda xml=bad_xml: cli.parse_collections(xml), desc)
+
+    original_request = cli.request
+    cli.request = lambda url, accept="application/xml", timeout=20: (odata_error_xml, "application/xml")
+    out, err = io.StringIO(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            exc = assert_raises(
+                SystemExit,
+                lambda: cli.cmd_collections(types.SimpleNamespace(json=True)),
+                "cmd_collections on HTTP 200 XML error document",
+            )
+        assert exc.code not in (0, None), f"expected non-zero exit code, got {exc.code!r}"
+        assert out.getvalue() == "", f"expected no stdout on XML error doc, got {out.getvalue()!r}"
+        assert "unexpected OData service document" in err.getvalue(), f"unexpected stderr: {err.getvalue()!r}"
+    finally:
+        cli.request = original_request
 
 
 def fixture_checks() -> None:
@@ -98,6 +133,7 @@ def fixture_checks() -> None:
     assert {c["name"] for c in collections} == {"Activities", "Officers", "Organisations", "GrpOrgLatestReturns"}
     assert_raises(cli.UpstreamBlocked, lambda: cli.parse_collections("<html><body>Request unsuccessful. Incapsula</body></html>"), "HTML challenge in XML collections")
     assert_raises(cli.UpstreamUnavailable, lambda: cli.parse_collections("<not-xml"), "malformed XML collections")
+    test_collections_rejects_xml_error_document()
 
     metadata_xml = (FIXTURES / "metadata.xml").read_text(encoding="utf-8")
     fields = cli.parse_metadata_fields(metadata_xml, "Organisations")

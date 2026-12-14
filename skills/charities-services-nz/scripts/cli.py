@@ -235,11 +235,17 @@ def parse_collections(text: str) -> list[dict[str, str | None]]:
         root = ET.fromstring(text)
     except ET.ParseError as e:
         raise UpstreamUnavailable(f"invalid XML from OData service document: {e}") from e
+    if root.tag != "{http://www.w3.org/2007/app}service":
+        raise UpstreamUnavailable(f"unexpected OData service document root: {root.tag}")
     ns = {"app": "http://www.w3.org/2007/app", "atom": "http://www.w3.org/2005/Atom"}
+    if root.find("app:workspace", ns) is None:
+        raise UpstreamUnavailable("unexpected OData service document schema: missing workspace element")
     collections = []
     for c in root.findall(".//app:collection", ns):
         title = c.findtext("atom:title", default="", namespaces=ns)
         collections.append({"name": c.attrib.get("href"), "title": title})
+    if not collections:
+        raise UpstreamUnavailable("unexpected OData service document schema: no collections found")
     return collections
 
 
