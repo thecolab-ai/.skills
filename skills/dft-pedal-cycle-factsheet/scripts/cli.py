@@ -61,7 +61,14 @@ def source_meta(source_url: str, latest_data: str | None) -> dict[str, str]:
 def emit_error(code: int, message: str, as_json: bool, retry_after: str | None = None) -> int:
     meta = source_meta(FACTSHEET_URL, None)
     if as_json:
-        print(json.dumps(error_envelope(code, message, meta, retry_after=retry_after), indent=2, ensure_ascii=False))
+        print(
+            json.dumps(
+                error_envelope(code, message, meta, retry_after=retry_after),
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        )
     else:
         print(f"dft-pedal-cycle-factsheet: {message}", file=sys.stderr)
     return code
@@ -143,7 +150,7 @@ def main(argv: list[str] | None = None) -> int:
     source_url = record["ods_url"] if record.get("read") == "live" and isinstance(record.get("ods_url"), str) else FACTSHEET_URL
     meta = source_meta(source_url, latest_data)
     if as_json:
-        print(json.dumps(result_envelope([record], meta), indent=2, ensure_ascii=False))
+        print(json.dumps(result_envelope([record], meta), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(render_text(record, meta))
     return 0

@@ -16,26 +16,14 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
 CONFIGS = {
-    "babycity-nz": {
-        "label": "babycity NZ",
-        "base": "https://www.babycity.co.nz",
-        "store_path": "/pages/store-locator",
-    },
-    "dimples-nz": {
-        "label": "Dimples NZ",
-        "base": "https://www.dimples.co.nz",
-        "store_path": "/pages/store-locator",
-    },
     "nature-baby-nz": {
         "label": "Nature Baby NZ",
         "base": "https://www.naturebaby.co.nz",
         "store_path": "/pages/store-details",
-    },
-    "baby-on-the-move-nz": {
-        "label": "Baby On The Move NZ",
-        "base": "https://babyonthemove.co.nz",
-        "store_path": "/pages/store-locations",
     },
 }
 SKILL_NAME = Path(__file__).resolve().parents[1].name
@@ -43,6 +31,9 @@ if SKILL_NAME not in CONFIGS:
     raise RuntimeError(f"unsupported skill directory: {SKILL_NAME}")
 CONFIG = CONFIGS[SKILL_NAME]
 BASE_URL = str(CONFIG["base"])
+_BASE_HOST = urllib.parse.urlparse(BASE_URL).hostname or ""
+_BARE_HOST = _BASE_HOST.removeprefix("www.")
+ALLOWED_HOSTS = tuple(sorted({_BASE_HOST, _BARE_HOST, "www." + _BARE_HOST}))
 LABEL = str(CONFIG["label"])
 STORE_URL = BASE_URL + str(CONFIG["store_path"])
 USER_AGENT = f"TheColab-{SKILL_NAME}/1.0 (+https://github.com/thecolab-ai/.skills)"
@@ -56,6 +47,10 @@ HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 class StorefrontError(Exception):
     """Expected upstream or input failure."""
+
+    def __init__(self, message: str, *, code: int = 1) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 def is_allowed_storefront_url(url: str) -> bool:
@@ -101,31 +96,31 @@ def timeout_arg(value: str) -> int:
 def fetch(url: str, timeout: int, accept: str) -> tuple[bytes, str]:
     if not is_allowed_storefront_url(url):
         raise StorefrontError("refusing request outside the configured HTTPS storefront")
-    request = urllib.request.Request(
-        url,
-        method="GET",
-        headers={
-            "Accept": accept,
-            "Accept-Language": "en-NZ,en;q=0.8",
-            "User-Agent": USER_AGENT,
-        },
-    )
     try:
-        with urllib.request.build_opener(StorefrontRedirectHandler()).open(request, timeout=timeout) as response:
-            final_url = response.geturl()
-            if not is_allowed_storefront_url(final_url):
-                raise StorefrontError("refusing redirect outside the configured storefront")
-            body = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(body) > MAX_RESPONSE_BYTES:
-                raise StorefrontError("upstream response exceeded the 5 MB safety limit")
-            return body, final_url
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            raise StorefrontError(f"not found (HTTP 404): {url}") from exc
-        raise StorefrontError(f"upstream HTTP {exc.code}: {url}") from exc
-    except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
-        reason = getattr(exc, "reason", exc)
-        raise StorefrontError(f"network error calling {url}: {reason}") from exc
+        body, _ct, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            accept=accept,
+            expect_json="json" in accept.lower(),
+            allowed_hosts=ALLOWED_HOSTS,
+            max_bytes=MAX_RESPONSE_BYTES,
+        )
+    except nzfetch.RateLimited as exc:
+        raise StorefrontError(f"network error: rate_limited calling {url}: {exc}", code=4) from exc
+    except nzfetch.Blocked as exc:
+        raise StorefrontError(f"network error: blocked calling {url}: {exc}", code=4) from exc
+    except nzfetch.ResponseTooLarge as exc:
+        raise StorefrontError(f"upstream response exceeded the 5 MB safety limit: {exc}", code=6) from exc
+    except nzfetch.FetchError as exc:
+        msg = str(exc)
+        if "HTTP 404" in msg:
+            raise StorefrontError(f"not found (HTTP 404): {url}", code=1) from exc
+        raise StorefrontError(f"network error calling {url}: {msg}", code=5) from exc
+    if not is_allowed_storefront_url(final_url):
+        raise StorefrontError("refusing redirect outside the configured storefront", code=6)
+    if len(body) > MAX_RESPONSE_BYTES:
+        raise StorefrontError("upstream response exceeded the 5 MB safety limit", code=6)
+    return body, final_url
 
 
 def fetch_json(url: str, timeout: int) -> tuple[Any, str]:
@@ -211,9 +206,12 @@ def normalize_detail(raw: dict[str, Any]) -> dict[str, Any]:
 def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
     handle = str(raw.get("handle") or "")
     title = str(raw.get("title") or "").strip()
-    price_min = amount(raw.get("price_min", raw.get("price")))
+    raw_min = raw.get("price_min")
+    price_min = amount(raw_min if raw_min not in (None, "") else raw.get("price"))
     if raw.get("id") is None or not handle or not title or price_min is None:
         raise StorefrontError("unexpected predictive-search product shape")
+    raw_max = raw.get("price_max")
+    price_max = amount(raw_max if raw_max not in (None, "") else raw.get("price"))
     compare_at = amount(raw.get("compare_at_price_min"))
     return {
         "id": raw.get("id"),
@@ -223,7 +221,7 @@ def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
         "vendor": raw.get("vendor") or "",
         "product_type": raw.get("type") or "",
         "price_min": price_min,
-        "price_max": amount(raw.get("price_max", raw.get("price"))),
+        "price_max": price_max,
         "compare_at_price_min": compare_at if compare_at and compare_at > 0 else None,
         "available_online": bool(raw.get("available")),
         "availability_scope": AVAILABILITY_SCOPE,
@@ -329,13 +327,13 @@ def store_page(timeout: int) -> dict[str, Any]:
 
 def emit(payload: dict[str, Any], json_output: bool) -> None:
     if json_output:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if "products" in payload:
         print(f"{payload['count']} {LABEL} product result(s) for {payload['query']!r}")
         for item in payload["products"]:
             low, high = item["price_min"], item["price_max"]
-            price = "price unavailable" if low is None else f"NZ${low:.2f}" if low == high else f"NZ${low:.2f}–{high:.2f}"
+            price = "price unavailable" if low is None else f"NZ${low:.2f}" if (high is None or low == high) else f"NZ${low:.2f}–{high:.2f}"
             status = "available online" if item["available_online"] else "unavailable online"
             print(f"- {item['title']} — {price}; {status}\n  {item['url']}")
     elif "product" in payload:
@@ -383,7 +381,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except StorefrontError as exc:
         print(f"{SKILL_NAME}: {exc}", file=sys.stderr)
-        return 1
+        return exc.code
 
 
 if __name__ == "__main__":

@@ -2,7 +2,8 @@
 
 - Primary owner: MetOcean Solutions
 - Primary source: https://forecast-v2.metoceanapi.com/point/time
-- Declared outbound hosts: forecast-v2.metoceanapi.com,www.metservice.com
+- Declared outbound hosts: alerts.metservice.com,forecast-v2.metoceanapi.com,www.metservice.com
+- Public warnings feed: https://alerts.metservice.com/cap/atom (CC BY 4.0 CAP Atom feed; no API key required)
 - Access mode: public-api
 - Authentication: api-key
 - Last verified: 2026-07-19
