@@ -31,9 +31,12 @@ def abs_url(href):
  if not href: return None
  return href if href.startswith('http') else BASE+'/'+href.lstrip('/')
 def price_from(block):
- """Current (GST-inclusive) price in a fragment; struck-out was-prices are skipped."""
- indexer=_CardDomIndexer(block); indexer.feed(block); indexer.close(); indexer.finalize()
- return indexer.price_in(None)
+ # Prefer GST-inclusive ginc full price.
+ m=re.search(r'<div class="ginc"[^>]*>.*?<span[^>]*class="[^"]*full-price[^"]*"[^>]*>(.*?)</span>', block, re.S)
+ if not m: m=re.search(r'<span[^>]*class="[^"]*full-price[^"]*"[^>]*>(\$[0-9,]+(?:\.\d{2})?)</span>', block, re.S)
+ if m: return clean(m.group(1))
+ m=re.search(r'<span[^>]*class="[^"]*price-dollar[^"]*"[^>]*>(\$[0-9,]+)</span>\s*<span[^>]*class="[^"]*price-cents[^"]*"[^>]*>(\.[0-9]{2})</span>', block, re.S)
+ return (m.group(1)+m.group(2)) if m else None
 def numeric_price(p):
  if not p: return None
  m=re.search(r'([0-9][0-9,]*(?:\.\d+)?)',p)
@@ -61,14 +64,6 @@ RESULTS_CLASSES = {"results", "products-grid", "product-grid", "search-results"}
 HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 # A sibling block with one of these classes is a promotion, not part of a card.
 PROMO_CLASS = re.compile(r"cross-?sell|up-?sell|recommend|related|delivery|sponsor|advert|promo-block|offers?$", re.I)
-# Was/RRP prices: inside <del>/<s>/<strike>, struck through, or a was/old/rrp class.
-WAS_TAGS = {"del", "s", "strike"}
-WAS_CLASS = re.compile(r"(?:^|[-_])(?:was|old|rrp|strike|strikethrough|crossed|before|original|line-through)(?:$|[-_])", re.I)
-PRICE_AMOUNT = re.compile(r"^\$[0-9,]+(?:\.\d{2})?$")
-# A regular-price wrapper is the current price unless the card also shows a separate sale price.
-REGULAR_CLASS = re.compile(r"(?:^|[-_])regular(?:$|[-_])", re.I)
-# GST-exclusive price wrappers (PB Tech's "gex", or ex-gst/excl-gst classes).
-EX_GST_CLASS = re.compile(r"^gex$|(?:^|[-_])ex(?:cl)?-?gst(?:$|[-_])", re.I)
 
 
 def _classes(node):
@@ -104,7 +99,6 @@ class _CardDomIndexer(HTMLParser):
         self.stack = []
         self.anchors = []
         self.chrome = []
-        self.prices = []
 
     def _offset(self):
         lineno, col = self.getpos()
@@ -128,10 +122,6 @@ class _CardDomIndexer(HTMLParser):
             while current is not None:
                 current.has_heading = True
                 current = current.parent
-        classes = _classes(node)
-        if tag == "span" and ({"full-price", "price-dollar", "price-cents"} & set(classes)
-                              or any("full-price" in c for c in classes)):
-            self.prices.append(node)
         if tag not in VOID_TAGS:
             if _is_chrome(node):
                 self.chrome.append(node)
@@ -164,83 +154,17 @@ class _CardDomIndexer(HTMLParser):
     def _text(self, node):
         return clean(self.page[node.content_start:node.content_end])
 
-    @staticmethod
-    def _is_was(node):
-        return node.tag in WAS_TAGS or any(WAS_CLASS.search(c) for c in _classes(node)) \
-            or "line-through" in (node.attrs.get("style") or "")
-
-    def _price_text(self, node):
-        """A price span's text without any struck/was markup nested inside it."""
-        cuts, pending = [], list(node.children)
-        while pending:
-            child = pending.pop()
-            if self._is_was(child):
-                cuts.append((child.start, child.end or node.content_end))
-            else:
-                pending.extend(child.children)
-        text, pos = [], node.content_start
+    def card_markup(self, card, excluded=()):
+        """The card's own markup, minus chrome and excluded (foreign) branches."""
+        cuts = [(node.start, node.end or card.end) for node in (*self.chrome, *excluded)
+                if node is not card and card.start <= node.start < card.end]
+        text, pos = [], card.start
         for start, end in sorted(cuts):
             if start >= pos:
                 text.append(self.page[pos:start])
                 pos = max(pos, end)
-        text.append(self.page[pos:node.content_end])
-        return clean(" ".join(text))
-
-    def price_in(self, card, excluded=()):
-        """The current price among this card's price spans.
-
-        A span counts only if no element between it and the card is chrome or an
-        excluded (foreign) branch, and it is not a was/RRP price. GST-inclusive
-        ginc full prices win, then other full prices, then split dollar/cents.
-        """
-        lo, hi = (card.start, card.end) if card is not None else (0, len(self.page))
-        usable = []
-        for node in self.prices:
-            if not (lo <= node.start < hi) or node is card:
-                continue
-            in_ginc = was = blocked = regular = ex_gst = False
-            current = node
-            while current is not None and current is not card:
-                classes = _classes(current)
-                if current is not node and (_is_chrome(current) or current in excluded):
-                    blocked = True
-                    break
-                if self._is_was(current):
-                    was = True
-                if any(REGULAR_CLASS.search(c) for c in classes):
-                    regular = True
-                if "ginc" in classes:
-                    in_ginc = True
-                if any(EX_GST_CLASS.search(c) for c in classes):
-                    ex_gst = True
-                current = current.parent
-            if not blocked and not was:
-                usable.append((node, in_ginc, regular, ex_gst))
-        # An explicit sale price beats the regular-price wrapper, but only a sale
-        # slot that yields a GST-inclusive-or-unmarked amount. A placeholder ("—")
-        # or ex-GST sale slot falls back to main's order over every usable span,
-        # so it never hides a usable regular price.
-        sale = [(node, in_ginc) for node, in_ginc, regular, ex_gst in usable if not regular and not ex_gst]
-        return self._select(sale) or self._select([(node, in_ginc) for node, in_ginc, _r, _x in usable])
-
-    def _select(self, usable):
-        """GST-inclusive ginc full prices win, then other full prices, then split dollar/cents."""
-        for node, in_ginc in usable:
-            text = self._price_text(node)
-            if in_ginc and any("full-price" in c for c in _classes(node)) and re.search(r"\d", text):
-                return text
-        for node, _in_ginc in usable:
-            text = self._price_text(node)
-            if "price-dollar" not in _classes(node) and "price-cents" not in _classes(node) and PRICE_AMOUNT.match(text):
-                return text
-        for index, (node, _in_ginc) in enumerate(usable):
-            if "price-dollar" in _classes(node) and index + 1 < len(usable):
-                cents = usable[index + 1][0]
-                dollars, cents_text = self._price_text(node), self._price_text(cents)
-                if "price-cents" in _classes(cents) and cents.parent is node.parent \
-                        and re.fullmatch(r"\$[0-9,]+", dollars) and re.fullmatch(r"\.[0-9]{2}", cents_text):
-                    return dollars + cents_text
-        return None
+        text.append(self.page[pos:card.end])
+        return "".join(text)
 
     def foreign_branches(self, container, anchor):
         """Children of an unmarked container that are separate blocks, not card parts.
@@ -285,7 +209,7 @@ def _card_for_anchor(anchor, code, indexer):
         current = current.parent
     for candidate in candidates:
         excluded = tuple(indexer.foreign_branches(candidate, anchor))
-        if indexer.price_in(candidate, excluded):
+        if price_from(indexer.card_markup(candidate, excluded)):
             return candidate, excluded
     return (candidates[0], tuple(indexer.foreign_branches(candidates[0], anchor))) if candidates else (None, ())
 
@@ -320,7 +244,7 @@ def parse_cards(page, limit=20):
   pb_stock=re.search(r'data-stock-pb=["\']([^"\']*)',attrs)
   other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
   stock_text=clean(stock.group(2)) if stock else None
-  price=indexer.price_in(card, excluded)
+  price=price_from(indexer.card_markup(card, excluded))
   items.append({'code':code,'title':title,'subtitle':subtitle or None,'price':price,'price_nzd':numeric_price(price),'url':abs_url(href),'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':stock_text})
   if len(items)>=limit: break
  return items

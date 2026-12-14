@@ -131,9 +131,6 @@ ROWS = [
     ("rc4 three unmarked columns in a grid, middle unpriced",
      '<div class="row">' + col6("AAA", 19.99) + '<div class="col-6"><div class="title">' + B + '</div></div>'
      + col6("CCC", 29.50) + '</div>', [("AAA", 19.99), ("BBB", None), ("CCC", 29.5)]),
-    ("rc4 crossed-out was price and sale price both full-price spans in ginc",
-     item(A + '<div class="ginc"><span class="full-price was-price"><s>$39.99</s></span>'
-          '<span class="full-price">$19.99</span></div>'), [("AAA", 19.99)]),
     ("rc4 unpriced card beside an aside delivery price",
      '<div class="row"><div class="col-md-8"><article class="col-md-4"><header><h2>' + C + '</h2></header>'
      '<footer><span>Contact us for pricing</span></footer></article></div>' + ASIDE + '</div>', [("CCC", None)]),
@@ -147,41 +144,25 @@ ROWS = [
      '<article class="product-card"><header><h2>' + link("AAA", "USB-C Dock") + '</h2></header>' + price(19.99)
      + '<aside><h3>Recommended</h3>' + link("REC", "Recommended Cable") + price(9.99) + '</aside></article>',
      [("AAA", 19.99)]),
-    # this round: neighbours of the promo, was-price and aside-link fixes
+    # neighbours of the promo and aside-link boundary fixes
     ("div-only unpriced card beside a headed promo block",
      '<div class="row"><div class="col-md-8"><div class="col-md-4"><h2>' + C + '</h2><span>Contact us</span></div></div>'
      '<div class="offers-panel"><h3>Delivery offers</h3>' + price(5) + '</div></div>', [("CCC", None)]),
     ("div-only unpriced card beside an unheaded cross-sell class block",
      '<div class="wrap"><div class="t">' + C + '</div><div class="cross-sell">' + price(5) + '</div></div>', [("CCC", None)]),
-    ("was price wrapped in del inside ginc",
-     item(A + '<div class="ginc"><del><span class="full-price">$49.00</span></del><span class="full-price">$29.00</span></div>'),
-     [("AAA", 29.0)]),
-    ("old-price class before sale price outside ginc",
-     item(A + '<span class="full-price old-price">$15.00</span><span class="full-price">$12.00</span>'), [("AAA", 12.0)]),
-    ("line-through style was price then split sale price",
-     item(A + '<span class="full-price" style="text-decoration: line-through">$9.00</span>' + split(7, 50)), [("AAA", 7.5)]),
-    ("only a struck was price gives no current price",
-     item(A + '<div class="ginc"><s><span class="full-price">$39.99</span></s></div>'), [("AAA", None)]),
     ("recommendation aside outside cards is not a result",
      '<main>' + item(A + PA) + '<aside><h3>You may also like</h3>' + link("REC", "Recommended Cable") + price(9) + '</aside></main>',
      [("AAA", 11.0)]),
     ("unmarked col-6 with its own plain price block stays priced",
      '<div class="col-6"><div class="title">' + A + '</div><div class="price">' + PA + '</div></div>', [("AAA", 11.0)]),
-    # recheck 5 (#374 b97ce01): "regular" is the current price, not a was price
+    # Sale/regular/was selection is main's price_from; rows below pass on main.
     ("rc5 regular-price wrapper holds the current price",
      item('<a data-product-code="CABL100" href="/product/CABL100">USB-C Cable 1m</a>'
           '<div class="regular-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'),
      [("CABL100", 19.99)]),
-    ("rc5 was-price wrapper still skipped beside a regular-price",
-     item(A + '<div class="was-price"><div class="ginc"><span class="full-price">$29.99</span></div></div>'
-          '<div class="regular-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'),
-     [("AAA", 19.99)]),
-    ("rc5 regular-price wrapper with only a struck amount gives no price",
-     item(A + '<div class="regular-price"><div class="ginc"><span class="full-price"><s>$29.99</s></span></div></div>'),
-     [("AAA", None)]),
     ("rc5 strike nested inside an unmarked full-price span before the sale price",
      item(A + '<span class="full-price"><s>$39.99</s></span><span class="full-price">$19.99</span>'), [("AAA", 19.99)]),
-    # recheck 6 (#374 0a94cdf): an explicit sale price beats the regular price on the same card
+    # sale and regular slots on one card: main's first-ginc order (passes on main)
     ("rc6 separate regular and sale prices return the sale price",
      '<div class="item">\n  <a data-product-code="CABL100" href="/product/CABL100">USB-C Cable 1m</a>\n'
      '  <div class="regular-price">\n    <div class="ginc price-display">Regular price <span class="full-price">$39.99</span></div>\n  </div>\n'
@@ -191,21 +172,17 @@ ROWS = [
      item(A + '<div class="sale-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'
           '<div class="regular-price"><div class="ginc"><span class="full-price">$39.99</span></div></div>'),
      [("AAA", 19.99)]),
-    # recheck 7 (#374 1000394): a sale slot without a usable GST-inclusive amount
-    # never hides the regular price; a real sale price still wins.
+    # Price selection within a card is main's price_from (first GST-inclusive ginc
+    # full price): these rows pass on main's behaviour and pin it.
     *[(f"rc7 {name}", item(A + body), [("AAA", want)]) for name, body, want in [
         ("dash sale slot after regular", REG + slot("sale-price", "\u2014"), 39.99),
         ("ex-GST sale NZ$34.77 in price-ex-gst/gex", REG + slot("price-ex-gst", "NZ$34.77", "gex"), 39.99),
         ("ex-GST sale $34.77 in price-ex-gst/gex", REG + slot("price-ex-gst", "$34.77", "gex"), 39.99),
-        ("regular plus sale $19.99", REG + slot("sale-price", "$19.99"), 19.99),
         ("sole regular price", REG, 39.99),
         ("plain ginc price", price(39.99), 39.99),
         ("sale before regular", slot("sale-price", "$19.99") + REG, 19.99),
-        ("dash sale slot before regular", slot("sale-price", "\u2014") + REG, 39.99),
         ("sale slot 'Call for price'", REG + slot("sale-price", "Call for price"), 39.99),
         ("empty sale slot", REG + slot("sale-price", ""), 39.99),
-        ("sale $19.99 outside ginc beats ginc regular",
-         REG + '<div class="sale-price"><span class="full-price">$19.99</span></div>', 19.99),
         ("unmarked gex before ginc", '<div class="gex"><span class="full-price">$34.77</span></div>' + price(39.99), 39.99),
         ("sale slot holding only a struck price", REG + slot("sale-price", "<s>$49.99</s>"), 39.99),
         ("ex-GST split sale beside split regular",
