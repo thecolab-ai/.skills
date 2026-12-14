@@ -259,6 +259,12 @@ def _parse_tree(html: str) -> _Node:
 
 
 def _control_is_disabled(node: _Node) -> bool:
+    # A control inside <fieldset disabled> inherits the disabled state.
+    ancestor = node.parent
+    while ancestor is not None:
+        if ancestor.tag == "fieldset" and "disabled" in ancestor.attrs:
+            return True
+        ancestor = ancestor.parent
     if "disabled" in node.attrs:
         val = node.attrs["disabled"]
         if val is None or val.strip().lower() not in {"false", "0"}:
@@ -314,9 +320,11 @@ def _parse_add_to_cart_available(html: str) -> bool:
     root = _parse_tree(html)
     scope = _main_product_scope(root)
     for container in (scope, root):
-        for node in container.iter():
-            if node.node_id == "add_to_cart" and node.tag in {"a", "button"} and not _inside_product_card(node, container):
-                return not _control_is_disabled(node)
+        # Odoo may render the cart ID twice (hidden desktop + visible mobile): any enabled one wins.
+        controls = [node for node in container.iter()
+                    if node.node_id == "add_to_cart" and node.tag in {"a", "button"} and not _inside_product_card(node, container)]
+        if controls:
+            return any(not _control_is_disabled(node) for node in controls)
     for node in scope.iter():
         if _is_cart_control(node) and not _inside_product_card(node, scope):
             return not _control_is_disabled(node)

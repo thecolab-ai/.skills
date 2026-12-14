@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import http.client
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -157,6 +158,12 @@ def _cases() -> list[tuple[str, Any, Any]]:
         ("N1 OOS main (no #add_to_cart) + enabled related card inside #product_detail", lambda: _available(_product_page('<a class="btn a-submit disabled" href="#">Add to Cart</a>' + _RELATED_CARD_ENABLED)), False),
         ("N2 OOS main + related card reusing id=add_to_cart (enabled)", lambda: _available(_product_page('<button id="add_to_cart" class="btn" disabled>Add to Cart</button>', extra='<div class="oe_product"><button id="add_to_cart" class="btn">Add to Cart</button></div>')), False),
         ("N3 in-stock main + disabled related-product card", lambda: _available(_product_page('<a id="add_to_cart" class="btn a-submit" href="#">Add to Cart</a>', extra='<div class="oe_product"><a class="btn o_add_to_cart disabled" href="#">Add to Cart</a></div>')), True),
+        # recheck fixA (#427 5be8d1f): inherited fieldset state and duplicated cart IDs
+        ("RA1 pinned fixture: disabled fieldset wraps the main cart button (CLI)", lambda: (lambda r: (r[0], json.loads(r[1])["product"]["available_online"] if r[0] == 0 else None))(_run_cli(["product", "probe-cot-1", "--json"], (FIXTURES / "product-detail.html").read_text(encoding="utf-8").replace(
+            '<button id="add_to_cart" class="product-add-to-cart btn btn-primary-soft" aria-disabled="false">Add to Cart</button>',
+            '<fieldset disabled><button id="add_to_cart">Add to Cart</button></fieldset>').encode())), (0, False)),
+        ("RA2 hidden desktop cart then visible enabled mobile cart, both #add_to_cart", lambda: _available(_product_page('<button id="add_to_cart" class="btn d-none">Add to Cart</button><button id="add_to_cart" class="btn">Add to Cart</button>')), True),
+        ("RA3 unrelated disabled fieldset next to an enabled main button", lambda: _available(_product_page('<fieldset disabled><input name="gift_note"/></fieldset><button id="add_to_cart" class="btn">Add to Cart</button>')), True),
         # Search pages (review S1-S5)
         ("S1 empty search, 'No results found for'", lambda: _search_rc_count(_search_page('<h3>No results</h3><p>No results found for "zzz".</p>')), (0, 0)),
         ("S2 empty search, stock Odoo 'No results for'", lambda: _search_rc_count(_search_page('<div class="text-center text-muted"><h3 class="mt8">No results</h3><p>No results for "<strong>zzz</strong>".</p></div>')), (0, 0)),
