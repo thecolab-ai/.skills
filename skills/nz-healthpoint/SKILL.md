@@ -94,6 +94,7 @@ python3 skills/nz-healthpoint/scripts/cli.py practice pharmacy/pharmacy/medicine
 - Healthpoint states that directory details are supplied by service providers; hours, fees, services, and contacts can be incomplete or stale
 - `--open-now` sends Healthpoint's public `openNow=true` filter and also parses the returned opening-status text against current `Pacific/Auckland` time
 - `search --open-saturday` uses Healthpoint's weekend filter where available; `--open-sunday` and `--open-weekends` pass through the matching public branch filters
+- Weekend flags filter only; they never change the service type. Without `--type`, a query naming a service type (`search dentist --open-saturday`) searches that type; a free-text query with a weekend flag exits 2 and asks for `--type`. With no query and no `--type`, typed listings default to pharmacies
 - `pharmacies --open-late` uses Healthpoint's `openLate` filter, then checks detail hours for closing times after 9pm where available; Healthpoint's own open-late checkbox is broader than 9pm
 - Nearby searches use Healthpoint's public `/nearme.do` geocoder and choose the best city/region text match unless exact `--lat --lng` is supplied
 - Auckland is split by Healthpoint into North, East, Central, West, and South Auckland; passing `--region Auckland` searches all five subregions
