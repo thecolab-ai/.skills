@@ -379,40 +379,136 @@ def row_to_cells(row: list[dict[str, Any]]) -> list[str]:
     return [clean_text(cell["text"]) for cell in row]
 
 
+# ExternalIndex.htm (open tenders) column headers, keyed by normalise_label()
+# output. Columns are mapped by header label, never by position, so a reordered
+# table still parses correctly; an unknown, missing, or duplicated header is a
+# schema change and fails closed with exit 6 rather than guessing.
+OPEN_LIST_HEADERS: dict[str, str] = {
+    "rfx_id": "rfx_id",
+    "reference_number": "reference",
+    "reference": "reference",
+    "title": "title",
+    "tender_type": "tender_type",
+    "close_date": "date",
+    "organisation": "organisation",
+}
+OPEN_LIST_REQUIRED_FIELDS = ("rfx_id", "reference", "title", "tender_type", "date", "organisation")
+RFX_ID_PATTERN = re.compile(r"\d{5,}")
+
+
+def _is_header_row(row: list[dict[str, Any]]) -> bool:
+    return any(normalise_label(cell["text"]) == "rfx_id" for cell in row)
+
+
+def map_list_header(labels: list[str], source_url: str) -> dict[str, int]:
+    """Map record fields to column indexes from a list-table header row."""
+    mapping: dict[str, int] = {}
+    unknown: list[str] = []
+    for index, label in enumerate(labels):
+        field = OPEN_LIST_HEADERS.get(normalise_label(label))
+        if field is None:
+            unknown.append(label or "<blank>")
+            continue
+        if field in mapping:
+            raise SkillError(
+                f"source schema error: duplicate tender table column {label!r} in {source_url}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+        mapping[field] = index
+    if unknown:
+        raise SkillError(
+            f"source schema error: unexpected tender table column(s) {unknown!r} in {source_url}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    missing = [field for field in OPEN_LIST_REQUIRED_FIELDS if field not in mapping]
+    if missing:
+        raise SkillError(
+            f"source schema error: tender table in {source_url} is missing column(s) {missing!r}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    return mapping
+
+
+def _row_link(row: list[dict[str, Any]]) -> str | None:
+    for cell in row:
+        for href in cell["hrefs"]:
+            if "ExternalTenderDetails.htm" in href:
+                return absolute_url(href)
+    return None
+
+
+def _build_list_record(
+    values: dict[str, str], link: str | None, source_url: str, status: str
+) -> dict[str, Any]:
+    record = {
+        "rfx_id": values["rfx_id"],
+        "reference": maybe_none(values["reference"]),
+        "title": maybe_none(values["title"]),
+        "tender_type": maybe_none(values["tender_type"]),
+        "date": maybe_none(values["date"]),
+        "organisation": maybe_none(values["organisation"]),
+        "url": link,
+        "status": "completed" if status == "awarded" else status,
+        "source_url": source_url,
+    }
+    if status in {"completed", "awarded"}:
+        record["award_date"] = record.pop("date")
+    elif status == "closed":
+        record["closed_date"] = record.pop("date")
+    else:
+        record["close_date"] = record.pop("date")
+    return record
+
+
+def _parse_open_list(document: str, source_url: str, limit: int | None) -> list[dict[str, Any]]:
+    """Parse ExternalIndex.htm strictly by header label."""
+    records: list[dict[str, Any]] = []
+    mapping: dict[str, int] | None = None
+    width = 0
+    for row in parse_table_rows(document):
+        cells = row_to_cells(row)
+        if _is_header_row(row):
+            mapping = map_list_header(cells, source_url)
+            width = len(cells)
+            continue
+        if not any(RFX_ID_PATTERN.fullmatch(cell or "") for cell in cells):
+            continue  # layout or badge rows inside the table carry no tender
+        if mapping is None:
+            raise SkillError(
+                f"source schema error: tender rows without a recognised header row in {source_url}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+        if len(cells) != width:
+            raise SkillError(
+                f"source schema error: tender row has {len(cells)} cells but the header has {width} in {source_url}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+        values = {field: cells[index] for field, index in mapping.items()}
+        if not RFX_ID_PATTERN.fullmatch(values["rfx_id"]):
+            raise SkillError(
+                f"source schema error: invalid RFx ID {values['rfx_id']!r} in {source_url}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+        records.append(_build_list_record(values, _row_link(row), source_url, "open"))
+        if limit is not None and len(records) >= limit:
+            break
+    return records
+
+
 def parse_gets_list(document: str, source_url: str, status: str, limit: int | None = None) -> list[dict[str, Any]]:
     if is_redshield_block(document):
         raise SkillError(f"blocked: RedShield WAF blocked {source_url}", code=EXIT_BLOCKED)
+    if status == "open":
+        return _parse_open_list(document, source_url, limit)
+    # Other GETS list pages keep the legacy positional layout until their live
+    # headers are verified; see references/api-notes.md.
     records: list[dict[str, Any]] = []
     for row in parse_table_rows(document):
         cells = row_to_cells(row)
-        if len(cells) < 6 or not re.fullmatch(r"\d{5,}", cells[0] or ""):
+        if len(cells) < 6 or not RFX_ID_PATTERN.fullmatch(cells[0] or ""):
             continue
-        link = None
-        for cell in row:
-            for href in cell["hrefs"]:
-                if "ExternalTenderDetails.htm" in href:
-                    link = absolute_url(href)
-                    break
-            if link:
-                break
-        record = {
-            "rfx_id": cells[0],
-            "reference": maybe_none(cells[1]),
-            "title": maybe_none(cells[2]),
-            "tender_type": maybe_none(cells[3]),
-            "date": maybe_none(cells[4]),
-            "organisation": maybe_none(cells[5]),
-            "url": link,
-            "status": "completed" if status == "awarded" else status,
-            "source_url": source_url,
-        }
-        if status in {"completed", "awarded"}:
-            record["award_date"] = record.pop("date")
-        elif status == "closed":
-            record["closed_date"] = record.pop("date")
-        else:
-            record["close_date"] = record.pop("date")
-        records.append(record)
+        values = dict(zip(OPEN_LIST_REQUIRED_FIELDS, cells[:6]))
+        records.append(_build_list_record(values, _row_link(row), source_url, status))
         if limit is not None and len(records) >= limit:
             break
     return records

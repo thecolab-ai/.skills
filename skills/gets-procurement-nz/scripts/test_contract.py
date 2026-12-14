@@ -166,6 +166,170 @@ def test_redshield_and_fallback() -> None:
 
     print("[PASS] RedShield WAF classification and ExternalIndex.htm fallback")
 
+STD_HEADERS = ["RFx ID", "Reference #", "Title", "Tender Type", "Close Date", "Organisation"]
+STD_ROW = {
+    "RFx ID": "35510966",
+    "Reference #": "5380",
+    "Title": '<a href="NZFSC/ExternalTenderDetails.htm?id=35510966">Synthetic Station Upgrade</a>',
+    "Tender Type": '<abbr title="Request for Proposals">RFP</abbr>',
+    "Close Date": "10:00 AM 15 Dec 2026",
+    "Organisation": "Te Puni K&#333;kiri",
+}
+
+
+def build_index(headers: list[str] | None, rows: list[list[str]], header_tag: str = "th") -> str:
+    head = ""
+    if headers is not None:
+        head = "<thead><tr>" + "".join(f"<{header_tag}>{h}</{header_tag}>" for h in headers) + "</tr></thead>"
+    body = "".join("<tr class=\"tender\">" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    return f'<html><body><table id="treetbl" class="treetbl">{head}<tbody>{body}</tbody></table></body></html>'
+
+
+def run_open_fallback(index_html: str, extra: list[str] | None = None) -> tuple[int, str, str]:
+    with (
+        patch.object(cli.nzfetch, "fetch_bytes", side_effect=cli.nzfetch.Blocked("HTTP 403")),
+        patch.object(cli.nzfetch, "fetch_text", return_value=index_html),
+    ):
+        return run_cli_inprocess(["tenders", "list", "--status", "open", "--json", *(extra or [])])
+
+
+def test_external_index_header_mapping() -> None:
+    """ExternalIndex.htm fallback maps columns by header label and fails closed on drift (review #485)."""
+    expected = {
+        "rfx_id": "35510966",
+        "reference": "5380",
+        "title": "Synthetic Station Upgrade",
+        "tender_type": "RFP",
+        "close_date": "10:00 AM 15 Dec 2026",
+        "organisation": "Te Puni K\u014dkiri",
+        "url": "https://www.gets.govt.nz/NZFSC/ExternalTenderDetails.htm?id=35510966",
+    }
+
+    failures: list[str] = []
+    cases = 0
+
+    def case(fn, *args, **kwargs) -> None:
+        nonlocal cases
+        cases += 1
+        try:
+            fn(*args, **kwargs)
+        except (AssertionError, cli.SkillError, KeyError, IndexError, ValueError) as exc:
+            failures.append(f"{type(exc).__name__}: {exc}")
+
+    def assert_parses(headers: list[str], label: str, header_tag: str = "th", row_keys: list[str] | None = None) -> None:
+        keys = row_keys or headers
+        html_doc = build_index(headers, [[STD_ROW[k] for k in keys]], header_tag=header_tag)
+        code, out, err = run_open_fallback(html_doc)
+        assert code == 0, f"{label}: expected exit 0, got {code}: {err}"
+        payload = json.loads(out)
+        assert payload.get("fallback_from") == cli.GETS_RSS_URL, (label, payload)
+        assert len(payload["records"]) == 1, (label, payload)
+        record = payload["records"][0]
+        for key, value in expected.items():
+            assert record[key] == value, f"{label}: {key}={record[key]!r}, expected {value!r}"
+
+    # Reordered columns (Organisation and Close Date swapped) map correctly by header.
+    swapped = ["RFx ID", "Reference #", "Title", "Tender Type", "Organisation", "Close Date"]
+    case(assert_parses, swapped, "reordered columns")
+    # Fully shuffled columns, td-tagged header cells, case/spacing variants.
+    shuffled = ["Organisation", "Close Date", "Title", "RFx ID", "Tender Type", "Reference #"]
+    case(assert_parses, shuffled, "shuffled columns")
+    case(assert_parses, shuffled, "td header cells", header_tag="td")
+    case(
+        assert_parses,
+        ["  rfx id ", "REFERENCE", "Title", "Tender  Type", "Organisation", "Close Date"],
+        "label case/spacing variants",
+        row_keys=["RFx ID", "Reference #", "Title", "Tender Type", "Organisation", "Close Date"],
+    )
+    # Standard order still parses.
+    case(assert_parses, STD_HEADERS, "standard order")
+
+    std_cells = [STD_ROW[k] for k in STD_HEADERS]
+    fail_cases = [
+        (
+            "extra Region column",
+            build_index(
+                ["RFx ID", "Reference #", "Title", "Region", "Tender Type", "Close Date", "Organisation"],
+                [std_cells[:3] + ["Auckland"] + std_cells[3:]],
+            ),
+        ),
+        (
+            "renamed headers",
+            build_index(["Tender No", "Ref", "Name", "Kind", "Deadline", "Buyer"], [std_cells]),
+        ),
+        ("no header row", build_index(None, [std_cells])),
+        ("empty treetbl (header only)", build_index(STD_HEADERS, [])),
+        ("missing column", build_index(STD_HEADERS[:4] + STD_HEADERS[5:], [std_cells[:4] + std_cells[5:]])),
+        ("duplicate column", build_index(STD_HEADERS[:5] + ["Close Date"], [std_cells])),
+        ("row wider than header", build_index(STD_HEADERS, [std_cells + ["Auckland"]])),
+        ("row narrower than header", build_index(STD_HEADERS, [std_cells[:5]])),
+        ("unrelated HTML", "<html><body><h1>Down for maintenance</h1></body></html>"),
+        ("empty body", ""),
+    ]
+
+    def assert_fails_closed(label: str, html_doc: str) -> None:
+        code, out, err = run_open_fallback(html_doc)
+        assert code == 6, f"{label}: expected exit 6, got {code}: {out[:200]}{err}"
+        assert "Traceback" not in err, f"{label}: traceback leaked: {err}"
+
+    for label, html_doc in fail_cases:
+        case(assert_fails_closed, label, html_doc)
+
+    # Realistic 4-row table: entities, macrons, multi-line whitespace, [None]/empty refs,
+    # spaced attributes, root-relative and query-string hrefs.
+    realistic = """<html><body><table id = "treetbl" class = "treetbl">
+<tr><th>RFx ID</th><th>Reference #</th><th>Title</th><th>Tender Type</th><th>Close Date</th><th>Organisation</th></tr>
+<tr class = "tender"><td>30000001</td><td>A&amp;B-1</td>
+<td><a href = "/MBIE/ExternalTenderDetails.htm?id=30000001">
+   Roads &amp;
+   Bridges</a></td><td>RFP</td><td>10:00 AM 15 Dec 2026</td><td>Te Puni K&#333;kiri</td></tr>
+<tr class="tender"><td>30000002</td><td>[None]</td><td><a href="ExternalTenderDetails.htm?id=30000002&amp;foo=bar">&quot;Quoted&quot; &lt;title&gt;</a></td><td>RFQ</td><td>11:00 AM 16 Dec 2026</td><td>Waka Kotahi</td></tr>
+<tr class="tender"><td>30000003</td><td></td><td><a href="HNZ/ExternalTenderDetails.htm?id=30000003">M\u0101ori Health Services</a></td><td>RFT</td><td>12:00 PM 17 Dec 2026</td><td>Health NZ</td></tr>
+<tr class="tender"><td>30000004</td><td>R-4</td><td><a href="ExternalTenderDetails.htm?id=30000004">Fourth</a></td><td>ROI</td><td>1:00 PM 18 Dec 2026</td><td>[None]</td></tr>
+</table></body></html>"""
+
+    def check_realistic() -> None:
+        code, out, err = run_open_fallback(realistic)
+        assert code == 0, f"realistic table: expected exit 0, got {code}: {err}"
+        payload = json.loads(out)
+        assert payload.get("fallback_from") == cli.GETS_RSS_URL, payload
+        records = payload["records"]
+        assert [r["rfx_id"] for r in records] == ["30000001", "30000002", "30000003", "30000004"], records
+        assert records[0]["reference"] == "A&B-1" and records[0]["title"] == "Roads & Bridges", records[0]
+        assert records[0]["organisation"] == "Te Puni K\u014dkiri", records[0]
+        assert records[0]["url"] == "https://www.gets.govt.nz/MBIE/ExternalTenderDetails.htm?id=30000001", records[0]
+        assert records[1]["reference"] is None and records[1]["title"] == '"Quoted" <title>', records[1]
+        assert records[1]["url"] == "https://www.gets.govt.nz/ExternalTenderDetails.htm?id=30000002&foo=bar", records[1]
+        assert records[2]["reference"] is None and records[2]["title"] == "M\u0101ori Health Services", records[2]
+        assert records[3]["organisation"] is None and records[3]["close_date"] == "1:00 PM 18 Dec 2026", records[3]
+
+    case(check_realistic)
+
+    def check_unreachable() -> None:
+        # Index unreachable after RSS block -> transport exit 5, no traceback.
+        with (
+            patch.object(cli.nzfetch, "fetch_bytes", side_effect=cli.nzfetch.Blocked("HTTP 403")),
+            patch.object(cli.nzfetch, "fetch_text", side_effect=cli.nzfetch.FetchError("network error: connection refused")),
+        ):
+            code, _out, err = run_cli_inprocess(["tenders", "list", "--status", "open", "--json"])
+            assert code == 5, f"index unreachable: expected exit 5, got {code}: {err}"
+
+    case(check_unreachable)
+
+    def check_page_two() -> None:
+        # --page 2 of open reads ExternalIndex.htm directly; reordered columns still map by header.
+        with patch.object(cli.nzfetch, "fetch_text", return_value=build_index(swapped, [[STD_ROW[k] for k in swapped]])):
+            code, out, err = run_cli_inprocess(["tenders", "list", "--status", "open", "--page", "2", "--json"])
+            assert code == 0, err
+            record = json.loads(out)["records"][0]
+            assert record["organisation"] == expected["organisation"] and record["close_date"] == expected["close_date"], record
+
+    case(check_page_two)
+
+    if failures:
+        raise AssertionError(f"ExternalIndex header mapping: {len(failures)}/{cases} cases failed: " + " | ".join(failures))
+    print(f"[PASS] ExternalIndex.htm header-mapped columns and fail-closed header drift ({cases} cases)")
+
 
 def test_keyword_filter_before_limit() -> None:
     rss_bytes = (FIXTURES_DIR / "rss_open_prolog.xml").read_bytes()
@@ -379,6 +543,7 @@ def test_cli_input_validation() -> None:
 
 def run_fixture_tests() -> None:
     test_redshield_and_fallback()
+    test_external_index_header_mapping()
     test_keyword_filter_before_limit()
     test_tender_get_allowlist_and_fail_closed()
     test_datasets_sources_ckan_errors()
