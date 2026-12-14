@@ -248,12 +248,17 @@ def test_register_unknown():
     return result.returncode == 1
 
 
-def test_fixture_expert_merge():
+def load_cli():
     spec = importlib.util.spec_from_file_location("find_experts_cli", CLI)
     cli = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     sys.modules[spec.name] = cli
     spec.loader.exec_module(cli)
+    return cli
+
+
+def test_fixture_expert_merge():
+    cli = load_cli()
     expert = cli.new_expert("Aroha Example")
     cli.add_work(expert, "Freshwater research", 2025, "10.1/example", ["University of Example"], "openalex")
     assert expert["matching_works"] == 1 and expert["latest_year"] == 2025 and expert["institutions"] == ["University of Example"]
@@ -300,6 +305,7 @@ def test_fixture_expert_merge():
     cr = {"aroha": cli.new_expert("Aroha Example")}
     for i in range(1, 5):
         cli.add_work(oa["aroha"], f"River study {i}", 2020 + i, f"https://example.invalid/10.1234/nz.{i}", ["UoA"], "openalex")
+    for i in (4, 2, 1, 3):
         cli.add_work(cr["aroha"], f"River study {i}", 2020 + i, f"10.1234/NZ.{i}", ["UoA"], "crossref")
     merged_four = cli.merge_experts(oa, cr)["aroha"]
     assert merged_four["matching_works"] == 4, f"expected deduplicated matching_works == 4, got {merged_four['matching_works']}"
@@ -328,8 +334,40 @@ def test_fixture_expert_merge():
     return True
 
 
+def test_fixture_work_identity():
+    cli = load_cli()
+    title = "Kōwhai Genetics in the Upper Waiau"
+    undated = (title, None, None)
+    dated = (title, 2025, None)
+    earlier = (title, 2023, None)
+    for name, sources, expected in (
+        ("different years in one source", [[earlier, dated]], 2),
+        ("same title and year with case and spacing variants",
+         [[dated], [("  " + title.upper().replace(" ", "   ") + " ", 2025, None)]], 1),
+        ("same DOI with differing year, title and formatting",
+         [[(title, 2025, "https://example.invalid/10.1234/KOWHAI")], [("Updated title", 2024, " DOI:10.1234/kowhai ")]], 1),
+        ("known year followed by omitted year", [[dated], [undated]], 1),
+        ("omitted year followed by known year", [[undated], [dated]], 1),
+        ("undated copy between two distinct known years", [[earlier], [undated], [dated]], 2),
+        ("undated and dated in one source followed by an earlier edition", [[undated, dated], [earlier]], 2),
+    ):
+        maps = []
+        for i, works in enumerate(sources):
+            expert = cli.new_expert("Aroha Example")
+            for work in works:
+                cli.add_work(expert, *work, [], str(i))
+            maps.append({"aroha": expert})
+        result = cli.merge_experts(*maps)["aroha"]
+        assert result["matching_works"] == expected, (name, result)
+        assert len(result["sample_works"]) == expected, (name, result)
+        if undated in [work for works in sources for work in works]:
+            assert all(work["year"] for work in result["sample_works"]), (name, result)
+    return True
+
+
 def main() -> int:
     results = [
+        test("fixture DOI and title/year identity", test_fixture_work_identity),
         test("fixture expert work normalization, MCNZ parser, and year spans", test_fixture_expert_merge),
         test("contract help lists subcommands", test_help),
         test("contract search requires a topic", test_search_requires_topic),

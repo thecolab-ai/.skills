@@ -135,14 +135,13 @@ def new_expert(name: str) -> dict:
 
 def add_work(e: dict, title, year, doi, insts, source):
     work = {"title": title, "year": year, "doi": doi}
-    wk = _work_dedupe_key(work)
-    work_keys = e.setdefault("_work_keys", set())
-    if not wk or wk not in work_keys:
-        if wk:
-            work_keys.add(wk)
+    key, year_key = _work_dedupe_key(work)
+    if key:
+        e["matching_works"] += _record_work_key(e.setdefault("_work_keys", {}), key, year_key)
+    else:
         e["matching_works"] += 1
-        if len(e["sample_works"]) < 3 and title:
-            e["sample_works"].append(work)
+    if title:
+        _sample_work(e["sample_works"], work)
     if source not in e["sources"]:
         e["sources"].append(source)
     e["latest_year"] = max(e["latest_year"], year or 0)
@@ -305,20 +304,43 @@ SELECT DISTINCT ?person ?personLabel ?fieldLabel ?employerLabel ?article WHERE {
     return experts
 
 
-def _work_dedupe_key(work: dict) -> str:
+def _work_dedupe_key(work: dict) -> tuple[str, str]:
     doi = (work.get("doi") or "").strip().lower()
     if doi:
         if doi.startswith(("http://", "https://")):
             doi = urllib.parse.urlparse(doi).path.lstrip("/")
         elif doi.startswith("doi:"):
             doi = doi[4:].strip()
-        return "doi:" + doi
+        return "doi:" + doi, ""
     title = re.sub(r"\s+", " ", (work.get("title") or "").strip().lower())
     if not title:
-        return ""
+        return "", ""
     year = work.get("year")
-    year_part = str(year).strip() if year not in (None, "", 0) else ""
-    return f"title:{title}|{year_part}"
+    return "title:" + title, str(year).strip() if year not in (None, "", 0) else ""
+
+
+def _record_work_key(groups: dict[str, set[str]], key: str, year: str) -> int:
+    """Count known editions separately, or one undated work when none is known."""
+    years = groups.setdefault(key, set())
+    if year in years or (not year and years):
+        return 0
+    replaced_undated = "" in years
+    years.discard("")
+    years.add(year)
+    return 0 if replaced_undated else 1
+
+
+def _sample_work(samples: list[dict], work: dict) -> None:
+    key, year = _work_dedupe_key(work)
+    if key:
+        for index, sample in enumerate(samples):
+            sample_key, sample_year = _work_dedupe_key(sample)
+            if sample_key == key and (year == sample_year or not year or not sample_year):
+                if year and not sample_year:
+                    samples[index] = work
+                return
+    if len(samples) < 3:
+        samples.append(work)
 
 
 def _public_expert(e: dict) -> dict:
@@ -338,37 +360,30 @@ def _public_expert(e: dict) -> dict:
 
 def merge_experts(*maps) -> dict:
     merged: dict[str, dict] = {}
-    seen_work_keys: dict[str, set[str]] = {}
-    unkeyed_counts: dict[str, int] = {}
+    seen_work_keys: dict[str, dict[str, set[str]]] = {}
     for m in maps:
         for key, e in m.items():
-            e_keys = set(e.get("_work_keys") or ())
-            if not e_keys and e.get("sample_works"):
-                e_keys = {wk for wk in (_work_dedupe_key(w) for w in e["sample_works"]) if wk}
-            e_unkeyed = max(0, e["matching_works"] - len(e_keys))
+            stored_keys = e.get("_work_keys")
+            if stored_keys:
+                work_keys = [(work_key, year) for work_key, years in stored_keys.items() for year in years]
+            else:
+                work_keys = {_work_dedupe_key(work) for work in e["sample_works"]}
+                work_keys.discard(("", ""))
+            e_unkeyed = max(0, e["matching_works"] - len(work_keys))
             if key not in merged:
-                t = _public_expert(e)
-                seen_work_keys[key] = set(e_keys)
-                unkeyed_counts[key] = e_unkeyed
-                t["matching_works"] = len(seen_work_keys[key]) + unkeyed_counts[key]
-                merged[key] = t
-                continue
+                merged[key] = _public_expert(e)
+                merged[key]["matching_works"] = 0
+                merged[key]["sample_works"] = []
             t = merged[key]
             t["openalex_id"] = t["openalex_id"] or e["openalex_id"]
             t["orcid"] = t["orcid"] or e["orcid"]
             t["profile_url"] = t["profile_url"] or e.get("profile_url")
-            seen_work_keys[key].update(e_keys)
-            unkeyed_counts[key] += e_unkeyed
-            t["matching_works"] = len(seen_work_keys[key]) + unkeyed_counts[key]
-            sample_keys = {wk for wk in (_work_dedupe_key(w) for w in t["sample_works"]) if wk}
-            for w in e["sample_works"]:
-                wk = _work_dedupe_key(w)
-                if wk and wk in sample_keys:
-                    continue
-                if wk:
-                    sample_keys.add(wk)
-                if len(t["sample_works"]) < 3:
-                    t["sample_works"].append(w)
+            groups = seen_work_keys.setdefault(key, {})
+            t["matching_works"] += e_unkeyed + sum(
+                _record_work_key(groups, work_key, year) for work_key, year in work_keys
+            )
+            for work in e["sample_works"]:
+                _sample_work(t["sample_works"], work)
             t["latest_year"] = max(t["latest_year"], e["latest_year"])
             for nm in e["institutions"]:
                 if nm not in t["institutions"]:
