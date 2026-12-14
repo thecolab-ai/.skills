@@ -133,9 +133,45 @@ def run_parser_tests() -> None:
         f"Membership eligibility heading captured instead of real roster: {elig_roles}",
     )
 
+    test_membership_heading_and_roster_fixtures()
+
     # 6. Malformed clock time in deadline must not crash with uncaught ValueError.
     d_val, ts_val, tz_val = sc.parse_deadline("Submissions close 19 July 2026 at 13:75pm.")
     require(d_val == "2026-07-19" and ts_val is None and tz_val is None, f"unexpected bad-time parse: {(d_val, ts_val, tz_val)}")
+
+
+def test_membership_heading_and_roster_fixtures() -> None:
+    roster = "<ul><li>Aroha Example — Chairperson</li></ul>"
+    eligibility = "<h2>Membership eligibility</h2><ul><li>Must be a sitting Member of Parliament</li></ul>"
+    for name, body, expected in (
+        ("inline heading", "<h2><span>Members</span></h2>" + roster, [("Aroha Example", "Chairperson")]),
+        ("preceding eligibility list", eligibility + "<h2>Committee membership</h2>" + roster,
+         [("Aroha Example", "Chairperson")]),
+        ("current select committee members", "<h2>Current Select Committee <em>Members</em>:</h2>" + roster,
+         [("Aroha Example", "Chairperson")]),
+        ("members of the committee", "<h2>Members of the committee</h2>" + roster,
+         [("Aroha Example", "Chairperson")]),
+        ("named committee membership", "<h2>Finance and Expenditure Committee membership</h2>" + roster,
+         [("Aroha Example", "Chairperson")]),
+        ("role-bearing list after a links list",
+         "<h2>Members</h2><ul><li>Download biographies</li></ul><section>" + roster + "</section>",
+         [("Aroha Example", "Chairperson")]),
+        ("named committee members with an ordered roster and criteria section",
+         "<h2>Members of the <em>Health Committee</em></h2>"
+         "<ol><li><a>Hana Example</a> &ndash; <strong>Deputy Chairperson</strong></li></ol>"
+         "<h3>Committee membership criteria</h3><ul><li>Sam Example — Member</li></ul>",
+         [("Hana Example", "Deputy Chairperson")]),
+        ("names-only roster", "<h2>Committee membership</h2><ul><li>Tane Example</li></ul>",
+         [("Tane Example", "Member")]),
+    ):
+        result = sc.parse_detail(
+            "<main><h1>Committee detail</h1>" + body + "</main>",
+            "https://www3.parliament.nz/en/pb/sc/scl/finance-and-expenditure/",
+            "2026-12-14T00:00:00Z",
+        )
+        actual = [(row["name"], row["role"]) for row in result["membership"]]
+        require(actual == expected, f"{name}: expected {expected}, got {actual}")
+
 
 
 def main() -> int:

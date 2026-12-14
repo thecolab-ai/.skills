@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from datetime import datetime
 from html import unescape
+from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
 from zoneinfo import ZoneInfo
 
@@ -106,6 +107,103 @@ def parse_listing(html: str, source_url: str, retrieved_at: str) -> list[dict[st
     return list(dedup.values())
 
 
+_HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+_LISTS = {"ul", "ol"}
+_ROSTER_ROLE = re.compile(r"(.+?)(?:\s*[-–—,:]\s*|\s+)(Deputy Chairperson|Chairperson|Member)", re.I)
+
+
+def _is_membership_heading(text: str, page_title: str) -> bool:
+    if re.search(r"\b(?:eligibility|criteria|requirements)\b", text, re.I):
+        return False
+    return bool(re.fullmatch(
+        r"(?:(?:Current )?(?:Select )?(?:Committee )?)?(?:Members|Membership)"
+        r"|Members of (?:the )?(?:.* )?Committee"
+        r"|.+ Committee membership", text, re.I,
+    )) or text.casefold() == f"{page_title.casefold()} membership"
+
+
+class RosterParser(HTMLParser):
+    _excluded = {"nav", "header", "footer", "script", "style", "template"}
+
+    def __init__(self, page_title: str) -> None:
+        super().__init__()
+        self.page_title = page_title
+        self.excluded: list[str] = []
+        self.heading: list[str] | None = None
+        self.in_membership = False
+        self.depth = 0
+        self.item: list[str] | None = None
+        self.items: list[str] = []
+        self.candidates: list[list[str]] = []
+
+    def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self._excluded:
+            self.excluded.append(tag)
+        if self.excluded:
+            return
+        if tag in _HEADINGS and not self.depth:
+            self.heading = []
+            self.in_membership = False
+        elif tag in _LISTS and self.in_membership:
+            self.depth += 1
+        elif tag == "li" and self.depth == 1:
+            self._finish_item()
+            self.item = []
+        elif tag == "br" and self.item is not None and self.depth == 1:
+            self.item.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if self.excluded:
+            if tag == self.excluded[-1]:
+                self.excluded.pop()
+            return
+        if tag in _HEADINGS and self.heading is not None:
+            text = " ".join("".join(self.heading).split()).rstrip(":").strip()
+            self.in_membership = _is_membership_heading(text, self.page_title)
+            self.heading = None
+        elif tag == "li" and self.depth == 1:
+            self._finish_item()
+        elif tag in _LISTS and self.depth:
+            if self.depth == 1:
+                self._finish_item()
+                if self.items:
+                    self.candidates.append(self.items)
+                    self.items = []
+            self.depth -= 1
+
+    def handle_data(self, data: str) -> None:
+        if self.excluded:
+            return
+        if self.heading is not None:
+            self.heading.append(data)
+        if self.item is not None and self.depth == 1:
+            self.item.append(data)
+
+    def _finish_item(self) -> None:
+        if self.item is not None:
+            text = " ".join("".join(self.item).split())
+            if text:
+                self.items.append(text)
+            self.item = None
+
+
+def _parse_membership(html: str, title: str) -> list[dict[str, str]]:
+    parser = RosterParser(title)
+    parser.feed(html)
+    parser.close()
+    if not parser.candidates:
+        return []
+    roster = max(parser.candidates, key=lambda items: sum(bool(_ROSTER_ROLE.fullmatch(item)) for item in items) / len(items))
+    members = []
+    for item in roster:
+        match = _ROSTER_ROLE.fullmatch(item)
+        members.append({
+            "name": match.group(1).strip() if match else item,
+            "role": match.group(2).title() if match else "Member",
+        })
+    return members
+
+
 def parse_detail(html: str, source_url: str, retrieved_at: str) -> dict[str, object]:
     if re.search(r"radware|captcha page|hcaptcha|awswaf", html, re.I):
         raise AccessChallengeError("Parliament source returned an access challenge")
@@ -114,33 +212,18 @@ def parse_detail(html: str, source_url: str, retrieved_at: str) -> dict[str, obj
         raise ValueError("Parliament detail page contained no item title")
     plain = clean(html)
     closing_date, closing_at, timezone = parse_deadline(plain)
-    membership: list[dict[str, str]] = []
-    body_html = re.sub(r"<(nav|header|footer)\b[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
-    membership_section: str | None = None
-    for heading_match in re.finditer(r"<h([1-6])\b[^>]*>(.*?)</h\1\s*>", body_html, re.I | re.S):
-        heading_text = clean(heading_match.group(2)).rstrip(":").strip()
-        if re.fullmatch(r"(?:(?:Current\s+)?(?:Select\s+)?(?:Committee\s+)?)?(?:Members|Membership)", heading_text, re.I):
-            tail = body_html[heading_match.end():]
-            stop_level = max(3, int(heading_match.group(1)))
-            next_heading = re.search(rf"<h[1-{stop_level}]\b", tail, re.I)
-            membership_section = tail[: next_heading.start()] if next_heading else tail
-            break
-    if membership_section:
-        for item in re.findall(r"<li\b[^>]*>(.*?)</li>", membership_section, re.I | re.S):
-            value = clean(item)
-            if value:
-                role = next((name for name in ("Deputy Chairperson", "Chairperson", "Member") if name.casefold() in value.casefold()), None)
-                membership.append({"name": re.sub(r"\s*[-–—,:]?\s*(?:Deputy Chairperson|Chairperson|Member)\s*$", "", value, flags=re.I), "role": role or "Member"})
+    title = clean(heading.group(1))
+    membership = _parse_membership(html, title)
     evidence: list[dict[str, str]] = []
     for href, label in re.findall(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html, re.I | re.S):
         url = urljoin(source_url, unescape(href))
-        title = clean(label)
-        if urlparse(url).hostname not in HOSTS or not title:
+        link_title = clean(label)
+        if urlparse(url).hostname not in HOSTS or not link_title:
             continue
-        if re.search(r"evidence|submission|transcript|briefing", f"{title} {url}", re.I) or urlparse(url).path.lower().endswith((".pdf", ".doc", ".docx")):
-            evidence.append({"title": title, "url": url})
+        if re.search(r"evidence|submission|transcript|briefing", f"{link_title} {url}", re.I) or urlparse(url).path.lower().endswith((".pdf", ".doc", ".docx")):
+            evidence.append({"title": link_title, "url": url})
     return {
-        "id": urlparse(source_url).path.rstrip("/").split("/")[-1], "title": clean(heading.group(1)),
+        "id": urlparse(source_url).path.rstrip("/").split("/")[-1], "title": title,
         "closing_date": closing_date, "closing_at": closing_at, "timezone": timezone,
         "membership": membership, "evidence": list({item["url"]: item for item in evidence}.values()),
         "source_url": source_url, "retrieved_at": retrieved_at,
