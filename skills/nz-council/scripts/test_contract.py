@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 import types
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -295,7 +296,233 @@ def regression_checks() -> None:
     else:
         raise AssertionError("emit_facility_list allowed NaN in JSON output")
 
+# --- Bot-wall classification through the real fetch_text path (Hawk R2 #467) ---
+
+EF_LISTING_URL = "https://www.eventfinda.co.nz/whatson/events/new-zealand"
+EF_EVENT_URL = "https://www.eventfinda.co.nz/2026/x/auckland"
+
+EF_LISTING_VALID = """<!DOCTYPE html>
+<html lang="en"><head><title>Events in New Zealand | Eventfinda</title></head>
+<body>
+<div class="card h-event">
+  <h2 class="p-summary"><a href="/2026/te-reo-night/auckland">Te Reo M&#257;ori Night &amp; Kai</a></h2>
+  <script>_efC(1, 111)</script>
+  <p class="meta-location">Te Puke Marae, Auckland</p>
+  <span class="value-title" title="2026-07-01T18:00:00+12:00">Wed 1 Jul</span>
+  <span class="category">Community</span>
+</div>
+<div class="card h-event">
+  <h2 class="p-summary"><a href="/2026/night-market/wellington">Night Market</a></h2>
+  <script>_efC(1, 222)</script>
+  <p class="meta-location">Cuba St, Wellington</p>
+  <span class="value-title" title="2026-07-03T17:00:00+12:00">Fri 3 Jul</span>
+  <span class="category">Markets</span>
+</div>
+</body></html>
+"""
+
+CF_JSD_INJECT = (
+    "<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;"
+    "if(b){var d=b.createElement('script');d.innerHTML=\"window.__CF$cv$params={r:'8f00',t:'MTcz'};"
+    "var a=document.createElement('script');a.nonce='';"
+    "a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';"
+    "document.getElementsByTagName('head')[0].appendChild(a);\";"
+    "b.getElementsByTagName('head')[0].appendChild(d)}}})();</script>"
+)
+IMPERVA_INJECT = '<script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script>'
+PERFDRIVE_INJECT = '<script src="/perfdrive/aperture/aperture.js" async></script>'
+
+
+def _inject(page: str, snippet: str) -> str:
+    return page.replace("</body>", snippet + "\n</body>")
+
+
+EF_DETAIL_VALID = """<!DOCTYPE html>
+<html><head><title>Synthetic Show | Eventfinda</title>
+<script type="application/ld+json">
+{"@type": "TheaterEvent", "name": "Synthetic Show", "startDate": "2026-08-01T19:30:00+12:00",
+ "location": {"@type": "Place", "name": "Example Hall", "address": {"addressLocality": "Auckland", "addressCountry": "NZ"}}}
+</script></head><body><h1>Synthetic Show</h1></body></html>
+"""
+
+CF_CHALLENGE_PAGE = """<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title>
+<meta http-equiv="refresh" content="390"></head><body><div class="main-wrapper" role="main">
+<noscript>Enable JavaScript and cookies to continue</noscript>
+<script>(function(){window._cf_chl_opt={cvId:'3',cZone:'www.eventfinda.co.nz',cType:'managed'};
+var a=document.createElement('script');a.src='/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1?ray=8f';
+document.getElementsByTagName('head')[0].appendChild(a);}());</script></div></body></html>
+"""
+
+IMPERVA_BLOCK_PAGE = (
+    '<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"></head>'
+    '<body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?CWUDNSAI=27&xinfo=1-2-0" '
+    'frameborder=0 width="100%" height="100%">Request unsuccessful. Incapsula incident ID: 123-456</iframe></body></html>'
+)
+
+
+class _FakeTransport:
+    """URL-routed stand-in for nzfetch.fetch_bytes that still enforces the allowlist."""
+
+    def __init__(self, cli, routes):
+        self.cli = cli
+        self.routes = routes
+        self.calls: list[str] = []
+
+    def __call__(self, url, **kw):
+        allowed = kw.get("allowed_hosts")
+        if allowed is not None:
+            self.cli.nzfetch._validate_outbound_url(url, frozenset(h.lower() for h in allowed))
+        self.calls.append(url)
+        for prefix, result in self.routes:
+            if url.startswith(prefix):
+                if isinstance(result, BaseException):
+                    raise result
+                return result.encode("utf-8"), "text/html; charset=utf-8", url
+        raise self.cli.nzfetch.FetchError(f"network error calling {url}: HTTP 503")
+
+
+def _with_transport(cli, routes, argv):
+    transport = _FakeTransport(cli, routes)
+    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=transport), \
+            patch.object(cli, "fetch_text_via_cdp", return_value=None), \
+            patch.object(cli, "fetch_text_cdp", side_effect=RuntimeError("CDP disabled in tests")):
+        code, stdout, stderr = _run_cli(cli, argv)
+    assert "Traceback" not in stderr, f"{argv}: traceback\n{stderr}"
+    return code, stdout, stderr, transport
+
+
+def bot_wall_regression_checks() -> None:
+    cli = _load_module("nz_council_contract_cli_botwall", SCRIPTS / "cli.py")
+    nzf = cli.nzfetch
+
+    # --- Failing input (R2) and nearby variants: injected vendor scripts in a normal page
+    for label, snippet in (("cloudflare-jsd", CF_JSD_INJECT), ("imperva", IMPERVA_INJECT), ("perfdrive", PERFDRIVE_INJECT)):
+        page = _inject(EF_LISTING_VALID, snippet)
+        code, stdout, stderr, _t = _with_transport(cli, [(EF_LISTING_URL, page)], ["events", "--limit", "5", "--json"])
+        assert code == 0, f"events with injected {label} script: expected exit 0, got {code} ({stderr!r})"
+        titles = [e["title"] for e in json.loads(stdout)["events"]]
+        assert titles == ["Te Reo Māori Night & Kai", "Night Market"], f"{label}: {titles}"
+
+    # Event detail (another fetch_text caller) with the Cloudflare JSD injection
+    code, stdout, stderr, _t = _with_transport(
+        cli, [(EF_EVENT_URL, _inject(EF_DETAIL_VALID, CF_JSD_INJECT))], ["event", EF_EVENT_URL, "--json"]
+    )
+    assert code == 0, f"event with injected CF script: got {code} ({stderr!r})"
+    assert json.loads(stdout)["event"]["title"] == "Synthetic Show"
+
+    # Classifier-level: injected vendor strings alone are not a wall; challenge pages are.
+    assert not cli.is_bot_wall(_inject(EF_LISTING_VALID, CF_JSD_INJECT))
+    assert not cli.looks_bot_walled(_inject(EF_LISTING_VALID, IMPERVA_INJECT))
+    assert cli.is_bot_wall(CF_CHALLENGE_PAGE)
+    assert cli.is_bot_wall(IMPERVA_BLOCK_PAGE)
+    assert cli.is_bot_wall("<html><head><title>Attention Required! | Cloudflare</title></head><body><h1>Sorry, you have been blocked</h1></body></html>")
+    assert cli.is_bot_wall('<html><head></head><body><script src="/perfdrive/validate.js"></script></body></html>')
+    assert not cli.is_bot_wall("")
+
+    # --- R1: valid listing (DOCTYPE, &#257; macron, &amp;) unchanged
+    code, stdout, stderr, _t = _with_transport(cli, [(EF_LISTING_URL, EF_LISTING_VALID)], ["events", "--limit", "5", "--json"])
+    assert code == 0 and len(json.loads(stdout)["events"]) == 2, (code, stderr)
+    assert json.loads(stdout)["events"][0]["title"] == "Te Reo Māori Night & Kai"
+
+    # --- R3 / R4: apex URL rewritten to www; path form resolved
+    # Apex form built with urlunsplit: it is input that cli rewrites to www, not an outbound host.
+    apex_url = urllib.parse.urlunsplit(("https", "eventfinda.co.nz", "/2026/x/auckland", "", ""))
+    for arg in (apex_url, "/2026/x/auckland"):
+        code, stdout, stderr, t = _with_transport(cli, [(EF_EVENT_URL, EF_DETAIL_VALID)], ["event", arg, "--json"])
+        assert code == 0, f"event {arg}: got {code} ({stderr!r})"
+        assert t.calls == [EF_EVENT_URL], t.calls
+        assert json.loads(stdout)["event"]["title"] == "Synthetic Show"
+
+    # --- H1: hostile event URLs rejected with exit 2 before any fetch
+    for arg in (
+        "https://evil.example/2026/x/auckland",
+        "https://www.eventfinda.co.nz@evil.example/x",
+        "http://www.eventfinda.co.nz/2026/x/auckland",
+    ):
+        code, _o, stderr, t = _with_transport(cli, [], ["event", arg, "--json"])
+        assert code == 2 and not t.calls, f"event {arg}: code={code} calls={t.calls}"
+
+    # --- H2: genuine challenge page / Blocked / RateLimited fail closed with exit 4
+    for label, result in (
+        ("cf challenge page", CF_CHALLENGE_PAGE),
+        ("imperva block page", IMPERVA_BLOCK_PAGE),
+        ("blocked 403", nzf.Blocked("HTTP 403")),
+        ("rate limited 429", nzf.RateLimited("HTTP 429")),
+    ):
+        code, stdout, stderr, _t = _with_transport(cli, [(EF_LISTING_URL, result)], ["events", "--json"])
+        assert code == 4, f"events {label}: expected exit 4, got {code} ({stderr!r})"
+
+    # --- H3: event page with no JSON-LD is schema drift (exit 6)
+    code, _o, stderr, _t = _with_transport(
+        cli, [(EF_EVENT_URL, "<html><head><title>Show</title></head><body><h1>Show</h1></body></html>")],
+        ["event", EF_EVENT_URL, "--json"],
+    )
+    assert code == 6, f"event without JSON-LD: got {code} ({stderr!r})"
+
+    # --- A4: events --browser falls back to CloakBrowser once when direct fetch is Blocked
+    cloak_calls: list[str] = []
+
+    def fake_cloak(url, timeout_ms=90000):
+        cloak_calls.append(url)
+        return EF_LISTING_VALID
+
+    with patch.dict(sys.modules, {"cloakbrowser": types.SimpleNamespace(launch=lambda **kw: None)}), \
+            patch.object(cli, "fetch_text_cloakbrowser", side_effect=fake_cloak):
+        code, stdout, stderr, _t = _with_transport(cli, [(EF_LISTING_URL, nzf.Blocked("HTTP 403"))], ["events", "--json", "--browser"])
+    cli.BROWSER_MODE = False
+    assert code == 0 and len(json.loads(stdout)["events"]) == 2 and len(cloak_calls) == 1, (code, stderr, cloak_calls)
+
+    # --- A5: allowlist admits the Auckland Leisure portal, rejects lookalikes
+    assert "portal.aucklandleisure.co.nz" in cli.ALLOWED_HOSTS
+    for bad in ("https://evil.example/x", "https://www.eventfinda.co.nz.evil.example/x"):
+        body, _u, _s, error = cli.fetch_text_result(bad)
+        assert body is None and error and "allowlist" in error.lower(), (bad, error)
+
+    # --- H4: Christchurch POST returning NaN or a non-object fails closed with exit 6
+    chc_host = cli.CHC_FILTER_ENDPOINT
+    for payload in ('{"results": NaN}', "[1, 2]"):
+        code, _o, stderr, _t = _with_transport(cli, [(chc_host, payload)], ["pools", "--council", "chc", "--json"])
+        assert code == 6, f"chc payload {payload}: got {code} ({stderr!r})"
+
+    # --- A1: auto pool search survives a Dunedin 503 and records a warning
+    code, stdout, stderr, _t = _with_transport(cli, [], ["pool", "Whangarei Aquatic Centre", "--json"])
+    assert code == 0, f"auto pool search with Dunedin down: {code} ({stderr!r})"
+    payload = json.loads(stdout)
+    assert payload["facility"]["name"] == "Whangarei Aquatic Centre"
+    assert any("Dunedin" in w for w in payload.get("warnings", [])), payload.get("warnings")
+
+    # --- H6: explicit Auckland search with akl down → 5, blocked → 4
+    for result, expected in ((nzf.FetchError("network error calling akl: HTTP 503"), 5), (nzf.Blocked("HTTP 403"), 4)):
+        code, _o, stderr, _t = _with_transport(
+            cli, [("https://www.aucklandleisure.co.nz", result)], ["pool", "Tepid Baths", "--council", "akl", "--json"]
+        )
+        assert code == expected, f"akl {result!r}: expected {expected}, got {code} ({stderr!r})"
+
+    # --- H5: auto search with every live council down: non-zero, names unavailable councils
+    code, _o, stderr, _t = _with_transport(cli, [], ["pool", "Tepid Baths", "--json"])
+    assert code != 0 and "unavailable councils" in stderr and "Dunedin" in stderr, (code, stderr)
+
+    # --- R5: lowercase partial match; unknown name gives suggestions
+    code, stdout, stderr, _t = _with_transport(cli, [], ["pool", "whangarei aquatic", "--council", "whg", "--json"])
+    assert code == 0 and json.loads(stdout)["facility"]["name"] == "Whangarei Aquatic Centre", (code, stderr)
+    code, _o, stderr, _t = _with_transport(cli, [], ["pool", "Nonexistent Baths", "--council", "whg", "--json"])
+    assert code == 1 and "Try one of" in stderr, (code, stderr)
+
+    # --- R6 / A3: static councils honour --limit 2 and refuse --browser
+    for council in ("rot", "qldc", "has"):
+        code, stdout, stderr, _t = _with_transport(cli, [], ["pools", "--council", council, "--limit", "2", "--json"])
+        assert code == 0 and len(json.loads(stdout)["pools"]) == 2, f"{council}: {code} {stderr!r}"
+    for council in ("whg", "rot", "has"):
+        code, stdout, _e, _t = _with_transport(cli, [], ["pools", "--council", council, "--json", "--browser"])
+        cli.BROWSER_MODE = False
+        assert code == 2 and json.loads(stdout).get("error") == "browser_unsupported", (council, code)
+
+    # --- R7: --limit 500 is accepted for a static council
+    code, stdout, stderr, _t = _with_transport(cli, [], ["pools", "--council", "whg", "--limit", "500", "--json"])
+    assert code == 0 and json.loads(stdout)["pools"], (code, stderr)
+
 
 if __name__ == "__main__":
     regression_checks()
+    bot_wall_regression_checks()
     raise SystemExit(run_contract_test(SKILL))

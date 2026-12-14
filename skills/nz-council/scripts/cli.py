@@ -1578,18 +1578,9 @@ def fetch_json_post(url: str, payload: dict[str, Any], headers: dict[str, str] |
 
 
 def looks_bot_walled(page_html: str) -> bool:
-    text = (strip_tags(page_html) + " " + page_html).lower()
-    markers = (
-        "incapsula",
-        "imperva",
-        "cloudflare",
-        "checking your browser",
-        "enable javascript and cookies",
-        "access denied",
-        "bot detection",
-        "captcha",
-    )
-    return any(marker in text for marker in markers)
+    # Same structural classifier as is_bot_wall: a vendor name or injected
+    # script string in an otherwise normal page is not a block.
+    return is_bot_wall(page_html)
 
 
 def read_http_response(sock: socket.socket, marker: bytes = b"\r\n\r\n") -> bytes:
@@ -1854,19 +1845,75 @@ def slug_text(value: str) -> str:
     return value.strip("-")
 
 
+# Challenge/block pages are recognised by challenge-page signals, never by a
+# vendor string alone. Cloudflare JS detection injects
+# `/cdn-cgi/challenge-platform/...` into normal 200 pages, and Imperva/Radware
+# inject `_Incapsula_Resource` / perfdrive scripts the same way, so those names
+# only count when the page has no substantive content of its own.
+_BOT_WALL_TITLE_RE = re.compile(
+    r"just a moment|attention required|checking your browser|access denied|"
+    r"pardon our interruption|verify(?:ing)? you are (?:a )?human|are you a robot|"
+    r"security check|request unsuccessful",
+    re.I,
+)
+_BOT_WALL_CHALLENGE_MARKERS = (
+    "cf_chl_opt",
+    "cf-browser-verification",
+    'id="challenge-form"',
+    "enable javascript and cookies to continue",
+    "incapsula incident id",
+    "verifying you are human",
+    "performing security verification",
+)
+_BOT_WALL_VENDOR_MARKERS = (
+    "just a moment",
+    "cf_chl",
+    "challenge-platform",
+    "enable javascript and cookies",
+    "_incapsula_resource",
+    "incapsula",
+    "imperva",
+    "perfdrive",
+    "cloudflare",
+    "captcha",
+    "access denied",
+    "bot detection",
+    "checking your browser",
+)
+_BOT_WALL_MIN_CONTENT_CHARS = 200
+
+
+def _page_title(page_html: str) -> str:
+    m = re.search(r"<title[^>]*>(.*?)</title>", page_html, flags=re.I | re.S)
+    return strip_tags(m.group(1)) if m else ""
+
+
+def _has_substantive_content(page_html: str) -> bool:
+    """True when the page carries its own content (not just a challenge shell)."""
+    if re.search(r"<script[^>]+application/ld\+json", page_html, flags=re.I):
+        return True
+    without_code = re.sub(r"<(script|style|noscript|template|iframe)\b.*?</\1\s*>", " ", page_html, flags=re.I | re.S)
+    body_m = re.search(r"<body\b[^>]*>(.*)", without_code, flags=re.I | re.S)
+    body = body_m.group(1) if body_m else re.sub(r"<head\b.*?</head\s*>", " ", without_code, flags=re.I | re.S)
+    if len(strip_tags(body)) >= _BOT_WALL_MIN_CONTENT_CHARS:
+        return True
+    for m in re.finditer(r"<(h[1-6]|li|td|article|main)\b[^>]*>(.*?)</\1\s*>", body, flags=re.I | re.S):
+        if strip_tags(m.group(2)):
+            return True
+    return False
+
+
 def is_bot_wall(page_html: str | None) -> bool:
     if not page_html:
         return False
+    if _BOT_WALL_TITLE_RE.search(_page_title(page_html)):
+        return True
     lowered = page_html.lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "just a moment...",
-            "cf_chl",
-            "challenge-platform",
-            "enable javascript and cookies",
-        )
-    )
+    if any(marker in lowered for marker in _BOT_WALL_CHALLENGE_MARKERS):
+        return True
+    if any(marker in lowered for marker in _BOT_WALL_VENDOR_MARKERS):
+        return not _has_substantive_content(page_html)
+    return False
 
 
 def is_missing_page(page_html: str | None) -> bool:
