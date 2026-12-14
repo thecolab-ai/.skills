@@ -10,6 +10,10 @@ from zoneinfo import ZoneInfo
 HOSTS = {"www.parliament.nz", "www3.parliament.nz"}
 
 
+class AccessChallengeError(RuntimeError):
+    """Raised when Parliament returns an anti-bot or CAPTCHA challenge page."""
+
+
 def _listing_kind(source_path: str) -> str:
     if "/make-a-submission/" in source_path:
         return "submissions"
@@ -54,15 +58,18 @@ def parse_deadline(text: str) -> tuple[str | None, str | None, str | None]:
     date_value = day.date().isoformat()
     if not match.group(4):
         return date_value, None, None
-    hour = int(match.group(4)) % 12 + (12 if match.group(6).casefold() == "pm" else 0)
+    raw_hour = int(match.group(4))
     minute = int(match.group(5) or 0)
+    if not (1 <= raw_hour <= 12 and 0 <= minute <= 59):
+        return date_value, None, None
+    hour = raw_hour % 12 + (12 if match.group(6).casefold() == "pm" else 0)
     local = day.replace(hour=hour, minute=minute, tzinfo=ZoneInfo("Pacific/Auckland"))
     return date_value, local.isoformat(), "Pacific/Auckland"
 
 
 def parse_listing(html: str, source_url: str, retrieved_at: str) -> list[dict[str, object]]:
     if re.search(r"radware|captcha page|hcaptcha|awswaf", html, re.I):
-        raise ValueError("Parliament source returned an access challenge")
+        raise AccessChallengeError("Parliament source returned an access challenge")
     host = urlparse(source_url).hostname
     kind = _listing_kind(urlparse(source_url).path)
     if kind == "unknown":
@@ -101,20 +108,25 @@ def parse_listing(html: str, source_url: str, retrieved_at: str) -> list[dict[st
 
 def parse_detail(html: str, source_url: str, retrieved_at: str) -> dict[str, object]:
     if re.search(r"radware|captcha page|hcaptcha|awswaf", html, re.I):
-        raise ValueError("Parliament source returned an access challenge")
+        raise AccessChallengeError("Parliament source returned an access challenge")
     heading = re.search(r"<h1\b[^>]*>(.*?)</h1>", html, re.I | re.S) or re.search(r"<h2\b[^>]*>(.*?)</h2>", html, re.I | re.S)
     if not heading:
         raise ValueError("Parliament detail page contained no item title")
     plain = clean(html)
     closing_date, closing_at, timezone = parse_deadline(plain)
     membership: list[dict[str, str]] = []
-    membership_block = re.search(r"(?:Committee membership|Current membership|Members)(.*?)(?=<h[1-3]\b|$)", html, re.I | re.S)
+    body_html = re.sub(r"<(nav|header|footer)\b[^>]*>.*?</\1>", " ", html, flags=re.I | re.S)
+    membership_block = re.search(
+        r"<h[1-6]\b[^>]*>[^<]*(?:Committee membership|Current membership|\bMembers\b)[^<]*</h[1-6]>(.*?)(?=<h[1-3]\b|$)",
+        body_html,
+        re.I | re.S,
+    )
     if membership_block:
         for item in re.findall(r"<li\b[^>]*>(.*?)</li>", membership_block.group(1), re.I | re.S):
             value = clean(item)
             if value:
-                role = next((name for name in ("Chairperson", "Deputy Chairperson", "Member") if name.casefold() in value.casefold()), None)
-                membership.append({"name": re.sub(r"\s*[-–—,:]?\s*(?:Chairperson|Deputy Chairperson|Member)\s*$", "", value, flags=re.I), "role": role or "Member"})
+                role = next((name for name in ("Deputy Chairperson", "Chairperson", "Member") if name.casefold() in value.casefold()), None)
+                membership.append({"name": re.sub(r"\s*[-–—,:]?\s*(?:Deputy Chairperson|Chairperson|Member)\s*$", "", value, flags=re.I), "role": role or "Member"})
     evidence: list[dict[str, str]] = []
     for href, label in re.findall(r'<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>', html, re.I | re.S):
         url = urljoin(source_url, unescape(href))

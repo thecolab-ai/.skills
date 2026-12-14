@@ -5,14 +5,15 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
 import nzfetch  # noqa: E402
 from result_contract import result_envelope, utc_now  # noqa: E402
-from select_committees import parse_detail, parse_listing  # noqa: E402
+from select_committees import AccessChallengeError, parse_detail, parse_listing  # noqa: E402
 
 BASE = "https://www3.parliament.nz/en/pb/sc"
 ALLOWED = {"www3.parliament.nz", "www.parliament.nz"}
@@ -60,8 +61,9 @@ def main() -> int:
         source_url = f"{BASE}/{paths[args.command]}/"
         rows = parse_listing(nzfetch.fetch_text(source_url, timeout=30, allowed_hosts=ALLOWED), source_url, stamp)
         if args.command == "closing-soon":
-            end = date.today() + timedelta(days=args.days)
-            rows = [row for row in rows if row["closing_date"] and date.today() <= date.fromisoformat(str(row["closing_date"])) <= end]
+            today_nz = datetime.now(ZoneInfo("Pacific/Auckland")).date()
+            end = today_nz + timedelta(days=args.days)
+            rows = [row for row in rows if row["closing_date"] and today_nz <= date.fromisoformat(str(row["closing_date"])) <= end]
             data = _enrich(rows, stamp, args.limit)
         elif args.command == "business":
             rows = [row for row in rows if args.committee.casefold() in f"{row['committee']} {row['context']}".casefold()]
@@ -85,7 +87,7 @@ def main() -> int:
         print(json.dumps({"error": "invalid_input", "message": str(exc)}), file=sys.stderr); return 2
     except nzfetch.RateLimited as exc:
         print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}), file=sys.stderr); return 4
-    except nzfetch.Blocked as exc:
+    except (nzfetch.Blocked, AccessChallengeError) as exc:
         print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:
         print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr); return 5
