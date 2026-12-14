@@ -439,7 +439,11 @@ def cmd_stores(args: argparse.Namespace) -> None:
             )
         )
     else:
-        payload = request_json(occ_url("/stores", {"fields": "FULL", "pageSize": limit}))
+        # The all-store listing is fetched from the start and sliced locally:
+        # request enough rows to cover the requested zero-based page. This is
+        # correct whether OCC honours pageSize (returns the first N rows) or
+        # ignores it (returns every store).
+        payload = request_json(occ_url("/stores", {"fields": "FULL", "pageSize": (page + 1) * limit}))
     if not isinstance(payload, dict):
         die("schema error: unexpected OCC stores payload", code=6)
     invalid_region = bool(args.region) and is_store_locator_fallback(payload)
@@ -454,12 +458,21 @@ def cmd_stores(args: argparse.Namespace) -> None:
     else:
         offset = page * limit
         returned_stores = stores[offset : offset + limit]
+    pagination = payload.get("pagination")
+    if not args.region and isinstance(pagination, dict):
+        # Report pagination in the caller's page terms, not the widened upstream request.
+        pagination = dict(pagination)
+        pagination["currentPage"] = page
+        pagination["pageSize"] = limit
+        total = pagination.get("totalResults")
+        if isinstance(total, int) and not isinstance(total, bool):
+            pagination["totalPages"] = math.ceil(total / limit) if total > 0 else 0
     data = {
         "kind": "stores",
         "source": "occ",
         "region": args.region,
         "count": len(returned_stores),
-        "pagination": payload.get("pagination"),
+        "pagination": pagination,
         "source_latitude": payload.get("sourceLatitude"),
         "source_longitude": payload.get("sourceLongitude"),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -583,7 +596,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp = sub.add_parser("stores", help="list stores or search by city, suburb, or region")
     sp.add_argument("--region", help="city, suburb, postcode, or region text, e.g. auckland")
     sp.add_argument("--limit", type=int, default=10)
-    sp.add_argument("--page", type=int, default=0, help="zero-based store locator page number")
+    sp.add_argument("--page", type=int, default=0, help="zero-based store page number (0 is the first page)")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_stores)
 
