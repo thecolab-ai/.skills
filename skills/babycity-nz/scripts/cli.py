@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import html as html_lib
+import http.client
 import json
 import math
 import re
@@ -21,21 +22,6 @@ CONFIGS = {
         "label": "babycity NZ",
         "base": "https://www.babycity.co.nz",
         "store_path": "/pages/store-locator",
-    },
-    "dimples-nz": {
-        "label": "Dimples NZ",
-        "base": "https://www.dimples.co.nz",
-        "store_path": "/pages/store-locator",
-    },
-    "nature-baby-nz": {
-        "label": "Nature Baby NZ",
-        "base": "https://www.naturebaby.co.nz",
-        "store_path": "/pages/store-details",
-    },
-    "baby-on-the-move-nz": {
-        "label": "Baby On The Move NZ",
-        "base": "https://babyonthemove.co.nz",
-        "store_path": "/pages/store-locations",
     },
 }
 SKILL_NAME = Path(__file__).resolve().parents[1].name
@@ -123,7 +109,7 @@ def fetch(url: str, timeout: int, accept: str) -> tuple[bytes, str]:
         if exc.code == 404:
             raise StorefrontError(f"not found (HTTP 404): {url}") from exc
         raise StorefrontError(f"upstream HTTP {exc.code}: {url}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
+    except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
         reason = getattr(exc, "reason", exc)
         raise StorefrontError(f"network error calling {url}: {reason}") from exc
 
@@ -160,9 +146,69 @@ def parse_attributes(tag: str) -> dict[str, str]:
     return {match.group(1): html_lib.unescape(match.group(2)) for match in re.finditer(r'([a-zA-Z_:][-a-zA-Z0-9_:.]*)="([^"]*)"', tag)}
 
 
+class _TagAttrParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.attrs: list[tuple[str, str | None]] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if not self.attrs:
+            self.attrs = [(name.lower(), value) for name, value in attrs]
+
+
+def _control_is_disabled(opening_tag: str) -> bool:
+    parser = _TagAttrParser()
+    parser.feed(opening_tag)
+    attr_map = dict(parser.attrs)
+    if "disabled" in attr_map:
+        val = attr_map["disabled"]
+        if val is None or val.strip().lower() not in {"false", "0"}:
+            return True
+    if (attr_map.get("aria-disabled") or "").strip().lower() == "true":
+        return True
+    classes = set((attr_map.get("class") or "").lower().split())
+    return bool(classes & {"disabled", "d-none", "o_hidden", "out_of_stock"})
+
+
+def _parse_add_to_cart_available(html: str) -> bool:
+    for match in re.finditer(r"(<(?:a|button)\b[^>]*>)(.*?)</(?:a|button)>", html, re.IGNORECASE | re.DOTALL):
+        open_tag, inner = match.group(1), match.group(2)
+        visible = re.sub(r"<[^>]+>", " ", inner)
+        is_cart_control = (
+            "add to cart" in visible.lower()
+            or "add_to_cart" in open_tag.lower()
+            or "add-to-cart" in open_tag.lower()
+        )
+        if not is_cart_control:
+            continue
+        if not _control_is_disabled(open_tag):
+            return True
+    return False
+
+
+def _card_availability(card: str) -> bool | None:
+    if re.search(r"\b(?:out\s+of\s+stock|sold\s+out)\b", card, re.IGNORECASE):
+        return False
+    if re.search(r"add\s+to\s+cart|add_to_cart|add-to-cart", card, re.IGNORECASE):
+        return _parse_add_to_cart_available(card)
+    return None
+
+
+def _is_empty_search_page(html: str) -> bool:
+    return bool(
+        re.search(
+            r"no\s+(?:results|products)\s+found|no\s+products?\s+defined|didn['’]t\s+match\s+any\s+products",
+            html,
+            re.IGNORECASE,
+        )
+    )
+
+
 def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
     starts = list(re.finditer(r'<div class="col tp-product-item[^>]*data-product-template-id="(\d+)">', html, re.DOTALL))
     if not starts:
+        if _is_empty_search_page(html):
+            return []
         raise StorefrontError("unexpected search page shape")
     products: list[dict[str, Any]] = []
     for index, match in enumerate(starts):
@@ -192,7 +238,7 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
             "price_min": price,
             "price_max": price,
             "compare_at_price_min": None,
-            "available": True,
+            "available": _card_availability(card),
             "image": image_url,
             "template_id": template_id,
         })
@@ -229,7 +275,7 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
             image_urls.append(src)
     if not image_urls:
         image_urls = []
-    available = "Add to Cart" in html and "disabled" not in html.lower()
+    available = _parse_add_to_cart_available(html)
     canonical_match = re.search(r'rel="canonical" href="([^"]+)"', html)
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()
@@ -320,7 +366,7 @@ def normalize_variant(raw: dict[str, Any]) -> dict[str, Any]:
         "sku": raw.get("sku") or "",
         "price": amount(raw.get("price")),
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "options": [raw.get(key) for key in ("option1", "option2", "option3") if raw.get(key) is not None],
     }
@@ -345,7 +391,7 @@ def normalize_detail(raw: dict[str, Any]) -> dict[str, Any]:
         "product_type": raw.get("type") or "",
         "price": product_price,
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "variants": variants,
         "images": images,
@@ -369,7 +415,7 @@ def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
         "price_min": price_min,
         "price_max": amount(raw.get("price_max", raw.get("price"))),
         "compare_at_price_min": compare_at if compare_at and compare_at > 0 else None,
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "image_url": raw.get("image"),
     }
@@ -470,14 +516,27 @@ def store_page(timeout: int) -> dict[str, Any]:
 
 def emit(payload: dict[str, Any], json_output: bool) -> None:
     if json_output:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if "products" in payload:
         print(f"{payload['count']} {LABEL} product result(s) for {payload['query']!r}")
         for item in payload["products"]:
             low, high = item["price_min"], item["price_max"]
-            price = "price unavailable" if low is None else f"NZ${low:.2f}" if low == high else f"NZ${low:.2f}–{high:.2f}"
-            status = "available online" if item["available_online"] else "unavailable online"
+            price = (
+                "price unavailable"
+                if low is None
+                else f"NZ${low:.2f}"
+                if high is None or low == high
+                else f"NZ${low:.2f}–{high:.2f}"
+            )
+            avail = item.get("available_online")
+            status = (
+                "available online"
+                if avail is True
+                else "unavailable online"
+                if avail is False
+                else "availability not stated on search card"
+            )
             print(f"- {item['title']} — {price}; {status}\n  {item['url']}")
     elif "product" in payload:
         item = payload["product"]
