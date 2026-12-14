@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import calendar
 import csv
 import html
 import io
@@ -25,6 +26,7 @@ FMA_FINANCIAL_ADVICE_SERVICE_PAGE = f"{FMA_BASE}/business/services/financial-adv
 FMA_CROWDFUNDING_PAGE = f"{FMA_BASE}/business/services/crowdfunding/"
 FMA_P2P_PAGE = f"{FMA_BASE}/business/services/peer-to-peer-lending-providers/"
 FSP_REGISTER_URL = "https://fsp-register.companiesoffice.govt.nz/"
+ALLOWED_FETCH_HOSTS = frozenset({"www.fma.govt.nz"})
 UA = "fma-nz-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 DEFAULT_TIMEOUT = 20
 DEFAULT_LIMIT = 20
@@ -68,6 +70,12 @@ TERM_RE = re.compile(
 
 DATE_TEXT_RE = re.compile(r"(\d{1,2})\s+([A-Za-z]+)\s+(20\d{2})")
 ISO_DATE_RE = re.compile(r"(20\d{2})-(\d{2})-(\d{2})")
+ERROR_PAGE_TITLE_RE = re.compile(
+    r"<title[^>]*>\s*(?:403\s+forbidden|access\s+denied|request\s+rejected|"
+    r"50[0234]\s+[^<]*|service\s+unavailable|bad\s+gateway|gateway\s+time-?out|"
+    r"error\s+\d{3})\s*</title>",
+    re.I,
+)
 
 PROVIDER_TYPES = {
     "all": {
@@ -128,11 +136,23 @@ class NotFound(RuntimeError):
     pass
 
 
+class InvalidInput(ValueError):
+    pass
+
+
+class UnsafeOperation(RuntimeError):
+    pass
+
+
+class SchemaFailure(RuntimeError):
+    pass
+
+
 def normalize(text: Any) -> str:
     if text is None:
         return ""
-    collapsed = re.sub(r"\s+", " ", str(text))
-    return html.unescape(collapsed).strip()
+    unescaped = html.unescape(str(text))
+    return re.sub(r"\s+", " ", unescaped).strip()
 
 
 def to_slug(text: str) -> str:
@@ -145,30 +165,86 @@ def clean_text(raw: Any) -> str:
     return normalize(re.sub(r"<[^>]+>", " ", str(raw)))
 
 
-def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
+def looks_like_html_page(text: str) -> bool:
+    head = (text or "").lstrip().lower()
+    return head.startswith(("<!doctype", "<html", "<head", "<body"))
+
+
+def extract_meta_description(html_text: str) -> str:
+    for pattern in (
+        r'<meta\s+[^>]*name=["\']description["\'][^>]*content="([^"]*)"',
+        r"<meta\s+[^>]*name=[\"']description[\"'][^>]*content='([^']*)'",
+        r'<meta\s+[^>]*content="([^"]*)"[^>]*name=["\']description["\']',
+        r"<meta\s+[^>]*content='([^']*)'[^>]*name=[\"']description[\"']",
+    ):
+        match = re.search(pattern, html_text, re.I)
+        if match:
+            return normalize(match.group(1))
+    return ""
+
+
+def validate_fma_url(url: str) -> str:
+    raw = (url or "").strip()
     try:
-        return nzfetch.fetch_text(
-            url,
+        parsed = urlparse(raw)
+        port = parsed.port
+    except ValueError as exc:
+        raise UnsafeOperation(f"unsafe or invalid URL: {raw!r}") from exc
+    scheme = parsed.scheme.lower()
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    default_port = 443 if scheme == "https" else 80 if scheme == "http" else None
+    if (
+        scheme not in {"http", "https"}
+        or not hostname
+        or hostname not in ALLOWED_FETCH_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in {None, default_port}
+    ):
+        raise UnsafeOperation(
+            f"unsafe URL host is not in declared allowlist ({', '.join(sorted(ALLOWED_FETCH_HOSTS))}): {hostname or raw!r}"
+        )
+    return raw
+
+
+def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
+    safe_url = validate_fma_url(url)
+    try:
+        text = nzfetch.fetch_text(
+            safe_url,
             timeout=timeout,
             accept="text/html,text/csv,*/*;q=0.8",
             headers={"Accept-Language": "en-NZ,en;q=0.8"},
+            allowed_hosts=ALLOWED_FETCH_HOSTS,
         )
     except nzfetch.Blocked as exc:
         # Transient bot-block (IP reputation / challenge) — treat as upstream
         # unavailable so the smoke test SKIPs (returncode 2) rather than failing.
-        raise UpstreamUnavailable(f"network error while calling {url}: {exc}")
+        raise UpstreamUnavailable(f"network error while calling {safe_url}: {exc}")
     except nzfetch.FetchError as exc:
-        if "HTTP 404" in str(exc):
-            raise NotFound(f"HTTP 404 from {url}")
-        raise UpstreamUnavailable(f"HTTP error from {url}: {exc}")
+        msg = str(exc)
+        if "HTTP 404" in msg:
+            raise NotFound(f"HTTP 404 from {safe_url}")
+        if "allowlist" in msg.lower() or "downgrade" in msg.lower():
+            raise UnsafeOperation(f"unsafe redirect or host while calling {safe_url}: {exc}")
+        raise UpstreamUnavailable(f"HTTP error from {safe_url}: {exc}")
+    if not text or not text.strip():
+        raise SchemaFailure(f"unexpected response from {safe_url}: empty response body")
+    if ERROR_PAGE_TITLE_RE.search(text[:4096]):
+        raise UpstreamUnavailable(
+            f"network error while calling {safe_url}: upstream returned an HTML error or block page"
+        )
+    return text
 
 
 def to_abs_url(value: str, base: str) -> str:
     if not value:
         return ""
     value = value.strip()
-    if value.startswith("http://") or value.startswith("https://"):
+    if re.match(r"^https?://", value, re.I):
         return value
+    if value.startswith("//"):
+        return "https:" + value
     if value.startswith("/"):
         return FMA_BASE + value
     return urljoin(base, value)
@@ -176,14 +252,14 @@ def to_abs_url(value: str, base: str) -> str:
 
 def parse_list_item(block: str, base_url: str) -> dict[str, Any] | None:
     link = re.search(
-        r'<h3>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>\s*</h3>',
+        r'<h3[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>\s*</h3>',
         block,
         re.S,
     )
     if not link:
         return None
 
-    href = to_abs_url(link.group(1), base_url)
+    href = to_abs_url(html.unescape(link.group(1)), base_url)
     title = clean_text(link.group(2))
     slug = urlparse(href).path.rstrip("/").split("/")[-1]
     if not title:
@@ -262,17 +338,34 @@ def build_search_url(base_url: str, query: str | None, start: int | None = None)
     return f"{base_url}?{urlencode(params)}"
 
 
-def parse_date_range(value: str | None) -> date | None:
-    if not value:
+def parse_date_range(value: str | None, *, end_of_period: bool = False) -> date | None:
+    if value is None or not str(value).strip():
         return None
-    value = value.strip()
-    if re.fullmatch(r"\d{4}", value):
-        return date(int(value), 1, 1)
-    if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", value):
-        return datetime.strptime(value, "%Y-%m-%d").date()
-    if re.fullmatch(r"\d{2}/\d{2}/20\d{2}", value):
-        return datetime.strptime(value, "%d/%m/%Y").date()
-    raise ValueError("--since/--until must be YYYY or YYYY-MM-DD")
+    raw = str(value).strip()
+    if re.fullmatch(r"\d{4}", raw):
+        year = int(raw)
+        try:
+            return date(year, 12, 31) if end_of_period else date(year, 1, 1)
+        except ValueError as exc:
+            raise InvalidInput(f"invalid date {raw!r}: must be YYYY, YYYY-MM, or YYYY-MM-DD") from exc
+    if re.fullmatch(r"\d{4}-\d{2}", raw):
+        year, month = int(raw[:4]), int(raw[5:7])
+        try:
+            day = calendar.monthrange(year, month)[1] if end_of_period else 1
+            return date(year, month, day)
+        except ValueError as exc:
+            raise InvalidInput(f"invalid date {raw!r}: must be YYYY, YYYY-MM, or YYYY-MM-DD") from exc
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        try:
+            return datetime.strptime(raw, "%Y-%m-%d").date()
+        except ValueError as exc:
+            raise InvalidInput(f"invalid date {raw!r}: must be YYYY, YYYY-MM, or YYYY-MM-DD") from exc
+    if re.fullmatch(r"\d{2}/\d{2}/\d{4}", raw):
+        try:
+            return datetime.strptime(raw, "%d/%m/%Y").date()
+        except ValueError as exc:
+            raise InvalidInput(f"invalid date {raw!r}: must be YYYY, YYYY-MM, or YYYY-MM-DD") from exc
+    raise InvalidInput(f"invalid date {raw!r}: must be YYYY, YYYY-MM, or YYYY-MM-DD")
 
 
 def within_range(item_date: str | None, since: date | None, until: date | None) -> bool:
@@ -289,28 +382,43 @@ def within_range(item_date: str | None, since: date | None, until: date | None) 
     return True
 
 
-def warning_list_items(args: argparse.Namespace) -> list[dict[str, Any]]:
+def warning_list_items(args: argparse.Namespace) -> dict[str, Any]:
     records: list[dict[str, Any]] = []
     scanned = 0
+    scanned_pages = 0
     start = 0
-    since = parse_date_range(args.since)
-    until = parse_date_range(args.until)
+    query = args.query.strip() if args.query else None
+    since = parse_date_range(args.since, end_of_period=False)
+    until = parse_date_range(args.until, end_of_period=True)
+    if since and until and until < since:
+        raise InvalidInput("invalid date range: --until must be on or after --since")
+    if args.limit < 0:
+        raise InvalidInput("invalid --limit: must be non-negative")
+    if args.limit == 0:
+        return {
+            "records": [],
+            "scanned_pages": 0,
+            "matched": 0,
+            "returned": 0,
+            "scanned": 0,
+        }
 
     while True:
-        query = args.query
         url = build_search_url(FMA_WARNINGS_LIST_URL, query, start)
         html_text = fetch_text(url, timeout=args.timeout)
+        scanned_pages += 1
         items = parse_list_items(html_text, FMA_WARNINGS_LIST_URL)
         if not items:
             break
         scanned += len(items)
 
-        stop_by_since = False
+        page_dates: list[date] = []
         for item in items:
+            if item.get("date"):
+                parsed_iso = parse_display_date(item["date"])
+                if parsed_iso:
+                    page_dates.append(datetime.fromisoformat(parsed_iso).date())
             if not within_range(item["date"], since, until):
-                if since and item.get("date"):
-                    if parse_display_date(item["date"]) and datetime.fromisoformat(item["date"]).date() < since:
-                        stop_by_since = True
                 continue
 
             records.append(
@@ -326,22 +434,29 @@ def warning_list_items(args: argparse.Namespace) -> list[dict[str, Any]]:
             if len(records) >= args.limit:
                 break
 
-        if len(records) >= args.limit or stop_by_since:
+        if len(records) >= args.limit:
+            break
+
+        stop_by_since = False
+        if not query and since and page_dates:
+            is_reverse_chrono = all(a >= b for a, b in zip(page_dates, page_dates[1:]))
+            if is_reverse_chrono and page_dates[-1] < since:
+                stop_by_since = True
+
+        if stop_by_since:
             break
 
         if len(items) < PAGE_STEP:
             break
         start += PAGE_STEP
 
-    return [
-        {
-            "records": records,
-            "scanned_pages": max(start // PAGE_STEP + 1, 1),
-            "matched": len(records),
-            "returned": len(records[: args.limit]),
-            "scanned": scanned,
-        }
-    ][0]
+    return {
+        "records": records,
+        "scanned_pages": max(scanned_pages, 1),
+        "matched": len(records),
+        "returned": len(records[: args.limit]),
+        "scanned": scanned,
+    }
 
 
 def warning_detail(payload_url: str, timeout: int) -> dict[str, Any]:
@@ -350,12 +465,7 @@ def warning_detail(payload_url: str, timeout: int) -> dict[str, Any]:
     title_match = re.search(r'<h1[^>]*>(.*?)</h1>', html_text, re.S)
     title = clean_text(title_match.group(1)) if title_match else ""
 
-    desc_match = re.search(
-        r'<meta\s+name="description"[^>]+content="([^"]+)"',
-        html_text,
-        re.I,
-    )
-    description = desc_match.group(1).strip() if desc_match else ""
+    description = extract_meta_description(html_text)
 
     published_match = re.search(
         r'class="[^"]*published__text[^"]*"[^>]*>(.*?)</span>',
@@ -365,7 +475,8 @@ def warning_detail(payload_url: str, timeout: int) -> dict[str, Any]:
     published = parse_display_date(clean_text(published_match.group(1))) if published_match else None
 
     if not published:
-        m = re.search(r'Warning first published\s+((?:\d{1,2}\s+[A-Za-z]+\s+20\d{2}))', html_text)
+        unescaped_html = html.unescape(html_text)
+        m = re.search(r'Warning first published\s+((?:\d{1,2}\s+[A-Za-z]+\s+20\d{2}))', unescaped_html)
         published = parse_display_date(m.group(1)) if m else None
 
     body_summary_match = re.search(
@@ -378,6 +489,9 @@ def warning_detail(payload_url: str, timeout: int) -> dict[str, Any]:
         p = re.search(r'<p>(.*?)</p>', body_summary_match.group(1), re.S)
         if p:
             body_summary = clean_text(p.group(1))
+
+    if not title and not description and not body_summary:
+        raise SchemaFailure(f"unexpected response from {payload_url}: missing expected warning detail fields")
 
     return {
         "title": title,
@@ -395,12 +509,10 @@ def fetch_provider_page(url: str, timeout: int) -> dict[str, Any]:
     title_match = re.search(r'<h1[^>]*>(.*?)</h1>', html_text, re.S)
     title = clean_text(title_match.group(1)) if title_match else ""
 
-    desc_match = re.search(
-        r'<meta\s+name="description"[^>]+content="([^"]+)"',
-        html_text,
-        re.I,
-    )
-    description = desc_match.group(1).strip() if desc_match else ""
+    description = extract_meta_description(html_text)
+
+    if not title and not description:
+        raise SchemaFailure(f"unexpected response from {url}: missing expected provider detail fields")
 
     # Typical page includes one phrase like: "is licensed ... to provide ..."
     license_class = ""
@@ -437,9 +549,12 @@ def provider_search_items(
     type_key = provider_type if provider_type in PROVIDER_TYPES else "all"
     cfg = PROVIDER_TYPES[type_key]
 
-    query_to_use = query
+    query_to_use = query.strip() if query else None
     if not query_to_use and cfg["query"]:
         query_to_use = cfg["query"]
+
+    if limit < 0:
+        raise InvalidInput("invalid --limit: must be non-negative")
 
     while len(records) < limit:
         url = build_search_url(FMA_PROVIDER_LIST_URL, query_to_use, start)
@@ -451,10 +566,10 @@ def provider_search_items(
 
         for item in items:
             if cfg["term_filter"]:
-                tag_text = [t.lower() for t in item.get("terms", [])]
-                if query is None:
-                    if not any(any(k in t for t in tag_text) for k in cfg["term_filter"]):
-                        continue
+                tag_text = [re.sub(r"[\s-]+", " ", t.lower()) for t in item.get("terms", [])]
+                term_needles = [re.sub(r"[\s-]+", " ", k.lower()) for k in cfg["term_filter"]]
+                if not any(any(k in t for t in tag_text) for k in term_needles):
+                    continue
             records.append(
                 {
                     "id": item["id"],
@@ -517,7 +632,7 @@ def provider_sources(provider_type: str) -> list[dict[str, Any]]:
 
 def output_json(payload: dict[str, Any], json_mode: bool) -> None:
     if json_mode:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         if payload.get("kind"):
             print(f"[{payload['kind']}]")
@@ -543,9 +658,18 @@ def output_error(err: Exception, command: str, json_mode: bool, source_url: str 
         code = 2
     elif isinstance(err, NotFound):
         payload["error"] = "not_found"
+    elif isinstance(err, (InvalidInput, ValueError)):
+        payload["error"] = "invalid_input"
+        code = 2
+    elif isinstance(err, UnsafeOperation):
+        payload["error"] = "unsafe_operation"
+        code = 7
+    elif isinstance(err, SchemaFailure):
+        payload["error"] = "schema_failure"
+        code = 6
 
     if json_mode:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(payload["message"], file=sys.stderr)
     raise SystemExit(code)
@@ -554,7 +678,7 @@ def output_error(err: Exception, command: str, json_mode: bool, source_url: str 
 def command_warning_list(args: argparse.Namespace) -> int:
     try:
         data = warning_list_items(args)
-    except (UpstreamUnavailable, NotFound, ValueError) as exc:
+    except (UpstreamUnavailable, NotFound, InvalidInput, UnsafeOperation, SchemaFailure, ValueError) as exc:
         output_error(
             exc,
             command="fma_warnings_list",
@@ -591,17 +715,25 @@ def command_warning_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def resolve_warning_url(slug_or_url: str) -> str:
+    raw = (slug_or_url or "").strip()
+    if not raw:
+        raise InvalidInput("warning slug or URL is required")
+    if raw.startswith("//"):
+        return validate_fma_url("https:" + raw)
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", raw):
+        return validate_fma_url(raw)
+    if raw.startswith("/"):
+        return validate_fma_url(to_abs_url(raw, FMA_WARNINGS_LIST_URL))
+    return validate_fma_url(f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{raw.strip('/')}/")
+
+
 def command_warning_get(args: argparse.Namespace) -> int:
     source_url = args.slug
-    if not re.match(r"^https?://", source_url):
-        if source_url.startswith("/"):
-            source_url = to_abs_url(source_url, FMA_WARNINGS_LIST_URL)
-        else:
-            source_url = f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{source_url.strip('/')}/"
-
     try:
+        source_url = resolve_warning_url(args.slug)
         record = warning_detail(source_url, args.timeout)
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, InvalidInput, UnsafeOperation, SchemaFailure, ValueError) as exc:
         output_error(exc, command="fma_warning_get", json_mode=args.json, source_url=source_url)
 
     payload = {
@@ -629,31 +761,38 @@ def command_warning_get(args: argparse.Namespace) -> int:
 
 
 def command_warning_download(args: argparse.Namespace) -> int:
-    start = parse_date_range(args.date_from)
-    end = parse_date_range(args.date_to)
-
-    if not start or not end:
-        raise ValueError("--date-from and --date-to are required")
-
-    if end < start:
-        raise ValueError("--date-to must be after --date-from")
-
-    if args.limit is None:
-        args.limit = 5
-
+    url = FMA_WARNINGS_DOWNLOAD_URL
     try:
+        start = parse_date_range(args.date_from, end_of_period=False)
+        end = parse_date_range(args.date_to, end_of_period=True)
+
+        if not start or not end:
+            raise InvalidInput("--date-from and --date-to are required")
+
+        if end < start:
+            raise InvalidInput("invalid date range: --date-to must be on or after --date-from")
+
+        if args.limit is None:
+            args.limit = 5
+        if args.limit < 0:
+            raise InvalidInput("invalid --limit: must be non-negative")
+
         url = (
             f"{FMA_WARNINGS_DOWNLOAD_URL}?"
             f"DateFrom={start.isoformat()}&DateTo={end.isoformat()}"
         )
-        payload = fetch_text(url, timeout=args.timeout)
-        csv_rows = list(csv.reader(io.StringIO(payload)))
-    except (UpstreamUnavailable, NotFound, ValueError) as exc:
+        raw_payload = fetch_text(url, timeout=args.timeout)
+        if looks_like_html_page(raw_payload):
+            raise SchemaFailure(
+                f"unexpected response from {url}: expected CSV warnings export, got HTML page"
+            )
+        csv_rows = list(csv.reader(io.StringIO(raw_payload)))
+    except (UpstreamUnavailable, NotFound, InvalidInput, UnsafeOperation, SchemaFailure, ValueError) as exc:
         output_error(
             exc,
             command="fma_warnings_download",
             json_mode=args.json,
-            source_url=f"{FMA_WARNINGS_DOWNLOAD_URL}?DateFrom={start.isoformat()}&DateTo={end.isoformat()}",
+            source_url=url,
         )
 
     header = csv_rows[0] if csv_rows else []
@@ -687,24 +826,28 @@ def command_warning_download(args: argparse.Namespace) -> int:
     return 0
 
 
-def resolve_provider_url(ref: str) -> str:
-    ref = ref.strip()
-    if re.match(r"^https?://", ref):
-        return ref
-    if ref.startswith("/"):
-        return to_abs_url(ref, FMA_PROVIDER_LIST_URL)
-    if "/" in ref:
-        return ref if ref.startswith("http") else to_abs_url(ref, FMA_PROVIDER_LIST_URL)
+def resolve_provider_url(ref: str, timeout: int = DEFAULT_TIMEOUT) -> str:
+    raw = (ref or "").strip()
+    if not raw:
+        raise InvalidInput("provider slug, URL, or FSP number is required")
+    if raw.startswith("//"):
+        return validate_fma_url("https:" + raw)
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*:", raw):
+        return validate_fma_url(raw)
+    if raw.startswith("/"):
+        return validate_fma_url(to_abs_url(raw, FMA_PROVIDER_LIST_URL))
+    if "/" in raw:
+        return validate_fma_url(to_abs_url(raw, FMA_PROVIDER_LIST_URL))
 
-    if re.fullmatch(r"\d+", ref) or ref.upper().startswith("FSP"):
+    if re.fullmatch(r"\d+", raw) or raw.upper().startswith("FSP"):
         # Try to resolve by search in the public list first.
-        return resolve_provider_from_query(ref)
+        return validate_fma_url(resolve_provider_from_query(raw, timeout=timeout))
 
-    return f"{FMA_PROVIDER_LIST_URL.rstrip('/')}/{ref.strip('/')}/"
+    return validate_fma_url(f"{FMA_PROVIDER_LIST_URL.rstrip('/')}/{raw.strip('/')}/")
 
 
-def resolve_provider_from_query(provider_ref: str) -> str:
-    entries, _, _ = provider_search_items(provider_ref, "all", 5, DEFAULT_TIMEOUT)
+def resolve_provider_from_query(provider_ref: str, timeout: int = DEFAULT_TIMEOUT) -> str:
+    entries, _, _ = provider_search_items(provider_ref, "all", 5, timeout)
     slug_target = to_slug(provider_ref)
     for item in entries:
         if slug_target in to_slug(item["id"]) or slug_target in to_slug(item["name"]):
@@ -730,7 +873,7 @@ def command_provider_list(args: argparse.Namespace) -> int:
             limit=args.limit,
             timeout=args.timeout,
         )
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, InvalidInput, UnsafeOperation, SchemaFailure, ValueError) as exc:
         output_error(
             exc,
             command="fma_provider_list",
@@ -777,15 +920,16 @@ def command_provider_list(args: argparse.Namespace) -> int:
 
 
 def command_provider_get(args: argparse.Namespace) -> int:
+    provider_url: str | None = None
     try:
-        provider_url = resolve_provider_url(args.provider_id)
+        provider_url = resolve_provider_url(args.provider_id, timeout=args.timeout)
         record = fetch_provider_page(provider_url, args.timeout)
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, InvalidInput, UnsafeOperation, SchemaFailure, ValueError) as exc:
         output_error(
             exc,
             command="fma_provider_get",
             json_mode=args.json,
-            source_url=provider_url if "provider_url" in locals() else None,
+            source_url=provider_url or args.provider_id,
         )
 
     payload = {
@@ -849,8 +993,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     warnings_list = warnings_sub.add_parser("list", help="list/search warnings", parents=[common])
     warnings_list.add_argument("--query", "-q", default=None, help="keyword search")
-    warnings_list.add_argument("--since", default=None, help="only include rows on/after YYYY or YYYY-MM-DD")
-    warnings_list.add_argument("--until", default=None, help="only include rows on/before YYYY or YYYY-MM-DD")
+    warnings_list.add_argument("--since", default=None, help="only include rows on/after YYYY, YYYY-MM, or YYYY-MM-DD")
+    warnings_list.add_argument("--until", default=None, help="only include rows on/before YYYY, YYYY-MM, or YYYY-MM-DD")
     warnings_list.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="max rows")
     warnings_list.set_defaults(func=command_warning_list)
 

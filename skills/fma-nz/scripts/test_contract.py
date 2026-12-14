@@ -1,12 +1,355 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test for this skill."""
+"""Deterministic contract and regression tests for fma-nz."""
+from __future__ import annotations
+
+import argparse
+import importlib.util
+import io
+import json
+import subprocess
 import sys
+import unittest
+from contextlib import redirect_stdout
+from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+SKILL_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = SKILL_DIR.parents[1]
+CLI_PATH = SKILL_DIR / "scripts" / "cli.py"
+
 sys.path.insert(0, str(REPO_ROOT / "lib"))
-
 from contract_test import run_contract_test  # noqa: E402
 
+
+def load_cli():
+    spec = importlib.util.spec_from_file_location("fma_nz_cli_test", CLI_PATH)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_cli(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(CLI_PATH), *args],
+        text=True,
+        capture_output=True,
+        timeout=15,
+        check=False,
+    )
+
+
+class FmaNzRegressionTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cli = load_cli()
+
+    def test_warnings_download_bad_and_reversed_dates_no_traceback(self) -> None:
+        for argv in (
+            ("warnings", "download", "--date-from", "not-a-date", "--date-to", "2026-01-31", "--json"),
+            ("warnings", "download", "--date-from", "2026-06-01", "--date-to", "2026-01-01", "--json"),
+            ("warnings", "download", "--date-from", "2026-02-30", "--date-to", "2026-03-01", "--json"),
+            ("warnings", "list", "--since", "2026-06-01", "--until", "2026-01-01", "--json"),
+            ("warnings", "list", "--since", "bad-date", "--json"),
+        ):
+            proc = run_cli(*argv)
+            combined = proc.stdout + proc.stderr
+            self.assertNotIn("Traceback (most recent call last)", combined, f"traceback leaked for {argv}")
+            self.assertEqual(proc.returncode, 2, f"expected exit 2 for {argv}, got {proc.returncode}: {combined}")
+            payload = json.loads(proc.stdout)
+            self.assertEqual(payload.get("error"), "invalid_input")
+
+        plain = run_cli("warnings", "download", "--date-from", "2026-06-01", "--date-to", "2026-01-01")
+        self.assertEqual(plain.returncode, 2)
+        self.assertNotIn("Traceback (most recent call last)", plain.stdout + plain.stderr)
+        self.assertTrue(plain.stderr.strip())
+
+    def test_date_range_until_uses_end_of_period_and_neighbor_years(self) -> None:
+        self.assertEqual(self.cli.parse_date_range("2025"), date(2025, 1, 1))
+        self.assertEqual(self.cli.parse_date_range("2025", end_of_period=True), date(2025, 12, 31))
+        self.assertEqual(self.cli.parse_date_range("2025-02"), date(2025, 2, 1))
+        self.assertEqual(self.cli.parse_date_range("2025-02", end_of_period=True), date(2025, 2, 28))
+        self.assertEqual(self.cli.parse_date_range("2024-02", end_of_period=True), date(2024, 2, 29))
+
+        same_title_html = """
+        <ul>
+          <li class="search-results-semantic__result-item">
+            <h3><a href="/library/warnings-and-alerts/fake-broker-2026/">Fake Broker Alert</a></h3>
+            <p>2026 alert.</p>
+            <span class="search-results-semantic__date">10 February 2026</span>
+          </li>
+          <li class="search-results-semantic__result-item">
+            <h3><a href="/library/warnings-and-alerts/fake-broker-2025/">Fake Broker Alert</a></h3>
+            <p>2025 alert.</p>
+            <span class="search-results-semantic__date">15 July 2025</span>
+          </li>
+          <li class="search-results-semantic__result-item">
+            <h3><a href="/library/warnings-and-alerts/fake-broker-2024/">Fake Broker Alert</a></h3>
+            <p>2024 alert.</p>
+            <span class="search-results-semantic__date">20 November 2024</span>
+          </li>
+        </ul>
+        """
+        with patch.object(self.cli, "fetch_text", return_value=same_title_html):
+            only_2025 = self.cli.warning_list_items(
+                argparse.Namespace(query=None, since="2025", until="2025", limit=10, timeout=10)
+            )
+            self.assertEqual([r["id"] for r in only_2025["records"]], ["fake-broker-2025"])
+
+            up_to_2025 = self.cli.warning_list_items(
+                argparse.Namespace(query=None, since=None, until="2025", limit=10, timeout=10)
+            )
+            self.assertEqual([r["id"] for r in up_to_2025["records"]], ["fake-broker-2025", "fake-broker-2024"])
+
+            from_2025 = self.cli.warning_list_items(
+                argparse.Namespace(query=None, since="2025", until=None, limit=10, timeout=10)
+            )
+            self.assertEqual([r["id"] for r in from_2025["records"]], ["fake-broker-2026", "fake-broker-2025"])
+
+    def test_warnings_download_valid_year_and_same_day_ranges(self) -> None:
+        captured: list[str] = []
+        csv_body = "Date,Title,Content\n2025-07-15,Test Alert,Test content\n"
+
+        def fake_fetch(url: str, timeout: int = 20) -> str:
+            captured.append(url)
+            return csv_body
+
+        buf = io.StringIO()
+        with patch.object(self.cli, "fetch_text", side_effect=fake_fetch), redirect_stdout(buf):
+            rc = self.cli.command_warning_download(
+                argparse.Namespace(date_from="2025", date_to="2025", limit=5, timeout=10, json=True)
+            )
+        self.assertEqual(rc, 0)
+        self.assertIn("DateFrom=2025-01-01&DateTo=2025-12-31", captured[0])
+        payload = json.loads(buf.getvalue())
+        self.assertEqual(payload["meta"]["from"], "2025-01-01")
+        self.assertEqual(payload["meta"]["to"], "2025-12-31")
+        self.assertEqual(payload["meta"]["total_rows"], 1)
+
+        buf2 = io.StringIO()
+        with patch.object(self.cli, "fetch_text", return_value=csv_body), redirect_stdout(buf2):
+            rc2 = self.cli.command_warning_download(
+                argparse.Namespace(date_from="2025-07-15", date_to="2025-07-15", limit=5, timeout=10, json=True)
+            )
+        self.assertEqual(rc2, 0)
+
+    def test_provider_type_filter_applies_with_and_without_query(self) -> None:
+        providers_html = """
+        <ul>
+          <li class="search-results-semantic__result-item">
+            <h3><a href="/business/licensed-providers/harmoney/">Harmoney</a></h3>
+            <p>Peer-to-peer lender.</p>
+            <div class="result-list__result-term">Peer-to-peer lending service providers</div>
+          </li>
+          <li class="search-results-semantic__result-item">
+            <h3><a href="/business/licensed-providers/pledgeme/">PledgeMe</a></h3>
+            <p>Crowdfunding platform.</p>
+            <div class="result-list__result-term">Crowdfunding providers</div>
+          </li>
+        </ul>
+        """
+        with patch.object(self.cli, "fetch_text", return_value=providers_html):
+            cf_with_query, _, _ = self.cli.provider_search_items(
+                query="Harmoney", provider_type="crowdfunding", limit=10, timeout=10
+            )
+            self.assertEqual([r["name"] for r in cf_with_query], ["PledgeMe"])
+
+            p2p_with_query, _, _ = self.cli.provider_search_items(
+                query="Harmoney", provider_type="p2p", limit=10, timeout=10
+            )
+            self.assertEqual([r["name"] for r in p2p_with_query], ["Harmoney"])
+
+            cf_only, _, _ = self.cli.provider_search_items(
+                query=None, provider_type="crowdfunding", limit=10, timeout=10
+            )
+            self.assertEqual([r["name"] for r in cf_only], ["PledgeMe"])
+
+            all_with_query, _, _ = self.cli.provider_search_items(
+                query="Harmoney", provider_type="all", limit=10, timeout=10
+            )
+            self.assertEqual([r["name"] for r in all_with_query], ["Harmoney", "PledgeMe"])
+
+    def test_warnings_since_does_not_stop_early_on_relevance_or_unsorted_pages(self) -> None:
+        page1_items = [
+            '<li class="search-results-semantic__result-item">'
+            '<h3><a href="/library/warnings-and-alerts/old-2023/">Old 2023</a></h3>'
+            '<p>old</p><span class="search-results-semantic__date">10 May 2023</span></li>'
+        ]
+        for idx in range(14):
+            page1_items.append(
+                f'<li class="search-results-semantic__result-item">'
+                f'<h3><a href="/library/warnings-and-alerts/mid-2025-{idx}/">Mid 2025 {idx}</a></h3>'
+                f'<p>mid</p><span class="search-results-semantic__date">15 July 2025</span></li>'
+            )
+        page1_html = "<ul>" + "".join(page1_items) + "</ul>"
+        page2_html = (
+            '<ul><li class="search-results-semantic__result-item">'
+            '<h3><a href="/library/warnings-and-alerts/new-2026/">New 2026</a></h3>'
+            '<p>new</p><span class="search-results-semantic__date">20 January 2026</span></li></ul>'
+        )
+
+        fetched: list[str] = []
+
+        def fake_fetch(url: str, timeout: int = 20) -> str:
+            fetched.append(url)
+            return page2_html if "start=15" in url else page1_html
+
+        with patch.object(self.cli, "fetch_text", side_effect=fake_fetch):
+            res_query = self.cli.warning_list_items(
+                argparse.Namespace(query="scam", since="2025", until=None, limit=20, timeout=10)
+            )
+        self.assertEqual(len(fetched), 2)
+        self.assertIn("new-2026", [r["id"] for r in res_query["records"]])
+        self.assertNotIn("old-2023", [r["id"] for r in res_query["records"]])
+
+        # Unfiltered out-of-order page (older item before newer item) also must not stop early.
+        fetched.clear()
+        with patch.object(self.cli, "fetch_text", side_effect=fake_fetch):
+            res_unsorted = self.cli.warning_list_items(
+                argparse.Namespace(query=None, since="2025", until=None, limit=20, timeout=10)
+            )
+        self.assertEqual(len(fetched), 2)
+        self.assertIn("new-2026", [r["id"] for r in res_unsorted["records"]])
+
+        # Neighbor: unfiltered strictly reverse-chronological page ending < since DOES stop early.
+        chrono_items = [
+            f'<li class="search-results-semantic__result-item">'
+            f'<h3><a href="/library/warnings-and-alerts/c-2025-{idx}/">Chrono 2025 {idx}</a></h3>'
+            f'<p>ok</p><span class="search-results-semantic__date">{20 - idx} July 2025</span></li>'
+            for idx in range(14)
+        ]
+        chrono_items.append(
+            '<li class="search-results-semantic__result-item">'
+            '<h3><a href="/library/warnings-and-alerts/c-2024/">Chrono 2024</a></h3>'
+            '<p>old</p><span class="search-results-semantic__date">01 December 2024</span></li>'
+        )
+        chrono_page1 = "<ul>" + "".join(chrono_items) + "</ul>"
+        fetched.clear()
+
+        def fake_fetch_chrono(url: str, timeout: int = 20) -> str:
+            fetched.append(url)
+            return page2_html if "start=15" in url else chrono_page1
+
+        with patch.object(self.cli, "fetch_text", side_effect=fake_fetch_chrono):
+            res_chrono = self.cli.warning_list_items(
+                argparse.Namespace(query=None, since="2025", until=None, limit=20, timeout=10)
+            )
+        self.assertEqual(len(fetched), 1)
+        self.assertEqual(len(res_chrono["records"]), 14)
+
+    def test_html_unescape_on_list_links_and_detail_metadata(self) -> None:
+        list_html = """
+        <ul>
+          <li class="search-results-semantic__result-item">
+            <h3><a href="/library/warnings-and-alerts/smith-co/?a=1&amp;b=2">Smith &amp; Co&#39;s &quot;Alert&quot;</a></h3>
+            <p>Warning&nbsp;about Smith &amp; Co&#39;s scheme.</p>
+            <span class="search-results-semantic__date">19 July 2026</span>
+            <div class="result-list__result-term">Crowdfunding &amp; P2P</div>
+          </li>
+        </ul>
+        """
+        items = self.cli.parse_list_items(list_html, self.cli.FMA_WARNINGS_LIST_URL)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["url"], "https://www.fma.govt.nz/library/warnings-and-alerts/smith-co/?a=1&b=2")
+        self.assertEqual(items[0]["title"], 'Smith & Co\'s "Alert"')
+        self.assertEqual(items[0]["summary"], "Warning about Smith & Co's scheme.")
+        self.assertEqual(items[0]["terms"], ["Crowdfunding & P2P"])
+
+        detail_html = """
+        <html>
+          <head><meta name="description" content="FMA&#39;s warning on Smith &amp; Co &quot;platform&quot; (FSP123456)"></head>
+          <body>
+            <h1>Smith &amp; Co&#39;s Warning</h1>
+            <span class="published__text">19 July 2026</span>
+          </body>
+        </html>
+        """
+        with patch.object(self.cli, "fetch_text", return_value=detail_html):
+            wd = self.cli.warning_detail("https://www.fma.govt.nz/library/warnings-and-alerts/smith-co/", 10)
+            pd = self.cli.fetch_provider_page("https://www.fma.govt.nz/business/licensed-providers/smith-co/", 10)
+        self.assertEqual(wd["description"], 'FMA\'s warning on Smith & Co "platform" (FSP123456)')
+        self.assertEqual(wd["title"], "Smith & Co's Warning")
+        self.assertEqual(pd["description"], 'FMA\'s warning on Smith & Co "platform" (FSP123456)')
+        self.assertEqual(pd["fsp_number"], "FSP123456")
+
+    def test_host_allowlist_on_url_args_and_fetches(self) -> None:
+        bad_urls = (
+            "https://evil.example/steal",
+            "HTTPS://evil.example/steal",
+            "//evil.example/steal",
+            "file:///etc/passwd",
+            "ftp://www.fma.govt.nz/file",
+            "https://www.fma.govt.nz@evil.example/steal",
+            "https://www.fma.govt.nz.evil.example/steal",
+            "https://www.fma.govt.nz:8443/library/warnings-and-alerts/test/",
+        )
+        for bad in bad_urls:
+            proc_w = run_cli("warnings", "get", bad, "--json")
+            self.assertEqual(proc_w.returncode, 7, f"warnings get allowed {bad}: {proc_w.stdout} {proc_w.stderr}")
+            self.assertEqual(json.loads(proc_w.stdout).get("error"), "unsafe_operation")
+
+            proc_p = run_cli("providers", "get", bad, "--json")
+            self.assertEqual(proc_p.returncode, 7, f"providers get allowed {bad}: {proc_p.stdout} {proc_p.stderr}")
+            self.assertEqual(json.loads(proc_p.stdout).get("error"), "unsafe_operation")
+
+        # Valid FMA URLs, relative paths, and slugs resolve cleanly.
+        self.assertEqual(
+            self.cli.resolve_warning_url("https://www.fma.govt.nz/library/warnings-and-alerts/test-alert/"),
+            "https://www.fma.govt.nz/library/warnings-and-alerts/test-alert/",
+        )
+        self.assertEqual(
+            self.cli.resolve_warning_url("/library/warnings-and-alerts/test-alert/"),
+            "https://www.fma.govt.nz/library/warnings-and-alerts/test-alert/",
+        )
+        self.assertEqual(
+            self.cli.resolve_warning_url("test-alert"),
+            "https://www.fma.govt.nz/library/warnings-and-alerts/test-alert/",
+        )
+        self.assertEqual(
+            self.cli.resolve_provider_url("https://www.fma.govt.nz/business/licensed-providers/pledgeme/"),
+            "https://www.fma.govt.nz/business/licensed-providers/pledgeme/",
+        )
+
+        # fetch_text passes allowed_hosts to nzfetch and blocks off-host URLs before nzfetch.
+        with patch.object(self.cli.nzfetch, "fetch_text", return_value="<html><h1>OK</h1></html>") as mock_nz:
+            self.cli.fetch_text("https://www.fma.govt.nz/library/warnings-and-alerts/")
+            self.assertEqual(mock_nz.call_args.kwargs.get("allowed_hosts"), self.cli.ALLOWED_FETCH_HOSTS)
+
+        with patch.object(self.cli.nzfetch, "fetch_text") as mock_nz:
+            with self.assertRaises(self.cli.UnsafeOperation):
+                self.cli.fetch_text("https://evil.example/steal")
+            mock_nz.assert_not_called()
+
+    def test_fail_closed_html_error_pages_and_non_finite_json(self) -> None:
+        # CSV download must fail closed on an HTML error page.
+        html_error = "<!DOCTYPE html><html><head><title>Not Found</title></head><body>Error</body></html>"
+        buf = io.StringIO()
+        with patch.object(self.cli, "fetch_text", return_value=html_error), redirect_stdout(buf):
+            with self.assertRaises(SystemExit) as ctx:
+                self.cli.command_warning_download(
+                    argparse.Namespace(date_from="2025-01-01", date_to="2025-12-31", limit=5, timeout=10, json=True)
+                )
+        self.assertEqual(ctx.exception.code, 6)
+        self.assertEqual(json.loads(buf.getvalue()).get("error"), "schema_failure")
+
+        # fetch_text fails closed on HTML block/error page titles.
+        with patch.object(
+            self.cli.nzfetch,
+            "fetch_text",
+            return_value="<html><head><title>Access Denied</title></head><body>Blocked</body></html>",
+        ):
+            with self.assertRaises(self.cli.UpstreamUnavailable):
+                self.cli.fetch_text("https://www.fma.govt.nz/library/warnings-and-alerts/")
+
+        # output_json forbids NaN/Infinity.
+        with self.assertRaises(ValueError):
+            self.cli.output_json({"bad": float("nan")}, True)
+
+
 if __name__ == "__main__":
-    raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))
+    outcome = unittest.TextTestRunner(verbosity=2).run(
+        unittest.defaultTestLoader.loadTestsFromTestCase(FmaNzRegressionTests)
+    )
+    if not outcome.wasSuccessful():
+        raise SystemExit(1)
+    raise SystemExit(run_contract_test(SKILL_DIR))
