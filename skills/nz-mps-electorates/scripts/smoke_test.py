@@ -33,6 +33,14 @@ parsed_tricky=parse_profile(tricky_profile,tricky_rows[1]["source_url"],"2026-07
 assert parsed_tricky["published_date"]=="19 Apr 2026"
 assert parsed_tricky["current_roles"] and parsed_tricky["current_roles"][0]["subject"]=="Rural Communities"
 assert parsed_tricky["official_parliament_emails"]==["Mark.Patterson@parliament.govt.nz"]
+nested_chrome_profile="""<html><body>
+<header><nav aria-label="Primary"><a href="/">Home</a></nav><a href="mailto:parlinfo@parliament.govt.nz">parlinfo@parliament.govt.nz</a></header>
+<nav><nav>Inner</nav><a href="mailto:nav-nested@parliament.govt.nz">Nav</a></nav>
+<main><h1>Hon Mark Patterson</h1><p><a href="mailto:Mark.Patterson@parliament.govt.nz">Email MP</a></p></main>
+<footer><nav>Links</nav>Contact webmaster@parliament.govt.nz</footer>
+</body></html>"""
+parsed_nested=parse_profile(nested_chrome_profile,tricky_rows[1]["source_url"],"2026-07-19T00:00:00Z")
+assert parsed_nested["official_parliament_emails"]==["Mark.Patterson@parliament.govt.nz"],parsed_nested["official_parliament_emails"]
 print("[PASS] fixture per-row MP link alignment, Firstname Surname match, and scoped profile parsing")
 r=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"list","--limit","2","--json"],capture_output=True,text=True,timeout=45)
 if r.returncode==0:

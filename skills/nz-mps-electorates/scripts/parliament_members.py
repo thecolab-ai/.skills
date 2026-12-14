@@ -3,8 +3,69 @@
 from __future__ import annotations
 
 import html
+from html.parser import HTMLParser
 import re
 from urllib.parse import urljoin
+
+
+CHROME_TAGS = frozenset({"header", "footer", "nav"})
+
+
+class _ChromeStripper(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self._stack: list[str] = []
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        lowered = tag.lower()
+        if lowered in CHROME_TAGS:
+            self._stack.append(lowered)
+            return
+        if not self._stack:
+            raw = self.get_starttag_text()
+            if raw:
+                self._chunks.append(raw)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.lower() in CHROME_TAGS:
+            return
+        if not self._stack:
+            raw = self.get_starttag_text()
+            if raw:
+                self._chunks.append(raw)
+
+    def handle_endtag(self, tag: str) -> None:
+        lowered = tag.lower()
+        if lowered in CHROME_TAGS:
+            for index in range(len(self._stack) - 1, -1, -1):
+                if self._stack[index] == lowered:
+                    del self._stack[index:]
+                    break
+            if not self._stack:
+                self._chunks.append(" ")
+            return
+        if not self._stack:
+            self._chunks.append(f"</{tag}>")
+
+    def handle_data(self, data: str) -> None:
+        if not self._stack:
+            self._chunks.append(data)
+
+    def handle_entityref(self, name: str) -> None:
+        if not self._stack:
+            self._chunks.append(f"&{name};")
+
+    def handle_charref(self, name: str) -> None:
+        if not self._stack:
+            self._chunks.append(f"&#{name};")
+
+
+def _strip_chrome(page_html: str) -> str:
+    stripper = _ChromeStripper()
+    stripper.feed(page_html)
+    stripper.close()
+    return "".join(stripper._chunks)
 
 
 def clean(value: str) -> str:
@@ -107,7 +168,7 @@ def parse_profile(page_html: str, source_url: str, retrieved_at: str) -> dict[st
                         "end": row[3] if len(row) > 3 and row[3] else None,
                     }
                 )
-    email_scope = re.sub(r"<(?:header|footer|nav)\b.*?</(?:header|footer|nav)>", " ", page_html, flags=re.S | re.I)
+    email_scope = _strip_chrome(page_html)
     emails = sorted(set(re.findall(r"[A-Z0-9._%+-]+@parliament\.govt\.nz", email_scope, re.I)))
     return {
         "name": clean(title.group(1)),
