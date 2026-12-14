@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+from email.utils import parsedate_to_datetime
 import functools
 import html
 import json
@@ -107,13 +108,7 @@ def now_utc() -> str:
 # --- RSS/Atom parsing ---
 
 def decode_entities(text: str) -> str:
-    text = text.replace("&amp;", "&")
-    text = text.replace("&lt;", "<")
-    text = text.replace("&gt;", ">")
-    text = text.replace("&quot;", '"')
-    text = text.replace("&#39;", "'")
-    text = text.replace("&apos;", "'")
-    return text
+    return html.unescape(text)
 
 
 def strip_cdata(text: str) -> str:
@@ -122,32 +117,56 @@ def strip_cdata(text: str) -> str:
 
 
 def extract_tag(xml: str, tag: str) -> str:
-    m = re.search(rf"<{tag}[^>]*>([\s\S]*?)</{tag}>", xml, re.IGNORECASE)
+    m = re.search(rf"<{tag}\b[^>]*>([\s\S]*?)</{tag}>", xml, re.IGNORECASE)
     if not m:
         return ""
     return decode_entities(strip_cdata(m.group(1).strip()))
 
 
 def extract_attr(xml: str, tag: str, attr: str) -> str:
-    m = re.search(rf'<{tag}[^>]*?{attr}="([^"]*)"', xml, re.IGNORECASE)
-    return decode_entities(m.group(1)) if m else ""
+    m = re.search(rf"""<{tag}\b[^>]*?\b{attr}=(?:"([^"]*)"|'([^']*)')""", xml, re.IGNORECASE)
+    if not m:
+        return ""
+    return decode_entities(m.group(1) if m.group(1) is not None else m.group(2))
+
+
+def extract_atom_link(xml: str) -> str:
+    fallback = ""
+    for m in re.finditer(r"<link\b([^>]*)/?>", xml, re.IGNORECASE):
+        attrs = m.group(1)
+        href_m = re.search(r"""\bhref=(?:"([^"]*)"|'([^']*)')""", attrs, re.IGNORECASE)
+        if not href_m:
+            continue
+        href = decode_entities(href_m.group(1) if href_m.group(1) is not None else href_m.group(2)).strip()
+        if not href:
+            continue
+        rel_m = re.search(r"""\brel=(?:"([^"]*)"|'([^']*)')""", attrs, re.IGNORECASE)
+        rel = (rel_m.group(1) if rel_m and rel_m.group(1) is not None else (rel_m.group(2) if rel_m else "")).strip().lower()
+        if not rel or rel == "alternate":
+            return href
+        if not fallback:
+            fallback = href
+    return fallback
 
 
 def parse_date(raw: str) -> dt.datetime:
     if not raw:
         return dt.datetime.fromtimestamp(0, tz=dt.timezone.utc)
-    # Standard parsing
+    cleaned = raw.strip()
+    # RFC 2822 / RSS dates including named zones such as GMT and UTC
     try:
-        # Handle RFC 2822 style dates (most RSS)
-        return dt.datetime.strptime(raw.strip(), "%a, %d %b %Y %H:%M:%S %z")
+        parsed = parsedate_to_datetime(cleaned)
+        if parsed is not None:
+            return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=dt.timezone.utc)
     except Exception:
         pass
     try:
-        return dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        parsed = dt.datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+        return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=dt.timezone.utc)
     except Exception:
         pass
     # Try Interest.co.nz format: "10th Apr 26, 4:12pm"
-    m = re.match(r"(\d+)\w*\s+(\w+)\s+(\d+),\s*(\d+):(\d+)(am|pm)", raw, re.IGNORECASE)
+    m = re.match(r"(\d+)\w*\s+(\w+)\s+(\d+),\s*(\d+):(\d+)(am|pm)", cleaned, re.IGNORECASE)
     if m:
         day, month, year, hours, minutes, ampm = m.groups()
         full_year = 2000 + int(year) if int(year) < 100 else int(year)
@@ -193,7 +212,7 @@ def content_excerpt(content: str, max_chars: int = SUMMARY_MAX_CHARS) -> str:
 
 def parse_rss_items(xml: str, feed: dict) -> list[dict]:
     items = []
-    for m in re.finditer(r"<item>([\s\S]*?)</item>", xml, re.IGNORECASE):
+    for m in re.finditer(r"<item\b[^>]*>([\s\S]*?)</item>", xml, re.IGNORECASE):
         block = m.group(1)
         title = extract_tag(block, "title")
         link = extract_tag(block, "link")
@@ -213,10 +232,10 @@ def parse_rss_items(xml: str, feed: dict) -> list[dict]:
 
 def parse_atom_items(xml: str, feed: dict) -> list[dict]:
     items = []
-    for m in re.finditer(r"<entry>([\s\S]*?)</entry>", xml, re.IGNORECASE):
+    for m in re.finditer(r"<entry\b[^>]*>([\s\S]*?)</entry>", xml, re.IGNORECASE):
         block = m.group(1)
         title = extract_tag(block, "title")
-        link = extract_attr(block, "link", "href")
+        link = extract_atom_link(block)
         published = extract_tag(block, "published") or extract_tag(block, "updated")
         summary = extract_tag(block, "summary") or content_excerpt(extract_tag(block, "content"))
         if title and link:
@@ -241,6 +260,8 @@ def fetch_feed(feed: dict) -> dict:
         )
         duration_ms = round((time.monotonic() - start) * 1000)
         items = parse_atom_items(xml, feed) if feed.get("format") == "atom" else parse_rss_items(xml, feed)
+        if not items and not re.search(r"<(?:rss|feed|rdf:RDF)\b", xml[:4000], re.IGNORECASE):
+            return {"feed": feed, "items": [], "ok": False, "error": "unexpected non-feed response", "durationMs": duration_ms}
         return {"feed": feed, "items": items, "ok": True, "error": None, "durationMs": duration_ms}
     except nzfetch.Blocked as e:
         return {"feed": feed, "items": [], "ok": False, "error": f"network error: {e}", "durationMs": round((time.monotonic() - start) * 1000)}
@@ -374,6 +395,8 @@ def matches_keyword(
 
 
 def within_since_window(item: dict, since_hours: float | None, since_date: str | None) -> bool:
+    if since_hours is None and not since_date:
+        return True
     ts = item["published"].timestamp()
     if ts == 0:
         return False
@@ -503,9 +526,16 @@ def emit(data: Any, as_json: bool, render_fn) -> None:
 
 # --- Commands ---
 
+def _fail_if_all_feeds_failed(results: list[dict]) -> None:
+    if results and not any(r["ok"] for r in results):
+        details = "; ".join(f"{r['feed']['name']}: {r['error']}" for r in results)
+        die(f"All queried feeds failed ({details})", 5)
+
+
 def cmd_headlines(args: argparse.Namespace) -> None:
     limit = args.limit or 10
     results = fetch_feeds()
+    _fail_if_all_feeds_failed(results)
     items = collect_items(results)
     shown = items[:limit]
 
@@ -579,6 +609,7 @@ def cmd_search(args: argparse.Namespace) -> None:
     feed_ids = [f["id"] for f in feeds]
 
     results = fetch_feeds(feed_ids)
+    _fail_if_all_feeds_failed(results)
     all_items = collect_items(results)
     filtered = apply_search_filters(
         all_items,
@@ -695,6 +726,7 @@ def cmd_sources(args: argparse.Namespace) -> None:
 
 def cmd_summary(args: argparse.Namespace) -> None:
     results = fetch_feeds()
+    _fail_if_all_feeds_failed(results)
     items = collect_items(results)
     top5 = items[:5]
     ok_sources = [r for r in results if r["ok"]]
