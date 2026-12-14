@@ -11,11 +11,13 @@ from __future__ import annotations
 import argparse
 import email.utils
 import hashlib
+import html
 import http.cookies
 import json
 import math
 import os
 import pathlib
+import re
 import sys
 import time
 import urllib.error
@@ -98,6 +100,46 @@ def die(message: str, code: int = 1) -> NoReturn:
     raise SystemExit(code)
 
 
+# Akamai's edge "Access Denied" page is a tiny HTML document (a few hundred
+# bytes). Anything much larger is a real upstream error page, not the wall.
+AKAMAI_DENIAL_MAX_BYTES = 4096
+_HTML_TITLE_RE = re.compile(r"<title[^>]*>(.*?)</title\s*>", re.IGNORECASE | re.DOTALL)
+_HTML_H1_RE = re.compile(r"<h1[^>]*>(.*?)</h1\s*>", re.IGNORECASE | re.DOTALL)
+_AKAMAI_REFERENCE_RE = re.compile(r"reference\s*#\s*[0-9a-f]+\.[0-9a-f.]+", re.IGNORECASE)
+
+
+def _heading_says_access_denied(pattern: re.Pattern[str], page: str) -> bool:
+    match = pattern.search(page)
+    if not match:
+        return False
+    return " ".join(match.group(1).split()).lower() == "access denied"
+
+
+def looks_like_akamai_denial(raw: bytes) -> bool:
+    """True only for Akamai's edge Access Denied page, never a normal page.
+
+    Akamai entity-encodes its template (``Reference&#32;&#35;18&#46;…``,
+    ``errors&#46;edgesuite&#46;net``), so markers are matched after
+    ``html.unescape``. A vendor string merely appearing somewhere in a page is
+    not enough: the body must be a short, non-JSON document whose title or
+    top-level heading is "Access Denied" and that carries Akamai's reference
+    id or edgesuite error link.
+    """
+    if not raw or len(raw) > AKAMAI_DENIAL_MAX_BYTES:
+        return False
+    page = html.unescape(raw.decode("utf-8", "replace")).strip()
+    if page[:1] in ("{", "["):
+        return False
+    if not (
+        _heading_says_access_denied(_HTML_TITLE_RE, page)
+        or _heading_says_access_denied(_HTML_H1_RE, page)
+    ):
+        return False
+    return bool(
+        _AKAMAI_REFERENCE_RE.search(page) or "errors.edgesuite.net" in page.lower()
+    )
+
+
 def _is_akamai_block(exc: BaseException) -> bool:
     cause = exc.__cause__
     if not isinstance(cause, urllib.error.HTTPError):
@@ -107,12 +149,10 @@ def _is_akamai_block(exc: BaseException) -> bool:
     if cause.code != 500:
         return False
     try:
-        raw = cause.read(4096).decode("utf-8", "replace").lower()
+        raw = cause.read(AKAMAI_DENIAL_MAX_BYTES + 1)
     except Exception:
         return False
-    return "access denied" in raw and (
-        "edgesuite.net" in raw or "akamai" in raw or "reference #" in raw
-    )
+    return looks_like_akamai_denial(raw)
 
 
 def request_json(

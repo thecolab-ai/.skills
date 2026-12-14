@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -1553,6 +1554,234 @@ results.append(
     test(
         "fixture Akamai HTTP 500 block classification",
         test_akamai_http_500_classified_as_blocked,
+    )
+)
+
+
+# --- Offline end-to-end exit-code fixtures --------------------------------
+# These drive cli.main() through the real nzfetch transport by patching only
+# urllib (urlopen / OpenerDirector.open), so block/outage classification is
+# exercised exactly as it runs live.
+
+ACCOUNT_ENV_KEYS = ("WOOLWORTHS_USERNAME", "WOOLWORTHS_EMAIL", "WOOLWORTHS_PASSWORD")
+GRAPHQL_URL = "https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch"
+
+
+class _FakeResponse:
+    def __init__(self, body: bytes, content_type: str, url: str):
+        self._stream = io.BytesIO(body)
+        self.headers = {"Content-Type": content_type}
+        self._url = url
+
+    def read(self, n: int = -1) -> bytes:
+        return self._stream.read(n)
+
+    def geturl(self) -> str:
+        return self._url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+
+def _respond(status: int, body: bytes, content_type: str = "application/json"):
+    def responder(request):
+        url = request.full_url if hasattr(request, "full_url") else str(request)
+        if status != 200:
+            raise urllib.error.HTTPError(
+                url, status, "upstream", {"Content-Type": content_type}, io.BytesIO(body)
+            )
+        return _FakeResponse(body, content_type, url)
+
+    return responder
+
+
+def _socket_error(_request):
+    raise OSError("connection reset by peer")
+
+
+def run_cli_offline(argv: list, responder=None, env: dict | None = None):
+    """Run cli.main(argv) in-process; return (exit_code, stdout, stderr)."""
+    cli = load_cli()
+
+    def forbid_browser_login(*_args, **_kwargs):
+        raise AssertionError("offline fixtures must never launch browser_login")
+
+    cli.browser_login = forbid_browser_login
+
+    def no_network(*_args, **_kwargs):
+        raise AssertionError(f"unexpected network call for {argv}")
+
+    handler = responder or no_network
+
+    def opener_open(_self, request, *args, **kwargs):
+        return handler(request)
+
+    def urlopen(request, *args, **kwargs):
+        return handler(request)
+
+    clean_env = {k: v for k, v in os.environ.items() if k not in ACCOUNT_ENV_KEYS}
+    clean_env.pop("FETCH_PROXY", None)
+    clean_env.update(env or {})
+    out, err = io.StringIO(), io.StringIO()
+    code = 0
+    with mock.patch.dict(os.environ, clean_env, clear=True), mock.patch.object(
+        urllib.request.OpenerDirector, "open", opener_open
+    ), mock.patch.object(urllib.request, "urlopen", urlopen):
+        try:
+            with redirect_stdout(out), redirect_stderr(err):
+                code = cli.main(argv) or 0
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    return code, out.getvalue(), err.getvalue()
+
+
+def _expect(argv, responder, code, *, stdout_has=None, stderr_has=None, env=None):
+    got, out, err = run_cli_offline(argv, responder, env=env)
+    assert "Traceback" not in err, f"{argv}: traceback\n{err}"
+    assert got == code, f"{argv}: expected exit {code}, got {got}; stderr={err[:200]!r}"
+    if stdout_has:
+        assert stdout_has in out, f"{argv}: {stdout_has!r} not in stdout {out[:300]!r}"
+    if stderr_has:
+        assert stderr_has in err.lower(), f"{argv}: {stderr_has!r} not in stderr {err[:300]!r}"
+    return out
+
+
+FIXTURES = SKILL_DIR / "tests" / "fixtures"
+AKAMAI_ENTITY_PAGE = (FIXTURES / "akamai-access-denied.html").read_bytes()
+PRODUCTS_JSON = (FIXTURES / "graphql-products.json").read_bytes()
+
+
+def _club_only_products() -> bytes:
+    payload = json.loads(PRODUCTS_JSON)
+    results = payload["data"]["My"]["products"]["results"]
+    special = results[0]
+
+    def variant(sku, selling, was, is_special, is_club):
+        item = json.loads(json.dumps(special))
+        item["sku"] = sku
+        item["productName"] = f"Synthetic Cheese {sku}"
+        item["variants"][0]["variantKey"] = f"{sku}-EA"
+        price = item["variants"][0]["variantPrice"]
+        price.update(
+            sellingPrice=selling,
+            wasPrice=was,
+            isSpecial=is_special,
+            isClubPrice=is_club,
+            savedAmount=round(was - selling, 2),
+        )
+        return item
+
+    payload["data"]["My"]["products"]["results"] = [
+        variant("900001", 6.5, 8.0, False, True),
+        variant("900002", 9.0, 9.0, False, False),
+        special,
+    ]
+    payload["data"]["My"]["products"]["totalCount"] = 3
+    return json.dumps(payload).encode("utf-8")
+
+
+def test_akamai_entity_encoded_access_denied_is_blocked():
+    # Failing input from the QA review: Akamai's real template entity-encodes
+    # its markers; HTTP 500 with that body must be exit 4 blocked, not exit 5.
+    responder = _respond(500, AKAMAI_ENTITY_PAGE, "text/html")
+    for argv in (
+        ["search", "milk", "--json"],
+        ["specials", "cheese", "--json"],
+        ["browse", "1-E5BEE36E", "--json"],
+        ["product", "705692", "--json"],
+    ):
+        _expect(argv, responder, 4, stderr_has="blocked: akamai access denied")
+    assert load_cli().looks_like_akamai_denial(AKAMAI_ENTITY_PAGE)
+    print("[PASS] fixture entity-encoded Akamai Access Denied HTTP 500 -> exit 4")
+    return True
+
+
+def test_offline_probe_rows():
+    ok = _respond(200, PRODUCTS_JSON)
+    # Regression rows: real fixture still parses through the full transport.
+    out = _expect(["search", "milk", "--json", "--limit", "2"], ok, 0)
+    assert [p["sku"] for p in json.loads(out)["products"]] == ["705692"]
+    _expect(["search", "milk", "--limit", "2"], ok, 0, stdout_has="$3.90 special (was $4.50)")
+    _expect(["specials", "--limit", "2", "--json"], ok, 0)
+    _expect(["browse", "1-E5BEE36E", "--limit", "1", "--json"], ok, 0)
+    club = _respond(200, _club_only_products())
+    _expect(["search", "cheese"], club, 0, stdout_has="$6.50 special (was $8.00) club")
+    out = _expect(["specials", "cheese", "--json"], club, 0)
+    assert sorted(p["sku"] for p in json.loads(out)["products"]) == ["705692", "900001"]
+
+    # Hostile rows.
+    _expect(["search", "milk", "--json"], _respond(403, b"Forbidden", "text/html"), 4, stderr_has="blocked")
+    denied_200 = b"<html><head><title>Access Denied</title></head><body>Access Denied</body></html>"
+    _expect(["search", "milk", "--json"], _respond(200, denied_200, "text/html"), 4, stderr_has="blocked")
+    _expect(
+        ["search", "milk", "--json"],
+        _respond(500, b"Internal Server Error", "text/plain"),
+        5,
+        stderr_has="network error",
+    )
+    _expect(["search", "milk", "--json"], _socket_error, 5, stderr_has="network error")
+    for body in (b"{}", b'{"data":null}'):
+        _expect(["search", "milk", "--json"], _respond(200, body), 6)
+    # The PR's own de-entitised Access Denied form stays blocked.
+    plain = (
+        b"<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY><H1>Access Denied</H1>"
+        b"Reference #18.deadbeef errors.edgesuite.net/18.deadbeef</BODY></HTML>"
+    )
+    _expect(["search", "milk", "--json"], _respond(500, plain, "text/html"), 4, stderr_has="blocked")
+
+    # Invalid input and gating rows never reach the network.
+    for argv in (
+        ["specials", "cheese", "--limit", "0"],
+        ["specials", "cheese", "--page", "0"],
+        ["search", "milk", "--page", "-1"],
+    ):
+        _expect(argv, None, 2)
+    creds = {"WOOLWORTHS_USERNAME": "member@example.nz", "WOOLWORTHS_PASSWORD": "fixture"}
+    for quantity in ("nan", "0"):
+        _expect(["cart-update", "705692", "--quantity", quantity], None, 2, env=creds)
+    _expect(["auth", "status", "--json"], None, 2, stderr_has="invalid choice")
+    _expect(["cart-update", "705692", "--quantity", "2"], None, 2, stderr_has="invalid choice")
+    print("[PASS] fixture offline probe rows (regression, hostile, gating)")
+    return True
+
+
+def test_akamai_detection_requires_challenge_page():
+    # Nearby inputs: a vendor string inside a normal or JSON error must not be
+    # treated as a bot wall.
+    json_500 = json.dumps(
+        {"errors": [{"message": "Access Denied", "extensions": {"cdn": "akamai"}}]}
+    ).encode("utf-8")
+    _expect(["search", "milk", "--json"], _respond(500, json_500), 5, stderr_has="network error")
+    big_page = (
+        b"<html><head><title>Something went wrong</title>"
+        b'<script src="https://errors.edgesuite.net/akamai-boomerang.js"></script></head>'
+        b"<body><p>Access denied to Reference #18.abc is not the cause.</p>"
+        + b"<p>padding</p>" * 400
+        + b"</body></html>"
+    )
+    _expect(["search", "milk", "--json"], _respond(500, big_page, "text/html"), 5, stderr_has="network error")
+    titled_only = b"<html><head><title>Server Error</title></head><body>Reference&#32;&#35;18&#46;ab</body></html>"
+    _expect(["search", "milk", "--json"], _respond(500, titled_only, "text/html"), 5)
+    spaced = AKAMAI_ENTITY_PAGE.replace(b"<TITLE>Access Denied</TITLE>", b"<title>\n  Access   Denied </title>")
+    _expect(["search", "milk", "--json"], _respond(500, spaced, "text/html"), 4, stderr_has="blocked")
+    print("[PASS] fixture Akamai detection requires a real challenge page")
+    return True
+
+
+results.append(
+    test(
+        "fixture entity-encoded Akamai Access Denied is blocked",
+        test_akamai_entity_encoded_access_denied_is_blocked,
+    )
+)
+results.append(test("fixture offline probe rows", test_offline_probe_rows))
+results.append(
+    test(
+        "fixture Akamai detection requires a challenge page",
+        test_akamai_detection_requires_challenge_page,
     )
 )
 
