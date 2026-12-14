@@ -67,6 +67,8 @@ WAS_CLASS = re.compile(r"(?:^|[-_])(?:was|old|rrp|strike|strikethrough|crossed|b
 PRICE_AMOUNT = re.compile(r"^\$[0-9,]+(?:\.\d{2})?$")
 # A regular-price wrapper is the current price unless the card also shows a separate sale price.
 REGULAR_CLASS = re.compile(r"(?:^|[-_])regular(?:$|[-_])", re.I)
+# GST-exclusive price wrappers (PB Tech's "gex", or ex-gst/excl-gst classes).
+EX_GST_CLASS = re.compile(r"^gex$|(?:^|[-_])ex(?:cl)?-?gst(?:$|[-_])", re.I)
 
 
 def _classes(node):
@@ -196,7 +198,7 @@ class _CardDomIndexer(HTMLParser):
         for node in self.prices:
             if not (lo <= node.start < hi) or node is card:
                 continue
-            in_ginc = was = blocked = regular = False
+            in_ginc = was = blocked = regular = ex_gst = False
             current = node
             while current is not None and current is not card:
                 classes = _classes(current)
@@ -209,15 +211,23 @@ class _CardDomIndexer(HTMLParser):
                     regular = True
                 if "ginc" in classes:
                     in_ginc = True
+                if any(EX_GST_CLASS.search(c) for c in classes):
+                    ex_gst = True
                 current = current.parent
             if not blocked and not was:
-                usable.append((node, in_ginc, regular))
-        if any(not regular for _node, _in_ginc, regular in usable):
-            usable = [item for item in usable if not item[2]]
-        usable = [(node, in_ginc) for node, in_ginc, _regular in usable]
+                usable.append((node, in_ginc, regular, ex_gst))
+        # An explicit sale price beats the regular-price wrapper, but only a sale
+        # slot that yields a GST-inclusive-or-unmarked amount. A placeholder ("—")
+        # or ex-GST sale slot falls back to main's order over every usable span,
+        # so it never hides a usable regular price.
+        sale = [(node, in_ginc) for node, in_ginc, regular, ex_gst in usable if not regular and not ex_gst]
+        return self._select(sale) or self._select([(node, in_ginc) for node, in_ginc, _r, _x in usable])
+
+    def _select(self, usable):
+        """GST-inclusive ginc full prices win, then other full prices, then split dollar/cents."""
         for node, in_ginc in usable:
             text = self._price_text(node)
-            if in_ginc and any(c.startswith("full-price") or "full-price" in c for c in _classes(node)) and re.search(r"\d", text):
+            if in_ginc and any("full-price" in c for c in _classes(node)) and re.search(r"\d", text):
                 return text
         for node, _in_ginc in usable:
             text = self._price_text(node)

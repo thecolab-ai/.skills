@@ -28,6 +28,11 @@ def split(dollars, cents):
     return f'<span class="price-dollar">${dollars}</span><span class="price-cents">.{cents}</span>'
 
 
+def slot(cls, inner, tax="ginc"):
+    return f'<div class="{cls}"><div class="{tax}"><span class="full-price">{inner}</span></div></div>'
+
+
+REG = slot("regular-price", "$39.99")
 A, B, C = link("AAA"), link("BBB"), link("CCC")
 PA, PB = price(11), price(22)
 IMAGE = '<a data-product-code="AAA" href="/product/AAA"><img class="product-image-thumb" src="/aaa.jpg"></a>'
@@ -186,6 +191,27 @@ ROWS = [
      item(A + '<div class="sale-price"><div class="ginc"><span class="full-price">$19.99</span></div></div>'
           '<div class="regular-price"><div class="ginc"><span class="full-price">$39.99</span></div></div>'),
      [("AAA", 19.99)]),
+    # recheck 7 (#374 1000394): a sale slot without a usable GST-inclusive amount
+    # never hides the regular price; a real sale price still wins.
+    *[(f"rc7 {name}", item(A + body), [("AAA", want)]) for name, body, want in [
+        ("dash sale slot after regular", REG + slot("sale-price", "\u2014"), 39.99),
+        ("ex-GST sale NZ$34.77 in price-ex-gst/gex", REG + slot("price-ex-gst", "NZ$34.77", "gex"), 39.99),
+        ("ex-GST sale $34.77 in price-ex-gst/gex", REG + slot("price-ex-gst", "$34.77", "gex"), 39.99),
+        ("regular plus sale $19.99", REG + slot("sale-price", "$19.99"), 19.99),
+        ("sole regular price", REG, 39.99),
+        ("plain ginc price", price(39.99), 39.99),
+        ("sale before regular", slot("sale-price", "$19.99") + REG, 19.99),
+        ("dash sale slot before regular", slot("sale-price", "\u2014") + REG, 39.99),
+        ("sale slot 'Call for price'", REG + slot("sale-price", "Call for price"), 39.99),
+        ("empty sale slot", REG + slot("sale-price", ""), 39.99),
+        ("sale $19.99 outside ginc beats ginc regular",
+         REG + '<div class="sale-price"><span class="full-price">$19.99</span></div>', 19.99),
+        ("unmarked gex before ginc", '<div class="gex"><span class="full-price">$34.77</span></div>' + price(39.99), 39.99),
+        ("sale slot holding only a struck price", REG + slot("sale-price", "<s>$49.99</s>"), 39.99),
+        ("ex-GST split sale beside split regular",
+         '<div class="regular-price">' + split(39, 99) + '</div><div class="sale-price gex">' + split(34, 77) + '</div>', 39.99),
+        ("sole gex price", '<div class="gex"><span class="full-price">$34.77</span></div>', 34.77),
+    ]],
 ]
 
 MAINTENANCE = "<html><head><title>Maintenance</title></head><body><h1>We will be back soon</h1></body></html>"
