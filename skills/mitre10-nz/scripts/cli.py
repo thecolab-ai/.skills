@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import pathlib
 import sys
@@ -81,15 +82,17 @@ def request_json(
                 "www.mitre10.co.nz",
             },
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited calling {url}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=5)
     raw = raw_bytes.decode("utf-8", "replace")
     try:
         return json.loads(raw) if raw else None
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"invalid JSON from {url}: {e}", code=6)
 
 
 def occ_url(path: str, params: dict[str, Any] | None = None) -> str:
@@ -132,6 +135,8 @@ def algolia_params(query: str, *, limit: int, page: int, specials: bool = False)
 
 def algolia_search(query: str, *, limit: int, page: int = 0, specials: bool = False) -> dict[str, Any]:
     started = time.perf_counter()
+    limit = min(max(1, limit), 100)
+    page = max(0, page)
     fetch_limit = min(max(limit * 5, limit), 100) if specials else limit
     payload = {
         "requests": [
@@ -142,8 +147,18 @@ def algolia_search(query: str, *, limit: int, page: int = 0, specials: bool = Fa
         ]
     }
     data = request_json(algolia_url(), method="POST", body=payload)
-    result = (data.get("results") or [{}])[0] if isinstance(data, dict) else {}
-    products = [parse_algolia_product(hit) for hit in result.get("hits") or [] if isinstance(hit, dict)]
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("results"), list)
+        or not data["results"]
+        or not isinstance(data["results"][0], dict)
+    ):
+        die("schema error: unexpected Algolia response payload", code=6)
+    result = data["results"][0]
+    hits = result.get("hits")
+    if not isinstance(hits, list):
+        die("schema error: Algolia response missing hits list", code=6)
+    products = [parse_algolia_product(hit) for hit in hits if isinstance(hit, dict)]
     if specials:
         products = [product for product in products if has_sale_price(product)]
     returned_products = products[:limit]
@@ -161,9 +176,26 @@ def algolia_search(query: str, *, limit: int, page: int = 0, specials: bool = Fa
     }
 
 
+def _finite_number(val: Any) -> float | int | None:
+    if val is None or isinstance(val, bool):
+        return None
+    if isinstance(val, (int, float)):
+        if not math.isfinite(val):
+            die(f"schema error: non-finite price value: {val}", code=6)
+        return val
+    try:
+        parsed = float(val)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(parsed):
+        die(f"schema error: non-finite price value: {val}", code=6)
+    return parsed
+
+
 def price_from_algolia(prices: dict[str, Any]) -> dict[str, Any]:
-    rrp = prices.get("nationalRRP")
-    promo = prices.get("nationalPromo")
+    rrp = _finite_number(prices.get("nationalRRP"))
+    raw_promo = _finite_number(prices.get("nationalPromo"))
+    promo = raw_promo if (raw_promo is not None and raw_promo > 0) else None
     value = promo if promo is not None else rrp
     labels = prices.get("labels") if isinstance(prices.get("labels"), list) else []
     badges = [label.get("priceBadge") for label in labels if isinstance(label, dict) and label.get("priceBadge")]
@@ -250,14 +282,11 @@ def category_from_hit(hit: dict[str, Any]) -> str:
 
 def has_sale_price(product: dict[str, Any]) -> bool:
     price = product.get("price") if isinstance(product.get("price"), dict) else {}
-    promo = price.get("promo")
-    regular = price.get("regular")
-    if promo is None or regular is None:
+    promo = _finite_number(price.get("promo"))
+    regular = _finite_number(price.get("regular"))
+    if promo is None or promo <= 0 or regular is None:
         return False
-    try:
-        return float(promo) < float(regular)
-    except (TypeError, ValueError):
-        return promo != regular
+    return float(promo) < float(regular)
 
 
 def parse_occ_product(item: dict[str, Any]) -> dict[str, Any]:
@@ -381,7 +410,9 @@ def cmd_product(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     code = urllib.parse.quote(str(args.code), safe="")
     payload = request_json(occ_url(f"/products/{code}", {"fields": "FULL"}))
-    product = parse_occ_product(payload if isinstance(payload, dict) else {})
+    if not isinstance(payload, dict) or not (payload.get("code") or payload.get("name")):
+        die(f"schema error: product {args.code!r} missing from OCC response", code=6)
+    product = parse_occ_product(payload)
     data = {
         "kind": "product",
         "source": "occ",
@@ -409,20 +440,30 @@ def cmd_stores(args: argparse.Namespace) -> None:
         )
     else:
         payload = request_json(occ_url("/stores", {"fields": "FULL", "pageSize": limit}))
+    if not isinstance(payload, dict):
+        die("schema error: unexpected OCC stores payload", code=6)
     invalid_region = bool(args.region) and is_store_locator_fallback(payload)
-    stores = [parse_store(s) for s in (payload.get("stores") or []) if isinstance(s, dict)] if isinstance(payload, dict) else []
+    raw_stores = payload.get("stores")
+    if not invalid_region and not isinstance(raw_stores, list):
+        die("schema error: OCC stores payload missing stores list", code=6)
+    stores = [parse_store(s) for s in (raw_stores or []) if isinstance(s, dict)]
     if invalid_region:
-        stores = []
+        returned_stores = []
+    elif args.region:
+        returned_stores = stores[:limit]
+    else:
+        offset = page * limit
+        returned_stores = stores[offset : offset + limit]
     data = {
         "kind": "stores",
         "source": "occ",
         "region": args.region,
-        "count": len(stores),
-        "pagination": payload.get("pagination") if isinstance(payload, dict) else None,
-        "source_latitude": payload.get("sourceLatitude") if isinstance(payload, dict) else None,
-        "source_longitude": payload.get("sourceLongitude") if isinstance(payload, dict) else None,
+        "count": len(returned_stores),
+        "pagination": payload.get("pagination"),
+        "source_latitude": payload.get("sourceLatitude"),
+        "source_longitude": payload.get("sourceLongitude"),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
-        "stores": stores[:limit],
+        "stores": returned_stores,
     }
     if invalid_region:
         data["error"] = f"no store locator match for region: {args.region}"
@@ -512,7 +553,7 @@ def print_stores(data: dict[str, Any]) -> None:
 
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
     kind = data.get("kind")
     if kind == "product":
