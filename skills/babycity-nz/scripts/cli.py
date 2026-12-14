@@ -40,8 +40,46 @@ AVAILABILITY_SCOPE = "online storefront, not store stock"
 HANDLE_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
+EXIT_INPUT = 1
+EXIT_BLOCKED = 4
+EXIT_TRANSPORT = 5
+EXIT_SCHEMA = 6
+
+
 class StorefrontError(Exception):
-    """Expected upstream or input failure."""
+    """Expected upstream or input failure (exit 1: invalid input or not found)."""
+
+    exit_code = EXIT_INPUT
+
+
+class BlockedError(StorefrontError):
+    """Upstream refused access: HTTP 403/429, WAF/CAPTCHA page, or off-site redirect (exit 4)."""
+
+    exit_code = EXIT_BLOCKED
+
+
+class TransportError(StorefrontError):
+    """Network failure, timeout, or upstream HTTP 5xx/other error (exit 5)."""
+
+    exit_code = EXIT_TRANSPORT
+
+
+class SchemaError(StorefrontError):
+    """Upstream responded but the payload did not have the expected shape (exit 6)."""
+
+    exit_code = EXIT_SCHEMA
+
+
+_BLOCK_PAGE_RE = re.compile(
+    r"access\s+denied|captcha|cf-challenge|attention\s+required|just\s+a\s+moment|request\s+blocked|too\s+many\s+requests|are\s+you\s+a\s+robot",
+    re.IGNORECASE,
+)
+
+
+def _raise_if_block_page(html: str, source_url: str) -> None:
+    """Called only after a parse failure, so product text mentioning these words cannot misfire."""
+    if _BLOCK_PAGE_RE.search(html):
+        raise BlockedError(f"upstream blocked the request (access-denied, WAF or CAPTCHA page) at {source_url}")
 
 
 def is_allowed_storefront_url(url: str) -> bool:
@@ -58,7 +96,7 @@ def is_allowed_storefront_url(url: str) -> bool:
 class StorefrontRedirectHandler(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if not is_allowed_storefront_url(newurl):
-            raise StorefrontError("refusing redirect outside the configured HTTPS storefront")
+            raise BlockedError("upstream redirected outside the configured HTTPS storefront; refusing to follow")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -100,18 +138,20 @@ def fetch(url: str, timeout: int, accept: str) -> tuple[bytes, str]:
         with urllib.request.build_opener(StorefrontRedirectHandler()).open(request, timeout=timeout) as response:
             final_url = response.geturl()
             if not is_allowed_storefront_url(final_url):
-                raise StorefrontError("refusing redirect outside the configured storefront")
+                raise BlockedError("upstream redirected outside the configured storefront; refusing to follow")
             body = response.read(MAX_RESPONSE_BYTES + 1)
             if len(body) > MAX_RESPONSE_BYTES:
-                raise StorefrontError("upstream response exceeded the 5 MB safety limit")
+                raise SchemaError("upstream response exceeded the 5 MB safety limit")
             return body, final_url
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
             raise StorefrontError(f"not found (HTTP 404): {url}") from exc
-        raise StorefrontError(f"upstream HTTP {exc.code}: {url}") from exc
+        if exc.code in (403, 429):
+            raise BlockedError(f"upstream refused access (HTTP {exc.code}; blocked or rate-limited): {url}") from exc
+        raise TransportError(f"upstream HTTP {exc.code}: {url}") from exc
     except (urllib.error.URLError, TimeoutError, http.client.HTTPException, OSError) as exc:
         reason = getattr(exc, "reason", exc)
-        raise StorefrontError(f"network error calling {url}: {reason}") from exc
+        raise TransportError(f"network error calling {url}: {reason}") from exc
 
 
 def fetch_json(url: str, timeout: int) -> tuple[Any, str]:
@@ -119,7 +159,7 @@ def fetch_json(url: str, timeout: int) -> tuple[Any, str]:
     try:
         return json.loads(body.decode("utf-8")), final_url
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise StorefrontError(f"invalid JSON from {final_url}") from exc
+        raise SchemaError(f"invalid JSON from {final_url}") from exc
 
 
 def amount(value: Any, *, cents: bool = False) -> float | None:
@@ -343,7 +383,7 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
     if not starts:
         if _is_empty_search_page(html):
             return []
-        raise StorefrontError("unexpected search page shape")
+        raise SchemaError("unexpected search page shape")
     products: list[dict[str, Any]] = []
     for index, match in enumerate(starts):
         if len(products) >= limit:
@@ -356,12 +396,12 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
         title_match = re.search(r'<a[^>]*class="[^"]*tp-link-dark[^"]*"[^>]*title="([^"]+)"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', card, re.DOTALL)
         price_match = re.search(r'<span class="oe_currency_value">([0-9][0-9,]*(?:\.[0-9]{1,2})?)</span>', card)
         if not hidden or not title_match or not price_match:
-            raise StorefrontError("unexpected search result shape")
+            raise SchemaError("unexpected search result shape")
         title = html_lib.unescape(title_match.group(1)).strip()
         href = html_lib.unescape(title_match.group(2)).strip()
         price = amount(price_match.group(1))
         if price is None:
-            raise StorefrontError("unexpected search result price")
+            raise SchemaError("unexpected search result price")
         image_match = re.search(r'<img[^>]*src="([^"]+)"[^>]*>', card, re.DOTALL)
         image_url = html_lib.unescape(image_match.group(1)).strip() if image_match else ""
         products.append({
@@ -377,7 +417,7 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
             "template_id": template_id,
         })
     if not products:
-        raise StorefrontError("unexpected search page shape")
+        raise SchemaError("unexpected search page shape")
     return products
 
 
@@ -387,11 +427,11 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
     product_type_match = re.search(r'<input[^>]*name="product_type"[^>]*value="([^"]+)"', html, re.DOTALL)
     price_match = re.search(r'<span class="product-price"[^>]*>.*?<span class="oe_currency_value">([0-9][0-9,]*(?:\.[0-9]{1,2})?)</span>', html, re.DOTALL)
     if not title_match or not product_id_match or not price_match:
-        raise StorefrontError("unexpected product page shape")
+        raise SchemaError("unexpected product page shape")
     title = html_lib.unescape(title_match.group(1)).strip()
     price = amount(price_match.group(1))
     if price is None:
-        raise StorefrontError("unexpected product page price")
+        raise SchemaError("unexpected product page price")
     checked_inputs = []
     for input_match in re.finditer(r'<input\b[^>]*class="[^"]*js_variant_change[^"]*"[^>]*>', html, re.DOTALL):
         tag = input_match.group(0)
@@ -414,7 +454,7 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()
         if not is_allowed_storefront_url(canonical_url):
-            raise StorefrontError("unexpected product canonical URL")
+            raise SchemaError("unexpected product canonical URL")
         handle = clean_handle(canonical_url)
     else:
         handle = requested_handle or slugify_handle(title)
@@ -512,7 +552,7 @@ def normalize_detail(raw: dict[str, Any]) -> dict[str, Any]:
     variants_value = raw.get("variants")
     product_price = amount(raw.get("price"))
     if not handle or not title or raw.get("id") is None or product_price is None or not isinstance(variants_value, list) or not variants_value or not all(isinstance(item, dict) and item.get("id") is not None and amount(item.get("price")) is not None for item in variants_value):
-        raise StorefrontError("unexpected product response shape")
+        raise SchemaError("unexpected product response shape")
     variants = [normalize_variant(item) for item in variants_value if isinstance(item, dict)]
     images_value = raw.get("images")
     images = [str(item) for item in images_value if isinstance(item, str)] if isinstance(images_value, list) else []
@@ -537,7 +577,7 @@ def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
     title = str(raw.get("title") or "").strip()
     price_min = amount(raw.get("price_min", raw.get("price")))
     if raw.get("id") is None or not handle or not title or price_min is None:
-        raise StorefrontError("unexpected predictive-search product shape")
+        raise SchemaError("unexpected predictive-search product shape")
     compare_at = amount(raw.get("compare_at_price_min"))
     return {
         "id": raw.get("id"),
@@ -564,8 +604,12 @@ def search_products(query: str, limit: int, timeout: int) -> dict[str, Any]:
     try:
         html = body.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise StorefrontError(f"invalid HTML from {source_url}") from exc
-    raw_products = parse_search_page(html, limit)
+        raise SchemaError(f"invalid HTML (not UTF-8) from {source_url}") from exc
+    try:
+        raw_products = parse_search_page(html, limit)
+    except SchemaError:
+        _raise_if_block_page(html, source_url)
+        raise
     products = [normalize_search(item) for item in raw_products[:limit]]
     stamp = retrieved_at()
     return {
@@ -589,8 +633,12 @@ def product_detail(value: str, timeout: int) -> dict[str, Any]:
     try:
         html = body.decode("utf-8")
     except UnicodeDecodeError as exc:
-        raise StorefrontError(f"invalid HTML from {source_url}") from exc
-    raw_product = parse_product_page(html, requested_handle)
+        raise SchemaError(f"invalid HTML (not UTF-8) from {source_url}") from exc
+    try:
+        raw_product = parse_product_page(html, requested_handle)
+    except SchemaError:
+        _raise_if_block_page(html, source_url)
+        raise
     product = normalize_detail(raw_product)
     stamp = retrieved_at()
     return {
@@ -636,7 +684,7 @@ def store_page(timeout: int) -> dict[str, Any]:
     try:
         parser.feed(body.decode("utf-8"))
     except UnicodeDecodeError as exc:
-        raise StorefrontError(f"invalid HTML from {source_url}") from exc
+        raise SchemaError(f"invalid HTML (not UTF-8) from {source_url}") from exc
     return {
         "retailer": LABEL,
         "store_page_url": source_url,
@@ -717,7 +765,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     except StorefrontError as exc:
         print(f"{SKILL_NAME}: {exc}", file=sys.stderr)
-        return 1
+        return exc.exit_code
 
 
 if __name__ == "__main__":
