@@ -2162,6 +2162,7 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
+        "alerts.metservice.com",
         "forecast-v2.metoceanapi.com",
         "www.metservice.com"
       ],
