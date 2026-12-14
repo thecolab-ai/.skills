@@ -4,7 +4,9 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import pathlib
+import posixpath
 import re
 import sys
 import urllib.parse
@@ -17,6 +19,13 @@ from xml.etree import ElementTree as ET
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from result_contract import (  # noqa: E402
+    EXIT_BLOCKED,
+    EXIT_INVALID_INPUT,
+    EXIT_SCHEMA_FAILURE,
+    EXIT_UNSAFE_OPERATION,
+    EXIT_UPSTREAM_UNAVAILABLE,
+)
 
 
 GETS_BASE = "https://www.gets.govt.nz"
@@ -46,34 +55,134 @@ SSC_DASHBOARD_URL = (
     "https://www.procurement.govt.nz/assets/procurement-property/documents/"
     "significant-services-contract-dashboard.xlsx?m=ca63730c2622cedad7f919fed42e140be24ba4db"
 )
+
+GETS_ALLOWED_HOSTS = frozenset({"www.gets.govt.nz"})
+CKAN_ALLOWED_HOSTS = frozenset({"catalogue.data.govt.nz"})
+SSC_ALLOWED_HOSTS = frozenset({"www.procurement.govt.nz"})
+ALLOWED_HOSTS = frozenset(
+    {
+        "catalogue.data.govt.nz",
+        "www.gets.govt.nz",
+        "www.mbie.govt.nz",
+        "www.procurement.govt.nz",
+    }
+)
+REDSHIELD_MARKERS = (
+    "invalid request: support id",
+    "red-shield.net",
+    "your request has been blocked for security purposes",
+)
+
+
 class SkillError(Exception):
-    pass
+    def __init__(self, message: str, *, code: int = EXIT_UPSTREAM_UNAVAILABLE) -> None:
+        super().__init__(message)
+        self.code = code
 
 
-def die(message: str, code: int = 1) -> None:
+def die(message: str, code: int = EXIT_UPSTREAM_UNAVAILABLE) -> None:
     print(f"gets-procurement-nz: {message}", file=sys.stderr)
     raise SystemExit(code)
 
 
-def fetch_bytes(url: str, timeout: int = 10, accept: str = "*/*") -> bytes:
+def is_redshield_block(content: str | bytes) -> bool:
+    if isinstance(content, bytes):
+        text = content[:8192].decode("utf-8", "replace")
+    else:
+        text = content[:8192]
+    lower = text.lower()
+    return any(marker in lower for marker in REDSHIELD_MARKERS)
+
+
+def validate_allowed_url(url: str, allowed_hosts: frozenset[str] = ALLOWED_HOSTS) -> str:
+    try:
+        parsed = urllib.parse.urlparse(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise SkillError(f"unsafe URL rejected: {url!r}", code=EXIT_UNSAFE_OPERATION) from exc
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    if (
+        parsed.scheme.lower() != "https"
+        or not hostname
+        or hostname not in allowed_hosts
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in {None, 443}
+    ):
+        raise SkillError(
+            f"unsafe URL rejected (allowed hosts: {', '.join(sorted(allowed_hosts))}): {url}",
+            code=EXIT_UNSAFE_OPERATION,
+        )
+    return url
+
+
+def _classify_fetch_error(url: str, exc: nzfetch.FetchError) -> SkillError:
+    if isinstance(exc, nzfetch.RateLimited):
+        return SkillError(
+            f"blocked: rate_limited calling {url} (retry_after={exc.retry_after}): {exc}",
+            code=EXIT_BLOCKED,
+        )
+    if isinstance(exc, nzfetch.Blocked):
+        return SkillError(f"blocked: network error calling {url}: {exc}", code=EXIT_BLOCKED)
+    message = str(exc)
+    lower = message.lower()
+    if any(
+        marker in lower
+        for marker in (
+            "not in the declared allowlist",
+            "https redirect downgrade",
+            "cross-origin redirect",
+        )
+    ):
+        return SkillError(f"unsafe redirect or URL calling {url}: {message}", code=EXIT_UNSAFE_OPERATION)
+    if "invalid json" in lower:
+        return SkillError(f"parser failure calling {url}: {message}", code=EXIT_SCHEMA_FAILURE)
+    return SkillError(f"network error calling {url}: {message}", code=EXIT_UPSTREAM_UNAVAILABLE)
+
+
+def fetch_bytes(
+    url: str,
+    timeout: int = 10,
+    accept: str = "*/*",
+    *,
+    allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
+) -> bytes:
+    validate_allowed_url(url, allowed_hosts)
     try:
         body, _ct, _final = nzfetch.fetch_bytes(
-            url, timeout=timeout, accept=accept, expect_json=False
+            url,
+            timeout=timeout,
+            accept=accept,
+            expect_json=False,
+            allowed_hosts=allowed_hosts,
         )
-        return body
-    except nzfetch.Blocked as exc:
-        raise SkillError(f"network error calling {url}: {exc}") from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(str(exc)) from exc
+        raise _classify_fetch_error(url, exc) from exc
+    if is_redshield_block(body):
+        raise SkillError(f"blocked: RedShield WAF blocked {url}", code=EXIT_BLOCKED)
+    return body
 
 
-def fetch_text(url: str, timeout: int = 10, accept: str = "text/html,*/*") -> str:
+def fetch_text(
+    url: str,
+    timeout: int = 10,
+    accept: str = "text/html,*/*",
+    *,
+    allowed_hosts: frozenset[str] = ALLOWED_HOSTS,
+) -> str:
+    validate_allowed_url(url, allowed_hosts)
     try:
-        return nzfetch.fetch_text(url, timeout=timeout, accept=accept)
-    except nzfetch.Blocked as exc:
-        raise SkillError(f"network error calling {url}: {exc}") from exc
+        text = nzfetch.fetch_text(
+            url,
+            timeout=timeout,
+            accept=accept,
+            allowed_hosts=allowed_hosts,
+        )
     except nzfetch.FetchError as exc:
-        raise SkillError(str(exc)) from exc
+        raise _classify_fetch_error(url, exc) from exc
+    if is_redshield_block(text):
+        raise SkillError(f"blocked: RedShield WAF blocked {url}", code=EXIT_BLOCKED)
+    return text
 
 
 def clean_text(value: str) -> str:
@@ -101,13 +210,31 @@ def maybe_none(value: str) -> str | None:
     return value
 
 
+def parse_finite_float(raw: str, label: str) -> float:
+    try:
+        value = float(raw)
+    except (TypeError, ValueError) as exc:
+        raise SkillError(f"source schema error: invalid {label}: {raw!r}", code=EXIT_SCHEMA_FAILURE) from exc
+    if not math.isfinite(value):
+        raise SkillError(f"source schema error: non-finite {label}: {raw!r}", code=EXIT_SCHEMA_FAILURE)
+    return value
+
+
 def excel_date(value: str) -> str | None:
     try:
         serial = float(value)
     except (TypeError, ValueError):
         return maybe_none(value)
+    if not math.isfinite(serial):
+        raise SkillError(f"source schema error: non-finite Excel date serial: {value!r}", code=EXIT_SCHEMA_FAILURE)
     # Excel's Windows epoch includes the 1900 leap-year bug.
-    date = datetime(1899, 12, 30) + timedelta(days=serial)
+    try:
+        date = datetime(1899, 12, 30) + timedelta(days=serial)
+    except OverflowError as exc:
+        raise SkillError(
+            f"source schema error: out-of-range Excel date serial: {value!r}",
+            code=EXIT_SCHEMA_FAILURE,
+        ) from exc
     return date.date().isoformat()
 
 
@@ -115,57 +242,91 @@ class TableHTMLParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.rows: list[list[dict[str, Any]]] = []
-        self._row: list[dict[str, Any]] | None = None
-        self._cell: dict[str, Any] | None = None
-        self._link_href: str | None = None
-        self._li_text: list[str] | None = None
+        self._stack: list[dict[str, Any]] = []
+
+    def _ensure_frame(self) -> dict[str, Any]:
+        if not self._stack:
+            self._stack.append({"row": None, "cell": None, "li_text": None})
+        return self._stack[-1]
+
+    def _close_li(self, frame: dict[str, Any]) -> None:
+        if frame["cell"] is not None and frame["li_text"] is not None:
+            item = clean_text("".join(frame["li_text"]))
+            if item:
+                frame["cell"]["items"].append(item)
+            frame["cell"]["text"].append("\n")
+            frame["li_text"] = None
+
+    def _close_cell(self, frame: dict[str, Any]) -> None:
+        if frame["row"] is not None and frame["cell"] is not None:
+            self._close_li(frame)
+            text = clean_text("".join(frame["cell"]["text"]))
+            frame["row"].append(
+                {
+                    "text": text,
+                    "hrefs": list(frame["cell"]["hrefs"]),
+                    "items": list(frame["cell"]["items"]),
+                    "tag": frame["cell"]["tag"],
+                }
+            )
+            frame["cell"] = None
+
+    def _close_row(self, frame: dict[str, Any]) -> None:
+        if frame["row"] is not None:
+            self._close_cell(frame)
+            if any(cell["text"] or cell["hrefs"] for cell in frame["row"]):
+                self.rows.append(frame["row"])
+            frame["row"] = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = {k: v or "" for k, v in attrs}
-        if tag == "tr":
-            self._row = []
-        elif tag in {"td", "th"} and self._row is not None:
-            self._cell = {"text": [], "hrefs": [], "items": [], "tag": tag}
-        elif tag == "a" and self._cell is not None:
+        if tag == "table":
+            self._stack.append({"row": None, "cell": None, "li_text": None})
+        elif tag == "tr":
+            frame = self._ensure_frame()
+            self._close_row(frame)
+            frame["row"] = []
+        elif tag in {"td", "th"}:
+            frame = self._ensure_frame()
+            if frame["row"] is not None:
+                self._close_cell(frame)
+                frame["cell"] = {"text": [], "hrefs": [], "items": [], "tag": tag}
+        elif tag == "a" and self._stack and self._stack[-1]["cell"] is not None:
             href = attr.get("href")
             if href:
-                self._link_href = href
-                self._cell["hrefs"].append(href)
-        elif tag == "li" and self._cell is not None:
-            self._li_text = []
-        elif tag == "br" and self._cell is not None:
-            self._cell["text"].append("\n")
+                self._stack[-1]["cell"]["hrefs"].append(href)
+        elif tag == "li" and self._stack and self._stack[-1]["cell"] is not None:
+            self._close_li(self._stack[-1])
+            self._stack[-1]["li_text"] = []
+        elif tag == "br" and self._stack and self._stack[-1]["cell"] is not None:
+            self._stack[-1]["cell"]["text"].append("\n")
 
     def handle_endtag(self, tag: str) -> None:
-        if tag == "a":
-            self._link_href = None
-        elif tag == "li" and self._cell is not None and self._li_text is not None:
-            item = clean_text("".join(self._li_text))
-            if item:
-                self._cell["items"].append(item)
-            self._cell["text"].append("\n")
-            self._li_text = None
-        elif tag in {"td", "th"} and self._row is not None and self._cell is not None:
-            text = clean_text("".join(self._cell["text"]))
-            self._row.append(
-                {
-                    "text": text,
-                    "hrefs": list(self._cell["hrefs"]),
-                    "items": list(self._cell["items"]),
-                    "tag": self._cell["tag"],
-                }
-            )
-            self._cell = None
-        elif tag == "tr" and self._row is not None:
-            if any(cell["text"] or cell["hrefs"] for cell in self._row):
-                self.rows.append(self._row)
-            self._row = None
+        if not self._stack:
+            return
+        frame = self._stack[-1]
+        if tag == "li":
+            self._close_li(frame)
+        elif tag in {"td", "th"}:
+            self._close_cell(frame)
+        elif tag == "tr":
+            self._close_row(frame)
+        elif tag == "table":
+            self._close_row(frame)
+            self._stack.pop()
 
     def handle_data(self, data: str) -> None:
-        if self._cell is not None:
-            self._cell["text"].append(data)
-            if self._li_text is not None:
-                self._li_text.append(data)
+        if self._stack and self._stack[-1]["cell"] is not None:
+            frame = self._stack[-1]
+            frame["cell"]["text"].append(data)
+            if frame["li_text"] is not None:
+                frame["li_text"].append(data)
+
+    def close(self) -> None:
+        super().close()
+        while self._stack:
+            frame = self._stack.pop()
+            self._close_row(frame)
 
 
 class SectionTextParser(HTMLParser):
@@ -210,6 +371,7 @@ class SectionTextParser(HTMLParser):
 def parse_table_rows(document: str) -> list[list[dict[str, Any]]]:
     parser = TableHTMLParser()
     parser.feed(document)
+    parser.close()
     return parser.rows
 
 
@@ -218,6 +380,8 @@ def row_to_cells(row: list[dict[str, Any]]) -> list[str]:
 
 
 def parse_gets_list(document: str, source_url: str, status: str, limit: int | None = None) -> list[dict[str, Any]]:
+    if is_redshield_block(document):
+        raise SkillError(f"blocked: RedShield WAF blocked {source_url}", code=EXIT_BLOCKED)
     records: list[dict[str, Any]] = []
     for row in parse_table_rows(document):
         cells = row_to_cells(row)
@@ -264,10 +428,18 @@ def parse_description_table(description: str) -> dict[str, str]:
 
 
 def parse_rss_items(document: bytes, limit: int | None = None) -> list[dict[str, Any]]:
-    root = ET.fromstring(document)
+    if is_redshield_block(document):
+        raise SkillError("blocked: RedShield WAF blocked GETS RSS feed", code=EXIT_BLOCKED)
+    payload = document.lstrip(b"\xef\xbb\xbf").lstrip()
+    if not payload:
+        raise SkillError("source schema error: empty GETS RSS feed", code=EXIT_SCHEMA_FAILURE)
+    try:
+        root = ET.fromstring(payload)
+    except ET.ParseError as exc:
+        raise SkillError(f"parser failure: could not parse GETS RSS XML: {exc}", code=EXIT_SCHEMA_FAILURE) from exc
     channel = root.find("channel")
     if channel is None:
-        raise SkillError("GETS RSS feed did not contain a channel")
+        raise SkillError("source schema error: GETS RSS feed did not contain a channel", code=EXIT_SCHEMA_FAILURE)
     dc = {"dc": "http://purl.org/dc/elements/1.1/"}
     records: list[dict[str, Any]] = []
     for item in channel.findall("item"):
@@ -300,6 +472,8 @@ def parse_rss_items(document: bytes, limit: int | None = None) -> list[dict[str,
 
 
 def parse_detail(document: str, source_url: str) -> dict[str, Any]:
+    if is_redshield_block(document):
+        raise SkillError(f"blocked: RedShield WAF blocked {source_url}", code=EXIT_BLOCKED)
     rows = parse_table_rows(document)
     fields: dict[str, Any] = {}
     for row in rows:
@@ -317,6 +491,7 @@ def parse_detail(document: str, source_url: str) -> dict[str, Any]:
 
     overview_parser = SectionTextParser()
     overview_parser.feed(document)
+    overview = overview_parser.overview()
     title_match = re.search(r"<title>(.*?)</title>", document, re.S | re.I)
     page_title = clean_text(title_match.group(1)) if title_match else None
     rfx_id = fields.get("rfx_id")
@@ -324,6 +499,24 @@ def parse_detail(document: str, source_url: str) -> dict[str, Any]:
         match = re.search(r"[?&]id=(\d+)", source_url)
         if match:
             rfx_id = match.group(1)
+
+    detail_signals = (
+        fields.get("rfx_id"),
+        fields.get("tender_name"),
+        fields.get("reference_number"),
+        fields.get("open_date"),
+        fields.get("close_date"),
+        fields.get("tender_type"),
+        fields.get("department_business_unit"),
+        fields.get("contact"),
+        overview,
+    )
+    if not any(detail_signals):
+        raise SkillError(
+            f"source schema error: no tender detail fields found in {source_url}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+
     return {
         "kind": "tender",
         "source": "GETS",
@@ -342,7 +535,7 @@ def parse_detail(document: str, source_url: str) -> dict[str, Any]:
         "exemption_reason": fields.get("exemption_reason"),
         "required_pre_qualifications": fields.get("required_pre_qualifications"),
         "contact": fields.get("contact"),
-        "overview": overview_parser.overview(),
+        "overview": overview,
         "raw_fields": fields,
     }
 
@@ -380,21 +573,38 @@ def filter_records(records: list[dict[str, Any]], keyword: str | None = None, ag
 
 
 def get_open_tenders(limit: int | None, timeout: int) -> list[dict[str, Any]]:
-    data = fetch_bytes(GETS_RSS_URL, timeout=timeout, accept="application/rss+xml,application/xml,*/*")
+    data = fetch_bytes(
+        GETS_RSS_URL,
+        timeout=timeout,
+        accept="application/rss+xml,application/xml,*/*",
+        allowed_hosts=GETS_ALLOWED_HOSTS,
+    )
     return parse_rss_items(data, limit=limit)
 
 
 def get_status_tenders(status: str, page: int, limit: int | None, timeout: int) -> tuple[list[dict[str, Any]], str]:
     path = GETS_STATUS_PATHS[status]
     url = build_url(path, {"page": page if page != 1 else None})
-    document = fetch_text(url, timeout=timeout)
-    return parse_gets_list(document, url, status=status, limit=limit), url
+    document = fetch_text(url, timeout=timeout, allowed_hosts=GETS_ALLOWED_HOSTS)
+    records = parse_gets_list(document, url, status=status, limit=limit)
+    if not records and (page == 1 or "treetbl" not in document.lower()):
+        raise SkillError(
+            f"source schema error: no tender rows found in {url}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    return records, url
 
 
 def get_search_tenders(query: str, page: int, limit: int | None, timeout: int) -> tuple[list[dict[str, Any]], str]:
     url = build_url(GETS_SEARCH_PATH, {"SearchingText": query, "page": page if page != 1 else None})
-    document = fetch_text(url, timeout=timeout)
-    return parse_gets_list(document, url, status="search", limit=limit), url
+    document = fetch_text(url, timeout=timeout, allowed_hosts=GETS_ALLOWED_HOSTS)
+    records = parse_gets_list(document, url, status="search", limit=limit)
+    if not records and "treetbl" not in document.lower():
+        raise SkillError(
+            f"source schema error: unexpected GETS search HTML from {url}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    return records, url
 
 
 def collect_awards(agency: str | None, pages: int, limit: int, timeout: int) -> tuple[list[dict[str, Any]], list[str]]:
@@ -410,14 +620,44 @@ def collect_awards(agency: str | None, pages: int, limit: int, timeout: int) -> 
 
 
 def ckan_award_sources(timeout: int) -> tuple[list[dict[str, Any]], str | None]:
+    validate_allowed_url(CKAN_PACKAGE_URL, CKAN_ALLOWED_HOSTS)
     try:
-        data = nzfetch.fetch_json(CKAN_PACKAGE_URL, timeout=timeout)
-    except nzfetch.FetchError:
-        return [], "data.govt.nz package lookup failed"
+        data = nzfetch.fetch_json(
+            CKAN_PACKAGE_URL,
+            timeout=timeout,
+            allowed_hosts=CKAN_ALLOWED_HOSTS,
+        )
+    except nzfetch.FetchError as exc:
+        raise _classify_fetch_error(CKAN_PACKAGE_URL, exc) from exc
+    if not isinstance(data, dict):
+        raise SkillError(
+            "source schema error: data.govt.nz response is not a JSON object",
+            code=EXIT_SCHEMA_FAILURE,
+        )
     if not data.get("success"):
-        return [], f"data.govt.nz success=false: {data.get('error')}"
+        raise SkillError(
+            f"source schema error: data.govt.nz success=false: {data.get('error')}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    result = data.get("result")
+    if not isinstance(result, dict):
+        raise SkillError(
+            "source schema error: data.govt.nz result field is missing or invalid",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    raw_resources = result.get("resources")
+    if not isinstance(raw_resources, list):
+        raise SkillError(
+            "source schema error: data.govt.nz resources field is missing or invalid",
+            code=EXIT_SCHEMA_FAILURE,
+        )
     resources = []
-    for item in data.get("result", {}).get("resources", []):
+    for item in raw_resources:
+        if not isinstance(item, dict):
+            raise SkillError(
+                "source schema error: data.govt.nz resource entry is not an object",
+                code=EXIT_SCHEMA_FAILURE,
+            )
         resources.append(
             {
                 "name": item.get("name"),
@@ -430,51 +670,92 @@ def ckan_award_sources(timeout: int) -> tuple[list[dict[str, Any]], str | None]:
     return resources, None
 
 
+def normalise_xlsx_target(target: str) -> str:
+    cleaned = target.strip().replace("\\", "/")
+    if not cleaned:
+        raise SkillError("source schema error: empty worksheet target in XLSX workbook", code=EXIT_SCHEMA_FAILURE)
+    if cleaned.startswith("/"):
+        joined = cleaned.lstrip("/")
+    elif cleaned.startswith("xl/"):
+        joined = cleaned
+    else:
+        joined = "xl/" + cleaned
+    normalised = posixpath.normpath(joined).lstrip("/")
+    if normalised.startswith("../") or normalised == "..":
+        raise SkillError(
+            f"source schema error: invalid worksheet target in XLSX workbook: {target!r}",
+            code=EXIT_SCHEMA_FAILURE,
+        )
+    return normalised
+
+
 def read_xlsx_rows(data: bytes, sheet_name: str) -> list[dict[str, str]]:
+    if is_redshield_block(data):
+        raise SkillError("blocked: RedShield WAF blocked XLSX workbook", code=EXIT_BLOCKED)
     ns = {
         "main": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
         "rel": "http://schemas.openxmlformats.org/package/2006/relationships",
     }
-    workbook = ET.fromstring(zipfile.ZipFile(BytesIO(data)).read("xl/workbook.xml"))
-    rels = ET.fromstring(zipfile.ZipFile(BytesIO(data)).read("xl/_rels/workbook.xml.rels"))
-    relationship_targets = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels.findall("rel:Relationship", ns)}
-    sheet_path = None
-    for sheet in workbook.findall("main:sheets/main:sheet", ns):
-        if sheet.attrib.get("name") == sheet_name:
-            rid = sheet.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
-            target = relationship_targets.get(rid or "")
-            if target:
-                sheet_path = "xl/" + target
-            break
-    if not sheet_path:
-        raise SkillError(f"sheet not found in significant services workbook: {sheet_name}")
+    try:
+        with zipfile.ZipFile(BytesIO(data)) as archive:
+            workbook = ET.fromstring(archive.read("xl/workbook.xml"))
+            rels = ET.fromstring(archive.read("xl/_rels/workbook.xml.rels"))
+            relationship_targets = {
+                rel.attrib["Id"]: rel.attrib["Target"]
+                for rel in rels.findall("rel:Relationship", ns)
+                if "Id" in rel.attrib and "Target" in rel.attrib
+            }
+            sheet_path = None
+            for sheet in workbook.findall("main:sheets/main:sheet", ns):
+                if sheet.attrib.get("name") == sheet_name:
+                    rid = sheet.attrib.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id")
+                    target = relationship_targets.get(rid or "")
+                    if target:
+                        sheet_path = normalise_xlsx_target(target)
+                    break
+            if not sheet_path:
+                raise SkillError(
+                    f"source schema error: sheet not found in significant services workbook: {sheet_name}",
+                    code=EXIT_SCHEMA_FAILURE,
+                )
 
-    archive = zipfile.ZipFile(BytesIO(data))
-    shared: list[str] = []
-    if "xl/sharedStrings.xml" in archive.namelist():
-        strings = ET.fromstring(archive.read("xl/sharedStrings.xml"))
-        for si in strings.findall("main:si", ns):
-            shared.append("".join(t.text or "" for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")))
+            shared: list[str] = []
+            if "xl/sharedStrings.xml" in archive.namelist():
+                strings = ET.fromstring(archive.read("xl/sharedStrings.xml"))
+                for si in strings.findall("main:si", ns):
+                    shared.append(
+                        "".join(
+                            t.text or ""
+                            for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")
+                        )
+                    )
 
-    def cell_value(cell: ET.Element) -> str:
-        value_node = cell.find("main:v", ns)
-        if value_node is None:
-            return ""
-        value = value_node.text or ""
-        if cell.attrib.get("t") == "s" and value:
-            return shared[int(value)]
-        return value
+            def cell_value(cell: ET.Element) -> str:
+                value_node = cell.find("main:v", ns)
+                if value_node is None:
+                    return ""
+                value = value_node.text or ""
+                if cell.attrib.get("t") == "s" and value:
+                    return shared[int(value)]
+                return value
 
-    rows: list[dict[str, str]] = []
-    sheet = ET.fromstring(archive.read(sheet_path))
-    for row in sheet.findall(".//main:row", ns):
-        values: dict[str, str] = {}
-        for cell in row.findall("main:c", ns):
-            ref = cell.attrib.get("r", "")
-            column = re.sub(r"\d+", "", ref)
-            values[column] = cell_value(cell)
-        rows.append(values)
-    return rows
+            rows: list[dict[str, str]] = []
+            sheet = ET.fromstring(archive.read(sheet_path))
+            for row in sheet.findall(".//main:row", ns):
+                values: dict[str, str] = {}
+                for cell in row.findall("main:c", ns):
+                    ref = cell.attrib.get("r", "")
+                    column = re.sub(r"\d+", "", ref)
+                    values[column] = cell_value(cell)
+                rows.append(values)
+            return rows
+    except SkillError:
+        raise
+    except (zipfile.BadZipFile, KeyError, ET.ParseError, ValueError, IndexError) as exc:
+        raise SkillError(
+            f"parser failure: could not parse upstream XLSX workbook: {exc}",
+            code=EXIT_SCHEMA_FAILURE,
+        ) from exc
 
 
 def get_ssc_summary(timeout: int) -> dict[str, Any]:
@@ -482,6 +763,7 @@ def get_ssc_summary(timeout: int) -> dict[str, Any]:
         SSC_DASHBOARD_URL,
         timeout=timeout,
         accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,*/*",
+        allowed_hosts=SSC_ALLOWED_HOSTS,
     )
     rows = read_xlsx_rows(data, "Dashboard")
     key_figures = []
@@ -489,11 +771,13 @@ def get_ssc_summary(timeout: int) -> dict[str, Any]:
     for row in rows:
         if row.get("C") and row.get("D") and row.get("E") and row.get("C") not in {"Reporting Period", "Table 1: Significant Services Contract Key Figures"}:
             if re.fullmatch(r"\d+(\.\d+)?", row["C"]):
+                total_value = parse_finite_float(row["D"], "total_contracts_value")
+                contracts_count = int(parse_finite_float(row["E"], "contracts"))
                 key_figures.append(
                     {
                         "reporting_period": excel_date(row["C"]),
-                        "total_contracts_value": float(row["D"]) if row.get("D") else None,
-                        "contracts": int(float(row["E"])) if row.get("E") else None,
+                        "total_contracts_value": total_value,
+                        "contracts": contracts_count,
                     }
                 )
         if row.get("B") and row.get("C") and row.get("B") not in {"Value of Contracts", "Table 2a: Top 10 providers March 2020 (by alphabetical order)"}:
@@ -504,6 +788,11 @@ def get_ssc_summary(timeout: int) -> dict[str, Any]:
             if not row["G"].startswith("Number of Contracts"):
                 top_providers["september_2020_by_value"].append(row["G"])
                 top_providers["september_2020_by_count"].append(row["H"])
+    if not key_figures and not any(top_providers.values()):
+        raise SkillError(
+            "source schema error: significant services workbook contained no summary figures",
+            code=EXIT_SCHEMA_FAILURE,
+        )
     return {
         "kind": "significant_service_contracts_summary",
         "source": "New Zealand Government Procurement",
@@ -516,7 +805,10 @@ def get_ssc_summary(timeout: int) -> dict[str, Any]:
 
 
 def output_json(data: Any) -> None:
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    try:
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+    except ValueError as exc:
+        raise SkillError(f"source schema error: non-finite JSON value: {exc}", code=EXIT_SCHEMA_FAILURE) from exc
 
 
 def output_records(data: dict[str, Any], as_json: bool) -> None:
@@ -552,6 +844,8 @@ def output_records(data: dict[str, Any], as_json: bool) -> None:
             print(f"  {source['url']}")
             if source.get("caveat"):
                 print(f"  caveat: {source['caveat']}")
+        if data.get("ckan_error"):
+            print(f"ckan_error: {data['ckan_error']}")
     elif kind == "significant_service_contracts_summary":
         print("Significant service contracts summary")
         for figure in data.get("key_figures", []):
@@ -562,51 +856,97 @@ def output_records(data: dict[str, Any], as_json: bool) -> None:
         print(f"caveat: {data.get('caveat')}")
 
 
+def _require_positive(value: int, name: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        raise SkillError(f"invalid input: --{name} must be a positive integer", code=EXIT_INVALID_INPUT)
+    return value
+
+
+def positive_int(raw: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"invalid positive integer value: {raw!r}") from exc
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, got {value}")
+    return value
+
+
 def cmd_tenders_list(args: argparse.Namespace) -> None:
-    if args.status == "open" and args.page == 1:
-        records = get_open_tenders(args.limit, args.timeout)
-        source_url = GETS_RSS_URL
+    limit = _require_positive(args.limit, "limit")
+    page = _require_positive(args.page, "page")
+    timeout = _require_positive(args.timeout, "timeout")
+    fetch_limit = None if args.keyword else limit
+    fallback_from: str | None = None
+    if args.status == "open" and page == 1:
+        try:
+            records = get_open_tenders(fetch_limit, timeout)
+            source_url = GETS_RSS_URL
+        except SkillError as exc:
+            if exc.code != EXIT_BLOCKED:
+                raise
+            records, source_url = get_status_tenders("open", 1, fetch_limit, timeout)
+            fallback_from = GETS_RSS_URL
     else:
-        records, source_url = get_status_tenders(args.status, args.page, args.limit, args.timeout)
+        records, source_url = get_status_tenders(args.status, page, fetch_limit, timeout)
     if args.keyword:
         records = filter_records(records, keyword=args.keyword)
-    data = {
+    data: dict[str, Any] = {
         "kind": "tenders",
         "source": "GETS",
         "status": args.status,
         "source_url": source_url,
-        "page": args.page,
-        "records": records[: args.limit],
+        "page": page,
+        "records": records[:limit],
     }
+    if fallback_from:
+        data["fallback_from"] = fallback_from
     output_records(data, args.json)
 
 
 def cmd_tenders_search(args: argparse.Namespace) -> None:
-    records, source_url = get_search_tenders(args.query, args.page, args.limit, args.timeout)
+    query = args.query.strip()
+    if not query:
+        raise SkillError("invalid input: search query must not be empty", code=EXIT_INVALID_INPUT)
+    limit = _require_positive(args.limit, "limit")
+    page = _require_positive(args.page, "page")
+    timeout = _require_positive(args.timeout, "timeout")
+    records, source_url = get_search_tenders(query, page, limit, timeout)
     data = {
         "kind": "tenders",
         "source": "GETS",
         "status": "search",
-        "query": args.query,
+        "query": query,
         "source_url": source_url,
-        "page": args.page,
+        "page": page,
         "records": records,
     }
     output_records(data, args.json)
 
 
 def cmd_tender_get(args: argparse.Namespace) -> None:
+    timeout = _require_positive(args.timeout, "timeout")
     ref = args.ref.strip()
-    if ref.startswith("http://") or ref.startswith("https://"):
-        url = ref
-    else:
+    if not ref:
+        raise SkillError("invalid input: RFx ID or URL must not be empty", code=EXIT_INVALID_INPUT)
+    if "://" in ref or re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", ref):
+        url = validate_allowed_url(ref, GETS_ALLOWED_HOSTS)
+    elif re.fullmatch(r"\d+", ref):
         url = f"{GETS_DETAIL_URL}?{urllib.parse.urlencode({'id': ref})}"
-    document = fetch_text(url, timeout=args.timeout)
+    else:
+        raise SkillError(
+            f"invalid input: expected numeric RFx ID or https://www.gets.govt.nz URL, got {ref!r}",
+            code=EXIT_INVALID_INPUT,
+        )
+    document = fetch_text(url, timeout=timeout, allowed_hosts=GETS_ALLOWED_HOSTS)
     output_records(parse_detail(document, url), args.json)
 
 
 def cmd_awards(args: argparse.Namespace) -> None:
-    records, urls = collect_awards(args.agency, args.pages, args.limit, args.timeout)
+    pages = _require_positive(args.pages, "pages")
+    limit = _require_positive(args.limit, "limit")
+    timeout = _require_positive(args.timeout, "timeout")
+    records, urls = collect_awards(args.agency, pages, limit, timeout)
     data = {
         "kind": "awards",
         "source": "GETS completed tenders",
@@ -619,7 +959,8 @@ def cmd_awards(args: argparse.Namespace) -> None:
 
 
 def cmd_datasets_sources(args: argparse.Namespace) -> None:
-    resources, error = ckan_award_sources(args.timeout)
+    timeout = _require_positive(args.timeout, "timeout")
+    resources, error = ckan_award_sources(timeout)
     sources = [
         {
             "name": "GETS open tenders RSS",
@@ -673,12 +1014,13 @@ def cmd_datasets_sources(args: argparse.Namespace) -> None:
 
 
 def cmd_ssc_summary(args: argparse.Namespace) -> None:
-    output_records(get_ssc_summary(args.timeout), args.json)
+    timeout = _require_positive(args.timeout, "timeout")
+    output_records(get_ssc_summary(timeout), args.json)
 
 
 def add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
-    parser.add_argument("--timeout", type=int, default=10, help="network timeout in seconds")
+    parser.add_argument("--timeout", type=positive_int, default=10, help="network timeout in seconds")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -692,15 +1034,15 @@ def build_parser() -> argparse.ArgumentParser:
     list_parser = tenders_sub.add_parser("list", help="list GETS tender notices by status")
     list_parser.add_argument("--status", choices=sorted(GETS_STATUS_PATHS), default="open")
     list_parser.add_argument("--keyword", help="filter listed notices by keyword after fetching")
-    list_parser.add_argument("--page", type=int, default=1, help="GETS list page for HTML-backed statuses")
-    list_parser.add_argument("--limit", type=int, default=10)
+    list_parser.add_argument("--page", type=positive_int, default=1, help="GETS list page for HTML-backed statuses")
+    list_parser.add_argument("--limit", type=positive_int, default=10)
     add_common(list_parser)
     list_parser.set_defaults(func=cmd_tenders_list)
 
     search_parser = tenders_sub.add_parser("search", help="search GETS tender notices")
     search_parser.add_argument("query")
-    search_parser.add_argument("--page", type=int, default=1)
-    search_parser.add_argument("--limit", type=int, default=10)
+    search_parser.add_argument("--page", type=positive_int, default=1)
+    search_parser.add_argument("--limit", type=positive_int, default=10)
     add_common(search_parser)
     search_parser.set_defaults(func=cmd_tenders_search)
 
@@ -713,8 +1055,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     awards = sub.add_parser("awards", help="list recent GETS completed/award notices")
     awards.add_argument("--agency", help="case-insensitive organisation filter")
-    awards.add_argument("--pages", type=int, default=3, help="number of completed-tender pages to scan")
-    awards.add_argument("--limit", type=int, default=10)
+    awards.add_argument("--pages", type=positive_int, default=3, help="number of completed-tender pages to scan")
+    awards.add_argument("--limit", type=positive_int, default=10)
     add_common(awards)
     awards.set_defaults(func=cmd_awards)
 
@@ -738,11 +1080,11 @@ def main() -> None:
     try:
         args.func(args)
     except SkillError as exc:
-        die(str(exc))
+        die(str(exc), code=exc.code)
     except ET.ParseError as exc:
-        die(f"could not parse upstream XML: {exc}")
+        die(f"parser failure: could not parse upstream XML: {exc}", code=EXIT_SCHEMA_FAILURE)
     except zipfile.BadZipFile as exc:
-        die(f"could not parse upstream XLSX workbook: {exc}")
+        die(f"parser failure: could not parse upstream XLSX workbook: {exc}", code=EXIT_SCHEMA_FAILURE)
 
 
 if __name__ == "__main__":
