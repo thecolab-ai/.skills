@@ -262,12 +262,34 @@ class _DocumentLinkParser(HTMLParser):
         self._flush_heading()
 
 
-_PERIOD_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+# Words that describe a reporting period or document type, never a party.
+# A heading made only of these (plus numbers) is a period subheading such as
+# "2025 returns" or "Year ended 31 December 2024". Any other word, e.g.
+# "New Zealand First 2025" or "Labour Party 2025", names a subject and so
+# disowns the link.
+_PERIOD_WORDS = frozenset("""
+    a an and as at by for from in of on the to
+    annual audited byelection by-election election elections general interim
+    period periods quarter quarterly year years yearly month months ended ending end
+    financial return returns report reports statement statements summary
+    disclosure disclosures document documents file files filed published
+    donation donations donor donors contribution contributions loan loans
+    expense expenses transaction transactions received receipts
+    party parties previous past latest current earlier older archive archived
+    january february march april may june july august september october november december
+    jan feb mar apr jun jul aug sep sept oct nov dec
+    q1 q2 q3 q4 h1 h2 st nd rd th
+""".split())
+_PERIOD_TOKEN_RE = re.compile(r"[^\W_]+(?:-[^\W_]+)*")
 
 
 def _is_period_heading(text: str) -> bool:
-    """True for year/period subheadings that cannot themselves name a party."""
-    return bool(_PERIOD_YEAR_RE.search(text)) and "party" not in text.casefold()
+    """True only when every word of the heading is period/document vocabulary."""
+    tokens = _PERIOD_TOKEN_RE.findall(text.casefold())
+    return bool(tokens) and all(
+        token in _PERIOD_WORDS or token.isdigit() or re.fullmatch(r"\d+(?:st|nd|rd|th)", token)
+        for token in tokens
+    )
 
 
 def _link_context(link: dict[str, object], needle: str, page_has_blocks: bool) -> str | None:

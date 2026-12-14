@@ -461,6 +461,39 @@ class LinkContextRegressionTests(unittest.TestCase):
         )
         self.assertEqual(self.urls(table, "Green Party"), ["https://elections.nz/assets/green.pdf"])
 
+    def test_period_heading_must_be_period_vocabulary_only(self) -> None:
+        # Recheck7 #466: a year in a heading does not make it a period heading;
+        # "New Zealand First 2025" names a different party and disowns its link.
+        def sub(heading: str, outer: str = "Green Party") -> str:
+            return (
+                f'<section><h2>{outer}</h2><article><h3>{heading}</h3>'
+                '<ul><li><a href="/assets/x.pdf">PDF</a></li></ul></article></section>'
+            )
+
+        doc = ["https://elections.nz/assets/x.pdf"]
+        rows = [
+            (sub("New Zealand First 2025"), []),
+            (sub("Labour Party 2025"), []),
+            (sub("NZ First 2025"), []),
+            (sub("ACT New Zealand 2023"), []),
+            (sub("Te Pāti Māori 2024"), []),
+            (sub("The Opportunity Party (TOP) 2023"), []),
+            (sub("Independent candidates 2023"), []),
+            (sub("Other parties 2025"), []),
+            (sub("2025 returns", "Labour Party"), []),
+            (sub("2025 returns"), doc),
+            (sub("2024–2025 annual returns"), doc),
+            (sub("Returns for the 2023 general election"), doc),
+            (sub("Year ended 31 December 2024"), doc),
+            (sub("Party donations 2025"), doc),
+            (sub("Donations received 2024/25"), doc),
+            (sub("Annual returns"), doc),
+            (sub("Green Party 2025"), doc),
+        ]
+        for html, expected in rows:
+            with self.subTest(html):
+                self.assertEqual(self.urls(html, "Green Party"), expected)
+
     def test_heading_context_is_reported(self) -> None:
         rows = parse_document_links(
             '<section><h3>Green Party</h3><table><tr><td>Jane Doe</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr></table></section>',
