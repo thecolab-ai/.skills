@@ -36,7 +36,7 @@ def invoke(arguments: list[str]) -> tuple[int, dict, str]:
     with redirect_stdout(stdout), redirect_stderr(stderr):
         code = cli.main(arguments)
     text = stdout.getvalue()
-    payload = json.loads(text) if text and ("--json" in arguments or "geojson" in arguments) else {}
+    payload = json.loads(text) if text and ("--json" in arguments or any("geojson" in arg for arg in arguments)) else {}
     return code, payload, stderr.getvalue()
 
 
@@ -173,6 +173,49 @@ def check_parser_contracts() -> None:
 
     code, payload, _stderr = invoke(["vehicles", "--fixture", "vehicles-version-2", "--json"])
     require(code == 6 and "3.0" in payload["error"]["message"], "version 2 was accepted")
+
+    # GBFS 3.x minor versions (e.g. 3.1 live on Flamingo) must be accepted; 4.0 must fail closed.
+    data_31, ttl_31, latest_31 = cli.gbfs_document(
+        {"version": "3.1", "ttl": 60, "last_updated": "2026-12-14T18:00:00+00:00", "data": {"feeds": []}}
+    )
+    require(data_31 == {"feeds": []} and ttl_31 == 60 and latest_31 == "2026-12-14T18:00:00+00:00", "3.1 rejected")
+    feeds_31, _w = cli.parse_feeds(
+        {"feeds": [{"name": "vehicle_status", "url": cli.VEHICLE_URL}]}, 60, latest_31, version="3.1"
+    )
+    require(feeds_31[0]["gbfs_version"] == "3.1", "parse_feeds hardcoded 3.0")
+    try:
+        cli.gbfs_document({"version": "4.0", "ttl": 60, "data": {}})
+    except cli.SchemaError:
+        pass
+    else:
+        raise AssertionError("version 4.0 was accepted")
+
+    # Float current_range_meters is valid in GBFS 3.x; non-finite must be suppressed.
+    v_float, _w = cli.parse_vehicles(
+        {"vehicles": [{"vehicle_id": "s-float", "lat": -36.85, "lon": 174.76, "current_range_meters": 5049.5}]},
+        60, limit=5, bbox=None, vehicle_id=None,
+    )
+    require(v_float[0].get("current_range_meters") == 5049.5, "valid float range was suppressed")
+
+    # Error envelopes must report the requested command's source_url, and --format=geojson must emit JSON errors.
+    code, payload, stderr = invoke(["system", "--fixture", "system-no-licence", "--json"])
+    require(code == 6 and payload["meta"]["source_url"] == cli.SYSTEM_URL, f"wrong error source_url: {payload['meta']['source_url']}")
+    code, payload, stderr = invoke(["vehicles", "--limit", "0", "--format=geojson"])
+    require(code == 2 and stderr == "" and payload["meta"]["source_url"] == cli.VEHICLE_URL, "equals --format=geojson error failed")
+
+    # Non-UTF-8 response body must fail closed as SchemaError, not UnicodeDecodeError traceback.
+    original_fetch = cli.nzfetch.fetch_bytes
+    cli.nzfetch.fetch_bytes = lambda *a, **kw: (b"\xff\xfe", "application/json", cli.SYSTEM_URL)
+    prev_cache = cli.CACHE_DIR
+    tmp_dir = tempfile.TemporaryDirectory()
+    cli.CACHE_DIR = Path(tmp_dir.name)
+    try:
+        code, payload, stderr = invoke(["system", "--json"])
+        require(code == 6 and stderr == "" and payload["error"]["type"] == "schema_failure", "non-UTF-8 was not schema_failure")
+    finally:
+        cli.nzfetch.fetch_bytes = original_fetch
+        cli.CACHE_DIR = prev_cache
+        tmp_dir.cleanup()
 
     code, payload, stderr = invoke(["vehicles", "--fixture", "transport-malformed", "--json"])
     require(code == 6 and stderr == "" and payload["error"]["type"] == "schema_failure", "malformed JSON was not typed")
