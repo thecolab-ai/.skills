@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test and store-finder fixture checks for this skill."""
+import contextlib
+import email.message
 import importlib.util
+import io
 import json
+import os
 import sys
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -10,6 +16,8 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
 
 from contract_test import run_contract_test  # noqa: E402
+
+os.environ.pop("FETCH_PROXY", None)
 
 spec = importlib.util.spec_from_file_location("the_warehouse_nz_cli_contract", Path(__file__).with_name("cli.py"))
 assert spec and spec.loader
@@ -44,6 +52,141 @@ def fixture_checks() -> None:
     print("[PASS] malformed store payloads fail closed")
 
 
+class FakeResponse(io.BytesIO):
+    def __init__(self, body: bytes, url: str, content_type: str) -> None:
+        super().__init__(body)
+        self._url = url
+        self.headers = email.message.Message()
+        self.headers["Content-Type"] = content_type
+        self.status = 200
+
+    def geturl(self) -> str:
+        return self._url
+
+
+def run_cli(argv: list[str], *, body: str = "", status: int = 200, content_type: str = "text/html; charset=utf-8"):
+    """Run main() through request() -> nzfetch -> urllib with only the socket layer faked."""
+
+    def fake_open(self, req, data=None, timeout=None):
+        url = req.full_url if hasattr(req, "full_url") else str(req)
+        if status != 200:
+            headers = email.message.Message()
+            headers["Content-Type"] = content_type
+            raise urllib.error.HTTPError(url, status, "fixture", headers, io.BytesIO(body.encode()))
+        return FakeResponse(body.encode("utf-8"), url, content_type)
+
+    out, err = io.StringIO(), io.StringIO()
+    original = urllib.request.OpenerDirector.open
+    urllib.request.OpenerDirector.open = fake_open
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                rc = cli.main(argv)
+            except SystemExit as exc:
+                rc = exc.code if isinstance(exc.code, int) else 1
+    finally:
+        urllib.request.OpenerDirector.open = original
+    assert "Traceback" not in err.getvalue(), err.getvalue()
+    return rc, out.getvalue(), err.getvalue()
+
+
+def search_products(markup: str) -> list[dict]:
+    rc, out, err = run_cli(["search", "fixture", "--limit", "5", "--json"], body=markup)
+    assert rc == 0, (rc, out, err)
+    return json.loads(out)["products"]
+
+
+def tile(pid: str, inner: str, gtm: str = "") -> str:
+    gtm_attr = f" data-gtm-product='{gtm}'" if gtm else ""
+    return f'<div class="product-tile" data-pid="{pid}"{gtm_attr}>{inner}</div>'
+
+
+def link(name: str, pid: str) -> str:
+    return f'<a class="link" href="/p/{pid.lower()}">{name}</a>'
+
+
+def price_checks() -> None:
+    # Failing inputs from review: price div children must not have their digits joined.
+    rows = [
+        ("sales + promo", '<div class="price" data-test-id="price"><div class="sales">$24.50</div><div class="promo">Save $5</div></div>', 24.5),
+        ("sales + strike-through was", '<div class="price" data-test-id="price"><div class="sales">$24.50</div><div class="strike-through">$29.99</div></div>', 24.5),
+        # Own nearby rows.
+        ("was before sales (SFCC order)", '<div class="price" data-test-id="price"><span class="strike-through list"><span class="value">$29.99</span></span> <span class="sales"><span class="value">$24.50</span></span></div>', 24.5),
+        ("unclassed value + promo text", '<div class="price" data-test-id="price"><div>NZ</div><div>$1,299.00</div><div>Save $200</div></div>', 1299.0),
+        ("plain single price", '<div class="price" data-test-id="price">$7.00</div>', 7.0),
+        ("only a was price", '<div class="price" data-test-id="price"><span class="strike-through">$29.99</span></div>', 29.99),
+    ]
+    failures = []
+    for label, price_html, want in rows:
+        products = search_products(tile("R1", link("Thing", "R1") + price_html))
+        got = products[0]["price"] if len(products) == 1 else products
+        if got != want:
+            failures.append(f"{label}: want {want!r}, got {got!r}")
+    assert not failures, "tile price rows failed:\n  " + "\n  ".join(failures)
+    print(f"[PASS] tile price takes the first/current money token ({len(rows)} rows)")
+
+    # as_float must never concatenate separate amounts.
+    assert cli.as_float("$24.50 Save $5") == 24.5
+    assert cli.as_float("$1,299.00") == 1299.0
+    assert cli.as_float("19.99") == 19.99 and cli.as_float(5) == 5.0
+    assert cli.as_float("na") is None and cli.as_float("Save") is None
+    print("[PASS] as_float parses the first money token only")
+
+
+def regression_probe_checks() -> None:
+    realistic = tile(
+        "R1",
+        '<div class="image-container"><a href="/p/kids-bike-r1"><img class="tile-image" src="/i.jpg" alt="Kids Bike"></a></div>'
+        '<div class="pdp-link"><a class="link" href="/p/kids-bike-r1"><b>Kids Bike</b> 16in</a></div>'
+        '<div class="price" data-test-id="price"><div class="sales"><span class="value">$99.00</span></div></div>'
+        '<div class="availability-stock-status" data-stock-status="IN_STOCK" data-orderable="true"></div>',
+    )
+    got = search_products(realistic)
+    assert [(p["sku"], p["name"], p["price"]) for p in got] == [("R1", "Kids Bike 16in", 99.0)], got
+
+    before = tile("R2", '<div class="tile-body"><div class="price" data-test-id="price"><div><span>$12.00</span></div></div></div>' + link("Mug", "R2"))
+    assert [(p["name"], p["price"]) for p in search_products(before)] == [("Mug", 12.0)]
+
+    after = tile("R3", link("Towel", "R3") + '<div class="tile-footer"><div class="price" data-test-id="price"><span>$7.50</span></div></div>')
+    assert [(p["name"], p["price"]) for p in search_products(after)] == [("Towel", 7.5)]
+
+    two = (
+        tile("A1", '<div><div><div>' + link("A", "A1") + '</div></div></div><div class="price" data-test-id="price"><div><div>$1.00</div></div></div>')
+        + tile("B1", link("B", "B1") + '<div class="price" data-test-id="price">$2.00</div>')
+    )
+    assert [(p["name"], p["price"]) for p in search_products(two)] == [("A", 1.0), ("B", 2.0)]
+
+    gtm = tile(
+        "R4",
+        link("Kettle", "R4") + '<div class="price" data-test-id="price"><div class="sales">$49.00</div><div class="strike-through">$59.00</div></div>',
+        gtm='{"id":"R4","name":"Kettle","price":"49.00"}',
+    )
+    assert [p["price"] for p in search_products(gtm)] == [49.0]
+
+    amp = tile("R5", link("Toy &amp; Co", "R5") + '<div class="price" data-test-id="price">$9.99</div>')
+    assert [(p["name"], p["price"]) for p in search_products(amp)] == [("Toy & Co", 9.99)]
+
+    rc, out, _ = run_cli(["search", "fixture", "--json"], body='<div class="search-results"><p>No results</p></div>')
+    assert rc == 0 and json.loads(out)["count"] == 0, out
+    print("[PASS] review regression probe tiles parse unchanged")
+
+    rc, _, _ = run_cli(["search", "fixture", "--json"], status=403, body="Forbidden")
+    assert rc == 4, rc
+    rc, _, _ = run_cli(["search", "fixture", "--json"], status=500, body="oops")
+    assert rc == 5, rc
+    rc, _, _ = run_cli(["stores", "--json"], body="<html><body>Down for maintenance</body></html>")
+    assert rc in (4, 6), rc
+    challenge = "<html><title>Just a moment...</title><body>Checking your browser</body></html>"
+    for argv in (["search", "toys", "--json"], ["product", "R123", "--json"], ["stores", "--json"]):
+        rc, out, _ = run_cli(argv, body=challenge)
+        assert rc == 4 and json.loads(out)["error"] == "blocked", (argv, rc, out)
+    rc, out, _ = run_cli(["search", "toys", "--json"], body="<html><title>Access Denied</title></html>")
+    assert rc == 4, (rc, out)
+    print("[PASS] hostile upstream probes fail closed (403/500/maintenance/challenge)")
+
+
 if __name__ == "__main__":
     fixture_checks()
+    price_checks()
+    regression_probe_checks()
     raise SystemExit(run_contract_test(SKILL))

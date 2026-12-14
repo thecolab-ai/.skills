@@ -304,17 +304,25 @@ def request_json(path: str, params: dict[str, Any] | None = None, *, browser: bo
         die(f"schema error: invalid JSON from {url}: {e}", 6)
 
 
+MONEY_TOKEN_RE = re.compile(r"\d[\d,]*(?:\.\d+)?|\.\d+")
+# Price sub-elements: the current (sale) price, and former/list prices to skip.
+PRICE_CURRENT_CLASSES = {"sales", "sale-price", "now-price"}
+PRICE_FORMER_CLASSES = {"strike-through", "list", "was", "was-price", "then-price"}
+
+
 def as_float(value: Any) -> float | None:
     if value in (None, "", "na") or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
         parsed = float(value)
         return parsed if math.isfinite(parsed) else None
-    text = re.sub(r"[^0-9.]+", "", str(value))
-    if not text:
+    # Take the first money token only; never join digits from separate amounts
+    # (e.g. "$24.50 Save $5" must be 24.5, not 24.505).
+    match = MONEY_TOKEN_RE.search(str(value))
+    if not match:
         return None
     try:
-        parsed = float(text)
+        parsed = float(match.group(0).replace(",", ""))
     except ValueError:
         return None
     return parsed if math.isfinite(parsed) else None
@@ -357,6 +365,9 @@ def load_json_attr(value: str | None) -> dict[str, Any]:
         return {}
 
 
+VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+
 class ProductTileParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -367,6 +378,8 @@ class ProductTileParser(HTMLParser):
         self.capture_tag: str | None = None
         self.capture_depth = 0
         self.capture_parts: list[str] = []
+        self.price_stack: list[tuple[str, str]] = []
+        self.price_parts: dict[str, list[str]] = {}
 
     def handle_starttag(self, tag: str, attrs_raw: list[tuple[str, str | None]]) -> None:
         attrs = dict(attrs_raw)
@@ -412,18 +425,38 @@ class ProductTileParser(HTMLParser):
 
         if not started_capture and self.capture_tag == tag:
             self.capture_depth += 1
+        if self.capture_key == "price_text" and not started_capture and tag not in VOID_TAGS:
+            inherited = self.price_stack[-1][1] if self.price_stack else "other"
+            if cls & PRICE_FORMER_CLASSES:
+                role = "former"
+            elif cls & PRICE_CURRENT_CLASSES:
+                role = "current"
+            else:
+                role = inherited
+            self.price_stack.append((tag, role))
 
     def handle_data(self, data: str) -> None:
         if self.current is not None and self.capture_key:
             self.capture_parts.append(data)
+            if self.capture_key == "price_text":
+                role = self.price_stack[-1][1] if self.price_stack else "other"
+                self.price_parts.setdefault(role, []).append(data)
 
     def handle_endtag(self, tag: str) -> None:
         if self.current is None:
             return
+        if self.capture_key == "price_text" and self.price_stack:
+            for index in range(len(self.price_stack) - 1, -1, -1):
+                if self.price_stack[index][0] == tag:
+                    del self.price_stack[index:]
+                    break
         if self.capture_tag == tag:
             self.capture_depth -= 1
             if self.capture_depth <= 0:
-                self.current[self.capture_key or "text"] = clean_text("".join(self.capture_parts))
+                if self.capture_key == "price_text":
+                    self.current["price_text"] = self.first_price_text()
+                else:
+                    self.current[self.capture_key or "text"] = clean_text("".join(self.capture_parts))
                 self.capture_key = None
                 self.capture_tag = None
                 self.capture_depth = 0
@@ -444,6 +477,21 @@ class ProductTileParser(HTMLParser):
         self.capture_tag = tag
         self.capture_depth = 1
         self.capture_parts = []
+        self.price_stack = []
+        self.price_parts = {}
+
+    def first_price_text(self) -> str:
+        """Return the first money token of the price element.
+
+        Prefer the current (sales) price child; otherwise skip former/list
+        prices; never concatenate digits from separate amounts.
+        """
+        for roles in (("current",), ("other",), ("current", "other", "former")):
+            for role in roles:
+                match = MONEY_TOKEN_RE.search(clean_text("".join(self.price_parts.get(role, []))))
+                if match:
+                    return match.group(0)
+        return ""
 
 
 def normalize_tile_product(item: dict[str, Any]) -> dict[str, Any]:
