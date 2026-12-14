@@ -10,6 +10,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import pathlib
 import re
 import statistics
@@ -94,12 +95,14 @@ def fetch_json(url: str, timeout: int = 30) -> dict[str, Any]:
     # nzfetch tries direct → rotating proxy on a bot-block; a transient block
     # becomes a 'network error' (smoke tests SKIP), never a hard failure.
     try:
-        return nzfetch.fetch_json(url, timeout=timeout)
+        data = nzfetch.fetch_json(url, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
         die(str(e))
-    raise SystemExit(1)  # unreachable (die raises) — keeps type checkers happy
+    if not isinstance(data, dict):
+        die(f"unexpected JSON response from {url}: expected object")
+    return data
 
 
 def fetch_csv_rows(resource: str, timeout: int = 30) -> tuple[list[dict[str, str]], str]:
@@ -121,13 +124,19 @@ def norm(text: Any) -> str:
 
 
 def as_float(raw: Any) -> float | None:
-    text = str(raw or "").strip().replace(",", "")
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, (int, float)):
+        value = float(raw)
+        return value if math.isfinite(value) else None
+    text = str(raw).strip().replace(",", "")
     if not text or text.lower() in {"n/a", "na", "null", "none", "-", ".."}:
         return None
     try:
-        return float(text)
+        value = float(text)
     except ValueError:
         return None
+    return value if math.isfinite(value) else None
 
 
 def as_int(raw: Any) -> int | None:
@@ -163,13 +172,38 @@ def parse_connectors(raw: str) -> list[str]:
 
 def emit(payload: dict[str, Any], json_flag: bool, render: Callable[[dict[str, Any]], None]) -> None:
     if json_flag:
-        print(json.dumps(payload, indent=2, sort_keys=True))
+        print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
     else:
         render(payload)
 
 
 def match_contains(value: str, query: str | None) -> bool:
     return True if not query else norm(query) in norm(value)
+
+
+def meets_min_kw(row: dict[str, Any], min_kw: float) -> bool:
+    kw = row.get("kw_rated")
+    return kw is not None and kw >= min_kw
+
+
+def positive_int(raw: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"invalid int value: {raw!r}") from e
+    if value <= 0:
+        raise argparse.ArgumentTypeError("must be a positive integer (>= 1)")
+    return value
+
+
+def non_negative_float(raw: str) -> float:
+    try:
+        value = float(raw)
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(f"invalid float value: {raw!r}") from e
+    if not math.isfinite(value) or value < 0:
+        raise argparse.ArgumentTypeError("must be a finite number >= 0")
+    return value
 
 
 def point_count(rows: list[dict[str, Any]]) -> int:
@@ -247,11 +281,20 @@ def normalise_metric(row: dict[str, str], level: str) -> dict[str, Any]:
 
 def command_datasets(args: argparse.Namespace) -> None:
     data = fetch_json(CKAN_PACKAGE_URL)
-    if not data.get("success"):
+    if not isinstance(data, dict):
+        die("unexpected CKAN response: expected JSON object")
+    if data.get("success") is not True:
         die("data.govt.nz package_show returned success=false")
-    package = data.get("result", {})
+    package = data.get("result")
+    if not isinstance(package, dict):
+        die("unexpected CKAN response: result must be a JSON object")
+    raw_resources = package.get("resources")
+    if not isinstance(raw_resources, list):
+        die("unexpected CKAN response: resources must be a list")
     resources = []
-    for res in package.get("resources", []):
+    for res in raw_resources:
+        if not isinstance(res, dict):
+            die("unexpected CKAN response: resource entry must be a JSON object")
         resources.append(
             {
                 "name": res.get("name"),
@@ -302,11 +345,12 @@ def command_chargers(args: argparse.Namespace) -> None:
     if args.current:
         records = [row for row in records if norm(row.get("current")) == norm(args.current)]
     if args.min_kw is not None:
-        records = [row for row in records if (row.get("kw_rated") or 0) >= args.min_kw]
+        records = [row for row in records if meets_min_kw(row, args.min_kw)]
     if args.operator:
         records = [row for row in records if match_contains(row.get("operator", ""), args.operator)]
-    if args.limit:
-        records = records[: args.limit]
+    total_count = len(records)
+    total_charge_points = point_count(records)
+    returned = records[: args.limit]
     payload = {
         "status": "ok",
         "source": RESOURCES["chargers"]["label"],
@@ -318,14 +362,18 @@ def command_chargers(args: argparse.Namespace) -> None:
             "min_kw": args.min_kw,
             "operator": args.operator,
         },
-        "count": len(records),
-        "charge_points": point_count(records),
-        "records": records,
+        "count": total_count,
+        "returned_count": len(returned),
+        "truncated": len(returned) < total_count,
+        "limit": args.limit,
+        "charge_points": total_charge_points,
+        "records": returned,
     }
 
     def render(p: dict[str, Any]) -> None:
-        print(f"Public EV charger units: {p['count']} units, {p['charge_points']} charge points")
-        for row in p["records"][: args.limit or 20]:
+        shown = f" (showing {p['returned_count']})" if p.get("truncated") else ""
+        print(f"Public EV charger units: {p['count']} units, {p['charge_points']} charge points{shown}")
+        for row in p["records"]:
             print(
                 f"- {row['site_id']} ({row['region']}, {row['district']}): "
                 f"{row['points']} point(s), {fmt_float(row['kw_rated'])} kW {row['current']}"
@@ -336,6 +384,8 @@ def command_chargers(args: argparse.Namespace) -> None:
 
 
 def command_metrics(args: argparse.Namespace) -> None:
+    if args.district is not None and args.level != "district":
+        die("--district requires --level district", code=2)
     resource = "metrics-region" if args.level == "region" else "metrics-district"
     rows, final_url = fetch_csv_rows(resource)
     records = [normalise_metric(row, args.level) for row in rows]
@@ -345,20 +395,24 @@ def command_metrics(args: argparse.Namespace) -> None:
         records = [row for row in records if match_contains(row.get("district", ""), args.district)]
     if args.sort:
         records.sort(key=lambda row: row.get(args.sort) if row.get(args.sort) is not None else -1, reverse=True)
-    if args.limit:
-        records = records[: args.limit]
+    total_count = len(records)
+    returned = records[: args.limit]
     payload = {
         "status": "ok",
         "source": RESOURCES[resource]["label"],
         "url": final_url,
         "level": args.level,
-        "count": len(records),
-        "records": records,
+        "count": total_count,
+        "returned_count": len(returned),
+        "truncated": len(returned) < total_count,
+        "limit": args.limit,
+        "records": returned,
     }
 
     def render(p: dict[str, Any]) -> None:
-        print(f"EV metrics by {p['level']}: {p['count']} row(s)")
-        for row in p["records"][: args.limit or 20]:
+        shown = f" (showing {p['returned_count']})" if p.get("truncated") else ""
+        print(f"EV metrics by {p['level']}: {p['count']} row(s){shown}")
+        for row in p["records"]:
             print(
                 f"- {row['name']}: {fmt_int(row['charge_points'])} points, "
                 f"{fmt_int(row['sites'])} sites, {fmt_int(row['battery_electric_vehicles'])} BEVs, "
@@ -380,9 +434,10 @@ def command_cofunded(args: argparse.Namespace) -> None:
     if args.district:
         records = [row for row in records if match_contains(row.get("district", ""), args.district)]
     if args.min_kw is not None:
-        records = [row for row in records if (row.get("kw_rated") or 0) >= args.min_kw]
-    if args.limit:
-        records = records[: args.limit]
+        records = [row for row in records if meets_min_kw(row, args.min_kw)]
+    total_count = len(records)
+    total_charge_points = point_count(records)
+    returned = records[: args.limit]
     payload = {
         "status": "ok",
         "source": RESOURCES["cofunded"]["label"],
@@ -393,14 +448,18 @@ def command_cofunded(args: argparse.Namespace) -> None:
             "district": args.district,
             "min_kw": args.min_kw,
         },
-        "count": len(records),
-        "charge_points": point_count(records),
-        "records": records,
+        "count": total_count,
+        "returned_count": len(returned),
+        "truncated": len(returned) < total_count,
+        "limit": args.limit,
+        "charge_points": total_charge_points,
+        "records": returned,
     }
 
     def render(p: dict[str, Any]) -> None:
-        print(f"Co-funded EV chargers: {p['count']} application row(s), {p['charge_points']} charge points")
-        for row in p["records"][: args.limit or 20]:
+        shown = f" (showing {p['returned_count']})" if p.get("truncated") else ""
+        print(f"Co-funded EV chargers: {p['count']} application row(s), {p['charge_points']} charge points{shown}")
+        for row in p["records"]:
             print(
                 f"- {row['application_id']} {row['applicant']} ({row['status']}): "
                 f"{row['region']} {fmt_float(row['kw_rated'])} kW, live {row['go_live_date'] or 'n/a'}"
@@ -410,12 +469,14 @@ def command_cofunded(args: argparse.Namespace) -> None:
 
 
 def command_summary(args: argparse.Namespace) -> None:
+    if args.district is not None and args.level != "district":
+        die("--district requires --level district", code=2)
     charger_rows, charger_url = fetch_csv_rows("chargers")
     metric_rows, metric_url = fetch_csv_rows("metrics-region" if args.level == "region" else "metrics-district")
     chargers = [normalise_charger(row) for row in charger_rows]
     metrics = [normalise_metric(row, args.level) for row in metric_rows]
     if args.min_kw is not None:
-        chargers = [row for row in chargers if (row.get("kw_rated") or 0) >= args.min_kw]
+        chargers = [row for row in chargers if meets_min_kw(row, args.min_kw)]
     if args.region:
         chargers = [row for row in chargers if match_contains(row.get("region", ""), args.region)]
         metrics = [row for row in metrics if match_contains(row.get("region", ""), args.region)]
@@ -435,7 +496,7 @@ def command_summary(args: argparse.Namespace) -> None:
         dc_fast_sites = {
             row.get("site_id")
             for row in rows
-            if row.get("site_id") and norm(row.get("current")) == "dc" and (row.get("kw_rated") or 0) >= 50
+            if row.get("site_id") and norm(row.get("current")) == "dc" and meets_min_kw(row, 50)
         }
         kws = [row.get("kw_rated") for row in rows if row.get("kw_rated") is not None]
         metric = metric_by_name.get(norm(name), {})
@@ -459,16 +520,19 @@ def command_summary(args: argparse.Namespace) -> None:
             }
         )
     records.sort(key=lambda row: row["charge_points"], reverse=True)
-    if args.limit:
-        records = records[: args.limit]
+    total_count = len(records)
+    returned = records[: args.limit]
     payload = {
         "status": "ok",
         "source": "EECA public charger units plus EV metrics CSVs",
         "level": args.level,
         "filters": {"min_kw": args.min_kw, "region": args.region, "district": args.district},
         "urls": {"chargers": charger_url, "metrics": metric_url},
-        "count": len(records),
-        "records": records,
+        "count": total_count,
+        "returned_count": len(returned),
+        "truncated": len(returned) < total_count,
+        "limit": args.limit,
+        "records": returned,
         "caveats": [
             "Summary totals from charger units multiply each unit's rated kW by point count; EECA metric totals may use different source timing.",
             "DC fast sites are counted as sites with at least one DC unit rated 50 kW or above.",
@@ -477,8 +541,9 @@ def command_summary(args: argparse.Namespace) -> None:
     }
 
     def render(p: dict[str, Any]) -> None:
-        print(f"EV charger summary by {p['level']}: {p['count']} row(s)")
-        for row in p["records"][: args.limit or 20]:
+        shown = f" (showing {p['returned_count']})" if p.get("truncated") else ""
+        print(f"EV charger summary by {p['level']}: {p['count']} row(s){shown}")
+        for row in p["records"]:
             print(
                 f"- {row['name']}: {fmt_int(row['charge_points'])} points, "
                 f"{fmt_int(row['sites'])} sites, {fmt_int(row['dc_fast_sites'])} DC fast sites, "
@@ -499,10 +564,10 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("chargers", help="List public EV charger units")
     p.add_argument("--region")
     p.add_argument("--district")
-    p.add_argument("--min-kw", type=float)
+    p.add_argument("--min-kw", type=non_negative_float)
     p.add_argument("--current", choices=["AC", "DC"])
     p.add_argument("--operator")
-    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--limit", type=positive_int, default=20, help="Maximum records returned (default: 20; totals cover all matches)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=command_chargers)
 
@@ -511,7 +576,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--region")
     p.add_argument("--district")
     p.add_argument("--sort", choices=["charge_points", "sites", "battery_electric_vehicles", "bevs_per_charge_point", "kw_charging_per_bev"])
-    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--limit", type=positive_int, default=20, help="Maximum records returned (default: 20; count covers all matches)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=command_metrics)
 
@@ -519,8 +584,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--status", choices=["live", "in-progress"])
     p.add_argument("--region")
     p.add_argument("--district")
-    p.add_argument("--min-kw", type=float)
-    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--min-kw", type=non_negative_float)
+    p.add_argument("--limit", type=positive_int, default=20, help="Maximum records returned (default: 20; totals cover all matches)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=command_cofunded)
 
@@ -528,8 +593,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--level", choices=["region", "district"], default="region")
     p.add_argument("--region")
     p.add_argument("--district")
-    p.add_argument("--min-kw", type=float)
-    p.add_argument("--limit", type=int, default=20)
+    p.add_argument("--min-kw", type=non_negative_float)
+    p.add_argument("--limit", type=positive_int, default=20, help="Maximum records returned (default: 20; count covers all matches)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=command_summary)
 
