@@ -70,6 +70,8 @@ python3 skills/mitre10-nz/scripts/cli.py <command> [flags]
 - `stores [--region text] [--limit N] [--page N] [--json]` - store locator results
 - `product <code> [--json]` - fetch exact product details
 
+`--page` is zero-based for every command: `--page 0` (the default) is the first page, `--page 1` the second.
+
 Examples:
 
 ```bash
