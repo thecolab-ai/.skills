@@ -66,7 +66,7 @@ class DynamicAllowlistTests(unittest.TestCase):
     def test_public_page_commands_reject_undeclared_network_hosts(self) -> None:
         cases = [
             ("eventfinda-nz", ("event", "https://example.org/event"), "declared Eventfinda NZ host"),
-            ("nz-comcom", ("page", "https://www.comcom.govt.nz.example.org/page", "--json"), "only fetches comcom.govt.nz"),
+            ("nz-comcom", ("page", "https://www.comcom.govt.nz.example.org/page", "--json"), "only fetches https://www.comcom.govt.nz"),
             ("nz-council", ("event", "https://example.org/event", "--json"), "declared Eventfinda NZ HTTPS host"),
             ("nz-grants", ("fund", "get", "https://example.org/fund", "--json"), "declared Community Matters HTTPS host"),
             ("pbtech-nz", ("product", "https://example.org/product", "--json"), "declared PB Tech NZ HTTPS host"),

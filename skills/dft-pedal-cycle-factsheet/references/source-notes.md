@@ -1,7 +1,7 @@
 # Source notes
 
 - Primary owner: Department for Transport
-- Primary source URL: https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets/reported-road-casualties-great-britain-pedal-cycle-factsheet-2025
+- Primary source URL: https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets
 - Data licence: Open Government Licence v3.0 except where otherwise stated
 - Licence reference: https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/
 - Declared outbound hosts: www.gov.uk, assets.publishing.service.gov.uk
@@ -9,25 +9,26 @@
 - Authentication: none
 - Last verified: 2026-10-11
 
-The publication page states: "This publication is licensed under the terms of
-the Open Government Licence v3.0 except where otherwise stated." Attribute the
-Department for Transport. The skill stops when that sentence is absent. The
-National Archives page is the licence text; it is not a runtime host.
+The GOV.UK release page and publication page state that content is licensed
+under the Open Government Licence v3.0 except where otherwise stated. Attribute
+the Department for Transport. The skill parses visible HTML text and stops when
+an Open Government Licence v3.0 statement is absent. The National Archives page
+is the licence text; it is not a runtime host.
 
 ## Resolution
 
-`tables` requests the pedal-cycle factsheet page on www.gov.uk with a 15 second
-timeout and a 2 MB cap. It follows at most three redirects, and only when the
-next URL is HTTPS on www.gov.uk or assets.publishing.service.gov.uk with no
+`tables` requests the vulnerable road user factsheets national statistics
+release page on www.gov.uk (not pinned to a single casualty year) with a 15
+second timeout and a 2 MB cap. It follows at most three redirects, and only when
+the next URL is HTTPS on www.gov.uk or assets.publishing.service.gov.uk with no
 query string and no non-default port.
 
-The HTML publication does not itself embed the workbook. It links to the parent
-national statistics release,
-`/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets`.
-When the factsheet page has no pedal-cycle ODS link, the command requests that
-one parent page and selects the anchor whose text or filename identifies the
-pedal-cycle data tables. A stored media hash is not a fallback. Sibling ODS
-links (pedestrian, e-scooter, motorcycle) are not requested.
+From that release page, `tables` selects the anchor whose text or filename
+identifies the pedal-cycle data tables (and records the linked pedal-cycle HTML
+factsheet page when present). If the release page has no direct pedal-cycle ODS
+link, it requests the single linked pedal-cycle factsheet page and checks there.
+A stored media hash is not a fallback. Sibling ODS links (pedestrian, e-scooter,
+motorcycle) are not requested.
 
 The selected file must be one HTTPS ODS on an allowed host. The zip is read in
 memory. Member names, encryption, declared size, compression ratio, and XML
