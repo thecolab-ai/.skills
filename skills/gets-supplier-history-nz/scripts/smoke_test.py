@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Synthetic tests. No network, live personal data or downloaded fixtures."""
+import contextlib
 import csv
 import io
 import json
@@ -7,7 +8,7 @@ import unittest
 
 from pathlib import Path
 
-from history import HEADER, compare, screen, snapshot
+from history import HEADER, SnapshotError, compare, screen, snapshot
 
 X, Y = "9400000000009", "9400000000016"
 
@@ -33,7 +34,7 @@ class TestHistory(unittest.TestCase):
         a = export(("1", X, " A "), ("2", X, "secret"), ("3", Y, "C"), ("4", X, "D"))
         b = export(("1", Y, "a"), ("2", Y, "B"), ("3", X, "Changed"), ("4", X, "D Ltd"),
                    day="20260101")
-        result = compare(a, b)
+        result = compare(a, b, "changes")
         self.assertEqual(result["counts"], dict(
             common_single_ids=4, both_pass=4, nzbn_changes=3, both_changed=2,
             label_changes=3, usable_label_changes=3, excluded_label_changes=0, placeholder_changes=0,
@@ -55,10 +56,11 @@ class TestHistory(unittest.TestCase):
 
     def test_same_report_different_captures(self):
         a = export(("1", "9.42903E+12", "9.42903E+12"), ("2", X, "Café"), encoding="cp1252")
-        b = export(("1", X, "9.43E+12"), ("2", X, "CAFÉ"))
-        result = compare(a, b)
+        b = export(("1", X, "9.43E+12"), ("2", X, "CAFÉ"), encoding="cp1252")
+        result = compare(a, b, "changes")
         self.assertTrue(result["same_report_date"] and result["different_bytes"])
         self.assertEqual(result["before"]["encoding"], "cp1252")
+        self.assertEqual(result["after"]["encoding"], "cp1252")
         self.assertEqual(result["counts"]["changed_exponent_labels_both_sides"], 1)
         self.assertEqual(result["counts"]["both_pass"], 1)
         self.assertIsNone(result["rows"][0]["nzbn_changed"])
@@ -127,6 +129,96 @@ class TestHistory(unittest.TestCase):
             self.assertEqual(profile["groups"]["unavailable"], 1)
             self.assertEqual(profile["comparable_multi_profile_nzbns"], 0)
             self.assertEqual(profile["contrasts"], 0)
+
+    def test_mixed_encoding_fails_closed(self):
+        # Review repro: Café is valid UTF-8 in both, one stray Windows-1252 byte in before.
+        a = (",".join(HEADER) + "\n0001,9400000000009,Caf\xc3\xa9 Ltd,a,NZ,,20250101\n"
+             "0002,9400000000016,Stray\x92s,a,NZ,,20250101\n").encode("latin-1")
+        b = (",".join(HEADER) + "\n0001,9400000000009,Caf\xc3\xa9 Ltd,a,NZ,,20250401\n"
+             "0002,9400000000016,Stray\xe2\x80\x99s,a,NZ,,20250401\n").encode("latin-1")
+        with self.assertRaises(SnapshotError) as caught:
+            compare(a, b)
+        self.assertEqual(caught.exception.side, "before")
+        self.assertIn("mojibake", caught.exception.reason)
+        # Without mojibake, a Windows-1252 file still cannot pair with a UTF-8 file.
+        plain = a.replace(b"Caf\xc3\xa9", b"Cafe")
+        with self.assertRaises(SnapshotError) as caught:
+            compare(plain, b)
+        self.assertEqual(caught.exception.side, "before")
+        self.assertIn("other file is UTF-8", caught.exception.reason)
+        with self.assertRaises(SnapshotError) as caught:
+            compare(b.replace(b"20250401", b"20250101"), plain.replace(b"20250101", b"20250401"))
+        self.assertEqual(caught.exception.side, "after")
+        for lead in ("Ã©", "Â£", "Ä“", "â€™"):
+            with self.assertRaisesRegex(ValueError, "mojibake"):
+                snapshot(export(("1", X, lead + " Ltd"), ("2", Y, "Stray’s"), encoding="cp1252"))
+
+    def test_consistent_encodings_still_compare(self):
+        for encoding in ("utf-8-sig", "cp1252"):
+            a = export(("1", X, "Café Ltd"), ("2", Y, "Stray’s"), encoding=encoding)
+            b = export(("1", X, "CAFÉ LTD"), ("2", Y, "STRAY’S"), day="20250401", encoding=encoding)
+            result = compare(a, b)
+            self.assertEqual(result["before"]["encoding"], encoding)
+            self.assertEqual(result["after"]["encoding"], encoding)
+            self.assertEqual(result["counts"]["label_changes"], 0)
+            self.assertEqual(result["counts"]["usable_label_changes"], 0)
+
+    def test_errors_name_the_failing_side(self):
+        good = export(("1", X, "A"))
+        for raw, reason in ((export(("1", X, "A"), day="20250230"), "Invalid report date"),
+                            (good + b"2,,,,,,20250102\n", "Mixed report dates at record 3"),
+                            (b"<html>", "Unexpected supplier header"),
+                            (good + b"1,2,3\n", "Malformed record 3")):
+            with self.assertRaises(SnapshotError) as caught:
+                compare(good, raw)
+            self.assertEqual(caught.exception.side, "after")
+            self.assertIn(reason, caught.exception.reason)
+        with self.assertRaises(SnapshotError) as caught:
+            compare(export(("1", X, "A"), day="20260101"), good)
+        self.assertIn("reverse order", caught.exception.reason)
+        self.assertEqual(compare(good, good)["rows"], [])  # library default matches the CLI
+
+    def test_cli_failures(self):
+        import subprocess
+        import sys
+        import tempfile
+        cli = Path(__file__).with_name("cli.py")
+
+        def run(*args):
+            return subprocess.run([sys.executable, str(cli), *map(str, args)], capture_output=True,
+                                  text=True, timeout=10, check=False)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = Path(tmp, "a.csv"), Path(tmp, "b.csv")
+            a.write_bytes(export(("1", X, "Café Ltd"), ("2", Y, "Stray’s"), encoding="cp1252")
+                          .replace("Café".encode("cp1252"), "Café".encode("utf-8")))
+            b.write_bytes(export(("1", X, "Café Ltd"), ("2", Y, "Stray’s"), day="20250401"))
+            proc = run("compare", a, b)
+            self.assertEqual(proc.returncode, 6)
+            self.assertIn(str(a), proc.stderr)
+            self.assertIn("mojibake", proc.stderr)
+            proc = run("compare", a, b, "--json")
+            self.assertEqual(proc.returncode, 6)
+            self.assertIn(str(a), json.loads(proc.stdout)["error"]["message"])
+            proc = run("compare", b, b, "--json")
+            self.assertEqual(proc.returncode, 6)
+            self.assertIn("same file", json.loads(proc.stdout)["error"]["message"])
+            self.assertEqual(run("compare", b, b, "--js").returncode, 2)
+            self.assertEqual(run("compare", "/dev/zero", b, "--json").returncode, 2)
+            a.write_bytes(export(("1", X, "Café Ltd"), encoding="cp1252"))
+            b.write_bytes(export(("1", X, "CAFÉ LTD"), day="20250401", encoding="cp1252"))
+            proc = run("compare", a, b)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("encoding cp1252", proc.stdout)
+            self.assertIn("Label changes  0", proc.stdout)
+            import cli as module
+            limit, module.MAX_BYTES = module.MAX_BYTES, 10
+            try:
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(module.main(["compare", str(a), str(b), "--json"]), 6)
+                self.assertIn("input limit", json.loads(out.getvalue())["error"]["message"])
+            finally:
+                module.MAX_BYTES = limit
 
 
 if __name__ == "__main__":

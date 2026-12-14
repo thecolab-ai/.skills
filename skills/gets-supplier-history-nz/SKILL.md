@@ -20,8 +20,8 @@ metadata:
   thecolab.source_url: "https://www.mbie.govt.nz/cross-government-functions/new-zealand-government-procurement-and-property/open-data"
   thecolab.allowed_domains: "www.mbie.govt.nz"
   thecolab.last_verified: "2026-12-15"
-  thecolab.health: "healthy"
-  thecolab.maintainer: "NZ Explained"
+  thecolab.health: "gated"
+  thecolab.maintainer: "@tom19880509-star"
 ---
 
 # GETS supplier history
@@ -40,7 +40,7 @@ python3 skills/gets-supplier-history-nz/scripts/cli.py compare skills/gets-suppl
 
 Replace the two paths with the original local CSVs for a real comparison. The default shows totals. Add `--detail changes --json` for changed RFx IDs, record numbers and contrasting groups, or `--detail all --json` for all IDs with one row in each release. No network calls are made.
 
-1. Check report dates, SHA-256, counts and exclusions first. Check an exact NZBN independently of the displayed name. Scientific notation cannot establish all digits. With zero comparable pairs, report the NZBN comparison as unavailable.
+1. Check report dates, encodings, SHA-256, counts and exclusions first. Both files must decode the same way (`utf-8-sig`, or `cp1252` for a clean Windows-1252 pair). The command exits 6 and names the file when one file needs the Windows-1252 fallback and either shows UTF-8 mojibake (Ã, Â, â€) or the other file is UTF-8, because the mixed text would count as false name changes. It also exits 6 for the same path given twice or a file over 100 MB. Check an exact NZBN independently of the displayed name. Scientific notation cannot establish all digits. With zero comparable pairs, report the NZBN comparison as unavailable.
 2. Compare both changed and unchanged groups. Check the original notices for lots, joint awards and corrections. Do not count overlapping comparisons twice.
 3. For independent replication, give each reviewer the same source files and scope. Keep prior findings separate until the reviewers record their own results and counterexamples. Investigate differences against the original records.
 4. Report a change in a published field only. An award notice and a dated register extract can help with identity. Payment and delivery require separate records.

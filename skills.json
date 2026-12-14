@@ -296,8 +296,8 @@
         "www.gets.govt.nz"
       ],
       "last_verified": "2026-12-15",
-      "health": "healthy",
-      "maintainer": "NZ Explained"
+      "health": "gated",
+      "maintainer": "@tom19880509-star"
     },
     {
       "name": "baby-factory-nz",
@@ -1594,8 +1594,8 @@
         "www.mbie.govt.nz"
       ],
       "last_verified": "2026-12-15",
-      "health": "healthy",
-      "maintainer": "NZ Explained"
+      "health": "gated",
+      "maintainer": "@tom19880509-star"
     },
     {
       "name": "gns-auckland-geology",

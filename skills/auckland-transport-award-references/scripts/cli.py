@@ -175,7 +175,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def main():
-    parser = Parser(description=__doc__)
+    parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--register", required=True, help="AT award register transcription, CSV")
     parser.add_argument("--awards", required=True, help="MBIE award notices export, CSV")
     parser.add_argument("--notices", help="Coded GETS outcomes by RFx ID, CSV")

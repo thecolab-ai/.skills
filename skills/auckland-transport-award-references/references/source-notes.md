@@ -65,3 +65,5 @@ spaces at the final separator are normalised. Eight-digit RFx IDs are required.
   `meta.latest_data` is the current MBIE report date. `results[0]` contains
   the dates, counts and flagged identifiers. Exit 2 signals invalid arguments
   or unreadable paths and exit 6 signals malformed CSV or incompatible data.
+- Health is recorded as `gated`. The repository verifies the matcher offline
+  with synthetic fixtures only and does not probe the AT or MBIE sources.

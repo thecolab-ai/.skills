@@ -9,6 +9,17 @@ from datetime import datetime
 HEADER = ["RFx ID", "Supplier NZBN", "Business Name", "Full Address",
           "Country", "Website", "Report Date"]
 EXPONENT = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)[Ee][+-]?[0-9]+")
+# UTF-8 byte sequences that read as mojibake under Windows-1252: Â or Ã (Latin-1
+# letters), Ä or Å (Latin Extended-A, including macrons) and â€ (punctuation).
+MOJIBAKE = re.compile(rb"[\xc2-\xc5][\x80-\xbf]|\xe2\x80[\x80-\xbf]")
+
+
+class SnapshotError(ValueError):
+    """A supplier export that cannot be compared. Names the side that failed."""
+
+    def __init__(self, side, reason):
+        super().__init__(f"{side} file: {reason}")
+        self.side, self.reason = side, reason
 
 
 def screen(value):
@@ -27,7 +38,13 @@ def snapshot(raw):
         text = raw.decode(encoding)
     except UnicodeDecodeError:
         encoding = "cp1252"
-        text = raw.decode(encoding)
+        try:
+            text = raw.decode(encoding)
+        except UnicodeDecodeError:
+            raise ValueError("Not UTF-8 or Windows-1252 text") from None
+        if MOJIBAKE.search(raw):
+            raise ValueError("Mixed encodings. The file is not valid UTF-8, and reading it as "
+                             "Windows-1252 shows UTF-8 mojibake such as Ã, Â or â€")
     reader = csv.reader(io.StringIO(text, newline=""), strict=True)
     if next(reader, None) != HEADER:
         raise ValueError("Unexpected supplier header")
@@ -42,9 +59,12 @@ def snapshot(raw):
             raise ValueError(f"Malformed record {number}")
         if report is None:
             report = row[-1]
-            datetime.strptime(report, "%Y%m%d")
+            try:
+                datetime.strptime(report, "%Y%m%d")
+            except ValueError:
+                raise ValueError(f"Invalid report date in record {number}") from None
         if report != row[-1]:
-            raise ValueError("Mixed report dates")
+            raise ValueError(f"Mixed report dates at record {number}")
         count += 1
         key = row[0]
         # None excludes the entire RFx, including identical duplicate records.
@@ -100,11 +120,22 @@ def controls(left, right, detail):
                 comparable_multi_profile_nzbns=comparable, contrasts=contrasts, examples=examples)
 
 
-def compare(before, after, detail="changes"):
-    left, first = snapshot(before)
-    right, second = snapshot(after)
+def compare(before, after, detail="none"):
+    """Compare two raw exports. Raise SnapshotError naming the side that failed."""
+    parsed = {}
+    for side, raw in (("before", before), ("after", after)):
+        try:
+            parsed[side] = snapshot(raw)
+        except (csv.Error, ValueError) as exc:
+            raise SnapshotError(side, str(exc) or "Malformed CSV") from exc
+    (left, first), (right, second) = parsed["before"], parsed["after"]
+    if first["encoding"] != second["encoding"]:
+        side = "before" if first["encoding"] == "cp1252" else "after"
+        raise SnapshotError(side, "Read as Windows-1252 while the other file is UTF-8. "
+                                  "Use original exports with one encoding")
     if first["report"] > second["report"]:
-        raise ValueError("Reports in reverse order")
+        raise SnapshotError("after", "Report date is earlier than the before file. "
+                                     "Reports are in reverse order")
     pool = left.keys() & right.keys()
     counts = dict(common_single_ids=len(pool), both_pass=0, nzbn_changes=0,
                   both_changed=0, label_changes=0, usable_label_changes=0, placeholder_changes=0, changed_exponent_labels_both_sides=0)

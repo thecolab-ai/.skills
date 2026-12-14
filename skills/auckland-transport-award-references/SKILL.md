@@ -20,8 +20,8 @@ metadata:
   thecolab.source_url: "https://www.mbie.govt.nz/cross-government-functions/new-zealand-government-procurement-and-property/open-data"
   thecolab.allowed_domains: "www.mbie.govt.nz,at.govt.nz,www.gets.govt.nz"
   thecolab.last_verified: "2026-12-15"
-  thecolab.health: "healthy"
-  thecolab.maintainer: "NZ Explained"
+  thecolab.health: "gated"
+  thecolab.maintainer: "@tom19880509-star"
 ---
 
 # Auckland Transport award references
