@@ -59,7 +59,19 @@ def test_fixture_deal_normalisation():
     )
 
 
+def test_fixture_parsers():
+    contract_path = SKILL_DIR / "scripts" / "test_contract.py"
+    cspec = importlib.util.spec_from_file_location("bookme_contract_module", contract_path)
+    assert cspec and cspec.loader
+    cmod = importlib.util.module_from_spec(cspec)
+    sys.modules[cspec.name] = cmod
+    cspec.loader.exec_module(cmod)
+    cmod.fixture_checks()
+    return True
+
+
 results.append(test("fixture deal normalisation", test_fixture_deal_normalisation))
+results.append(test("fixture price_line, dining year, detail HTML, and fail-closed checks", test_fixture_parsers))
 
 
 def test_help():
@@ -87,16 +99,17 @@ results.append(test("regions returns regions[]", test_regions))
 
 
 def test_deals():
-    result = run(["deals", "--json"])
+    result = run(["deals", "--limit", "3", "--json"])
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
     data = json.loads(result.stdout)
-    if not isinstance(data.get("deals"), list):
+    deals = data.get("deals")
+    if not isinstance(deals, list) or not deals:
         print(f"  stdout: {result.stdout[:200]}")
-        print("  Expected deals[] in response")
+        print("  Expected non-empty deals[] in response")
         return False
-    return True
+    return bool(deals[0].get("id") and deals[0].get("title"))
 
 
 results.append(test("deals returns deals[]", test_deals))

@@ -16,6 +16,8 @@ Supported commands:
 from __future__ import annotations
 
 import argparse
+import html as html_lib
+from html.parser import HTMLParser
 import json
 import os
 import pathlib
@@ -46,6 +48,9 @@ STATUS_MAP = {
 }
 
 
+ALLOWED_HOSTS = frozenset({"app.companiesoffice.govt.nz"})
+
+
 def die(msg: str, code: int = 1) -> None:
     print(f"companies-office-nz: {msg}", file=sys.stderr)
     raise SystemExit(code)
@@ -61,7 +66,10 @@ def get_json(url: str, timeout: int = 25) -> Any:
                 "Referer": BASE + "/ui/pages/companies/search",
                 "X-Requested-With": "XMLHttpRequest",
             },
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited (retry_after={e.retry_after}): {e}")
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
@@ -74,7 +82,10 @@ def get_html(url: str, timeout: int = 25) -> str:
             url,
             timeout=timeout,
             accept="text/html,*/*",
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited (retry_after={e.retry_after}): {e}")
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
@@ -121,25 +132,26 @@ def search_company(query: str, limit: int = 10, start: int = 0) -> dict:
     data = get_json(url)
     elapsed = round((time.perf_counter() - t0) * 1000)
     items = data.get("list") or []
+    results = [
+        {
+            "company_number": r.get("identifier"),
+            "nzbn": r.get("nzbn"),
+            "name": r.get("name"),
+            "status": r.get("statusGroup"),
+            "entity_type": r.get("entityType"),
+            "incorporation_date": (r.get("incorporationDate") or "")[:10] or None,
+            "registered_office": r.get("entityRegisteredOffice"),
+            "url": f"https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/{r.get('identifier')}",
+        }
+        for r in items
+        if isinstance(r, dict) and r.get("category") == "entity"
+    ]
     return {
         "query": query,
         "total_matches": data.get("totalMatches"),
-        "returned": len(items),
+        "returned": len(results),
         "elapsed_ms": elapsed,
-        "results": [
-            {
-                "company_number": r.get("identifier"),
-                "nzbn": r.get("nzbn"),
-                "name": r.get("name"),
-                "status": r.get("statusGroup"),
-                "entity_type": r.get("entityType"),
-                "incorporation_date": (r.get("incorporationDate") or "")[:10] or None,
-                "registered_office": r.get("entityRegisteredOffice"),
-                "url": f"https://app.companiesoffice.govt.nz/companies/app/ui/pages/companies/{r.get('identifier')}",
-            }
-            for r in items
-            if isinstance(r, dict) and r.get("category") == "entity"
-        ],
+        "results": results,
     }
 
 
@@ -166,9 +178,14 @@ def resolve_company_id(identifier: str) -> str:
     return hits[0]["company_number"]
 
 
+def _quote_id(company_id: str) -> str:
+    return urllib.parse.quote(str(company_id).strip(), safe="")
+
+
 def fetch_entity(company_id: str) -> dict:
-    data = get_json(f"{SVC}/entity/{company_id}")
-    addrs_data = get_json(f"{SVC}/entity/{company_id}/addresses")
+    qid = _quote_id(company_id)
+    data = get_json(f"{SVC}/entity/{qid}")
+    addrs_data = get_json(f"{SVC}/entity/{qid}/addresses")
 
     current_addrs = (addrs_data.get("currentAddresses") or {}).get("addresses") or []
     reg_idx = (addrs_data.get("currentAddresses") or {}).get("registeredIndexes") or []
@@ -211,36 +228,69 @@ def fetch_entity(company_id: str) -> dict:
     }
 
 
-def _strip_html(html: str) -> str:
-    """Remove HTML tags and collapse whitespace."""
-    text = re.sub(r"<[^>]+>", " ", html)
+def _strip_html(raw_html: str) -> str:
+    """Remove HTML tags, decode entities, and collapse whitespace."""
+    text = re.sub(r"<[^>]+>", " ", raw_html)
+    text = html_lib.unescape(text).replace("\xa0", " ")
     return re.sub(r"\s+", " ", text).strip()
 
 
-def fetch_directors(company_id: str) -> list[dict]:
-    html = get_html(f"{UI}/{company_id}/directors")
+class _PanelStartFinder(HTMLParser):
+    def __init__(self, panel_id: str, line_starts: list[int]) -> None:
+        super().__init__(convert_charrefs=True)
+        self._panel_id = panel_id
+        self._line_starts = line_starts
+        self.body_start: int | None = None
 
-    # Each director is in a <div class="allocationDetail"> or <td class="director"> block
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.body_start is not None:
+            return
+        for key, value in attrs:
+            if key == "id" and value == self._panel_id:
+                lineno, col = self.getpos()
+                raw_tag = self.get_starttag_text() or ""
+                if 1 <= lineno <= len(self._line_starts) and raw_tag:
+                    self.body_start = self._line_starts[lineno - 1] + col + len(raw_tag)
+                return
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        return
+
+
+def _find_panel_body_start(page_html: str, panel_id: str) -> int | None:
+    line_starts = [0]
+    idx = page_html.find("\n")
+    while idx != -1:
+        line_starts.append(idx + 1)
+        idx = page_html.find("\n", idx + 1)
+    finder = _PanelStartFinder(panel_id, line_starts)
+    finder.feed(page_html)
+    finder.close()
+    return finder.body_start
+
+
+def parse_directors_html(page_html: str) -> list[dict]:
     directors: list[dict] = []
 
     # Parse the directorsPanel section
-    panel_match = re.search(r'id="directorsPanel"[^>]*>([\s\S]*?)(?:<div class="secondaryPanel|Generated on)', html)
-    if not panel_match:
-        # Fallback: look for director table cells
-        panel_match = re.search(r'directorsPanel([\s\S]{0,50000})', html)
-    panel = panel_match.group(1) if panel_match else html
+    idx_start = _find_panel_body_start(page_html, "directorsPanel")
+    if idx_start is None:
+        die("unrecognised Companies Office directors page; markup may have changed", 6)
+    end_match = re.search(r'<div class="secondaryPanel|Generated on', page_html[idx_start:])
+    panel = page_html[idx_start: idx_start + end_match.start()] if end_match else page_html[idx_start: idx_start + 150000]
 
-    # Split into individual director blocks by <td class="director">
-    td_blocks = re.split(r'<td[^>]*class="director"[^>]*>', panel)
-    if len(td_blocks) < 2:
-        # Alternative: split by director div structure
-        td_blocks = re.split(r'(?=<div class="row"><label[^>]*>\s*Full legal name)', panel)
+    # Split into individual director blocks: current directors use <td class="director">,
+    # former directors inside <div class="historic"> use <div class="director">.
+    blocks = re.split(r'<(?:td|div)[^>]*class="[^"]*\bdirector\b[^"]*"[^>]*>', panel)
+    if len(blocks) < 2:
+        blocks = re.split(r'(?=<div class="row"><label[^>]*>\s*Full legal name)', panel)
 
-    for block in td_blocks[1:]:
+    for block in blocks[1:]:
         # Extract name
         name_match = re.search(
             r'Full legal name:\s*</label>\s*([\s\S]*?)(?:</div>|<div)',
             block,
+            re.IGNORECASE,
         )
         name = _strip_html(name_match.group(1)) if name_match else None
 
@@ -248,6 +298,7 @@ def fetch_directors(company_id: str) -> list[dict]:
         addr_match = re.search(
             r'Residential Address:\s*</label>\s*([\s\S]*?)(?:</div>|<div)',
             block,
+            re.IGNORECASE,
         )
         addr_raw = ""
         if addr_match:
@@ -255,16 +306,17 @@ def fetch_directors(company_id: str) -> list[dict]:
             addr_section = re.search(
                 r'Residential Address.*?</label>([\s\S]*?)(?:<div class="row"><label|$)',
                 block,
+                re.IGNORECASE,
             )
             if addr_section:
                 addr_raw = _strip_html(addr_section.group(1))
 
         # Extract appointment date
-        appt_match = re.search(r'Appointment Date:\s*</label>\s*([0-9][^<\n]{3,30}?)(?:\s*</div>|\s*<)', block)
+        appt_match = re.search(r'Appointment Date:\s*</label>\s*([0-9][^<\n]{3,30}?)(?:\s*</div>|\s*<)', block, re.IGNORECASE)
         appt = appt_match.group(1).strip() if appt_match else None
 
-        # Extract ceased/resignation date if present
-        ceased_match = re.search(r'(?:Ceased|Resignation)\s+Date:\s*</label>\s*([0-9][^<\n]{3,30}?)(?:\s*</div>|\s*<)', block)
+        # Extract ceased/resignation date if present (live HTML uses "Ceased date:")
+        ceased_match = re.search(r'(?:Ceased|Resignation)\s+Date:\s*</label>\s*([0-9][^<\n]{3,30}?)(?:\s*</div>|\s*<)', block, re.IGNORECASE)
         ceased = ceased_match.group(1).strip() if ceased_match else None
 
         if name:
@@ -275,27 +327,46 @@ def fetch_directors(company_id: str) -> list[dict]:
                 "ceased_date": ceased,
             })
 
+    if not directors:
+        if re.search(r"\bno\s+(?:current\s+|former\s+|historic\s+)?directors\b|\b0\s+directors\b", panel, re.IGNORECASE):
+            return []
+        die("no director entries found in Companies Office directorsPanel; markup may have changed", 6)
+
     return directors
 
 
-def fetch_shareholders(company_id: str) -> dict:
-    html = get_html(f"{UI}/{company_id}/shareholdings")
+def fetch_directors(company_id: str) -> list[dict]:
+    page_html = get_html(f"{UI}/{_quote_id(company_id)}/directors")
+    return parse_directors_html(page_html)
 
+
+def parse_shareholders_html(page_html: str) -> dict:
     # Extract from shareholdersPanel to Generated on (don't stop at inner <div id=>)
-    idx_start = html.find('id="shareholdersPanel"')
-    idx_end = html.find("Generated on", idx_start if idx_start >= 0 else 0)
-    if idx_start >= 0:
-        panel = html[idx_start: idx_end if idx_end > idx_start else idx_start + 30000]
-    else:
-        panel = html
-    panel_match = re.search(r'id="shareholdersPanel"[^>]*>([\s\S]*)', panel)
-    panel = panel_match.group(1) if panel_match else html
+    idx_start = _find_panel_body_start(page_html, "shareholdersPanel")
+    if idx_start is None:
+        die("unrecognised Companies Office shareholdings page; markup may have changed", 6)
+    idx_end = page_html.find("Generated on", idx_start)
+    panel = page_html[idx_start: idx_end if idx_end > idx_start else idx_start + 150000]
 
     # Total shares
     total_match = re.search(r'Total Number of Shares:\s*</label><span>([0-9,]+)</span>', panel)
     total_shares = int(total_match.group(1).replace(",", "")) if total_match else None
 
-    extensive = bool(re.search(r'Extensive Shareholding[^<]*<[^>]*class="yesLabel"', panel))
+    extensive: bool | None
+    if re.search(
+        r'Extensive Shareholding:?\s*</label>\s*(?:<[^>]*class=["\'][^"\']*\byesLabel\b|<[^>]*>\s*Yes\s*<)',
+        panel,
+        re.IGNORECASE,
+    ):
+        extensive = True
+    elif re.search(
+        r'Extensive Shareholding:?\s*</label>\s*(?:<[^>]*class=["\'][^"\']*\bnoLabel\b|<[^>]*>\s*No\s*<)',
+        panel,
+        re.IGNORECASE,
+    ):
+        extensive = False
+    else:
+        extensive = None
 
     note_match = re.search(r'<div class="captionText">([\s\S]*?)</div>', panel)
     note = _strip_html(note_match.group(1)) if note_match else None
@@ -323,7 +394,7 @@ def fetch_shareholders(company_id: str) -> dict:
                 r'<a href="/companies/app/ui/pages/companies/([0-9]+)"[^>]*>([^<]+)</a>', hb
             )
             if company_link:
-                holder_names.append(f"{company_link.group(2).strip()} ({company_link.group(1)})")
+                holder_names.append(f"{_strip_html(company_link.group(2))} ({company_link.group(1)})")
                 continue
             # Plain name in a multi-line labelValue div (name rows have whitespace/newlines
             # before the closing tag, unlike compact address rows)
@@ -343,6 +414,12 @@ def fetch_shareholders(company_id: str) -> dict:
                 "holders": holder_names,
             })
 
+    has_empty_marker = bool(
+        re.search(r"\bno\s+shareholders\b|\bno\s+shareholdings\b|\b0\s+shareholders\b", panel, re.IGNORECASE)
+    )
+    if total_shares is None and extensive is None and not allocations and not has_empty_marker:
+        die("no shareholding data found in Companies Office shareholdersPanel; markup may have changed", 6)
+
     return {
         "total_shares": total_shares,
         "extensive_shareholding": extensive,
@@ -351,10 +428,15 @@ def fetch_shareholders(company_id: str) -> dict:
     }
 
 
+def fetch_shareholders(company_id: str) -> dict:
+    page_html = get_html(f"{UI}/{_quote_id(company_id)}/shareholdings")
+    return parse_shareholders_html(page_html)
+
+
 def fetch_documents(company_id: str, limit: int = 20, start: int = 0) -> dict:
-    params = urllib.parse.urlencode({"start": start, "count": limit})
-    data = get_json(f"{SVC}/entity/{company_id}/documents?{params}")
-    items = data.get("list") or []
+    params = urllib.parse.urlencode({"start": start, "limit": limit})
+    data = get_json(f"{SVC}/entity/{_quote_id(company_id)}/documents?{params}")
+    items = (data.get("list") or [])[:limit]
     total = data.get("count")
     return {
         "total": total,
@@ -416,7 +498,7 @@ def emit_human(data: Any) -> None:
             status = r.get("status") or ""
             etype = r.get("entity_type") or ""
             inc = r.get("incorporation_date") or ""
-            print(f"{r.get('company_number'):>10}  {r.get('name')}")
+            print(f"{str(r.get('company_number') or ''):>10}  {r.get('name')}")
             print(f"           {status} {etype} inc:{inc}".rstrip())
             if r.get("registered_office"):
                 print(f"           {r['registered_office']}")
@@ -472,7 +554,7 @@ def emit_human(data: Any) -> None:
             print(f"  Note: {sh['note']}")
         for alloc in sh.get("allocations") or []:
             holders = ", ".join(alloc.get("holders") or []) or "(unknown)"
-            pct = f"{alloc['percentage']:.2f}%" if alloc.get("percentage") else ""
+            pct = f"{alloc['percentage']:.2f}%" if alloc.get("percentage") is not None else ""
             print(f"  [{alloc['allocation']}] {alloc.get('shares', 0):,} shares {pct}")
             print(f"      {holders}")
 
@@ -558,7 +640,7 @@ def emit_md(data: Any) -> None:
         print("| # | Shares | % | Holders |")
         print("|---|--------|---|---------|")
         for a in allocs:
-            pct = f"{a['percentage']:.2f}" if a.get("percentage") else ""
+            pct = f"{a['percentage']:.2f}" if a.get("percentage") is not None else ""
             holders = ", ".join(a.get("holders") or []) or "—"
             print(f"| {a['allocation']} | {a.get('shares',0):,} | {pct} | {holders} |")
 
@@ -614,7 +696,7 @@ def cmd_directors(args: argparse.Namespace) -> None:
     elapsed = round((time.perf_counter() - t0) * 1000)
     # Also get company name
     try:
-        entity = get_json(f"{SVC}/entity/{company_id}")
+        entity = get_json(f"{SVC}/entity/{_quote_id(company_id)}")
         name = entity.get("name", "")
     except SystemExit:
         name = ""
@@ -634,7 +716,7 @@ def cmd_shareholders(args: argparse.Namespace) -> None:
     sh = fetch_shareholders(company_id)
     elapsed = round((time.perf_counter() - t0) * 1000)
     try:
-        entity = get_json(f"{SVC}/entity/{company_id}")
+        entity = get_json(f"{SVC}/entity/{_quote_id(company_id)}")
         name = entity.get("name", "")
     except SystemExit:
         name = ""
@@ -654,7 +736,7 @@ def cmd_documents(args: argparse.Namespace) -> None:
     docs = fetch_documents(company_id, limit=args.limit, start=args.start)
     elapsed = round((time.perf_counter() - t0) * 1000)
     try:
-        entity = get_json(f"{SVC}/entity/{company_id}")
+        entity = get_json(f"{SVC}/entity/{_quote_id(company_id)}")
         name = entity.get("name", "")
     except SystemExit:
         name = ""

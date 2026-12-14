@@ -1,0 +1,36 @@
+{
+  "data": [
+    {
+      "attributes": {
+        "stop_id": "133-2026",
+        "stop_code": "133",
+        "stop_name": "Britomart Train Station",
+        "stop_lat": -36.8442,
+        "stop_lon": 174.7681,
+        "location_type": 1,
+        "parent_station": null
+      }
+    },
+    {
+      "attributes": {
+        "stop_id": "133-p1",
+        "stop_code": "1331",
+        "stop_name": "Britomart Platform 1",
+        "stop_lat": -36.8443,
+        "stop_lon": 174.7682,
+        "location_type": 0,
+        "parent_station": "133-2026"
+      }
+    },
+    {
+      "attributes": {
+        "stop_id": "null-coords",
+        "stop_code": null,
+        "stop_name": null,
+        "stop_lat": null,
+        "stop_lon": null,
+        "location_type": 0
+      }
+    }
+  ]
+}

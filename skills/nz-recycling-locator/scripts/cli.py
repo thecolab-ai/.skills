@@ -202,19 +202,49 @@ def hours_from(text):
     return ' '.join(after) or None
 
 
+def _is_invalid_json_error(exc):
+    cause = exc.__cause__
+    while cause is not None:
+        if isinstance(cause, json.JSONDecodeError):
+            return True
+        cause = cause.__cause__
+    return 'invalid json' in str(exc).casefold()
+
+
+def _has_non_finite_number(value):
+    stack = [value]
+    while stack:
+        current = stack.pop()
+        if isinstance(current, float):
+            if not math.isfinite(current):
+                return True
+        elif isinstance(current, dict):
+            stack.extend(current.values())
+        elif isinstance(current, list):
+            stack.extend(current)
+    return False
+
+
 def get(url, json_data=False):
     try:
         if json_data:
-            return nzfetch.fetch_json(url, timeout=10, allowed_hosts=FETCH_HOSTS)
+            data = nzfetch.fetch_json(url, timeout=10, allowed_hosts=FETCH_HOSTS)
+            if _has_non_finite_number(data):
+                raise SourceError(f'Source returned invalid JSON (non-finite number): {url}', 6, source_url=url)
+            return data
         return nzfetch.fetch_text(url, timeout=10, allowed_hosts=FETCH_HOSTS)
     except nzfetch.RateLimited as exc:
         raise SourceError(f'network error: rate_limited: {exc}', 4, exc.retry_after, url) from exc
     except nzfetch.Blocked as exc:
         raise SourceError(f'network error: {exc}', 4, source_url=url) from exc
-    except nzfetch.FetchError as exc:
-        raise SourceError(f'network error: {exc}', 5, source_url=url) from exc
     except (ValueError, json.JSONDecodeError) as exc:
-        raise SourceError(f'Source returned invalid JSON: {url}') from exc
+        raise SourceError(f'Source returned invalid JSON: {url}', 6, source_url=url) from exc
+    except nzfetch.FetchError as exc:
+        if json_data and _is_invalid_json_error(exc):
+            detail = str(exc)
+            message = f'Source returned invalid JSON: {detail}' if url in detail else f'Source returned invalid JSON: {url}: {detail}'
+            raise SourceError(message, 6, source_url=url) from exc
+        raise SourceError(f'network error: {exc}', 5, source_url=url) from exc
 
 
 def require(value, message):
@@ -578,7 +608,7 @@ def cache_is_servable(saved):
     for row in records:
         if not isinstance(row, dict) or PERSONAL_CACHE_KEYS.intersection(row):
             return False
-    return True
+    return not _has_non_finite_number(records)
 
 
 def load_uncached(source, probe=False):
@@ -675,11 +705,12 @@ def load(source, refresh=False):
             pass
     rows = load_uncached(source)
     # Cache only normalised public directory fields, never complete site settings.
+    payload = json.dumps({'version': PARSER_VERSION, 'saved_at': time.time(), 'records': rows}, allow_nan=False)
     try:
         CACHE.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=CACHE, delete=False) as handle:
             temp = Path(handle.name)
-            json.dump({'version': PARSER_VERSION, 'saved_at': time.time(), 'records': rows}, handle)
+            handle.write(payload)
         try:
             temp.replace(cache)
         finally:
@@ -959,6 +990,7 @@ def main(argv=None):
         if hasattr(args, 'material') and not args.material.strip():
             parser.error('--material must not be empty')
         result = command_sources(args) if args.command == 'sources' else command_item(args) if args.command == 'item' else command_data(args)
+        rendered = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) if machine else None
     except (InputError, SourceError, KeyError, TypeError, ValueError, ET.ParseError, AttributeError, IndexError) as exc:
         error = exc if isinstance(exc, SourceError) else SourceError(str(exc) if isinstance(exc, InputError) else f'Source parser/schema error: {exc}', 2 if isinstance(exc, InputError) else 6)
         source = error.source or ('council' if args and args.command == 'item' else selected(args)[0] if args else 'recyclemap')
@@ -967,12 +999,12 @@ def main(argv=None):
         # Error timestamps describe the attempted operation, per docs/contracts.md.
         result = error_envelope(error.code, str(error), p, retry_after=error.retry_after)
         if machine:
-            print(json.dumps(result, ensure_ascii=False))
+            print(json.dumps(result, ensure_ascii=False, allow_nan=False))
         else:
             print(str(error), file=sys.stderr)
         return error.code
-    if args.json or getattr(args, 'format', None) == 'geojson':
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+    if rendered is not None:
+        print(rendered)
     else:
         print(f"{result['count']} result(s); {result['total_matches']} matching entries")
         for r in result['results']:

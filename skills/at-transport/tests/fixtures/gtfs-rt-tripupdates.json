@@ -1,0 +1,31 @@
+{
+  "response": {
+    "entity": [
+      {
+        "id": "tu-realtime",
+        "trip_update": {
+          "trip": {"trip_id": "t1", "route_id": "STH-201", "start_time": "08:00:00"},
+          "stop_time_update": {
+            "stop_id": "133-p1",
+            "departure": {"time": 1765740000, "delay": 0},
+            "arrival": {"delay": 300}
+          },
+          "delay": 600
+        }
+      },
+      {
+        "id": "tu-scheduled-list",
+        "trip_update": {
+          "trip": {"trip_id": "t2", "route_id": "STH-201", "start_time": "08:15:00"},
+          "stop_time_update": [
+            {
+              "stop_id": "133-p1",
+              "departure": {"delay": 120}
+            }
+          ],
+          "delay": null
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "response": {
+    "entity": [
+      {
+        "id": "synthetic-dev-rotated",
+        "alert": {
+          "informed_entity": [
+            {"route_id": "DEV-215"}
+          ],
+          "active_period": [],
+          "cause": "MAINTENANCE",
+          "effect": "SIGNIFICANT_DELAYS",
+          "severity_level": "WARNING",
+          "header_text": {
+            "translation": [{"text": "Devonport ferry rotated route alert"}]
+          },
+          "description_text": {
+            "translation": [{"text": "Synthetic 10 minute delay on rotated DEV-215."}]
+          }
+        }
+      },
+      {
+        "id": "synthetic-ferry-route-type",
+        "alert": {
+          "informed_entity": [
+            {"route_id": "GULF-301", "route_type": 4}
+          ],
+          "active_period": [],
+          "cause": "WEATHER",
+          "effect": "REDUCED_SERVICE",
+          "severity_level": "INFO",
+          "header_text": {
+            "translation": [{"text": "Gulf Harbour ferry route_type alert"}]
+          },
+          "description_text": {
+            "translation": [{"text": "Synthetic weather notice for ferry route_type=4."}]
+          }
+        }
+      },
+      {
+        "id": "synthetic-bus-ignored",
+        "alert": {
+          "informed_entity": [
+            {"route_id": "70-202", "route_type": 3}
+          ],
+          "active_period": [],
+          "header_text": {
+            "translation": [{"text": "Bus route alert should be ignored"}]
+          },
+          "description_text": {
+            "translation": [{"text": "Unrelated bus alert."}]
+          }
+        }
+      }
+    ]
+  }
+}

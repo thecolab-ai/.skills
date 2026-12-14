@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
 import argparse
+import http.client
 import json
 import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
@@ -109,6 +111,36 @@ def check_provenance_contract() -> None:
     assert parser.parse_args(["--bbox=-180,-90,180,90"]).bbox == (-180.0, -90.0, 180.0, 90.0)
     collection = geojson_envelope([], meta)
     assert collection == {"type": "FeatureCollection", "features": [], "meta": meta}
+
+    import cli as skill_cli
+
+    # Corrupt gzip response must classify as schema_failure (exit 6), never uncaught BadGzipFile/EOFError.
+    class _BadGzipResp:
+        headers = {"Content-Encoding": "gzip"}
+
+        def read(self, size: int = -1) -> bytes:
+            return b"not-a-valid-gzip-stream"
+
+    try:
+        skill_cli.read_bounded(_BadGzipResp())
+    except skill_cli.SkillError as exc:
+        assert exc.code == 6, f"expected exit 6 for bad gzip, got {exc.code}"
+    else:
+        raise AssertionError("corrupt gzip response was not rejected")
+
+    # HTTPException / OSError in fetch_json must classify as upstream_unavailable (exit 5).
+    for exc_obj in (http.client.IncompleteRead(b"partial"), ConnectionResetError("reset")):
+        class _FailOpener:
+            def open(self, req, timeout=None, e=exc_obj):
+                raise e
+
+        with patch.object(skill_cli.urllib.request, "build_opener", return_value=_FailOpener()):
+            try:
+                skill_cli.fetch_json(skill_cli.DATASET_URL)
+            except skill_cli.SkillError as err:
+                assert err.code == 5, f"{type(exc_obj).__name__}: expected exit 5, got {err.code}"
+            else:
+                raise AssertionError(f"{type(exc_obj).__name__} was not converted to SkillError(5)")
 
 
 def main() -> int:

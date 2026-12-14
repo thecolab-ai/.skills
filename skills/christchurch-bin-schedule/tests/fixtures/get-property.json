@@ -1,0 +1,15 @@
+{
+  "bins": {
+    "routes": [
+      {"material": "Garbage", "day_of_week": "Tuesday"},
+      {"material": "Recycle", "day_of_week": "Tuesday"},
+      {"material": "Organic", "day_of_week": "Tuesday"}
+    ],
+    "collections": [
+      {"material": "Garbage", "next_planned_date": "2026-12-14", "out_of_date": "False"},
+      {"material": "Recycle", "next_planned_date": "2026-12-15", "out_of_date": false},
+      {"material": "Organic", "next_planned_date": "2026-12-22", "out_of_date": "False"},
+      {"material": "Garbage", "next_planned_date": "2026-12-01", "out_of_date": true}
+    ]
+  }
+}
