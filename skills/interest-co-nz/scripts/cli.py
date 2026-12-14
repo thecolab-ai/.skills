@@ -10,14 +10,17 @@ UA='Mozilla/5.0'
 ALLOWED_HOSTS=('www.interest.co.nz',)
 TERMS=['variable_floating','6_months','1_year','2_years','3_years','4_years','5_years']
 RATE_CELL_RE=re.compile(
-    r'^\s*(\d{1,2}(?:\.\d+)?)\s*(?:%\s*)?(?:p\.?a\.?\s*)?(?:[*†‡#\u00b9\u00b2\u00b3\u2070-\u2079]+|\(\d+\)|\[\d+\])?\s*$',
+    r'^\s*(\d{1,2}(?:\.\d+)?)\s*(?:%\s*)?(?:p\.?a\.?\s*)?(?:[*†‡#]+\s*\d{0,2}|[\u00b9\u00b2\u00b3\u2070-\u2079]+|\(\d+\)|\[\d+\])?\s*$',
     re.I,
 )
+# Inline footnote markup inside a cell (e.g. <td>4.99<sup>1</sup></td>). Its text is kept out of
+# the cell's own text so a footnote number never merges into the value, but kept in the raw text.
+FOOTNOTE_TAGS=('sup','sub')
 def die(m,c=1): print(f'interest-co-nz: {m}',file=sys.stderr); raise SystemExit(c)
 class TableParser(HTMLParser):
  def __init__(self):
   super().__init__(); self.in_table=False; self.found_table=False; self.table_depth=0
-  self.in_cell=False; self.cell_tag=''; self.buf=[]; self.row=[]; self.rows=[]
+  self.in_cell=False; self.cell_tag=''; self.buf=[]; self.raw_buf=[]; self.note_depth=0; self.row=[]; self.rows=[]
   self.current_inst=''; self.current_product=''; self.current_alt=''; self.current_href=''
  def handle_starttag(self,tag,attrs):
   a=dict(attrs)
@@ -25,16 +28,21 @@ class TableParser(HTMLParser):
    if self.in_table: self.table_depth+=1
    elif a.get('id')=='interest_financial_datatable': self.in_table=True; self.found_table=True; self.table_depth=1
   if self.in_table and tag=='tr': self.row=[]
-  if self.in_table and tag in ('td','th'): self.in_cell=True; self.cell_tag=tag; self.buf=[]; self.current_alt=''; self.current_href=''
+  if self.in_table and tag in ('td','th'): self.in_cell=True; self.cell_tag=tag; self.buf=[]; self.raw_buf=[]; self.note_depth=0; self.current_alt=''; self.current_href=''
+  if self.in_cell and tag in FOOTNOTE_TAGS: self.note_depth+=1
   if self.in_cell and tag=='img' and not self.current_alt: self.current_alt=a.get('title','') or a.get('alt','')
   if self.in_cell and tag=='a' and a.get('href') and not self.current_href: self.current_href=a.get('href')
  def handle_data(self,d):
-  if self.in_cell: self.buf.append(d)
+  if self.in_cell:
+   self.raw_buf.append(d)
+   if not self.note_depth: self.buf.append(d)
  def handle_endtag(self,tag):
+  if self.in_cell and tag in FOOTNOTE_TAGS and self.note_depth: self.note_depth-=1; return
   if self.in_table and tag in ('td','th') and self.in_cell:
    text=' '.join(html.unescape(' '.join(self.buf)).split()) or self.current_alt
-   self.row.append({'text':text,'tag':self.cell_tag,'href':self.current_href})
-   self.in_cell=False
+   raw=' '.join(html.unescape(' '.join(self.raw_buf)).split()) or self.current_alt
+   self.row.append({'text':text,'raw':raw,'tag':self.cell_tag,'href':self.current_href})
+   self.in_cell=False; self.note_depth=0
   elif self.in_table and tag=='tr':
    if self.row: self.rows.append(self.row)
   elif self.in_table and tag=='table':
@@ -108,7 +116,7 @@ def parse_rows():
   raw_values={term:'' for term in TERMS}
   for idx,term in term_cols:
    val=texts[idx] if idx<len(texts) else ''
-   raw_values[term]=val
+   raw_values[term]=r[idx].get('raw',val) if idx<len(r) else ''
    rates[term]=num(val)
   row={'institution':bank,'product':product,'url':link,'rates':rates,'raw_values':raw_values,'special_lines':[]}
   if bank and product and any(v is not None for v in row['rates'].values()): rows.append(row)
