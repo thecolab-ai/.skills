@@ -1,12 +1,153 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test for this skill."""
+"""Deterministic repository contract test for nz-schools."""
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import io
+import json
+import math
 import sys
+from datetime import date
 from pathlib import Path
 
+SKILL_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
 
-from contract_test import run_contract_test  # noqa: E402
+from contract_test import audit_skill  # noqa: E402
+
+
+def _load_cli():
+    spec = importlib.util.spec_from_file_location("nz_schools_cli_contract", SKILL_DIR / "scripts" / "cli.py")
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run_parser_contracts() -> tuple[int, list[str]]:
+    import schools_directory as sd
+
+    cli = _load_cli()
+    assertions = 0
+    errors: list[str] = []
+
+    def check(cond: bool, msg: str) -> None:
+        nonlocal assertions
+        assertions += 1
+        if not cond:
+            errors.append(msg)
+
+    raw_rows = json.loads((SKILL_DIR / "tests" / "fixtures" / "schools.json").read_text(encoding="utf-8"))
+    rows = [
+        sd.normalize(r, source_url="https://catalogue.data.govt.nz/test.csv", retrieved_at="2026-07-19T00:00:00Z", last_modified="2026-07-18")
+        for r in raw_rows
+    ]
+    check(len(rows) >= 3 and rows[0]["school_id"] == "7", "fixture schools normalisation failed")
+
+    # 1. NaN / Inf / bool coordinates fail closed in _number (never produce NaN in output)
+    bad_coord = dict(raw_rows[0], Latitude="NaN", Longitude="inf")
+    norm_bad = sd.normalize(bad_coord, source_url="https://catalogue.data.govt.nz/test.csv", retrieved_at="2026-07-19T00:00:00Z", last_modified=None)
+    check(norm_bad["latitude"] is None and norm_bad["longitude"] is None,
+          f"_number accepted NaN/inf: lat={norm_bad['latitude']!r}, lon={norm_bad['longitude']!r}")
+    bool_coord = dict(raw_rows[0], Latitude=True, Longitude=False)
+    norm_bool = sd.normalize(bool_coord, source_url="https://catalogue.data.govt.nz/test.csv", retrieved_at="2026-07-19T00:00:00Z", last_modified=None)
+    check(norm_bool["latitude"] is None and norm_bool["longitude"] is None,
+          f"_number accepted bool coordinates: {norm_bool['latitude']!r}, {norm_bool['longitude']!r}")
+
+    # 2. Antipodal haversine_km must clamp to [0, 1] and never raise ValueError
+    try:
+        dist = sd.haversine_km(0.0, 0.0, 0.0, 180.0)
+        dist2 = sd.haversine_km(-36.8485, 174.7633, 36.8485, -5.2367)
+        check(math.isfinite(dist) and math.isfinite(dist2) and dist > 20000, f"unexpected antipodal haversine: {dist}, {dist2}")
+    except ValueError as exc:
+        check(False, f"haversine_km raised ValueError on antipodal coords: {exc}")
+
+    # 3. Non-dict CKAN result must fail closed with exit 6 (never uncaught AttributeError)
+    def run_cli_with_mock(argv: list[str], responses: list[object]) -> tuple[int, str, str]:
+        it = iter(responses)
+        orig_fetch = cli.nzfetch.fetch_json
+        cli.nzfetch.fetch_json = lambda *a, **kw: next(it)
+        old_argv = sys.argv
+        out, err = io.StringIO(), io.StringIO()
+        try:
+            sys.argv = [str(SKILL_DIR / "scripts" / "cli.py"), *argv]
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cli.main()
+            return code, out.getvalue(), err.getvalue()
+        finally:
+            cli.nzfetch.fetch_json = orig_fetch
+            sys.argv = old_argv
+
+    for bad_meta in ({"result": None}, {"result": ["not-a-dict"]}, "not-a-dict"):
+        try:
+            code, _, err = run_cli_with_mock(["search", "okaihau", "--json"], [bad_meta, {"result": {"records": []}}])
+            check(code == 6 and "source_schema_failure" in err, f"non-dict metadata did not fail closed with exit 6: code={code} err={err!r}")
+        except Exception as exc:
+            check(False, f"non-dict metadata raised uncaught {type(exc).__name__}: {exc}")
+
+    for bad_payload in ({"result": None}, {"result": {"records": None}}, {"result": {"records": "oops"}}):
+        try:
+            code, _, err = run_cli_with_mock(
+                ["search", "okaihau", "--json"],
+                [{"result": {"url": "https://catalogue.data.govt.nz/test.csv", "last_modified": "2026-07-18"}}, bad_payload],
+            )
+            check(code == 6 and "source_schema_failure" in err, f"malformed payload did not fail closed with exit 6: code={code} err={err!r}")
+        except Exception as exc:
+            check(False, f"malformed payload raised uncaught {type(exc).__name__}: {exc}")
+
+    # 4. Human default output (without --json) must be human-readable text, NOT raw JSON
+    code, out, err = run_cli_with_mock(
+        ["search", "okaihau"],
+        [
+            {"result": {"url": "https://catalogue.data.govt.nz/test.csv", "last_modified": "2026-07-18"}},
+            {"result": {"records": raw_rows, "total": len(raw_rows)}},
+        ],
+    )
+    check(code == 0, f"default human search failed with exit {code}: {err}")
+    is_json = False
+    try:
+        json.loads(out)
+        is_json = True
+    except json.JSONDecodeError:
+        is_json = False
+    check(not is_json and "Okaihau" in out, f"default output without --json should be human text, not raw JSON: {out[:120]!r}")
+
+    # 5. Pagination: when total > len(records), must fetch subsequent pages rather than silently truncating
+    code, out, err = run_cli_with_mock(
+        ["school", str(raw_rows[2]["School_Id"]), "--json"],
+        [
+            {"result": {"url": "https://catalogue.data.govt.nz/test.csv", "last_modified": "2026-07-18"}},
+            {"result": {"records": raw_rows[:2], "total": len(raw_rows)}},
+            {"result": {"records": raw_rows[2:], "total": len(raw_rows)}},
+        ],
+    )
+    try:
+        parsed = json.loads(out) if code == 0 else {}
+    except json.JSONDecodeError:
+        parsed = {}
+    check(code == 0 and len(parsed.get("data") or []) == 1 and parsed["data"][0]["school_id"] == str(raw_rows[2]["School_Id"]),
+          f"paginated fetch did not retrieve page 2 record: code={code} data={parsed.get('data')!r} err={err!r}")
+
+    # 6. Neighbouring valid inputs: nearest + opened_since still work
+    check(sd.nearest(rows, -35.32, 173.76, 1)[0]["school_id"] == "7", "nearest valid lookup failed")
+    check(len(sd.opened_since(rows, date(2026, 1, 1), 10)) >= 1, "opened_since valid lookup failed")
+
+    return assertions, errors
+
+
+def main() -> int:
+    result = audit_skill(SKILL_DIR)
+    extra_assertions, extra_errors = _run_parser_contracts()
+    result["fixture_assertions"] = int(result.get("fixture_assertions", 0)) + extra_assertions
+    result["checks"].append("parser_contract")
+    result["errors"].extend(extra_errors)
+    result["ok"] = not result["errors"]
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0 if result["ok"] else 1
+
 
 if __name__ == "__main__":
-    raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))
+    raise SystemExit(main())

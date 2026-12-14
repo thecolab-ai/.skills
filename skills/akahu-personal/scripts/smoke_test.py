@@ -23,4 +23,13 @@ assert cli.parse_params(["start=2026-01-01", "type=DEBIT"]) == [
     ("type", "DEBIT"),
 ]
 print("[PASS] fixture personal-data redaction and query parsing")
+
+contract_path = Path(__file__).with_name("test_contract.py")
+cspec = importlib.util.spec_from_file_location("akahu_contract_mod", contract_path)
+assert cspec and cspec.loader
+cmod = importlib.util.module_from_spec(cspec)
+sys.modules[cspec.name] = cmod
+cspec.loader.exec_module(cmod)
+cmod.fixture_checks()
+print("[PASS] fixture direct-HTTPS auth isolation, private 0600 exports, and mutation guard")
 print("[SKIP] live Akahu check requires operator-supplied personal credentials")

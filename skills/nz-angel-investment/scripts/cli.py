@@ -13,6 +13,7 @@ import argparse
 import html
 from html.parser import HTMLParser
 import json
+import math
 import pathlib
 import re
 import sys
@@ -37,6 +38,12 @@ AANZ_DOWNLOAD_REST = AANZ_BASE + "/wp-json/wp/v2/dlm_download"
 DEFAULT_TIMEOUT = 10
 DEFAULT_LIMIT = 25
 MAX_LIMIT = 100
+
+ALLOWED_HOSTS: tuple[str, ...] = (
+    "nz.dealroom.co",
+    "www.angelassociation.co.nz",
+    "www.nzgcp.co.nz",
+)
 
 
 class UpstreamUnavailable(RuntimeError):
@@ -195,13 +202,40 @@ def limit_value(value: int) -> int:
     return max(1, min(MAX_LIMIT, value))
 
 
-def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> bytes:
+def _reject_json_constant(constant: str) -> Any:
+    raise ValueError(f"non-standard JSON constant: {constant}")
+
+
+def _parse_finite_float(token: str) -> float:
+    value = float(token)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite JSON number: {token}")
+    return value
+
+
+def loads_strict_json(raw: str) -> Any:
+    return json.loads(
+        raw,
+        parse_constant=_reject_json_constant,
+        parse_float=_parse_finite_float,
+    )
+
+
+def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT, *, expect_json: bool = False) -> bytes:
+    if timeout <= 0:
+        raise ValueError("timeout must be a positive integer")
     headers = {
         "Accept": "application/json,text/html,application/xhtml+xml,application/xml,application/pdf,*/*;q=0.8",
         "Accept-Language": "en-NZ,en;q=0.9",
     }
     try:
-        body, _ct, _final = nzfetch.fetch_bytes(url, timeout=timeout, headers=headers)
+        body, _ct, _final = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            headers=headers,
+            expect_json=expect_json,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
         return body
     except nzfetch.Blocked as exc:
         raise UpstreamUnavailable(f"network error fetching {url}: {exc}") from exc
@@ -212,14 +246,14 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> bytes:
 
 
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
-    return fetch_bytes(url, timeout=timeout).decode("utf-8", "replace")
+    return fetch_bytes(url, timeout=timeout, expect_json=False).decode("utf-8", "replace")
 
 
 def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> Any:
-    raw = fetch_text(url, timeout=timeout)
+    raw = fetch_bytes(url, timeout=timeout, expect_json=True).decode("utf-8", "replace")
     try:
-        return json.loads(raw)
-    except json.JSONDecodeError as exc:
+        return loads_strict_json(raw)
+    except (json.JSONDecodeError, ValueError) as exc:
         raise UpstreamUnavailable(f"invalid JSON from {url}: {exc}") from exc
 
 
@@ -336,7 +370,7 @@ def command_ycf_list(args: argparse.Namespace) -> dict[str, Any]:
             known_urls = {r["url"] for r in records}
             for record in ycf:
                 if record["url"] not in known_urls:
-                    record["period"] = infer_period(record["title"])
+                    record["period"] = infer_period(record["title"]) or infer_period(record.get("filename", ""))
                     record["metrics"] = {}
                     record["extraction"] = {
                         "status": "source_discovery_only",
@@ -368,7 +402,7 @@ def infer_period(title: str) -> str | None:
     if "spring" in lower:
         return year.group(1) + "-H1"
     if "autumn" in lower:
-        return year.group(1)
+        return str(int(year.group(1)) - 1)
     return year.group(1)
 
 
@@ -430,7 +464,7 @@ def fetch_investor_page(page: int, nonce: str, timeout: int) -> dict[str, Any]:
     }
     url = AANZ_BASE + "/?" + urllib.parse.urlencode(params)
     data = fetch_json(url, timeout=timeout)
-    if not isinstance(data, dict) or "html" not in data:
+    if not isinstance(data, dict) or not isinstance(data.get("html"), str):
         raise UpstreamUnavailable("unexpected Angel Association member-directory response")
     data["source_url"] = url
     return data
@@ -439,8 +473,8 @@ def fetch_investor_page(page: int, nonce: str, timeout: int) -> dict[str, Any]:
 def parse_locations(raw: str) -> list[dict[str, Any]]:
     raw = html.unescape(raw or "")
     try:
-        data = json.loads(raw)
-    except json.JSONDecodeError:
+        data = loads_strict_json(raw)
+    except (json.JSONDecodeError, ValueError):
         return []
     return data if isinstance(data, list) else []
 
@@ -507,7 +541,12 @@ def command_investors(args: argparse.Namespace) -> dict[str, Any]:
         data = fetch_investor_page(page, nonce, args.timeout)
         source_urls.append(data.get("source_url", AANZ_MEMBERS_URL))
         found_posts = data.get("found_posts", found_posts)
-        max_pages = int(data.get("max_num_pages") or max_pages)
+        raw_max_pages = data.get("max_num_pages")
+        if raw_max_pages is not None:
+            try:
+                max_pages = max(1, int(raw_max_pages))
+            except (TypeError, ValueError) as exc:
+                raise UpstreamUnavailable("unexpected Angel Association member-directory pagination") from exc
         for record in parse_investor_cards(str(data.get("html") or "")):
             if investor_matches(record, args):
                 records.append(record)
@@ -535,9 +574,13 @@ def download_records(search: str, timeout: int) -> list[dict[str, Any]]:
         raise UpstreamUnavailable("unexpected Angel Association downloads REST response")
     records = []
     for item in data:
-        title = clean_text(urllib.parse.unquote_plus(item.get("title", {}).get("rendered", "")))
+        if not isinstance(item, dict):
+            raise UpstreamUnavailable("unexpected Angel Association downloads REST item")
+        title_obj = item.get("title")
+        raw_title = title_obj.get("rendered", "") if isinstance(title_obj, dict) else ""
+        title = clean_text(urllib.parse.unquote_plus(str(raw_title or "")))
         link = item.get("link")
-        if not title or not link:
+        if not title or not isinstance(link, str) or not link.strip():
             continue
         record = record_basics(title, link, url)
         record.update(
@@ -554,7 +597,13 @@ def download_records(search: str, timeout: int) -> list[dict[str, Any]]:
 
 def publication_links_from_page(timeout: int) -> list[dict[str, Any]]:
     data = fetch_json(AANZ_PUBLICATIONS_REST, timeout=timeout)
-    rendered = data.get("content", {}).get("rendered", "") if isinstance(data, dict) else ""
+    if (
+        not isinstance(data, dict)
+        or not isinstance(data.get("content"), dict)
+        or not isinstance(data["content"].get("rendered"), str)
+    ):
+        raise UpstreamUnavailable("unexpected Angel Association publications REST response")
+    rendered = data["content"]["rendered"]
     records: list[dict[str, Any]] = []
     for link in extract_links(rendered):
         href = absolute_url(AANZ_BASE, link["href"])
@@ -616,20 +665,50 @@ def command_sources(args: argparse.Namespace) -> dict[str, Any]:
 
 def emit(data: dict[str, Any], args: argparse.Namespace) -> None:
     if getattr(args, "json", False):
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print_human(data)
 
 
 def emit_error(error: str, message: str, args: argparse.Namespace, code: int) -> None:
     if getattr(args, "json", False):
-        print(json.dumps({"error": error, "message": message}, indent=2), file=sys.stderr if code != 1 else sys.stdout)
+        print(
+            json.dumps({"error": error, "message": message}, indent=2, ensure_ascii=False, allow_nan=False),
+            file=sys.stderr,
+        )
     else:
         print(f"nz-angel-investment: {message}", file=sys.stderr)
     raise SystemExit(code)
 
 
 def print_human(data: dict[str, Any]) -> None:
+    if data.get("kind") == "ycf_release":
+        title = data.get("title") or "Young Company Finance"
+        period = data.get("period")
+        print(f"{title} ({period})" if period else str(title))
+        if data.get("coverage"):
+            print(f"Coverage: {data['coverage']}")
+        if data.get("published"):
+            print(f"Published: {data['published']}")
+        if data.get("url"):
+            print(f"URL: {data['url']}")
+        if data.get("source_page"):
+            print(f"Source page: {data['source_page']}")
+        extraction = data.get("extraction")
+        if isinstance(extraction, dict) and extraction.get("status"):
+            print(f"Extraction: {extraction['status']}")
+            for note in extraction.get("notes") or []:
+                print(f"  - {note}")
+        metrics = data.get("metrics")
+        if isinstance(metrics, dict) and metrics:
+            print("Metrics:")
+            for key, value in metrics.items():
+                label = key.replace("_", " ")
+                rendered = "not extracted" if value is None else str(value)
+                print(f"  {label}: {rendered}")
+        for caveat in data.get("caveats") or []:
+            print(f"Caveat: {caveat}")
+        return
     print(f"{data.get('source', data.get('kind'))}: {data.get('count', 0)} record(s)")
     for warning in data.get("warnings", []):
         print(f"Warning: {warning}")

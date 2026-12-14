@@ -7,6 +7,7 @@ multi-megabyte CSV resources and it does not accept a caller-supplied URL.
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import sys
@@ -157,18 +158,22 @@ def decode_response(status: int, headers: Mapping[str, str], body: bytes) -> dic
         else:
             retry_after = retry_after.strip()
         raise SkillError("network error: HTTP 429", 4, retry_after=retry_after)
-    if status == 503:
-        raise SkillError("network error: HTTP 503", 5)
+    if status in {401, 403, 406, 451}:
+        raise SkillError(f"network error: HTTP {status}", 4)
     if status != 200:
-        code = 5 if status >= 500 else 6
-        raise SkillError(f"network error: HTTP {status}", code)
+        raise SkillError(f"network error: HTTP {status}", 5)
     if len(body) > MAX_BYTES:
         raise SkillError(
             "source schema failure: response exceeded the byte cap and was not parsed",
             6,
         )
+    def _reject_constant(constant: str) -> None:
+        raise SkillError(f"source schema failure: non-standard JSON constant {constant}", 6)
+
     try:
-        payload = json.loads(body.decode("utf-8"))
+        payload = json.loads(body.decode("utf-8"), parse_constant=_reject_constant)
+    except SkillError:
+        raise
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise SkillError("source schema failure: non-JSON or truncated JSON", 6) from exc
     if not isinstance(payload, dict):
@@ -208,6 +213,8 @@ def fetch_json(url: str) -> dict[str, Any]:
         if isinstance(reason, TimeoutError) or "timed out" in text:
             raise SkillError("network error: source request timed out", 5) from exc
         raise SkillError(f"network error: {reason}", 5) from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise SkillError(f"network error: {exc}", 5) from exc
     return decode_response(status, headers, body)
 
 

@@ -6,6 +6,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import posixpath
 import re
 import ssl
 import sys
@@ -14,6 +15,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 import xml.etree.ElementTree as ET
+import zlib
 from html.parser import HTMLParser
 from io import BytesIO
 from typing import Any
@@ -33,6 +35,10 @@ DEFAULT_TIMEOUT = 10
 UA = "comcom-connectivity-map-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 XLSX_NS = {"a": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 OFFICE_REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+EXIT_INVALID_INPUT = 2
+EXIT_BLOCKED = 4
+EXIT_UPSTREAM_UNAVAILABLE = 5
+EXIT_SCHEMA_FAILURE = 6
 
 
 class SkillError(RuntimeError):
@@ -40,6 +46,16 @@ class SkillError(RuntimeError):
         super().__init__(message)
         self.code = code
         self.source_url = source_url
+
+
+def exit_code_for_error(code: str) -> int:
+    if code == "invalid_input":
+        return EXIT_INVALID_INPUT
+    if code == "blocked_by_upstream":
+        return EXIT_BLOCKED
+    if code == "schema_error":
+        return EXIT_SCHEMA_FAILURE
+    return EXIT_UPSTREAM_UNAVAILABLE
 
 
 def clean_text(value: Any) -> str:
@@ -157,10 +173,6 @@ def year_from_text(text: str) -> int | None:
 
 
 def date_from_text(text: str) -> str | None:
-    match = re.search(r"(\d{1,2})[\s-]+([A-Za-z]+)[\s-]+(20\d{2})", text)
-    if not match:
-        return None
-    day, month_name, year = match.groups()
     months = {
         "january": 1,
         "february": 2,
@@ -175,10 +187,16 @@ def date_from_text(text: str) -> str | None:
         "november": 11,
         "december": 12,
     }
-    month = months.get(month_name.lower())
-    if not month:
-        return None
-    return dt.date(int(year), month, int(day)).isoformat()
+    for match in re.finditer(r"(\d{1,2})[\s-]+([A-Za-z]+)[\s-]+(20\d{2})", text):
+        day, month_name, year = match.groups()
+        month = months.get(month_name.lower())
+        if not month:
+            continue
+        try:
+            return dt.date(int(year), month, int(day)).isoformat()
+        except ValueError:
+            continue
+    return None
 
 
 def parse_coverage_date(raw_html: str) -> str | None:
@@ -298,26 +316,81 @@ def parse_annual_reports(raw_html: str, source_url: str) -> list[dict[str, Any]]
     return reports
 
 
-def first_worksheet_rows(xlsx_bytes: bytes, limit: int = 100) -> list[dict[str, str]]:
-    with zipfile.ZipFile(BytesIO(xlsx_bytes)) as zf:
-        shared = read_shared_strings(zf)
-        workbook = ET.fromstring(zf.read("xl/workbook.xml"))
-        first_sheet = workbook.find("a:sheets/a:sheet", XLSX_NS)
-        if first_sheet is None:
-            return []
-        rel_id = first_sheet.attrib.get(OFFICE_REL)
-        rels = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
-        target = None
-        for rel in rels:
-            if rel.attrib.get("Id") == rel_id:
-                target = rel.attrib.get("Target")
-                break
-        if not target:
-            return []
-        sheet_path = "xl/" + target.lstrip("/")
-        rows = parse_sheet_rows(zf.read(sheet_path), shared)
+def resolve_xlsx_target(target: str, members: set[str], *, source_url: str | None = None) -> str:
+    cleaned = target.strip().replace("\\", "/")
+    if not cleaned:
+        raise SkillError("XLSX workbook relationship target is empty.", code="schema_error", source_url=source_url)
+    if cleaned.startswith("/"):
+        candidate = posixpath.normpath(cleaned.lstrip("/"))
+        if candidate in {"", "."} or candidate.startswith("../") or candidate == "..":
+            raise SkillError(f"Invalid XLSX worksheet target: {target}", code="schema_error", source_url=source_url)
+        return candidate
+    rel_candidate = posixpath.normpath(posixpath.join("xl", cleaned))
+    if rel_candidate in members:
+        return rel_candidate
+    direct_candidate = posixpath.normpath(cleaned)
+    if direct_candidate in members and not (direct_candidate.startswith("../") or direct_candidate == ".."):
+        return direct_candidate
+    if rel_candidate in {"", "."} or rel_candidate.startswith("../") or rel_candidate == "..":
+        raise SkillError(f"Invalid XLSX worksheet target: {target}", code="schema_error", source_url=source_url)
+    return rel_candidate
+
+
+def first_worksheet_rows(
+    xlsx_bytes: bytes,
+    limit: int = 100,
+    *,
+    source_url: str | None = None,
+) -> list[dict[str, str]]:
+    if limit <= 0:
+        raise SkillError("--limit must be at least 1.", code="invalid_input", source_url=source_url)
+    try:
+        with zipfile.ZipFile(BytesIO(xlsx_bytes)) as zf:
+            members = set(zf.namelist())
+            shared = read_shared_strings(zf)
+            workbook = ET.fromstring(zf.read("xl/workbook.xml"))
+            first_sheet = workbook.find("a:sheets/a:sheet", XLSX_NS)
+            if first_sheet is None:
+                raise SkillError(
+                    "XLSX workbook contains no worksheet entries.",
+                    code="schema_error",
+                    source_url=source_url,
+                )
+            rel_id = first_sheet.attrib.get(OFFICE_REL)
+            if not rel_id:
+                raise SkillError(
+                    "XLSX first worksheet is missing a relationship id.",
+                    code="schema_error",
+                    source_url=source_url,
+                )
+            rels = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
+            target = None
+            for rel in rels:
+                if rel.attrib.get("Id") == rel_id:
+                    target = rel.attrib.get("Target")
+                    break
+            if not target:
+                raise SkillError(
+                    f"XLSX workbook relationship {rel_id!r} has no worksheet target.",
+                    code="schema_error",
+                    source_url=source_url,
+                )
+            sheet_path = resolve_xlsx_target(target, members, source_url=source_url)
+            rows = parse_sheet_rows(zf.read(sheet_path), shared)
+    except SkillError:
+        raise
+    except (zipfile.BadZipFile, zipfile.LargeZipFile, ET.ParseError, KeyError, UnicodeDecodeError, zlib.error) as exc:
+        raise SkillError(
+            f"Invalid or corrupt XLSX provider workbook: {exc}",
+            code="schema_error",
+            source_url=source_url,
+        ) from exc
     if not rows:
-        return []
+        raise SkillError(
+            "XLSX first worksheet contains no rows.",
+            code="schema_error",
+            source_url=source_url,
+        )
     header_index = 0
     for idx, row in enumerate(rows[:10]):
         populated = [cell for cell in row if cell]
@@ -333,6 +406,12 @@ def first_worksheet_rows(xlsx_bytes: bytes, limit: int = 100) -> list[dict[str, 
         records.append(record)
         if len(records) >= limit:
             break
+    if not records:
+        raise SkillError(
+            "XLSX first worksheet contains no data rows.",
+            code="schema_error",
+            source_url=source_url,
+        )
     return records
 
 
@@ -430,7 +509,10 @@ def year_context(metadata: dict[str, Any], requested_year: int) -> dict[str, Any
 
 def emit(payload: dict[str, Any], json_flag: bool) -> None:
     if json_flag:
-        print(json.dumps(payload, indent=2, sort_keys=True))
+        try:
+            print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
+        except ValueError as exc:
+            raise SkillError(f"Refusing to emit non-finite JSON payload: {exc}", code="schema_error") from exc
     else:
         print_human(payload)
 
@@ -463,6 +545,12 @@ def print_human(payload: dict[str, Any]) -> None:
 
 def cmd_list_years(args: argparse.Namespace) -> int:
     reports = annual_reports()
+    if not reports:
+        raise SkillError(
+            "No annual telecommunications monitoring reports were discovered on the ComCom page.",
+            code="schema_error",
+            source_url=ANNUAL_REPORT_URL,
+        )
     years: dict[int, dict[str, Any]] = {}
     for item in reports:
         years.setdefault(item["year"], item)
@@ -492,24 +580,36 @@ def cmd_coverage_summary(args: argparse.Namespace) -> int:
 
 
 def cmd_providers(args: argparse.Namespace) -> int:
+    if args.limit <= 0:
+        raise SkillError("--limit must be at least 1.", code="invalid_input")
     metadata = connectivity_metadata()
     context = year_context(metadata, args.year)
     provider = metadata.get("provider_list")
     rows: list[dict[str, str]] = []
-    provider_status = "not_found"
-    provider_error = None
-    if provider and provider.get("url"):
-        if context["year_supported_for_map"]:
-            try:
-                body, _, _ = fetch_bytes(provider["url"])
-                if provider.get("format") == "xlsx":
-                    rows = first_worksheet_rows(body, limit=args.limit)
-                provider_status = "ok"
-            except SkillError as exc:
-                provider_status = exc.code
-                provider_error = {"code": exc.code, "message": str(exc), "source_url": exc.source_url}
-        else:
-            provider_status = "year_not_available"
+    if not context["year_supported_for_map"]:
+        provider_status = "year_not_available"
+    else:
+        if not (provider and provider.get("url")):
+            raise SkillError(
+                "No provider-list workbook link found on the ComCom connectivity map page.",
+                code="schema_error",
+                source_url=CONNECTIVITY_URL,
+            )
+        body, final_url, content_type = fetch_bytes(provider["url"])
+        if looks_like_bot_block(body[:4096].decode("utf-8", "replace"), content_type):
+            raise SkillError(
+                f"{final_url} returned an Incapsula/bot-challenge page instead of the provider workbook.",
+                code="blocked_by_upstream",
+                source_url=final_url,
+            )
+        if provider.get("format") != "xlsx":
+            raise SkillError(
+                f"Unsupported provider workbook format: {provider.get('format') or 'unknown'}",
+                code="schema_error",
+                source_url=final_url,
+            )
+        rows = first_worksheet_rows(body, limit=args.limit, source_url=final_url)
+        provider_status = "ok"
     payload = {
         "status": provider_status,
         "command": "providers",
@@ -518,7 +618,7 @@ def cmd_providers(args: argparse.Namespace) -> int:
         "fetch_method": "direct_http",
         "provider_list": provider,
         "provider_fetch_status": provider_status,
-        "provider_error": provider_error,
+        "provider_error": None,
         "providers": rows,
         "count": len(rows),
         "note": "Provider rows come from ComCom's public provider list workbook; this is not an address-level availability export.",
@@ -582,10 +682,10 @@ def main(argv: list[str] | None = None) -> int:
     except SkillError as exc:
         payload = {"status": exc.code, "error": exc.code, "message": str(exc), "source_url": exc.source_url}
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, sort_keys=True), file=sys.stderr)
+            print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False), file=sys.stderr)
         else:
             print(f"comcom-connectivity-map: {exc}", file=sys.stderr)
-        return 2 if exc.code == "blocked_by_upstream" else 1
+        return exit_code_for_error(exc.code)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import html
 import io
 import json
 import os
@@ -16,6 +17,7 @@ import sys
 import urllib.parse
 from collections import Counter
 from datetime import datetime, timezone
+from html.parser import HTMLParser
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -31,20 +33,24 @@ SEARCH_URLS = (
 )
 
 REQUEST_TIMEOUT_SECONDS = 30
-UA_HTTP_ACCEPT = "application/json, text/html, application/atom+xml, */*"
+ALLOWED_HOSTS = frozenset({"fyi.org.nz"})
+JSON_ACCEPT = "application/json, */*"
+TEXT_ACCEPT = "text/html, text/csv, application/xhtml+xml, */*"
 BLOCK_MARKERS = (
-    "incap",
-    "access denied",
-    "blocked",
-    "forbidden",
-    "not authorized",
-    "you must accept",
-    "captcha",
+    "incapsula",
+    "_incapsula_resource",
+    "cf-browser-verification",
+    "cf-chl-",
+    "cf_chl_",
+    "checking your browser",
+    "verifying you are human",
+    "verify you are human",
     "are you a robot",
     "robot check",
     "bot detection",
     "bot management",
-    "automated access",
+    "token.awswaf.com",
+    "gokuprops",
 )
 
 
@@ -78,22 +84,36 @@ def make_meta(source_url: str, status: str = "ok", **extra: Any) -> dict[str, An
 
 def strip_html(value: str) -> str:
     text = re.sub(r"<[^>]+>", " ", value or "")
+    text = html.unescape(text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
 
 def detect_blocked(body: str, response_url: str) -> None:
-    lowered = (body or "").lower()
+    lowered = (body or "")[:6000].lower()
     if any(marker in lowered for marker in BLOCK_MARKERS):
         raise CliError(f"upstream_blocked: suspicious block response from {response_url}", status="upstream_blocked")
 
 
-def fetch_bytes(url: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[bytes, str, str]:
+def fetch_bytes(
+    url: str,
+    timeout: int = REQUEST_TIMEOUT_SECONDS,
+    *,
+    expect_json: bool = False,
+    accept: str | None = None,
+) -> tuple[bytes, str, str]:
     try:
         payload, content_type, response_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
-            accept=UA_HTTP_ACCEPT,
+            accept=accept or (JSON_ACCEPT if expect_json else TEXT_ACCEPT),
+            expect_json=expect_json,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.RateLimited as exc:
+        raise CliError(
+            f"upstream_blocked: network error: rate_limited (retry_after={exc.retry_after}) from {url}: {exc}",
+            status="upstream_blocked",
         )
     except nzfetch.Blocked as exc:
         raise CliError(f"upstream_blocked: network error from {url}: {exc}", status="upstream_blocked")
@@ -106,7 +126,7 @@ def fetch_bytes(url: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[bytes
 
 
 def fetch_json(url: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[dict[str, Any] | list[Any], str, str]:
-    raw, response_url, content_type = fetch_bytes(url, timeout=timeout)
+    raw, response_url, content_type = fetch_bytes(url, timeout=timeout, expect_json=True)
     text = raw.decode("utf-8", "replace")
     if not text.strip():
         raise CliError(f"invalid upstream response from {url}: empty body", status="upstream_unavailable")
@@ -118,7 +138,7 @@ def fetch_json(url: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[dict[s
 
 
 def fetch_text(url: str, timeout: int = REQUEST_TIMEOUT_SECONDS) -> tuple[str, str, str]:
-    raw, response_url, content_type = fetch_bytes(url, timeout=timeout)
+    raw, response_url, content_type = fetch_bytes(url, timeout=timeout, expect_json=False)
     return raw.decode("utf-8", "replace"), response_url, content_type
 
 
@@ -158,13 +178,18 @@ def parse_request_id(value: str) -> tuple[str, str]:
     parsed = urllib.parse.urlparse(value)
     path = parsed.path
     if "request" in path:
-        # Accept /request/<id> or /request/<id>-<slug>
-        m = re.search(r"/request/(\d+)(?:-[^/]*)?", path)
+        # Accept /request/<id>, /request/<id>-<slug>, or request/<id>-<slug>
+        m = re.search(r"(?:^|/)request/(\d+)(?:-[^/]*)?", path)
         if m:
-            return m.group(1), m.group(0)
+            matched_path = m.group(0)
+            if not matched_path.startswith("/"):
+                matched_path = "/" + matched_path
+            return m.group(1), matched_path
 
     if value.startswith("/request/"):
         value = value[len("/request/"):]
+    elif value.startswith("request/"):
+        value = value[len("request/"):]
 
     if value.endswith(".json"):
         value = value[:-5]
@@ -194,7 +219,7 @@ def normalize_tag_list(raw: Any) -> list[str]:
         return sorted({v.strip() for v in values if str(v).strip()})
     if not isinstance(raw, str):
         return []
-    parts = re.split(r"[,;]", raw)
+    parts = re.split(r"[\s,;]+", raw)
     return sorted({p.strip() for p in parts if p.strip()})
 
 
@@ -363,10 +388,15 @@ def parse_search_item(item: Any) -> dict[str, Any] | None:
     }
 
 
-def parse_search_html(html: str) -> list[dict[str, Any]]:
+def parse_search_html(html_doc: str) -> list[dict[str, Any]]:
     candidates = []
     found: set[str] = set()
-    for href, label in re.findall(r"href=\"(/request/[^\"]+)\"[^>]*>(.*?)</a>", html, flags=re.I | re.S):
+    for dq_href, sq_href, label in re.findall(
+        r"""href=(?:"(/request/[^"]+)"|'(/request/[^']+)')[^>]*>(.*?)</a>""",
+        html_doc,
+        flags=re.I | re.S,
+    ):
+        href = dq_href or sq_href
         if "/request/" not in href:
             continue
         request_id_match = re.search(r"/request/(\d+)", href)
@@ -387,6 +417,75 @@ def parse_search_html(html: str) -> list[dict[str, Any]]:
             }
         )
     return candidates
+
+
+SEARCH_EMPTY_MESSAGES = {
+    "there were no results matching your query",
+    "no results matching your query",
+    "no results found",
+    "no requests found",
+    "no matching requests",
+}
+SEARCH_JSON_KEYS = ("results", "requests", "items", "rows", "records", "searches", "request")
+
+
+class SearchEmptyMessageParser(HTMLParser):
+    _void = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+             "link", "meta", "param", "source", "track", "wbr"}
+    _blocks = {"article", "aside", "br", "div", "footer", "header", "main", "nav",
+               "h1", "h2", "h3", "h4", "h5", "h6", "li", "ol", "p", "section", "ul"}
+    _hidden = {"script", "style", "template"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.stack: list[tuple[str, bool, bool]] = []
+        self.text: list[str] = []
+        self.found = False
+
+    def _finish_block(self) -> None:
+        text = " ".join("".join(self.text).casefold().split()).removesuffix(".")
+        self.found = self.found or text in SEARCH_EMPTY_MESSAGES
+        self.text.clear()
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        _, in_results, hidden = self.stack[-1] if self.stack else ("", False, False)
+        attrs = dict(attrs)
+        container = attrs.get("id") == "general_search" or "results_section" in (attrs.get("class") or "").split()
+        if not hidden and (tag in self._blocks or container):
+            self._finish_block()
+        if tag not in self._void:
+            self.stack.append((tag, in_results or container, hidden or tag in self._hidden))
+
+    def handle_endtag(self, tag: str) -> None:
+        for i in range(len(self.stack) - 1, -1, -1):
+            current, in_results, hidden = self.stack[i]
+            if current == tag:
+                parent_in_results = i > 0 and self.stack[i - 1][1]
+                if not hidden and (tag in self._blocks or (in_results and not parent_in_results)):
+                    self._finish_block()
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data: str) -> None:
+        if self.stack and self.stack[-1][1] and not self.stack[-1][2]:
+            self.text.append(data)
+
+
+def is_valid_search_html(html_doc: str, parsed: list[dict[str, Any]]) -> bool:
+    if parsed:
+        return True
+    parser = SearchEmptyMessageParser()
+    parser.feed(html_doc)
+    parser.close()
+    return parser.found
+
+
+def is_valid_search_json(payload: Any) -> bool:
+    if isinstance(payload, list):
+        return True
+    if isinstance(payload, dict):
+        return any(isinstance(payload.get(key), list) for key in SEARCH_JSON_KEYS)
+    return False
 
 
 def parse_search_json(payload: Any) -> list[dict[str, Any]]:
@@ -516,39 +615,45 @@ def cmd_search(args: argparse.Namespace) -> None:
         raise CliError("search query is required")
 
     encoded = urllib.parse.quote_plus(query)
-    candidate_urls = []
-    for base in SEARCH_URLS:
-        candidate_urls.append(f"{base}?query={encoded}")
-        candidate_urls.append(f"{base}.json?query={encoded}")
-
     results: list[dict[str, Any]] = []
     source_url = ""
     last_failure: CliError | None = None
     saw_successful_response = False
-    for candidate in candidate_urls:
+
+    # Try HTML search pages first (Alaveteli returns HTTP 200 HTML; .json endpoints return 500).
+    for base in SEARCH_URLS:
         try:
-            payload, resolved, content_type = fetch_json(candidate)
+            html_doc, resolved, _ = fetch_text(f"{base}?query={encoded}")
+            parsed = parse_search_html(html_doc)
+            if not is_valid_search_html(html_doc, parsed):
+                last_failure = CliError(
+                    f"unexpected HTML search response from {resolved}: missing FYI search results or no-results marker",
+                    status="upstream_unavailable",
+                )
+                continue
             saw_successful_response = True
-            parsed = parse_search_json(payload)
             source_url = resolved
             results = parsed
             if parsed:
                 break
         except CliError as exc:
-            # continue to fallback search pages, but remember failures so total
-            # upstream failure cannot be reported as an OK empty result.
             if exc.status in {"upstream_blocked", "upstream_unavailable", "http_error"}:
                 last_failure = exc
                 continue
             raise
 
-    if not results:
-        # HTML fallback for non-json search pages
+    if not saw_successful_response:
         for base in SEARCH_URLS:
             try:
-                html, resolved, _ = fetch_text(f"{base}?query={encoded}")
+                payload, resolved, _content_type = fetch_json(f"{base}.json?query={encoded}")
+                if not is_valid_search_json(payload):
+                    last_failure = CliError(
+                        f"unexpected JSON search response from {resolved}: missing results list",
+                        status="upstream_unavailable",
+                    )
+                    continue
                 saw_successful_response = True
-                parsed = parse_search_html(html)
+                parsed = parse_search_json(payload)
                 source_url = resolved
                 results = parsed
                 if parsed:

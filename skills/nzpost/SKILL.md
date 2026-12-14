@@ -124,6 +124,8 @@ NZ Post accepts a wide range of tracking number formats:
 
 ## Output fields (JSON, track)
 
+`track --json` always wraps parcel objects in a top-level `{"parcels": [...]}` envelope (including single-parcel lookups). Each element of `parcels[]` has:
+
 | Field | Description |
 |-------|-------------|
 | `tracking_reference` | The normalised tracking number |

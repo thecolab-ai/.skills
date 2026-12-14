@@ -32,6 +32,7 @@ metadata:
 
 | Task | Guide |
 |------|-------|
+| Inspect bundled guides via CLI | `python3 skills/pptx/scripts/cli.py [summary\|skill\|editing\|pptxgenjs] [--json]` |
 | Read/analyze content | `python -m markitdown presentation.pptx` |
 | Edit or create from template | Read [editing.md](editing.md) |
 | Create from scratch | Read [pptxgenjs.md](pptxgenjs.md) |
@@ -247,8 +248,8 @@ pdftoppm -jpeg -r 150 -f N -l N output.pdf slide-fixed
 
 ## Dependencies
 
+- `pip install -r skills/pptx/requirements.txt` — Python helper dependencies (`defusedxml`, `lxml`, `Pillow`) used by `scripts/thumbnail.py`, `scripts/clean.py`, and `scripts/office/` (`unpack.py`, `pack.py`, `validate.py`)
 - `pip install "markitdown[pptx]"` - text extraction
-- `pip install Pillow` - thumbnail grids
 - `npm install -g pptxgenjs` - creating from scratch
 - LibreOffice (`soffice`) - PDF conversion (auto-configured for sandboxed environments via `scripts/office/soffice.py`)
 - Poppler (`pdftoppm`) - PDF to images
