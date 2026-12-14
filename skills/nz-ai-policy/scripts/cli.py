@@ -14,6 +14,7 @@ import re
 import pathlib
 import sys
 import textwrap
+import urllib.parse
 from dataclasses import dataclass, asdict
 from typing import Any
 
@@ -96,6 +97,9 @@ SOURCES: tuple[Source, ...] = (
 )
 
 SOURCE_BY_ID = {s.id: s for s in SOURCES}
+ALLOWED_HOSTS = frozenset(
+    host for s in SOURCES if (host := urllib.parse.urlparse(s.url).hostname)
+)
 
 BRIEFINGS: dict[str, dict[str, Any]] = {
     "public-sector": {
@@ -172,13 +176,14 @@ def now_utc() -> str:
 
 def output(data: Any, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True))
+        print(json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False))
     else:
         print_human(data)
 
 
 def strip_html(text: str) -> str:
-    text = re.sub(r"(?is)<(script|style|noscript|svg).*?</\1>", " ", text)
+    text = re.sub(r"(?is)<(script|style|noscript|svg|nav)\b[^>]*>.*?</\1\s*>", " ", text)
+    text = re.sub(r"(?is)<(script|style|noscript|svg)\b[^>]*>.*$", " ", text)
     text = re.sub(r"(?is)<!--.*?-->", " ", text)
     text = re.sub(r"(?is)<br\s*/?>", "\n", text)
     text = re.sub(r"(?is)</(p|div|li|h[1-6]|tr|section|article|main|header|footer)>", "\n", text)
@@ -206,6 +211,7 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             source.url,
             timeout=timeout,
             accept="text/html,application/pdf,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
         return {"id": source.id, "title": source.title, "url": source.url, "fetched_at": fetched_at, "ok": False, "blocked": True, "error": "source_blocked_plain_http", "detail": f"The official site returned bot-protection or access-control HTML. {e}", "source": source_record(source)}
@@ -230,7 +236,7 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             "note": "PDF reached; stdlib skill reports metadata only and does not extract full PDF text.",
             "source": source_record(source),
         }
-    raw = body[:max(max_chars * 8, 12000)].decode("utf-8", "replace")
+    raw = body.decode("utf-8", "replace")
 
     if is_blocked_html(raw):
         return {
@@ -245,6 +251,18 @@ def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int 
             "source": source_record(source),
         }
     text = strip_html(raw)
+    if not text:
+        return {
+            "id": source.id,
+            "title": source.title,
+            "url": source.url,
+            "final_url": final_url,
+            "fetched_at": fetched_at,
+            "ok": False,
+            "error": "empty_content",
+            "detail": "Fetched HTML contained no readable text after stripping markup.",
+            "source": source_record(source),
+        }
     return {
         "id": source.id,
         "title": source.title,
@@ -275,14 +293,27 @@ def command_sources(args: argparse.Namespace) -> None:
 
 
 def command_fetch(args: argparse.Namespace) -> None:
+    if args.timeout <= 0:
+        die("--timeout must be greater than 0", code=2)
+    if args.max_chars <= 0:
+        die("--max-chars must be greater than 0", code=2)
     source = SOURCE_BY_ID.get(args.source)
     if not source:
-        die(f"unknown source id {args.source!r}; run sources for valid ids")
+        die(f"unknown source id {args.source!r}; run sources for valid ids", code=2)
     assert source is not None
-    output(fetch_source(source, timeout=args.timeout, max_chars=args.max_chars), args.json)
+    result = fetch_source(source, timeout=args.timeout, max_chars=args.max_chars)
+    output(result, args.json)
+    if not result.get("ok"):
+        if result.get("blocked"):
+            raise SystemExit(4)
+        if result.get("error") == "empty_content":
+            raise SystemExit(6)
+        raise SystemExit(5)
 
 
 def snippets(text: str, query: str, limit: int) -> list[str]:
+    if limit <= 0:
+        return []
     terms = [t.lower() for t in re.findall(r"[\wāēīōūĀĒĪŌŪ-]+", query) if len(t) > 1]
     if not terms:
         return []
@@ -291,7 +322,8 @@ def snippets(text: str, query: str, limit: int) -> list[str]:
     hits: list[tuple[int, str]] = []
     for term in terms:
         start = 0
-        while len(hits) < limit * max(2, len(terms)):
+        term_hits = 0
+        while term_hits < limit:
             idx = lower.find(term, start)
             if idx < 0:
                 break
@@ -299,7 +331,7 @@ def snippets(text: str, query: str, limit: int) -> list[str]:
             hi = min(len(clean), idx + 260)
             hits.append((idx, clean[lo:hi].strip()))
             start = idx + len(term)
-            break
+            term_hits += 1
     dedup: list[str] = []
     seen = set()
     for _, s in sorted(hits):
@@ -320,6 +352,12 @@ def static_corpus(source: Source) -> str:
 
 
 def command_search(args: argparse.Namespace) -> None:
+    if args.limit <= 0:
+        die("--limit must be greater than 0", code=2)
+    if args.snippets < 0:
+        die("--snippets must be >= 0", code=2)
+    if args.timeout <= 0:
+        die("--timeout must be greater than 0", code=2)
     terms = [t.lower() for t in re.findall(r"[\wāēīōūĀĒĪŌŪ-]+", args.query) if len(t) > 1]
     results: list[dict[str, Any]] = []
     for source in SOURCES:
@@ -419,7 +457,7 @@ def print_human(data: Any) -> None:
                 print(f"  … {snip} …")
         print(f"\n{DISCLAIMER}")
         return
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def build_parser() -> argparse.ArgumentParser:
