@@ -1,0 +1,33 @@
+{
+  "products": {
+    "total_count": 1,
+    "items": [
+      {
+        "__typename": "SimpleProduct",
+        "uid": "uid-1129433",
+        "id": 99001,
+        "sku": "1129433",
+        "name": "Fixture Egyptian Cotton Bath Towel",
+        "brand": "Royal",
+        "stock_status": "IN_STOCK",
+        "url_key": "product/1129433/fixture-towel",
+        "url_suffix": "/",
+        "special_price": 19.99,
+        "image": {"url": "https://www.briscoes.co.nz/media/towel.jpg"},
+        "small_image": {"url": "https://www.briscoes.co.nz/media/towel-sm.jpg"},
+        "price_range": {
+          "minimum_price": {
+            "regular_price": {"value": 39.99, "currency": "NZD"},
+            "final_price": {"value": 19.99, "currency": "NZD"},
+            "discount": {"amount_off": 20.0, "percent_off": 50.0}
+          }
+        },
+        "categories": [
+          {"uid": "c1", "name": "Sale", "url_path": "sale"},
+          {"uid": "c2", "name": "Bath Towels", "url_path": "bathroom/towels/bath-towels"}
+        ],
+        "product_salesrule_badges": []
+      }
+    ]
+  }
+}

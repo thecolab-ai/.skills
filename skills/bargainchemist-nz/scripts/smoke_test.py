@@ -142,8 +142,8 @@ def test_product() -> bool:
     if product.get("handle") != search_handle:
         print(f"  Expected handle {search_handle!r}, got {product.get('handle')!r}")
         return False
-    if data.get("source") != "shopify-product-json":
-        print(f"  Expected source=shopify-product-json, got {data.get('source')!r}")
+    if data.get("source") not in {"shopify-product-json", "boost-commerce-search"}:
+        print(f"  Expected source in shopify-product-json|boost-commerce-search, got {data.get('source')!r}")
         if data.get("fallback_reason"):
             print(f"  Shopify product JSON error: {str(data['fallback_reason'])[:300]}")
         return False

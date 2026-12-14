@@ -5,12 +5,15 @@ Offline checks always run (no credit spent). Live checks run only when
 DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD are set — each spends a small amount
 of DataForSEO credit.
 """
+import contextlib
+import io
 import json
 import importlib.util
 import os
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 SKILL_DIR = Path(__file__).parent.parent
 CLI = SKILL_DIR / "scripts" / "cli.py"
@@ -58,6 +61,44 @@ def t_fixture_helpers():
 
 
 results.append(test("fixture domain, location and display normalization", t_fixture_helpers))
+
+
+def t_fixture_zero_and_schema_guards():
+    cli = sys.modules["dataforseo_cli"]
+    env = {"DATAFORSEO_LOGIN": "user@example.test", "DATAFORSEO_PASSWORD": "test-password"}
+
+    out, err = io.StringIO(), io.StringIO()
+    resp = {
+        "status_code": 20000,
+        "tasks": [{"status_code": 20000, "result": [{"items": [
+            {"keyword": "zero kw", "keyword_info": {"search_volume": 0, "cpc": 0.0}},
+        ]}]}],
+    }
+    with (
+        patch.dict(os.environ, env, clear=False),
+        patch.object(cli.DataForSEOClient, "_send", return_value=resp),
+        contextlib.redirect_stdout(out),
+        contextlib.redirect_stderr(err),
+    ):
+        cli.main(["suggestions", "zero"])
+    assert "zero kw  0       0.00" in out.getvalue(), out.getvalue()
+
+    bad_err = io.StringIO()
+    with (
+        patch.dict(os.environ, env, clear=False),
+        patch.object(cli.DataForSEOClient, "_send", return_value={"status_code": 20000, "tasks": [None]}),
+        contextlib.redirect_stderr(bad_err),
+    ):
+        try:
+            cli.main(["serp", "test"])
+        except SystemExit as exc:
+            assert exc.code == 6, exc.code
+        else:
+            return False
+    return True
+
+
+results.append(test("fixture falsy-zero preservation and [None] schema guard", t_fixture_zero_and_schema_guards))
 
 
 def t_help():

@@ -44,11 +44,13 @@ def main() -> int:
         query = vars(args).copy()
         if args.command == "recall":
             ident = args.id.strip("/")
-            if not ident or "/" in ident:
+            if not ident or "/" in ident or ident in {".", ".."} or ".." in ident:
                 raise LookupError("invalid product recall identifier")
             url = BASE + "/" + urllib.parse.quote(ident)
+            source_url = url
             data = [parse_detail(nzfetch.fetch_text(url, timeout=20, allowed_hosts=HOSTS), url, retrieved_at)]
         else:
+            source_url = BASE
             rows = parse_list(nzfetch.fetch_text(BASE, timeout=20, allowed_hosts=HOSTS), BASE, retrieved_at)
             scan_limit = args.limit if args.command == "latest" else min(100, max(20, args.limit * 4))
             scan_limit = min(len(rows), scan_limit)
@@ -65,7 +67,7 @@ def main() -> int:
             elif term:
                 detailed = [row for row in detailed if matches_filter(row, args.command, term)]
             data = detailed[: args.limit]
-        envelope = result_envelope(ok=True, source_name="Product Safety New Zealand recalls", source_url=BASE, retrieved_at=retrieved_at, freshness="source-managed", query=query, data=data, warnings=warnings, blocked=False)
+        envelope = result_envelope(ok=True, source_name="Product Safety New Zealand recalls", source_url=source_url, retrieved_at=retrieved_at, freshness="source-managed", query=query, data=data, warnings=warnings, blocked=False)
         print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
         return 0
     except LookupError as exc:

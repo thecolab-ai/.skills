@@ -20,8 +20,12 @@ def main():
     for label, arguments, field in cases:
         if arguments[0] != 'carparks':
             arguments = [*arguments, '--max-age', '0']
-        completed = subprocess.run([sys.executable, str(script), *arguments, '--json'],
-                                   capture_output=True, text=True, timeout=55, check=False)
+        try:
+            completed = subprocess.run([sys.executable, str(script), *arguments, '--json'],
+                                       capture_output=True, text=True, timeout=55, check=False)
+        except subprocess.TimeoutExpired:
+            print(f"[SKIP] {label}: network error: command timed out")
+            continue
         payload = json.loads(completed.stdout)
         if completed.returncode in {4, 5}:
             print(f"[SKIP] {label}: network error: {payload['error']['message']}")

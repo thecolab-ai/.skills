@@ -14,11 +14,18 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
 
 import nzfetch  # noqa: E402
-from gazette_notices import notice_type_codes, parse_notice, parse_search  # noqa: E402
+from gazette_notices import (  # noqa: E402
+    next_search_url,
+    normalize_notice_id,
+    notice_type_codes,
+    parse_notice,
+    parse_search,
+)
 from result_contract import result_envelope, utc_now  # noqa: E402
 
 SEARCH_URL = "https://gazette.govt.nz/home/search"
 ALLOWED_HOSTS = {"gazette.govt.nz"}
+MAX_SEARCH_PAGES = 10
 WARNINGS = [
     "Notice retrieval is not legal advice and does not determine legal effect.",
     "Check the official record for amendments, revocations and corrected notices.",
@@ -58,8 +65,42 @@ def parse_input_date(value: str, option: str) -> date:
     return parsed
 
 
-def main() -> int:
-    args = parser().parse_args()
+def fetch_search_results(first_url: str, limit: int, retrieved_at: str) -> list[dict[str, object]]:
+    results: list[dict[str, object]] = []
+    seen_ids: set[str] = set()
+    visited_urls: set[str] = set()
+    url: str | None = first_url
+    first_page_size: int | None = None
+
+    for _ in range(MAX_SEARCH_PAGES):
+        if not url or url in visited_urls:
+            break
+        visited_urls.add(url)
+        html = fetch(url)
+        page_rows = parse_search(html, url, retrieved_at)
+        if not page_rows:
+            break
+        if first_page_size is None:
+            first_page_size = len(page_rows)
+        added = 0
+        for row in page_rows:
+            notice_id = str(row["id"])
+            if notice_id in seen_ids:
+                continue
+            seen_ids.add(notice_id)
+            results.append(row)
+            added += 1
+            if len(results) >= limit:
+                return results
+        if added == 0 or len(page_rows) < first_page_size:
+            break
+        url = next_search_url(html, url, allowed_hosts=ALLOWED_HOSTS)
+
+    return results
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
     retrieved_at = utc_now()
     try:
         if not 1 <= args.limit <= 100:
@@ -70,21 +111,27 @@ def main() -> int:
             if from_date > to_date:
                 raise LookupError("--from must not be after --to")
         if args.command == "notice":
-            ident = args.id.removeprefix("https://gazette.govt.nz/notice/id/").strip("/")
-            if not ident or "/" in ident:
-                raise LookupError("invalid Gazette notice identifier")
+            ident = normalize_notice_id(args.id)
             source_url = f"https://gazette.govt.nz/notice/id/{ident}"
             data: object = parse_notice(fetch(source_url), source_url, retrieved_at)
         else:
             params: dict[str, object] = {"sortField": "publish_date", "sortOrder": "desc"}
             if args.command == "search":
-                params["keyword"] = args.query
+                query = args.query.strip()
+                if not query:
+                    raise LookupError("search query must not be empty")
+                params["keyword"] = query
             elif args.command == "under-act":
-                params["act"] = args.act_name
+                act_name = args.act_name.strip()
+                if not act_name:
+                    raise LookupError("act name must not be empty")
+                params["act"] = act_name
             elif args.command == "category":
+                needle = args.name.strip().casefold()
+                if not needle:
+                    raise LookupError("category name must not be empty")
                 form = fetch(SEARCH_URL)
                 codes = notice_type_codes(form)
-                needle = args.name.casefold()
                 code = codes.get(needle)
                 if not code:
                     matches = [value for label, value in codes.items() if needle in label]
@@ -95,14 +142,14 @@ def main() -> int:
             elif args.command == "date":
                 params.update({"dateStart": args.from_date, "dateEnd": args.to_date})
             source_url = f"{SEARCH_URL}?{urlencode(params, doseq=True)}"
-            data = parse_search(fetch(source_url), source_url, retrieved_at)[: args.limit]
+            data = fetch_search_results(source_url, args.limit, retrieved_at)
         envelope = result_envelope(
             ok=True, source_name="New Zealand Gazette", source_url=source_url,
             retrieved_at=retrieved_at, freshness="continuously published", query=vars(args),
             data=data, warnings=WARNINGS, blocked=False,
         )
         if args.json:
-            print(json.dumps(envelope, indent=2, ensure_ascii=False))
+            print(json.dumps(envelope, indent=2, ensure_ascii=False, allow_nan=False))
         elif isinstance(data, list):
             for row in data:
                 print(f"{row['published_on']} | {row['id']} | {row['title']}\n  {row['source_url']}")
@@ -112,19 +159,19 @@ def main() -> int:
             print(f"{data['published_on']} | {data['id']} | {data['title']}\n{data['text']}\n{data['source_url']}")
         return 0
     except LookupError as exc:
-        print(json.dumps({"error": "invalid_input", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "invalid_input", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 2
     except ValueError as exc:
-        print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 6
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 4
     except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "blocked", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 4
     except nzfetch.FetchError as exc:
-        print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 5
 
 

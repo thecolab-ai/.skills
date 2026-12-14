@@ -193,6 +193,7 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
         math.sin(delta_phi / 2) ** 2
         + math.cos(phi1) * math.cos(phi2) * math.sin(delta_lambda / 2) ** 2
     )
+    a = min(1.0, max(0.0, a))
     return radius * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
@@ -223,6 +224,8 @@ def fetch_overpass(query: str) -> Any:
             method="POST",
             timeout=TIMEOUT,
             max_bytes=MAX_RESPONSE_BYTES,
+            allowed_hosts={"overpass-api.de"},
+            expect_json=True,
             headers={
                 "Content-Type": "application/x-www-form-urlencoded",
                 "User-Agent": UA,
@@ -235,6 +238,8 @@ def fetch_overpass(query: str) -> Any:
         if result.get("remark"):
             die(f"upstream Overpass query incomplete: {result['remark']}")
         return result
+    except nzfetch.RateLimited as e:
+        die(f"Overpass rate-limited: {e}")
     except nzfetch.Blocked as e:
         die(f"network error calling Overpass: {e}")
     except nzfetch.FetchError as e:
@@ -267,7 +272,7 @@ def cmd_categories(args: argparse.Namespace) -> None:
             "count": len(payload),
             "categories": payload,
             **provenance(),
-        }, indent=2))
+        }, indent=2, allow_nan=False))
         return
 
     print("Available category filters for `osm-nz nearby --category <name>`:\n")
@@ -300,20 +305,37 @@ def cmd_nearby(args: argparse.Namespace) -> None:
     results = []
 
     for el in elements:
-        tags = el.get("tags") or {}
+        if not isinstance(el, dict):
+            die("invalid Overpass response: malformed OSM element")
+        raw_tags = el.get("tags")
+        if raw_tags is None:
+            tags: dict[str, Any] = {}
+        elif isinstance(raw_tags, dict):
+            tags = raw_tags
+        else:
+            die("invalid Overpass response: malformed element tags")
         name = tags.get("name")
-        if not name:
+        if not isinstance(name, str) or not name.strip():
             continue
 
         center = el.get("center")
+        if center is not None and not isinstance(center, dict):
+            die("invalid Overpass response: malformed element centre")
         el_lat = center.get("lat") if center else el.get("lat")
         el_lon = center.get("lon") if center else el.get("lon")
-        if el_lat is None or el_lon is None:
+        if (
+            el_lat is None
+            or el_lon is None
+            or isinstance(el_lat, bool)
+            or isinstance(el_lon, bool)
+        ):
             continue
         try:
             el_lat = float(el_lat)
             el_lon = float(el_lon)
         except (TypeError, ValueError):
+            continue
+        if not (math.isfinite(el_lat) and math.isfinite(el_lon)):
             continue
 
         dist_m = haversine_m(lat, lon, el_lat, el_lon)
@@ -324,9 +346,10 @@ def cmd_nearby(args: argparse.Namespace) -> None:
             "amenity", "shop", "tourism", "leisure", "historic", "natural",
             "highway", "railway", "public_transport",
         ]:
-            if tags.get(key):
+            val = tags.get(key)
+            if isinstance(val, str) and val:
                 osm_cat = key
-                osm_val = tags[key]
+                osm_val = val
                 break
 
         dedup_key = (
@@ -345,12 +368,19 @@ def cmd_nearby(args: argparse.Namespace) -> None:
         travel = "walk" if dist_m < 1500 else "drive"
         el_type = el.get("type")
         el_id = el.get("id")
+        if isinstance(el_id, bool):
+            el_id = None
         osm_url = (
             f"https://www.openstreetmap.org/{el_type}/{el_id}"
             if el_type in {"node", "way", "relation"} and el_id is not None
             else None
         )
 
+        addr_parts = [
+            str(tags[k])
+            for k in ("addr:housenumber", "addr:street", "addr:city")
+            if tags.get(k) not in (None, "")
+        ]
         results.append({
             "name": name,
             "category": human_category(osm_cat) if osm_cat else "Other",
@@ -364,11 +394,7 @@ def cmd_nearby(args: argparse.Namespace) -> None:
             "travel_mode": travel,
             "lat": round(el_lat, 6),
             "lon": round(el_lon, 6),
-            "address": ", ".join(filter(None, [
-                tags.get("addr:housenumber"),
-                tags.get("addr:street"),
-                tags.get("addr:city"),
-            ])) or None,
+            "address": ", ".join(addr_parts) or None,
             "website": tags.get("website") or tags.get("contact:website"),
             "phone": tags.get("phone") or tags.get("contact:phone"),
         })
@@ -388,7 +414,7 @@ def cmd_nearby(args: argparse.Namespace) -> None:
             "elapsed_ms": elapsed,
             "results": results,
             **provenance(raw),
-        }, indent=2, ensure_ascii=False))
+        }, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         cat_label = args.category or "all categories"
         print(f"OSM nearby ({cat_label}): {len(results)} results within {radius}m (took {elapsed}ms)\n")
@@ -446,14 +472,28 @@ def build_tag_query(tags: list[tuple[str, str]], bbox: tuple[float, ...] | None,
 def raw_records(raw: dict[str, Any]) -> list[dict[str, Any]]:
     records = []
     for el in raw["elements"]:
-        if not isinstance(el, dict) or el.get("type") not in {"node", "way", "relation"} or not isinstance(el.get("id"), int) or not isinstance(el.get("tags", {}), dict):
+        el_id = el.get("id") if isinstance(el, dict) else None
+        if (
+            not isinstance(el, dict)
+            or el.get("type") not in {"node", "way", "relation"}
+            or isinstance(el_id, bool)
+            or not isinstance(el_id, int)
+            or not isinstance(el.get("tags", {}), dict)
+        ):
             die("invalid Overpass response: malformed OSM element")
         center = el.get("center") or el
         if not isinstance(center, dict):
             die("invalid Overpass response: malformed element centre")
         lat, lon = center.get("lat"), center.get("lon")
-        records.append({"osm_type": el["type"], "osm_id": el["id"],
-                        "osm_url": f"https://www.openstreetmap.org/{el['type']}/{el['id']}",
+        for coord in (lat, lon):
+            if coord is not None and (
+                isinstance(coord, bool)
+                or not isinstance(coord, (int, float))
+                or not math.isfinite(coord)
+            ):
+                die("invalid Overpass response: malformed element coordinates")
+        records.append({"osm_type": el["type"], "osm_id": el_id,
+                        "osm_url": f"https://www.openstreetmap.org/{el['type']}/{el_id}",
                         "tags": el.get("tags") or {}, "lat": lat, "lon": lon})
     return records
 
@@ -480,11 +520,11 @@ def cmd_query(args: argparse.Namespace) -> None:
     else:
         payload["records"] = records
     if args.json or args.format == "geojson":
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(f"OSM tag query: {len(records)} results (truncated: {payload['truncated']})")
         for r in records:
-            print(f"- {r['osm_type']}/{r['osm_id']}: {json.dumps(r['tags'], ensure_ascii=False)}")
+            print(f"- {r['osm_type']}/{r['osm_id']}: {json.dumps(r['tags'], ensure_ascii=False, allow_nan=False)}")
 
 
 def main() -> None:

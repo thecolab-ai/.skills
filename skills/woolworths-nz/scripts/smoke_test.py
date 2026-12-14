@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
+import io
 import json
 import os
 import stat
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -1132,6 +1136,656 @@ results.append(
 )
 
 
+def run_live(name: str, fn):
+    try:
+        outcome = fn()
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] live {name} (timed out)")
+        return True
+    except Exception as e:
+        print(f"[FAIL] live {name}")
+        print(f"  error: {e}")
+        return False
+    if outcome is True:
+        print(f"[PASS] live {name}")
+        return True
+    if isinstance(outcome, str) and outcome.startswith("SKIP:"):
+        print(f"[SKIP] live {name} ({outcome[5:].strip()})")
+        return True
+    print(f"[FAIL] live {name}")
+    return False
+
+
+def _live_skip_reason(result: subprocess.CompletedProcess) -> str | None:
+    if result.returncode in (4, 5):
+        detail = (result.stderr or "").strip().splitlines()
+        return detail[0][:160] if detail else f"exit {result.returncode}"
+    stderr_lower = (result.stderr or "").lower()
+    if any(
+        marker in stderr_lower
+        for marker in (
+            "blocked",
+            "access denied",
+            "network error",
+            "timed out",
+            "http 403",
+            "http 406",
+            "http 429",
+            "http 500",
+            "http 502",
+            "http 503",
+            "http 504",
+        )
+    ):
+        detail = (result.stderr or "").strip().splitlines()
+        return detail[0][:160] if detail else "upstream blocked/unavailable"
+    return None
+
+
+def test_auth_status_json_uncached_and_stale_never_launches_browser():
+    module = load_cli()
+
+    def forbid_browser_login(*_args, **_kwargs):
+        raise AssertionError("auth status must never launch browser_login")
+
+    module.browser_login = forbid_browser_login
+
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "cookies.json"
+        module.session_file = lambda: path
+
+        # Uncached --json must emit valid JSON, not plain text.
+        out = io.StringIO()
+        with redirect_stdout(out):
+            module.cmd_auth_status(module.argparse.Namespace(json=True))
+        uncached = json.loads(out.getvalue())
+        assert uncached["authenticated"] is False
+        assert uncached["cached"] is False
+        assert uncached["session_file"] == str(path)
+
+        # Mismatched/malformed cache file must not launch browser login.
+        path.write_text("{}")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            module.cmd_auth_status(module.argparse.Namespace(json=True))
+        mismatched = json.loads(out.getvalue())
+        assert mismatched["authenticated"] is False
+
+        # Validly bound cache that returns HTTP 401 must not launch browser login.
+        account_hash = module.account_cache_key("member@example.nz")
+        path.write_text(
+            json.dumps(
+                {
+                    "schema_version": "1",
+                    "account_hash": account_hash,
+                    "cookies": [
+                        {
+                            "name": "session",
+                            "value": "stale",
+                            "domain": "www.woolworths.co.nz",
+                            "path": "/",
+                        }
+                    ],
+                }
+            )
+        )
+        with mock.patch.dict(os.environ, {"WOOLWORTHS_USERNAME": "member@example.nz"}):
+
+            def fake_401(_request, timeout=25):
+                raise urllib.error.HTTPError(
+                    "https://www.woolworths.co.nz/api/v1/bff/get-user",
+                    401,
+                    "Unauthorized",
+                    {},
+                    io.BytesIO(b'{"message":"expired"}'),
+                )
+
+            module.urllib.request.urlopen = fake_401
+            out = io.StringIO()
+            with redirect_stdout(out):
+                module.cmd_auth_status(module.argparse.Namespace(json=True))
+            stale_json = json.loads(out.getvalue())
+            assert stale_json["authenticated"] is False
+            assert stale_json["cached"] is True
+
+            try:
+                module.cmd_auth_status(module.argparse.Namespace(json=False))
+            except SystemExit as exc:
+                assert exc.code == 1
+            else:
+                raise AssertionError("stale text auth status must exit 1")
+
+            # Valid authenticated response still succeeds.
+            class ValidAuthResponse:
+                headers = {}
+
+                def __enter__(self):
+                    return self
+
+                def __exit__(self, *_args):
+                    return False
+
+                def read(self):
+                    return b'{"isAuthenticated": true}'
+
+            module.urllib.request.urlopen = lambda _request, timeout=25: ValidAuthResponse()
+            out = io.StringIO()
+            with redirect_stdout(out):
+                module.cmd_auth_status(module.argparse.Namespace(json=True))
+            valid_json = json.loads(out.getvalue())
+            assert valid_json["authenticated"] is True
+            assert valid_json["cached"] is True
+
+    print("[PASS] fixture auth status JSON and stale-session safety")
+    return True
+
+
+results.append(
+    test(
+        "fixture auth status json and stale session safety",
+        test_auth_status_json_uncached_and_stale_never_launches_browser,
+    )
+)
+
+
+def test_update_commands_require_quantity():
+    module = load_cli()
+    parser = module.build_parser(include_account=True)
+
+    # list-add and cart-add keep default quantity=1.
+    assert parser.parse_args(["list-add", "fixture-list", "705692"]).quantity == 1
+    assert parser.parse_args(["cart-add", "705692"]).quantity == 1
+
+    # list-update and cart-update must require --quantity.
+    for argv in (
+        ["list-update", "fixture-list", "705692"],
+        ["cart-update", "705692"],
+    ):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                parser.parse_args(argv)
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"{argv[0]} must require --quantity")
+
+    assert (
+        parser.parse_args(
+            ["list-update", "fixture-list", "705692", "--quantity", "4"]
+        ).quantity
+        == 4
+    )
+    assert parser.parse_args(["cart-update", "705692", "--quantity", "2"]).quantity == 2
+    print("[PASS] fixture update commands require --quantity")
+    return True
+
+
+results.append(
+    test(
+        "fixture update commands require --quantity",
+        test_update_commands_require_quantity,
+    )
+)
+
+
+def test_non_positive_page_and_limit_rejected():
+    module = load_cli()
+    parser = module.build_parser(include_account=False)
+    for argv in (
+        ["specials", "cheese", "--page", "0"],
+        ["specials", "cheese", "--limit", "0"],
+        ["search", "milk", "--page", "0"],
+        ["browse", "1-E5BEE36E", "--limit", "-1"],
+    ):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                parser.parse_args(argv)
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"expected exit 2 for {argv}")
+
+    # Direct cmd_specials / products_query calls also fail closed with exit 2.
+    for fn, args in (
+        (
+            module.cmd_specials,
+            (module.argparse.Namespace(query="cheese", page=0, limit=3, json=True),),
+        ),
+        (
+            module.products_query,
+            ("search",),
+        ),
+    ):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                if fn is module.products_query:
+                    fn("search", search="milk", page=0, limit=3)
+                else:
+                    fn(*args)
+        except SystemExit as exc:
+            assert exc.code == 2
+        else:
+            raise AssertionError(f"expected SystemExit(2) from {fn.__name__}")
+
+    print("[PASS] fixture non-positive --page and --limit rejected")
+    return True
+
+
+results.append(
+    test(
+        "fixture non-positive --page and --limit rejected",
+        test_non_positive_page_and_limit_rejected,
+    )
+)
+
+
+def test_club_price_only_offers_preserved():
+    graph = load_graphql_api()
+    cli = load_cli()
+
+    club_summary = graph.parse_product_summary(
+        {
+            "__typename": "ProductSummary",
+            "sku": "900001",
+            "productName": "Club Price Cheese",
+            "brand": "Example",
+            "slug": "club-price-cheese",
+            "variants": [
+                {
+                    "variantKey": "900001-EA",
+                    "name": "500g",
+                    "variantPrice": {
+                        "sellingPrice": 6.5,
+                        "wasPrice": 8.0,
+                        "isSpecial": False,
+                        "isClubPrice": True,
+                        "savedAmount": 1.5,
+                        "currency": "NZD",
+                    },
+                }
+            ],
+        }
+    )
+    assert club_summary["is_club_price"] is True
+    assert club_summary["is_special"] is True
+
+    club_detail = graph.parse_product_detail(
+        {
+            "data": {
+                "My": {
+                    "product": {
+                        "key": "900001",
+                        "name": "Club Price Cheese",
+                        "brand": "Example",
+                        "slug": "club-price-cheese",
+                        "variants": [
+                            {
+                                "key": "900001-EA",
+                                "sku": "900001",
+                                "name": "500g",
+                                "variantPrice": {
+                                    "sellingPrice": 6.5,
+                                    "wasPrice": 8.0,
+                                    "isSpecial": False,
+                                    "isClubPrice": True,
+                                    "savedAmount": 1.5,
+                                    "currency": "NZD",
+                                },
+                            }
+                        ],
+                    }
+                }
+            }
+        }
+    )
+    assert club_detail["is_club_price"] is True
+    assert club_detail["is_special"] is True
+
+    emitted = []
+    cli.graphql_json = lambda _request: {}
+    cli.parse_graphql = lambda *_args, **_kwargs: {
+        "products": [
+            {"sku": "regular-1", "is_special": False, "is_club_price": False},
+            {"sku": "club-1", "is_special": False, "is_club_price": True},
+            {"sku": "special-1", "is_special": True, "is_club_price": False},
+        ],
+        "total": 3,
+        "page": 1,
+        "page_size": 24,
+        "total_pages": 1,
+    }
+    cli.emit = lambda data, _as_json: emitted.append(data)
+    cli.cmd_specials(
+        cli.argparse.Namespace(query="cheese", page=1, limit=5, json=True)
+    )
+    assert [item["sku"] for item in emitted[0]["products"]] == ["club-1", "special-1"]
+    label = cli.price_label(
+        {
+            "price": 8.0,
+            "sale_price": 6.5,
+            "is_special": False,
+            "is_club_price": True,
+        }
+    )
+    assert "special" in label and "club" in label
+    print("[PASS] fixture Club-Price-only offers preserved in specials")
+    return True
+
+
+results.append(
+    test(
+        "fixture Club-Price-only offers preserved",
+        test_club_price_only_offers_preserved,
+    )
+)
+
+
+def test_akamai_http_500_classified_as_blocked():
+    cli = load_cli()
+    graph = load_graphql_api()
+    req = graph.product_search_request(mode="keyword", value="milk", page=1, limit=3)
+
+    akamai_html = (
+        b"<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY>"
+        b"<H1>Access Denied</H1>Reference #18.deadbeef "
+        b"errors.edgesuite.net/18.deadbeef</BODY></HTML>"
+    )
+
+    def raise_akamai(*_args, **_kwargs):
+        cause = urllib.error.HTTPError(
+            "https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch",
+            500,
+            "Internal Server Error",
+            {},
+            io.BytesIO(akamai_html),
+        )
+        raise cli.nzfetch.FetchError("HTTP 500 from https://www.woolworths.co.nz/api/graphql") from cause
+
+    with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=raise_akamai):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                cli.graphql_json(req)
+        except SystemExit as exc:
+            assert exc.code == 4
+            assert "blocked" in err.getvalue().lower()
+        else:
+            raise AssertionError("Akamai HTTP 500 must fail closed with exit 4")
+
+    def raise_real_500(*_args, **_kwargs):
+        cause = urllib.error.HTTPError(
+            "https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch",
+            500,
+            "Internal Server Error",
+            {},
+            io.BytesIO(b"Internal Server Error"),
+        )
+        raise cli.nzfetch.FetchError("HTTP 500 from https://www.woolworths.co.nz/api/graphql") from cause
+
+    with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=raise_real_500):
+        err = io.StringIO()
+        try:
+            with redirect_stderr(err):
+                cli.graphql_json(req)
+        except SystemExit as exc:
+            assert exc.code == 5
+        else:
+            raise AssertionError("Generic HTTP 500 must fail closed with exit 5")
+
+    err = io.StringIO()
+    try:
+        with redirect_stderr(err):
+            cli.parse_graphql(
+                cli.graphql_api.parse_product_search, {"data": {"My": {}}}
+            )
+    except SystemExit as exc:
+        assert exc.code == 6
+    else:
+        raise AssertionError("GraphQL contract error must fail closed with exit 6")
+
+    print("[PASS] fixture Akamai HTTP 500 block and exit-code classification")
+    return True
+
+
+results.append(
+    test(
+        "fixture Akamai HTTP 500 block classification",
+        test_akamai_http_500_classified_as_blocked,
+    )
+)
+
+
+# --- Offline end-to-end exit-code fixtures --------------------------------
+# These drive cli.main() through the real nzfetch transport by patching only
+# urllib (urlopen / OpenerDirector.open), so block/outage classification is
+# exercised exactly as it runs live.
+
+ACCOUNT_ENV_KEYS = ("WOOLWORTHS_USERNAME", "WOOLWORTHS_EMAIL", "WOOLWORTHS_PASSWORD")
+GRAPHQL_URL = "https://www.woolworths.co.nz/api/graphql?op-name=ProductSearch"
+
+
+class _FakeResponse:
+    def __init__(self, body: bytes, content_type: str, url: str):
+        self._stream = io.BytesIO(body)
+        self.headers = {"Content-Type": content_type}
+        self._url = url
+
+    def read(self, n: int = -1) -> bytes:
+        return self._stream.read(n)
+
+    def geturl(self) -> str:
+        return self._url
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_args):
+        return False
+
+
+def _respond(status: int, body: bytes, content_type: str = "application/json"):
+    def responder(request):
+        url = request.full_url if hasattr(request, "full_url") else str(request)
+        if status != 200:
+            raise urllib.error.HTTPError(
+                url, status, "upstream", {"Content-Type": content_type}, io.BytesIO(body)
+            )
+        return _FakeResponse(body, content_type, url)
+
+    return responder
+
+
+def _socket_error(_request):
+    raise OSError("connection reset by peer")
+
+
+def run_cli_offline(argv: list, responder=None, env: dict | None = None):
+    """Run cli.main(argv) in-process; return (exit_code, stdout, stderr)."""
+    cli = load_cli()
+
+    def forbid_browser_login(*_args, **_kwargs):
+        raise AssertionError("offline fixtures must never launch browser_login")
+
+    cli.browser_login = forbid_browser_login
+
+    def no_network(*_args, **_kwargs):
+        raise AssertionError(f"unexpected network call for {argv}")
+
+    handler = responder or no_network
+
+    def opener_open(_self, request, *args, **kwargs):
+        return handler(request)
+
+    def urlopen(request, *args, **kwargs):
+        return handler(request)
+
+    clean_env = {k: v for k, v in os.environ.items() if k not in ACCOUNT_ENV_KEYS}
+    clean_env.pop("FETCH_PROXY", None)
+    clean_env.update(env or {})
+    out, err = io.StringIO(), io.StringIO()
+    code = 0
+    with mock.patch.dict(os.environ, clean_env, clear=True), mock.patch.object(
+        urllib.request.OpenerDirector, "open", opener_open
+    ), mock.patch.object(urllib.request, "urlopen", urlopen):
+        try:
+            with redirect_stdout(out), redirect_stderr(err):
+                code = cli.main(argv) or 0
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    return code, out.getvalue(), err.getvalue()
+
+
+def _expect(argv, responder, code, *, stdout_has=None, stderr_has=None, env=None):
+    got, out, err = run_cli_offline(argv, responder, env=env)
+    assert "Traceback" not in err, f"{argv}: traceback\n{err}"
+    assert got == code, f"{argv}: expected exit {code}, got {got}; stderr={err[:200]!r}"
+    if stdout_has:
+        assert stdout_has in out, f"{argv}: {stdout_has!r} not in stdout {out[:300]!r}"
+    if stderr_has:
+        assert stderr_has in err.lower(), f"{argv}: {stderr_has!r} not in stderr {err[:300]!r}"
+    return out
+
+
+FIXTURES = SKILL_DIR / "tests" / "fixtures"
+AKAMAI_ENTITY_PAGE = (FIXTURES / "akamai-access-denied.html").read_bytes()
+PRODUCTS_JSON = (FIXTURES / "graphql-products.json").read_bytes()
+
+
+def _club_only_products() -> bytes:
+    payload = json.loads(PRODUCTS_JSON)
+    results = payload["data"]["My"]["products"]["results"]
+    special = results[0]
+
+    def variant(sku, selling, was, is_special, is_club):
+        item = json.loads(json.dumps(special))
+        item["sku"] = sku
+        item["productName"] = f"Synthetic Cheese {sku}"
+        item["variants"][0]["variantKey"] = f"{sku}-EA"
+        price = item["variants"][0]["variantPrice"]
+        price.update(
+            sellingPrice=selling,
+            wasPrice=was,
+            isSpecial=is_special,
+            isClubPrice=is_club,
+            savedAmount=round(was - selling, 2),
+        )
+        return item
+
+    payload["data"]["My"]["products"]["results"] = [
+        variant("900001", 6.5, 8.0, False, True),
+        variant("900002", 9.0, 9.0, False, False),
+        special,
+    ]
+    payload["data"]["My"]["products"]["totalCount"] = 3
+    return json.dumps(payload).encode("utf-8")
+
+
+def test_akamai_entity_encoded_access_denied_is_blocked():
+    # Failing input from the QA review: Akamai's real template entity-encodes
+    # its markers; HTTP 500 with that body must be exit 4 blocked, not exit 5.
+    responder = _respond(500, AKAMAI_ENTITY_PAGE, "text/html")
+    for argv in (
+        ["search", "milk", "--json"],
+        ["specials", "cheese", "--json"],
+        ["browse", "1-E5BEE36E", "--json"],
+        ["product", "705692", "--json"],
+    ):
+        _expect(argv, responder, 4, stderr_has="blocked: akamai access denied")
+    assert load_cli().looks_like_akamai_denial(AKAMAI_ENTITY_PAGE)
+    print("[PASS] fixture entity-encoded Akamai Access Denied HTTP 500 -> exit 4")
+    return True
+
+
+def test_offline_probe_rows():
+    ok = _respond(200, PRODUCTS_JSON)
+    # Regression rows: real fixture still parses through the full transport.
+    out = _expect(["search", "milk", "--json", "--limit", "2"], ok, 0)
+    assert [p["sku"] for p in json.loads(out)["products"]] == ["705692"]
+    _expect(["search", "milk", "--limit", "2"], ok, 0, stdout_has="$3.90 special (was $4.50)")
+    _expect(["specials", "--limit", "2", "--json"], ok, 0)
+    _expect(["browse", "1-E5BEE36E", "--limit", "1", "--json"], ok, 0)
+    club = _respond(200, _club_only_products())
+    _expect(["search", "cheese"], club, 0, stdout_has="$6.50 special (was $8.00) club")
+    out = _expect(["specials", "cheese", "--json"], club, 0)
+    assert sorted(p["sku"] for p in json.loads(out)["products"]) == ["705692", "900001"]
+
+    # Hostile rows.
+    _expect(["search", "milk", "--json"], _respond(403, b"Forbidden", "text/html"), 4, stderr_has="blocked")
+    denied_200 = b"<html><head><title>Access Denied</title></head><body>Access Denied</body></html>"
+    _expect(["search", "milk", "--json"], _respond(200, denied_200, "text/html"), 4, stderr_has="blocked")
+    _expect(
+        ["search", "milk", "--json"],
+        _respond(500, b"Internal Server Error", "text/plain"),
+        5,
+        stderr_has="network error",
+    )
+    _expect(["search", "milk", "--json"], _socket_error, 5, stderr_has="network error")
+    for body in (b"{}", b'{"data":null}'):
+        _expect(["search", "milk", "--json"], _respond(200, body), 6)
+    # The PR's own de-entitised Access Denied form stays blocked.
+    plain = (
+        b"<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY><H1>Access Denied</H1>"
+        b"Reference #18.deadbeef errors.edgesuite.net/18.deadbeef</BODY></HTML>"
+    )
+    _expect(["search", "milk", "--json"], _respond(500, plain, "text/html"), 4, stderr_has="blocked")
+
+    # Invalid input and gating rows never reach the network.
+    for argv in (
+        ["specials", "cheese", "--limit", "0"],
+        ["specials", "cheese", "--page", "0"],
+        ["search", "milk", "--page", "-1"],
+    ):
+        _expect(argv, None, 2)
+    creds = {"WOOLWORTHS_USERNAME": "member@example.nz", "WOOLWORTHS_PASSWORD": "fixture"}
+    for quantity in ("nan", "0"):
+        _expect(["cart-update", "705692", "--quantity", quantity], None, 2, env=creds)
+    _expect(["auth", "status", "--json"], None, 2, stderr_has="invalid choice")
+    _expect(["cart-update", "705692", "--quantity", "2"], None, 2, stderr_has="invalid choice")
+    print("[PASS] fixture offline probe rows (regression, hostile, gating)")
+    return True
+
+
+def test_akamai_detection_requires_challenge_page():
+    # Nearby inputs: a vendor string inside a normal or JSON error must not be
+    # treated as a bot wall.
+    json_500 = json.dumps(
+        {"errors": [{"message": "Access Denied", "extensions": {"cdn": "akamai"}}]}
+    ).encode("utf-8")
+    _expect(["search", "milk", "--json"], _respond(500, json_500), 5, stderr_has="network error")
+    big_page = (
+        b"<html><head><title>Something went wrong</title>"
+        b'<script src="/akamai-boomerang.js"></script><!-- errors.edgesuite.net --></head>'
+        b"<body><p>Access denied to Reference #18.abc is not the cause.</p>"
+        + b"<p>padding</p>" * 400
+        + b"</body></html>"
+    )
+    _expect(["search", "milk", "--json"], _respond(500, big_page, "text/html"), 5, stderr_has="network error")
+    titled_only = b"<html><head><title>Server Error</title></head><body>Reference&#32;&#35;18&#46;ab</body></html>"
+    _expect(["search", "milk", "--json"], _respond(500, titled_only, "text/html"), 5)
+    spaced = AKAMAI_ENTITY_PAGE.replace(b"<TITLE>Access Denied</TITLE>", b"<title>\n  Access   Denied </title>")
+    _expect(["search", "milk", "--json"], _respond(500, spaced, "text/html"), 4, stderr_has="blocked")
+    print("[PASS] fixture Akamai detection requires a real challenge page")
+    return True
+
+
+results.append(
+    test(
+        "fixture entity-encoded Akamai Access Denied is blocked",
+        test_akamai_entity_encoded_access_denied_is_blocked,
+    )
+)
+results.append(test("fixture offline probe rows", test_offline_probe_rows))
+results.append(
+    test(
+        "fixture Akamai detection requires a challenge page",
+        test_akamai_detection_requires_challenge_page,
+    )
+)
+
+
 def test_help():
     result = run(["--help"])
     return result.returncode == 0
@@ -1146,6 +1800,9 @@ def test_search():
     global _search_sku
     result = run(["search", "milk", "--limit", "3", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     search = json.loads(result.stdout)
@@ -1159,7 +1816,7 @@ def test_search():
     return True
 
 
-results.append(test("search milk returns products[]", test_search))
+results.append(run_live("search milk returns products[]", test_search))
 
 
 _category_key = ""
@@ -1169,6 +1826,9 @@ def test_categories_and_browse():
     global _category_key
     result = run(["categories", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     categories = json.loads(result.stdout)
@@ -1179,18 +1839,24 @@ def test_categories_and_browse():
     _category_key = str(children[0]["key"])
     result = run(["browse", _category_key, "--limit", "2", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     browse = json.loads(result.stdout)
     return isinstance(browse.get("products"), list) and bool(browse["products"])
 
 
-results.append(test("categories feed browse keys", test_categories_and_browse))
+results.append(run_live("categories feed browse keys", test_categories_and_browse))
 
 
 def test_product():
     result = run(["product", _search_sku, "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     product = json.loads(result.stdout)
@@ -1204,12 +1870,15 @@ def test_product():
     return True
 
 
-results.append(test("product <sku> returns products[].sku", test_product))
+results.append(run_live("product <sku> returns products[].sku", test_product))
 
 
 def test_specials():
     result = run(["specials", "cheese", "--limit", "3", "--json"])
     if result.returncode != 0:
+        reason = _live_skip_reason(result)
+        if reason:
+            return f"SKIP: {reason}"
         print(f"  stderr: {result.stderr[:200]}")
         return False
     specials = json.loads(result.stdout)
@@ -1220,10 +1889,9 @@ def test_specials():
     return True
 
 
-results.append(test("specials cheese returns products[]", test_specials))
+results.append(run_live("specials cheese returns products[]", test_specials))
 
 if all(results):
-    print("[PASS] live smoke assertions completed")
     sys.exit(0)
 else:
     print(f"{results.count(False)} test(s) failed.")

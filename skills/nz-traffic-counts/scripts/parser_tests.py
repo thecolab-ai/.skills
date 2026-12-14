@@ -417,6 +417,57 @@ def re_review_regressions():
         assert result['meta']['source_url'] == july_url and result['meta']['retrieved_at'].endswith('Z')
     print('[PASS] synthetic archive coverage errors and workbook-specific schema error provenance')
 
+    # Regression 1: bare <a href> must not crash DownloadLinks / unquote(None)
+    dl = cli.DownloadLinks()
+    dl.feed('<a href>No URL</a><a href="/media/cycle-july-2026.xlsx">July 2026</a>')
+    assert dl.links == ['/media/cycle-july-2026.xlsx'], dl.links
+
+    # Regression 2: empty <v/> and t="inlineStr" without <is> must not crash XLSX parser
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w') as zf:
+        zf.writestr('xl/workbook.xml', '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                    '<sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        zf.writestr('xl/_rels/workbook.xml.rels', '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                    '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+        zf.writestr('xl/sharedStrings.xml', '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Date</t></si></sst>')
+        zf.writestr('xl/worksheets/sheet1.xml', '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'
+                    '<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="inlineStr"><is><t>SiteA</t></is></c><c r="C1" t="inlineStr"/><c r="D1" t="s"><v/></c></row>'
+                    '<row r="2"><c r="A2" t="inlineStr"><is><t>2026-07-01</t></is></c><c r="B2"><v>42</v></c><c r="C2"><v/></c></row>'
+                    '</sheetData></worksheet>')
+    parsed_edge = cli.parse_active(buf.getvalue())
+    assert len(parsed_edge) == 1 and parsed_edge[0]['site_id'] == 'SiteA' and parsed_edge[0]['count'] == 42, parsed_edge
+
+    # Regression 3: fetch_wcc_export must catch http.client.HTTPException as transport exit 5
+    import http.client
+    wcc_url = cli.WCC_FILES + 'transport_sensors/countline_mobility/csv/2026/09/countline_mobility_2026_09.csv'
+    class BrokenWccOpener:
+        def open(self, req, timeout=None):
+            raise http.client.IncompleteRead(b'partial')
+    with patch.object(cli, 'build_opener', return_value=BrokenWccOpener()):
+        try:
+            cli.fetch_wcc_export(wcc_url)
+        except cli.SkillError as exc:
+            assert exc.code == 5 and 'network error' in str(exc).lower()
+        else:
+            raise AssertionError('fetch_wcc_export did not raise SkillError(5) on IncompleteRead')
+
+    # Regression 4: upstream TLS verification failure (e.g. Tauranga host) classifies clearly as transport exit 5
+    tls_args = cli.build_parser().parse_args(['sites', '--source', 'tauranga-traffic', '--max-age', '0'])
+    tls_err = cli.nzfetch.FetchError(
+        f"{cli.TAURANGA}/query unavailable after 1 attempt(s) "
+        "(network error: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate)"
+    )
+    with patch.object(cli.nzfetch, 'fetch_bytes', side_effect=tls_err):
+        try:
+            cli.fetch(cli.TAURANGA + '/query?f=json', tls_args)
+        except cli.SkillError as exc:
+            msg = str(exc).lower()
+            assert exc.code == 5 and 'tls' in msg and 'certificate' in msg, str(exc)
+        else:
+            raise AssertionError('TLS certificate failure did not raise SkillError(5)')
+    print('[PASS] regression bare href, empty XLSX <v/>/<is>, WCC HTTPException, and TLS transport classification')
+
 
 if __name__ == '__main__':
     run()

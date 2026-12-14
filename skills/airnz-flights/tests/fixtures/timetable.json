@@ -1,0 +1,37 @@
+{
+  "flights": [
+    {
+      "Flight": "NZ405",
+      "Duration": "1h 05m",
+      "legs": {
+        "0": {
+          "flight": "NZ405",
+          "origin": "AKL",
+          "destination": "WLG",
+          "std": "2026-12-01T07:15",
+          "sta": "2026-12-01T08:20"
+        }
+      }
+    },
+    {
+      "Flight": "NZ501/NZ502",
+      "Duration": "3h 15m",
+      "legs": {
+        "1": {
+          "flight": "NZ502",
+          "origin": "CHC",
+          "destination": "WLG",
+          "std": "2026-12-01T11:20",
+          "sta": "2026-12-01T12:15"
+        },
+        "0": {
+          "flight": "NZ501",
+          "origin": "AKL",
+          "destination": "CHC",
+          "std": "2026-12-01T09:00",
+          "sta": "2026-12-01T10:25"
+        }
+      }
+    }
+  ]
+}

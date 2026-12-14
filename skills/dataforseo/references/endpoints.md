@@ -1,8 +1,9 @@
 # DataForSEO endpoint reference
 
-All commands hit **v3 `live`** (synchronous) endpoints — one HTTP round trip, no
-task polling. Base URL: `https://api.dataforseo.com`. Auth: HTTP Basic with the
-API login/password.
+Most commands hit **v3 `live`** (synchronous) endpoints — one HTTP round trip,
+no task polling; `appsearch`, `appreviews`, and the app-competition step of
+`validate` use async `task_post` + `task_get/advanced/{id}` polling. Base URL:
+`https://api.dataforseo.com`. Auth: HTTP Basic with the API login/password.
 
 ## Command → endpoint map
 
@@ -31,9 +32,10 @@ competition on the strongest incumbent's rating count (1k/10k/100k), SERP type o
 how many of the top-10 organic results are app-store URLs. Costs more than a single
 command; does not auto-run `appreviews`.
 
-**Async note:** `appsearch`/`appreviews` are the only non-`live` commands. They
-`task_post` then poll `task_get/advanced/{id}` (pending codes 20100/40100/40601/
-40602) until the result is ready or `--timeout` is hit.
+**Async note:** `appsearch`, `appreviews`, and the app-store competition step of
+`validate` are the async (non-`live`) paths. They `task_post` then poll
+`task_get/advanced/{id}` (pending codes 20100/40100/40601/40602) until the
+result is ready or `--timeout` is hit.
 
 **`ideas` vs `suggestions`:** `suggestions` is a full-text match (queries that
 literally contain the seed — confirms what you seeded). `ideas` is semantic
@@ -95,8 +97,9 @@ lever for controlling both noise and cost.
 ## Location codes
 
 The CLI ships a small alias map (`nz us uk/gb au ca ie za in`). For any other
-market, pass a numeric `location_code`. The full list is available (unauthed
-GET, not wrapped here):
+market, pass a numeric `location_code`. The full list is available via
+authenticated `GET` with HTTP Basic API credentials (not wrapped here; both
+endpoints return HTTP 401 without authentication):
 
 - SERP: `GET https://api.dataforseo.com/v3/serp/google/locations`
 - Labs: `GET https://api.dataforseo.com/v3/dataforseo_labs/locations_and_languages`
