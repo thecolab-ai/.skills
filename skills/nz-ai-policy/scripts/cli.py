@@ -283,7 +283,8 @@ _VENDOR_ONLY_MAX_TEXT = 40
 _ENABLE_PROMPT_RE = re.compile(
     r"[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*"
     r"(?:\b(?:enable|enabled|disabled|turn on|allow|required|reload|refresh|supported)\b)[^.!?\n]*[.!?]?"
-    r"|[^.!?\n]*\b(?:enable|turn on|allow|disabled|required)\b[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*[.!?]?",
+    r"|[^.!?\n]*\b(?:enable|turn on|allow|disabled|required)\b[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*[.!?]?"
+    r"|[^.!?\n]*\b(?:check|checking|verify|verifying)\s+(?:your|the)\s+browser\b[^.!?\n]*[.!?]?",
     re.I,
 )
 

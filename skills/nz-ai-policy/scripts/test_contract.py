@@ -211,11 +211,20 @@ def test_vendor_interstitial_enable_js_prompt_is_blocked() -> None:
         # own: padded Incapsula interstitial asking only for cookies
         "<html><head><!--" + "y" * 6100 + "-->" + incap + "</head><body><div>Cookies are required. "
         "Enable cookies and reload.</div></body></html>",
+        # final9: padded browser-check notice without JavaScript/cookies wording
+        "<html><head><!--" + "z" * 6100 + "-->" + perfdrive + "</head><body><p>Please wait while we check your browser. "
+        "This will take a few seconds.</p></body></html>",
+        # final9: unpunctuated prompt plus a reference ID
+        "<html><head><!--" + "z" * 6100 + "-->" + perfdrive + "</head><body><p>Please enable JavaScript and cookies to continue</p>"
+        "<p>Reference ID 8f2a-11c0-77aa</p></body></html>",
     ]
     for page in blocked_rows:
         rc, payload = _fetch_html(page)
         assert rc == 4 and payload["blocked"] is True, (rc, payload, page[-200:])
     preview_rows = [
+        # final9: real privacy paragraph that mentions turning off cookies
+        ("<html><head>" + perfdrive + "</head><body><main><h1>Website privacy</h1><p>We use cookies to understand how visitors "
+         "use guidance on generative AI, and you can turn off cookies in your browser at any time.</p></main></body></html>", "Website privacy"),
         # own: prompt plus a short real article behind PerfDrive
         ("<html><head>" + perfdrive + "</head><body><p>" + prompt + "</p>" + article + "</body></html>", "Public service AI guidance"),
         # own: no vendor script, article with an enable-JS notice
