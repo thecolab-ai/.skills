@@ -1,0 +1,25 @@
+[
+  {
+    "title": "Red Sea tanker rerouting persists through Q4?",
+    "shortTitle": "Red Sea Rerouting Q4",
+    "probability": 0.42,
+    "volume": 500000,
+    "liquidity": 85000,
+    "lastUpdated": "2026-12-15T11:30:00+00",
+    "isFallback": false,
+    "subMarkets": [
+      {"label": "Nov", "probability": 0.55},
+      {"label": "Dec", "probability": 0.42}
+    ]
+  },
+  {
+    "title": "Strait of Hormuz shipping disruption before year end?",
+    "shortTitle": "Hormuz Disruption 2026",
+    "probability": 0.18,
+    "volume": 1250000,
+    "liquidity": 210000,
+    "lastUpdated": "2026-12-15T12:00:00Z",
+    "isFallback": false,
+    "subMarkets": []
+  }
+]
