@@ -191,6 +191,46 @@ def test_short_policy_page_with_cloudflare_script_is_not_blocked() -> None:
     assert rc == 4 and payload["blocked"] is True, (rc, payload)
 
 
+def test_vendor_interstitial_enable_js_prompt_is_blocked() -> None:
+    # Recheck-7 regression (#385): a vendor-script interstitial whose only text is a
+    # long "enable JavaScript/cookies and reload" prompt is a challenge (exit 4),
+    # while short real articles next to the same scripts keep their preview.
+    perfdrive = '<script src="/ssq/perfdrive-captcha.js"></script>'
+    incap = '<script src="/_Incapsula_Resource?SWJIYLWA=1"></script>'
+    prompt = "Please enable JavaScript and cookies, then reload this page to continue."
+    article = (
+        "<main><h1>Public service AI guidance</h1><p>Agencies should assess privacy and human oversight "
+        "before deploying generative AI tools.</p></main>"
+    )
+    blocked_rows = [
+        # exact review repro: 6,100-char leading comment, PerfDrive script, prompt only
+        "<html><head><!--" + "x" * 6100 + "-->" + perfdrive + "</head><body><p>" + prompt + "</p></body></html>",
+        # own: two-sentence "JavaScript is disabled" prompt without padding
+        "<html><head>" + perfdrive + "</head><body><h2>JavaScript is disabled in your browser.</h2>"
+        "<p>Please turn on JavaScript and refresh the page to continue.</p></body></html>",
+        # own: padded Incapsula interstitial asking only for cookies
+        "<html><head><!--" + "y" * 6100 + "-->" + incap + "</head><body><div>Cookies are required. "
+        "Enable cookies and reload.</div></body></html>",
+    ]
+    for page in blocked_rows:
+        rc, payload = _fetch_html(page)
+        assert rc == 4 and payload["blocked"] is True, (rc, payload, page[-200:])
+    preview_rows = [
+        # own: prompt plus a short real article behind PerfDrive
+        ("<html><head>" + perfdrive + "</head><body><p>" + prompt + "</p>" + article + "</body></html>", "Public service AI guidance"),
+        # own: no vendor script, article with an enable-JS notice
+        ("<html><body>" + article + "<p>Please enable JavaScript for the best experience.</p></body></html>", "Public service AI guidance"),
+        # own: Incapsula beacon on a short article that talks about cookies
+        ("<html><body><main><h1>Cookies and AI tools</h1><p>Agencies are required to allow users to refuse cookies.</p>"
+         "<p>Generative AI pilots need a privacy impact assessment first.</p></main>" + incap + "</body></html>",
+         "privacy impact assessment"),
+    ]
+    for page, needle in preview_rows:
+        rc, payload = _fetch_html(page)
+        assert rc == 0 and payload["ok"] is True and not payload.get("blocked"), (rc, payload)
+        assert needle in payload["preview"], payload["preview"]
+
+
 def test_self_closing_svg_does_not_truncate_content() -> None:
     # Failing inputs (rows 9, 10).
     html9 = (
@@ -294,6 +334,7 @@ def main() -> int:
     test_injected_incapsula_beacon_on_normal_page_is_not_blocked()
     test_real_challenge_pages_still_blocked()
     test_short_policy_page_with_cloudflare_script_is_not_blocked()
+    test_vendor_interstitial_enable_js_prompt_is_blocked()
     test_self_closing_svg_does_not_truncate_content()
     test_svg_nesting_and_unclosed_svg()
     test_review_passing_probe_rows()

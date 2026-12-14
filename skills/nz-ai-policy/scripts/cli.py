@@ -277,6 +277,20 @@ _VENDOR_SCRIPT_MARKERS = (
 _CHALLENGE_MAX_TEXT = 1000
 # A vendor script alone is a challenge only when the page shows (almost) nothing.
 _VENDOR_ONLY_MAX_TEXT = 40
+# The "turn on JavaScript/cookies and reload" sentence an interstitial shows is
+# not page content. On a vendor-script page it is removed before the length
+# check, so a prompt of any length cannot pass as a short policy page.
+_ENABLE_PROMPT_RE = re.compile(
+    r"[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*"
+    r"(?:\b(?:enable|enabled|disabled|turn on|allow|required|reload|refresh|supported)\b)[^.!?\n]*[.!?]?"
+    r"|[^.!?\n]*\b(?:enable|turn on|allow|disabled|required)\b[^.!?\n]*\b(?:javascript|cookies?)\b[^.!?\n]*[.!?]?",
+    re.I,
+)
+
+
+def _vendor_page_content(readable: str) -> str:
+    """Readable text of a vendor-script page without enable-JavaScript/cookies prompts."""
+    return re.sub(r"\s+", " ", _ENABLE_PROMPT_RE.sub(" ", readable)).strip()
 
 
 def is_blocked_html(raw: str, readable: str | None = None) -> bool:
@@ -291,8 +305,9 @@ def is_blocked_html(raw: str, readable: str | None = None) -> bool:
         return False
     if readable is None:
         readable = strip_html(raw)
-    limit = _CHALLENGE_MAX_TEXT if wording else _VENDOR_ONLY_MAX_TEXT
-    return len(readable) < limit
+    if wording:
+        return len(readable) < _CHALLENGE_MAX_TEXT
+    return len(_vendor_page_content(readable)) < _VENDOR_ONLY_MAX_TEXT
 
 
 def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int = 4000) -> dict[str, Any]:
