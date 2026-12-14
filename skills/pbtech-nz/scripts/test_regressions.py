@@ -122,6 +122,59 @@ ROWS = [
      ''.join(f'<div class="c"><ul class="specs"><li>{link(c)}</li><li>1m</li></ul>{price(p)}</div>' for c, p in (("AAA", 11), ("BBB", 22))),
      [("AAA", 11.0), ("BBB", 22.0)]),
     ("price only in nav inside card is excluded", item(A + f'<nav>{PA}</nav>'), [("AAA", None)]),
+    # recheck 4 fresh probes (#374 f480be1)
+    ("rc4 three unmarked columns in a grid, middle unpriced",
+     '<div class="row">' + col6("AAA", 19.99) + '<div class="col-6"><div class="title">' + B + '</div></div>'
+     + col6("CCC", 29.50) + '</div>', [("AAA", 19.99), ("BBB", None), ("CCC", 29.5)]),
+    ("rc4 crossed-out was price and sale price both full-price spans in ginc",
+     item(A + '<div class="ginc"><span class="full-price was-price"><s>$39.99</s></span>'
+          '<span class="full-price">$19.99</span></div>'), [("AAA", 19.99)]),
+    ("rc4 unpriced card beside an aside delivery price",
+     '<div class="row"><div class="col-md-8"><article class="col-md-4"><header><h2>' + C + '</h2></header>'
+     '<footer><span>Contact us for pricing</span></footer></article></div>' + ASIDE + '</div>', [("CCC", None)]),
+    ("rc4 unpriced card beside a delivery promo in a plain div",
+     '<main><div class="row"><div class="col-md-8"><article class="col-md-4">'
+     '<header><h2><a data-product-code="CCC" href="/product/CCC">USB-C Dock</a></h2></header>'
+     '<footer><span>Contact us for pricing</span></footer></article></div>'
+     '<div class="search-cross-sell"><h2>Delivery offers</h2><div class="ginc"><span class="full-price">$5.00</span></div>'
+     '</div></div></main>', [("CCC", None)]),
+    ("rc4 recommended product link in an aside inside a marked card",
+     '<article class="product-card"><header><h2>' + link("AAA", "USB-C Dock") + '</h2></header>' + price(19.99)
+     + '<aside><h3>Recommended</h3>' + link("REC", "Recommended Cable") + price(9.99) + '</aside></article>',
+     [("AAA", 19.99)]),
+    # this round: neighbours of the promo, was-price and aside-link fixes
+    ("div-only unpriced card beside a headed promo block",
+     '<div class="row"><div class="col-md-8"><div class="col-md-4"><h2>' + C + '</h2><span>Contact us</span></div></div>'
+     '<div class="offers-panel"><h3>Delivery offers</h3>' + price(5) + '</div></div>', [("CCC", None)]),
+    ("div-only unpriced card beside an unheaded cross-sell class block",
+     '<div class="wrap"><div class="t">' + C + '</div><div class="cross-sell">' + price(5) + '</div></div>', [("CCC", None)]),
+    ("was price wrapped in del inside ginc",
+     item(A + '<div class="ginc"><del><span class="full-price">$49.00</span></del><span class="full-price">$29.00</span></div>'),
+     [("AAA", 29.0)]),
+    ("old-price class before sale price outside ginc",
+     item(A + '<span class="full-price old-price">$15.00</span><span class="full-price">$12.00</span>'), [("AAA", 12.0)]),
+    ("line-through style was price then split sale price",
+     item(A + '<span class="full-price" style="text-decoration: line-through">$9.00</span>' + split(7, 50)), [("AAA", 7.5)]),
+    ("only a struck was price gives no current price",
+     item(A + '<div class="ginc"><s><span class="full-price">$39.99</span></s></div>'), [("AAA", None)]),
+    ("recommendation aside outside cards is not a result",
+     '<main>' + item(A + PA) + '<aside><h3>You may also like</h3>' + link("REC", "Recommended Cable") + price(9) + '</aside></main>',
+     [("AAA", 11.0)]),
+    ("unmarked col-6 with its own plain price block stays priced",
+     '<div class="col-6"><div class="title">' + A + '</div><div class="price">' + PA + '</div></div>', [("AAA", 11.0)]),
+]
+
+MAINTENANCE = "<html><head><title>Maintenance</title></head><body><h1>We will be back soon</h1></body></html>"
+ZERO = '<html><body><main><h1>Search</h1><p>Sorry, no results were found for "zzz".</p></main></body></html>'
+STORES_NAN = ('<div class="stores" data-coord="[NaN, 174.76]"><h3 class="store-name">Auckland Example</h3>'
+              '<h4 class="card-subtitle">1 Example Street, Auckland</h4></div>')
+# (name, fetch outcome, argv, expected exit): 6 schema, 5 transport, 4 blocked.
+EXIT_ROWS = [
+    ("rc4 search plain HTTP 200 maintenance page", MAINTENANCE, ["search", "cable", "--json"], 6),
+    ("rc4 search transport error", "fetch_error", ["search", "cable", "--json"], 5),
+    ("rc4 search blocked fetch", "blocked", ["search", "cable", "--json"], 4),
+    ("search with an explicit zero-results message is an honest empty list", ZERO, ["search", "zzz", "--json"], 0),
+    ("rc4 stores NaN data-coord emits strict JSON", STORES_NAN, ["stores", "--json"], 0),
 ]
 
 
@@ -138,6 +191,41 @@ class CardPriceRegressionTable(unittest.TestCase):
                          ("USB-C Cable 1m", "Subtitle", "/img/AAA.jpg", "https://www.pbtech.co.nz/product/AAA/slug"))
 
 
+class ExitCodeRegressionTable(unittest.TestCase):
+    def test_rows(self):
+        import contextlib, io, json
+        from unittest.mock import patch
+
+        def outcome(body):
+            def fake_fetch(url, **_kw):
+                if body == "fetch_error":
+                    raise cli.nzfetch.FetchError(f"{url} unavailable after 1 attempt(s) (timed out)")
+                if body == "blocked":
+                    raise cli.nzfetch.Blocked(f"{url} blocked after 1 attempt(s) (HTTP 403)")
+                return body.encode("utf-8"), "text/html", url
+            return fake_fetch
+
+        for name, body, argv, expected in EXIT_ROWS:
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(row=name):
+                with patch.object(cli.nzfetch, "fetch_bytes", side_effect=outcome(body)), \
+                        patch.object(sys, "argv", ["cli.py", *argv]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    try:
+                        cli.main()
+                        code = 0
+                    except SystemExit as exc:
+                        code = exc.code
+                self.assertEqual(code, expected, err.getvalue())
+                self.assertNotIn("Traceback", err.getvalue())
+                if code == 0:
+                    data = json.loads(out.getvalue(), parse_constant=lambda token: self.fail(f"non-finite JSON {token}"))
+                    if argv[0] == "stores":
+                        self.assertEqual((data["stores"][0]["latitude"], data["stores"][0]["longitude"]), (None, 174.76))
+
+
 if __name__ == "__main__":
-    result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(CardPriceRegressionTable))
+    suite = unittest.TestSuite()
+    for case in (CardPriceRegressionTable, ExitCodeRegressionTable):
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
