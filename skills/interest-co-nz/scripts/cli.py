@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse,json,pathlib,re,sys,html
+import argparse,html,json,math,pathlib,re,sys
 from html.parser import HTMLParser
 from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 URL='https://www.interest.co.nz/borrowing'
 UA='Mozilla/5.0'
+ALLOWED_HOSTS=('www.interest.co.nz',)
 TERMS=['variable_floating','6_months','1_year','2_years','3_years','4_years','5_years']
+RATE_CELL_RE=re.compile(
+    r'^\s*(\d{1,2}(?:\.\d+)?)\s*(?:%\s*)?(?:p\.?a\.?\s*)?(?:[*†‡#\u00b9\u00b2\u00b3\u2070-\u2079]+|\(\d+\)|\[\d+\])?\s*$',
+    re.I,
+)
 def die(m,c=1): print(f'interest-co-nz: {m}',file=sys.stderr); raise SystemExit(c)
 class TableParser(HTMLParser):
- def __init__(self): super().__init__(); self.in_table=False; self.in_cell=False; self.cell_tag=''; self.buf=[]; self.row=[]; self.rows=[]; self.current_inst=''; self.current_product=''; self.current_alt=''; self.current_href=''
+ def __init__(self):
+  super().__init__(); self.in_table=False; self.found_table=False; self.table_depth=0
+  self.in_cell=False; self.cell_tag=''; self.buf=[]; self.row=[]; self.rows=[]
+  self.current_inst=''; self.current_product=''; self.current_alt=''; self.current_href=''
  def handle_starttag(self,tag,attrs):
-  a=dict(attrs); cls=a.get('class','')
-  if tag=='table' and a.get('id')=='interest_financial_datatable': self.in_table=True
+  a=dict(attrs)
+  if tag=='table':
+   if self.in_table: self.table_depth+=1
+   elif a.get('id')=='interest_financial_datatable': self.in_table=True; self.found_table=True; self.table_depth=1
   if self.in_table and tag=='tr': self.row=[]
   if self.in_table and tag in ('td','th'): self.in_cell=True; self.cell_tag=tag; self.buf=[]; self.current_alt=''; self.current_href=''
-  if self.in_cell and tag=='img' and a.get('title'): self.current_alt=a.get('title','')
+  if self.in_cell and tag=='img' and not self.current_alt: self.current_alt=a.get('title','') or a.get('alt','')
   if self.in_cell and tag=='a' and a.get('href') and not self.current_href: self.current_href=a.get('href')
  def handle_data(self,d):
   if self.in_cell: self.buf.append(d)
@@ -27,38 +37,86 @@ class TableParser(HTMLParser):
    self.in_cell=False
   elif self.in_table and tag=='tr':
    if self.row: self.rows.append(self.row)
-  elif self.in_table and tag=='table': self.in_table=False
+  elif self.in_table and tag=='table':
+   self.table_depth-=1
+   if self.table_depth<=0: self.in_table=False; self.table_depth=0
 def fetch():
- try: return nzfetch.fetch_text(URL, timeout=30)  # direct → rotating proxy on a block
- except nzfetch.Blocked as e: die(f'network error: {e}')
- except nzfetch.FetchError as e: die(str(e))
+ try: return nzfetch.fetch_text(URL, timeout=30, allowed_hosts=ALLOWED_HOSTS)  # direct → rotating proxy on a block
+ except nzfetch.RateLimited as e: die(f'network error: rate_limited: {e}', 4)
+ except nzfetch.Blocked as e: die(f'network error: {e}', 4)
+ except nzfetch.FetchError as e: die(f'network error: {e}', 5)
 def num(s):
- s=(s or '').strip();
+ s=(s or '').strip()
  if not s: return None
- m=re.search(r'\d+(?:\.\d+)?',s); return float(m.group(0)) if m else None
+ m=RATE_CELL_RE.fullmatch(s)
+ if not m: return None
+ val=float(m.group(1))
+ return val if math.isfinite(val) else None
+def header_term(label: str) -> str | None:
+ t=re.sub(r'\s+',' ',(label or '').strip().lower())
+ if not t: return None
+ if 'variable' in t or 'floating' in t: return 'variable_floating'
+ m=re.fullmatch(r'(\d+)\s*(month|months|mth|mths|year|years|yr|yrs)',t)
+ if m:
+  n=int(m.group(1))
+  unit='months' if m.group(2).startswith('m') else ('year' if n==1 else 'years')
+  return f'{n}_{unit}'
+ return None
+def parse_header_map(row: list[dict[str, Any]]) -> tuple[int, int, list[tuple[int, str]]] | None:
+ texts=[c['text'].strip().lower() for c in row]
+ is_header=all(c.get('tag')=='th' for c in row) or (bool(texts) and texts[0] in ('institution','bank','lender'))
+ if not is_header: return None
+ inst_col=0; prod_col=1; term_cols: list[tuple[int, str]]=[]
+ for i,t in enumerate(texts):
+  if t in ('institution','bank','lender'): inst_col=i
+  elif t in ('product','loan','type'): prod_col=i
+  else:
+   term=header_term(t)
+   if term: term_cols.append((i,term))
+ return (inst_col,prod_col,term_cols)
 def parse_rows():
  p=TableParser(); p.feed(fetch())
+ if not p.found_table:
+  die('schema error: mortgage rate table #interest_financial_datatable not found', 6)
  rows=[]; current_bank=''; current_link=''; current_product=''
+ header_map: tuple[int, int, list[tuple[int, str]]] | None=None
  for r in p.rows:
   texts=[c['text'] for c in r]
-  if not texts or texts[0]=='Institution': continue
+  if not texts: continue
+  maybe_header=parse_header_map(r)
+  if maybe_header is not None:
+   if not maybe_header[2]:
+    die('schema error: mortgage rate table header has no recognised rate term columns', 6)
+   header_map=maybe_header
+   continue
+  if header_map is None:
+   die('schema error: mortgage rate table missing header row before data', 6)
+  inst_col,prod_col,term_cols=header_map
   # special line with colspan normally parsed as blank bank/product + combined text
   if len(texts)<=3 and any('=' in t for t in texts):
    line=' '.join(t for t in texts if t)
    if rows: rows[-1].setdefault('special_lines',[]).append(line)
    continue
-  bank=texts[0] or current_bank
+  inst_text=texts[inst_col] if inst_col<len(texts) else ''
+  prod_text=texts[prod_col] if prod_col<len(texts) else ''
+  bank=inst_text or current_bank
   link=next((c.get('href') for c in r if c.get('href')), '') or current_link
-  product=texts[1] if len(texts)>1 else current_product
-  if texts[0]: current_bank=bank; current_link=link
-  if product: current_product=product
-  values=texts[2:9]
-  if len(values)<7: values += ['']*(7-len(values))
-  row={'institution':bank,'product':product,'url':link,'rates':{term:num(val) for term,val in zip(TERMS,values)},'raw_values':dict(zip(TERMS,values)),'special_lines':[]}
+  product=prod_text or current_product
+  if inst_text: current_bank=bank; current_link=link
+  if prod_text: current_product=product
+  rates={term:None for term in TERMS}
+  raw_values={term:'' for term in TERMS}
+  for idx,term in term_cols:
+   val=texts[idx] if idx<len(texts) else ''
+   raw_values[term]=val
+   rates[term]=num(val)
+  row={'institution':bank,'product':product,'url':link,'rates':rates,'raw_values':raw_values,'special_lines':[]}
   if bank and product and any(v is not None for v in row['rates'].values()): rows.append(row)
+ if not rows:
+  die('schema error: mortgage rate table contained no parseable rate rows', 6)
  return rows
 def out(d,j):
- if j: print(json.dumps(d,indent=2,ensure_ascii=False)); return
+ if j: print(json.dumps(d,indent=2,ensure_ascii=False,allow_nan=False)); return
  print(f"interest.co.nz mortgage rates: {len(d['rates'])} rows shown")
  for r in d['rates']:
   rates=' | '.join(f"{k.replace('_',' ')} {v:.2f}%" for k,v in r['rates'].items() if v is not None)
