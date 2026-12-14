@@ -332,6 +332,27 @@ class DimplesRegressionTests(unittest.TestCase):
         self.assertEqual((b["name"], b["address"], b["hours"], b["notes"]), ("B", "2 B Street", ["10-4"], ["Closed for renovation"]))
         self.assertIsNone(b["phone"])
 
+    def test_stores_regional_heading_or_map_link_between_cards(self) -> None:
+        # Recheck fixA #432: page chrome between two complete cards is not leaked store content.
+        def card(name: str, addr: str, hours: str) -> str:
+            return (
+                f"<div class=store-location><h3 class=store-location__title>{name}</h3>"
+                f"<div class=store-location__text><p>{addr}</p><p>Opening Hours: {hours}</p></div></div>"
+            )
+        auckland = card("Auckland", "25 Kent Street, Newmarket", "Mon-Sat 10am-5pm")
+        hamilton = card("Hamilton", "10 Te Rapa Road", "Daily 10am-4pm")
+        for between in ("<h2>Waikato stores</h2>", "<a href='/pages/map'>View all stores on a map</a>"):
+            html = f"<main><div class=list>{auckland}{between}{hamilton}</div></main>".encode("utf-8")
+            code, data, err = self._stores(html)
+            self.assertEqual(code, 0, f"{between}: {err}")
+            self.assertEqual([s["name"] for s in data["stores"]], ["Auckland", "Hamilton"])
+            self.assertEqual(data["stores"][1]["hours"], ["Daily 10am-4pm"])
+        # Store fields that escape into a heading or tel link still fail closed.
+        for between in ("<h2 class=store-location__text>Store Hours: 9-5</h2>", "<a href='tel:091234'>09 1234</a>"):
+            html = f"<main><div class=list>{auckland}{between}{hamilton}</div></main>".encode("utf-8")
+            code, _data, err = self._stores(html)
+            self.assertEqual(code, 6, f"{between}: {err}")
+
     def test_stores_unusable_pages_exit_6(self) -> None:
         for html in (
             b"<html><body><div class='locations'><h2>Auckland</h2><p>1 Queen St</p></div></body></html>",

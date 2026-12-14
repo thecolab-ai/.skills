@@ -627,8 +627,27 @@ def extract_stores(root: _Node) -> list[dict[str, Any]]:
                 raise StorefrontError("unexpected content between store-location containers", exit_code=EXIT_SCHEMA)
             seen_store = True
             continue
+        if _is_listing_chrome(node):
+            continue
         pending.extend(reversed(node.children))
     return stores
+
+
+_CHROME_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "a"})
+
+
+def _is_listing_chrome(node: _Node) -> bool:
+    """Regional headings and navigation links between store cards are page
+    chrome, not store content that escaped its container. Anything holding a
+    store-location field or a phone link is still treated as leaked content."""
+    if node.tag not in _CHROME_TAGS:
+        return False
+    for child in (node, *_iter_nodes(node)):
+        if any(cls.startswith(STORE_CLASS) for cls in child.classes):
+            return False
+        if child.tag == "a" and child.attrs.get("href", "").strip().lower().startswith("tel:"):
+            return False
+    return True
 
 
 def store_page(timeout: int) -> dict[str, Any]:
