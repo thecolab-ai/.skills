@@ -118,9 +118,10 @@ PROVIDER_TYPES = {
     "advice": {
         "query": "financial advice",
         "labels": ["Financial advice providers"],
-        "term_filter": ["financial advice"],
-        # Abbreviated licence chips such as "FAP – Class 2" (Financial Advice Provider).
-        "term_tokens": ["fap"],
+        "term_filter": ["financial advice", "financial adviser"],
+        # Abbreviated licence chips such as "FAP – Class 2" or "F.A.P. – Class 3"
+        # (Financial Advice Provider). Dotted/spaced initials are collapsed by _norm_term.
+        "term_tokens": ["fap", "faps"],
         "source_names": [
             "FMA Financial Advice Provider page",
             "Financial Service Providers Register",
@@ -139,7 +140,17 @@ PROVIDER_TYPE_CANONICAL = {
 
 
 def _norm_term(text: str) -> str:
-    return re.sub(r"[\s-]+", " ", (text or "").lower()).strip()
+    """Lower-case a licence chip and collapse dotted or spaced initials.
+
+    "F.A.P. – Class 3", "F. A. P." and "FAP" all normalise to contain the word
+    "fap", so the abbreviation token matches every spelling of the initialism.
+    """
+    t = (text or "").lower()
+    # Drop a full stop that ends a single-letter word: "f.a.p." -> "fap".
+    t = re.sub(r"(?<=\b[a-z])\.", "", t)
+    t = re.sub(r"[\s-]+", " ", t).strip()
+    # Join runs of single letters separated by spaces: "f a p" -> "fap".
+    return re.sub(r"\b([a-z])\s(?=[a-z]\b)", r"\1", t)
 
 
 def provider_types_from_terms(terms: list[str]) -> list[str]:

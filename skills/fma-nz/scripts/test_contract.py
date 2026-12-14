@@ -497,6 +497,35 @@ class FmaNzProbeTableTests(unittest.TestCase):
         self.assertEqual(self.names(payload), ["Example Advice Ltd"])
         self.assertEqual(payload["records"][0]["provider_types"], ["advice"])
 
+    def test_advice_chip_spellings_adversarial_rows(self) -> None:
+        # Recheck7 #483: "F.A.P. – Class 3" was dropped (main keeps every advice row).
+        # Each row: (chips, kept by --type advice). Kept rows must never regress vs main;
+        # decoys are rows main mislabelled as advice and the PR intentionally excludes.
+        rows = [
+            (("F.A.P. – Class 3",), True),  # exact repro
+            (("FAP – Class 2",), True),
+            (("fap (Class 1)",), True),
+            (("FAP – Class 2", "Crowdfunding service providers"), True),
+            (("F. A. P. – Class 1",), True),
+            (("Financial Advice Provider – Class 2",), True),
+            (("F.A.P Class 2",), True),
+            (("Financial adviser",), True),
+            (("FAP-Class 3",), True),
+            (("Fapping services",), False),
+            (("F.M.A. notice",), False),
+            (("Managed investment scheme managers",), False),
+            (("Financial markets infrastructure",), False),
+            (("F.A. Peer-to-peer lending",), False),
+        ]
+        for chips, kept in rows:
+            with self.subTest(chips=chips):
+                html_text = "<ul>" + _li("/business/licensed-providers/example-advice-ltd/", "Example Advice Ltd", terms=chips) + "</ul>"
+                rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--json"], html_text)
+                self.assertEqual(rc, 0)
+                self.assertEqual(self.names(payload), ["Example Advice Ltd"] if kept else [])
+                if kept:
+                    self.assertIn("advice", payload["records"][0]["provider_types"])
+
     def test_env_proxy_credentials_never_reach_output(self) -> None:
         # Known follow-up: env credentials (proxy URL / UA) must not be echoed into
         # source_url or any other output field, on success or failure.
