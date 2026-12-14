@@ -2,8 +2,55 @@
 from __future__ import annotations
 
 import html
+from html.parser import HTMLParser
 import re
 from urllib.parse import urljoin
+
+_CHROME_TAGS = frozenset({"header", "footer", "nav", "aside", "script", "style"})
+
+
+class _BodyTextExtractor(HTMLParser):
+    """Extract plain body text while stripping nested chrome/script/style regions."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self._skip_stack: list[str] = []
+        self._chunks: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        lower = tag.lower()
+        if lower in _CHROME_TAGS:
+            self._skip_stack.append(lower)
+        elif not self._skip_stack:
+            self._chunks.append(" ")
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if not self._skip_stack:
+            self._chunks.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        lower = tag.lower()
+        if lower in _CHROME_TAGS:
+            for idx in range(len(self._skip_stack) - 1, -1, -1):
+                if self._skip_stack[idx] == lower:
+                    del self._skip_stack[idx:]
+                    break
+        elif not self._skip_stack:
+            self._chunks.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self._skip_stack:
+            self._chunks.append(data)
+
+    def get_text(self) -> str:
+        return " ".join("".join(self._chunks).split())
+
+
+def _extract_body_text(text: str) -> str:
+    parser = _BodyTextExtractor()
+    parser.feed(text)
+    parser.close()
+    return parser.get_text()
 
 
 def clean(value: str) -> str:
@@ -104,8 +151,7 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
     if date_match:
         dt_attr = re.search(r'\bdatetime="([^"]+)"', date_match.group(1), re.I)
         published = dt_attr.group(1).strip() if dt_attr else clean(date_match.group(2))
-    body_scope = re.sub(r"<(?:header|footer|nav|aside)\b.*?</(?:header|footer|nav|aside)>", " ", text, flags=re.S | re.I)
-    plain = clean(body_scope)
+    plain = _extract_body_text(text)
     if re.search(r"recall (?:is |has been )?(?:closed|ended|withdrawn|no longer active)", plain, re.I):
         status, active = "closed", False
     elif re.search(r"(?:active|current) recall\b", plain, re.I):
