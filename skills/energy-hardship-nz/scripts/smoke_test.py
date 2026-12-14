@@ -128,6 +128,97 @@ def test_parser_fixtures() -> str:
 results.append(test_parser_fixtures())
 
 
+def test_burden_error_classification_fixtures() -> str:
+    import argparse
+    import contextlib
+    import importlib.util
+    import io
+    import zipfile
+
+    name = "parser fixtures: burden classifies corrupt workbook, transport, rate-limit, and block errors"
+    spec = importlib.util.spec_from_file_location("energy_hardship_cli_burden", CLI)
+    assert spec and spec.loader
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+
+    def invoke_burden(fake_fetch, *, json_flag: bool = True) -> tuple[int, str]:
+        orig_fetch = cli.nzfetch.fetch_bytes
+        cli.nzfetch.fetch_bytes = fake_fetch
+        buf = io.StringIO()
+        args = argparse.Namespace(breakdown="income-quintile", year="2023", timeout=5, json=json_flag)
+        try:
+            with contextlib.redirect_stdout(buf):
+                try:
+                    cli.cmd_burden(args)
+                except SystemExit as exc:
+                    code = exc.code if isinstance(exc.code, int) else 1
+                else:
+                    code = 0
+        finally:
+            cli.nzfetch.fetch_bytes = orig_fetch
+        return code, buf.getvalue()
+
+    # 1. Corrupt XLSX codebook inside HES ZIP => source_schema_failure, exit 6
+    bad_xlsx = io.BytesIO()
+    with zipfile.ZipFile(bad_xlsx, "w") as zf:
+        zf.writestr("dummy.txt", "not a workbook")
+    hes_zip = io.BytesIO()
+    with zipfile.ZipFile(hes_zip, "w") as zf:
+        zf.writestr("hes-datafile.csv", "Year,Table,MsCode,CatCode,HECCode,Estimate\n2023,T1,M001,C000A,04.5.01,45.0\n")
+        zf.writestr("hes-codes.xlsx", bad_xlsx.getvalue())
+    hes_zip_bytes = hes_zip.getvalue()
+
+    def fetch_corrupt_workbook(url, **_kwargs):
+        if url.endswith(".zip"):
+            return hes_zip_bytes, "application/zip", url
+        return b"<html></html>", "text/html", url
+
+    code, out = invoke_burden(fetch_corrupt_workbook)
+    payload = json.loads(out)
+    if code != 6 or payload.get("status") != "source_schema_failure" or payload.get("error") != "source_schema_failure":
+        return report("FAIL", name, f"corrupt workbook: code={code} payload={payload!r}")
+    code_txt, txt_out = invoke_burden(fetch_corrupt_workbook, json_flag=False)
+    if code_txt != 6 or "source_schema_failure" not in txt_out:
+        return report("FAIL", name, f"corrupt workbook text: code={code_txt} out={txt_out!r}")
+
+    # 2. Transport / 5xx failure => upstream_unavailable, exit 5
+    def fetch_transport_error(url, **_kwargs):
+        raise cli.nzfetch.FetchError("HTTP 503 Service Unavailable")
+
+    code, out = invoke_burden(fetch_transport_error)
+    payload = json.loads(out)
+    if code != 5 or payload.get("status") != "upstream_unavailable" or payload.get("error") != "upstream_unavailable":
+        return report("FAIL", name, f"transport error: code={code} payload={payload!r}")
+
+    # 3. HTTP 429 rate limiting => rate_limited, exit 4, retry_after preserved
+    def fetch_rate_limited(url, **_kwargs):
+        raise cli.nzfetch.RateLimited("HTTP 429 Too Many Requests", retry_after="42")
+
+    code, out = invoke_burden(fetch_rate_limited)
+    payload = json.loads(out)
+    if (
+        code != 4
+        or payload.get("status") != "rate_limited"
+        or payload.get("error") != "rate_limited"
+        or payload.get("retry_after") != "42"
+    ):
+        return report("FAIL", name, f"rate limited: code={code} payload={payload!r}")
+
+    # 4. Genuine WAF/Cloudflare block => blocked, exit 4
+    def fetch_blocked(url, **_kwargs):
+        raise cli.nzfetch.Blocked("HTTP 403 bot-challenge interstitial")
+
+    code, out = invoke_burden(fetch_blocked)
+    payload = json.loads(out)
+    if code != 4 or payload.get("status") != "blocked" or payload.get("error") != "blocked" or not payload.get("blocked_reason"):
+        return report("FAIL", name, f"blocked: code={code} payload={payload!r}")
+
+    return report("PASS", name)
+
+
+results.append(test_burden_error_classification_fixtures())
+
+
 def test_datasets_live() -> str:
     result = run(["datasets", "--json"])
     if result.returncode != 0:

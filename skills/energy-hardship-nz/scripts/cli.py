@@ -143,7 +143,20 @@ MBIE_MEASURES_2024 = [
 
 
 class UpstreamError(Exception):
-    """Raised when a public source cannot be reached or decoded."""
+    """Raised when a public source cannot be reached, is blocked, or fails schema decoding."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        category: str = "upstream_unavailable",
+        exit_code: int = 5,
+        retry_after: str | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.category = category
+        self.exit_code = exit_code
+        self.retry_after = retry_after
 
 
 def die(message: str, code: int = 1) -> None:
@@ -162,14 +175,29 @@ def read_url_bytes(url: str, timeout: int = TIMEOUT) -> bytes:
         return body
     except nzfetch.RateLimited as e:
         raise UpstreamError(
-            f"network error calling {url}: rate_limited (retry_after={e.retry_after}): {e}"
+            f"network error calling {url}: rate_limited (retry_after={e.retry_after}): {e}",
+            category="rate_limited",
+            exit_code=4,
+            retry_after=e.retry_after,
         ) from None
     except nzfetch.Blocked as e:
-        raise UpstreamError(f"network error calling {url}: {e}") from None
+        raise UpstreamError(
+            f"network error calling {url}: {e}",
+            category="blocked",
+            exit_code=4,
+        ) from None
     except nzfetch.FetchError as e:
-        raise UpstreamError(str(e)) from None
+        raise UpstreamError(
+            str(e),
+            category="upstream_unavailable",
+            exit_code=5,
+        ) from None
     except (TimeoutError, OSError) as e:
-        raise UpstreamError(f"network error calling {url}: {e}") from None
+        raise UpstreamError(
+            f"network error calling {url}: {e}",
+            category="upstream_unavailable",
+            exit_code=5,
+        ) from None
 
 
 def read_url_text(url: str, timeout: int = TIMEOUT) -> str:
@@ -425,7 +453,11 @@ def list_ea_disconnection_blobs(timeout: int) -> list[dict[str, Any]]:
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as e:
-        raise UpstreamError(f"invalid Azure Blob XML for {EA_DISCONNECTION_PREFIX}: {e}") from None
+        raise UpstreamError(
+            f"invalid Azure Blob XML for {EA_DISCONNECTION_PREFIX}: {e}",
+            category="source_schema_failure",
+            exit_code=6,
+        ) from None
     documents = []
     for blob in root.findall(".//Blob"):
         name = blob.findtext("Name") or ""
@@ -510,13 +542,21 @@ def xlsx_rows(blob: bytes, sheet_name: str) -> list[list[str]]:
         with zipfile.ZipFile(io.BytesIO(blob)) as zf:
             sheets = workbook_sheets(zf)
             if sheet_name not in sheets:
-                raise UpstreamError(f"XLSX workbook has no sheet named {sheet_name!r}")
+                raise UpstreamError(
+                    f"XLSX workbook has no sheet named {sheet_name!r}",
+                    category="source_schema_failure",
+                    exit_code=6,
+                )
             strings = shared_strings(zf)
             root = ET.fromstring(zf.read(sheets[sheet_name]))
     except UpstreamError:
         raise
     except (zipfile.BadZipFile, KeyError, ET.ParseError) as e:
-        raise UpstreamError(f"invalid XLSX workbook: {e}") from None
+        raise UpstreamError(
+            f"invalid XLSX workbook: {e}",
+            category="source_schema_failure",
+            exit_code=6,
+        ) from None
     rows = []
     for row in root.findall("a:sheetData/a:row", XLSX_NS):
         values: list[str] = []
@@ -552,22 +592,35 @@ def load_hes(timeout: int) -> tuple[list[dict[str, str]], dict[str, str], dict[s
     url = stats_csv_zip_url(timeout=timeout)
     raw = read_url_bytes(url, timeout=timeout)
     try:
-        zf = zipfile.ZipFile(io.BytesIO(raw))
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            csv_name = next((n for n in zf.namelist() if n.lower().endswith(".csv") and "datafile" in n.lower()), None)
+            codebook_name = next((n for n in zf.namelist() if n.lower().endswith(".xlsx") and "codes" in n.lower()), None)
+            if not csv_name:
+                raise UpstreamError(
+                    f"Stats NZ HES ZIP has no datafile CSV; members: {', '.join(zf.namelist())}",
+                    category="source_schema_failure",
+                    exit_code=6,
+                )
+            if not codebook_name:
+                raise UpstreamError(
+                    f"Stats NZ HES ZIP has no codes XLSX; members: {', '.join(zf.namelist())}",
+                    category="source_schema_failure",
+                    exit_code=6,
+                )
+
+            with zf.open(csv_name) as raw_csv:
+                reader = csv.DictReader(io.TextIOWrapper(raw_csv, encoding="utf-8-sig", newline=""))
+                rows = list(reader)
+
+            codebook = zf.read(codebook_name)
+    except UpstreamError:
+        raise
     except zipfile.BadZipFile as e:
-        raise UpstreamError(f"Stats NZ HES release was not a valid ZIP: {e}") from None
-
-    csv_name = next((n for n in zf.namelist() if n.lower().endswith(".csv") and "datafile" in n.lower()), None)
-    codebook_name = next((n for n in zf.namelist() if n.lower().endswith(".xlsx") and "codes" in n.lower()), None)
-    if not csv_name:
-        raise UpstreamError(f"Stats NZ HES ZIP has no datafile CSV; members: {', '.join(zf.namelist())}")
-    if not codebook_name:
-        raise UpstreamError(f"Stats NZ HES ZIP has no codes XLSX; members: {', '.join(zf.namelist())}")
-
-    with zf.open(csv_name) as raw_csv:
-        reader = csv.DictReader(io.TextIOWrapper(raw_csv, encoding="utf-8-sig", newline=""))
-        rows = list(reader)
-
-    codebook = zf.read(codebook_name)
+        raise UpstreamError(
+            f"Stats NZ HES release was not a valid ZIP: {e}",
+            category="source_schema_failure",
+            exit_code=6,
+        ) from None
     code_map = {}
     for row in xlsx_rows(codebook, "NZHEC")[1:]:
         if len(row) >= 2 and row[0]:
@@ -754,16 +807,23 @@ def cmd_measures(args: argparse.Namespace) -> None:
 
 def cmd_burden(args: argparse.Namespace) -> None:
     year = parse_year(args.year)
+    exit_code = 0
     try:
         result = hes_energy_expenditure(year, args.timeout)
     except UpstreamError as e:
-        payload = {
-            "status": "blocked",
+        exit_code = e.exit_code
+        payload: dict[str, Any] = {
+            "status": e.category,
+            "error": e.category,
+            "message": str(e),
             "requested_breakdown": args.breakdown,
             "year": year,
             "records": [],
-            "blocked_reason": str(e),
         }
+        if e.category == "blocked":
+            payload["blocked_reason"] = str(e)
+        if e.category == "rate_limited":
+            payload["retry_after"] = e.retry_after
     else:
         payload = {
             **result,
@@ -781,11 +841,13 @@ def cmd_burden(args: argparse.Namespace) -> None:
                 "Do not use this as a 10 percent or 2M income-burden estimate without an income denominator source.",
             ],
         }
+        if payload.get("status") == "blocked":
+            exit_code = 4
 
     def render(p: dict[str, Any]) -> None:
         print(f"Stats NZ HES domestic-energy expenditure, {year} ({p['status']})")
-        if p["status"] == "blocked":
-            print(p.get("blocked_reason", "No data available."))
+        if p["status"] in {"blocked", "rate_limited", "upstream_unavailable", "source_schema_failure"}:
+            print(p.get("message") or p.get("blocked_reason") or "No data available.")
             return
         print(f"Requested breakdown: {p['requested_breakdown']} (not available in public CSV)")
         for item in p["records"]:
@@ -795,8 +857,8 @@ def cmd_burden(args: argparse.Namespace) -> None:
         print(p["burden_blocked_reason"])
 
     output(payload, args.json, render)
-    if payload.get("status") == "blocked":
-        raise SystemExit(4)
+    if exit_code:
+        raise SystemExit(exit_code)
 
 
 def cmd_disconnections(args: argparse.Namespace) -> None:
