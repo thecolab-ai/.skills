@@ -52,11 +52,17 @@ def main() -> int:
     assert any("privacy" in item.lower() for item in checklist["items"])
 
     # Live fetch of a source known to permit plain HTTP in normal environments.
-    fetch = require_json(run_cmd("fetch", "privacy-ai", "--json", timeout=45))
-    if not fetch.get("ok"):
-        # Upstream/network flakiness should not fail CI for a source-map skill.
+    fetch_proc = run_cmd("fetch", "privacy-ai", "--json", timeout=45)
+    try:
+        fetch = json.loads(fetch_proc.stdout)
+    except json.JSONDecodeError as exc:
+        raise AssertionError(f"invalid JSON from fetch: {exc}\nSTDOUT={fetch_proc.stdout[:500]}\nSTDERR={fetch_proc.stderr}") from exc
+    if fetch_proc.returncode in (4, 5) and not fetch.get("ok"):
+        # Upstream/network flakiness or bot wall should not fail CI for a source-map skill.
         print(f"SKIP live fetch check: {fetch.get('error')} {fetch.get('detail', '')}")
     else:
+        if fetch_proc.returncode != 0 or not fetch.get("ok"):
+            raise AssertionError(f"fetch failed unexpectedly (rc={fetch_proc.returncode}): {fetch}")
         assert fetch["url"].startswith("https://www.privacy.org.nz/")
         assert fetch.get("preview") or fetch.get("metadata_only")
         print("[PASS] live official privacy AI source retrieval")

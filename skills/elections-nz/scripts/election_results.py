@@ -3,10 +3,18 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 import re
 import unicodedata
 from html import unescape
 from urllib.parse import urljoin, urlparse
+
+
+def _parse_float(raw: str) -> float:
+    value = float(raw)
+    if not math.isfinite(value):
+        raise ValueError(f"non-finite numeric value in election results export: {raw!r}")
+    return value
 
 
 def _csv_rows(text: str) -> list[list[str]]:
@@ -35,9 +43,9 @@ def parse_overall_results(text: str, source_url: str, retrieved_at: str) -> list
             continue
         results.append(_record({
             "party": padded[0], "category": category, "list_seats": int(padded[1]),
-            "party_votes": int(padded[2] or 0), "party_vote_percentage": float(padded[3] or 0),
+            "party_votes": int(padded[2] or 0), "party_vote_percentage": _parse_float(padded[3] or "0"),
             "party_list_size": int(padded[4] or 0), "electorate_seats": int(padded[5] or 0),
-            "electorate_votes": int(padded[6] or 0), "electorate_vote_percentage": float(padded[7] or 0),
+            "electorate_votes": int(padded[6] or 0), "electorate_vote_percentage": _parse_float(padded[7] or "0"),
             "electorate_candidates": int(padded[8] or 0), "total_seats": int(padded[1]) + int(padded[5] or 0),
         }, source_url, retrieved_at))
     if not results:
@@ -64,7 +72,7 @@ def parse_turnout(text: str, source_url: str, retrieved_at: str) -> list[dict[st
         values: dict[str, object] = {"electorate": row[0]}
         for index, name in enumerate(names[1:], 1):
             raw = row[index].replace(",", "")
-            values[name] = float(raw) if "percentage" in name else int(raw)
+            values[name] = _parse_float(raw) if "percentage" in name else int(raw)
         results.append(_record(values, source_url, retrieved_at))
     if not results:
         raise ValueError("turnout export contained no electorate records")
@@ -84,7 +92,7 @@ def parse_winning_candidates(text: str, source_url: str, retrieved_at: str) -> l
         results.append(_record({
             "electorate": padded[0], "candidate": padded[1], "party": padded[2],
             "valid_votes": int(padded[3].replace(",", "")), "majority": int(padded[4].replace(",", "") or 0),
-            "vote_percentage": float(padded[5].rstrip("%") or 0), "on_party_list": padded[6].casefold() == "yes",
+            "vote_percentage": _parse_float(padded[5].rstrip("%") or "0"), "on_party_list": padded[6].casefold() == "yes",
         }, source_url, retrieved_at))
     if not results:
         raise ValueError("winning-candidates export contained no candidate records")
