@@ -166,6 +166,31 @@ def test_real_challenge_pages_still_blocked() -> None:
     assert rc == 4 and payload["blocked"] is True, (rc, payload)
 
 
+def test_short_policy_page_with_cloudflare_script_is_not_blocked() -> None:
+    # Review regression: a short, complete policy page with Cloudflare's ordinary
+    # JS-detection script must return its content, not exit 4.
+    page = (
+        "<!doctype html><html><head><title>AI guidance</title></head><body><main>"
+        "<h1>Public service AI guidance</h1>"
+        "<p>Agencies should assess privacy and human oversight before deploying generative AI tools.</p>"
+        "</main>"
+        '<script>(function(){var a=document.createElement("script");'
+        'a.src="/cdn-cgi/challenge-platform/scripts/jsd/main.js";document.head.appendChild(a);})();</script>'
+        "</body></html>"
+    )
+    rc, payload = _fetch_html(page)
+    assert rc == 0, (rc, payload)
+    assert payload["ok"] is True and not payload.get("blocked"), payload
+    assert "Public service AI guidance" in payload["preview"], payload["preview"]
+    # A vendor script with no readable page at all is still a challenge (exit 4).
+    perfdrive = (
+        "<html><head><script src='/ssq/perfdrive-captcha.js'></script>"
+        "</head><body></body></html>"
+    )
+    rc, payload = _fetch_html(perfdrive)
+    assert rc == 4 and payload["blocked"] is True, (rc, payload)
+
+
 def test_self_closing_svg_does_not_truncate_content() -> None:
     # Failing inputs (rows 9, 10).
     html9 = (
@@ -268,6 +293,7 @@ def main() -> int:
     test_command_fetch_fails_closed_with_classified_exit_codes()
     test_injected_incapsula_beacon_on_normal_page_is_not_blocked()
     test_real_challenge_pages_still_blocked()
+    test_short_policy_page_with_cloudflare_script_is_not_blocked()
     test_self_closing_svg_does_not_truncate_content()
     test_svg_nesting_and_unclosed_svg()
     test_review_passing_probe_rows()

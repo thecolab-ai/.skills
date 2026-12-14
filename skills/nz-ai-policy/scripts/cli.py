@@ -255,33 +255,44 @@ def strip_html(text: str) -> str:
     return out.strip()
 
 
-# Bot-wall vendor strings. Vendors inject these scripts into normal pages too
-# (for example Imperva's /_Incapsula_Resource beacon before </body>), so on
-# their own they never mean "blocked"; they only count on a challenge-sized page.
+# Challenge/denial wording that a bot wall shows instead of the page.
 _CHALLENGE_MARKERS = (
-    "incapsula",
-    "_incap",
     "request unsuccessful",
     "access denied",
-    "challenge-platform",
-    "perfdrive",
     "cf-chl",
     "just a moment",
     "checking your browser",
     "attention required",
 )
+# Bot-wall vendor script strings. Vendors inject these into normal pages too
+# (Imperva's /_Incapsula_Resource beacon, Cloudflare's challenge-platform JS
+# detection), so they only mean "blocked" on a page with no readable content.
+_VENDOR_SCRIPT_MARKERS = (
+    "incapsula",
+    "_incap",
+    "challenge-platform",
+    "perfdrive",
+)
 # A challenge/interstitial page carries almost no readable text.
 _CHALLENGE_MAX_TEXT = 1000
+# A vendor script alone is a challenge only when the page shows (almost) nothing.
+_VENDOR_ONLY_MAX_TEXT = 40
 
 
 def is_blocked_html(raw: str, readable: str | None = None) -> bool:
-    """True only for a challenge page: vendor/denial marker AND a near-empty body."""
+    """True only for a challenge page, never for real content with a vendor script.
+
+    Challenge wording counts on a near-empty body; a vendor script alone counts
+    only when the page has essentially no readable text."""
     lower = raw.lower()
-    if not any(marker in lower for marker in _CHALLENGE_MARKERS):
+    wording = any(marker in lower for marker in _CHALLENGE_MARKERS)
+    vendor = any(marker in lower for marker in _VENDOR_SCRIPT_MARKERS)
+    if not (wording or vendor):
         return False
     if readable is None:
         readable = strip_html(raw)
-    return len(readable) < _CHALLENGE_MAX_TEXT
+    limit = _CHALLENGE_MAX_TEXT if wording else _VENDOR_ONLY_MAX_TEXT
+    return len(readable) < limit
 
 
 def fetch_source(source: Source, timeout: int = DEFAULT_TIMEOUT, max_chars: int = 4000) -> dict[str, Any]:
