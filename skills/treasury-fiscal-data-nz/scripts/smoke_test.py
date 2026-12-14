@@ -126,7 +126,10 @@ def summary_workbook(debt_label: str, debt_values: list[float]) -> bytes:
     )
 
 
-def expenditure_workbook(year_value: object = 2027) -> bytes:
+def expenditure_workbook(
+    year_value: object = 2027,
+    amount_value: object = 33031368,
+) -> bytes:
     return fixture_workbook(
         {
             "Raw Data": [
@@ -160,7 +163,7 @@ def expenditure_workbook(year_value: object = 2027) -> bytes:
                     "Departmental Output Expenses",
                     None,
                     "Health",
-                    33031368,
+                    amount_value,
                     year_value,
                     "Main Estimates",
                     "A",
@@ -282,7 +285,7 @@ for vote_query in ("Health", "Vote Health"):
     assert matches[0]["forecast_status"] == "main estimates"
     assert matches[0]["cell"] == "K2" and matches[0]["provenance"] == "Raw Data!K2"
 
-# Boolean year values and malformed workbooks must fail closed.
+# Boolean year values, non-finite/overflowing amounts, and malformed workbooks must fail closed.
 try:
     search_appropriations(
         expenditure_workbook(year_value=True),
@@ -296,6 +299,71 @@ except ValueError as exc:
     assert "invalid year or amount" in str(exc)
 else:
     raise AssertionError("boolean year value must fail closed")
+
+
+def _with_raw_amount_xml(raw_v: str) -> bytes:
+    src = io.BytesIO(expenditure_workbook())
+    dst = io.BytesIO()
+    with zipfile.ZipFile(src, "r") as zin, zipfile.ZipFile(dst, "w", zipfile.ZIP_DEFLATED) as zout:
+        for info in zin.infolist():
+            data = zin.read(info.filename)
+            if info.filename == "xl/worksheets/sheet1.xml":
+                data = data.replace(b"<v>33031368</v>", f"<v>{raw_v}</v>".encode("utf-8"))
+            zout.writestr(info, data)
+    return dst.getvalue()
+
+
+for bad_workbook, label in (
+    (expenditure_workbook(amount_value=float("inf")), "Infinity amount"),
+    (expenditure_workbook(amount_value=float("-inf")), "-Infinity amount"),
+    (expenditure_workbook(amount_value=float("nan")), "NaN amount"),
+    (_with_raw_amount_xml("1e400"), "overflowing numeric 1e400 amount"),
+):
+    try:
+        search_appropriations(
+            bad_workbook,
+            "Health",
+            appropriation_publication,
+            "https://www.treasury.govt.nz/expenditure.xlsx",
+            STAMP,
+            vote_only=True,
+        )
+    except ValueError as exc:
+        assert "invalid year or amount" in str(exc) or "non-finite" in str(exc), str(exc)
+    else:
+        raise AssertionError(f"{label} must fail closed")
+
+with (
+    patch.object(
+        treasury_cli,
+        "get_resources",
+        return_value=[
+            {
+                "title": "Expenditure Data",
+                "format": "xlsx",
+                "url": "https://www.treasury.govt.nz/expenditure.xlsx",
+            }
+        ],
+    ),
+    patch.object(
+        treasury_cli.nzfetch,
+        "fetch_bytes",
+        return_value=(
+            _with_raw_amount_xml("1e400"),
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "https://www.treasury.govt.nz/expenditure.xlsx",
+        ),
+    ),
+    patch.object(sys, "argv", ["cli.py", "vote", "Health", "--json"]),
+):
+    out_buf = io.StringIO()
+    err_buf = io.StringIO()
+    with redirect_stdout(out_buf), patch.object(sys, "stderr", err_buf):
+        rc = treasury_cli.main()
+    assert rc == 6, (rc, out_buf.getvalue(), err_buf.getvalue())
+    assert out_buf.getvalue() == ""
+    err_payload = json.loads(err_buf.getvalue())
+    assert err_payload["error"] == "invalid_input_or_source_schema"
 
 try:
     parse_key_indicators(b"not an xlsx archive", befu, BEFU_PAGE, STAMP)

@@ -219,7 +219,10 @@ def main():
             envelope['meta']['latest_data'] = data[0]['publication_title']
         print(
             json.dumps(
-                envelope if args.json else data, indent=2, ensure_ascii=False
+                envelope if args.json else data,
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
             )
         )
         return 0

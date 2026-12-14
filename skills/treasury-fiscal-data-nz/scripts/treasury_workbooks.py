@@ -62,9 +62,11 @@ def _parse_cell_value(cell: ET.Element, shared: list[str]) -> object:
         return raw == "1"
     try:
         parsed = float(raw)
-        return int(parsed) if parsed.is_integer() and "." not in raw and "e" not in raw.lower() else parsed
     except ValueError:
         return raw
+    if not math.isfinite(parsed):
+        raise ValueError(f"Treasury workbook cell has a non-finite numeric value: {raw!r}")
+    return int(parsed) if parsed.is_integer() and "." not in raw and "e" not in raw.lower() else parsed
 
 
 class _StdlibSheet:
@@ -672,6 +674,7 @@ def search_appropriations(
             or isinstance(year, bool)
             or not isinstance(amount, (int, float))
             or isinstance(amount, bool)
+            or (isinstance(amount, float) and not math.isfinite(amount))
         ):
             raise ValueError(
                 f"Treasury expenditure value has an invalid year or amount at Raw Data row {row_number}"
