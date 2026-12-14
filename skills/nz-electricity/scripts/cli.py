@@ -20,6 +20,7 @@ import urllib.parse
 import urllib.request
 from collections import defaultdict
 from typing import Any, Callable, Iterable
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pathlib
 
@@ -362,6 +363,18 @@ def request(
     return body, final_url
 
 
+def _reject_non_finite(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {token}")
+
+
+def nz_today() -> dt.date:
+    try:
+        tz = ZoneInfo("Pacific/Auckland")
+    except ZoneInfoNotFoundError:
+        tz = dt.timezone(dt.timedelta(hours=12))
+    return dt.datetime.now(tz).date()
+
+
 def request_json(path: str, params: dict[str, Any] | None = None, timeout: int = 20) -> Any:
     url = EM6_BASE + path
     if params:
@@ -370,16 +383,16 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
     try:
         body, _final = request(url, timeout=timeout)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=5)
     raw = body.decode("utf-8", "replace")
     if not raw:
         return None
     try:
-        return json.loads(raw)
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        return json.loads(raw, parse_constant=_reject_non_finite)
+    except (json.JSONDecodeError, ValueError) as e:
+        die(f"invalid JSON from {url}: {e}", code=6)
 
 
 def request_url_json(
@@ -398,7 +411,7 @@ def request_url_json(
         req_headers.update(headers)
     data = None
     if body is not None:
-        data = json.dumps(body).encode("utf-8")
+        data = json.dumps(body, allow_nan=False).encode("utf-8")
         req_headers.setdefault("Content-Type", "application/json")
     method_arg = method if method and method.upper() != "GET" else None
     payload, _final = request(
@@ -410,7 +423,7 @@ def request_url_json(
         method=method_arg,
     )
     raw = payload.decode("utf-8", "replace")
-    return json.loads(raw) if raw else None
+    return json.loads(raw, parse_constant=_reject_non_finite) if raw else None
 
 
 def read_url_text(url: str, timeout: int = 30) -> str:
@@ -645,14 +658,13 @@ def demand_report_url(start: dt.date, end: dt.date, region_type: str) -> str:
         "RegionType": region_type,
         "TimeScale": "TP",
         "Show": "Gwh",
-        "_rsdr": "Y6",
         "_si": "v|4",
     }
     return EMI_DEMAND_REPORT + "?" + urllib.parse.urlencode(params)
 
 
 def cmd_demand(args: argparse.Namespace) -> None:
-    today = dt.datetime.now(dt.timezone.utc).date()
+    today = nz_today()
     start = parse_date(args.from_date) if args.from_date else today
     end = parse_date(args.to_date) if args.to_date else start
     if end < start:
@@ -1079,6 +1091,12 @@ def cmd_prices(args: argparse.Namespace) -> None:
                 covered_dates.add(day.isoformat())
             else:
                 missing_sources.append(day.isoformat())
+
+    if not sources:
+        die(
+            f"failed to retrieve any EMI energy price files for {start.isoformat()} to {end.isoformat()}",
+            code=5,
+        )
 
     prices = []
     for row in rows:
@@ -1516,6 +1534,8 @@ def fetch_powerco_outages(include_all: bool) -> list[dict[str, Any]]:
     for feature in payload.get("features") or []:
         attrs = feature.get("attributes") or {}
         status = "planned" if attrs.get("planned_outage") else "current"
+        if not include_all and status == "planned":
+            continue
         records.append(
             outage_record(
                 "powerco",
@@ -1622,7 +1642,7 @@ def fetch_unison_outages(include_all: bool) -> list[dict[str, Any]]:
     for item in payload if isinstance(payload, list) else []:
         state = clean_text(item.get("outageState") or item.get("outageStatus") or item.get("outageType")) or "unknown"
         state_key = state.lower()
-        if state_key in ("cancelled", "completed", "recent"):
+        if state_key in ("cancelled", "completed"):
             continue
         if not include_all and state_key not in ("current", "ongoing"):
             continue
@@ -1851,6 +1871,13 @@ def cmd_outages(args: argparse.Namespace) -> None:
         "errors": errors,
     }
     emit(data, args.json, render_outages)
+    if company_keys and len(errors) == len(company_keys):
+        low_errors = [e.lower() for e in errors]
+        if all("blocked" in e or "rate_limited" in e or "http 429" in e or "http 403" in e for e in low_errors):
+            raise SystemExit(4)
+        if all("invalid json" in e or "non-finite" in e for e in low_errors):
+            raise SystemExit(6)
+        raise SystemExit(5)
 
 
 def http_probe(
@@ -2654,7 +2681,7 @@ def cmd_solar_streets(args: argparse.Namespace) -> None:
 
 def emit(data: dict[str, Any], as_json: bool, render: Callable[[dict[str, Any]], str]) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(render(data))
 
