@@ -11,6 +11,7 @@ import datetime as dt
 from email.utils import parsedate_to_datetime
 import functools
 import html
+import html.entities
 import json
 import re
 import pathlib
@@ -251,32 +252,85 @@ def parse_atom_items(xml: str, feed: dict) -> list[dict]:
     return items
 
 
-def _has_feed_root(xml: str) -> bool:
-    """Parse through the root start tag, leaving item decoding to the feed readers."""
+NON_FEED_ERROR = "unexpected non-feed response"
+TRUNCATED_FEED_ERROR = "truncated or malformed feed"
+_LEADING_JUNK = "\ufeff \t\r\n"
+_XML_PREDEFINED = {"amp;", "lt;", "gt;", "quot;", "apos;"}
+_NAMED_ENTITY = re.compile(r"&([A-Za-z][A-Za-z0-9]*;)")
+_RDF_ROOT = "http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF"
+_FEED_END = re.compile(r"</(?:[\w.-]+:)?(?:rss|feed|RDF)\s*>(?:\s|<!--[\s\S]*?-->|<\?[\s\S]*?\?>)*$")
+_ITEM_OPEN = re.compile(r"<(item|entry)\b(?![^>]*/>)", re.IGNORECASE)
+_ITEM_CLOSE = re.compile(r"</(item|entry)\s*>", re.IGNORECASE)
+
+
+def _xml_safe_entities(xml: str) -> str:
+    """Rewrite HTML named entities (&nbsp;) as numeric references so Expat can
+    check well-formedness; feeds routinely use them and the item readers decode them."""
+    def replace(m: re.Match) -> str:
+        name = m.group(1)
+        if name in _XML_PREDEFINED or name not in html.entities.html5:
+            return m.group(0)
+        return "".join(f"&#{ord(ch)};" for ch in html.entities.html5[name])
+    return _NAMED_ENTITY.sub(replace, xml)
+
+
+def inspect_feed(xml: str) -> tuple[str | None, str | None]:
+    """Return (feed kind, error) where kind is "rss" or "atom".
+
+    The kind comes from the document root, not from the configured source format,
+    so an RSS source that switches to Atom is still read. A document whose root is
+    not rss/RDF/feed is a non-feed (e.g. an HTML maintenance page wrapping RSS).
+    A feed root whose document ends before the root closes (cut mid-item, missing
+    end tags) is truncated: it must fail closed instead of reading as an empty feed.
+    """
     class RootFound(Exception):
         pass
 
+    body = _xml_safe_entities(xml.lstrip(_LEADING_JUNK))
     root = ""
 
     def start_element(name: str, _attrs: dict) -> None:
         nonlocal root
-        root = name
-        raise RootFound
+        if not root:
+            root = name
+            if not (name.rsplit(" ", 1)[-1].lower() in {"rss", "feed"} or name == _RDF_ROOT):
+                raise RootFound
 
     parser = expat.ParserCreate(namespace_separator=" ")
     parser.StartElementHandler = start_element
+    complete = False
     try:
-        # Stop at the root so item readers can still tolerate HTML entities in feeds.
-        # Many servers (WordPress/PHP especially) emit whitespace or a BOM before
-        # the XML declaration, which Expat would otherwise reject outright.
-        parser.Parse(xml.lstrip("﻿ \t\r\n"), True)
+        # Feed everything without the end-of-document flag first: an error here is a
+        # mid-document defect (stray "&", bad token). Only the final call checks that
+        # every element, including the root, was closed.
+        parser.Parse(body, False)
     except RootFound:
-        return root.rsplit(" ", 1)[-1].lower() in {"rss", "feed"} or root == (
-            "http://www.w3.org/1999/02/22-rdf-syntax-ns# RDF"
-        )
+        return None, NON_FEED_ERROR
     except expat.ExpatError:
-        return False
-    return False
+        if not root:
+            return None, NON_FEED_ERROR
+        # Tolerate a sloppy but complete feed: the root must close at the very end
+        # and every item/entry that opens must also close.
+        if not _FEED_END.search(body) or len(_ITEM_OPEN.findall(body)) != len(_ITEM_CLOSE.findall(body)):
+            return None, TRUNCATED_FEED_ERROR
+        complete = True
+    if not root:
+        return None, NON_FEED_ERROR
+    if not complete:
+        try:
+            parser.Parse("", True)
+        except expat.ExpatError:
+            return None, TRUNCATED_FEED_ERROR
+    return ("atom" if root.rsplit(" ", 1)[-1].lower() == "feed" else "rss"), None
+
+
+def _has_feed_root(xml: str) -> bool:
+    return inspect_feed(xml)[1] is None
+
+
+def _failed(feed: dict, error: str, kind: str, start: float) -> dict:
+    return {"feed": feed, "items": [], "ok": False, "error": error, "errorKind": kind,
+            "durationMs": round((time.monotonic() - start) * 1000)}
 
 
 def fetch_feed(feed: dict) -> dict:
@@ -287,17 +341,30 @@ def fetch_feed(feed: dict) -> dict:
             timeout=DEFAULT_TIMEOUT,
             accept="application/rss+xml,application/atom+xml,application/xml,text/xml,*/*",
         )
-        duration_ms = round((time.monotonic() - start) * 1000)
-        if not _has_feed_root(xml):
-            return {"feed": feed, "items": [], "ok": False, "error": "unexpected non-feed response", "durationMs": duration_ms}
-        items = parse_atom_items(xml, feed) if feed.get("format") == "atom" else parse_rss_items(xml, feed)
-        return {"feed": feed, "items": items, "ok": True, "error": None, "durationMs": duration_ms}
     except nzfetch.Blocked as e:
-        return {"feed": feed, "items": [], "ok": False, "error": f"network error: {e}", "durationMs": round((time.monotonic() - start) * 1000)}
+        return _failed(feed, f"blocked: {e}", "blocked", start)
     except nzfetch.FetchError as e:
-        return {"feed": feed, "items": [], "ok": False, "error": str(e), "durationMs": round((time.monotonic() - start) * 1000)}
-    except Exception as err:
-        return {"feed": feed, "items": [], "ok": False, "error": str(err), "durationMs": round((time.monotonic() - start) * 1000)}
+        return _failed(feed, str(e), "transport", start)
+    except Exception as err:  # noqa: BLE001 - unexpected fetch failure is still a transport failure
+        return _failed(feed, f"network error: {err}", "transport", start)
+    try:
+        kind, error = inspect_feed(xml)
+        if error:
+            return _failed(feed, error, "schema", start)
+        items = parse_atom_items(xml, feed) if kind == "atom" else parse_rss_items(xml, feed)
+    except Exception as err:  # noqa: BLE001 - a parser crash means the source shape changed
+        return _failed(feed, f"parser failure: {err}", "schema", start)
+    duration_ms = round((time.monotonic() - start) * 1000)
+    return {"feed": feed, "items": items, "ok": True, "error": None, "durationMs": duration_ms}
+
+
+EXIT_FOR_ERROR_KIND = {"schema": 6, "transport": 5, "blocked": 4}
+
+
+def failure_exit_code(results: list[dict]) -> int:
+    """6 schema, 4 blocked when every failure agrees; otherwise 5 transport."""
+    kinds = {r.get("errorKind", "transport") for r in results if not r["ok"]}
+    return EXIT_FOR_ERROR_KIND[kinds.pop()] if len(kinds) == 1 else 5
 
 
 def fetch_feeds(feed_ids: list[str] | None = None) -> list[dict]:
@@ -548,7 +615,7 @@ def items_to_json(items: list[dict]) -> list[dict]:
 
 def emit(data: Any, as_json: bool, render_fn) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False, default=str))
+        print(json.dumps(data, indent=2, ensure_ascii=False, default=str, allow_nan=False))
     else:
         print(render_fn())
 
@@ -558,7 +625,7 @@ def emit(data: Any, as_json: bool, render_fn) -> None:
 def _fail_if_all_feeds_failed(results: list[dict]) -> None:
     if results and not any(r["ok"] for r in results):
         details = "; ".join(f"{r['feed']['name']}: {r['error']}" for r in results)
-        die(f"All queried feeds failed ({details})", 5)
+        die(f"All queried feeds failed ({details})", failure_exit_code(results))
 
 
 def cmd_headlines(args: argparse.Namespace) -> None:
@@ -594,7 +661,10 @@ def cmd_source(args: argparse.Namespace) -> None:
     limit = args.limit or 10
     result = fetch_feed(feed)
     if not result["ok"]:
-        die(f"Failed to fetch {feed['name']}: {result['error']}")
+        code = failure_exit_code([result])
+        if code == 6:
+            die(f"source schema changed: {feed['name']} returned {result['error']}", code)
+        die(f"Failed to fetch {feed['name']}: {result['error']}", code)
     items = sort_by_date(result["items"])[:limit]
 
     output = {

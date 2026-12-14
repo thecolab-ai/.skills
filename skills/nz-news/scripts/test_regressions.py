@@ -4,6 +4,9 @@
 Each row is (name, body, feed format, expected titles or the expected error string).
 Run directly; exits non-zero on any failing row.
 """
+import contextlib
+import io
+import json
 from pathlib import Path
 import sys
 import unittest
@@ -14,6 +17,7 @@ import cli  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parents[1] / 'tests' / 'fixtures'
 NON_FEED = 'unexpected non-feed response'
+TRUNCATED = 'truncated or malformed feed'
 CHANNEL = ('<channel><item><title>Headline</title>'
            '<link>https://example.invalid/story</link></item></channel>')
 RSS = f'<rss version="2.0">{CHANNEL}</rss>'
@@ -98,6 +102,40 @@ ROWS = [
     ('real Newsroom with WordPress leading newline', '\n\n' + real('real-newsroom-wordpress.xml'), 'rss', NEWSROOM_TITLES),
     ('real RNZ with BOM and leading newline', '﻿\n' + real('real-rnz-news.xml'), 'rss', RNZ_TITLES),
     ('real Spinoff with leading spaces', '   \n' + real('real-spinoff-atom.xml'), 'atom', SPINOFF_TITLES),
+    # recheck 4 fresh probes (#348 53f00ec)
+    ('rc4 BOM, space and tab before declaration, CDATA title with macron and ampersand',
+     '\ufeff \t' + DECL + '<rss version="2.0"><channel><title>News</title><item>'
+     '<title><![CDATA[Flood recovery: Whānau & volunteers]]></title><link>https://www.rnz.co.nz/story/1</link>'
+     '</item></channel></rss>', 'rss', ['Flood recovery: Whānau & volunteers']),
+    ('rc4 HTTP 200 maintenance page with full RSS in an HTML template',
+     '<!DOCTYPE html><html><head><title>Down for maintenance</title></head><body><main><h1>Maintenance</h1>'
+     '<pre>' + DECL + RSS + '</pre></main></body></html>', 'rss', NON_FEED),
+    ('rc4 Atom source with BOM, whitespace, stylesheet PI and alternate link',
+     '\ufeff \n' + DECL + '<?xml-stylesheet type="text/xsl" href="/atom.xsl"?>'
+     '<feed xmlns="http://www.w3.org/2005/Atom"><title>F</title><entry><title>Budget update</title>'
+     '<link rel="self" href="https://example.invalid/self"/><link rel="alternate" href="https://example.invalid/budget"/>'
+     '</entry></feed>', 'atom', ['Budget update']),
+    ('rc4 RSS-configured source switches to valid Atom', DECL + ATOM, 'rss', ['Headline']),
+    ('rc4 BOM and CRLF before declaration, cut before the first closing item',
+     '\ufeff \r\n' + DECL + '\r\n<rss version="2.0"><channel><title>News</title><link>https://www.rnz.co.nz/</link>'
+     '<description>News</description><item><title><![CDATA[Flood recovery: Whānau & volunteers]]></title>'
+     '<link>https://www.rnz.co.nz/story/1</link>', 'rss', TRUNCATED),
+    # this round: neighbours of the completeness and root-kind fixes
+    ('truncated after one complete item', DECL + '<rss version="2.0"><channel>'
+     '<item><title>Headline</title><link>https://example.invalid/story</link></item>'
+     '<item><title>Second</title>', 'rss', TRUNCATED),
+    ('items closed but root never closes', DECL + '<rss version="2.0">' + CHANNEL, 'rss', TRUNCATED),
+    ('truncated Atom mid-entry', DECL + '<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>Headline</title>',
+     'atom', TRUNCATED),
+    ('cut inside a CDATA section', DECL + '<rss><channel><item><title><![CDATA[Head', 'rss', TRUNCATED),
+    ('declaration then truncated empty channel', DECL + '<rss><channel><title>Empty</title>', 'rss', TRUNCATED),
+    ('Atom-configured source switches to RSS', DECL + RSS, 'atom', ['Headline']),
+    ('complete feed with a bare ampersand still reads',
+     '<rss><channel><item><title>Q&A Headline</title><link>https://example.invalid/story</link></item></channel></rss>',
+     'rss', ['Q&A Headline']),
+    ('bare ampersand and then truncated',
+     '<rss><channel><item><title>Q&A Headline</title><link>https://example.invalid/story</link>', 'rss', TRUNCATED),
+    ('trailing comment and whitespace after the root', DECL + RSS + '\n<!-- cached 2026-12-14 -->\n', 'rss', ['Headline']),
 ]
 
 
@@ -127,6 +165,48 @@ class FeedRegressionTable(unittest.TestCase):
         self.assertTrue(item['url'].startswith('https://thespinoff.co.nz/society/15-12-2026/the-cost-of-being'))
 
 
+MAINTENANCE = '<!DOCTYPE html><html><body><h1>Back soon</h1><pre>' + RSS + '</pre></body></html>'
+CUT = DECL + '<rss version="2.0"><channel><item><title>Headline</title><link>https://example.invalid/story</link>'
+# (name, fetch outcome, argv, expected exit). 6 schema, 5 transport, 4 blocked.
+EXIT_ROWS = [
+    ('rc4 source rnz plain HTTP 200 maintenance page', MAINTENANCE, ['source', 'rnz', '--json'], 6),
+    ('rc4 source rnz truncated RSS', CUT, ['source', 'rnz', '--json'], 6),
+    ('rc4 source rnz transport error', 'fetch_error', ['source', 'rnz', '--json'], 5),
+    ('rc4 source rnz blocked fetch', 'blocked', ['source', 'rnz', '--json'], 4),
+    ('headlines with every feed truncated', CUT, ['headlines', '--json'], 6),
+    ('source rnz healthy feed', DECL + RSS, ['source', 'rnz', '--json'], 0),
+]
+
+
+class ExitCodeRegressionTable(unittest.TestCase):
+    def test_rows(self):
+        def outcome(body):
+            def fake_fetch(url, **_kw):
+                if body == 'fetch_error':
+                    raise cli.nzfetch.FetchError(f'{url} unavailable after 1 attempt(s) (timed out)')
+                if body == 'blocked':
+                    raise cli.nzfetch.Blocked(f'{url} blocked after 1 attempt(s) (HTTP 403)')
+                return body
+            return fake_fetch
+
+        for name, body, argv, expected in EXIT_ROWS:
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(row=name):
+                with patch.object(cli.nzfetch, 'fetch_text', side_effect=outcome(body)), \
+                        contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    try:
+                        code = cli.main(argv)
+                    except SystemExit as exc:
+                        code = exc.code
+                self.assertEqual(code, expected, err.getvalue())
+                self.assertNotIn('Traceback', err.getvalue())
+                if code == 0:
+                    json.loads(out.getvalue(), parse_constant=lambda token: self.fail(f'non-finite JSON {token}'))
+
+
 if __name__ == '__main__':
-    result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(FeedRegressionTable))
+    suite = unittest.TestSuite()
+    for case in (FeedRegressionTable, ExitCodeRegressionTable):
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)
