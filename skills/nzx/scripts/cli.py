@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import math
 import pathlib
 import statistics
 import sys
@@ -29,6 +30,7 @@ except Exception:
 TICKER_BASE = "https://api.nzx.com/ticker/1.0"
 PUBLIC_BASE = "https://api.nzx.com/public"
 NZX_WEB = "https://www.nzx.com"
+ALLOWED_HOSTS = frozenset({"api.nzx.com"})
 DELAY_NOTE = "NZX market data is delayed by 20 minutes and may be cached."
 
 INDEX_ALIASES = {
@@ -58,15 +60,24 @@ def request_json(url: str, timeout: int = 20) -> Any:
     }
     try:
         body, _ct, _final = nzfetch.fetch_bytes(
-            url, timeout=timeout, accept="application/json, text/plain, */*", headers=headers
+            url,
+            timeout=timeout,
+            accept="application/json, text/plain, */*",
+            headers=headers,
+            expect_json=True,
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: {e}")
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
         die(str(e))
     raw = body.decode("utf-8", "replace")
+    if not raw.strip():
+        die(f"empty response from {url}")
     try:
-        return json.loads(raw) if raw else None
+        return json.loads(raw)
     except json.JSONDecodeError as e:
         die(f"invalid JSON from {url}: {e}")
 
@@ -96,21 +107,18 @@ def positive_int(raw: str) -> int:
 
 
 def as_float(raw: Any) -> float | None:
-    if raw is None or raw == "":
+    if isinstance(raw, bool) or raw is None or raw == "":
         return None
     try:
-        return float(raw)
-    except (TypeError, ValueError):
+        val = float(raw)
+    except (TypeError, ValueError, OverflowError):
         return None
+    return val if math.isfinite(val) else None
 
 
 def as_int(raw: Any) -> int | None:
-    if raw is None or raw == "":
-        return None
-    try:
-        return int(float(raw))
-    except (TypeError, ValueError):
-        return None
+    val = as_float(raw)
+    return int(val) if val is not None else None
 
 
 def round4(value: float | None) -> float | None:
@@ -154,18 +162,24 @@ def nz_date_from_epoch(raw: Any) -> str | None:
     value = as_float(raw)
     if value is None:
         return None
-    return dt.datetime.fromtimestamp(value, tz=NZ_TZ).date().isoformat()
+    try:
+        return dt.datetime.fromtimestamp(value, tz=NZ_TZ).date().isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 def nz_datetime_from_epoch(raw: Any) -> str | None:
     value = as_float(raw)
     if value is None:
         return None
-    return dt.datetime.fromtimestamp(value, tz=NZ_TZ).isoformat()
+    try:
+        return dt.datetime.fromtimestamp(value, tz=NZ_TZ).isoformat()
+    except (OverflowError, OSError, ValueError):
+        return None
 
 
 def fetch_quote(code: str) -> dict[str, Any]:
-    url = f"{TICKER_BASE}/instrument/{urllib.parse.quote(code)}/last"
+    url = f"{TICKER_BASE}/instrument/{urllib.parse.quote(code, safe='')}/last"
     payload = request_json(url)
     if not isinstance(payload, dict) or not payload.get("code"):
         die(f"no NZX quote returned for {code}")
@@ -189,7 +203,7 @@ def fetch_active_instruments(market: str = "NZSX") -> list[dict[str, Any]]:
 
 
 def fetch_instrument_metadata(code: str) -> dict[str, Any]:
-    url = f"{PUBLIC_BASE}/instruments/by/code/{urllib.parse.quote(code)}/all.json"
+    url = f"{PUBLIC_BASE}/instruments/by/code/{urllib.parse.quote(code, safe='')}/all.json"
     payload = request_json(url)
     items = payload if isinstance(payload, list) else []
     exact = [item for item in items if isinstance(item, dict) and str(item.get("code", "")).upper() == code]
@@ -224,7 +238,7 @@ def simplify_quote(item: dict[str, Any]) -> dict[str, Any]:
         "gross_dividend_yield_percent": as_float(item.get("gdyPerShare")),
         "last_price_at": item.get("priceAt") or item.get("lastPriceAt"),
         "last_updated_at": item.get("lastUpdatedAt"),
-        "source_url": f"{NZX_WEB}/instruments/{urllib.parse.quote(code)}" if code else None,
+        "source_url": f"{NZX_WEB}/instruments/{urllib.parse.quote(code, safe='')}" if code else None,
     }
 
 
@@ -263,7 +277,7 @@ def simplify_instrument(item: dict[str, Any], quote: dict[str, Any] | None = Non
         "currency": item.get("currencyCode") or item.get("currency"),
         "shares_issued": as_int(item.get("sharesIssued")),
         "first_listed_date": item.get("firstListedDate") or item.get("issueDate"),
-        "source_url": f"{NZX_WEB}/instruments/{urllib.parse.quote(str(item.get('code') or ''))}",
+        "source_url": f"{NZX_WEB}/instruments/{urllib.parse.quote(str(item.get('code') or ''), safe='')}",
     }
     if quote:
         out.update(
@@ -353,12 +367,16 @@ def history_sources(code: str) -> tuple[dict[str, Any], list[dict[str, Any]], li
     isin = str(meta.get("isin") or "")
     if not isin:
         die(f"no ISIN returned for {code}")
-    perf_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin)}/metrics/performance/past/2Y.json"
-    activity_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin)}/metrics/activity/past/2Y.json"
+    perf_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin, safe='')}/metrics/performance/past/2Y.json"
+    activity_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin, safe='')}/metrics/activity/past/2Y.json"
     perf = request_json(perf_url, timeout=30)
     activity = request_json(activity_url, timeout=30)
-    perf_rows = [row for row in perf if isinstance(row, dict)] if isinstance(perf, list) else []
-    activity_rows = [row for row in activity if isinstance(row, dict)] if isinstance(activity, list) else []
+    if not isinstance(perf, list):
+        die(f"unexpected NZX performance payload from {perf_url}")
+    if not isinstance(activity, list):
+        die(f"unexpected NZX activity payload from {activity_url}")
+    perf_rows = [row for row in perf if isinstance(row, dict)]
+    activity_rows = [row for row in activity if isinstance(row, dict)]
     return meta, perf_rows, activity_rows
 
 
@@ -465,12 +483,16 @@ def cmd_dividends(args: argparse.Namespace) -> None:
     if not isin:
         die(f"no ISIN returned for {code}")
 
-    upcoming_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin)}/dividends/upcoming.json"
-    past_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin)}/dividends/past/3Y.json"
+    upcoming_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin, safe='')}/dividends/upcoming.json"
+    past_url = f"{PUBLIC_BASE}/instrument/{urllib.parse.quote(isin, safe='')}/dividends/past/3Y.json"
     upcoming_raw = request_json(upcoming_url)
     past_raw = request_json(past_url)
-    upcoming = [simplify_dividend(row) for row in upcoming_raw] if isinstance(upcoming_raw, list) else []
-    past = [simplify_dividend(row) for row in past_raw] if isinstance(past_raw, list) else []
+    if not isinstance(upcoming_raw, list):
+        die(f"unexpected NZX upcoming dividends payload from {upcoming_url}")
+    if not isinstance(past_raw, list):
+        die(f"unexpected NZX past dividends payload from {past_url}")
+    upcoming = [simplify_dividend(row) for row in upcoming_raw if isinstance(row, dict)]
+    past = [simplify_dividend(row) for row in past_raw if isinstance(row, dict)]
     past.sort(key=lambda row: row.get("expected_date") or "", reverse=True)
     data = {
         "source": "NZX public instrument dividends APIs",
@@ -549,7 +571,7 @@ def render_quotes(data: dict[str, Any]) -> str:
         change = item.get("change")
         sign = "+" if change is not None and change > 0 else ""
         lines.append(
-            f"{item.get('code', '').ljust(6)} {money(item.get('price')).rjust(10)}  "
+            f"{str(item.get('code') or '').ljust(6)} {money(item.get('price')).rjust(10)}  "
             f"{sign}{money(item.get('change'))} ({pct(item.get('change_percent'))})  "
             f"vol {item.get('volume') or 0:,}  {item.get('name')}"
         )
@@ -572,7 +594,7 @@ def render_indices(data: dict[str, Any]) -> str:
         change = item.get("change")
         sign = "+" if change is not None and change > 0 else ""
         lines.append(
-            f"{item.get('id', '').ljust(6)} {item.get('name')}  "
+            f"{str(item.get('id') or '').ljust(6)} {item.get('name')}  "
             f"{number(item.get('value'))}  {sign}{number(item.get('change'))} ({pct(item.get('change_percent'))})"
         )
         lines.append(
@@ -593,7 +615,7 @@ def render_movers(data: dict[str, Any]) -> str:
         change = item.get("change")
         sign = "+" if change is not None and change > 0 else ""
         lines.append(
-            f"{item.get('code', '').ljust(7)} {pct(item.get('change_percent')).rjust(8)}  "
+            f"{str(item.get('code') or '').ljust(7)} {pct(item.get('change_percent')).rjust(8)}  "
             f"{sign}{money(item.get('change'))}  {money(item.get('price')).rjust(10)}  "
             f"vol {item.get('volume') or 0:,}  {item.get('name')}"
         )
@@ -662,14 +684,14 @@ def render_search(data: dict[str, Any]) -> str:
     for item in results:
         price = money(item.get("price")) if item.get("price") is not None else "-"
         change = pct(item.get("change_percent")) if item.get("change_percent") is not None else "-"
-        lines.append(f"{item.get('code', '').ljust(7)} {price.rjust(10)} {change.rjust(8)}  {item.get('name')}")
+        lines.append(f"{str(item.get('code') or '').ljust(7)} {price.rjust(10)} {change.rjust(8)}  {item.get('name')}")
         lines.append(f"       {item.get('market')} {item.get('type')} {item.get('isin')}")
     return "\n".join(lines).rstrip()
 
 
 def emit(data: dict[str, Any], as_json: bool, render: Callable[[dict[str, Any]], str]) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(render(data))
 

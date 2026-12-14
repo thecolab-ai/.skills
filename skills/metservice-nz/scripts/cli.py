@@ -17,19 +17,20 @@ import os
 import re
 import sys
 import pathlib
-import urllib.error
 import urllib.parse
-import urllib.request
-from html.parser import HTMLParser
+import xml.etree.ElementTree as ET
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 API_BASE = "https://forecast-v2.metoceanapi.com/point/time"
-WARNINGS_URL = "https://www.metservice.com/warnings/home"
+WARNINGS_URL = "https://alerts.metservice.com/cap/atom"
+ATOM_NS = {"atom": "http://www.w3.org/2005/Atom"}
+CAP_NS = {"cap": "urn:oasis:names:tc:emergency:cap:1.2"}
 UA = "metservice-nz-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 DEFAULT_TIMEOUT = 15
+MAX_CAP_ALERTS = 20
 
 LOCATIONS: dict[str, dict] = {
     "clevedon":     {"name": "Clevedon",       "lat": -36.9697, "lon": 175.0752},
@@ -131,16 +132,18 @@ def query_point_time(request: dict) -> dict:
         die(f"MetOcean API error: {e}")
 
 
-def fetch_html(url: str) -> str:
-    headers = {"User-Agent": "MetService-NZ-Skill/1.0"}
-    req = urllib.request.Request(url, headers=headers)
+def fetch_xml(url: str) -> str:
     try:
-        with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT) as resp:
-            return resp.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        die(f"MetService warnings page: HTTP {e.code} {e.reason}")
-    except urllib.error.URLError as e:
-        die(f"network error fetching warnings: {e.reason}")
+        return nzfetch.fetch_text(
+            url,
+            timeout=DEFAULT_TIMEOUT,
+            accept="application/atom+xml,application/cap+xml,application/xml,text/xml,*/*;q=0.8",
+            allowed_hosts={"alerts.metservice.com"},
+        )
+    except nzfetch.Blocked as e:
+        die(f"network error fetching MetService warnings feed: {e}")
+    except nzfetch.FetchError as e:
+        die(f"MetService warnings feed error: {e}")
 
 
 # --- Helpers ---
@@ -188,6 +191,13 @@ def num(v: float | None, decimals: int = 1) -> str:
     if v is None:
         return "-"
     return f"{v:.{decimals}f}"
+
+
+def cloud_pct(v: float | None) -> float | None:
+    """Convert MetOcean cloud.cover (0-1 fraction) to percentage (0-100)."""
+    if v is None:
+        return None
+    return v * 100.0 if 0.0 <= v <= 1.0 else v
 
 
 def format_nz_time(iso: str) -> str:
@@ -244,7 +254,7 @@ def fetch_current_conditions(location: dict) -> dict:
         "humidity": get("air.humidity.at-2m"),
         "pressureHpa": pressure_pa / 100 if pressure_pa is not None else None,
         "visibilityKm": vis_m / 1000 if vis_m is not None else None,
-        "cloudCoverPct": get("cloud.cover"),
+        "cloudCoverPct": cloud_pct(get("cloud.cover")),
         "rainMmH": max(0, rain) if rain is not None else None,
         "windSpeedKmh": wind_ms * 3.6 if wind_ms is not None else None,
         "windDirDeg": get("wind.direction.at-10m"),
@@ -284,7 +294,7 @@ def fetch_hourly_forecast(location: dict, hours: int = 24) -> dict:
             "windSpeedKmh": wind * 3.6 if wind is not None else None,
             "windDirDeg": dir_arr[i] if i < len(dir_arr) else None,
             "gustSpeedKmh": gust * 3.6 if gust is not None else None,
-            "cloudCoverPct": cloud_arr[i] if i < len(cloud_arr) else None,
+            "cloudCoverPct": cloud_pct(cloud_arr[i]) if i < len(cloud_arr) else None,
             "humidity": hum_arr[i] if i < len(hum_arr) else None,
         })
 
@@ -335,7 +345,7 @@ def fetch_daily_forecast(location: dict, days: int = 7) -> dict:
             "avgWindKmh": (sum(winds) / len(winds)) * 3.6 if winds else None,
             "maxGustKmh": max(gusts) * 3.6 if gusts else None,
             "dominantWindDir": dirs[len(dirs) // 2] if dirs else None,
-            "avgCloudPct": sum(clouds) / len(clouds) if clouds else None,
+            "avgCloudPct": cloud_pct(sum(clouds) / len(clouds)) if clouds else None,
         })
 
     return {"location": location, "days": day_list}
@@ -425,7 +435,7 @@ def fetch_rain_forecast(location: dict, hours: int = 24) -> dict:
         hour_list.append({
             "time": t,
             "rainMmH": max(0, rain) if rain is not None else None,
-            "cloudCoverPct": cloud_arr[i] if i < len(cloud_arr) else None,
+            "cloudCoverPct": cloud_pct(cloud_arr[i]) if i < len(cloud_arr) else None,
         })
 
     return {"location": location, "hours": hour_list}
@@ -563,63 +573,129 @@ def fetch_pressure_trend(location: dict) -> dict:
     }
 
 
-def scrape_warnings() -> dict:
-    """Scrape MetService public warnings page. Does NOT require METOCEAN_API_KEY."""
-    fetched_at = now_utc_iso()
-    html = fetch_html(WARNINGS_URL)
+def parse_warnings_atom(xml_text: str) -> dict[str, Any]:
+    """Parse MetService's official CC BY 4.0 CAP Atom feed; fail closed on non-Atom input."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ValueError(f"malformed MetService CAP Atom XML: {exc}") from exc
+    expected_root = f"{{{ATOM_NS['atom']}}}feed"
+    if root.tag != expected_root:
+        raise ValueError(f"unexpected MetService warnings XML root tag: {root.tag} (expected {expected_root})")
 
-    # Strip scripts and styles then get text
-    text = re.sub(r"<script[^>]*>[\s\S]*?</script>", " ", html, flags=re.IGNORECASE)
-    text = re.sub(r"<style[^>]*>[\s\S]*?</style>", " ", text, flags=re.IGNORECASE)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"\s+", " ", text).strip()
-
-    warnings: list[dict] = []
-
-    # Look for structured warning blocks (Red/Orange/Yellow Warning/Watch/Advisory)
-    warning_block_re = re.compile(
-        r"(Red|Orange|Yellow)\s+(Warning|Watch|Advisory)[:\s]+([^.]{5,})", re.IGNORECASE
-    )
-    for m in warning_block_re.finditer(text):
-        warnings.append({
-            "type": m.group(2),
-            "level": m.group(1),
-            "areas": "",
-            "description": m.group(3).strip()[:300],
-            "timing": "",
+    entries: list[dict[str, Any]] = []
+    for entry in root.findall("atom:entry", ATOM_NS):
+        cap_url = None
+        for link in entry.findall("atom:link", ATOM_NS):
+            href = (link.attrib.get("href") or "").strip()
+            if not href:
+                continue
+            if link.attrib.get("type") == "application/cap+xml" or cap_url is None:
+                cap_url = href
+        entries.append({
+            "id": (entry.findtext("atom:id", default="", namespaces=ATOM_NS) or "").strip(),
+            "title": (entry.findtext("atom:title", default="", namespaces=ATOM_NS) or "").strip(),
+            "summary": (entry.findtext("atom:summary", default="", namespaces=ATOM_NS) or "").strip(),
+            "updated": (entry.findtext("atom:updated", default="", namespaces=ATOM_NS) or "").strip(),
+            "published": (entry.findtext("atom:published", default="", namespaces=ATOM_NS) or "").strip(),
+            "url": cap_url or WARNINGS_URL,
         })
+    return {
+        "title": (root.findtext("atom:title", default="", namespaces=ATOM_NS) or "").strip(),
+        "updated": (root.findtext("atom:updated", default="", namespaces=ATOM_NS) or "").strip(),
+        "licence": (root.findtext("atom:rights", default="", namespaces=ATOM_NS) or "").strip(),
+        "entries": entries,
+    }
 
-    # Fallback: pick up general severe weather mentions
-    if not warnings:
-        severe_re = re.compile(
-            r"(?:severe weather|tropical cyclone|heavy rain|strong wind|storm)[^.]{5,}",
-            re.IGNORECASE,
-        )
-        for m in severe_re.finditer(text):
-            warnings.append({
-                "type": "Alert",
-                "level": "Info",
-                "areas": "",
-                "description": m.group(0).strip()[:300],
-                "timing": "",
-            })
 
-    # Extract outlook
-    outlook_m = re.search(r"outlook[:\s]+([^.]{5,}(?:\.[^.]{5,}){0,2})", text, re.IGNORECASE)
-    outlook = outlook_m.group(1).strip() if outlook_m else ""
+def parse_cap_alert(xml_text: str) -> dict[str, str]:
+    """Extract structured severity/colour, areas, timing, and instructions from a CAP 1.2 alert."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError as exc:
+        raise ValueError(f"malformed MetService CAP alert XML: {exc}") from exc
+    expected_root = f"{{{CAP_NS['cap']}}}alert"
+    if root.tag != expected_root:
+        raise ValueError(f"unexpected MetService CAP alert XML root tag: {root.tag} (expected {expected_root})")
+    info = root.find("cap:info", CAP_NS)
+    if info is None:
+        return {}
+    params: dict[str, str] = {}
+    for param in info.findall("cap:parameter", CAP_NS):
+        k = (param.findtext("cap:valueName", default="", namespaces=CAP_NS) or "").strip()
+        v = (param.findtext("cap:value", default="", namespaces=CAP_NS) or "").strip()
+        if k:
+            params[k] = v
+    areas = [
+        text
+        for area in info.findall("cap:area", CAP_NS)
+        if (text := (area.findtext("cap:areaDesc", default="", namespaces=CAP_NS) or "").strip())
+    ]
+    onset = (info.findtext("cap:onset", default="", namespaces=CAP_NS) or "").strip()
+    expires = (info.findtext("cap:expires", default="", namespaces=CAP_NS) or "").strip()
+    timing = f"{onset} to {expires}" if onset and expires else (onset or expires)
+    return {
+        "headline": (info.findtext("cap:headline", default="", namespaces=CAP_NS) or "").strip(),
+        "event": (info.findtext("cap:event", default="", namespaces=CAP_NS) or "").strip(),
+        "level": params.get("ColourCode") or (info.findtext("cap:severity", default="", namespaces=CAP_NS) or "").strip(),
+        "areas": "; ".join(dict.fromkeys(areas)),
+        "description": (info.findtext("cap:description", default="", namespaces=CAP_NS) or "").strip(),
+        "instruction": (info.findtext("cap:instruction", default="", namespaces=CAP_NS) or "").strip(),
+        "timing": timing,
+    }
 
-    # Collect relevant sentences for raw
-    keywords = ["warning", "watch", "advisory", "alert", "severe", "cyclone", "tropical"]
-    sentences = re.split(r"[.!]\s+", text)
-    relevant = [s for s in sentences if any(kw in s.lower() for kw in keywords)]
-    raw = ". ".join(relevant[:20])[:1000]
+
+def scrape_warnings() -> dict:
+    """Fetch MetService severe weather warnings from the official CC BY 4.0 CAP Atom feed.
+    Does NOT require METOCEAN_API_KEY."""
+    fetched_at = now_utc_iso()
+    xml_text = fetch_xml(WARNINGS_URL)
+    try:
+        feed = parse_warnings_atom(xml_text)
+    except ValueError as exc:
+        die(f"failed to parse MetService warnings feed: {exc}", 6)
+
+    warnings: list[dict[str, Any]] = []
+    for entry in feed["entries"][:MAX_CAP_ALERTS]:
+        detail: dict[str, str] = {}
+        cap_url = entry.get("url") or ""
+        if cap_url.startswith("https://alerts.metservice.com/"):
+            try:
+                detail = parse_cap_alert(
+                    nzfetch.fetch_text(
+                        cap_url,
+                        timeout=DEFAULT_TIMEOUT,
+                        accept="application/cap+xml,application/xml,text/xml,*/*;q=0.8",
+                        allowed_hosts={"alerts.metservice.com"},
+                    )
+                )
+            except (nzfetch.FetchError, ValueError):
+                detail = {}
+        title = detail.get("headline") or entry.get("title") or "Warning"
+        level = detail.get("level") or ("Watch" if "watch" in title.lower() else "Warning" if "warning" in title.lower() else "Advisory")
+        warnings.append({
+            "id": entry.get("id") or "",
+            "type": title,
+            "level": level,
+            "areas": detail.get("areas", ""),
+            "description": detail.get("description") or entry.get("summary") or "",
+            "timing": detail.get("timing", ""),
+            "instruction": detail.get("instruction", ""),
+            "updated": entry.get("updated") or "",
+            "url": cap_url or WARNINGS_URL,
+        })
 
     return {
         "source": WARNINGS_URL,
+        "source_url": WARNINGS_URL,
+        "publisher": "Meteorological Service of New Zealand Limited",
+        "licence": feed.get("licence") or "CC BY 4.0",
+        "retrieved_at": fetched_at,
         "fetchedAt": fetched_at,
+        "updated": feed.get("updated") or "",
         "warnings": warnings,
-        "outlook": outlook,
-        "raw": raw,
+        "outlook": "",
+        "raw": "",
     }
 
 
@@ -707,7 +783,7 @@ def cmd_marine(args: argparse.Namespace) -> None:
     loc = get_location(args, getattr(args, "location_pos", None))
     data = fetch_marine_forecast(loc)
     has_data = any(h.get("waveHeightM") is not None for h in data["hours"])
-    if not has_data:
+    if not has_data and not args.json:
         print(f"{loc['name']} — No marine data available (location may be too far inland).")
         print("Try a coastal location or use --location with offshore coordinates.")
         return
@@ -720,9 +796,10 @@ def cmd_marine(args: argparse.Namespace) -> None:
             t = pad_right(format_nz_time(h["time"]), 10)
             wave = pad_right(f"{num(h['waveHeightM'])}m" if h["waveHeightM"] is not None else "-", 7)
             swell = pad_right(f"{num(h['swellHeightM'])}m" if h["swellHeightM"] is not None else "-", 7)
-            period_val = h["swellPeriodS"] or h["wavePeriodS"]
+            period_val = h["swellPeriodS"] if h["swellPeriodS"] is not None else h["wavePeriodS"]
             period = pad_right(f"{num(period_val)}s" if period_val is not None else "-", 8)
-            d = pad_right(deg_to_compass(h.get("swellDirectionDeg") or h.get("waveDirectionDeg")), 5)
+            dir_val = h.get("swellDirectionDeg") if h.get("swellDirectionDeg") is not None else h.get("waveDirectionDeg")
+            d = pad_right(deg_to_compass(dir_val), 5)
             wind_sea = pad_right(f"{num(h['windSeaHeightM'])}m" if h["windSeaHeightM"] is not None else "-", 8)
             sea_t = f"{num(h['seaTempC'])}C" if h["seaTempC"] is not None else "-"
             lines.append(f"{t} {wave} {swell} {period} {d} {wind_sea} {sea_t}")
@@ -853,12 +930,12 @@ def cmd_cyclone(args: argparse.Namespace) -> None:
             lines.append("")
 
         max_gust = max((h.get("gustSpeedKmh") or 0 for h in data["hours"]), default=0)
-        min_press = min((h["pressureHpa"] for h in data["hours"] if h.get("pressureHpa") is not None), default=0)
+        min_press = min((h["pressureHpa"] for h in data["hours"] if h.get("pressureHpa") is not None), default=None)
         max_wave = max((h.get("waveHeightM") or 0 for h in data["hours"]), default=0)
         max_rain = max((h.get("rainMmH") or 0 for h in data["hours"]), default=0)
 
         lines.append(f"  PEAK CONDITIONS (next {hours}h):")
-        lines.append(f"     Min pressure: {min_press:.1f} hPa")
+        lines.append(f"     Min pressure: {num(min_press, 1)} hPa")
         lines.append(f"     Max gust: {max_gust:.0f} km/h")
         lines.append(f"     Max wave: {max_wave:.1f} m")
         lines.append(f"     Max rain rate: {max_rain:.1f} mm/h")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import math
 import re
@@ -17,21 +18,6 @@ from pathlib import Path
 from typing import Any
 
 CONFIGS = {
-    "babycity-nz": {
-        "label": "babycity NZ",
-        "base": "https://www.babycity.co.nz",
-        "store_path": "/pages/store-locator",
-    },
-    "dimples-nz": {
-        "label": "Dimples NZ",
-        "base": "https://www.dimples.co.nz",
-        "store_path": "/pages/store-locator",
-    },
-    "nature-baby-nz": {
-        "label": "Nature Baby NZ",
-        "base": "https://www.naturebaby.co.nz",
-        "store_path": "/pages/store-details",
-    },
     "baby-on-the-move-nz": {
         "label": "Baby On The Move NZ",
         "base": "https://babyonthemove.co.nz",
@@ -123,7 +109,7 @@ def fetch(url: str, timeout: int, accept: str) -> tuple[bytes, str]:
         if exc.code == 404:
             raise StorefrontError(f"not found (HTTP 404): {url}") from exc
         raise StorefrontError(f"upstream HTTP {exc.code}: {url}") from exc
-    except (urllib.error.URLError, TimeoutError, socket.timeout) as exc:
+    except (urllib.error.URLError, TimeoutError, socket.timeout, http.client.HTTPException, OSError) as exc:
         reason = getattr(exc, "reason", exc)
         raise StorefrontError(f"network error calling {url}: {reason}") from exc
 
@@ -249,7 +235,10 @@ def search_products(query: str, limit: int, timeout: int) -> dict[str, Any]:
         raise StorefrontError("unexpected predictive-search response shape") from exc
     if not isinstance(raw_products, list):
         raise StorefrontError("unexpected predictive-search products shape")
-    products = [normalize_search(item) for item in raw_products[:limit] if isinstance(item, dict)]
+    bounded_raw = raw_products[:limit]
+    if not all(isinstance(item, dict) for item in bounded_raw):
+        raise StorefrontError("unexpected predictive-search product shape")
+    products = [normalize_search(item) for item in bounded_raw]
     stamp = retrieved_at()
     return {
         "retailer": LABEL,
@@ -329,13 +318,19 @@ def store_page(timeout: int) -> dict[str, Any]:
 
 def emit(payload: dict[str, Any], json_output: bool) -> None:
     if json_output:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return
     if "products" in payload:
         print(f"{payload['count']} {LABEL} product result(s) for {payload['query']!r}")
         for item in payload["products"]:
             low, high = item["price_min"], item["price_max"]
-            price = "price unavailable" if low is None else f"NZ${low:.2f}" if low == high else f"NZ${low:.2f}–{high:.2f}"
+            price = (
+                "price unavailable"
+                if low is None
+                else f"NZ${low:.2f}"
+                if high is None or low == high
+                else f"NZ${low:.2f}–{high:.2f}"
+            )
             status = "available online" if item["available_online"] else "unavailable online"
             print(f"- {item['title']} — {price}; {status}\n  {item['url']}")
     elif "product" in payload:

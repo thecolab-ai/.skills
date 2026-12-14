@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://forecast-v2.metoceanapi.com/point/time"
-  thecolab.allowed_domains: "forecast-v2.metoceanapi.com,www.metservice.com"
+  thecolab.allowed_domains: "alerts.metservice.com,forecast-v2.metoceanapi.com,www.metservice.com"
   thecolab.last_verified: "2026-07-19"
   thecolab.health: "gated"
   thecolab.maintainer: "@adam91holt"
@@ -139,7 +139,7 @@ python3 skills/metservice-nz/scripts/cli.py rain queenstown --json
 
 ### `warnings [--json]`
 
-Scrape MetService severe weather warnings page for active alerts, watches, and advisories.
+Fetch active MetService severe weather warnings, watches, and advisories from MetService's official CC BY 4.0 CAP Atom feed (`alerts.metservice.com/cap/atom`). Does not require `METOCEAN_API_KEY`.
 
 Examples:
 

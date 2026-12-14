@@ -9,7 +9,18 @@ import sys
 from pathlib import Path
 
 CLI = Path(__file__).with_name("cli.py")
-NETWORK_MARKERS = ("network error", "timed out", "temporarily unavailable", "http 429", "http 5", "name or service not known")
+NETWORK_MARKERS = (
+    "network error",
+    "timed out",
+    "temporarily unavailable",
+    "blocked",
+    "rate_limited",
+    "http 403",
+    "http 406",
+    "http 429",
+    "http 5",
+    "name or service not known",
+)
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -25,34 +36,21 @@ def live_or_skip(result: subprocess.CompletedProcess[str]) -> bool:
     if result.returncode == 0:
         return True
     detail = (result.stderr + result.stdout).lower()
-    if any(marker in detail for marker in NETWORK_MARKERS):
+    if result.returncode in (4, 5) or any(marker in detail for marker in NETWORK_MARKERS):
         print("[SKIP] live storefront unavailable: " + detail.strip()[:240])
         return False
     raise AssertionError(f"command failed ({result.returncode}): {result.stderr[:400]}")
 
 
-class FakeResponse:
-    def __init__(self, final_url: str): self.final_url = final_url
-    def __enter__(self): return self
-    def __exit__(self, *args): return False
-    def geturl(self): return self.final_url
-    def read(self, size: int): return b"x" * size
-
-
-class FakeOpener:
-    def __init__(self, final_url: str): self.final_url = final_url
-    def open(self, request, timeout): return FakeResponse(self.final_url)
-
-
-def fetch_rejected(module, final_url: str) -> bool:
-    original = module.urllib.request.build_opener
-    module.urllib.request.build_opener = lambda *handlers: FakeOpener(final_url)
+def fetch_rejected(module, final_url: str, body: bytes = b"x" * 100) -> bool:
+    original = module.nzfetch.fetch_bytes
+    module.nzfetch.fetch_bytes = lambda url, **kw: (body, "text/html", final_url)
     try:
         module.fetch(module.BASE_URL + "/test", 1, "text/html")
     except module.StorefrontError:
         return True
     finally:
-        module.urllib.request.build_opener = original
+        module.nzfetch.fetch_bytes = original
     return False
 
 
@@ -75,7 +73,7 @@ def main() -> int:
         redirect_rejected = True
     require(redirect_rejected, "redirect handler did not intercept foreign origin")
     require(fetch_rejected(module, "https://evil.example/test"), "foreign final URL was accepted")
-    require(fetch_rejected(module, module.BASE_URL + "/test"), "oversized response was accepted")
+    require(fetch_rejected(module, module.BASE_URL + "/test", b"x" * (module.MAX_RESPONSE_BYTES + 1)), "oversized response was accepted")
     original_fetch_json = getattr(module, "fetch_json")
     setattr(module, "fetch_json", lambda url, timeout: ({"resources": {"results": {"products": {}}}}, url))
     try:
@@ -124,6 +122,7 @@ def main() -> int:
         store_data = json.loads(stores.stdout)
         require(store_data.get("source_url", "").startswith("https://"), "store page missing source_url")
         require(store_data.get("retrieved_at", "").endswith("Z"), "store page missing retrieved_at")
+        print("[PASS] live stores page")
 
     search = run("search", "cot", "--limit", "3", "--json")
     if not live_or_skip(search):
@@ -139,6 +138,7 @@ def main() -> int:
     first = products[0]
     require(first.get("handle"), "product missing handle")
     require(first.get("availability_scope") == "online storefront, not store stock", "availability scope unclear")
+    print(f"[PASS] live search returned {len(products)} product(s)")
 
     detail = run("product", first["handle"], "--json")
     if live_or_skip(detail):
@@ -148,6 +148,7 @@ def main() -> int:
         require(item["product"]["handle"] == first["handle"], "detail handle mismatch")
         require(isinstance(item["product"].get("variants"), list), "variants missing")
         require(all(v.get("availability_scope") == "online storefront, not store stock" for v in item["product"]["variants"]), "variant scope unclear")
+        print("[PASS] live product detail")
 
     print("All smoke tests passed.")
     return 0

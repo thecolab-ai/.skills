@@ -4,12 +4,12 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-import urllib.request
-
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).parent.parent
 CLI = SKILL_DIR / "scripts" / "cli.py"
+sys.path.insert(0, str(SKILL_DIR.parents[1] / "lib"))
+import nzfetch  # noqa: E402
 
 
 def run(args: list[str]) -> subprocess.CompletedProcess:
@@ -43,16 +43,15 @@ def check(name: str, fn):
 
 def upstream_available() -> bool:
     try:
-        req = urllib.request.Request(
+        nzfetch.fetch_bytes(
             "https://www.ombudsman.parliament.nz/resources",
-            headers={
-                "User-Agent": "thecolab-ai-smoke-test",
-                "Accept": "text/html",
-            },
+            timeout=15,
+            accept="text/html",
+            expect_json=False,
+            allowed_hosts={"www.ombudsman.parliament.nz"},
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            return resp.status == 200
-    except Exception as exc:
+        return True
+    except nzfetch.FetchError as exc:
         print(f"[SKIP] Ombudsman resources endpoint unavailable: {exc}")
         return False
 
