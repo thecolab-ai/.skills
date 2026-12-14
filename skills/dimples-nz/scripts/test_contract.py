@@ -197,6 +197,177 @@ class DimplesRegressionTests(unittest.TestCase):
             self.assertEqual(out, "")
             self.assertTrue(err.strip())
 
+    # --- Hawk r2 #432: store parsing must be scoped per store container -------
+
+    STORE_URL = "https://www.dimples.co.nz/pages/store-locator"
+
+    @staticmethod
+    def _three_store_page(close_p: bool = True) -> bytes:
+        end_p = "</p>" if close_p else ""
+        stores = [
+            ("Mount Wellington &amp; Sylvia Park", "286 Mount Wellington Hwy", "Opening Hours: Mon&ndash;Fri 9am&#8211;5pm",
+             "tel:+64 9 555 0101", "09 555 0101", "https://www.dimples.co.nz/pages/mt-wellington"),
+            ("Hamilton", "10 Te Rapa Road", "Opening Hours: Daily 10am &ndash; 4pm",
+             "tel:+64 7 555 0202", "07 555 0202", "/pages/hamilton"),
+            ("Tauranga", "5 Cameron Road", "Opening Hours: Sat 9am &amp; Sun 10am",
+             "tel:+64 7 555 0303", "07 555 0303", "https://evil.example/pages/tauranga"),
+        ]
+        blocks = []
+        for name, addr, hours, tel, phone, href in stores:
+            blocks.append(
+                f'<div class="  shopify-block   store-location  card ">'
+                f'<h3 class="store-location__title  h3">{name}</h3>'
+                f'<div class="store-location__text rte">'
+                f'<p>{addr}{end_p}<p>{hours}{end_p}'
+                f'<p><a href="{tel}">{phone}</a> <a href="{href}">Visit</a>{end_p}'
+                f'</div></div>'
+            )
+        return ("<html><head><title>Stores</title></head><body><div class=\"store-locator\">"
+                + "".join(blocks) + "</div></body></html>").encode("utf-8")
+
+    def _stores(self, html: bytes) -> tuple[int, dict | None, str]:
+        code, out, err = _run_cli(["stores", "--json"], _FakeResponse(html, url=self.STORE_URL))
+        self.assertNotIn("Traceback", err)
+        return code, (json.loads(out) if code == 0 else None), err
+
+    def _assert_three_stores(self, data: dict) -> None:
+        self.assertEqual(data["count"], 3)
+        stores = data["stores"]
+        self.assertEqual([s["name"] for s in stores], ["Mount Wellington & Sylvia Park", "Hamilton", "Tauranga"])
+        self.assertEqual([s["address"] for s in stores], ["286 Mount Wellington Hwy", "10 Te Rapa Road", "5 Cameron Road"])
+        self.assertEqual(stores[0]["hours"], ["Mon–Fri 9am–5pm"])
+        self.assertEqual(stores[1]["hours"], ["Daily 10am – 4pm"])
+        self.assertEqual(stores[2]["hours"], ["Sat 9am & Sun 10am"])
+        self.assertEqual([s["phone"] for s in stores], ["09 555 0101", "07 555 0202", "07 555 0303"])
+        self.assertEqual(stores[0]["url"], "https://www.dimples.co.nz/pages/mt-wellington")
+        self.assertEqual(stores[1]["url"], "https://www.dimples.co.nz/pages/hamilton")
+        self.assertIsNone(stores[2]["url"], "off-site store link must be dropped")
+
+    def test_stores_three_closed_blocks_with_entities_and_offsite_link(self) -> None:
+        code, data, err = self._stores(self._three_store_page(close_p=True))
+        self.assertEqual(code, 0, err)
+        self._assert_three_stores(data)
+
+    def test_stores_unclosed_p_does_not_merge_stores(self) -> None:
+        code, data, err = self._stores(self._three_store_page(close_p=False))
+        self.assertEqual(code, 0, err)
+        self._assert_three_stores(data)
+
+    def test_stores_unclosed_li_layout_does_not_merge_stores(self) -> None:
+        html = (
+            "<html><body><ul class=store-list>"
+            "<li class=store-location><h3 class=store-location__title>Mount Wellington &amp; Sylvia Park</h3>"
+            "<div class=store-location__text><p>286 Mount Wellington Hwy<p>Opening Hours: Mon&ndash;Fri 9am&#8211;5pm</div>"
+            "<li class=store-location><h3 class=store-location__title>Hamilton</h3>"
+            "<div class=store-location__text><p>10 Te Rapa Road<p>Opening Hours: Daily 10am &ndash; 4pm</div>"
+            "<li class=store-location><h3 class=store-location__title>Tauranga</h3>"
+            "<div class=store-location__text><p>5 Cameron Road<p>Opening Hours: Sat 9am &amp; Sun 10am</div>"
+            "</ul></body></html>"
+        ).encode("utf-8")
+        code, data, err = self._stores(html)
+        self.assertEqual(code, 0, err)
+        self.assertEqual([s["name"] for s in data["stores"]], ["Mount Wellington & Sylvia Park", "Hamilton", "Tauranga"])
+        self.assertEqual([s["address"] for s in data["stores"]], ["286 Mount Wellington Hwy", "10 Te Rapa Road", "5 Cameron Road"])
+        self.assertEqual(data["stores"][2]["hours"], ["Sat 9am & Sun 10am"])
+
+    def test_stores_unclosed_span_stays_in_its_store(self) -> None:
+        html = (
+            b"<div class=store-location><h2 class=store-location__title><span>A</h2>"
+            b"<div class=store-location__text><p><span>1 A Street</p><p>Store Hours: 9-5</p></div></div>"
+            b"<div class=store-location><h2 class=store-location__title>B</h2>"
+            b"<div class=store-location__text><p>2 B Street</p><p>Store Hours: 10-4</p></div></div>"
+        )
+        code, data, err = self._stores(html)
+        self.assertEqual(code, 0, err)
+        self.assertEqual([s["name"] for s in data["stores"]], ["A", "B"])
+        self.assertEqual(data["stores"][0]["address"], "1 A Street")
+        self.assertEqual(data["stores"][0]["hours"], ["9-5"])
+        self.assertEqual(data["stores"][1]["address"], "2 B Street")
+
+    def test_stores_stray_div_close_keeps_hours_or_fails_closed(self) -> None:
+        variants = (
+            # stray </div> inside the text block
+            b"<div class=store-location><h2 class=store-location__title>A</h2><div class=store-location__info>"
+            b"<div class=store-location__text><p>1 A Street</div><p>Store Hours: 9-5</p></div></div></div>",
+            # stray </div> that closes the store container itself early
+            b"<div class=store-location><h2 class=store-location__title>A</h2>"
+            b"<div class=store-location__text><p>1 A Street</p></div></div><p>Store Hours: 9-5</p></div>",
+        )
+        tail = (
+            b"<div class=store-location><h2 class=store-location__title>B</h2>"
+            b"<div class=store-location__text><p>2 B Street</p><p>Store Hours: 10-4</p></div></div>"
+        )
+        for head in variants:
+            code, data, err = self._stores(b"<main><div class=list>" + head + tail + b"</div></main>")
+            if code == 0:
+                stores = {s["name"]: s for s in data["stores"]}
+                self.assertEqual(stores["A"]["hours"], ["9-5"], "A's hours must not be silently dropped")
+                self.assertEqual(stores["B"]["hours"], ["10-4"])
+            else:
+                self.assertEqual(code, 6, err)
+
+    def test_stores_unclosed_store_div_nesting_fails_closed(self) -> None:
+        html = (
+            b"<div class=store-location><h2 class=store-location__title>A</h2>"
+            b"<div class=store-location__text><p>1 A Street</p>"
+            b"<div class=store-location><h2 class=store-location__title>B</h2>"
+            b"<div class=store-location__text><p>2 B Street</p></div></div>"
+        )
+        code, _data, err = self._stores(html)
+        self.assertEqual(code, 6, err)
+
+    def test_stores_unclosed_list_items_and_links_inside_store(self) -> None:
+        html = (
+            b"<div class=store-location><h2 class=store-location__title>A</h2>"
+            b"<div class=store-location__text><p>1 A Street<ul><li>Store Hours:<li>Mon 9-5<li>Sun closed</ul>"
+            b"<p><a href='tel:091234'>09 1234<a href='/pages/a'>Visit</div></div>"
+            b"<div class=store-location><h2 class=store-location__title>B</h2>"
+            b"<div class=store-location__text><p>2 B Street<p><em>Closed for renovation</em><p>Store Hours: 10-4</div></div>"
+        )
+        code, data, err = self._stores(html)
+        self.assertEqual(code, 0, err)
+        a, b = data["stores"]
+        self.assertEqual((a["name"], a["address"], a["hours"]), ("A", "1 A Street", ["Mon 9-5", "Sun closed"]))
+        self.assertEqual((a["phone"], a["url"]), ("09 1234", "https://www.dimples.co.nz/pages/a"))
+        self.assertEqual((b["name"], b["address"], b["hours"], b["notes"]), ("B", "2 B Street", ["10-4"], ["Closed for renovation"]))
+        self.assertIsNone(b["phone"])
+
+    def test_stores_unusable_pages_exit_6(self) -> None:
+        for html in (
+            b"<html><body><div class='locations'><h2>Auckland</h2><p>1 Queen St</p></div></body></html>",
+            b"<html><head><title>Just a moment...</title></head><body><div id=challenge>Checking your browser</div></body></html>",
+            b"<div class=store-location><h2 class=store-location__title>Only Title</h2></div>",
+            "<html><title>Caf\u00e9</title></html>".encode("latin-1"),
+            b"<div class=store-location><h2 class=store-location__title>A</h2><h2 class=store-location__title>B</h2><p>x</p></div>",
+        ):
+            code, data, err = self._stores(html)
+            self.assertEqual(code, 6, f"expected exit 6 for {html!r}, got {code}: {err}")
+            self.assertIsNone(data)
+            self.assertTrue(err.strip())
+
+    def test_product_compare_at_price_rows(self) -> None:
+        def detail(compare_at: object, price: object = 4999) -> dict:
+            return cli.normalize_detail({
+                "id": 1, "handle": "x", "title": "X", "price": price, "compare_at_price": compare_at, "available": True,
+                "variants": [{"id": 2, "title": "D", "price": price, "compare_at_price": compare_at, "available": True}],
+            })
+        self.assertIsNone(detail(None)["compare_at_price"])
+        self.assertEqual(detail(5999)["compare_at_price"], 59.99)
+        self.assertIn(detail(4999)["compare_at_price"], (None, 49.99))
+        self.assertIsNone(detail(-100)["compare_at_price"])
+
+    def test_product_and_search_schema_failures_exit_6(self) -> None:
+        url = "https://www.dimples.co.nz/products/test-item.js"
+        for body in (b"<html><body>Not JSON</body></html>",
+                     b'{"id": 1, "handle": "test-item", "title": "T", "price": 1e999, "variants": [{"id": 2, "price": 100}]}'):
+            code, out, _err = _run_cli(["product", "test-item", "--json"], _FakeResponse(body, url=url))
+            self.assertEqual(code, 6)
+        search_url = "https://www.dimples.co.nz/search/suggest.json"
+        code, out, err = _run_cli(["search", "cot", "--json"],
+                                  _FakeResponse(b'{"resources": {"results": {"products": null}}}', url=search_url))
+        self.assertEqual(code, 6, err)
+        self.assertEqual(out, "")
+
     def test_entry_scripts_are_executable(self) -> None:
         for script_name in ("cli.py", "smoke_test.py", "test_contract.py"):
             mode = stat.S_IMODE((SKILL_DIR / "scripts" / script_name).stat().st_mode)

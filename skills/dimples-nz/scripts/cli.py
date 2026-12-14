@@ -318,187 +318,317 @@ def product_detail(value: str, timeout: int) -> dict[str, Any]:
     }
 
 
+class _Node:
+    """Minimal DOM node used to scope store fields to their own container."""
+
+    __slots__ = ("tag", "attrs", "classes", "children", "parent")
+
+    def __init__(self, tag: str, attrs: dict[str, str], parent: "_Node | None") -> None:
+        self.tag = tag
+        self.attrs = attrs
+        self.classes = frozenset(attrs.get("class", "").split())
+        self.children: list["_Node | str"] = []
+        self.parent = parent
+
+
+# Approximation of the HTML5 tree-construction rules that matter for implied
+# end tags, so unclosed <p>/<li>/<span> cannot extend one store into the next.
+_SCOPE_BOUNDARY = frozenset({"html", "table", "td", "th", "caption", "marquee", "object", "applet", "template"})
+_BUTTON_SCOPE = _SCOPE_BOUNDARY | {"button"}
+_LIST_SCOPE = _SCOPE_BOUNDARY | {"ol", "ul"}
+_HEADINGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
+_SPECIAL = frozenset(
+    {
+        "address", "article", "aside", "blockquote", "body", "button", "caption", "center", "dd", "details",
+        "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "head",
+        "header", "hgroup", "html", "li", "main", "menu", "nav", "ol", "p", "pre", "section", "summary",
+        "table", "tbody", "td", "tfoot", "th", "thead", "tr", "ul", "template",
+    }
+    | _HEADINGS
+)
+_CLOSES_P = frozenset(
+    {
+        "address", "article", "aside", "blockquote", "center", "details", "dialog", "dir", "div", "dl", "dd",
+        "dt", "fieldset", "figcaption", "figure", "footer", "form", "header", "hgroup", "hr", "li", "main",
+        "menu", "nav", "ol", "p", "pre", "section", "summary", "table", "ul",
+    }
+    | _HEADINGS
+)
+_LINE_BREAKS = frozenset({"br", "hr", "tr", "td", "th"}) | _CLOSES_P
+_SKIP_TAGS = frozenset({"svg", "script", "style", "template", "noscript"})
+STORE_CLASS = "store-location"
+STORE_TITLE_CLASS = "store-location__title"
+
+
 class PageMetadataParser(HTMLParser):
+    """Builds a small DOM, then extracts each store strictly within its own container."""
+
     def __init__(self) -> None:
         super().__init__()
-        self.title_parts: list[str] = []
-        self.in_title = False
         self.title = ""
         self.description = ""
         self.stores: list[dict[str, Any]] = []
-        self._skip_depth = 0
-        self._store_depth = 0
-        self._title_depth = 0
-        self._text_depth = 0
-        self._em_depth = 0
-        self._link_href: str | None = None
-        self._link_parts: list[str] = []
-        self._current_store: dict[str, Any] | None = None
-        self._store_name_parts: list[str] = []
-        self._current_line_parts: list[str] = []
-        self._current_line_em: bool | None = None
+        self.root = _Node("#root", {}, None)
+        self._stack: list[_Node] = [self.root]
+        self._skip: list[str] = []
+        self._title_parts: list[str] | None = None
+        self._title_done = False
 
-    def _flush_line(self) -> None:
-        if self._current_store is None or not self._current_line_parts:
-            self._current_line_parts = []
-            self._current_line_em = None
-            return
-        text = " ".join("".join(self._current_line_parts).split())
-        if text:
-            self._current_store["lines"].append((text, bool(self._current_line_em)))
-        self._current_line_parts = []
-        self._current_line_em = None
+    # -- tree construction -------------------------------------------------
+    @property
+    def _current(self) -> _Node:
+        return self._stack[-1]
 
-    def _finalize_store(self) -> None:
-        if self._current_store is None:
-            return
-        self._flush_line()
-        name = " ".join("".join(self._store_name_parts).split())
-        lines: list[tuple[str, bool]] = self._current_store["lines"]
-        phone = self._current_store["phone"]
-        url = self._current_store["url"]
+    def _find_in_scope(self, tag: str | frozenset[str], boundary: frozenset[str]) -> int | None:
+        for index in range(len(self._stack) - 1, 0, -1):
+            node_tag = self._stack[index].tag
+            if (node_tag == tag) if isinstance(tag, str) else (node_tag in tag):
+                return index
+            if node_tag in boundary:
+                return None
+        return None
 
-        before_hours: list[tuple[str, bool]] = []
-        hours: list[str] = []
-        in_hours = False
-        for text, is_em in lines:
-            if not in_hours:
-                match = HOURS_HEADING_RE.match(text)
-                if match:
-                    in_hours = True
-                    trailing = match.group(1).strip()
-                    if trailing:
-                        hours.append(trailing)
-                    continue
-                before_hours.append((text, is_em))
-            else:
-                hours.append(text)
-
-        non_em = [text for text, is_em in before_hours if not is_em]
-        em_only = [text for text, is_em in before_hours if is_em]
-        address_parts = non_em if non_em else em_only
-        notes = em_only if non_em else []
-        address = ", ".join(part.rstrip(",").strip() for part in address_parts if part.rstrip(",").strip())
-
-        if name and (address or hours or phone or url):
-            self.stores.append(
-                {
-                    "name": name,
-                    "address": address,
-                    "hours": hours,
-                    "phone": phone,
-                    "url": url,
-                    "notes": notes,
-                }
-            )
-        self._current_store = None
-        self._store_name_parts = []
+    def _pop_to(self, index: int) -> None:
+        del self._stack[index:]
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attributes = dict(attrs)
-        classes = set((attributes.get("class") or "").split())
-        is_void = tag in VOID_ELEMENTS
+        self._start(tag, attrs, self_closing=False)
 
-        if tag in {"svg", "script", "style"}:
-            self._skip_depth += 1
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self._start(tag, attrs, self_closing=True)
+
+    def _start(self, tag: str, attrs: list[tuple[str, str | None]], self_closing: bool) -> None:
+        if self._skip:
+            if tag == self._skip[-1] and not self_closing:
+                self._skip.append(tag)
             return
-        if self._skip_depth > 0:
+        attributes = {key.lower(): (value or "") for key, value in attrs}
+        if tag in _SKIP_TAGS:
+            if not self_closing and tag not in VOID_ELEMENTS:
+                self._skip.append(tag)
+            return
+        if tag == "title":
+            if not self._title_done and not self_closing:
+                self._title_parts = []
+            return
+        if tag == "meta":
+            if attributes.get("name", "").lower() == "description" and not self.description:
+                self.description = " ".join(attributes.get("content", "").split())
             return
 
-        if tag == "title" and not self.title and not self.title_parts:
-            self.in_title = True
-        if tag == "meta" and (attributes.get("name") or "").lower() == "description":
-            self.description = " ".join((attributes.get("content") or "").split())
+        if tag in _CLOSES_P:
+            index = self._find_in_scope("p", _BUTTON_SCOPE)
+            if index is not None:
+                self._pop_to(index)
+        if tag == "li":
+            index = self._find_in_scope("li", _LIST_SCOPE)
+            if index is not None:
+                self._pop_to(index)
+        elif tag in {"dd", "dt"}:
+            index = self._find_in_scope(frozenset({"dd", "dt"}), _SCOPE_BOUNDARY | {"dl"})
+            if index is not None:
+                self._pop_to(index)
+        elif tag in _HEADINGS and self._current.tag in _HEADINGS:
+            self._stack.pop()
+        elif tag == "a":
+            index = self._find_in_scope("a", _SPECIAL)
+            if index is not None:
+                self._pop_to(index)
 
-        if self._store_depth == 0 and "store-location" in classes and not is_void:
-            self._store_depth = 1
-            self._current_store = {"lines": [], "phone": None, "url": None}
-            self._store_name_parts = []
-            return
-
-        if self._store_depth > 0:
-            if not is_void:
-                self._store_depth += 1
-            if self._title_depth > 0:
-                if not is_void:
-                    self._title_depth += 1
-            elif "store-location__title" in classes and not is_void:
-                self._title_depth = 1
-            if self._text_depth > 0:
-                if not is_void:
-                    self._text_depth += 1
-                if tag in {"br", "p", "div", "li"}:
-                    self._flush_line()
-                if tag == "em" and not is_void:
-                    self._em_depth += 1
-                if tag == "a" and self._link_href is None and not is_void:
-                    self._flush_line()
-                    self._link_href = (attributes.get("href") or "").strip()
-                    self._link_parts = []
-            elif "store-location__text" in classes and not is_void:
-                self._text_depth = 1
+        node = _Node(tag, attributes, self._current)
+        self._current.children.append(node)
+        if not self_closing and tag not in VOID_ELEMENTS:
+            self._stack.append(node)
 
     def handle_endtag(self, tag: str) -> None:
-        is_void = tag in VOID_ELEMENTS
-        if tag in {"svg", "script", "style"}:
-            if self._skip_depth > 0:
-                self._skip_depth -= 1
+        if self._skip:
+            if tag == self._skip[-1]:
+                self._skip.pop()
             return
-        if self._skip_depth > 0:
+        if tag == "title":
+            if self._title_parts is not None:
+                self.title = " ".join("".join(self._title_parts).split())
+                self._title_parts = None
+                self._title_done = True
             return
-
-        if tag == "title" and self.in_title:
-            self.in_title = False
-            if not self.title:
-                self.title = " ".join("".join(self.title_parts).split())
-
-        if self._store_depth > 0:
-            if self._title_depth > 0 and not is_void:
-                self._title_depth -= 1
-            if self._text_depth > 0:
-                if tag == "a" and self._link_href is not None:
-                    link_text = " ".join("".join(self._link_parts).split())
-                    href = self._link_href
-                    if self._current_store is not None:
-                        if href.lower().startswith("tel:"):
-                            phone = link_text or href[4:].strip()
-                            if phone and not self._current_store["phone"]:
-                                self._current_store["phone"] = phone
-                        elif href and not href.lower().startswith("mailto:"):
-                            resolved = urllib.parse.urljoin(BASE_URL, href)
-                            if is_allowed_storefront_url(resolved) and not self._current_store["url"]:
-                                self._current_store["url"] = resolved
-                    self._link_href = None
-                    self._link_parts = []
-                if tag == "em" and self._em_depth > 0:
-                    self._em_depth -= 1
-                if tag in {"p", "div", "li"}:
-                    self._flush_line()
-                if not is_void:
-                    self._text_depth -= 1
-            if not is_void:
-                self._store_depth -= 1
-                if self._store_depth == 0:
-                    self._finalize_store()
+        if tag in VOID_ELEMENTS:
+            if tag == "br":
+                self._current.children.append(_Node("br", {}, self._current))
+            return
+        if tag == "p":
+            index = self._find_in_scope("p", _BUTTON_SCOPE)
+        elif tag == "li":
+            index = self._find_in_scope("li", _LIST_SCOPE)
+        elif tag in _HEADINGS:
+            index = self._find_in_scope(_HEADINGS, _SCOPE_BOUNDARY)
+        elif tag in _SPECIAL:
+            index = self._find_in_scope(tag, _SCOPE_BOUNDARY)
+        else:
+            # "Any other end tag": stop at a special element so a stray inline
+            # close cannot pop block containers (including store containers).
+            index = self._find_in_scope(tag, _SPECIAL)
+        if index is not None:
+            self._pop_to(index)
 
     def handle_data(self, data: str) -> None:
-        if self._skip_depth > 0:
+        if self._skip:
             return
-        if self.in_title:
-            self.title_parts.append(data)
-        if self._title_depth > 0:
-            self._store_name_parts.append(data)
-        if self._text_depth > 0:
-            if self._link_href is not None:
-                self._link_parts.append(data)
+        if self._title_parts is not None:
+            self._title_parts.append(data)
+            return
+        self._current.children.append(data)
+
+    def close(self) -> None:
+        super().close()
+        if self._title_parts is not None and not self._title_done:
+            self.title = " ".join("".join(self._title_parts).split())
+            self._title_parts = None
+        self.stores = extract_stores(self.root)
+
+
+def _iter_nodes(node: _Node) -> list[_Node]:
+    found: list[_Node] = []
+    pending = [child for child in reversed(node.children) if isinstance(child, _Node)]
+    while pending:
+        current = pending.pop()
+        found.append(current)
+        pending.extend(child for child in reversed(current.children) if isinstance(child, _Node))
+    return found
+
+
+def _has_text(node: _Node | str) -> bool:
+    if isinstance(node, str):
+        return bool(node.strip())
+    return any(_has_text(child) for child in node.children)
+
+
+def _text_of(node: _Node) -> str:
+    parts: list[str] = []
+
+    def walk(current: _Node) -> None:
+        for child in current.children:
+            if isinstance(child, str):
+                parts.append(child)
             else:
-                if data.strip():
-                    in_em = self._em_depth > 0
-                    if self._current_line_em is None:
-                        self._current_line_em = in_em
-                    elif not in_em:
-                        self._current_line_em = False
-                self._current_line_parts.append(data)
+                walk(child)
+
+    walk(node)
+    return " ".join("".join(parts).split())
+
+
+def _store_lines(container: _Node, title: _Node) -> tuple[list[tuple[str, bool]], str | None, str | None]:
+    lines: list[tuple[str, bool]] = []
+    phone: str | None = None
+    url: str | None = None
+    current: list[str] = []
+    line_em: list[bool | None] = [None]
+
+    def flush() -> None:
+        text = " ".join("".join(current).split())
+        if text:
+            lines.append((text, bool(line_em[0])))
+        current.clear()
+        line_em[0] = None
+
+    def walk(node: _Node, in_em: bool) -> None:
+        nonlocal phone, url
+        for child in node.children:
+            if isinstance(child, str):
+                if child.strip():
+                    line_em[0] = in_em if line_em[0] is None else (line_em[0] and in_em)
+                current.append(child)
+                continue
+            if child is title:
+                continue
+            if child.tag == "a":
+                flush()
+                href = child.attrs.get("href", "").strip()
+                link_text = _text_of(child)
+                if href.lower().startswith("tel:"):
+                    value = link_text or href[4:].strip()
+                    if value and phone is None:
+                        phone = value
+                elif href and not href.lower().startswith("mailto:"):
+                    resolved = urllib.parse.urljoin(BASE_URL, href)
+                    if is_allowed_storefront_url(resolved) and url is None:
+                        url = resolved
+                continue
+            breaks = child.tag in _LINE_BREAKS
+            if breaks:
+                flush()
+            walk(child, in_em or child.tag == "em")
+            if breaks:
+                flush()
+
+    walk(container, False)
+    flush()
+    return lines, phone, url
+
+
+def _build_store(name: str, lines: list[tuple[str, bool]], phone: str | None, url: str | None) -> dict[str, Any] | None:
+    before_hours: list[tuple[str, bool]] = []
+    hours: list[str] = []
+    in_hours = False
+    for text, is_em in lines:
+        if not in_hours:
+            match = HOURS_HEADING_RE.match(text)
+            if match:
+                in_hours = True
+                trailing = match.group(1).strip()
+                if trailing:
+                    hours.append(trailing)
+                continue
+            before_hours.append((text, is_em))
+        else:
+            hours.append(text)
+
+    non_em = [text for text, is_em in before_hours if not is_em]
+    em_only = [text for text, is_em in before_hours if is_em]
+    address_parts = non_em if non_em else em_only
+    notes = em_only if non_em else []
+    address = ", ".join(part.rstrip(",").strip() for part in address_parts if part.rstrip(",").strip())
+    if not (name and (address or hours or phone or url)):
+        return None
+    return {"name": name, "address": address, "hours": hours, "phone": phone, "url": url, "notes": notes}
+
+
+def extract_stores(root: _Node) -> list[dict[str, Any]]:
+    containers = [node for node in _iter_nodes(root) if STORE_CLASS in node.classes]
+    stores: list[dict[str, Any]] = []
+    for container in containers:
+        nested = [node for node in _iter_nodes(container) if STORE_CLASS in node.classes]
+        if nested:
+            raise StorefrontError("store-location containers are nested; page structure is ambiguous", exit_code=EXIT_SCHEMA)
+        titles = [node for node in _iter_nodes(container) if STORE_TITLE_CLASS in node.classes]
+        if len(titles) > 1:
+            raise StorefrontError("store-location container has more than one title", exit_code=EXIT_SCHEMA)
+        if not titles:
+            continue
+        name = _text_of(titles[0])
+        lines, phone, url = _store_lines(container, titles[0])
+        store = _build_store(name, lines, phone, url)
+        if store is not None:
+            stores.append(store)
+
+    # Content that escaped a store container (e.g. via a stray end tag) shows up
+    # as text outside every container but between two of them in document
+    # order; refuse rather than silently drop or misattribute it.
+    seen_store = False
+    leaked = False
+    pending: list[_Node | str] = list(reversed(root.children))
+    while pending:
+        node = pending.pop()
+        if isinstance(node, str):
+            if seen_store and node.strip():
+                leaked = True
+            continue
+        if STORE_CLASS in node.classes:
+            if leaked:
+                raise StorefrontError("unexpected content between store-location containers", exit_code=EXIT_SCHEMA)
+            seen_store = True
+            continue
+        pending.extend(reversed(node.children))
+    return stores
 
 
 def store_page(timeout: int) -> dict[str, Any]:
@@ -509,8 +639,8 @@ def store_page(timeout: int) -> dict[str, Any]:
         parser.close()
     except UnicodeDecodeError as exc:
         raise StorefrontError(f"invalid HTML from {source_url}", exit_code=EXIT_SCHEMA) from exc
-    if parser._current_store is not None:
-        parser._finalize_store()
+    except RecursionError as exc:
+        raise StorefrontError(f"store page markup is nested too deeply at {source_url}", exit_code=EXIT_SCHEMA) from exc
     if not parser.stores:
         raise StorefrontError(f"no store locations found at {source_url}", exit_code=EXIT_SCHEMA)
     return {
