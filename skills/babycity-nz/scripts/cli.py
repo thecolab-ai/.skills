@@ -212,13 +212,13 @@ class _Node:
                 yield child
                 yield from child.iter()
 
-    def text(self, skip=None) -> str:
+    def text(self) -> str:
         parts: list[str] = []
         for child in self.children:
             if isinstance(child, str):
                 parts.append(child)
-            elif skip is None or not skip(child):
-                parts.append(child.text(skip))
+            else:
+                parts.append(child.text())
         return " ".join(" ".join(parts).split())
 
 
@@ -256,129 +256,6 @@ def _parse_tree(html: str) -> _Node:
     builder.feed(html)
     builder.close()
     return builder.root
-
-
-def _in_first_legend(child: _Node, fieldset: _Node) -> bool:
-    # HTML: controls inside the first <legend> child of a disabled fieldset stay enabled.
-    for item in fieldset.children:
-        if isinstance(item, _Node) and item.tag == "legend":
-            return item is child
-    return False
-
-
-def _control_is_disabled(node: _Node) -> bool:
-    # A control inside <fieldset disabled> inherits the disabled state (except in its first legend).
-    child, ancestor = node, node.parent
-    while ancestor is not None:
-        if ancestor.tag == "fieldset" and "disabled" in ancestor.attrs and not _in_first_legend(child, ancestor):
-            return True
-        child, ancestor = ancestor, ancestor.parent
-    if "disabled" in node.attrs:
-        val = node.attrs["disabled"]
-        if val is None or val.strip().lower() not in {"false", "0"}:
-            return True
-    if (node.attrs.get("aria-disabled") or "").strip().lower() == "true":
-        return True
-    return bool(node.classes & {"disabled", "d-none", "o_hidden", "out_of_stock"})
-
-
-_RESPONSIVE_DISPLAY_RE = re.compile(r"^d-(?:sm|md|lg|xl|xxl)-(?!none$)")
-
-
-def _is_hidden(node: _Node) -> bool:
-    """True when the node or an ancestor is never rendered (hidden attr, display:none, d-none/o_hidden).
-
-    Bootstrap `d-none d-md-block` is visible at some breakpoint, so it does not count as hidden.
-    """
-    current: _Node | None = node
-    while current is not None:
-        if "hidden" in current.attrs:
-            return True
-        style = re.sub(r"\s+", "", (current.attrs.get("style") or "").lower())
-        if "display:none" in style:
-            return True
-        classes = current.classes
-        if classes & {"d-none", "o_hidden"} and not any(_RESPONSIVE_DISPLAY_RE.match(c) for c in classes):
-            return True
-        current = current.parent
-    return False
-
-
-def _is_cart_control(node: _Node) -> bool:
-    if node.tag not in {"a", "button"}:
-        return False
-    markers = " ".join([node.node_id, " ".join(node.classes), (node.attrs.get("name") or "").lower()])
-    return "add_to_cart" in markers or "add-to-cart" in markers or "add to cart" in node.text().lower()
-
-
-# Classes that mark a secondary product card (related/accessory/alternative products,
-# search-grid cards). Cart controls inside these never describe the main product.
-_PRODUCT_CARD_CLASSES = frozenset({
-    "tp-product-item", "oe_product", "oe_product_cart", "o_carousel_product_card",
-    "o_wsale_product_grid_wrapper", "s_dynamic_snippet", "o_wsale_alternative_products",
-    "o_wsale_accessory_products", "oe_website_sale_alternative_products",
-})
-
-
-def _inside_product_card(node: _Node, scope: _Node) -> bool:
-    current = node.parent
-    while current is not None and current is not scope:
-        if current.classes & _PRODUCT_CARD_CLASSES:
-            return True
-        current = current.parent
-    return False
-
-
-def _main_product_scope(root: _Node) -> _Node:
-    """Return the main product container: `.js_main_product`, else `#product_detail`, else the page."""
-    for node in root.iter():
-        if "js_main_product" in node.classes:
-            return node
-    for node in root.iter():
-        if node.node_id == "product_detail":
-            return node
-    return root
-
-
-def _parse_add_to_cart_available(html: str) -> bool:
-    """Availability of the page's main product, decided only by its own cart control.
-
-    Odoo's main-product `#add_to_cart` button wins (searched in the main container first, never
-    inside a related/accessory product card). Otherwise the first cart control inside the main product container (outside nested product cards) decides.
-    No main-product cart control means not purchasable online.
-    """
-    root = _parse_tree(html)
-    scope = _main_product_scope(root)
-    for container in (scope, root):
-        controls = [node for node in container.iter()
-                    if node.node_id == "add_to_cart" and node.tag in {"a", "button"} and not _inside_product_card(node, container)]
-        if controls:
-            # Odoo may render the ID twice (hidden desktop + visible mobile). Only rendered copies
-            # count, so a hidden duplicate cannot override a disabled visible main cart, and a cart
-            # that is never rendered cannot be clicked (same as a d-none/o_hidden button).
-            return any(not _is_hidden(node) and not _control_is_disabled(node) for node in controls)
-    for node in scope.iter():
-        if _is_cart_control(node) and not _inside_product_card(node, scope):
-            return not _control_is_disabled(node)
-    return False
-
-
-_OOS_TEXT_RE = re.compile(r"\b(?:out\s+of\s+stock|sold\s+out)\b", re.IGNORECASE)
-
-
-def _is_title_node(node: _Node) -> bool:
-    return (node.attrs.get("itemprop") or "").lower() == "name" or bool(node.classes & {"tp-link-dark", "o_wsale_products_item_title"})
-
-
-def _card_availability(card: str) -> bool | None:
-    root = _parse_tree(card)
-    # Stock badges are visible text; the product title (link text and title attribute) is excluded.
-    if _OOS_TEXT_RE.search(root.text(skip=_is_title_node)):
-        return False
-    for node in root.iter():
-        if _is_cart_control(node):
-            return not _control_is_disabled(node)
-    return None
 
 
 _EMPTY_SEARCH_RE = re.compile(
@@ -452,7 +329,7 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
             "price_min": price,
             "price_max": price,
             "compare_at_price_min": None,
-            "available": _card_availability(card),
+            "available": True,
             "image": image_url,
             "template_id": template_id,
         })
@@ -489,7 +366,7 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
             image_urls.append(src)
     if not image_urls:
         image_urls = []
-    available = _parse_add_to_cart_available(html)
+    available = "Add to Cart" in html and "disabled" not in html.lower()
     canonical_match = re.search(r'rel="canonical" href="([^"]+)"', html)
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()
@@ -580,7 +457,7 @@ def normalize_variant(raw: dict[str, Any]) -> dict[str, Any]:
         "sku": raw.get("sku") or "",
         "price": amount(raw.get("price")),
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
+        "available_online": bool(raw.get("available")),
         "availability_scope": AVAILABILITY_SCOPE,
         "options": [raw.get(key) for key in ("option1", "option2", "option3") if raw.get(key) is not None],
     }
@@ -605,7 +482,7 @@ def normalize_detail(raw: dict[str, Any]) -> dict[str, Any]:
         "product_type": raw.get("type") or "",
         "price": product_price,
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
+        "available_online": bool(raw.get("available")),
         "availability_scope": AVAILABILITY_SCOPE,
         "variants": variants,
         "images": images,
@@ -629,7 +506,7 @@ def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
         "price_min": price_min,
         "price_max": amount(raw.get("price_max", raw.get("price"))),
         "compare_at_price_min": compare_at if compare_at and compare_at > 0 else None,
-        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
+        "available_online": bool(raw.get("available")),
         "availability_scope": AVAILABILITY_SCOPE,
         "image_url": raw.get("image"),
     }
@@ -751,14 +628,7 @@ def emit(payload: dict[str, Any], json_output: bool) -> None:
                 if high is None or low == high
                 else f"NZ${low:.2f}–{high:.2f}"
             )
-            avail = item.get("available_online")
-            status = (
-                "available online"
-                if avail is True
-                else "unavailable online"
-                if avail is False
-                else "availability not stated on search card"
-            )
+            status = "available online" if item["available_online"] else "unavailable online"
             print(f"- {item['title']} — {price}; {status}\n  {item['url']}")
     elif "product" in payload:
         item = payload["product"]
