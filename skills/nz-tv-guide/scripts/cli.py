@@ -295,8 +295,10 @@ def sky_graph(query: str, operation_name: str, variables: dict[str, Any]) -> Any
         headers={"Origin": SKY_WEB.rstrip("/"), "Referer": SKY_WEB},
     )
     if isinstance(payload, dict) and payload.get("errors"):
-        first = payload["errors"][0]
-        raise CliError(f"sky GraphQL error: {first.get('message') or first}")
+        errors = payload["errors"]
+        first = errors[0] if isinstance(errors, list) and errors else errors
+        message = first.get("message") if isinstance(first, dict) else None
+        raise CliError(f"sky GraphQL error: {message or first}")
     return payload
 
 
@@ -313,14 +315,23 @@ def contains_term(text: str, term: str) -> bool:
     return bool(re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", text))
 
 
+def _sky_channel_group(payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise CliError("sky GraphQL response missing channelGroup.channels; schema may have changed")
+    data = payload.get("data")
+    experience = data.get("experience") if isinstance(data, dict) else None
+    group = experience.get("channelGroup") if isinstance(experience, dict) else None
+    if not isinstance(group, dict) or not isinstance(group.get("channels"), list):
+        raise CliError("sky GraphQL response missing channelGroup.channels; schema may have changed")
+    return group
+
+
 def sky_channel_rows(group_key: str) -> list[dict[str, Any]]:
     if group_key in _sky_channels_cache:
         return _sky_channels_cache[group_key]
     group_id, group_title = SKY_GROUPS[group_key]
     payload = sky_graph(SKY_CHANNEL_QUERY, "getChannelGroup", {"id": group_id})
-    group = (((payload.get("data") or {}).get("experience") or {}).get("channelGroup") or {}) if isinstance(payload, dict) else {}
-    if not group or not isinstance(group.get("channels"), list):
-        raise CliError("sky GraphQL response missing channelGroup.channels; schema may have changed")
+    group = _sky_channel_group(payload)
     rows = []
     for ch in group.get("channels") or []:
         if not isinstance(ch, dict) or ch.get("__typename") != "LinearChannel":
@@ -346,9 +357,7 @@ def sky_program_rows(group_key: str, day: str) -> list[dict[str, Any]]:
         return _sky_program_cache[cache_key]
     group_id, group_title = SKY_GROUPS[group_key]
     payload = sky_graph(SKY_SCHEDULE_QUERY, "getChannelGroup", {"id": group_id, "date": day})
-    group = (((payload.get("data") or {}).get("experience") or {}).get("channelGroup") or {}) if isinstance(payload, dict) else {}
-    if not group or not isinstance(group.get("channels"), list):
-        raise CliError("sky GraphQL response missing channelGroup.channels; schema may have changed")
+    group = _sky_channel_group(payload)
     rows: list[dict[str, Any]] = []
     for ch in group.get("channels") or []:
         if not isinstance(ch, dict) or ch.get("__typename") != "LinearChannel":
@@ -356,7 +365,9 @@ def sky_program_rows(group_key: str, day: str) -> list[dict[str, Any]]:
         channel = clean_text(ch.get("title"))
         channel_id = str(ch.get("id") or "")
         channel_number = ch.get("number")
-        slots = ((ch.get("slotsForDay") or {}).get("slots") or [])
+        slots_for_day = ch.get("slotsForDay")
+        raw_slots = slots_for_day.get("slots") if isinstance(slots_for_day, dict) else None
+        slots = raw_slots if isinstance(raw_slots, list) else []
         for slot in slots:
             if not isinstance(slot, dict):
                 continue
@@ -364,7 +375,8 @@ def sky_program_rows(group_key: str, day: str) -> list[dict[str, Any]]:
             end_ms = slot.get("endMs")
             if start_ms is None or end_ms is None:
                 continue
-            programme = slot.get("programme") or {}
+            raw_programme = slot.get("programme")
+            programme = raw_programme if isinstance(raw_programme, dict) else {}
             show = programme.get("show") if isinstance(programme.get("show"), dict) else {}
             start = datetime.fromtimestamp(float(start_ms) / 1000, NZ)
             end = datetime.fromtimestamp(float(end_ms) / 1000, NZ)

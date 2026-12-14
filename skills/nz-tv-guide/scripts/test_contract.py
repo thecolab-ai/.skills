@@ -86,15 +86,31 @@ def run_parser_tests() -> None:
         "punctuation-only query must not match all rows",
     )
 
-    # 7. Sky GraphQL missing channelGroup fails closed instead of returning empty success.
-    cli._sky_channels_cache.clear()
-    with mock.patch.object(cli, "sky_graph", return_value={"data": {}}):
-        failed = False
-        try:
-            cli.sky_channel_rows("all")
-        except cli.CliError:
-            failed = True
-    require(failed, "missing Sky channelGroup should fail closed with CliError")
+    # 7. Sky GraphQL missing or non-dict data/experience/channelGroup fails closed with CliError (not AttributeError).
+    malformed_payloads = [
+        {"data": {}},
+        {"data": ["unexpected"]},
+        {"data": {"experience": ["unexpected"]}},
+        {"data": {"experience": {"channelGroup": ["unexpected"]}}},
+        ["unexpected"],
+    ]
+    for bad_payload in malformed_payloads:
+        cli._sky_channels_cache.clear()
+        with mock.patch.object(cli, "sky_graph", return_value=bad_payload):
+            try:
+                cli.sky_channel_rows("all")
+            except cli.CliError:
+                pass
+            else:
+                raise AssertionError(f"malformed Sky channel payload should fail closed: {bad_payload!r}")
+        cli._sky_program_cache.clear()
+        with mock.patch.object(cli, "sky_graph", return_value=bad_payload):
+            try:
+                cli.sky_program_rows("all", "2026-12-15")
+            except cli.CliError:
+                pass
+            else:
+                raise AssertionError(f"malformed Sky schedule payload should fail closed: {bad_payload!r}")
 
 
 def main() -> int:
