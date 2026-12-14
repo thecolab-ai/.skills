@@ -20,6 +20,10 @@ EXPENSE_URLS = {
 }
 
 
+class UsageError(ValueError):
+    """CLI argument or unsupported user-selected input error (exit 2)."""
+
+
 def normalise(text: str) -> str:
     return " ".join(text.split())
 
@@ -465,7 +469,7 @@ def finance_source(kind: str, year: int) -> str:
     if kind == "annual":
         return ANNUAL_URL
     if year not in EXPENSE_URLS:
-        raise ValueError("unsupported party-expense election year")
+        raise UsageError("unsupported party-expense election year")
     return EXPENSE_URLS[year]
 
 
