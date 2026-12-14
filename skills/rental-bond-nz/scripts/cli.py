@@ -530,7 +530,9 @@ def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, A
     )
     table_html = table_match.group(1) if table_match else text
     rows, meta, _period = parse_market_rent_table(table_html)
-    if not rows and not meta.get("period_label"):
+    # A period heading alone is not evidence of an empty result: a response
+    # that lost its whole <table> must fail closed rather than return zero rows.
+    if not rows and (not meta.get("period_label") or not re.search(r"<table\b", table_html, re.I)):
         raise SchemaFailure(f"market-rent table markup not found in response from {url}")
     return {"Table": table_html, "Finder": meta.get("period_label") or ""}, final_url
 

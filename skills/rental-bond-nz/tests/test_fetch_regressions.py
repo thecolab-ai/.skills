@@ -243,6 +243,18 @@ class PassingProbeTests(unittest.TestCase):
         self.assertEqual(code, 6)  # well-formed HTML without the table is schema drift
         self.assertIn("table markup not found", payload["message"])
 
+    def test_market_rent_period_heading_without_table_fails_closed(self):
+        # Re-check #424: period heading preserved but the whole <table> missing.
+        start = MARKET_RENT_HTML.index("<table>")
+        end = MARKET_RENT_HTML.index("</table>") + len("</table>")
+        page = MARKET_RENT_HTML[:start] + MARKET_RENT_HTML[end:]
+        self.assertIn('class="search_details"', page)
+        code, payload, _ = run_cli(
+            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(page)
+        )
+        self.assertEqual(code, 6)
+        self.assertIn("table markup not found", payload["message"])
+
     def test_market_rent_challenge_is_blocked(self):
         code, payload, _ = run_cli(
             ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(CHALLENGE_HTML)
