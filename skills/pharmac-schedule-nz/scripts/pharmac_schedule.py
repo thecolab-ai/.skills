@@ -29,12 +29,27 @@ def _node_text(node: ET.Element) -> str | None:
     return value or None
 
 
+ENTITY_BOUNDARY_TAGS = frozenset({"Formulation", "Brand", "Pack"})
+
+
+def _iter_scoped(owner: ET.Element) -> Iterable[ET.Element]:
+    """Yield owner and descendants without crossing into child Formulation/Brand/Pack subtrees."""
+    yield owner
+    stack = list(reversed(list(owner)))
+    while stack:
+        node = stack.pop()
+        if local(node.tag) in ENTITY_BOUNDARY_TAGS:
+            continue
+        yield node
+        stack.extend(reversed(list(node)))
+
+
 def restriction_details(nodes: Iterable[ET.Element]) -> list[dict[str, Any]]:
     """Preserve rule/request structure rather than flattening eligibility text."""
     details: list[dict[str, Any]] = []
     seen: set[tuple[object, ...]] = set()
     for owner in nodes:
-        for node in owner.iter():
+        for node in _iter_scoped(owner):
             kind = local(node.tag)
             if kind not in {"Rule", "Request", "Restriction", "Criteria", "Criterion"}:
                 continue
@@ -104,12 +119,12 @@ def parse_schedule(body: bytes, source_url: str, retrieved_at: str) -> tuple[dic
                 formulation_name = child_text(formulation, "Name")
                 for brand in (node for node in formulation if local(node.tag) == "Brand"):
                     brand_name = child_text(brand, "Name")
-                    details = restriction_details((chemical, formulation, brand))
-                    authorities = special_authorities(details, str(metadata["published"]), source_url)
                     for pack in (node for node in brand if local(node.tag) == "Pack"):
                         pack_id = pack.attrib.get("ID")
                         if not pack_id:
                             continue
+                        details = restriction_details((chemical, formulation, brand, pack))
+                        authorities = special_authorities(details, str(metadata["published"]), source_url)
                         records.append({
                             "id": pack_id,
                             "pharmacode": re.sub(r"^P", "", pack_id),
