@@ -982,7 +982,7 @@
       "category": "transport",
       "source_owner": "Department for Transport",
       "source_type": "official",
-      "source_url": "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets/reported-road-casualties-great-britain-pedal-cycle-factsheet-2025",
+      "source_url": "https://www.gov.uk/government/statistics/reported-road-casualties-great-britain-vulnerable-road-user-factsheets",
       "auth": "none",
       "access_mode": "public-download",
       "data_class": "public",
