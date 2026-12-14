@@ -238,11 +238,12 @@ def parse_directors_html(page_html: str) -> list[dict]:
     directors: list[dict] = []
 
     # Parse the directorsPanel section
-    panel_match = re.search(r'id="directorsPanel"[^>]*>([\s\S]*?)(?:<div class="secondaryPanel|Generated on)', page_html)
+    panel_match = re.search(r'id=["\']directorsPanel["\'][^>]*>([\s\S]*?)(?:<div class="secondaryPanel|Generated on)', page_html)
     if not panel_match:
-        # Fallback: look for director table cells
-        panel_match = re.search(r'directorsPanel([\s\S]{0,150000})', page_html)
-    panel = panel_match.group(1) if panel_match else page_html
+        panel_match = re.search(r'id=["\']directorsPanel["\'][^>]*>([\s\S]{0,150000})', page_html)
+    if not panel_match:
+        die("unrecognised Companies Office directors page; markup may have changed", 6)
+    panel = panel_match.group(1)
 
     # Split into individual director blocks: current directors use <td class="director">,
     # former directors inside <div class="historic"> use <div class="director">.
@@ -292,6 +293,11 @@ def parse_directors_html(page_html: str) -> list[dict]:
                 "ceased_date": ceased,
             })
 
+    if not directors:
+        if re.search(r"\bno\s+(?:current\s+|former\s+|historic\s+)?directors\b|\b0\s+directors\b", panel, re.IGNORECASE):
+            return []
+        die("no director entries found in Companies Office directorsPanel; markup may have changed", 6)
+
     return directors
 
 
@@ -302,22 +308,32 @@ def fetch_directors(company_id: str) -> list[dict]:
 
 def parse_shareholders_html(page_html: str) -> dict:
     # Extract from shareholdersPanel to Generated on (don't stop at inner <div id=>)
-    idx_start = page_html.find('id="shareholdersPanel"')
-    idx_end = page_html.find("Generated on", idx_start if idx_start >= 0 else 0)
-    if idx_start >= 0:
-        panel = page_html[idx_start: idx_end if idx_end > idx_start else idx_start + 150000]
-    else:
-        panel = page_html
-    panel_match = re.search(r'id="shareholdersPanel"[^>]*>([\s\S]*)', panel)
-    panel = panel_match.group(1) if panel_match else page_html
+    panel_start = re.search(r'id=["\']shareholdersPanel["\'][^>]*>', page_html)
+    if not panel_start:
+        die("unrecognised Companies Office shareholdings page; markup may have changed", 6)
+    idx_start = panel_start.end()
+    idx_end = page_html.find("Generated on", idx_start)
+    panel = page_html[idx_start: idx_end if idx_end > idx_start else idx_start + 150000]
 
     # Total shares
     total_match = re.search(r'Total Number of Shares:\s*</label><span>([0-9,]+)</span>', panel)
     total_shares = int(total_match.group(1).replace(",", "")) if total_match else None
 
-    extensive = bool(
-        re.search(r'Extensive Shareholding:?\s*</label>\s*<[^>]*class="[^"]*\byesLabel\b', panel, re.IGNORECASE)
-    )
+    extensive: bool | None
+    if re.search(
+        r'Extensive Shareholding:?\s*</label>\s*(?:<[^>]*class=["\'][^"\']*\byesLabel\b|<[^>]*>\s*Yes\s*<)',
+        panel,
+        re.IGNORECASE,
+    ):
+        extensive = True
+    elif re.search(
+        r'Extensive Shareholding:?\s*</label>\s*(?:<[^>]*class=["\'][^"\']*\bnoLabel\b|<[^>]*>\s*No\s*<)',
+        panel,
+        re.IGNORECASE,
+    ):
+        extensive = False
+    else:
+        extensive = None
 
     note_match = re.search(r'<div class="captionText">([\s\S]*?)</div>', panel)
     note = _strip_html(note_match.group(1)) if note_match else None
@@ -364,6 +380,12 @@ def parse_shareholders_html(page_html: str) -> dict:
                 "percentage": pct,
                 "holders": holder_names,
             })
+
+    has_empty_marker = bool(
+        re.search(r"\bno\s+shareholders\b|\bno\s+shareholdings\b|\b0\s+shareholders\b", panel, re.IGNORECASE)
+    )
+    if total_shares is None and extensive is None and not allocations and not has_empty_marker:
+        die("no shareholding data found in Companies Office shareholdersPanel; markup may have changed", 6)
 
     return {
         "total_shares": total_shares,

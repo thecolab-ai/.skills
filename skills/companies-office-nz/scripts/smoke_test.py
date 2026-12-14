@@ -102,6 +102,75 @@ def test_fixture_normalizers():
 results.append(ok("fixture directors, shareholders, and HTML entity parsers", test_fixture_normalizers))
 
 
+def test_fixture_fail_closed_parsers():
+    spec = importlib.util.spec_from_file_location("companies_office_cli", CLI)
+    cli = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = cli
+    spec.loader.exec_module(cli)
+
+    unrelated_html = "<html><body><h1>Service Maintenance</h1><p>Please try again later.</p></body></html>"
+
+    # Unrelated HTML must fail closed (exit 6) for both directors and shareholders.
+    for label, fn in (
+        ("directors unrelated HTML", cli.parse_directors_html),
+        ("shareholders unrelated HTML", cli.parse_shareholders_html),
+    ):
+        try:
+            res = fn(unrelated_html)
+        except SystemExit as exc:
+            assert exc.code == 6, f"{label}: expected exit 6, got {exc.code}"
+        else:
+            raise AssertionError(f"{label}: expected SystemExit(6), got {res!r}")
+
+    # Panel present with unrecognised markup and no empty-register marker must fail closed.
+    try:
+        res = cli.parse_directors_html('<div id="directorsPanel"><section>Unexpected markup</section></div>')
+    except SystemExit as exc:
+        assert exc.code == 6, f"directors unknown panel: expected exit 6, got {exc.code}"
+    else:
+        raise AssertionError(f"directors unknown panel: expected SystemExit(6), got {res!r}")
+
+    try:
+        res = cli.parse_shareholders_html('<div id="shareholdersPanel"><section>Unexpected markup</section></div>')
+    except SystemExit as exc:
+        assert exc.code == 6, f"shareholders unknown panel: expected exit 6, got {exc.code}"
+    else:
+        raise AssertionError(f"shareholders unknown panel: expected SystemExit(6), got {res!r}")
+
+    # Legitimate empty register pages succeed, and absent Extensive Shareholding markup is None (not False).
+    empty_dirs = cli.parse_directors_html(
+        '<div id="directorsPanel"><div class="captionText">No directors on record.</div></div>'
+    )
+    assert empty_dirs == [], empty_dirs
+
+    empty_sh = cli.parse_shareholders_html(
+        '<div id="shareholdersPanel"><div class="captionText">No shareholders on record.</div></div>'
+    )
+    assert empty_sh["allocations"] == [], empty_sh
+    assert empty_sh["extensive_shareholding"] is None, empty_sh
+
+    # Explicit noLabel returns False; omitted Extensive Shareholding label returns None.
+    private_sh = cli.parse_shareholders_html(
+        '<div id="shareholdersPanel">'
+        '<div class="row"><label>Total Number of Shares:</label><span>100</span>'
+        '<label>Extensive Shareholding:</label><span class="noLabel"></span></div>'
+        '</div>'
+    )
+    assert private_sh["total_shares"] == 100 and private_sh["extensive_shareholding"] is False, private_sh
+
+    missing_ext_sh = cli.parse_shareholders_html(
+        '<div id="shareholdersPanel">'
+        '<div class="row"><label>Total Number of Shares:</label><span>100</span></div>'
+        '</div>'
+    )
+    assert missing_ext_sh["total_shares"] == 100 and missing_ext_sh["extensive_shareholding"] is None, missing_ext_sh
+    return True
+
+
+results.append(ok("fixture fail-closed directors and shareholders parsers", test_fixture_fail_closed_parsers))
+
+
 # --help
 def test_help():
     r = run(["--help"])
