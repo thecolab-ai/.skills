@@ -3,7 +3,7 @@
 import importlib.util, json, subprocess, sys
 from pathlib import Path
 CLI=Path(__file__).with_name("cli.py")
-OUTAGE_MARKERS=("network error","timed out","http 429","http 500","http 502","http 503","http 504")
+OUTAGE_MARKERS=("network error","timed out","blocked","http 403","http 406","http 429","http 500","http 502","http 503","http 504")
 FAILURE_MARKERS=("traceback","jsondecodeerror","malformed json","parser error","response shape","deterministic failure")
 def is_outage(detail):
  detail=detail.lower()
@@ -12,19 +12,11 @@ assert is_outage("Network error: connection reset")
 for failure in FAILURE_MARKERS:assert not is_outage(f"HTTP 500 followed by {failure}")
 spec=importlib.util.spec_from_file_location("legacy_aquatics_cli",CLI);assert spec and spec.loader
 cli=importlib.util.module_from_spec(spec);spec.loader.exec_module(cli)
-class FakeResponse:
- def __init__(self,url):self.url=url
- def __enter__(self):return self
- def __exit__(self,*args):return False
- def read(self,size):return b"x"*size
-class FakeOpener:
- def __init__(self,url):self.url=url
- def open(self,request,timeout):return FakeResponse(self.url)
-def fetch_rejected(final_url):
- original=cli.urllib.request.build_opener;cli.urllib.request.build_opener=lambda *handlers:FakeOpener(final_url)
+def fetch_rejected(final_url, body=b"x"*100):
+ original=cli.nzfetch.fetch_bytes;cli.nzfetch.fetch_bytes=lambda url,**kw:(body,"text/html",final_url)
  try:cli.get(cli.BASE+"/test",1)
  except cli.CliError:return True
- finally:cli.urllib.request.build_opener=original
+ finally:cli.nzfetch.fetch_bytes=original
  return False
 def run(*args):return subprocess.run([sys.executable,str(CLI),*args],capture_output=True,text=True,timeout=30)
 def live(args):
@@ -40,7 +32,7 @@ print("[PASS] contract help")
 assert cli.allowed(cli.BASE+":443/test") and not cli.allowed("https://user@legacyaquatics.co.nz/test") and not cli.allowed(cli.BASE+":444/test")
 try:cli.StorefrontRedirectHandler().redirect_request(None,None,302,"",{},"https://example.org/test");raise AssertionError("foreign redirect allowed")
 except cli.CliError:pass
-assert fetch_rejected("https://example.org/test") and fetch_rejected(cli.BASE+"/test")
+assert fetch_rejected("https://example.org/test") and fetch_rejected(cli.BASE+"/test", b"x"*(cli.MAX_BYTES+1))
 print("[PASS] contract canonical origin, redirect, final URL and response-size boundaries")
 assert run("category", "../../not-a-category", "--json").returncode != 0
 print("[PASS] contract rejects an unsafe category slug")

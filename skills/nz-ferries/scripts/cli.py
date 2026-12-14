@@ -7,11 +7,13 @@ No login, booking mutation, payment, browser automation, or third-party deps.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import http.cookiejar
 import html
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -69,6 +71,19 @@ AT_GTFS_ZIP = os.environ.get("NZ_FERRIES_AT_GTFS_ZIP", "https://gtfs.at.govt.nz/
 AT_GTFS_CACHE = os.environ.get("NZ_FERRIES_AT_GTFS_CACHE", os.path.join(tempfile.gettempdir(), "nz-ferries-at-gtfs.zip"))
 AT_GTFS_CACHE_TTL_SECONDS = int(os.environ.get("NZ_FERRIES_AT_GTFS_CACHE_TTL_SECONDS", str(6 * 60 * 60)))
 
+ALLOWED_HOSTS = frozenset(
+    {
+        "api.at.govt.nz",
+        "at.govt.nz",
+        "gtfs.at.govt.nz",
+        "pim-mobile.fullers.co.nz",
+        "www.bluebridge.co.nz",
+        "www.fullers.co.nz",
+        "www.interislander.co.nz",
+        "www.sealink.co.nz",
+    }
+)
+
 AT_SKILL_HINT = (
     "Fullers360 Auckland metro ferry schedules are fetched here from AT public GTFS static data; "
     "service alerts are fetched from AT GTFS-RT."
@@ -93,9 +108,33 @@ FULLERS_ALERT_ROUTE_IDS = {
     "WSTH-211",
 }
 
+FULLERS_ALERT_ROUTE_SHORT_NAMES = frozenset(rid.split("-", 1)[0].upper() for rid in FULLERS_ALERT_ROUTE_IDS)
+
+GTFS_TERMINAL_ALIASES: dict[str, tuple[str, ...]] = {
+    "auckland": ("downtown", "auckland ferry"),
+    "auckland downtown": ("downtown", "auckland ferry"),
+    "waiheke island": ("matiatia", "waiheke"),
+    "devonport": ("devonport",),
+    "rangitoto island": ("rangitoto",),
+    "half moon bay": ("half moon bay",),
+    "bayswater": ("bayswater",),
+    "hobsonville point": ("hobsonville",),
+    "beach haven": ("beach haven",),
+    "birkenhead": ("birkenhead",),
+    "northcote point": ("northcote",),
+    "pine harbour": ("pine harbour",),
+    "west harbour": ("west harbour",),
+}
+
+GTFS_FERRY_STOP_MARKERS = ("ferry", "wharf", "pier", "terminal", "matiatia")
+
+
+def has_at_api_key() -> bool:
+    return bool((os.environ.get("AT_API_KEY") or "").strip())
+
 
 def at_api_key() -> str:
-    key = os.environ.get("AT_API_KEY")
+    key = (os.environ.get("AT_API_KEY") or "").strip()
     if not key:
         die("AT_API_KEY is required for AT Metro/Fullers data; export it before running this command", 3)
     return key
@@ -575,6 +614,64 @@ class OrderedTextParser(HTMLParser):
             self.capture_parts = []
 
 
+def _validate_url_host(url: str, allowed: frozenset[str] = ALLOWED_HOSTS) -> None:
+    try:
+        parsed = urllib.parse.urlparse(url)
+        port = parsed.port
+    except ValueError:
+        die(f"invalid outbound URL: {url!r}", 7)
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    default_port = 443 if parsed.scheme == "https" else 80 if parsed.scheme == "http" else None
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not hostname
+        or hostname not in allowed
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in {None, default_port}
+    ):
+        die(f"outbound URL host is not in the declared allowlist: {hostname or url!r}", 7)
+
+
+def _reject_json_constant(token: str) -> Any:
+    raise ValueError(f"non-finite JSON number {token!r}")
+
+
+def _load_json_strict(raw: str, url: str) -> Any:
+    if not raw:
+        return None
+    try:
+        return json.loads(raw, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, ValueError) as e:
+        die(f"invalid JSON from {url}: {e}", 6)
+
+
+def _ensure_finite(value: Any, label: str) -> Any:
+    if isinstance(value, float) and not math.isfinite(value):
+        die(f"non-finite numeric value for {label}: {value!r}", 6)
+    return value
+
+
+def _call_operator(fn, *args: Any) -> tuple[bool, Any, int, str]:
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(buf):
+            return True, fn(*args), 0, ""
+    except SystemExit as exc:
+        code = exc.code if isinstance(exc.code, int) else 1
+        message = clean(buf.getvalue())
+        if message.startswith("nz-ferries:"):
+            message = clean(message[len("nz-ferries:") :])
+        return False, None, code, message or f"failed with exit code {code}"
+
+
+def _choose_failure_code(codes: list[int]) -> int:
+    for preferred in (4, 6, 5, 3, 2):
+        if preferred in codes:
+            return preferred
+    return 5
+
+
 def request_text(url: str, *, referer: str | None = None, timeout: int = 10, opener: urllib.request.OpenerDirector | None = None) -> str:
     # When an `opener` is supplied, SeaLink is priming / reusing a cookie-jar
     # session that request_json then reuses — nzfetch cannot carry a cookie
@@ -590,6 +687,7 @@ def request_text(url: str, *, referer: str | None = None, timeout: int = 10, ope
     # genuine block raises Blocked → surfaced as a network error via the skill's
     # existing die() contract (SKIP, not FAIL). (JSON/GTFS-zip fetches DO go
     # through nzfetch above; the SeaLink cookie-jar opener stays on urllib.)
+    _validate_url_host(url)
     headers = {
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,application/json;q=0.8,*/*;q=0.7",
         "User-Agent": UA,
@@ -607,23 +705,27 @@ def request_text(url: str, *, referer: str | None = None, timeout: int = 10, ope
                 accept=headers["Accept"],
                 headers=nz_headers,
                 browser_headers=False,
+                allowed_hosts=ALLOWED_HOSTS,
             )
         except nzfetch.Blocked as e:
-            die(f"network error calling {url}: {e}")
+            die(f"network error calling {url}: {e}", 4)
         except nzfetch.FetchError as e:
-            die(str(e))
+            die(str(e), 5)
     req = urllib.request.Request(url, headers=headers, method="GET")
     try:
         with opener.open(req, timeout=timeout) as resp:  # type: ignore[misc]
+            _validate_url_host(resp.geturl())
             raw = resp.read()
             charset = resp.headers.get_content_charset() or "utf-8"
             return raw.decode(charset, "replace")
     except urllib.error.HTTPError as e:
         raw = e.read().decode("utf-8", "replace")
         detail = clean(strip_html(raw) or raw[:300])
-        die(f"HTTP {e.code} from {url}: {detail[:300]}")
-    except urllib.error.URLError as e:
-        die(f"network error calling {url}: {e.reason}")
+        code = 4 if e.code in (403, 406, 429, 451) else 5
+        die(f"HTTP {e.code} from {url}: {detail[:300]}", code)
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        reason = e.reason if isinstance(e, urllib.error.URLError) else e
+        die(f"network error calling {url}: {reason}", 5)
 
 
 def request_json(
@@ -635,6 +737,7 @@ def request_json(
     timeout: int = 10,
     opener: urllib.request.OpenerDirector | None = None,
 ) -> Any:
+    _validate_url_host(url)
     headers = {
         "Accept": "application/json, text/plain, */*",
         "X-Requested-With": "XMLHttpRequest",
@@ -644,15 +747,16 @@ def request_json(
     if referer:
         headers["Referer"] = referer
     if body is not None:
-        data = json.dumps(body).encode("utf-8")
+        data = json.dumps(body, allow_nan=False).encode("utf-8")
         headers["Content-Type"] = "application/json"
     if opener is not None:
         # SeaLink relies on its primed cookie-jar session; keep this path on urllib.
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
         try:
             with opener.open(req, timeout=timeout) as resp:  # type: ignore[misc]
+                _validate_url_host(resp.geturl())
                 raw = resp.read().decode("utf-8", "replace")
-                return json.loads(raw) if raw else None
+                return _load_json_strict(raw, url)
         except urllib.error.HTTPError as e:
             raw = e.read().decode("utf-8", "replace")
             detail = raw[:300]
@@ -661,11 +765,11 @@ def request_json(
                 detail = payload.get("title") or payload.get("message") or payload.get("Message") or detail
             except Exception:
                 detail = clean(strip_html(raw) or detail)
-            die(f"HTTP {e.code} from {url}: {detail}")
-        except urllib.error.URLError as e:
-            die(f"network error calling {url}: {e.reason}")
-        except json.JSONDecodeError as e:
-            die(f"invalid JSON from {url}: {e}")
+            code = 4 if e.code in (403, 406, 429, 451) else 5
+            die(f"HTTP {e.code} from {url}: {detail}", code)
+        except (urllib.error.URLError, TimeoutError, OSError) as e:
+            reason = e.reason if isinstance(e, urllib.error.URLError) else e
+            die(f"network error calling {url}: {reason}", 5)
     # Drop Accept (passed via accept=) and User-Agent (nzfetch owns the UA); the
     # opener cookie-jar path above keeps the skill UA it was primed with.
     extra_headers = {k: v for k, v in headers.items() if k.lower() not in ("accept", "user-agent")}
@@ -677,16 +781,14 @@ def request_json(
             headers=extra_headers,
             data=data,
             method=(method if method != "GET" else None),
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", 4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), 5)
     raw = raw_bytes.decode("utf-8", "replace")
-    try:
-        return json.loads(raw) if raw else None
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+    return _load_json_strict(raw, url)
 
 
 def nz_now() -> datetime:
@@ -703,13 +805,13 @@ def parse_date(value: str | None) -> date:
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()
     except ValueError:
-        die(f"invalid date {value!r}; expected YYYY-MM-DD")
+        die(f"invalid date {value!r}; expected YYYY-MM-DD", 2)
 
 
 def parse_time_text(value: str) -> dtime:
     match = re.search(r"(\d{1,2})(?::(\d{2}))?\s*([ap]m)", value.lower())
     if not match:
-        die(f"cannot parse time {value!r}")
+        die(f"cannot parse time {value!r}", 6)
     hour = int(match.group(1))
     minute = int(match.group(2) or "0")
     suffix = match.group(3)
@@ -890,7 +992,7 @@ def provenance(data):
 
 def emit(data: Any, as_json: bool, render) -> None:  # type: ignore[no-untyped-def]
     if as_json:
-        print(json.dumps(provenance(data), indent=2, ensure_ascii=False))
+        print(json.dumps(provenance(data), indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(render(data))
 
@@ -899,7 +1001,10 @@ def money(value: Any) -> str:
     if value is None or value == "":
         return "-"
     try:
-        return f"${float(value):.2f}"
+        amount = float(value)
+        if not math.isfinite(amount):
+            return "-"
+        return f"${amount:.2f}"
     except Exception:
         return str(value)
 
@@ -937,14 +1042,11 @@ def at_request_json(path: str, *, timeout: int = 10) -> Any:
             allowed_hosts={"api.at.govt.nz"},
         )
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", 4)
     except nzfetch.FetchError as e:
-        die(f"AT API error from {url}: {e}")
+        die(f"AT API error from {url}: {e}", 5)
     raw = raw_bytes.decode("utf-8", "replace")
-    try:
-        return json.loads(raw) if raw else None
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+    return _load_json_strict(raw, url)
 
 
 def at_gtfs_zip_bytes() -> bytes:
@@ -958,16 +1060,18 @@ def at_gtfs_zip_bytes() -> bytes:
         except OSError:
             pass
 
+    _validate_url_host(AT_GTFS_ZIP, frozenset({"gtfs.at.govt.nz"}))
     try:
         data, _ct, _final = nzfetch.fetch_bytes(
             AT_GTFS_ZIP,
             timeout=10,
             accept="application/zip,*/*",
+            allowed_hosts={"gtfs.at.govt.nz"},
         )
     except nzfetch.Blocked as e:
-        die(f"network error fetching AT GTFS zip: {e}")
+        die(f"network error fetching AT GTFS zip: {e}", 4)
     except nzfetch.FetchError as e:
-        die(f"error fetching AT GTFS zip from {AT_GTFS_ZIP}: {e}")
+        die(f"error fetching AT GTFS zip from {AT_GTFS_ZIP}: {e}", 5)
 
     if AT_GTFS_CACHE:
         try:
@@ -979,20 +1083,28 @@ def at_gtfs_zip_bytes() -> bytes:
     return data
 
 
-def gtfs_rows(zf: zipfile.ZipFile, name: str) -> list[dict[str, str]]:
-    with zf.open(name) as fh:
-        text = io.TextIOWrapper(fh, encoding="utf-8-sig", newline="")
-        return list(csv.DictReader(text))
+def gtfs_rows(zf: zipfile.ZipFile, name: str, *, required: bool = True) -> list[dict[str, str]]:
+    try:
+        with zf.open(name) as fh:
+            text = io.TextIOWrapper(fh, encoding="utf-8-sig", newline="")
+            return list(csv.DictReader(text))
+    except KeyError:
+        if not required:
+            return []
+        die(f"AT GTFS zip is missing required file {name}", 6)
 
 
 def active_gtfs_services(zf: zipfile.ZipFile, day: date) -> set[str]:
+    names = set(zf.namelist())
+    if "calendar.txt" not in names and "calendar_dates.txt" not in names:
+        die("AT GTFS zip is missing both calendar.txt and calendar_dates.txt", 6)
     ymd = day.strftime("%Y%m%d")
     weekday = day.strftime("%A").lower()
     active: set[str] = set()
-    for row in gtfs_rows(zf, "calendar.txt"):
+    for row in gtfs_rows(zf, "calendar.txt", required=False):
         if row.get("start_date", "") <= ymd <= row.get("end_date", "") and row.get(weekday) == "1":
             active.add(row["service_id"])
-    for row in gtfs_rows(zf, "calendar_dates.txt"):
+    for row in gtfs_rows(zf, "calendar_dates.txt", required=False):
         if row.get("date") != ymd:
             continue
         if row.get("exception_type") == "1":
@@ -1000,6 +1112,124 @@ def active_gtfs_services(zf: zipfile.ZipFile, day: date) -> set[str]:
         elif row.get("exception_type") == "2":
             active.discard(row["service_id"])
     return active
+
+
+def _terminal_tokens(location_name: str) -> tuple[str, ...]:
+    key = clean(location_name).lower()
+    if key in GTFS_TERMINAL_ALIASES:
+        return GTFS_TERMINAL_ALIASES[key]
+    return (key,) if key else ()
+
+
+def resolve_gtfs_route_ids(
+    route_id: str,
+    route: dict[str, Any],
+    gtfs_routes: dict[str, dict[str, str]],
+) -> list[str]:
+    configured = [clean(rid) for rid in (route.get("fullers_gtfs_route_ids") or []) if clean(rid)]
+    short_names = {rid.split("-", 1)[0].upper() for rid in configured}
+    for extra in route.get("fullers_gtfs_route_short_names") or []:
+        token = clean(extra).upper()
+        if token:
+            short_names.add(token)
+
+    matched: list[str] = []
+    seen: set[str] = set()
+
+    def add(rid: str) -> None:
+        if rid and rid not in seen:
+            seen.add(rid)
+            matched.append(rid)
+
+    # 1. Exact route_id match
+    for rid in configured:
+        if rid in gtfs_routes:
+            add(rid)
+
+    # 2. Dynamic match by route_short_name or route_id prefix on ferry routes (route_type == 4)
+    for rid, info in gtfs_routes.items():
+        rtype = clean(info.get("route_type"))
+        if rtype and rtype != "4":
+            continue
+        rshort = clean(info.get("route_short_name")).upper()
+        rprefix = rid.split("-", 1)[0].upper()
+        if rshort in short_names or rprefix in short_names:
+            add(rid)
+
+    # 3. Fallback by route_long_name terminal tokens on ferry routes
+    if not matched:
+        from_tokens = _terminal_tokens(route.get("from", ""))
+        to_tokens = _terminal_tokens(route.get("to", ""))
+        if from_tokens and to_tokens:
+            for rid, info in gtfs_routes.items():
+                if clean(info.get("route_type")) != "4":
+                    continue
+                long_name = clean(info.get("route_long_name")).lower()
+                if any(t in long_name for t in from_tokens) and any(t in long_name for t in to_tokens):
+                    add(rid)
+
+    return matched
+
+
+def resolve_gtfs_stop_ids(
+    configured_stop_ids: list[str],
+    location_name: str,
+    gtfs_stops: dict[str, dict[str, str]],
+    candidate_stop_ids: set[str] | None = None,
+) -> set[str]:
+    pool = [sid for sid in (candidate_stop_ids if candidate_stop_ids is not None else gtfs_stops.keys()) if sid in gtfs_stops]
+    if not pool:
+        return set()
+    pool_set = set(pool)
+
+    # 1. Exact stop_id match
+    exact = {sid for sid in configured_stop_ids if sid in pool_set}
+    if exact:
+        return exact
+
+    # 2. Dynamic match by stop_code or stop_id numeric prefix (resilient to AT GTFS hash rotation)
+    codes = {clean(sid).split("-", 1)[0] for sid in configured_stop_ids if clean(sid)}
+    by_code: set[str] = set()
+    for sid in pool:
+        info = gtfs_stops[sid]
+        scode = clean(info.get("stop_code"))
+        sprefix = sid.split("-", 1)[0]
+        if (scode and scode in codes) or sprefix in codes:
+            by_code.add(sid)
+    if by_code:
+        return by_code
+
+    # 3. Dynamic match by terminal stop_name keywords (require ferry marker when searching full stops.txt)
+    tokens = _terminal_tokens(location_name)
+    if not tokens:
+        return set()
+    require_ferry_marker = candidate_stop_ids is None
+    by_name: set[str] = set()
+    for sid in pool:
+        stop_name = clean(gtfs_stops[sid].get("stop_name")).lower()
+        if not stop_name:
+            continue
+        if require_ferry_marker and not any(marker in stop_name for marker in GTFS_FERRY_STOP_MARKERS):
+            continue
+        if any(token in stop_name for token in tokens):
+            by_name.add(sid)
+    return by_name
+
+
+def _cached_gtfs_ferry_route_ids() -> set[str]:
+    if not AT_GTFS_CACHE:
+        return set()
+    try:
+        if not os.path.exists(AT_GTFS_CACHE) or os.path.getsize(AT_GTFS_CACHE) == 0:
+            return set()
+        with zipfile.ZipFile(AT_GTFS_CACHE) as zf:
+            return {
+                clean(row.get("route_id"))
+                for row in gtfs_rows(zf, "routes.txt", required=False)
+                if clean(row.get("route_type")) == "4" and clean(row.get("route_id"))
+            }
+    except Exception:
+        return set()
 
 
 def stop_time_value(row: dict[str, str], key: str) -> str:
@@ -1022,36 +1252,68 @@ def fullers_leg_from_stop_times(
 
 
 def fullers_sailings(route_id: str, route: dict[str, Any], day: date) -> dict[str, Any]:
-    route_ids = route.get("fullers_gtfs_route_ids") or []
-    from_stop_ids = set(route.get("fullers_from_stop_ids") or [])
-    to_stop_ids = set(route.get("fullers_to_stop_ids") or [])
-    if not route_ids or not from_stop_ids or not to_stop_ids:
+    configured_route_ids = route.get("fullers_gtfs_route_ids") or []
+    configured_from_stops = list(route.get("fullers_from_stop_ids") or [])
+    configured_to_stops = list(route.get("fullers_to_stop_ids") or [])
+    if not configured_route_ids or not configured_from_stops or not configured_to_stops:
         die(f"Fullers route {route_id} is missing AT GTFS mapping", 2)
 
     started = time.perf_counter()
     try:
         zf = zipfile.ZipFile(io.BytesIO(at_gtfs_zip_bytes()))
     except zipfile.BadZipFile:
-        die("AT GTFS zip could not be read")
+        die("AT GTFS zip could not be read", 6)
 
     with zf:
-        agencies = {row["agency_id"]: row for row in gtfs_rows(zf, "agency.txt")}
-        routes = {row["route_id"]: row for row in gtfs_rows(zf, "routes.txt")}
-        stops = {row["stop_id"]: row for row in gtfs_rows(zf, "stops.txt")}
+        agencies = {row["agency_id"]: row for row in gtfs_rows(zf, "agency.txt", required=False) if row.get("agency_id")}
+        routes = {row["route_id"]: row for row in gtfs_rows(zf, "routes.txt") if row.get("route_id")}
+        stops = {row["stop_id"]: row for row in gtfs_rows(zf, "stops.txt") if row.get("stop_id")}
         active_services = active_gtfs_services(zf, day)
+
+        resolved_route_ids = resolve_gtfs_route_ids(route_id, route, routes)
+        if not resolved_route_ids:
+            die(f"AT GTFS schema drift: no ferry routes matched {route_id} in routes.txt", 6)
+        resolved_route_id_set = set(resolved_route_ids)
 
         selected_trips: dict[str, dict[str, str]] = {}
         for trip in gtfs_rows(zf, "trips.txt"):
-            if trip.get("route_id") in route_ids and trip.get("service_id") in active_services:
+            if trip.get("route_id") in resolved_route_id_set and trip.get("service_id") in active_services:
                 selected_trips[trip["trip_id"]] = trip
 
         stop_times_by_trip: dict[str, list[dict[str, str]]] = {trip_id: [] for trip_id in selected_trips}
-        with zf.open("stop_times.txt") as fh:
-            text = io.TextIOWrapper(fh, encoding="utf-8-sig", newline="")
-            for row in csv.DictReader(text):
-                trip_id = row.get("trip_id")
-                if trip_id in stop_times_by_trip:
-                    stop_times_by_trip[trip_id].append(row)
+        try:
+            with zf.open("stop_times.txt") as fh:
+                text = io.TextIOWrapper(fh, encoding="utf-8-sig", newline="")
+                for row in csv.DictReader(text):
+                    trip_id = row.get("trip_id")
+                    if trip_id in stop_times_by_trip:
+                        stop_times_by_trip[trip_id].append(row)
+        except KeyError:
+            die("AT GTFS zip is missing required file stop_times.txt", 6)
+
+        visited_stop_ids = {
+            row["stop_id"]
+            for rows in stop_times_by_trip.values()
+            for row in rows
+            if row.get("stop_id")
+        }
+        from_stop_ids = (
+            resolve_gtfs_stop_ids(configured_from_stops, route.get("from", ""), stops, candidate_stop_ids=visited_stop_ids)
+            if visited_stop_ids
+            else set()
+        ) or resolve_gtfs_stop_ids(configured_from_stops, route.get("from", ""), stops)
+        to_stop_ids = (
+            resolve_gtfs_stop_ids(configured_to_stops, route.get("to", ""), stops, candidate_stop_ids=visited_stop_ids)
+            if visited_stop_ids
+            else set()
+        ) or resolve_gtfs_stop_ids(configured_to_stops, route.get("to", ""), stops)
+
+        if not from_stop_ids or not to_stop_ids:
+            die(
+                f"AT GTFS schema drift: could not resolve stops for {route_id} "
+                f"({route.get('from')} -> {route.get('to')}) in stops.txt",
+                6,
+            )
 
         sailings: list[dict[str, Any]] = []
         seen: set[tuple[str, str, str]] = set()
@@ -1110,7 +1372,7 @@ def fullers_sailings(route_id: str, route: dict[str, Any], day: date) -> dict[st
         "source_url": AT_GTFS_ZIP,
         "source_fetched_at": now_iso(),
         "source_note": FULLERS_SOURCE_NOTE,
-        "gtfs_route_ids": route_ids,
+        "gtfs_route_ids": resolved_route_ids,
         "count": len(sailings),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "warnings": warnings,
@@ -1133,11 +1395,16 @@ def sealink_opener() -> urllib.request.OpenerDirector:
 
 def sealink_bootstrap() -> dict[str, Any]:
     opener = sealink_opener()
+    terminals = request_json(SEALINK_TERMINALS, referer=SEALINK_SCHEDULES, opener=opener)
+    category_matrix = request_json(SEALINK_CATEGORY_MATRIX, referer=SEALINK_SCHEDULES, opener=opener)
+    terminal_matrix = request_json(SEALINK_TERMINAL_MATRIX, referer=SEALINK_SCHEDULES, opener=opener)
+    if not isinstance(terminals, list) or not isinstance(category_matrix, list) or not isinstance(terminal_matrix, list):
+        die("unexpected SeaLink bootstrap schema", 6)
     return {
         "opener": opener,
-        "terminals": request_json(SEALINK_TERMINALS, referer=SEALINK_SCHEDULES, opener=opener),
-        "category_matrix": request_json(SEALINK_CATEGORY_MATRIX, referer=SEALINK_SCHEDULES, opener=opener),
-        "terminal_matrix": request_json(SEALINK_TERMINAL_MATRIX, referer=SEALINK_SCHEDULES, opener=opener),
+        "terminals": terminals,
+        "category_matrix": category_matrix,
+        "terminal_matrix": terminal_matrix,
     }
 
 
@@ -1173,7 +1440,7 @@ def sealink_category_code(route: dict[str, Any], bootstrap: dict[str, Any]) -> s
     for row in bootstrap["category_matrix"] or []:
         if row.get("departureLocationCode") == from_code and row.get("returnLocationCode") == to_code and not row.get("isReturn"):
             return clean(row.get("productCategoryCode"))
-    die(f"SeaLink route matrix has no product category for {from_code}->{to_code}")
+    die(f"SeaLink route matrix has no product category for {from_code}->{to_code}", 6)
 
 
 def fare_summary(fare_types: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1193,7 +1460,7 @@ def fare_summary(fare_types: list[dict[str, Any]]) -> dict[str, Any]:
         code = clean(item.get("code")).upper()
         label = wanted.get(code)
         if label and label not in out:
-            out[label] = item.get("price")
+            out[label] = _ensure_finite(item.get("price"), f"fare_summary.{label}")
     return out
 
 
@@ -1220,9 +1487,9 @@ def normalize_sealink_slot(route_id: str, route: dict[str, Any], day: date, slot
         "product_code": clean(slot.get("productCode")),
         "status": status,
         "availability": clean(slot.get("availabilityString")),
-        "passenger_spaces": slot.get("pax"),
+        "passenger_spaces": _ensure_finite(slot.get("pax"), "passenger_spaces"),
         "limited_vehicle_area": bool(slot.get("limitedVehicleArea")),
-        "fare_price_for_query": slot.get("farePrice"),
+        "fare_price_for_query": _ensure_finite(slot.get("farePrice"), "fare_price_for_query"),
         "fare_summary": fares,
         "source": "sealink.co.nz",
         "source_url": SEALINK_SCHEDULES,
@@ -1246,7 +1513,9 @@ def sealink_sailings(route_id: str, route: dict[str, Any], day: date) -> dict[st
         "promotion": "",
     }
     raw = request_json(SEALINK_SLOTS, method="POST", body=payload, referer=SEALINK_SCHEDULES, opener=boot["opener"])
-    slots = raw.get("slots") if isinstance(raw, dict) else []
+    if not isinstance(raw, dict) or not isinstance(raw.get("slots"), list):
+        die(f"unexpected SeaLink slots schema from {SEALINK_SLOTS}", 6)
+    slots = raw["slots"]
     if prefix:
         slots = [slot for slot in slots if clean(slot.get("productCode")).startswith(prefix)]
     sailings = [normalize_sealink_slot(route_id, route, day, slot) for slot in slots if isinstance(slot, dict)]
@@ -1366,34 +1635,59 @@ def interislander_sailings(route_id: str, day: date) -> dict[str, Any]:
 
 
 MONTHS = {
+    "jan": 1,
     "january": 1,
+    "feb": 2,
     "february": 2,
+    "mar": 3,
     "march": 3,
+    "apr": 4,
     "april": 4,
     "may": 5,
+    "jun": 6,
     "june": 6,
+    "jul": 7,
     "july": 7,
+    "aug": 8,
     "august": 8,
+    "sep": 9,
+    "sept": 9,
     "september": 9,
+    "oct": 10,
     "october": 10,
+    "nov": 11,
     "november": 11,
+    "dec": 12,
     "december": 12,
 }
 
 
 def parse_period_ranges(period: str) -> list[tuple[date, date]]:
     ranges: list[tuple[date, date]] = []
-    pattern = re.compile(r"(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\s*-\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})")
-    for match in pattern.finditer(period):
+    normalized = clean(period)
+    pattern = re.compile(
+        r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?(?:\s+(\d{4}))?"
+        r"(?:\s*[-\u2012\u2013\u2014\u2015\u2212]\s*|\s+to\s+)"
+        r"(\d{1,2})(?:st|nd|rd|th)?\s+([A-Za-z]+)\.?\s+(\d{4})",
+        re.IGNORECASE,
+    )
+    for match in pattern.finditer(normalized):
         sm = MONTHS.get(match.group(2).lower())
         em = MONTHS.get(match.group(5).lower())
-        if sm and em:
-            ranges.append(
-                (
-                    date(int(match.group(3)), sm, int(match.group(1))),
-                    date(int(match.group(6)), em, int(match.group(4))),
-                )
-            )
+        if not (sm and em):
+            continue
+        start_day = int(match.group(1))
+        end_day = int(match.group(4))
+        end_year = int(match.group(6))
+        start_year = int(match.group(3)) if match.group(3) else end_year
+        try:
+            end_date = date(end_year, em, end_day)
+            start_date = date(start_year, sm, start_day)
+            if not match.group(3) and start_date > end_date:
+                start_date = date(end_year - 1, sm, start_day)
+        except ValueError:
+            continue
+        ranges.append((start_date, end_date))
     return ranges
 
 
@@ -1429,7 +1723,10 @@ def bluebridge_sailings(route_id: str, day: date) -> dict[str, Any]:
     sailings: list[dict[str, Any]] = []
     for kind, value in parse_ordered_text(html_text):
         text = clean(value if isinstance(value, str) else "")
-        if kind == "h2" and text.lower().startswith("valid from"):
+        if kind in {"h2", "h3"} and (
+            text.lower().startswith("valid from")
+            or (text.lower().startswith("valid ") and bool(parse_period_ranges(text)))
+        ):
             current_period = text
             continue
         direction = route_direction_from_text(text)
@@ -1475,30 +1772,51 @@ def bluebridge_sailings(route_id: str, day: date) -> dict[str, Any]:
     }
 
 
+def _fetch_single_operator_sailings(op: str, route_id: str, route: dict[str, Any], day: date) -> dict[str, Any]:
+    if op == "sealink":
+        return sealink_sailings(route_id, route, day)
+    if op == "fullers360":
+        return fullers_sailings(route_id, route, day)
+    if op == "interislander":
+        return interislander_sailings(route_id, day)
+    if op == "bluebridge":
+        return bluebridge_sailings(route_id, day)
+    die(f"operator {op} does not serve route {route_id}", 2)
+
+
 def fetch_sailings(route_id: str, route: dict[str, Any], day: date, operator: str | None) -> dict[str, Any]:
     if route.get("coverage"):
         return route_handoff_payload(route_id, route, "sailings")
     if operator and operator not in route["operators"]:
         die(f"operator {operator} does not serve route {route_id}", 2)
-    if operator == "fullers360":
-        return fullers_sailings(route_id, route, day)
-    if "sealink" in route["operators"] and (operator is None or operator == "sealink"):
-        if operator and operator != "sealink":
-            die(f"operator {operator} does not serve route {route_id}", 2)
-        return sealink_sailings(route_id, route, day)
-    if "fullers360" in route["operators"]:
-        return fullers_sailings(route_id, route, day)
-    requested = [operator] if operator else [op for op in route["operators"] if op in {"interislander", "bluebridge"}]
-    results = []
+    requested = [operator] if operator else list(route["operators"])
+    if len(requested) == 1:
+        return _fetch_single_operator_sailings(requested[0], route_id, route, day)
+    results: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    failure_codes: list[int] = []
+    failure_messages: list[str] = []
+    browser_probe: dict[str, Any] | None = None
     for op in requested:
-        if op == "interislander":
-            results.append(interislander_sailings(route_id, day))
-        elif op == "bluebridge":
-            results.append(bluebridge_sailings(route_id, day))
+        ok, result, code, err_msg = _call_operator(_fetch_single_operator_sailings, op, route_id, route, day)
+        if ok:
+            results.append(result)
+            if browser_probe is None and isinstance(result.get("browser_probe"), dict):
+                browser_probe = result["browser_probe"]
+            for warning in result.get("warnings") or []:
+                if warning not in warnings:
+                    warnings.append(warning)
+        else:
+            failure_codes.append(code)
+            msg = f"{OPERATORS[op]['name']} sailings unavailable: {err_msg}"
+            failure_messages.append(msg)
+            warnings.append(msg)
+    if not results:
+        die("; ".join(failure_messages), _choose_failure_code(failure_codes))
     combined_sailings = [s for result in results for s in result.get("sailings", [])]
     combined_sailings.sort(key=lambda item: item["departure_datetime"])
-    return {
-        "operator": operator or "combined",
+    data: dict[str, Any] = {
+        "operator": "combined",
         "route": route_id,
         "route_name": route["name"],
         "date": day.isoformat(),
@@ -1506,8 +1824,12 @@ def fetch_sailings(route_id: str, route: dict[str, Any], day: date, operator: st
         "count": len(combined_sailings),
         "operators_returned": [result["operator"] for result in results],
         "operator_results": results,
+        "warnings": warnings,
         "sailings": combined_sailings,
     }
+    if browser_probe is not None:
+        data["browser_probe"] = browser_probe
+    return data
 
 
 def next_sailings(route_id: str, route: dict[str, Any], operator: str | None, limit: int) -> dict[str, Any]:
@@ -1603,8 +1925,14 @@ def sealink_alerts() -> list[dict[str, Any]]:
 
 def interislander_alerts() -> list[dict[str, Any]]:
     payload = request_json(INTERISLANDER_DISRUPTIONS, referer=INTERISLANDER_ALERTS)
+    if payload is None:
+        return []
+    if not isinstance(payload, list):
+        die(f"unexpected Interislander disruptions schema from {INTERISLANDER_DISRUPTIONS}", 6)
     alerts = []
-    for item in payload or []:
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
         title = clean(item.get("title"))
         if not title:
             continue
@@ -1692,22 +2020,40 @@ def at_alert_is_active_today(periods: list[dict[str, Any]]) -> bool:
     return False
 
 
+def _is_fullers_alert_entity(item: dict[str, Any], cached_ferry_route_ids: set[str]) -> bool:
+    if not isinstance(item, dict):
+        return False
+    route_type = item.get("route_type")
+    if route_type == 4 or str(route_type or "").strip() == "4":
+        return True
+    rid = clean(item.get("route_id"))
+    if not rid:
+        return False
+    if rid in FULLERS_ALERT_ROUTE_IDS or rid in cached_ferry_route_ids:
+        return True
+    return rid.split("-", 1)[0].upper() in FULLERS_ALERT_ROUTE_SHORT_NAMES
+
+
 def fullers_alerts() -> list[dict[str, Any]]:
     payload = at_request_json("/realtime/legacy/servicealerts")
-    entities = (((payload or {}).get("response") or {}).get("entity") or [])
+    if not isinstance(payload, dict) or not isinstance(payload.get("response"), dict):
+        die("unexpected AT GTFS-RT servicealerts schema", 6)
+    entities = payload["response"].get("entity")
+    if entities is None:
+        entities = []
+    elif not isinstance(entities, list):
+        die("unexpected AT GTFS-RT servicealerts entity list schema", 6)
+    cached_ferry_route_ids = _cached_gtfs_ferry_route_ids()
     alerts: list[dict[str, Any]] = []
     for entity in entities:
+        if not isinstance(entity, dict):
+            continue
         alert = entity.get("alert") or {}
         informed = alert.get("informed_entity") or []
-        route_ids = sorted(
-            {
-                item.get("route_id")
-                for item in informed
-                if item.get("route_id") in FULLERS_ALERT_ROUTE_IDS
-            }
-        )
-        if not route_ids:
+        matched_entities = [item for item in informed if _is_fullers_alert_entity(item, cached_ferry_route_ids)]
+        if not matched_entities:
             continue
+        route_ids = sorted({clean(item.get("route_id")) for item in matched_entities if clean(item.get("route_id"))})
         periods = alert.get("active_period") or []
         if not at_alert_is_active_today(periods):
             continue
@@ -1726,24 +2072,61 @@ def fullers_alerts() -> list[dict[str, Any]]:
     return alerts
 
 
+def _fetch_single_operator_alerts(op: str) -> list[dict[str, Any]]:
+    if op == "sealink":
+        return sealink_alerts()
+    if op == "interislander":
+        return interislander_alerts()
+    if op == "bluebridge":
+        return bluebridge_alerts()
+    if op == "fullers360":
+        return fullers_alerts()
+    die(f"unknown operator {op!r}", 2)
+
+
 def fetch_alerts(operator: str | None) -> dict[str, Any]:
-    operators = [operator] if operator else ["sealink", "interislander", "bluebridge", "fullers360"]
+    if operator is not None:
+        alerts = _fetch_single_operator_alerts(operator)
+        return {
+            "operator": operator,
+            "source_fetched_at": now_iso(),
+            "count": len(alerts),
+            "operators_returned": [operator],
+            "source_note": FULLERS_SOURCE_NOTE if operator == "fullers360" else None,
+            "warnings": [],
+            "alerts": alerts,
+        }
+
+    operators = ["sealink", "interislander", "bluebridge", "fullers360"]
     alerts: list[dict[str, Any]] = []
     warnings: list[str] = []
+    operators_returned: list[str] = []
+    failure_codes: list[int] = []
+    failure_messages: list[str] = []
     for op in operators:
-        if op == "sealink":
-            alerts.extend(sealink_alerts())
-        elif op == "interislander":
-            alerts.extend(interislander_alerts())
-        elif op == "bluebridge":
-            alerts.extend(bluebridge_alerts())
-        elif op == "fullers360":
-            alerts.extend(fullers_alerts())
+        if op == "fullers360" and not has_at_api_key():
+            warnings.append(
+                "Skipped Fullers360/AT Metro alerts because AT_API_KEY is not set; "
+                "export AT_API_KEY to include Auckland ferry alerts."
+            )
+            continue
+        ok, op_alerts, code, err_msg = _call_operator(_fetch_single_operator_alerts, op)
+        if ok:
+            operators_returned.append(op)
+            alerts.extend(op_alerts)
+        else:
+            failure_codes.append(code)
+            msg = f"{OPERATORS[op]['name']} alerts unavailable: {err_msg}"
+            failure_messages.append(msg)
+            warnings.append(msg)
+    if not operators_returned:
+        die("; ".join(failure_messages), _choose_failure_code(failure_codes))
     return {
-        "operator": operator or "all",
+        "operator": "all",
         "source_fetched_at": now_iso(),
         "count": len(alerts),
-        "source_note": FULLERS_SOURCE_NOTE if operator == "fullers360" else None,
+        "operators_returned": operators_returned,
+        "source_note": None,
         "warnings": warnings,
         "alerts": alerts,
     }
@@ -1872,10 +2255,14 @@ def cmd_cook_strait(args: argparse.Namespace) -> None:
         die("cook-strait only supports --operator interislander or bluebridge", 2)
     results = []
     sailings: list[dict[str, Any]] = []
+    warnings: list[str] = []
     for route_id in directions:
         result = fetch_sailings(route_id, ROUTES[route_id], day, operator)
         results.append(result)
         sailings.extend(result.get("sailings", []))
+        for warning in result.get("warnings") or []:
+            if warning not in warnings:
+                warnings.append(warning)
     sailings.sort(key=lambda item: item["departure_datetime"])
     data = {
         "route": "cook-strait",
@@ -1884,6 +2271,7 @@ def cmd_cook_strait(args: argparse.Namespace) -> None:
         "operator": operator or "combined",
         "source_fetched_at": now_iso(),
         "count": len(sailings),
+        "warnings": warnings,
         "route_results": results,
         "sailings": sailings,
     }
@@ -1983,7 +2371,7 @@ def main(argv: list[str] | None = None) -> None:
             }
             exit_code = 2
         if getattr(args, "json", False):
-            print(json.dumps(payload, indent=2, ensure_ascii=False))
+            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"ERROR: {payload['message']}", file=sys.stderr)
             print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)

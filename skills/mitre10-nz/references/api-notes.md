@@ -18,7 +18,7 @@ No username, password, account cookie, private token, or browser session is requ
 
 - `POST https://cq00o09oxx-dsn.algolia.net/1/indexes/*/queries` for product search and specials
 - `GET https://ccapi.mitre10.co.nz/occ/v2/mitre10/products/{code}?fields=FULL&lang=en&curr=NZD` for exact product details
-- `GET https://ccapi.mitre10.co.nz/occ/v2/mitre10/stores?fields=FULL&pageSize={limit}&lang=en&curr=NZD` for the all-store listing
+- `GET https://ccapi.mitre10.co.nz/occ/v2/mitre10/stores?fields=FULL&pageSize={(page+1)*limit}&lang=en&curr=NZD` for the all-store listing (the CLI slices the zero-based page `[page*limit:(page+1)*limit]` locally)
 - `GET https://ccapi.mitre10.co.nz/occ/v2/mitre10/geolocation/store-locator?fields=FULL&page={page}&pageSize={limit}&locationQuery={region}&lang=en&curr=NZD` for location-filtered stores
 
 The captured HARs also showed supporting OCC endpoints such as:

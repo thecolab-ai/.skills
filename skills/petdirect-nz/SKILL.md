@@ -53,12 +53,12 @@ Retrieve current public Petdirect NZ search, product, variant, and price data wi
 ## CLI
 
 ```bash
-python3 skills/petdirect-nz/scripts/cli.py search "dog food" --limit 5 --json
+python3 skills/petdirect-nz/scripts/cli.py search "dog food" --limit 5 --page 1 --json
 python3 skills/petdirect-nz/scripts/cli.py product lamb-rice-adult-dry-dog-food --json
 python3 skills/petdirect-nz/scripts/cli.py price-snapshot /p/lamb-rice-adult-dry-dog-food/ --json
 ```
 
-The global `--timeout N` option goes before the command and defaults to 10 seconds.
+`search` accepts `--limit N` (1–24, default 10) and `--page N` (1–50, default 1). The global `--timeout N` option goes before the command and defaults to 10 seconds.
 
 ## Output and safety
 

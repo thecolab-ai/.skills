@@ -10,7 +10,7 @@ https://www.gets.govt.nz
 
 Verified public surfaces:
 
-- `ExternalRSSFeed.htm` - RSS 2.0 feed of open tenders/quotes. Items include title, link, RFx ID, organisation, open date, close date, categories, and publication date.
+- `ExternalRSSFeed.htm` - RSS 2.0 feed of open tenders/quotes. Items include title, link, RFx ID, organisation, open date, close date, categories, and publication date. When RedShield WAF blocks this feed with HTTP 403, `tenders list --status open --page 1` falls back to `ExternalIndex.htm` (and exits 4 if both are blocked).
 - `ExternalIndex.htm` - current tender list table.
 - `ExternalLateTenderList.htm` - late tender list table.
 - `ExternalClosedTenderList.htm` - closed tender list table.

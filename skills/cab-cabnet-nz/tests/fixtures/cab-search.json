@@ -1,0 +1,16 @@
+{
+  "query": "welfare report",
+  "totalResults": 1,
+  "results": {
+    "counts": {"news": 1},
+    "results": [
+      {
+        "title": "Fixture CAB Welfare Spotlight Report",
+        "type": "news",
+        "url": "/news/fixture-welfare-report",
+        "description": "<p>Summary of &amp; enquiry themes.</p>",
+        "tags": ["welfare"]
+      }
+    ]
+  }
+}
