@@ -74,6 +74,38 @@ def run_parser_tests() -> None:
         f"unpriced card 3 bled card 2 trailing price: {priced_rows[2]}",
     )
 
+    # 1c. Cards where prices precede their product anchors must keep each price scoped
+    #     to its own card container (not shift $22 onto the $11 card and drop $22's price).
+    price_before_anchor_html = """
+    <div class="products-grid">
+      <div class="item">
+        <div class="ginc"><span class="full-price">$11.00</span></div>
+        <a data-product-code="SSD201" href="/product/SSD201">Budget 500GB NVMe SSD</a>
+      </div>
+      <div class="item">
+        <div class="ginc"><span class="full-price">$22.00</span></div>
+        <a data-product-code="SSD202" href="/product/SSD202">Standard 1TB NVMe SSD</a>
+      </div>
+      <div class="item">
+        <a data-product-code="SSD203" href="/product/SSD203">Unpriced 2TB NVMe SSD</a>
+      </div>
+    </div>
+    """
+    before_rows = cli.parse_cards(price_before_anchor_html, limit=10)
+    require(len(before_rows) == 3, f"expected 3 price-before-anchor cards: {before_rows}")
+    require(
+        before_rows[0]["code"] == "SSD201" and before_rows[0]["price_nzd"] == 11.0,
+        f"price-before-anchor card 1 wrong: {before_rows[0]}",
+    )
+    require(
+        before_rows[1]["code"] == "SSD202" and before_rows[1]["price_nzd"] == 22.0,
+        f"price-before-anchor card 2 wrong: {before_rows[1]}",
+    )
+    require(
+        before_rows[2]["code"] == "SSD203" and before_rows[2]["price"] is None,
+        f"price-before-anchor unpriced card 3 wrong: {before_rows[2]}",
+    )
+
     # 2. --limit 0 returns empty list, not 1 item.
     require(cli.parse_cards(cards_html, limit=0) == [], "parse_cards(limit=0) should return []")
 

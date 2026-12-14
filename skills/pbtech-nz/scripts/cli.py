@@ -49,9 +49,60 @@ def positive_int(value):
  except ValueError as e: raise argparse.ArgumentTypeError('must be a positive integer') from e
  if n<=0: raise argparse.ArgumentTypeError('must be a positive integer')
  return n
+VOID_TAGS=frozenset({'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'})
+DOC_TAGS=frozenset({'html','body','main'})
+class _CardNode:
+ __slots__=('tag','start','end','parent','codes')
+ def __init__(self,tag,start,parent):
+  self.tag=tag; self.start=start; self.end=None; self.parent=parent; self.codes=set()
+class _CardDomIndexer(HTMLParser):
+ def __init__(self,page):
+  super().__init__(convert_charrefs=True)
+  self.page=page; self.line_starts=[0]
+  idx=page.find('\n')
+  while idx!=-1: self.line_starts.append(idx+1); idx=page.find('\n',idx+1)
+  self.root=_CardNode('#doc',0,None); self.root.end=len(page)
+  self.stack=[self.root]; self.anchors={}
+ def _offset(self):
+  lineno,col=self.getpos(); return self.line_starts[lineno-1]+col
+ def _record_anchor(self,node,start,attrs):
+  for k,v in attrs:
+   if k=='data-product-code' and v:
+    self.anchors[start]=node; cur=node
+    while cur is not None: cur.codes.add(v); cur=cur.parent
+    return
+ def handle_starttag(self,tag,attrs):
+  t=tag.lower(); start=self._offset(); raw=self.get_starttag_text() or ''
+  node=_CardNode(t,start,self.stack[-1])
+  if t=='a': self._record_anchor(node,start,attrs)
+  if t in VOID_TAGS: node.end=start+len(raw)
+  else: self.stack.append(node)
+ def handle_startendtag(self,tag,attrs):
+  t=tag.lower(); start=self._offset(); raw=self.get_starttag_text() or ''
+  node=_CardNode(t,start,self.stack[-1]); node.end=start+len(raw)
+  if t=='a': self._record_anchor(node,start,attrs)
+ def handle_endtag(self,tag):
+  t=tag.lower(); pos=self._offset(); gt=self.page.find('>',pos); close_end=(gt+1) if gt!=-1 else pos
+  for i in range(len(self.stack)-1,0,-1):
+   if self.stack[i].tag==t:
+    while len(self.stack)-1>i: self.stack.pop().end=pos
+    self.stack.pop().end=close_end; return
+ def finalize(self):
+  end=len(self.page)
+  while len(self.stack)>1: self.stack.pop().end=end
+def _card_span_for_anchor(indexer, anchor_start, code):
+ node=indexer.anchors.get(anchor_start)
+ if node is None: return None
+ best=None; cur=node.parent
+ while cur is not None and cur is not indexer.root:
+  if cur.tag in DOC_TAGS or len(cur.codes)!=1 or code not in cur.codes: break
+  if cur.end is not None and cur.end-cur.start<=18000: best=(cur.start,cur.end)
+  cur=cur.parent
+ return best
 def parse_cards(page, limit=20):
  if limit<=0: return []
  items=[]; seen=set()
+ indexer=_CardDomIndexer(page); indexer.feed(page); indexer.close(); indexer.finalize()
  matches=list(re.finditer(r'<a[^>]+data-product-code=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S|re.I))
  for idx,m in enumerate(matches):
   code=m.group(1)
@@ -59,18 +110,19 @@ def parse_cards(page, limit=20):
   title=clean(m.group(2)) or clean(re.search(r'title=["\']([^"\']+)',m.group(0)).group(1) if re.search(r'title=["\']([^"\']+)',m.group(0)) else '')
   if len(title)<4: continue
   seen.add(code)
-  card_start=m.start()
-  for j in range(idx-1,-1,-1):
-   if matches[j].group(1)==code:
-    card_start=matches[j].start()
-   else:
-    break
-  next_start=len(page)
-  for j in range(idx+1,len(matches)):
-   if matches[j].group(1)!=code:
-    next_start=matches[j].start()
-    break
-  start=card_start; end=min(next_start,m.start()+18000); block=page[start:end]
+  span=_card_span_for_anchor(indexer,m.start(),code)
+  if span is not None:
+   start,end=span
+  else:
+   card_start=m.start()
+   for j in range(idx-1,-1,-1):
+    if matches[j].group(1)==code: card_start=matches[j].start()
+    else: break
+   next_start=len(page)
+   for j in range(idx+1,len(matches)):
+    if matches[j].group(1)!=code: next_start=matches[j].start(); break
+   start=card_start; end=min(next_start,m.start()+18000)
+  block=page[start:end]
   href=re.search(r'href=["\']([^"\']*product/'+re.escape(code)+r'[^"\']*)["\']', m.group(0), re.I)
   subtitle=''
   hm=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>', block, re.S|re.I)
