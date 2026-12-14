@@ -240,11 +240,148 @@ def test_valid_fixtures_end_to_end() -> None:
         assert watch["news"]["articles"][0]["title"] == "Summer tanker arrivals steady at Marsden Point"
 
 
+def _run_cli(argv: list[str], bodies: dict[str, bytes]) -> tuple[object, str, str]:
+    """Run cli.main offline. Returns (exit_code, stdout, stderr); an uncaught
+    exception is reported as exit code 'traceback:<Type>'."""
+
+    def fake_fetch(url: str, **_kwargs):
+        path = url[len(cli.BASE_URL):]
+        assert path in bodies, f"unexpected URL: {url}"
+        return bodies[path], "application/json", url
+
+    out, err = io.StringIO(), io.StringIO()
+    code: object = 0
+    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=fake_fetch), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            code = cli.main(argv)
+        except SystemExit as exc:
+            code = exc.code
+        except Exception as exc:  # noqa: BLE001
+            code = f"traceback:{type(exc).__name__}"
+    return code, out.getvalue(), err.getvalue()
+
+
+def test_review_478_numeric_fields_and_probe_rows() -> None:
+    """Hawk review #478: wrong-type/null numeric row fields must exit 6, never a
+    traceback, and every probe row that passed must keep its behaviour."""
+    fx = {
+        "/api/fuel-prices": _load_fixture_bytes("prices.json"),
+        "/api/fuel-data": _load_fixture_bytes("supply.json"),
+        "/api/vessels": _load_fixture_bytes("vessels.json"),
+        "/api/polymarket": _load_fixture_bytes("risk.json"),
+        "/api/news": _load_fixture_bytes("news.json"),
+    }
+    V, P, S, R, N = "/api/vessels", "/api/fuel-prices", "/api/fuel-data", "/api/polymarket", "/api/news"
+    html_502 = b"<html><body><h1>502 Bad Gateway</h1></body></html>"
+    # (label, argv, endpoint, body, expected exit code, substring expected in stdout or None)
+    rows = [
+        # --- failing rows from the review (traceback on d1ccf6a) ---
+        ("vessels cargoML null", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":null}]}', 6, None),
+        ("vessels cargoML null json", ["vessels", "--json"], V, b'{"vessels":[{"name":"X","cargoML":null}]}', 6, None),
+        ("vessels cargoML str", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":"42"}]}', 6, None),
+        ("prices price null text", ["prices"], P, b'{"prices":[{"type":"91","price":null}]}', 6, None),
+        ("prices price str text", ["prices"], P, b'{"prices":[{"type":"91","price":"2.9"}]}', 6, None),
+        ("risk volume str", ["risk"], R, b'[{"volume":"x"},{"volume":3}]', 6, None),
+        ("risk volume str json", ["risk", "--json"], R, b'[{"volume":"x"},{"volume":3}]', 6, None),
+        # --- nearby wrong-type rows (own additions) ---
+        ("vessels cargoML bool", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":true}]}', 6, None),
+        ("vessels progressPct str", ["vessels"], V, b'{"vessels":[{"name":"X","progressPct":"50"}]}', 6, None),
+        ("prices stationCount null", ["prices"], P, b'{"prices":[{"type":"91","price":2.9,"stationCount":null}]}', 6, None),
+        ("supply currentDays null", ["supply"], S, b'{"fuelStates":[{"fuelType":"petrol","currentDays":null}]}', 6, None),
+        ("supply lowestFuel gap str", ["supply"], S, b'{"fuelStates":[],"lowestFuel":{"label":"D","currentDays":"x"}}', 6, None),
+        ("supply countdownHours str", ["supply"], S, b'{"fuelStates":[],"countdownHours":"12"}', 6, None),
+        ("risk probability null", ["risk"], R, b'[{"title":"t","probability":null,"volume":1}]', 6, None),
+        ("risk subMarket probability str", ["risk"], R, b'[{"title":"t","volume":1,"subMarkets":[{"label":"a","probability":"x"}]}]', 6, None),
+        ("vessels gov str", ["vessels"], V, b'{"vessels":[],"govOnWaterByFuel":{"petrol":"6"}}', 6, None),
+        # --- passing probe rows from the review (must stay as they are) ---
+        ("vessels empty body", ["vessels"], V, b"", 6, None),
+        ("vessels null", ["vessels"], V, b"null", 6, None),
+        ("vessels list", ["vessels"], V, b"[]", 6, None),
+        ("vessels empty obj", ["vessels"], V, b"{}", 6, None),
+        ("vessels empty list ok", ["vessels"], V, b'{"vessels":[]}', 0, "No vessels matched"),
+        ("vessels html 502", ["vessels"], V, html_502, 6, None),
+        ("vessels cargoML NaN", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":NaN}]}', 6, None),
+        ("vessels cargoML 1e999", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":1e999}]}', 6, None),
+        ("vessels str container", ["vessels"], V, b'{"vessels":"none"}', 6, None),
+        ("supply lowestFuel str", ["supply"], S, b'{"fuelStates":[],"lowestFuel":"x"}', 6, None),
+        ("risk empty body", ["risk"], R, b"", 6, None),
+        ("risk empty obj", ["risk"], R, b"{}", 6, None),
+        ("news empty body", ["news"], N, b"", 6, None),
+        ("news list", ["news"], N, b"[]", 6, None),
+        ("news mixed +00/Z limit 1", ["news", "--limit", "1"], N, fx[N], 0, "Summer tanker arrivals steady"),
+        # --- nearby valid rows (own additions) ---
+        ("vessels progressPct null ok", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":0,"progressPct":null}]}', 0, "cargo 0.0 ML"),
+        ("vessels cargoML missing ok", ["vessels", "--json"], V, b'{"vessels":[{"name":"X"}]}', 0, '"cargoML": 0.0'),
+        ("prices int price ok", ["prices"], P, b'{"prices":[{"type":"91","price":3}]}', 0, "$3.000/L"),
+        ("risk liquidity null ok", ["risk"], R, b'[{"title":"t","probability":0.5,"volume":3,"liquidity":null}]', 0, "$3 volume"),
+        ("supply countdownHours null ok", ["supply"], S, b'{"fuelStates":[],"countdownHours":null}', 0, "Countdown: unknown"),
+    ]
+    failures = []
+    for label, argv, endpoint, body, want_code, want_out in rows:
+        code, out, err = _run_cli(argv, {endpoint: body})
+        if code != want_code:
+            failures.append(f"{label}: exit {code!r} != {want_code} (stderr={err.strip()!r})")
+        elif want_code == 6 and "fuelclock-nz:" not in err:
+            failures.append(f"{label}: exit 6 without a clear stderr message")
+        elif want_out is not None and want_out not in out:
+            failures.append(f"{label}: {want_out!r} not in stdout {out!r}")
+    if not failures:
+        # news --limit 1 must be the single newest article only
+        _code, out, _err = _run_cli(["news", "--limit", "1"], {N: fx[N]})
+        if "Diesel retail margins" in out:
+            failures.append("news --limit 1 returned more than the newest article")
+
+    # valid fixtures, text mode: summary, vessels, watch (with NZDT labels)
+    for argv in (["summary"], ["vessels"], ["watch"]):
+        code, out, err = _run_cli(argv, fx)
+        if code != 0 or "NZDT" not in out:
+            failures.append(f"valid fixture {argv}: exit {code!r}, out={out[:120]!r}, err={err.strip()!r}")
+
+    # fmt rows from the probe table (host Python, real zoneinfo)
+    fmt_rows = [
+        ("2026-12-15T12:00:00Z", "16 Dec 2026, 1:00 AM NZDT"),
+        ("2026-04-04T12:59:59Z", "5 Apr 2026, 1:59 AM NZDT"),
+        ("2026-04-04T13:00:00Z", "5 Apr 2026, 2:00 AM NZDT"),
+        ("2026-04-04T14:00:00Z", "5 Apr 2026, 2:00 AM NZST"),
+        ("2026-09-26T13:59:59Z", "27 Sep 2026, 1:59 AM NZST"),
+        ("2026-09-26T14:00:00Z", "27 Sep 2026, 3:00 AM NZDT"),
+        ("2026-12-15T12:00:00+00:00", "16 Dec 2026, 1:00 AM NZDT"),
+        ("2026-12-16T01:00:00+13:00", "16 Dec 2026, 1:00 AM NZDT"),
+        ("2026-12-15T12:00:00", "16 Dec 2026, 1:00 AM NZDT"),
+        ("garbage", "garbage"),
+        ("2026-02-30T00:00:00Z", "2026-02-30T00:00:00Z"),
+    ]
+    with patch.object(cli, "dt", _py310_dt_proxy()):
+        fmt_rows_310 = [
+            ("2026-12-15T12:00:00+00", "16 Dec 2026, 1:00 AM NZDT"),
+            ("2026-12-16T01:00:00+1300", "16 Dec 2026, 1:00 AM NZDT"),
+            ("2026-12-15T12:00:00.123456789+00", "16 Dec 2026, 1:00 AM NZDT"),
+            ("2026-12-15T12:00:00.12Z", "16 Dec 2026, 1:00 AM NZDT"),
+            ("2026-12-16T01:00:00+13:00", "16 Dec 2026, 1:00 AM NZDT"),
+        ]
+        for raw, want in fmt_rows_310:
+            got = cli.format_nz_datetime(raw)
+            if got != want:
+                failures.append(f"fmt(3.10) {raw!r}: {got!r} != {want!r}")
+        if not math.isfinite(cli.eta_sort_value({"eta": "2026-12-15T12:00:00+00"})):
+            failures.append("eta_sort_value(+00) under 3.10 is not finite")
+    for raw, want in fmt_rows:
+        got = cli.format_nz_datetime(raw)
+        if got != want:
+            failures.append(f"fmt {raw!r}: {got!r} != {want!r}")
+    if cli.eta_sort_value({"eta": "garbage"}) != float("inf"):
+        failures.append("eta_sort_value(garbage) should be inf")
+
+    assert not failures, "review #478 regression failures:\n  " + "\n  ".join(failures)
+
+
 def fixture_checks() -> None:
     test_nz_timezone_and_py310_iso()
     test_fail_closed_empty_malformed_and_wrong_type()
     test_non_finite_rejected()
     test_valid_fixtures_end_to_end()
+    test_review_478_numeric_fields_and_probe_rows()
 
 
 if __name__ == "__main__":

@@ -73,6 +73,43 @@ def _require_list_of_dicts(value: Any, context: str) -> list[dict]:
     return value
 
 
+# Numeric row fields validated at the parse boundary. A missing key keeps the
+# existing default; a present value must be a finite int/float (bool, str and
+# null are schema failures) unless the field is listed as nullable, in which
+# case null means "not reported" and renderers already skip it.
+PRICE_NUMERIC_FIELDS = ("price", "change7d", "change28d", "changePercent28d", "min", "max", "stationCount")
+SUPPLY_NUMERIC_FIELDS = (
+    "currentDays", "totalDays", "onLandDays", "onWaterDays", "msoThreshold",
+    "calendarDaysToDepletion", "dailyConsumptionML", "currentStockML",
+    "remainingOnWaterDays", "remainingOnWaterML", "mbieInCountryDays",
+)
+VESSEL_NUMERIC_FIELDS = ("cargoML", "cargoDays", "progressPct")
+VESSEL_NULLABLE_FIELDS = ("progressPct",)
+MARKET_NUMERIC_FIELDS = ("probability", "volume", "liquidity")
+MARKET_NULLABLE_FIELDS = ("liquidity",)
+SUBMARKET_NUMERIC_FIELDS = ("probability",)
+
+
+def _is_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _require_numeric_fields(
+    row: dict, fields: tuple[str, ...], context: str, nullable: tuple[str, ...] = ()
+) -> None:
+    for key in fields:
+        if key not in row:
+            continue
+        value = row[key]
+        if value is None and key in nullable:
+            continue
+        if not _is_number(value):
+            die(
+                f"schema error in {context}: field '{key}' must be a finite number, got {type(value).__name__} {value!r}",
+                code=EXIT_SCHEMA_FAILURE,
+            )
+
+
 def request_json(path: str, timeout: int = DEFAULT_TIMEOUT) -> Any:
     url = f"{BASE_URL}{path}"
     try:
@@ -172,7 +209,8 @@ def get_fuel_prices() -> dict:
     data = _require_dict(request_json("/api/fuel-prices"), "/api/fuel-prices")
     if "prices" not in data:
         die("schema error in /api/fuel-prices: missing 'prices' list", code=EXIT_SCHEMA_FAILURE)
-    _require_list_of_dicts(data["prices"], "/api/fuel-prices prices")
+    for row in _require_list_of_dicts(data["prices"], "/api/fuel-prices prices"):
+        _require_numeric_fields(row, PRICE_NUMERIC_FIELDS, "/api/fuel-prices prices")
     return data
 
 
@@ -180,9 +218,12 @@ def get_supply_status() -> dict:
     data = _require_dict(request_json("/api/fuel-data"), "/api/fuel-data")
     if "fuelStates" not in data:
         die("schema error in /api/fuel-data: missing 'fuelStates' list", code=EXIT_SCHEMA_FAILURE)
-    _require_list_of_dicts(data["fuelStates"], "/api/fuel-data fuelStates")
+    for row in _require_list_of_dicts(data["fuelStates"], "/api/fuel-data fuelStates"):
+        _require_numeric_fields(row, SUPPLY_NUMERIC_FIELDS, "/api/fuel-data fuelStates")
     if data.get("lowestFuel") is not None:
-        _require_dict(data["lowestFuel"], "/api/fuel-data lowestFuel")
+        lowest = _require_dict(data["lowestFuel"], "/api/fuel-data lowestFuel")
+        _require_numeric_fields(lowest, SUPPLY_NUMERIC_FIELDS, "/api/fuel-data lowestFuel")
+    _require_numeric_fields(data, ("countdownHours",), "/api/fuel-data", nullable=("countdownHours",))
     return data
 
 
@@ -190,17 +231,21 @@ def get_vessels() -> dict:
     data = _require_dict(request_json("/api/vessels"), "/api/vessels")
     if "vessels" not in data:
         die("schema error in /api/vessels: missing 'vessels' list", code=EXIT_SCHEMA_FAILURE)
-    _require_list_of_dicts(data["vessels"], "/api/vessels vessels")
+    for row in _require_list_of_dicts(data["vessels"], "/api/vessels vessels"):
+        _require_numeric_fields(row, VESSEL_NUMERIC_FIELDS, "/api/vessels vessels", nullable=VESSEL_NULLABLE_FIELDS)
     if data.get("govOnWaterByFuel") is not None:
-        _require_dict(data["govOnWaterByFuel"], "/api/vessels govOnWaterByFuel")
+        gov = _require_dict(data["govOnWaterByFuel"], "/api/vessels govOnWaterByFuel")
+        _require_numeric_fields(gov, tuple(gov), "/api/vessels govOnWaterByFuel", nullable=tuple(gov))
     return data
 
 
 def get_geopolitical_risk() -> dict:
     markets = _require_list_of_dicts(request_json("/api/polymarket"), "/api/polymarket")
     for m in markets:
+        _require_numeric_fields(m, MARKET_NUMERIC_FIELDS, "/api/polymarket", nullable=MARKET_NULLABLE_FIELDS)
         if m.get("subMarkets") is not None:
-            _require_list_of_dicts(m["subMarkets"], "/api/polymarket subMarkets")
+            for sub in _require_list_of_dicts(m["subMarkets"], "/api/polymarket subMarkets"):
+                _require_numeric_fields(sub, SUBMARKET_NUMERIC_FIELDS, "/api/polymarket subMarkets")
     fetched_at = None
     fetched_ts: float | None = None
     for m in markets:
@@ -405,7 +450,11 @@ def render_supply(rows: list[dict], meta: dict) -> str:
             f"Tightest fuel: {lowest['label']}, {format_days(lowest['currentDays'])} remaining, "
             f"gap to MSO {format_gap_to_mso(lowest['gapToMSODays'])}, depletion in {format_days(lowest['calendarDaysToDepletion'])}"
         )
-    lines.append(f"Countdown: {meta.get('countdownHours', 0):.1f} hours ({format_days((meta.get('countdownHours', 0)) / 24)})")
+    countdown = meta.get("countdownHours")
+    if countdown is None:
+        lines.append("Countdown: unknown")
+    else:
+        lines.append(f"Countdown: {countdown:.1f} hours ({format_days(countdown / 24)})")
     lines.append("")
     if not rows:
         lines.append("No fuels matched the selected filters.")
