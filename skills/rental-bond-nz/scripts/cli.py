@@ -7,11 +7,12 @@ import csv
 import html
 import io
 import json
+import math
 import pathlib
 import re
 import sys
 import urllib.parse
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -23,19 +24,20 @@ DEFAULT_TIMEOUT = 30
 MAX_TIMEOUT = 120
 
 TENANCY_DATA_PAGE = "https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/"
+ALLOWED_HOSTS = frozenset({"www.tenancy.govt.nz", "catalogue.data.govt.nz"})
 TENANCY_BOND_DATASETS = {
     "tla": {
-        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-v2.csv?m=bef970379280bdcf81464c5e8a29ab88f4ae7bca4",
+        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv",
         "label": "Rental bond data by Territorial Authority (monthly)",
         "scope": "tla",
     },
     "region": {
-        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-v2.csv?m=f5a009ae246bab76553a0965e4933f454b880a4d",
+        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv",
         "label": "Rental bond data by Region (monthly)",
         "scope": "region",
     },
     "quarter": {
-        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-quarterly-tenancy-2020-to-2026.csv?m=f5a32807fa4875a5c8ee819bfa77ecfa0b9aca67",
+        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-quarterly-tenancy-q1-2020q3-november-2026.csv",
         "label": "Rental bond data by quarter (detailed)",
         "scope": "quarter",
     },
@@ -44,8 +46,8 @@ TENANCY_BOND_DATASETS = {
 CKAN_BASE = "https://catalogue.data.govt.nz"
 CKAN_ACTION = CKAN_BASE + "/api/3/action/"
 MARKET_RENT_PAGE = "https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/"
-MARKET_RENT_SUGGEST = MARKET_RENT_PAGE + "suggestLocations"
-MARKET_RENT_UPDATE = MARKET_RENT_PAGE + "updateMarketValueLocation/"
+MARKET_RENT_SUGGEST = "https://www.tenancy.govt.nz/market-rent-api/suggestLocations"
+MARKET_RENT_UPDATE = MARKET_RENT_PAGE
 MONTH_INDEX = {
     "jan": 1,
     "feb": 2,
@@ -66,13 +68,21 @@ class UpstreamUnavailable(RuntimeError):
     pass
 
 
+class BlockedError(UpstreamUnavailable):
+    pass
+
+
+class SchemaFailure(RuntimeError):
+    pass
+
+
 def die(message: str, code: int = 1) -> None:
     print(f"rental-bond-nz: {message}", file=sys.stderr)
     raise SystemExit(code)
 
 
 def now_iso() -> str:
-    return datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def norm(value: Any) -> str:
@@ -84,9 +94,12 @@ def as_int(value: Any) -> int | None:
     if not text or text.lower() in {"n/a", "na", "-", "..", "c"}:
         return None
     try:
-        return int(round(float(text)))
+        parsed = float(text)
     except ValueError:
         return None
+    if not math.isfinite(parsed):
+        raise SchemaFailure(f"non-finite numeric value: {value!r}")
+    return int(round(parsed))
 
 
 def as_money(value: Any) -> int | None:
@@ -94,9 +107,12 @@ def as_money(value: Any) -> int | None:
     if not text or text.lower() in {"n/a", "na", "-", "..", "c", "suppressed"}:
         return None
     try:
-        return int(round(float(text)))
+        parsed = float(text)
     except ValueError:
         return None
+    if not math.isfinite(parsed):
+        raise SchemaFailure(f"non-finite currency value: {value!r}")
+    return int(round(parsed))
 
 
 def clean_html(value: Any) -> str:
@@ -122,12 +138,18 @@ def fetch_bytes(url: str, timeout: int, headers: dict[str, str] | None = None) -
             timeout=timeout,
             headers=merged_headers,
             accept="application/json,text/html;q=0.9,*/*;q=0.8",
+            allowed_hosts=ALLOWED_HOSTS,
         )
         return body, final_url
+    except nzfetch.RateLimited as exc:
+        raise BlockedError(f"network error: rate_limited calling {url}: {exc}") from exc
     except nzfetch.Blocked as exc:
-        raise UpstreamUnavailable(f"network error calling {url}: {exc}") from exc
+        raise BlockedError(f"network error calling {url}: {exc}") from exc
     except nzfetch.FetchError as exc:
-        raise UpstreamUnavailable(f"{url}: {exc}") from exc
+        msg = str(exc)
+        if "HTTP 404" in msg or "404" in msg.split()[:3]:
+            raise SchemaFailure(f"endpoint not found (HTTP 404) for {url}: {msg}") from exc
+        raise UpstreamUnavailable(f"{url}: {msg}") from exc
 
 
 def fetch_text(url: str, timeout: int, headers: dict[str, str] | None = None) -> tuple[str, str]:
@@ -138,19 +160,37 @@ def fetch_text(url: str, timeout: int, headers: dict[str, str] | None = None) ->
 def fetch_json(url: str, timeout: int, headers: dict[str, str] | None = None) -> tuple[dict[str, Any], str]:
     text, final_url = fetch_text(url, timeout=timeout, headers=headers)
     try:
-        return json.loads(text), final_url
+        parsed = json.loads(text)
     except json.JSONDecodeError as exc:
-        raise UpstreamUnavailable(f"invalid JSON from {url}: {exc}") from exc
+        raise SchemaFailure(f"invalid JSON from {url}: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise SchemaFailure(f"expected JSON object from {url}")
+    return parsed, final_url
+
+
+def _looks_like_html(text: str) -> bool:
+    head = text.lstrip()[:64].lower()
+    return head.startswith(("<!doctype html", "<html", "<head", "<body"))
 
 
 def fetch_csv_rows(url: str, timeout: int, keep: Any | None = None, headers: dict[str, str] | None = None) -> tuple[list[dict[str, str]], str]:
     raw, final_url = fetch_bytes(url, timeout=timeout, headers=headers)
+    decoded = raw.decode("utf-8-sig", "replace")
+    if not decoded.strip():
+        raise SchemaFailure(f"empty CSV response from {url}")
+    if _looks_like_html(decoded):
+        raise SchemaFailure(f"expected CSV from {url}, got HTML")
     rows: list[dict[str, str]] = []
-    with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8-sig", newline="") as text:
-        reader = csv.DictReader(text)
+    try:
+        reader = csv.DictReader(io.StringIO(decoded, newline=""))
+        fieldnames = {name.strip() for name in (reader.fieldnames or []) if name}
+        if not fieldnames or not ({"Time Frame", "TimeFrame"} & fieldnames):
+            raise SchemaFailure(f"CSV from {url} missing Time Frame column (found: {sorted(fieldnames)[:8]})")
         for row in reader:
             if keep is None or keep(row):
                 rows.append(row)
+    except csv.Error as exc:
+        raise SchemaFailure(f"invalid CSV from {url}: {exc}") from exc
     return rows, final_url
 
 
@@ -241,10 +281,11 @@ def discover_ckan_packages(timeout: int, query: str, limit: int) -> list[dict[st
 
 
 def parse_suggested_areas(timeout: int, query: str) -> list[dict[str, str]]:
-    if query and len(query) < 2:
-        query = query + query
+    query = (query or "").strip()
     if not query:
-        query = "au"
+        query = "auck"
+    elif len(query) < 3:
+        query = (query * 3)[:3]
 
     query_url = MARKET_RENT_SUGGEST + "?" + urllib.parse.urlencode({"query": query})
     headers = {
@@ -253,10 +294,17 @@ def parse_suggested_areas(timeout: int, query: str) -> list[dict[str, str]]:
         "Accept": "application/json,text/javascript,*/*;q=0.8",
     }
     payload, _ = fetch_json(query_url, timeout=timeout, headers=headers)
+    if payload.get("error"):
+        raise SchemaFailure(f"suggestLocations returned error from {query_url}: {payload.get('error')}")
+    raw_suggestions = payload.get("suggestions")
+    if not isinstance(raw_suggestions, list):
+        raise SchemaFailure(f"unexpected suggestLocations payload from {query_url}: missing suggestions list")
 
     seen: set[str] = set()
     suggestions: list[dict[str, str]] = []
-    for item in payload.get("suggestions", []):
+    for item in raw_suggestions:
+        if not isinstance(item, dict):
+            continue
         value = clean_html(item.get("value"))
         city = clean_html((item.get("data") or {}).get("city"))
         if not value:
@@ -406,11 +454,11 @@ def match_bedrooms(size: str, target: tuple[int, bool]) -> bool:
     parsed = parse_bedrooms(size)
     if not parsed:
         return False
-    row_n, _ = parsed
+    row_n, row_plus = parsed
     target_n, target_plus = target
     if target_plus:
         return row_n >= target_n
-    return row_n == target_n
+    return row_n == target_n and not row_plus
 
 
 def parse_market_rent_payload(payload: dict[str, Any], period_filter: str | None, property_filter: str | None,
@@ -435,30 +483,67 @@ def parse_market_rent_payload(payload: dict[str, Any], period_filter: str | None
 
 
 def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, Any], str]:
-    query = urllib.parse.urlencode({"ajax_city": city, "ajax_suburb": suburb})
-    url = MARKET_RENT_UPDATE + "?" + query
+    location = f"{city} - {suburb}"
+    query = urllib.parse.urlencode({"location": location, "action_doSearchValues": "Find Rent"})
+    url = MARKET_RENT_PAGE + "?" + query
     headers = {
-        "X-Requested-With": "XMLHttpRequest",
         "Referer": MARKET_RENT_PAGE,
-        "Accept": "application/json,text/html;q=0.8,*/*;q=0.2",
+        "Accept": "text/html,application/xhtml+xml,application/json;q=0.8,*/*;q=0.2",
     }
-    payload, final_url = fetch_json(url, timeout=timeout, headers=headers)
-    if not isinstance(payload, dict) or "Finder" not in payload or "Table" not in payload:
-        raise UpstreamUnavailable(f"Unexpected market-rent response from {url}")
-    return payload, final_url
+    text, final_url = fetch_text(url, timeout=timeout, headers=headers)
+    stripped = text.lstrip()
+    if stripped.startswith("{"):
+        try:
+            payload = json.loads(stripped)
+        except json.JSONDecodeError as exc:
+            raise SchemaFailure(f"invalid JSON from {url}: {exc}") from exc
+        if isinstance(payload, dict) and "Table" in payload:
+            return payload, final_url
+        raise SchemaFailure(f"unexpected market-rent JSON payload from {url}")
+
+    table_match = re.search(
+        r'<div[^>]+class=["\'][^"\']*marketrent-table[^"\']*["\'][^>]*>(.*)',
+        text,
+        re.I | re.S,
+    )
+    table_html = table_match.group(1) if table_match else text
+    rows, meta, _period = parse_market_rent_table(table_html)
+    if not rows and not meta.get("period_label"):
+        raise SchemaFailure(f"market-rent table markup not found in response from {url}")
+    return {"Table": table_html, "Finder": meta.get("period_label") or ""}, final_url
 
 
 def emit(payload: dict[str, Any], as_json: bool, render) -> None:
     if as_json:
-        print(json.dumps(payload, sort_keys=True, indent=2))
+        print(json.dumps(payload, sort_keys=True, indent=2, allow_nan=False))
     else:
         render(payload)
 
 
 def cmd_datasets(args: argparse.Namespace) -> dict[str, Any]:
     filter_value = norm(args.query)
-    direct = discover_tenancy_links(timeout=args.timeout, query_filter=filter_value)
-    ckan = discover_ckan_packages(timeout=args.timeout, query="rental bond data", limit=args.limit)
+    direct: list[dict[str, str]] = []
+    ckan: list[dict[str, Any]] = []
+    warnings: list[str] = []
+    tenancy_err: Exception | None = None
+    ckan_err: Exception | None = None
+
+    try:
+        direct = discover_tenancy_links(timeout=args.timeout, query_filter=filter_value)
+    except (UpstreamUnavailable, SchemaFailure) as exc:
+        tenancy_err = exc
+        warnings.append(f"tenancy.govt.nz discovery unavailable: {exc}")
+
+    try:
+        ckan = discover_ckan_packages(timeout=args.timeout, query="rental bond data", limit=args.limit)
+    except (UpstreamUnavailable, SchemaFailure) as exc:
+        ckan_err = exc
+        warnings.append(f"data.govt.nz CKAN discovery unavailable: {exc}")
+
+    if tenancy_err is not None and ckan_err is not None:
+        if isinstance(tenancy_err, BlockedError) or isinstance(ckan_err, BlockedError):
+            raise BlockedError(f"both Tenancy ({tenancy_err}) and CKAN ({ckan_err}) were unavailable")
+        raise UpstreamUnavailable(f"both Tenancy ({tenancy_err}) and CKAN ({ckan_err}) failed")
 
     return {
         "kind": "tenancy_bond_datasets",
@@ -469,6 +554,7 @@ def cmd_datasets(args: argparse.Namespace) -> dict[str, Any]:
         },
         "generated_at": now_iso(),
         "query": args.query,
+        "warnings": warnings,
         "tenancy_asset_datasets": direct,
         "ckan_packages": ckan,
         "tenancy_asset_count": len(direct),
@@ -674,7 +760,7 @@ def render_human(payload: dict[str, Any]) -> None:
             )
         return
 
-    print(json.dumps(payload, indent=2, sort_keys=True))
+    print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -690,7 +776,7 @@ def main(argv: list[str] | None = None) -> int:
     datasets.set_defaults(func=cmd_datasets)
 
     areas = sub.add_parser("areas", help="discover city and suburb values for market-rent")
-    areas.add_argument("--query", default="au", help="autocomplete text")
+    areas.add_argument("--query", default="auck", help="autocomplete text (min 3 chars)")
     areas.add_argument("--city", help="optional city filter")
     areas.add_argument("--limit", type=int, default=60, help="max suggestions")
     areas.add_argument("--json", action="store_true", help="emit JSON")
@@ -716,34 +802,40 @@ def main(argv: list[str] | None = None) -> int:
     market.set_defaults(func=cmd_market_rent)
 
     args = parser.parse_args(argv)
+    as_json = getattr(args, "json", False)
 
-    if args.timeout <= 0:
-        die("--timeout must be > 0")
-    if args.timeout > MAX_TIMEOUT:
-        args.timeout = MAX_TIMEOUT
-
-    if args.command == "market-rent" and args.bedrooms:
-        parse_bedrooms_arg(args.bedrooms)
-
-    if args.command == "market-rent" and args.period:
-        period_value = parse_year_month(args.period)
-        if not period_value:
-            die("--period must be YYYY-MM")
+    def _emit_err(kind: str, msg: str, code: int) -> int:
+        if as_json:
+            print(json.dumps({"error": kind, "message": msg}, indent=2, sort_keys=True, allow_nan=False))
+        else:
+            print(f"{kind.replace('_', ' ')}: {msg}", file=sys.stderr)
+        return code
 
     try:
+        if args.timeout <= 0:
+            raise ValueError("--timeout must be > 0")
+        if args.timeout > MAX_TIMEOUT:
+            args.timeout = MAX_TIMEOUT
+
+        if args.command == "market-rent" and args.bedrooms:
+            parse_bedrooms_arg(args.bedrooms)
+
+        if args.command == "market-rent" and args.period:
+            period_value = parse_year_month(args.period)
+            if not period_value:
+                raise ValueError("--period must be YYYY-MM")
+
         payload = args.func(args)
-        emit(payload, getattr(args, "json", False), render_human)
+        emit(payload, as_json, render_human)
         return 0
+    except BlockedError as exc:
+        return _emit_err("blocked", str(exc), 4)
     except UpstreamUnavailable as exc:
-        message = {"error": "upstream_unavailable", "message": str(exc)}
-        if getattr(args, "json", False):
-            print(json.dumps(message, indent=2, sort_keys=True))
-        else:
-            print(f"upstream unavailable: {exc}", file=sys.stderr)
-        return 2
+        return _emit_err("upstream_unavailable", str(exc), 5)
+    except SchemaFailure as exc:
+        return _emit_err("schema_failure", str(exc), 6)
     except ValueError as exc:
-        die(str(exc))
-        return 1
+        return _emit_err("invalid_input", str(exc), 2)
 
 
 if __name__ == "__main__":
