@@ -21,6 +21,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://www.odata.charities.govt.nz/"
+ALLOWED_HOSTS = ("www.odata.charities.govt.nz",)
 UA = "Mozilla/5.0 (compatible; thecolab-ai-skills/charities-services-nz; +https://github.com/thecolab-ai/.skills)"
 MAX_TOP = 1000
 DEFAULT_ORG_SELECT = "OrganisationId,Name,CharityRegistrationNumber,RegistrationStatus,NZBNNumber,CompaniesOfficeNumber,WebSiteURL,CharityEmailAddress,PostalAddressCity,StreetAddressCity,MainActivityId,MainBeneficiaryId,MainSectorId,DateRegistered,DeregistrationDate,AnnualReturnDueDate,ModifiedOn,PurposeToGiveGrantsAndDonations"
@@ -46,18 +47,32 @@ def clamp_limit(n: int) -> int:
     return max(1, min(int(n), MAX_TOP))
 
 
+def looks_like_html(text: str) -> bool:
+    head = text.lstrip()[:512].lower()
+    return head.startswith("<!doctype html") or head.startswith("<html") or "<html" in head or "incapsula" in head
+
+
 def request(url: str, accept: str = "application/json", timeout: int = 20) -> tuple[str, str]:
-    # Route through the shared nzfetch helper (browser-shaped headers + rotating
-    # proxy retry on a bot-block). fetch_bytes preserves the exact per-call Accept
-    # and lets us keep the original utf-8-sig decoding (charities OData/CSV ships a
-    # BOM). expect_json is inferred from `accept`: True for application/json (so an
-    # interstitial is caught), False for text/csv and application/xml.
+    # Route through the shared nzfetch helper with browser_headers=False and
+    # the skill's non-macOS UA: Azure Application Gateway / IIS in front of
+    # www.odata.charities.govt.nz returns HTTP 404 to macOS Chrome UAs while
+    # accepting this UA and retaining rotating-proxy retry on WAF blocks.
     try:
-        body, content_type, _final = nzfetch.fetch_bytes(url, accept=accept, timeout=timeout)
+        body, content_type, _final = nzfetch.fetch_bytes(
+            url,
+            accept=accept,
+            headers={"User-Agent": UA},
+            timeout=timeout,
+            browser_headers=False,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
     except nzfetch.Blocked as e:
         raise UpstreamBlocked(f"blocked_by_upstream: {e}") from e
     except nzfetch.FetchError as e:
-        raise UpstreamUnavailable(f"network error calling {url}: {e}") from e
+        msg = str(e)
+        if msg.startswith("HTTP 4"):
+            raise UpstreamUnavailable(f"upstream error calling {url}: {msg}") from e
+        raise UpstreamUnavailable(f"network error calling {url}: {msg}") from e
     return body.decode("utf-8-sig", "replace"), content_type
 
 
@@ -85,17 +100,21 @@ def odata_get(entity: str, *, select: str | None = None, filter_: str | None = N
         payload = json.loads(text)
     except json.JSONDecodeError as e:
         raise UpstreamUnavailable(f"invalid JSON from OData service: {e}") from e
+    if not isinstance(payload, dict) or "d" not in payload:
+        raise UpstreamUnavailable("unexpected OData JSON schema: missing top-level 'd' envelope")
     d = payload.get("d")
     count = None
     next_url = None
     if isinstance(d, list):
         rows = d
     elif isinstance(d, dict):
-        rows = d.get("results") if isinstance(d.get("results"), list) else []
+        if "results" not in d or not isinstance(d.get("results"), list):
+            raise UpstreamUnavailable("unexpected OData JSON schema: missing 'd.results' list")
+        rows = d["results"]
         count = d.get("__count")
         next_url = d.get("__next")
     else:
-        rows = []
+        raise UpstreamUnavailable("unexpected OData JSON schema: 'd' is neither a list nor an object")
     clean = [clean_row(r) for r in rows if isinstance(r, dict)]
     meta = {"source": "odata", "source_url": url, "returned": len(clean), "skip": max(0, int(skip)), "top": clamp_limit(top), "inline_count": count, "next_url": next_url, "row_cap": MAX_TOP}
     return clean, meta, url
@@ -109,9 +128,14 @@ def csv_rows(entity: str, *, filter_fn=None, limit: int = 10) -> tuple[list[dict
     """
     params = {"$format": "csv", "$returnall": "true"}
     url = odata_url(entity, params)
-    text, _ = request(url, accept="text/csv", timeout=60)
+    text, content_type = request(url, accept="text/csv", timeout=60)
+    if "html" in content_type.lower() or looks_like_html(text):
+        raise UpstreamBlocked(f"blocked_by_upstream: HTML response returned for CSV fallback at {url}")
+    reader = csv.DictReader(io.StringIO(text))
+    if not reader.fieldnames or len(reader.fieldnames) < 2:
+        raise UpstreamUnavailable(f"unexpected CSV response from {url}: missing tabular headers")
     rows: list[dict[str, Any]] = []
-    for row in csv.DictReader(io.StringIO(text)):
+    for row in reader:
         if filter_fn is None or filter_fn(row):
             rows.append(dict(row))
             if len(rows) >= clamp_limit(limit):
@@ -204,17 +228,33 @@ def output_rows(data: dict[str, Any], as_json: bool) -> None:
         print(f"source: {data['meta']['source_url']}")
 
 
-def cmd_collections(args: argparse.Namespace) -> None:
+def parse_collections(text: str) -> list[dict[str, str | None]]:
+    if looks_like_html(text):
+        raise UpstreamBlocked("blocked_by_upstream: HTML response returned for OData service document")
     try:
-        text, _ = request(BASE, accept="application/xml")
-    except (UpstreamBlocked, UpstreamUnavailable) as e:
-        die(str(e))
-    root = ET.fromstring(text)
+        root = ET.fromstring(text)
+    except ET.ParseError as e:
+        raise UpstreamUnavailable(f"invalid XML from OData service document: {e}") from e
+    if root.tag != "{http://www.w3.org/2007/app}service":
+        raise UpstreamUnavailable(f"unexpected OData service document root: {root.tag}")
     ns = {"app": "http://www.w3.org/2007/app", "atom": "http://www.w3.org/2005/Atom"}
+    if root.find("app:workspace", ns) is None:
+        raise UpstreamUnavailable("unexpected OData service document schema: missing workspace element")
     collections = []
     for c in root.findall(".//app:collection", ns):
         title = c.findtext("atom:title", default="", namespaces=ns)
         collections.append({"name": c.attrib.get("href"), "title": title})
+    if not collections:
+        raise UpstreamUnavailable("unexpected OData service document schema: no collections found")
+    return collections
+
+
+def cmd_collections(args: argparse.Namespace) -> None:
+    try:
+        text, _ = request(BASE, accept="application/xml")
+        collections = parse_collections(text)
+    except (UpstreamBlocked, UpstreamUnavailable) as e:
+        die(str(e))
     data = {"kind": "collections", "source": "Charities Services OData", "source_url": BASE, "collections": collections}
     if args.json:
         print_json(data)
@@ -224,19 +264,31 @@ def cmd_collections(args: argparse.Namespace) -> None:
             print(f"- {c['name']}")
 
 
-def metadata_fields(entity: str) -> list[dict[str, str | None]]:
+def parse_metadata_fields(text: str, entity: str) -> list[dict[str, str | None]]:
+    if looks_like_html(text):
+        raise UpstreamBlocked("blocked_by_upstream: HTML response returned for OData metadata")
     try:
-        text, _ = request(BASE + "$metadata", accept="application/xml")
-    except (UpstreamBlocked, UpstreamUnavailable) as e:
-        die(str(e))
-    root = ET.fromstring(text)
+        root = ET.fromstring(text)
+    except ET.ParseError as e:
+        raise UpstreamUnavailable(f"invalid XML from OData metadata: {e}") from e
     ns = {"edm": "http://schemas.microsoft.com/ado/2008/09/edm"}
-    ent = root.find(f'.//edm:EntityType[@Name="{entity}"]', ns)
+    ent = next((el for el in root.findall(".//edm:EntityType", ns) if el.attrib.get("Name") == entity), None)
     if ent is None:
-        die(f"entity not found in metadata: {entity}")
+        return []
     fields = []
     for p in ent.findall("edm:Property", ns):
         fields.append({"name": p.attrib.get("Name"), "type": p.attrib.get("Type"), "nullable": p.attrib.get("Nullable", "true")})
+    return fields
+
+
+def metadata_fields(entity: str) -> list[dict[str, str | None]]:
+    try:
+        text, _ = request(BASE + "$metadata", accept="application/xml")
+        fields = parse_metadata_fields(text, entity)
+    except (UpstreamBlocked, UpstreamUnavailable) as e:
+        die(str(e))
+    if not fields:
+        die(f"entity not found in metadata: {entity}")
     return fields
 
 

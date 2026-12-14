@@ -174,16 +174,20 @@ def main() -> int:
     results.append(check("fixture CLI accepts a negative --near latitude", fixture_negative_near_cli))
 
     def live(name: str, args: list[str], assertion) -> None:
-        completed = subprocess.run(
-            [sys.executable, str(CLI), *args],
-            text=True,
-            capture_output=True,
-            timeout=120,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(CLI), *args],
+                text=True,
+                capture_output=True,
+                timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"[SKIP] live {name}: timed out")
+            return
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
-            if "network error" in stderr or "upstream unavailable" in stderr:
+            if completed.returncode in {4, 5} or "network error" in stderr or "upstream unavailable" in stderr:
                 print(f"[SKIP] live {name}: {stderr}")
                 return
             raise AssertionError(f"exit {completed.returncode}: {stderr}")

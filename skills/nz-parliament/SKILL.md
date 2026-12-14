@@ -61,13 +61,16 @@ python3 $cli bills -k "firearms" --all --json
 # One bill's detail + stage timeline (by bill number or id)
 python3 $cli bill 324-1
 python3 $cli bill 204-1 --json
+python3 $cli bill 31-1 --parliament 54   # bill numbers restart each Parliament
 ```
 
 ### Arguments
 
 - `bills` — `-k/--keyword TEXT`, `--all` (include non-current bills), `--limit N`
   (1–50, default 20), `--page N`, `--json`
-- `bill <ref>` — `<ref>` is a bill number (e.g. `324-1`) or bill id (GUID); `--json`
+- `bill <ref>` — `<ref>` is a bill number (e.g. `324-1`), exact title, or bill id (GUID);
+  `--parliament N` to pick one Parliament's bill; `--json`. A number or title that matches
+  several bills exits 2 and lists the candidates (number, Parliament, title, id) instead of guessing.
 
 ## Resources
 

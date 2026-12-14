@@ -1,0 +1,6 @@
+MsCode,Year,DemCode,EstCode,Estimate,LowerCIB,UpperCIB,Flag
+MEASA,2019,REGC02,A_Proportion,13.1,11.5,14.7,
+MEASA,2019,REGC02,B_Number,48.5,42.0,55.0,
+MEASA,2025,REGC02,A_Proportion,11.8,10.2,13.4,
+MEASA,2025,REGC02,B_Number,44.0,38.0,50.0,
+MEASA,2025,ETHG02,A_Proportion,19.4,17.0,21.8,

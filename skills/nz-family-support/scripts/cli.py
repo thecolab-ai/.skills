@@ -10,12 +10,47 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import urllib.error
-import urllib.request
+from pathlib import Path
 from typing import Any
 
-UA = "nz-family-support-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+if str(REPO_ROOT / "lib") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "lib"))
+
+import nzfetch  # noqa: E402
+from result_contract import (  # noqa: E402
+    EXIT_BLOCKED,
+    EXIT_INVALID_INPUT,
+    EXIT_SUCCESS,
+    EXIT_UPSTREAM_UNAVAILABLE,
+)
+
+ALLOWED_HOSTS = frozenset(
+    {
+        "check.msd.govt.nz",
+        "www.ird.govt.nz",
+        "www.workandincome.govt.nz",
+    }
+)
+HEAD_FALLBACK_STATUSES = frozenset({403, 405, 501})
+HTTP_STATUS_RE = re.compile(r"\bHTTP (\d{3})\b")
+TOKEN_RE = re.compile(r"[^\W_]+", re.UNICODE)
+STOPWORDS = frozenset(
+    {
+        "and",
+        "for",
+        "get",
+        "help",
+        "how",
+        "the",
+        "with",
+        "what",
+        "where",
+    }
+)
 
 DISCLAIMER = (
     "Official-source map only. This skill does not calculate entitlements, make "
@@ -216,34 +251,32 @@ def public_source(source: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _tokenize(text: str) -> list[str]:
+    return TOKEN_RE.findall(text.lower())
+
+
 def score_source(source: dict[str, Any], query: str) -> int:
-    q = query.lower()
+    q_tokens = _tokenize(query)
+    if not q_tokens:
+        return 0
+    q_phrase = f" {' '.join(q_tokens)} "
     query_words = {
         word
-        for word in q.replace("/", " ").replace("-", " ").split()
-        if len(word) > 2
-        and word
-        not in {
-            "and",
-            "for",
-            "get",
-            "help",
-            "how",
-            "the",
-            "with",
-            "what",
-            "where",
-        }
+        for word in q_tokens
+        if len(word) > 2 and word not in STOPWORDS
     }
     terms = [source["id"], source["title"], source["agency"], source["category"]]
     terms.extend(source.get("keywords", []))
     terms.extend(source.get("use_for", []))
     score = 0
     for term in terms:
-        t = str(term).lower()
-        if t and t in q:
+        t_tokens = _tokenize(str(term))
+        if not t_tokens:
+            continue
+        t_phrase = f" {' '.join(t_tokens)} "
+        if t_phrase in q_phrase:
             score += 5
-        for word in t.replace("/", " ").replace("-", " ").split():
+        for word in t_tokens:
             if len(word) > 2 and word in query_words:
                 score += 1
     return score
@@ -252,7 +285,7 @@ def score_source(source: dict[str, Any], query: str) -> int:
 def emit(payload: dict[str, Any], as_json: bool) -> None:
     payload = {"disclaimer": DISCLAIMER, **payload}
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return
     print(payload.get("title", "NZ family support source map"))
     if payload.get("summary"):
@@ -281,6 +314,8 @@ def cmd_sources(args: argparse.Namespace) -> int:
 
 
 def cmd_search(args: argparse.Namespace) -> int:
+    if args.limit <= 0:
+        raise ValueError("--limit must be a positive integer")
     ranked = []
     for source in SOURCES:
         score = score_source(source, args.query)
@@ -331,30 +366,143 @@ def cmd_pathways(args: argparse.Namespace) -> int:
     return 0
 
 
+def _extract_http_status(exc: BaseException) -> int | None:
+    cause = exc.__cause__
+    if isinstance(cause, urllib.error.HTTPError):
+        return int(cause.code)
+    match = HTTP_STATUS_RE.search(str(exc))
+    return int(match.group(1)) if match else None
+
+
+def _classify_fetch_error(url: str, exc: nzfetch.FetchError, *, method: str) -> dict[str, Any]:
+    if isinstance(exc, nzfetch.RateLimited):
+        result: dict[str, Any] = {
+            "url": url,
+            "ok": False,
+            "blocked": True,
+            "method": method,
+            "status": 429,
+            "error": "rate_limited",
+            "message": str(exc),
+        }
+        if exc.retry_after is not None:
+            result["retry_after"] = exc.retry_after
+        return result
+    if isinstance(exc, nzfetch.Blocked):
+        result = {
+            "url": url,
+            "ok": False,
+            "blocked": True,
+            "method": method,
+            "error": "blocked",
+            "message": str(exc),
+        }
+        status = _extract_http_status(exc)
+        if status is not None:
+            result["status"] = status
+        return result
+    result = {
+        "url": url,
+        "ok": False,
+        "blocked": False,
+        "method": method,
+        "error": "upstream_unavailable",
+        "message": str(exc),
+    }
+    status = _extract_http_status(exc)
+    if status is not None:
+        result["status"] = status
+    return result
+
+
 def check_url(url: str, timeout: int) -> dict[str, Any]:
-    req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
+    fallback_reason: str | None = None
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return {"url": url, "ok": 200 <= resp.status < 400, "status": resp.status}
-    except urllib.error.HTTPError as e:
-        return {"url": url, "ok": 200 <= e.code < 400, "status": e.code}
-    except Exception as e:  # noqa: BLE001 - clean CLI error object for smoke tolerance
-        return {"url": url, "ok": False, "error": type(e).__name__, "message": str(e)}
+        _body, _content_type, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            method="HEAD",
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+        return {
+            "url": url,
+            "final_url": final_url,
+            "ok": True,
+            "blocked": False,
+            "method": "HEAD",
+            "status": 200,
+        }
+    except nzfetch.RateLimited as exc:
+        return _classify_fetch_error(url, exc, method="HEAD")
+    except nzfetch.Blocked as exc:
+        status = _extract_http_status(exc)
+        if status in HEAD_FALLBACK_STATUSES:
+            fallback_reason = f"HEAD HTTP {status}"
+        else:
+            return _classify_fetch_error(url, exc, method="HEAD")
+    except nzfetch.InvalidCompressedBody:
+        fallback_reason = "HEAD empty compressed body"
+    except nzfetch.FetchError as exc:
+        status = _extract_http_status(exc)
+        if status in HEAD_FALLBACK_STATUSES:
+            fallback_reason = f"HEAD HTTP {status}"
+        else:
+            return _classify_fetch_error(url, exc, method="HEAD")
+
+    try:
+        _body, _content_type, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            method="GET",
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+        return {
+            "url": url,
+            "final_url": final_url,
+            "ok": True,
+            "blocked": False,
+            "method": "GET",
+            "fallback_from": fallback_reason,
+            "status": 200,
+        }
+    except nzfetch.FetchError as exc:
+        result = _classify_fetch_error(url, exc, method="GET")
+        result["fallback_from"] = fallback_reason
+        return result
 
 
 def cmd_verify(args: argparse.Namespace) -> int:
+    if args.limit <= 0:
+        raise ValueError("--limit must be a positive integer")
+    if args.timeout <= 0:
+        raise ValueError("--timeout must be a positive integer")
     targets = SOURCES if args.all else SOURCES[: args.limit]
     checks = [check_url(source["url"], args.timeout) | {"id": source["id"]} for source in targets]
     ok = all(item.get("ok") for item in checks)
-    payload = {"title": "Official source URL checks", "count": len(checks), "ok": ok, "results": checks}
+    failed = [item for item in checks if not item.get("ok")]
+    blocked = bool(failed) and all(item.get("blocked") is True for item in failed)
+    payload = {
+        "title": "Official source URL checks",
+        "count": len(checks),
+        "ok": ok,
+        "blocked": blocked,
+        "results": checks,
+    }
     if args.json:
-        print(json.dumps({"disclaimer": DISCLAIMER, **payload}, indent=2, ensure_ascii=False))
+        print(json.dumps({"disclaimer": DISCLAIMER, **payload}, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print("Official source URL checks")
         for item in checks:
-            status = item.get("status", item.get("error", "unknown"))
+            if not item.get("ok") and item.get("error") and item.get("status"):
+                status = f"{item['error']} ({item['status']})"
+            else:
+                status = item.get("status", item.get("error", "unknown"))
             print(f"- {'OK' if item.get('ok') else 'WARN'} {item['id']}: {status} {item['url']}")
-    return 0 if ok else 2
+    if ok:
+        return EXIT_SUCCESS
+    return EXIT_BLOCKED if blocked else EXIT_UPSTREAM_UNAVAILABLE
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -386,7 +534,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", action="store_true", help="emit JSON")
     p.set_defaults(func=cmd_pathway)
 
-    p = sub.add_parser("verify", help="check official source URLs with HEAD requests")
+    p = sub.add_parser("verify", help="check official source URLs with HEAD requests and GET fallback")
     p.add_argument("--all", action="store_true", help="check every source URL instead of the first few")
     p.add_argument("--limit", type=int, default=3, help="number to check without --all (default 3)")
     p.add_argument("--timeout", type=int, default=10, help="network timeout seconds (default 10)")
@@ -402,10 +550,18 @@ def main(argv: list[str] | None = None) -> int:
         return args.func(args)
     except ValueError as e:
         if getattr(args, "json", False):
-            print(json.dumps({"error": "invalid_input", "message": str(e)}, indent=2), file=sys.stderr)
+            print(
+                json.dumps(
+                    {"error": "invalid_input", "code": EXIT_INVALID_INPUT, "message": str(e)},
+                    indent=2,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                ),
+                file=sys.stderr,
+            )
         else:
             print(f"nz-family-support: {e}", file=sys.stderr)
-        return 1
+        return EXIT_INVALID_INPUT
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ website). Read-only; no login, account, or API key.
 
 ## Use this when
 
-- A user asks **who is the Minister of <X>**, or what portfolios a minister holds
+- A user asks **what portfolios a known minister holds** (lookup is by minister name or slug)
 - A user wants a **minister's profile** (roles, biography, latest diary, recent articles)
 - A user wants a minister's **roles & responsibilities** (portfolios + position)
 - A user wants **all articles by a minister** (releases, speeches, features)
@@ -41,6 +41,7 @@ website). Read-only; no login, account, or API key.
 
 ## Do not use this for
 
+- Reverse portfolio lookup ("who is the Minister of <X>?") without knowing the minister's name or slug — there is no portfolio-lookup CLI command
 - Drafting, editing, or sending anything (read-only)
 - General NZ news — use the `nz-news` skill
 - Parliamentary bills/Hansard, MP voting records, or electorate data
@@ -92,8 +93,9 @@ browser to clear the challenge **once**:
 - After that, those commands work over **plain HTTP from the cache** — no browser —
   until the cookies expire.
 - Without clearance, those commands return a machine-readable blocked state
-  (`clearance_required`, `cloakbrowser_not_installed` if CloakBrowser is missing,
-  `browser_session_limit` (exit 76) if its licence session limit is in use, or
+  (exit 4 with `"blocked": true` for `clearance_required`, `clearance_expired`,
+  `cloakbrowser_not_installed` if CloakBrowser is missing, or `browser_blocked`;
+  `browser_session_limit` (exit 76) if its licence session limit is in use; or
   `browser_launch_failed` (exit 1) if it cannot start for another reason);
   `latest` always works regardless.
 

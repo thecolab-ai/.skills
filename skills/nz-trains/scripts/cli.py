@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import pathlib
 import re
@@ -74,6 +75,30 @@ SCHEDULE_REL = {
     2: "UNSCHEDULED",
     3: "CANCELED",
 }
+STOP_SCHEDULE_REL = {
+    0: "SCHEDULED",
+    1: "SKIPPED",
+    2: "NO_DATA",
+    3: "UNSCHEDULED",
+}
+
+
+def parse_schedule_relationship(value: Any, mapping: dict[int, str]) -> str | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return mapping.get(value)
+    if isinstance(value, str):
+        token = value.strip().upper()
+        if not token:
+            return None
+        if token.isdigit():
+            return mapping.get(int(token))
+        if token == "CANCELLED":
+            token = "CANCELED"
+        if token in mapping.values():
+            return token
+    return None
 
 _CACHE: dict[Any, Any] = {}
 
@@ -334,9 +359,11 @@ def resolve_station(query: str) -> tuple[dict[str, Any], bool]:
 
 
 def parse_duration_seconds(value: Any) -> int | None:
-    if value is None:
+    if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
+        if not math.isfinite(value):
+            return None
         return int(value)
     text = str(value).strip()
     if not text:
@@ -344,7 +371,7 @@ def parse_duration_seconds(value: Any) -> int | None:
     sign = -1 if text.startswith("-") else 1
     text = text[1:] if text[:1] in "+-" else text
     m = re.fullmatch(r"P(?:T)?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", text)
-    if not m:
+    if not m or not any(m.groups()):
         return None
     hours, minutes, seconds = (int(part or 0) for part in m.groups())
     return sign * (hours * 3600 + minutes * 60 + seconds)
@@ -501,10 +528,19 @@ def event_time(update: dict[str, Any]) -> int | None:
     return None
 
 
+def fetch_rt_feed(path: str) -> dict[str, Any]:
+    payload = cached(("gtfs-rt", path), lambda: request_json(path))
+    if payload is None:
+        return {}
+    if not isinstance(payload, dict):
+        raise CliError(f"unexpected non-object payload from {path}")
+    return payload
+
+
 def trip_update_rows(line_short: str | None = None) -> list[dict[str, Any]]:
     route_map = routes_by_id()
     wanted_route_id = route_id(resolve_line(line_short).get("route_id")) if line_short else None
-    payload = request_json("/gtfs-rt/tripupdates") or {}
+    payload = fetch_rt_feed("/gtfs-rt/tripupdates")
     rows: list[dict[str, Any]] = []
     for entity in payload.get("entity") or []:
         update = entity.get("trip_update") if isinstance(entity, dict) else None
@@ -521,10 +557,10 @@ def trip_update_rows(line_short: str | None = None) -> list[dict[str, Any]]:
             if not isinstance(stop_update, dict):
                 continue
             delay = event_delay_seconds(stop_update)
-            rel_code = int_or_none(trip.get("schedule_relationship"))
-            stop_rel_code = int_or_none(stop_update.get("schedule_relationship"))
-            rel = SCHEDULE_REL.get(rel_code if rel_code is not None else stop_rel_code, "UNKNOWN")
-            cancelled = rel == "CANCELED" or SCHEDULE_REL.get(stop_rel_code) == "CANCELED"
+            trip_rel = parse_schedule_relationship(trip.get("schedule_relationship"), SCHEDULE_REL)
+            stop_rel = parse_schedule_relationship(stop_update.get("schedule_relationship"), STOP_SCHEDULE_REL)
+            rel = trip_rel or stop_rel or "UNKNOWN"
+            cancelled = trip_rel == "CANCELED"
             sid = stop_update.get("stop_id")
             rows.append({
                 "line": route.get("route_short_name"),
@@ -558,7 +594,7 @@ def delayed_rows(line_short: str | None = None) -> list[dict[str, Any]]:
 def vehicle_rows(line_short: str | None = None) -> list[dict[str, Any]]:
     route_map = routes_by_id()
     wanted_route_id = route_id(resolve_line(line_short).get("route_id")) if line_short else None
-    payload = request_json("/gtfs-rt/vehiclepositions") or {}
+    payload = fetch_rt_feed("/gtfs-rt/vehiclepositions")
     rows: list[dict[str, Any]] = []
     for entity in payload.get("entity") or []:
         vehicle = entity.get("vehicle") if isinstance(entity, dict) else None
@@ -624,7 +660,7 @@ def alert_lines(alert: dict[str, Any]) -> set[str]:
 
 
 def alert_rows(line_short: str | None = None) -> list[dict[str, Any]]:
-    payload = request_json("/gtfs-rt/servicealerts") or {}
+    payload = fetch_rt_feed("/gtfs-rt/servicealerts")
     wanted = resolve_line(line_short).get("route_short_name") if line_short else None
     rows: list[dict[str, Any]] = []
     for entity in payload.get("entity") or []:
@@ -669,7 +705,16 @@ def line_status_rows() -> list[dict[str, Any]]:
         line_delays = [d for d in delays if d.get("line") == short]
         line_vehicles = [v for v in vehicles if v.get("line") == short]
         line_alerts = [a for a in alerts if short in (a.get("lines") or [])]
-        cancelled = sum(1 for d in line_delays if d.get("cancelled"))
+        delayed_trip_ids = {
+            d.get("trip_id") or d.get("entity_id") or idx
+            for idx, d in enumerate(line_delays)
+        }
+        cancelled_trip_ids = {
+            d.get("trip_id") or d.get("entity_id") or idx
+            for idx, d in enumerate(line_delays)
+            if d.get("cancelled")
+        }
+        cancelled = len(cancelled_trip_ids)
         max_delay = max([d.get("delay_seconds") or 0 for d in line_delays], default=0)
         if cancelled:
             status = "cancellations"
@@ -688,7 +733,7 @@ def line_status_rows() -> list[dict[str, Any]]:
             "route_color": route.get("route_color"),
             "status": status,
             "active_vehicles": len(line_vehicles),
-            "delayed_trips": len(line_delays),
+            "delayed_trips": len(delayed_trip_ids),
             "cancelled_trips": cancelled,
             "max_delay_seconds": max_delay,
             "active_alerts": len(line_alerts),
@@ -698,7 +743,7 @@ def line_status_rows() -> list[dict[str, Any]]:
 
 def emit(data: Any, as_json: bool, render: Any) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         print(render(data))
 

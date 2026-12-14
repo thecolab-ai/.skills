@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import html.parser
 import json
+import math
 import posixpath
 import re
 import sys
@@ -110,17 +111,31 @@ class HtmlReferenceParser(html.parser.HTMLParser):
                 self.has_javascript_url = True
 
 
+def _reject_non_finite_constant(value: str) -> Any:
+    raise ValueError(f"non-finite JSON constant not allowed: {value}")
+
+
 def read_json(path: Path, reporter: Reporter) -> Any | None:
     try:
         with path.open("r", encoding="utf-8") as fh:
-            return json.load(fh)
+            return json.load(fh, parse_constant=_reject_non_finite_constant)
     except FileNotFoundError:
         reporter.error(path, "file not found")
     except json.JSONDecodeError as exc:
         reporter.error(path, f"invalid JSON: {exc.msg} at line {exc.lineno}, column {exc.colno}")
+    except ValueError as exc:
+        reporter.error(path, f"invalid JSON: {exc}")
     except OSError as exc:
         reporter.error(path, f"could not read file: {exc}")
     return None
+
+
+def is_json_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def is_finite_number(value: Any) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def is_safe_id(value: Any) -> bool:
@@ -141,10 +156,10 @@ def strip_ref_suffix(value: str) -> str:
 
 def safe_resolve(base: Path, raw_ref: str) -> Path | None:
     ref = unquote(strip_ref_suffix(raw_ref.strip()))
-    if not ref or is_url(ref) or ref.startswith("/"):
+    if not ref or is_url(ref) or ref.startswith(("/", "\\")):
         return None
     normalised = posixpath.normpath(ref.replace("\\", "/"))
-    if normalised == "." or normalised.startswith("../") or normalised == "..":
+    if normalised == "." or normalised.startswith(("../", "/")) or normalised == "..":
         return None
     return (base / Path(*normalised.split("/"))).resolve()
 
@@ -195,16 +210,27 @@ def validate_cover(course_dir: Path, manifest_path: Path, value: Any, reporter: 
     if not isinstance(value, str) or not value.strip():
         reporter.error(manifest_path, "coverImage must be a non-empty string when present")
         return
-    if is_url(value):
+    cleaned = value.strip()
+    if is_url(cleaned):
         reporter.warn(manifest_path, f"coverImage is external and cannot be validated locally: {value}")
         return
-    candidates = []
-    if value.startswith("assets/"):
-        candidates.append(course_dir / value)
+    direct = safe_resolve(course_dir, cleaned)
+    if direct is None or not ensure_inside(direct, course_dir):
+        reporter.error(manifest_path, f"coverImage must be course-relative: {value}")
+        return
+    normalised = posixpath.normpath(unquote(strip_ref_suffix(cleaned)).replace("\\", "/"))
+    candidates: list[Path] = []
+    if normalised.startswith("assets/"):
+        candidates.append(direct)
     else:
-        candidates.append(course_dir / "assets" / value)
-        candidates.append(course_dir / value)
-    if not any(candidate.exists() for candidate in candidates):
+        assets_candidate = safe_resolve(course_dir / "assets", cleaned)
+        if assets_candidate is not None:
+            if not ensure_inside(assets_candidate, course_dir):
+                reporter.error(manifest_path, f"coverImage must be course-relative: {value}")
+                return
+            candidates.append(assets_candidate)
+        candidates.append(direct)
+    if not any(candidate.is_file() for candidate in candidates):
         reporter.error(manifest_path, f"coverImage not found: {value}")
 
 
@@ -324,7 +350,7 @@ def validate_blueprint(course_dir: Path, content_root: Path, reporter: Reporter,
                 if not isinstance(options, list) or not options:
                     reporter.error(blueprint_path, f"elective group '{group_id}' needs non-empty options")
                     continue
-                if not isinstance(min_sel, int) or not isinstance(max_sel, int) or min_sel < 0 or max_sel < min_sel:
+                if not is_json_int(min_sel) or not is_json_int(max_sel) or min_sel < 0 or max_sel < min_sel:
                     reporter.error(blueprint_path, f"elective group '{group_id}' has invalid minSelections/maxSelections")
                 elif max_sel > len(options):
                     reporter.error(blueprint_path, f"elective group '{group_id}' maxSelections exceeds options count")
@@ -441,7 +467,7 @@ def validate_quiz(path: Path, reporter: Reporter) -> None:
     score = data.get("passingScore")
     if score is None:
         reporter.warn(path, "passingScore missing; use 70 unless the course needs a different threshold")
-    elif not isinstance(score, (int, float)) or score < 0 or score > 100:
+    elif not is_finite_number(score) or score < 0 or score > 100:
         reporter.error(path, "passingScore must be a number from 0 to 100")
     questions = data.get("questions")
     if not isinstance(questions, list) or not questions:
@@ -496,23 +522,260 @@ def validate_quiz(path: Path, reporter: Reporter) -> None:
     reporter.pass_(path, f"quiz checked with {len(question_ids)} question(s)")
 
 
-def extract_markdown_refs(text: str) -> list[tuple[str, str]]:
+def strip_markdown_block_code(text: str) -> str:
+    """Remove fenced and indented code blocks while keeping line structure."""
+    out_lines: list[str] = []
+    fence_char: str | None = None
+    fence_len = 0
+    fence_indent = 0
+    prev_blank = True
+    prev_list = False
+    in_indented_code = False
+
+    for line in text.splitlines():
+        if fence_char is not None:
+            close_match = re.match(r"^([ ]*)(`{3,}|~{3,})[ \t]*$", line)
+            if (
+                close_match is not None
+                and len(close_match.group(1)) <= fence_indent + 3
+                and close_match.group(2)[0] == fence_char
+                and len(close_match.group(2)) >= fence_len
+            ):
+                fence_char = None
+                fence_len = 0
+                fence_indent = 0
+            prev_blank = False
+            out_lines.append("")
+            continue
+
+        if not line.strip():
+            prev_blank = True
+            out_lines.append("")
+            continue
+
+        fence_match = re.match(r"^([ ]{0,3})(`{3,}|~{3,})(.*)$", line)
+        if fence_match is None and prev_list and not in_indented_code:
+            fence_match = re.match(r"^([ ]+)(`{3,}|~{3,})(.*)$", line)
+        if fence_match is not None:
+            marker = fence_match.group(2)
+            info = fence_match.group(3)
+            if marker[0] == "~" or "`" not in info:
+                fence_char = marker[0]
+                fence_len = len(marker)
+                fence_indent = len(fence_match.group(1))
+                in_indented_code = False
+                prev_blank = False
+                out_lines.append("")
+                continue
+
+        is_indented = line.startswith("    ") or line.startswith("\t")
+        if is_indented and (in_indented_code or (prev_blank and not prev_list)):
+            in_indented_code = True
+            prev_blank = False
+            out_lines.append("")
+            continue
+        in_indented_code = False
+
+        if re.match(r"^[ ]{0,3}(?:[-*+]|\d{1,9}[.)])[ \t]+", line):
+            prev_list = True
+        elif not line.startswith((" ", "\t")):
+            prev_list = False
+        prev_blank = False
+        out_lines.append(line)
+
+    return "\n".join(out_lines)
+
+
+def strip_inline_code_spans(text: str) -> str:
+    """Replace CommonMark inline backtick code spans while preserving line boundaries."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i] == "\\" and i + 1 < n and text[i + 1] == "`":
+            out.append(text[i : i + 2])
+            i += 2
+            continue
+        if text[i] != "`":
+            out.append(text[i])
+            i += 1
+            continue
+        tick_start = i
+        while i < n and text[i] == "`":
+            i += 1
+        tick_len = i - tick_start
+        j = i
+        found = -1
+        while j < n:
+            if text[j] == "`":
+                run_start = j
+                while j < n and text[j] == "`":
+                    j += 1
+                if j - run_start == tick_len:
+                    found = j
+                    break
+            else:
+                j += 1
+        if found != -1:
+            span = text[tick_start:found]
+            if "\n" in span:
+                out.append("\n" * span.count("\n"))
+            else:
+                out.append(" ")
+            i = found
+        else:
+            out.append(text[tick_start:i])
+    return "".join(out)
+
+
+def _parse_markdown_link_dest(text: str, start: int) -> tuple[str, int] | None:
+    """Parse a CommonMark inline link destination and optional title after '('."""
+    n = len(text)
+    i = start
+    while i < n and text[i] in " \t\r\n":
+        i += 1
+    if i >= n:
+        return None
+    if text[i] == ")":
+        return "", i + 1
+    if text[i] == "<":
+        i += 1
+        chars: list[str] = []
+        while i < n:
+            ch = text[i]
+            if ch == "\\" and i + 1 < n:
+                chars.append(text[i + 1])
+                i += 2
+                continue
+            if ch in ("\n", "\r", "<"):
+                return None
+            if ch == ">":
+                i += 1
+                break
+            chars.append(ch)
+            i += 1
+        else:
+            return None
+        dest = "".join(chars)
+    else:
+        chars = []
+        paren_depth = 0
+        while i < n:
+            ch = text[i]
+            if ch in " \t\r\n":
+                break
+            if ch == "\\" and i + 1 < n and text[i + 1] in "()\\<>\"'":
+                chars.append(text[i + 1])
+                i += 2
+                continue
+            if ch == "(":
+                paren_depth += 1
+                chars.append(ch)
+                i += 1
+                continue
+            if ch == ")":
+                if paren_depth == 0:
+                    break
+                paren_depth -= 1
+                chars.append(ch)
+                i += 1
+                continue
+            chars.append(ch)
+            i += 1
+        dest = "".join(chars)
+
+    ws_start = i
+    while i < n and text[i] in " \t\r\n":
+        i += 1
+    if i < n and text[i] == ")":
+        return dest, i + 1
+    if i == ws_start or i >= n:
+        return None
+    quote = text[i]
+    if quote not in ('"', "'", "("):
+        return None
+    close_quote = ")" if quote == "(" else quote
+    i += 1
+    while i < n:
+        ch = text[i]
+        if ch == "\\" and i + 1 < n:
+            i += 2
+            continue
+        if quote == "(" and ch == "(":
+            return None
+        if ch == close_quote:
+            i += 1
+            break
+        i += 1
+    else:
+        return None
+    while i < n and text[i] in " \t\r\n":
+        i += 1
+    if i < n and text[i] == ")":
+        return dest, i + 1
+    return None
+
+
+def _extract_inline_markdown_links(text: str) -> list[tuple[str, str]]:
     refs: list[tuple[str, str]] = []
-    for match in re.finditer(r"!\[[^\]]*\]\(([^)]+)\)", text):
-        refs.append(("image", match.group(1).strip()))
-    for match in re.finditer(r"(?<!!)\[[^\]]+\]\(([^)]+)\)", text):
-        refs.append(("link", match.group(1).strip()))
-    for match in re.finditer(r":::iframe\s*\n([\s\S]*?)\n:::", text):
+    n = len(text)
+    i = 0
+    while i < n:
+        if text[i] == "\\" and i + 1 < n:
+            i += 2
+            continue
+        is_image = text[i] == "!" and i + 1 < n and text[i + 1] == "["
+        if not is_image and text[i] != "[":
+            i += 1
+            continue
+        label_start = i + 2 if is_image else i + 1
+        depth = 1
+        j = label_start
+        while j < n and depth > 0:
+            ch = text[j]
+            if ch == "\\" and j + 1 < n:
+                j += 2
+                continue
+            if ch == "[":
+                depth += 1
+            elif ch == "]":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth == 0 and j + 1 < n and text[j + 1] == "(":
+            label = text[label_start:j]
+            if is_image or label:
+                parsed = _parse_markdown_link_dest(text, j + 2)
+                if parsed is not None:
+                    dest, end_pos = parsed
+                    refs.append(("image" if is_image else "link", dest.strip()))
+                    if not is_image and "![" in label:
+                        refs.extend(_extract_inline_markdown_links(label))
+                    i = end_pos
+                    continue
+        i += 2 if is_image else 1
+    return refs
+
+
+def _extract_markdown_refs_from_sanitized(sanitized: str) -> list[tuple[str, str]]:
+    refs: list[tuple[str, str]] = _extract_inline_markdown_links(sanitized)
+    for match in re.finditer(r"^[ ]{0,3}:::iframe[ \t]*\r?\n([\s\S]*?)\r?\n[ ]{0,3}:::[ \t]*$", sanitized, re.MULTILINE):
         refs.append(("iframe", match.group(1).strip()))
-    for match in re.finditer(r":::widget\s+([^\n]+)", text):
+    for match in re.finditer(r"^[ ]{0,3}:::widget[ \t]+([^\n]+)", sanitized, re.MULTILINE):
         refs.append(("widget", match.group(1).strip()))
     parser = HtmlReferenceParser()
     try:
-        parser.feed(text)
+        parser.feed(sanitized)
     except Exception:
         pass
     refs.extend(parser.refs)
     return refs
+
+
+def extract_markdown_refs(text: str) -> list[tuple[str, str]]:
+    sanitized = strip_inline_code_spans(strip_markdown_block_code(text))
+    return _extract_markdown_refs_from_sanitized(sanitized)
 
 
 def validate_markdown(path: Path, content_root: Path, reporter: Reporter, widgets_dir: Path | None, lesson_context: bool) -> None:
@@ -525,18 +788,22 @@ def validate_markdown(path: Path, content_root: Path, reporter: Reporter, widget
     if not stripped:
         reporter.error(path, "markdown file is empty")
         return
-    if not stripped.startswith("# "):
+    if not re.match(r"^#[ \t]+\S", stripped):
         reporter.warn(path, "markdown should start with a single H1 heading")
-    headings = [line for line in text.splitlines() if re.match(r"^#{1,6}\s+", line)]
+    block_stripped = strip_markdown_block_code(text)
     previous = 0
-    for heading in headings:
-        depth = len(heading.split(" ", 1)[0])
+    for line in block_stripped.splitlines():
+        heading_match = re.match(r"^(#{1,6})[ \t]+", line)
+        if not heading_match:
+            continue
+        depth = len(heading_match.group(1))
         if previous and depth > previous + 1:
             reporter.warn(path, f"heading level jumps from H{previous} to H{depth}")
         previous = depth
+    sanitized = strip_inline_code_spans(block_stripped)
     html_parser = HtmlReferenceParser()
     try:
-        html_parser.feed(text)
+        html_parser.feed(sanitized)
     except Exception:
         pass
     if lesson_context:
@@ -546,7 +813,7 @@ def validate_markdown(path: Path, content_root: Path, reporter: Reporter, widget
             reporter.warn(path, "inline event handlers in lesson markdown are not supported reliably; use a widget")
         if html_parser.has_javascript_url:
             reporter.error(path, "javascript: URLs are not supported")
-    for ref_type, ref in extract_markdown_refs(text):
+    for ref_type, ref in _extract_markdown_refs_from_sanitized(sanitized):
         validate_markdown_ref(path, content_root, widgets_dir, ref_type, ref, reporter)
     reporter.pass_(path, "markdown references checked")
 
@@ -564,7 +831,7 @@ def validate_markdown_ref(
         return
     if ref_type == "widget":
         name = ref.split()[0].strip()
-        if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):
+        if not is_safe_id(name):
             reporter.error(source_file, f"widget name is not safe: {name}")
             return
         if widgets_dir is None:
@@ -795,7 +1062,7 @@ def outline() -> dict[str, Any]:
 def print_outline(json_output: bool) -> None:
     data = outline()
     if json_output:
-        print(json.dumps(data, indent=2))
+        print(json.dumps(data, indent=2, allow_nan=False))
         return
     print("CourseViewerPlatform recommended structure:")
     for item in data["recommended_structure"]:
@@ -828,7 +1095,7 @@ def main(argv: list[str] | None = None) -> int:
         reporter = validate_target(Path(args.path), strict=args.strict)
         result = reporter.to_json(strict=args.strict)
         if args.json:
-            print(json.dumps(result, indent=2))
+            print(json.dumps(result, indent=2, allow_nan=False))
         else:
             reporter.print_human(strict=args.strict)
         return 0 if result["ok"] else 1

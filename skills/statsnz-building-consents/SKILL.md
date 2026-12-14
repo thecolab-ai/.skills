@@ -2,7 +2,7 @@
 name: statsnz-building-consents
 description: "Query official Stats NZ building-consent counts, values and floor area by region, building type and period with revision context."
 license: MIT
-compatibility: "Requires Python 3.10+, openpyxl, and network access for live data"
+compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "housing"
   thecolab.source_owner: "Stats NZ"

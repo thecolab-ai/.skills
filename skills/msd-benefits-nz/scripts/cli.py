@@ -15,6 +15,7 @@ import argparse
 import csv
 import io
 import json
+import math
 import pathlib
 import re
 import sys
@@ -23,6 +24,9 @@ from typing import Any, Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+
+ALLOWED_HOSTS = ("www.msd.govt.nz",)
+REQUIRED_CSV_COLUMNS = frozenset({"Quarter", "Benefit_Group", "Count"})
 
 BASE = (
     "https://www.msd.govt.nz/documents/about-msd-and-our-work/"
@@ -65,20 +69,55 @@ def fetch_csv_rows(
     url: str,
     keep: Callable[[dict[str, str]], bool] | None = None,
     timeout: int = 180,
+    required_columns: set[str] | frozenset[str] = REQUIRED_CSV_COLUMNS,
 ) -> tuple[list[dict[str, str]], str]:
     try:
-        body, _ct, final_url = nzfetch.fetch_bytes(url, timeout=timeout)
+        body, _ct, final_url = nzfetch.fetch_bytes(
+            url,
+            timeout=timeout,
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited calling {url}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"network error calling {url}: {e}", code=5)
+    text = body.decode("utf-8-sig", "replace")
+    if text.lstrip().startswith("<"):
+        die(f"schema error: expected CSV from {url}, received HTML", code=6)
     try:
-        reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace")))
+        reader = csv.DictReader(io.StringIO(text))
+        headers = set(reader.fieldnames or [])
+        missing = sorted(set(required_columns) - headers)
+        if missing:
+            die(f"schema error: CSV from {url} missing required columns: {', '.join(missing)}", code=6)
         rows = [row for row in reader if keep is None or keep(row)]
         return rows, final_url
     except csv.Error as e:
-        die(f"invalid CSV from {url}: {e}")
+        die(f"invalid CSV from {url}: {e}", code=6)
     return [], url  # unreachable; keeps type checkers happy
+
+
+def fetch_quarter_rows(
+    url: str,
+    quarter: str,
+    *,
+    required_columns: set[str] | frozenset[str] = REQUIRED_CSV_COLUMNS,
+) -> tuple[list[dict[str, str]], str]:
+    seen_quarters: set[str] = set()
+
+    def keep_quarter(row: dict[str, str]) -> bool:
+        q = row.get("Quarter")
+        if q:
+            seen_quarters.add(q)
+        return q == quarter
+
+    rows, final_url = fetch_csv_rows(url, keep_quarter, required_columns=required_columns)
+    if not rows:
+        quarters = sorted(seen_quarters, key=quarter_key)
+        die(f"no rows for quarter '{quarter}'. Available quarters: {', '.join(quarters)}", code=2)
+    return rows, final_url
 
 
 def quarter_key(raw: str) -> tuple[int, int]:
@@ -89,15 +128,18 @@ def quarter_key(raw: str) -> tuple[int, int]:
 
 
 def as_int(raw: Any) -> int | None:
-    if raw is None:
+    if raw is None or isinstance(raw, bool):
         return None
     text = str(raw).strip().replace(",", "")
     if not text:
         return None
     try:
-        return int(round(float(text)))
+        val = float(text)
     except ValueError:
         return None
+    if not math.isfinite(val):
+        return None
+    return int(round(val))
 
 
 def fmt_int(value: Any) -> str:
@@ -106,7 +148,7 @@ def fmt_int(value: Any) -> str:
 
 
 def emit_json(payload: dict[str, Any]) -> None:
-    print(json.dumps(payload, indent=2, sort_keys=True))
+    print(json.dumps(payload, indent=2, sort_keys=True, allow_nan=False))
 
 
 def output(payload: dict[str, Any], json_flag: bool, render: Callable[[dict[str, Any]], None]) -> None:
@@ -202,11 +244,7 @@ def cmd_list_quarters(args: argparse.Namespace) -> None:
 def cmd_main_benefits(args: argparse.Namespace) -> None:
     ds = DATASETS["national"]
     quarter = args.quarter or LATEST_QUARTER
-    rows, final_url = fetch_csv_rows(ds["url"], lambda r: r.get("Quarter") == quarter)
-    if not rows:
-        all_rows, _ = fetch_csv_rows(ds["url"])
-        quarters = sorted({r["Quarter"] for r in all_rows}, key=quarter_key)
-        die(f"no rows for quarter '{quarter}'. Available quarters: {', '.join(quarters)}")
+    rows, final_url = fetch_quarter_rows(ds["url"], quarter)
 
     group = resolve_group(rows, args.group)
     if group:
@@ -250,11 +288,7 @@ def cmd_main_benefits(args: argparse.Namespace) -> None:
 def cmd_nz_super(args: argparse.Namespace) -> None:
     ds = DATASETS["nzs"]
     quarter = args.quarter or LATEST_QUARTER
-    rows, final_url = fetch_csv_rows(ds["url"], lambda r: r.get("Quarter") == quarter)
-    if not rows:
-        all_rows, _ = fetch_csv_rows(ds["url"])
-        quarters = sorted({r["Quarter"] for r in all_rows}, key=quarter_key)
-        die(f"no rows for quarter '{quarter}'. Available quarters: {', '.join(quarters)}")
+    rows, final_url = fetch_quarter_rows(ds["url"], quarter)
 
     group = resolve_group(rows, args.group)
     if group:
@@ -293,11 +327,7 @@ def cmd_nz_super(args: argparse.Namespace) -> None:
 def cmd_region(args: argparse.Namespace) -> None:
     ds = DATASETS["region"]
     quarter = args.quarter or LATEST_QUARTER
-    rows, final_url = fetch_csv_rows(ds["url"], lambda r: r.get("Quarter") == quarter)
-    if not rows:
-        all_rows, _ = fetch_csv_rows(ds["url"])
-        quarters = sorted({r["Quarter"] for r in all_rows}, key=quarter_key)
-        die(f"no rows for quarter '{quarter}'. Available quarters: {', '.join(quarters)}")
+    rows, final_url = fetch_quarter_rows(ds["url"], quarter, required_columns=REQUIRED_CSV_COLUMNS | {"Region"})
 
     region = resolve_region(rows, args.region)
     rows = [r for r in rows if r["Region"] == region]
