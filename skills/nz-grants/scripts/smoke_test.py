@@ -25,6 +25,7 @@ COMMUNITY_HTML_FIXTURE = """<!doctype html>
     <a href="https://www.communitymatters.govt.nz/">Community Matters</a>
     <a href="https://www.communitymatters.govt.nz/hapai-hapori-privacy-notice">Privacy notice</a>
     <a href="https://www.communitymatters.govt.nz/logging-into-the-grants-management-system">Login</a>
+    <a href="https://www.communitymatters.govt.nz/funding-news">Funding news</a>
   </nav>
   <main>
     <p>Escaped text: &amp;lt;500&amp;gt;</p>
@@ -80,18 +81,26 @@ def test_fixtures(cli) -> bool:
     if "community-organisations-grants-scheme" not in slugs or "lottery-fund" not in slugs:
         print(f"[FAIL] fixture command_funds missing expected funds: {slugs!r}", file=sys.stderr)
         return False
-    if any("logging-into" in r["source_url"] or "privacy" in r["source_url"] for r in funds_data["records"]):
+    if any("logging-into" in r["source_url"] or "privacy" in r["source_url"] or "funding-news" in r["source_url"] for r in funds_data["records"]):
         print(f"[FAIL] fixture command_funds included non-fund navigation links: {funds_data['records']!r}", file=sys.stderr)
         return False
-    # Fail closed on drifted/empty HTML
-    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(b"<html><body><p>Moved</p></body></html>", "text/html", cli.COMMUNITY_FUNDS_URL)):
-        try:
-            cli.command_funds(argparse.Namespace(limit=10, timeout=10, json=True))
-        except (cli.UpstreamUnavailable, ValueError):
-            pass
-        else:
-            print("[FAIL] fixture command_funds silently exited with 0 links on drifted HTML", file=sys.stderr)
-            return False
+    # Fail closed on drifted/empty HTML or navigation/news-only HTML
+    for label, drifted_html in (
+        ("empty page", b"<html><body><p>Moved</p></body></html>"),
+        (
+            "funding-news nav-only page",
+            b'<html><body><nav><a href="https://www.communitymatters.govt.nz/funding-news">Funding news</a>'
+            b'<a href="/grant-news">Grant news</a></nav></body></html>',
+        ),
+    ):
+        with patch.object(cli.nzfetch, "fetch_bytes", return_value=(drifted_html, "text/html", cli.COMMUNITY_FUNDS_URL)):
+            try:
+                result = cli.command_funds(argparse.Namespace(limit=10, timeout=10, json=True))
+            except (cli.UpstreamUnavailable, ValueError):
+                pass
+            else:
+                print(f"[FAIL] fixture command_funds returned listings on {label}: {result['records']!r}", file=sys.stderr)
+                return False
     # Bare slug resolves to /<slug> (not dead /funds/<slug>/)
     captured_urls = []
     def fake_fund_fetch(url, **kw):

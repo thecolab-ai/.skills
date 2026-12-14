@@ -354,7 +354,25 @@ NON_FUND_PATH_MARKERS = (
     "budgets",
     "quotes",
     "kiwaha",
+    "funding-news",
+    "fundholders",
+    "statement-of-intent",
+    "committee-allocations",
 )
+NON_FUND_TOKENS = frozenset({
+    "news",
+    "events",
+    "blog",
+    "calendar",
+    "sitemap",
+    "search",
+    "faq",
+    "announcements",
+    "updates",
+    "login",
+    "logout",
+})
+FUND_KEYWORD_RE = re.compile(r"\b(?:funds?|grants?|scholarships?|fellowships?|trusts?)\b", re.I)
 
 
 def looks_like_fund_link(item: dict[str, str]) -> bool:
@@ -367,9 +385,13 @@ def looks_like_fund_link(item: dict[str, str]) -> bool:
     path = parsed.path.lower().strip("/")
     if not path or any(skip in path for skip in NON_FUND_PATH_MARKERS):
         return False
-    hay = (path + " " + text).lower()
+    path_tokens = set(re.findall(r"[a-z0-9]+", path))
+    text_tokens = set(re.findall(r"[a-z0-9]+", text.lower()))
+    if path_tokens & NON_FUND_TOKENS or text_tokens & NON_FUND_TOKENS:
+        return False
+    hay = path + " " + text
     return (
-        ("fund" in hay or "grant" in hay or "scholarship" in hay or "fellowship" in hay or "trust" in hay)
+        bool(FUND_KEYWORD_RE.search(hay))
         and parsed.scheme == "https"
         and (parsed.hostname or "").lower() == "www.communitymatters.govt.nz"
     )
