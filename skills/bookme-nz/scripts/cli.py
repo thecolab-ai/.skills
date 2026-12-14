@@ -187,8 +187,12 @@ def request_text(url_or_path: str, timeout: int = 25) -> str:
     url = absolute_url(url_or_path)
     if not url:
         die("invalid deal URL", code=2)
-    parsed = urllib.parse.urlparse(url)
-    host = (parsed.hostname or "").lower().rstrip(".")
+    try:
+        parsed = urllib.parse.urlparse(url)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        _ = parsed.port
+    except ValueError as e:
+        die(f"invalid deal URL: {e}", code=2)
     if parsed.scheme != "https" or host not in ALLOWED_HOSTS:
         die(f"refusing off-allowlist URL: {url}", code=2)
     headers = {

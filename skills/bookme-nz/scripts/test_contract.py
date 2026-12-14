@@ -81,6 +81,9 @@ def fixture_checks() -> None:
         nzfetch.fetch_text = original_fetch_text
 
     assert_exits(lambda: cli.request_text("https://evil.example/steal"), "off-host URL rejected in request_text")
+    for bad_url in ("https://[invalid", "https://www.bookme.co.nz:badport/x"):
+        exc = assert_exits(lambda u=bad_url: cli.request_text(u), f"malformed URL {bad_url!r} rejected in request_text")
+        assert exc.code == 2, f"malformed URL {bad_url!r}: expected exit 2, got {exc.code!r}"
 
     # 6. detail_for_target fails closed when HTML has no deal data (blocked/redesigned page)
     original_req_text = cli.request_text
