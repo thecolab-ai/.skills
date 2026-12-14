@@ -7,7 +7,28 @@ from urllib.parse import urljoin
 
 
 def clean(value: str) -> str:
-    return " ".join(re.sub(r"<[^>]+>", " ", html.unescape(value)).split())
+    stripped = re.sub(r"<(?:script|style)\b.*?</(?:script|style)>", " ", value, flags=re.S | re.I)
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", stripped)).split())
+
+
+def _extract_div_by_class(text: str, class_name: str) -> str | None:
+    start_m = re.search(
+        rf'<div\b[^>]*class="[^"]*\b{re.escape(class_name)}\b[^"]*"[^>]*>',
+        text,
+        re.I,
+    )
+    if not start_m:
+        return None
+    depth = 1
+    pos = start_m.end()
+    for tag_m in re.finditer(r"<(/?)div\b[^>]*>", text[pos:], re.I):
+        if tag_m.group(1):
+            depth -= 1
+            if depth == 0:
+                return text[pos : pos + tag_m.start()]
+        else:
+            depth += 1
+    return None
 
 
 def parse_list(text: str, base: str, retrieved_at: str) -> list[dict[str, object]]:
@@ -18,7 +39,7 @@ def parse_list(text: str, base: str, retrieved_at: str) -> list[dict[str, object
         title = re.search(r'<h1\b[^>]*class="[^"]*\brecall__title\b[^"]*"[^>]*>(.*?)</h1>', block, re.S | re.I)
         if not (link and published and title):
             continue
-        url = urljoin(base, link.group(1))
+        url = urljoin(base, html.unescape(link.group(1)))
         rows.append({
             "id": url.rstrip("/").split("/")[-1], "title": clean(title.group(1)), "published": published.group(1),
             "categories": [clean(value) for value in re.findall(r'<li\b[^>]*class="[^"]*\brecall__category\b[^"]*"[^>]*>.*?<a[^>]*>(.*?)</a>', block, re.S | re.I)],
@@ -39,34 +60,67 @@ def _section(text: str, heading: str) -> str | None:
     return clean(match.group(1)) if match else None
 
 
+SEARCH_CONTENT_FIELDS = (
+    "id",
+    "title",
+    "categories",
+    "product_identifiers",
+    "supplier",
+    "responsible_agency",
+    "hazard",
+    "remedy",
+)
+
+
+def _stringify_value(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple)):
+        return " ".join(_stringify_value(item) for item in value if item is not None)
+    return str(value)
+
+
 def matches_filter(row: dict[str, object], command: str, term: str) -> bool:
     """Match a CLI filter only against its declared structured field."""
+    needle = term.casefold().strip()
+    if not needle:
+        return False
     field = {"supplier": "supplier", "category": "categories", "hazard": "hazard"}.get(command)
-    haystack: object = row.get(field) if field else row
-    return term.casefold() in str(haystack).casefold()
+    if field:
+        value = row.get(field)
+        if value is None:
+            return False
+        return needle in _stringify_value(value).casefold()
+    haystack = " ".join(_stringify_value(row.get(key)) for key in SEARCH_CONTENT_FIELDS)
+    return needle in haystack.casefold()
 
 
 def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]:
-    title = re.search(r'<h1\b[^>]*>(.*?)</h1>', text, re.S | re.I)
+    title = re.search(r'<h1\b[^>]*class="[^"]*\brecall__title\b[^"]*"[^>]*>(.*?)</h1>', text, re.S | re.I) or re.search(r'<h1\b[^>]*>(.*?)</h1>', text, re.S | re.I)
     if not title:
         raise ValueError("Product Safety detail missing title")
-    date_match = re.search(r'<(?:time|div)\b[^>]*class="[^"]*\brecall__date\b[^"]*"[^>]*(?:datetime="([^"]+)")?[^>]*>(.*?)</(?:time|div)>', text, re.S | re.I)
-    plain = clean(text)
+    date_match = re.search(r'<(?:time|div)\b([^>]*\bclass="[^"]*\brecall__date\b[^"]*"[^>]*)>(.*?)</(?:time|div)>', text, re.S | re.I)
+    published = None
+    if date_match:
+        dt_attr = re.search(r'\bdatetime="([^"]+)"', date_match.group(1), re.I)
+        published = dt_attr.group(1).strip() if dt_attr else clean(date_match.group(2))
+    body_scope = re.sub(r"<(?:header|footer|nav|aside)\b.*?</(?:header|footer|nav|aside)>", " ", text, flags=re.S | re.I)
+    plain = clean(body_scope)
     if re.search(r"recall (?:is |has been )?(?:closed|ended|withdrawn|no longer active)", plain, re.I):
         status, active = "closed", False
-    elif re.search(r"(?:active|current) recall", plain, re.I):
+    elif re.search(r"(?:active|current) recall\b", plain, re.I):
         status, active = "active", True
     else:
         status, active = "published", None
-    hazard_match = re.search(r'<div\b[^>]*class="[^"]*\brecall__info--hazard\b[^"]*"[^>]*>(.*?)</div>', text, re.S | re.I)
-    action_match = re.search(r'<div\b[^>]*class="[^"]*\brecall__info--whattodo\b[^"]*"[^>]*>(.*?)</div>', text, re.S | re.I)
+    hazard_html = _extract_div_by_class(text, "recall__info--hazard")
+    action_html = _extract_div_by_class(text, "recall__info--whattodo")
     return {
         "id": source.rstrip("/").split("/")[-1], "title": clean(title.group(1)),
-        "published": (date_match.group(1) or clean(date_match.group(2))) if date_match else None,
+        "published": published,
         "status": status, "active": active,
         "product_identifiers": _section(text, "Product Identifiers"),
         "supplier": _section(text, "Supplier Contact"), "responsible_agency": _section(text, "Responsible Agency"),
-        "hazard": clean(hazard_match.group(1)) if hazard_match else _section(text, "Hazard"),
-        "remedy": clean(action_match.group(1)) if action_match else _section(text, "What to do"),
+        "hazard": clean(hazard_html) if hazard_html is not None else _section(text, "Hazard"),
+        "remedy": clean(action_html) if action_html is not None else _section(text, "What to do"),
         "source_url": source, "retrieved_at": retrieved_at,
     }
