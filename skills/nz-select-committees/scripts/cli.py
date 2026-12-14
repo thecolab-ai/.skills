@@ -81,7 +81,7 @@ def main() -> int:
         else:
             data = rows[:args.limit]
         envelope = result_envelope(ok=True, source_name="New Zealand Parliament select committees", source_url=source_url, retrieved_at=stamp, freshness="source-managed; deadlines time-sensitive", query=vars(args), data=data, warnings=WARNINGS, blocked=False)
-        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
+        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except LookupError as exc:
         print(json.dumps({"error": "invalid_input", "message": str(exc)}), file=sys.stderr); return 2

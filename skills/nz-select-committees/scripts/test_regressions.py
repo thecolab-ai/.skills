@@ -89,6 +89,51 @@ ROWS = [
     ("Member of Parliament prose is not a role prefix", page(committee(["Member of Parliament for Ōhāriu"])),
      [("Member of Parliament for Ōhāriu", "Member")]),
     ("trailing Chairperson with comma", page(committee(["Aroha Example, Chairperson", "Tane Example: Member"])), TWO),
+    # recheck 4 fresh probes (#349 fc73fad)
+    ("rc4 em dash, en dash and colon roles in one list",
+     page(committee(["Aroha Example — Chairperson", "Jane Doe – Deputy Chairperson", "Tane Example: Member"])),
+     [("Aroha Example", "Chairperson"), ("Jane Doe", "Deputy Chairperson"), ("Tane Example", "Member")]),
+    ("rc4 constituency brackets with and without a role",
+     page(committee(["Aroha Example (Te Tai Tokerau) — Chairperson", "Tane Example (Ōhāriu)"])),
+     [("Aroha Example (Te Tai Tokerau)", "Chairperson"), ("Tane Example (Ōhāriu)", "Member")]),
+    ("rc4 inline role-first colon and en dash",
+     page(committee(["<strong>Chairperson:</strong> Aroha Example", "<strong>Deputy Chairperson</strong> – Jane Doe"])),
+     [("Aroha Example", "Chairperson"), ("Jane Doe", "Deputy Chairperson")]),
+    ("rc4 adjacent officer list and ordinary member list",
+     page("<h2>Committee membership</h2><ul><li>Aroha Example — Chairperson</li><li>Jane Doe — Deputy Chairperson</li></ul>"
+          "<ul><li>Tane Example</li><li>Moana Example</li></ul>"),
+     [("Aroha Example", "Chairperson"), ("Jane Doe", "Deputy Chairperson"), ("Tane Example", "Member"), ("Moana Example", "Member")]),
+    ("rc4 current roster followed by a Former members paragraph list",
+     "<h1>Health Committee</h1><h2>Committee membership</h2>"
+     "<ul><li>Aroha Example — Chairperson</li><li>Tane Example (Te Tai Tokerau)</li></ul>"
+     "<p>Former members</p><ul><li>Moana Example (Member)</li></ul>",
+     [("Aroha Example", "Chairperson"), ("Tane Example (Te Tai Tokerau)", "Member")]),
+    # this round: neighbours of the former-label and officer-list fixes
+    ("Past members label in strong inside a paragraph",
+     page(committee(["Aroha Example (Chairperson)", "Tane Example"])
+          + "<p><strong>Past members:</strong></p><ul><li>Moana Example (Deputy Chairperson)</li></ul>"), TWO),
+    ("Previous members as a div label with roles",
+     page(committee(["Aroha Example — Chairperson", "Tane Example — Member"])
+          + "<div>Previous committee members</div><ol><li>Moana Example — Chairperson</li></ol>"), TWO),
+    ("former list before a Current members label",
+     page("<h2>Committee membership</h2><p>Former members</p><ul><li>Moana Example (Chairperson)</li></ul>"
+          "<p>Current members</p><ul><li>Aroha Example (Chairperson)</li><li>Tane Example</li></ul>"), TWO),
+    ("past-members sentence then current members clause",
+     page("<h2>Members</h2><p>Past members are listed in the archive. Current members:</p>"
+          "<ul><li>Aroha Example (Chairperson)</li><li>Tane Example (Member)</li></ul>"), TWO),
+    ("only a former list yields no roster",
+     page("<h2>Committee membership</h2><p>Former members</p><ul><li>Moana Example (Chairperson)</li></ul>"), []),
+    ("officer list followed by a blurb list stays officers only",
+     page("<h2>Members</h2><ul><li>Aroha Example — Chairperson</li><li>Jane Doe — Deputy Chairperson</li></ul>"
+          "<ul><li>Members are appointed by the House</li><li>Download biographies</li></ul>"),
+     [("Aroha Example", "Chairperson"), ("Jane Doe", "Deputy Chairperson")]),
+    ("ordinary members list before the officer list",
+     page("<h2>Committee membership</h2><ul><li>Hon Tane Example MP</li><li>Moana te Example</li></ul>"
+          "<ul><li>Chairperson: Aroha Example</li></ul>"),
+     [("Hon Tane Example MP", "Member"), ("Moana te Example", "Member"), ("Aroha Example", "Chairperson")]),
+    ("officer list does not absorb a list under the next heading",
+     page("<h2>Committee membership</h2><ul><li>Aroha Example — Chairperson</li></ul>"
+          "<h2>Staff</h2><ul><li>Clerk Example</li></ul>"), CHAIR),
 ]
 
 
@@ -100,6 +145,46 @@ class MembershipRegressionTable(unittest.TestCase):
                 self.assertEqual([(m["name"], m["role"]) for m in detail["membership"]], expected)
 
 
+MAINTENANCE = "<html><head><title>Maintenance</title></head><body><h1>Back soon</h1></body></html>"
+# (name, fetch outcome, argv, expected exit): 6 schema, 5 transport, 4 blocked.
+EXIT_ROWS = [
+    ("rc4 committees plain HTTP 200 maintenance page", MAINTENANCE, ["committees", "--json"], 6),
+    ("rc4 committees transport error", "fetch_error", ["committees", "--json"], 5),
+    ("rc4 committees blocked fetch", "blocked", ["committees", "--json"], 4),
+    ("committees captcha page in a 200", "<html><body>Radware captcha page</body></html>", ["committees", "--json"], 4),
+]
+
+
+class ExitCodeRegressionTable(unittest.TestCase):
+    def test_rows(self):
+        import contextlib, importlib.util, io
+        from unittest.mock import patch
+        spec = importlib.util.spec_from_file_location("nz_select_committees_cli", Path(__file__).resolve().parent / "cli.py")
+        cli = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cli)
+
+        def outcome(body):
+            def fake_fetch(url, **_kw):
+                if body == "fetch_error":
+                    raise cli.nzfetch.FetchError(f"{url} unavailable after 1 attempt(s) (timed out)")
+                if body == "blocked":
+                    raise cli.nzfetch.Blocked(f"{url} blocked after 1 attempt(s) (HTTP 403)")
+                return body
+            return fake_fetch
+
+        for name, body, argv, expected in EXIT_ROWS:
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(row=name), patch.object(cli.nzfetch, "fetch_text", side_effect=outcome(body)), \
+                    patch.object(sys, "argv", ["cli.py", *argv]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                code = cli.main()
+            with self.subTest(row=name):
+                self.assertEqual(code, expected, err.getvalue())
+                self.assertNotIn("Traceback", err.getvalue())
+
+
 if __name__ == "__main__":
-    result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(MembershipRegressionTable))
+    suite = unittest.TestSuite()
+    for case in (MembershipRegressionTable, ExitCodeRegressionTable):
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
     raise SystemExit(0 if result.wasSuccessful() else 1)

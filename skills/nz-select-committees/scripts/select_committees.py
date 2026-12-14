@@ -138,6 +138,34 @@ def _is_membership_heading(text: str, page_title: str) -> bool:
     )) or text.casefold() == f"{page_title.casefold()} membership"
 
 
+# A label such as "Former members" introduces a list of people who have left the
+# committee; it (and following lists until a new label or heading) is never the roster.
+_FORMER_LABEL = re.compile(
+    r"\b(?:former|past|previous|outgoing|retired|earlier)\b[^.]{0,40}\bmembers?(?:hip)?\b", re.I)
+_OFFICER_ROLES = {"Chairperson", "Deputy Chairperson"}
+_NAME_PARTICLES = {"te", "o", "a", "ki", "van", "von", "de", "der", "den", "du", "da", "di", "le", "la", "mc", "and"}
+_NAME_WORD = re.compile(r"[^\W\d_][^\W\d_'’.-]*(?:['’.-][^\W\d_]*)*\.?")
+
+
+def _looks_like_name(item: str) -> bool:
+    """True for a bare roster entry such as "Tane Example (Te Tai Tokerau)" or "Hon Jane Doe MP".
+
+    Blurb or link lists ("Members are appointed by the House", "Download biographies")
+    contain lower-case prose words and are rejected.
+    """
+    base = re.sub(r"\s*[(\[][^)\]]*[)\]]", " ", item)
+    base = re.sub(r"\s*,\s*", " ", base)
+    words = base.split()
+    if not 2 <= len(words) <= 7:
+        return False
+    for word in words:
+        if not _NAME_WORD.fullmatch(word):
+            return False
+        if word[0].islower() and word.casefold() not in _NAME_PARTICLES:
+            return False
+    return True
+
+
 class RosterParser(HTMLParser):
     _excluded = {"nav", "header", "footer", "script", "style", "template"}
 
@@ -147,10 +175,13 @@ class RosterParser(HTMLParser):
         self.excluded: list[str] = []
         self.heading: list[str] | None = None
         self.in_membership = False
+        self.section = 0
+        self.former = False
+        self.label: list[str] = []
         self.depth = 0
         self.item: list[str] | None = None
         self.items: list[str] = []
-        self.candidates: list[list[str]] = []
+        self.candidates: list[dict[str, object]] = []
 
     def handle_starttag(self, tag: str, _attrs: list[tuple[str, str | None]]) -> None:
         if tag in self._excluded:
@@ -160,7 +191,16 @@ class RosterParser(HTMLParser):
         if tag in _HEADINGS and not self.depth:
             self.heading = []
             self.in_membership = False
+            self.former = False
+            self.label = []
+            self.section += 1
         elif tag in _LISTS and self.in_membership:
+            if not self.depth:
+                # The clause just before a list labels it; a new label replaces the old
+                # state ("Current members:" after a former list restores eligibility).
+                clauses = [c for c in re.split(r"[.!?]+", " ".join("".join(self.label).split())) if c.strip()]
+                if clauses:
+                    self.former = bool(_FORMER_LABEL.search(clauses[-1]))
             self.depth += 1
         elif tag == "li" and self.depth == 1:
             self._finish_item()
@@ -183,8 +223,9 @@ class RosterParser(HTMLParser):
             if self.depth == 1:
                 self._finish_item()
                 if self.items:
-                    self.candidates.append(self.items)
+                    self.candidates.append({"items": self.items, "section": self.section, "former": self.former})
                     self.items = []
+                self.label = []
             self.depth -= 1
 
     def handle_data(self, data: str) -> None:
@@ -192,6 +233,8 @@ class RosterParser(HTMLParser):
             return
         if self.heading is not None:
             self.heading.append(data)
+        elif self.in_membership and not self.depth:
+            self.label.append(data)
         if self.item is not None and self.depth == 1:
             self.item.append(data)
 
@@ -203,13 +246,36 @@ class RosterParser(HTMLParser):
             self.item = None
 
 
+def _role_share(items: list[str]) -> float:
+    return sum(_roster_role(item) is not None for item in items) / len(items)
+
+
 def _parse_membership(html: str, title: str) -> list[dict[str, str]]:
     parser = RosterParser(title)
     parser.feed(html)
     parser.close()
-    if not parser.candidates:
+    current = [c for c in parser.candidates if not c["former"]]
+    if not current:
         return []
-    roster = max(parser.candidates, key=lambda items: sum(_roster_role(item) is not None for item in items) / len(items))
+    best = max(current, key=lambda c: _role_share(c["items"]))
+    roster = list(best["items"])
+    roles = [_roster_role(item) for item in roster]
+    if roles and all(role and role[1] in _OFFICER_ROLES for role in roles):
+        # An officers-only list (chair and deputy) is often followed or preceded by the
+        # ordinary members in a separate list under the same heading: take adjacent
+        # same-section lists whose every entry is a name or a stated role.
+        index = parser.candidates.index(best)
+        def joins(candidate: dict[str, object]) -> bool:
+            return (candidate["section"] == best["section"] and not candidate["former"]
+                    and all(_roster_role(i) is not None or _looks_like_name(i) for i in candidate["items"]))
+        before = index - 1
+        while before >= 0 and joins(parser.candidates[before]):
+            roster = list(parser.candidates[before]["items"]) + roster
+            before -= 1
+        after = index + 1
+        while after < len(parser.candidates) and joins(parser.candidates[after]):
+            roster += list(parser.candidates[after]["items"])
+            after += 1
     members = []
     for item in roster:
         name, role = _roster_role(item) or (item, "Member")
