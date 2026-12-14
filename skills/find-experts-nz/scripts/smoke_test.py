@@ -312,6 +312,19 @@ def test_fixture_expert_merge():
     merged_five = cli.merge_experts(oa, cr)["aroha"]
     assert merged_five["matching_works"] == 5, f"expected 5 unique works, got {merged_five['matching_works']}"
     assert len(merged_five["sample_works"]) == 3, merged_five["sample_works"]
+
+    # Same-title DOI-less works from different years in one source must remain distinct (count 2),
+    # while a same-title, same-year DOI-less work from another source still deduplicates across sources.
+    src1 = {"aroha": cli.new_expert("Aroha Example")}
+    cli.add_work(src1["aroha"], "Annual Freshwater Report", 2023, None, ["UoA"], "openalex")
+    cli.add_work(src1["aroha"], "Annual Freshwater Report", 2025, None, ["UoA"], "openalex")
+    assert src1["aroha"]["matching_works"] == 2, f"expected 2 works for 2023 & 2025, got {src1['aroha']['matching_works']}"
+    assert len(src1["aroha"]["sample_works"]) == 2, src1["aroha"]["sample_works"]
+    src2 = {"aroha": cli.new_expert("Aroha Example")}
+    cli.add_work(src2["aroha"], "Annual Freshwater Report", 2025, None, ["UoA"], "crossref")
+    merged_doiless = cli.merge_experts(src1, src2)["aroha"]
+    assert merged_doiless["matching_works"] == 2, f"expected cross-source dedupe to keep 2 works, got {merged_doiless['matching_works']}"
+    assert len(merged_doiless["sample_works"]) == 2, merged_doiless["sample_works"]
     return True
 
 

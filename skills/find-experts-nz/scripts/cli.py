@@ -314,7 +314,11 @@ def _work_dedupe_key(work: dict) -> str:
             doi = doi[4:].strip()
         return "doi:" + doi
     title = re.sub(r"\s+", " ", (work.get("title") or "").strip().lower())
-    return ("title:" + title) if title else ""
+    if not title:
+        return ""
+    year = work.get("year")
+    year_part = str(year).strip() if year not in (None, "", 0) else ""
+    return f"title:{title}|{year_part}"
 
 
 def _public_expert(e: dict) -> dict:
