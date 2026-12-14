@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import pathlib
 import re
@@ -23,6 +24,7 @@ import nzfetch  # noqa: E402
 
 BASE_WEB = "https://www.trademe.co.nz"
 BASE_API = "https://api.trademe.co.nz/v1"
+ALLOWED_HOSTS = frozenset({"api.trademe.co.nz", "www.trademe.co.nz"})
 UA = os.environ.get(
     "TRADEME_NZ_USER_AGENT",
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36",
@@ -81,27 +83,52 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
-def request_json(path: str, params: dict[str, Any] | None = None, timeout: int = 25) -> Any:
+def utc_now() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def api_url(path: str, params: dict[str, Any] | None = None) -> str:
     url = BASE_API + path
     if params:
         clean = {k: str(v).lower() if isinstance(v, bool) else str(v) for k, v in params.items() if v not in (None, "")}
-        url += "?" + urllib.parse.urlencode(clean)
+        if clean:
+            url += "?" + urllib.parse.urlencode(clean)
+    return url
+
+
+def validate_positive_listing_id(value: Any) -> str:
+    text = str(value).strip()
+    if not re.fullmatch(r"[1-9]\d*", text):
+        die("listing id must be a positive integer", 2)
+    return text
+
+
+def request_json(path: str, params: dict[str, Any] | None = None, timeout: int = 25) -> Any:
+    url = api_url(path, params)
     headers = {
         "Origin": BASE_WEB,
         "Referer": BASE_WEB + "/",
     }
     try:
         body, _ct, _final = nzfetch.fetch_bytes(
-            url, timeout=timeout, headers=headers, accept="application/json, text/plain, */*"
+            url,
+            timeout=timeout,
+            headers=headers,
+            accept="application/json, text/plain, */*",
+            allowed_hosts=ALLOWED_HOSTS,
         )
         raw = body.decode("utf-8", "replace")
-        return json.loads(raw) if raw else None
+        if not raw.strip():
+            die(f"schema error: empty response from {url}", 6)
+        return json.loads(raw)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}", 4)
     except nzfetch.Blocked as e:
-        die(f"network error: {e}")
+        die(f"network error: {e}", 4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(f"upstream unavailable: {e}", 5)
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"schema error: invalid JSON from {url}: {e}", 6)
 
 
 def parse_tm_date(value: Any) -> str | None:
@@ -266,19 +293,24 @@ def search(args: argparse.Namespace) -> dict[str, Any]:
     if args.type.startswith("property") or args.type in {"flatmates", "rural", "retirement"}:
         params.update({"bedrooms_min": args.bedrooms_min, "bedrooms_max": args.bedrooms_max})
     started = time.perf_counter()
+    source_url = api_url(endpoint, params)
     payload = request_json(endpoint, params)
+    if not isinstance(payload, dict) or not isinstance(payload.get("List"), list):
+        die(f"schema error: unexpected search response shape from {source_url}", 6)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
     listings = [
         parse_listing(x)
-        for x in (payload or {}).get("List", [])
+        for x in payload["List"]
         if isinstance(x, dict)
     ][: args.limit]
     return {
+        "source_url": source_url,
+        "retrieved_at": utc_now(),
         "type": args.type,
         "query": args.query,
-        "total_count": (payload or {}).get("TotalCount"),
-        "page": (payload or {}).get("Page"),
-        "page_size": (payload or {}).get("PageSize"),
+        "total_count": payload.get("TotalCount"),
+        "page": payload.get("Page"),
+        "page_size": payload.get("PageSize"),
         "requested_limit": args.limit,
         "elapsed_ms": elapsed_ms,
         "listings": listings,
@@ -290,24 +322,36 @@ def cmd_search(args: argparse.Namespace) -> None:
 
 
 def cmd_listing(args: argparse.Namespace) -> None:
+    lid = validate_positive_listing_id(args.listing_id)
+    path = f"/listings/{urllib.parse.quote(lid, safe='')}"
+    source_url = api_url(path)
     started = time.perf_counter()
-    payload = request_json(f"/listings/{urllib.parse.quote(str(args.listing_id))}")
+    payload = request_json(path)
+    if not isinstance(payload, dict) or payload.get("ListingId") is None:
+        die(f"schema error: unexpected listing response shape from {source_url}", 6)
     data = {
+        "source_url": source_url,
+        "retrieved_at": utc_now(),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
-        "listing": parse_listing(payload or {}, detail=True),
+        "listing": parse_listing(payload, detail=True),
         "raw": payload if args.raw else None,
     }
     emit(data, args.json)
 
 
 def cmd_regions(args: argparse.Namespace) -> None:
+    source_url = api_url("/localities/regions")
     data = request_json("/localities/regions")
+    if not isinstance(data, list) or not data:
+        die(f"schema error: unexpected regions response shape from {source_url}", 6)
     regions = []
-    for r in data or []:
+    for r in data:
         if not isinstance(r, dict):
             continue
         regions.append({"id": r.get("LocalityId"), "name": r.get("Name"), "district_count": len(r.get("Districts") or [])})
-    emit({"count": len(regions), "regions": regions}, args.json)
+    if not regions:
+        die(f"schema error: no valid region records from {source_url}", 6)
+    emit({"source_url": source_url, "retrieved_at": utc_now(), "count": len(regions), "regions": regions}, args.json)
 
 
 def walk_categories(node: dict[str, Any], depth: int = 0, max_depth: int = 2) -> list[dict[str, Any]]:
@@ -320,12 +364,15 @@ def walk_categories(node: dict[str, Any], depth: int = 0, max_depth: int = 2) ->
 
 
 def cmd_categories(args: argparse.Namespace) -> None:
+    source_url = api_url("/categories")
     data = request_json("/categories")
-    rows = walk_categories(data or {}, max_depth=args.depth)
+    if not isinstance(data, dict) or (not data.get("Name") and not isinstance(data.get("Subcategories"), list)):
+        die(f"schema error: unexpected categories response shape from {source_url}", 6)
+    rows = walk_categories(data, max_depth=args.depth)
     if args.query:
         q = args.query.lower()
         rows = [r for r in rows if q in (str(r.get("name") or "") + " " + str(r.get("path") or "")).lower()]
-    emit({"count": len(rows), "categories": rows[: args.limit]}, args.json)
+    emit({"source_url": source_url, "retrieved_at": utc_now(), "count": len(rows), "categories": rows[: args.limit]}, args.json)
 
 
 def cmd_seller_summary(args: argparse.Namespace) -> None:
@@ -499,13 +546,13 @@ def print_generic(data: dict[str, Any]) -> None:
             indent = "  " * int(c.get("depth") or 0)
             print(f"{indent}{c.get('number') or '-'}  {c.get('name')}  {c.get('path') or ''}")
     else:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def emit(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
         cleaned = {k: v for k, v in data.items() if v is not None}
-        print(json.dumps(cleaned, indent=2, ensure_ascii=False))
+        print(json.dumps(cleaned, indent=2, ensure_ascii=False, allow_nan=False))
     elif "listings" in data:
         print_search(data)
     else:
@@ -624,6 +671,10 @@ def main(argv: list[str] | None = None) -> int:
         die("--page must be at least 1", 2)
     if getattr(args, "reason", None) and len(args.reason) > 255:
         die("--reason must be 255 characters or fewer", 2)
+    for flag in ("price_min", "price_max", "sale_price"):
+        val = getattr(args, flag, None)
+        if val is not None and not math.isfinite(val):
+            die(f"--{flag.replace('_', '-')} must be a finite number", 2)
     args.func(args)
     return 0
 
