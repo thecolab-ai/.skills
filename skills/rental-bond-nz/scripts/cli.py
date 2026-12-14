@@ -512,9 +512,15 @@ def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, A
         "Referer": MARKET_RENT_PAGE,
         "Accept": "application/json,text/html;q=0.8,*/*;q=0.2",
     }
-    payload, final_url = fetch_json(url, timeout=timeout, headers=headers)
+    # Plain fetch: only a real challenge (nzfetch marker or 403/429) is blocked (4).
+    # A body that is not the expected JSON shape is a schema failure (6).
+    text, final_url = fetch_text(url, timeout=timeout, headers=headers)
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SchemaFailure(f"invalid JSON from {url}: {exc}") from exc
     if not isinstance(payload, dict) or "Finder" not in payload or "Table" not in payload:
-        raise UpstreamUnavailable(f"Unexpected market-rent response from {url}")
+        raise SchemaFailure(f"Unexpected market-rent response from {url}")
     return payload, final_url
 
 

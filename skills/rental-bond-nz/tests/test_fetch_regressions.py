@@ -251,10 +251,19 @@ class PassingProbeTests(unittest.TestCase):
         self.assertEqual(payload["error"], "blocked")
 
     def test_market_rent_json_without_table(self):
-        code, _, _ = run_cli(
+        code, payload, _ = run_cli(
             ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market('{"Finder":"x"}')
         )
-        self.assertEqual(code, 5)  # main's fetch_market_rent: UpstreamUnavailable
+        self.assertEqual(code, 6)  # missing required Table is a schema failure
+        self.assertEqual(payload["error"], "schema_failure")
+
+    def test_market_rent_ordinary_html_is_schema_not_blocked(self):
+        code, payload, _ = run_cli(
+            ["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--json"],
+            market(MARKET_RENT_HTML, HTML),
+        )
+        self.assertEqual(code, 6)  # HTML without a challenge marker is not a block
+        self.assertEqual(payload["error"], "schema_failure")
 
     def test_market_rent_nan_cell(self):
         page = MARKET_RENT_HTML.replace("<td>$680</td>", "<td>NaN</td>")

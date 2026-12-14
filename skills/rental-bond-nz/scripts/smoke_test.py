@@ -176,15 +176,15 @@ def run_fixtures() -> bool:
     print("[PASS] fixture suggestLocations uses /market-rent-api/ and fails closed on error payload")
 
     # 5. Market-rent JSON endpoint parsing & fail-closed on a payload without the table
-    with mock.patch.object(module, "fetch_json", return_value=({"Finder": "", "Table": sample_table}, module.MARKET_RENT_UPDATE)):
+    with mock.patch.object(module, "fetch_text", return_value=(json.dumps({"Finder": "", "Table": sample_table}), module.MARKET_RENT_UPDATE)):
         payload, _url = module.fetch_market_rent("Auckland", "Avondale", timeout=10)
         parsed = module.parse_market_rent_payload(payload, None, "House", (3, False))
         assert len(parsed) == 1 and parsed[0]["median_rent"] == 680
-    with mock.patch.object(module, "fetch_json", return_value=({"Finder": "x"}, module.MARKET_RENT_UPDATE)):
+    with mock.patch.object(module, "fetch_text", return_value=('{"Finder": "x"}', module.MARKET_RENT_UPDATE)):
         try:
             module.fetch_market_rent("Auckland", "Avondale", timeout=10)
             raise AssertionError("fetch_market_rent accepted a payload without Table")
-        except module.UpstreamUnavailable:
+        except module.SchemaFailure:
             pass
     print("[PASS] fixture market-rent parses the JSON table payload and fails closed without it")
 
