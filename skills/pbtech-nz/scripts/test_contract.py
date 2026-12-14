@@ -37,8 +37,42 @@ def run_parser_tests() -> None:
     rows = cli.parse_cards(cards_html, limit=10)
     require(len(rows) == 2, f"expected 2 cards (image anchor dropped product?): {rows}")
     require(rows[0]["code"] == "SSD001" and rows[0]["title"] == "Crucial 1TB NVMe SSD", f"card 1 wrong: {rows[0]}")
+    require(rows[0]["image"] == "https://www.pbtech.co.nz/img/1.jpg", f"card 1 lost image anchor thumb: {rows[0]}")
     require(rows[0]["price"] is None, f"card 1 leaked card 2 price: {rows[0]['price']!r}")
     require(rows[1]["code"] == "SSD002" and rows[1]["price_nzd"] == 299.0, f"card 2 wrong: {rows[1]}")
+
+    # 1b. Two-card fixture where both cards have prices after their title anchors must NOT bleed
+    #     card 1's trailing price backward into card 2 (nor into an unpriced card 2).
+    two_priced_html = """
+    <div class="item">
+      <a data-product-code="SSD101" href="/product/SSD101"><img class="product-image-thumb" src="https://www.pbtech.co.nz/img/101.jpg"></a>
+      <a data-product-code="SSD101" href="/product/SSD101">Crucial 1TB NVMe SSD</a>
+      <div class="ginc"><span class="full-price">$149.00</span></div>
+    </div>
+    <div class="item">
+      <a data-product-code="SSD102" href="/product/SSD102">Samsung 2TB NVMe SSD</a>
+      <div class="ginc"><span class="full-price">$299.00</span></div>
+    </div>
+    <div class="item">
+      <a data-product-code="SSD103" href="/product/SSD103">WD Black 4TB NVMe SSD</a>
+    </div>
+    """
+    priced_rows = cli.parse_cards(two_priced_html, limit=10)
+    require(len(priced_rows) == 3, f"expected 3 cards: {priced_rows}")
+    require(
+        priced_rows[0]["code"] == "SSD101"
+        and priced_rows[0]["price_nzd"] == 149.0
+        and priced_rows[0]["image"] == "https://www.pbtech.co.nz/img/101.jpg",
+        f"priced card 1 wrong: {priced_rows[0]}",
+    )
+    require(
+        priced_rows[1]["code"] == "SSD102" and priced_rows[1]["price_nzd"] == 299.0,
+        f"card 2 bled card 1 trailing price: {priced_rows[1]}",
+    )
+    require(
+        priced_rows[2]["code"] == "SSD103" and priced_rows[2]["price"] is None,
+        f"unpriced card 3 bled card 2 trailing price: {priced_rows[2]}",
+    )
 
     # 2. --limit 0 returns empty list, not 1 item.
     require(cli.parse_cards(cards_html, limit=0) == [], "parse_cards(limit=0) should return []")

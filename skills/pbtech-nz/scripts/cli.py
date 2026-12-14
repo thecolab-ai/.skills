@@ -59,17 +59,18 @@ def parse_cards(page, limit=20):
   title=clean(m.group(2)) or clean(re.search(r'title=["\']([^"\']+)',m.group(0)).group(1) if re.search(r'title=["\']([^"\']+)',m.group(0)) else '')
   if len(title)<4: continue
   seen.add(code)
-  prev_end=0
+  card_start=m.start()
   for j in range(idx-1,-1,-1):
-   if matches[j].group(1)!=code:
-    prev_end=matches[j].end()
+   if matches[j].group(1)==code:
+    card_start=matches[j].start()
+   else:
     break
   next_start=len(page)
   for j in range(idx+1,len(matches)):
    if matches[j].group(1)!=code:
     next_start=matches[j].start()
     break
-  start=max(prev_end,m.start()-500); end=min(next_start,m.start()+18000); block=page[start:end]
+  start=card_start; end=min(next_start,m.start()+18000); block=page[start:end]
   href=re.search(r'href=["\']([^"\']*product/'+re.escape(code)+r'[^"\']*)["\']', m.group(0), re.I)
   subtitle=''
   hm=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>', block, re.S|re.I)
