@@ -194,6 +194,19 @@ try:
     raise AssertionError("malformed workbook bytes must fail closed")
 except ValueError:
     pass
+for bad_numeric in ("1e309", "-1e309", "NaN"):
+    bad_buf = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(workbook_bytes), "r") as zin, zipfile.ZipFile(bad_buf, "w", zipfile.ZIP_DEFLATED) as zout:
+        for item in zin.infolist():
+            raw = zin.read(item.filename)
+            if item.filename == "xl/worksheets/sheet1.xml":
+                raw = raw.replace(b"<v>37500</v>", f"<v>{bad_numeric}</v>".encode("utf-8"))
+            zout.writestr(item, raw)
+    try:
+        leaked = parse_annual_workbook(bad_buf.getvalue(), "https://www.stats.govt.nz/overflow.xlsx", stamp)
+        raise AssertionError(f"non-finite numeric cell {bad_numeric!r} must fail closed, got {leaked!r}")
+    except ValueError:
+        pass
 print("[PASS] fixture Stats NZ release discovery, multi-series CSV and stdlib XLSX workbook provenance")
 spec = importlib.util.spec_from_file_location("building_cli", SKILL / "scripts/cli.py")
 module = importlib.util.module_from_spec(spec)

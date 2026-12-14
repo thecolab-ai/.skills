@@ -148,7 +148,7 @@ def main() -> int:
             warnings=WARNINGS,
             blocked=False,
         )
-        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
+        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except ValueError as exc:
         print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}), file=sys.stderr)

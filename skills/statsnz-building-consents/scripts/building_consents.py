@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import re
 import xml.etree.ElementTree as ET
 import zipfile
@@ -90,6 +91,8 @@ def _number(value: str):
     try:
         parsed = float(value.replace(",", ""))
     except ValueError:
+        return value
+    if not math.isfinite(parsed):
         return value
     return int(parsed) if parsed.is_integer() else parsed
 
@@ -358,10 +361,17 @@ def parse_annual_workbook(body: bytes, workbook_url: str, retrieved_at: str) -> 
                 continue
             period = str(row[0]).strip()
             for column, code in codes.items():
-                if column >= len(row) or not isinstance(row[column], (int, float)) or isinstance(row[column], bool):
+                if column >= len(row):
                     continue
-                building_type, measure, unit = SERIES[code]
+                val = row[column]
+                if isinstance(val, bool) or not isinstance(val, (int, float)):
+                    continue
                 coord = f"{_index_to_col(column)}{row_number + 1}"
+                if isinstance(val, float) and not math.isfinite(val):
+                    raise ValueError(
+                        f"Stats NZ workbook contains non-finite numeric value at {title}!{coord}"
+                    )
+                building_type, measure, unit = SERIES[code]
                 records.append(
                     {
                         "period": period,
@@ -369,7 +379,7 @@ def parse_annual_workbook(body: bytes, workbook_url: str, retrieved_at: str) -> 
                         "region": "New Zealand",
                         "building_type": building_type,
                         "measure": measure,
-                        "value": row[column],
+                        "value": val,
                         "unit": unit,
                         "series_reference": f"BLDM.SFTZ.{code}",
                         "workbook_url": workbook_url,
