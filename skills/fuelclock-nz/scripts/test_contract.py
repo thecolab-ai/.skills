@@ -287,7 +287,7 @@ def test_review_478_numeric_fields_and_probe_rows() -> None:
         # --- nearby wrong-type rows (own additions) ---
         ("vessels cargoML bool", ["vessels"], V, b'{"vessels":[{"name":"X","cargoML":true}]}', 6, None),
         ("vessels progressPct str", ["vessels"], V, b'{"vessels":[{"name":"X","progressPct":"50"}]}', 6, None),
-        ("prices stationCount null", ["prices"], P, b'{"prices":[{"type":"91","price":2.9,"stationCount":null}]}', 6, None),
+        ("prices stationCount str", ["prices"], P, b'{"prices":[{"type":"91","price":2.9,"stationCount":"12"}]}', 6, None),
         ("supply currentDays null", ["supply"], S, b'{"fuelStates":[{"fuelType":"petrol","currentDays":null}]}', 6, None),
         ("supply lowestFuel gap str", ["supply"], S, b'{"fuelStates":[],"lowestFuel":{"label":"D","currentDays":"x"}}', 6, None),
         ("supply countdownHours str", ["supply"], S, b'{"fuelStates":[],"countdownHours":"12"}', 6, None),
@@ -315,6 +315,9 @@ def test_review_478_numeric_fields_and_probe_rows() -> None:
         ("vessels cargoML missing ok", ["vessels", "--json"], V, b'{"vessels":[{"name":"X"}]}', 0, '"cargoML": 0.0'),
         ("prices int price ok", ["prices"], P, b'{"prices":[{"type":"91","price":3}]}', 0, "$3.000/L"),
         ("risk liquidity null ok", ["risk"], R, b'[{"title":"t","probability":0.5,"volume":3,"liquidity":null}]', 0, "$3 volume"),
+        # re-check #478: stationCount null means "not reported", never a schema failure
+        ("prices stationCount null ok", ["prices"], P, b'{"prices":[{"type":"91","price":2.9,"stationCount":null}]}', 0, "$2.900/L"),
+        ("prices stationCount null json ok", ["prices", "--json"], P, b'{"prices":[{"type":"91","price":2.9,"stationCount":null}]}', 0, '"stationCount": null'),
         ("supply countdownHours null ok", ["supply"], S, b'{"fuelStates":[],"countdownHours":null}', 0, "Countdown: unknown"),
     ]
     failures = []
@@ -331,6 +334,14 @@ def test_review_478_numeric_fields_and_probe_rows() -> None:
         _code, out, _err = _run_cli(["news", "--limit", "1"], {N: fx[N]})
         if "Diesel retail margins" in out:
             failures.append("news --limit 1 returned more than the newest article")
+
+    # re-check #478: summary with a valid price row and stationCount null renders
+    fx_null_count = dict(fx)
+    fx_null_count[P] = b'{"prices":[{"type":"91","price":2.69,"stationCount":null}]}'
+    for argv in (["summary"], ["summary", "--json"]):
+        code, out, err = _run_cli(argv, fx_null_count)
+        if code != 0 or ("2.690" not in out and "2.69" not in out):
+            failures.append(f"summary stationCount null {argv}: exit {code!r}, out={out[:160]!r}, err={err.strip()!r}")
 
     # valid fixtures, text mode: summary, vessels, watch (with NZDT labels)
     for argv in (["summary"], ["vessels"], ["watch"]):

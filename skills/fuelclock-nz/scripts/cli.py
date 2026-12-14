@@ -87,6 +87,7 @@ SUPPLY_NUMERIC_FIELDS = (
 )
 VESSEL_NUMERIC_FIELDS = ("cargoML", "cargoDays", "progressPct")
 VESSEL_NULLABLE_FIELDS = ("progressPct",)
+PRICE_NULLABLE_FIELDS = ("stationCount",)
 MARKET_NUMERIC_FIELDS = ("probability", "volume", "liquidity")
 MARKET_NULLABLE_FIELDS = ("liquidity",)
 SUBMARKET_NUMERIC_FIELDS = ("probability",)
@@ -212,7 +213,9 @@ def get_fuel_prices() -> dict:
     if "prices" not in data:
         die("schema error in /api/fuel-prices: missing 'prices' list", code=EXIT_SCHEMA_FAILURE)
     for row in _require_list_of_dicts(data["prices"], "/api/fuel-prices prices"):
-        _require_numeric_fields(row, PRICE_NUMERIC_FIELDS, "/api/fuel-prices prices")
+        _require_numeric_fields(
+            row, PRICE_NUMERIC_FIELDS, "/api/fuel-prices prices", nullable=PRICE_NULLABLE_FIELDS
+        )
     return data
 
 
@@ -435,7 +438,8 @@ def render_prices(rows: list[dict], fetched_at: str, source: str, is_fallback: b
             f"- {r['label']}: {format_price(r['price'])}, "
             f"7d {format_direction(r['direction7d'])} {format_cents(r['change7d'])}, "
             f"28d {format_direction(r['direction28d'])} {format_cents(r['change28d'])} ({r['changePercent28d']:.1f}%), "
-            f"range {format_price(r['min'])} to {format_price(r['max'])} across {r['stationCount']:,} stations"
+            f"range {format_price(r['min'])} to {format_price(r['max'])}"
+            + (f" across {r['stationCount']:,} stations" if r["stationCount"] is not None else "")
         )
     if is_fallback:
         lines.append("")
