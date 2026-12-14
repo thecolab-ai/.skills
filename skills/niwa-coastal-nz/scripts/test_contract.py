@@ -244,6 +244,64 @@ class CapabilityContractTests(unittest.TestCase):
         self.assertEqual(payload["object_id_field"], "OBJECTID")
         self.assertEqual(payload["object_ids"], [2, 5, 9])
 
+    def test_query_ids_only_handles_arcgis_null_object_ids_on_zero_matches(self):
+        base = "https://services3.arcgis.com/fp1tibNcN9mbExhG/arcgis/rest/services/Synthetic/FeatureServer/0"
+        payload, _ = self.invoke(
+            ["query", base, "--ids-only", "--where", "1=0", "--json"],
+            lambda url, params=None: ({"objectIdFieldName": "OBJECTID", "objectIds": None}, url + "?synthetic"),
+        )
+        self.assertEqual(payload["kind"], "query-ids")
+        self.assertEqual(payload["object_id_field"], "OBJECTID")
+        self.assertEqual(payload["object_ids"], [])
+
+        # Missing objectIds key or wrong type must still fail closed with exit 6
+        for bad in ({}, {"objectIds": "bad"}):
+            self.assert_rejected(
+                lambda bad=bad: self.invoke(
+                    ["query", base, "--ids-only", "--json"],
+                    lambda url, params=None, bad=bad: (bad, url + "?synthetic"),
+                ),
+                6,
+            )
+
+    def test_search_skips_external_host_niwa_service_item_instead_of_aborting(self):
+        data = fixture("search-page.json")
+        external = {
+            "id": "cccccccccccccccccccccccccccccccc",
+            "title": "External Partner Coastal Layer",
+            "type": "Feature Service",
+            "owner": "NIWA_OpenData",
+            "orgId": CLI.NIWA_ORG_ID,
+            "url": "https://example.org/arcgis/rest/services/Partner/FeatureServer",
+            "tags": ["coastal"],
+            "modified": 1700000000000,
+        }
+        data["results"].insert(0, external)
+        payload, _ = self.invoke(
+            ["search", "coastal", "--json"],
+            lambda url, params=None: (data, "https://www.arcgis.com/synthetic-search"),
+        )
+        returned_ids = [item["id"] for item in payload["items"]]
+        self.assertNotIn("cccccccccccccccccccccccccccccccc", returned_ids)
+        self.assertIn("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", returned_ids)
+        self.assertIn("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", returned_ids)
+
+    def test_off_host_redirect_error_from_nzfetch_exits_7(self):
+        with mock.patch.object(
+            CLI.nzfetch,
+            "fetch_bytes",
+            side_effect=CLI.nzfetch.FetchError(
+                "outbound URL host is not in the declared allowlist: 'evil.example'"
+            ),
+        ):
+            self.assert_rejected(
+                lambda: CLI.fetch_json(
+                    "https://services3.arcgis.com/fp1tibNcN9mbExhG/arcgis/rest/services/X/MapServer",
+                    {"f": "json"},
+                ),
+                7,
+            )
+
     def test_query_keeps_geojson_output_shape(self):
         base = "https://services3.arcgis.com/fp1tibNcN9mbExhG/arcgis/rest/services/Synthetic/FeatureServer/0"
 

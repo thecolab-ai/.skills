@@ -15,7 +15,7 @@ import sys
 import time
 import urllib.parse
 from datetime import datetime, timezone
-from math import atan2, cos, radians, sin, sqrt
+from math import atan2, cos, isfinite, radians, sin, sqrt
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -54,9 +54,14 @@ def api_key() -> str:
     if not key:
         die(
             "METLINK_API_KEY is not set. Create a free key at "
-            f"{BASE_PORTAL} and run: export METLINK_API_KEY='...'"
+            f"{BASE_PORTAL} and run: export METLINK_API_KEY='...'",
+            code=3,
         )
     return key
+
+
+def _reject_non_finite(token: str) -> Any:
+    raise ValueError(f"non-finite JSON constant: {token}")
 
 
 def request_json(path: str, params: dict[str, Any] | None = None, timeout: int = 25) -> Any:
@@ -77,22 +82,33 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
             allowed_hosts={"api.opendata.metlink.org.nz"},
         )
     except nzfetch.Blocked as e:
-        die(f"network error calling Metlink: {e}")
+        die(f"network error calling Metlink: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(f"error calling Metlink: {e}")
+        die(f"error calling Metlink: {e}", code=5)
     raw = body.decode("utf-8", "replace")
+    if not raw.strip():
+        die("empty JSON response from Metlink", code=6)
     try:
-        return json.loads(raw) if raw else None
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from Metlink: {e}")
+        return json.loads(raw, parse_constant=_reject_non_finite)
+    except (json.JSONDecodeError, ValueError) as e:
+        die(f"invalid JSON from Metlink: {e}", code=6)
 
 
 def as_list(payload: Any, key: str | None = None) -> list[dict[str, Any]]:
     if isinstance(payload, list):
-        return [x for x in payload if isinstance(x, dict)]
-    if key and isinstance(payload, dict) and isinstance(payload.get(key), list):
-        return [x for x in payload[key] if isinstance(x, dict)]
-    return []
+        if any(not isinstance(x, dict) for x in payload):
+            die("unexpected Metlink response schema: expected list of objects", code=6)
+        return payload
+    if key and isinstance(payload, dict):
+        if key in payload:
+            items = payload[key]
+            if not isinstance(items, list) or any(not isinstance(x, dict) for x in items):
+                die(f"unexpected Metlink response schema: expected {key!r} list of objects", code=6)
+            return items
+        if key == "entity" and isinstance(payload.get("header"), dict):
+            return []
+    expected = f"object with {key!r} list or list" if key else "list"
+    die(f"unexpected Metlink response schema: expected {expected}", code=6)
 
 
 def text(value: Any) -> str:
@@ -207,7 +223,11 @@ def parse_departure(row: dict[str, Any]) -> dict[str, Any]:
         "delay": text(first(row, "delay", "delay_seconds", "delaySeconds")),
         "vehicle_id": text(first(row, "vehicle_id", "vehicleId")),
         "monitored": row.get("monitored"),
-        "wheelchair_accessible": row.get("wheelchair_accessible") or row.get("wheelchairAccessible"),
+        "wheelchair_accessible": (
+            row["wheelchair_accessible"]
+            if row.get("wheelchair_accessible") is not None
+            else row.get("wheelchairAccessible")
+        ),
         "raw": row,
     }
 
@@ -393,8 +413,8 @@ def parse_lat_lon(value: str) -> tuple[float, float] | None:
         lon = float(parts[1])
     except ValueError:
         return None
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-        die("--near coordinates must be in 'lat,lon' order")
+    if not (isfinite(lat) and isfinite(lon) and -90 <= lat <= 90 and -180 <= lon <= 180):
+        die("--near coordinates must be in 'lat,lon' order", code=2)
     return lat, lon
 
 
@@ -402,13 +422,17 @@ def distance_m(lat1: float, lon1: float, lat2: Any, lon2: Any) -> int | None:
     if lat2 in (None, "") or lon2 in (None, ""):
         return None
     try:
+        lat2_f = float(lat2)
+        lon2_f = float(lon2)
+        if not (isfinite(lat2_f) and isfinite(lon2_f)):
+            return None
         p1 = radians(lat1)
-        p2 = radians(float(lat2))
-        dp = radians(float(lat2) - lat1)
-        dl = radians(float(lon2) - lon1)
+        p2 = radians(lat2_f)
+        dp = radians(lat2_f - lat1)
+        dl = radians(lon2_f - lon1)
     except (TypeError, ValueError):
         return None
-    a = sin(dp / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
+    a = min(1.0, max(0.0, sin(dp / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2))
     return round(6371000 * 2 * atan2(sqrt(a), sqrt(1 - a)))
 
 
@@ -465,23 +489,31 @@ def alert_is_bus_relevant(alert: dict[str, Any], types: dict[str, str]) -> bool:
 
 def cmd_stops(args: argparse.Namespace) -> None:
     started = time.perf_counter()
-    rows = [stop for stop in fetch_stops() if is_regular_stop(stop)]
-    if args.query:
-        q = args.query.lower()
-        rows = [stop for stop in rows if q in stop_search_text(stop)]
+    if args.query is not None and args.query_opt is not None:
+        die("provide either positional query or --query, not both", code=2)
+    query = args.query_opt if args.query_opt is not None else args.query
+    all_stops = [stop for stop in fetch_stops() if is_regular_stop(stop)]
     near = None
+    near_coords: tuple[float, float] | None = None
     if args.near:
-        lat, lon, source = resolve_near_location(args.near, rows)
+        lat, lon, source = resolve_near_location(args.near, all_stops)
+        near_coords = (lat, lon)
+        near = {"input": args.near, "lat": lat, "lon": lon, "resolved_from": source}
+    rows = all_stops
+    if query:
+        q = query.lower()
+        rows = [stop for stop in rows if q in stop_search_text(stop)]
+    if near_coords is not None:
+        lat, lon = near_coords
         for stop in rows:
             stop["distance_m"] = distance_m(lat, lon, stop.get("stop_lat"), stop.get("stop_lon"))
         rows = [stop for stop in rows if stop.get("distance_m") is not None]
         rows.sort(key=lambda stop: stop["distance_m"])
-        near = {"input": args.near, "lat": lat, "lon": lon, "resolved_from": source}
     rows = collect_bus_stops(rows, args.limit)
     data = {
         "source": "metlink",
         "network": "wellington-region-buses",
-        "query": args.query,
+        "query": query,
         "near": near,
         "returned": len(rows),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -634,7 +666,7 @@ def cmd_vehicles(args: argparse.Namespace) -> None:
 
 def emit(data: dict[str, Any], as_json: bool, printer: Any) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         printer(data)
 
@@ -792,6 +824,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("stops", help="search Metlink bus stops")
     sp.add_argument("query", nargs="?", default=None, help="filter by stop name, code, id, or description")
+    sp.add_argument("--query", dest="query_opt", default=None, help="filter by stop name, code, id, or description")
     sp.add_argument("--near", help="sort by distance from a stop name/code/id or 'lat,lon'")
     sp.add_argument("--limit", type=positive_int, default=20)
     sp.add_argument("--json", action="store_true")

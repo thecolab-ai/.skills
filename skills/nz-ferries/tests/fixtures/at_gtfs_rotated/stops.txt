@@ -1,0 +1,6 @@
+stop_id,stop_code,stop_name
+9711-f00ba411,9711,Downtown Ferry Terminal Pier 11
+9790-c0ffee99,9790,Matiatia Ferry Terminal
+9901-newpier9,9901,Downtown Ferry Terminal Pier 9
+9902-newdev01,9902,Devonport Ferry Terminal
+1001-busstop1,1001,Devonport Shops Bus Stop

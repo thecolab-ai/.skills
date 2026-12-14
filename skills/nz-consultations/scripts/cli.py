@@ -45,16 +45,20 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def select(rows: list[dict[str, object]], args: argparse.Namespace) -> list[dict[str, object]]:
+def validate_args(args: argparse.Namespace) -> None:
     if not 1 <= args.limit <= 100:
         raise ValueError("--limit must be between 1 and 100")
+    if args.command == "closing-soon" and not 0 <= args.days <= 366:
+        raise ValueError("--days must be between 0 and 366")
+
+
+def select(rows: list[dict[str, object]], args: argparse.Namespace) -> list[dict[str, object]]:
+    validate_args(args)
     if args.command == "open":
         selected = [row for row in rows if row["status"] == "open"]
     elif args.command == "recently-closed":
         selected = [row for row in rows if row["status"] == "closed"]
     elif args.command == "closing-soon":
-        if not 0 <= args.days <= 366:
-            raise ValueError("--days must be between 0 and 366")
         today = date.today()
         try:
             from datetime import datetime
@@ -85,11 +89,12 @@ def select(rows: list[dict[str, object]], args: argparse.Namespace) -> list[dict
     return selected[: args.limit]
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     retrieved_at = utc_now()
     try:
+        validate_args(args)
         html = nzfetch.fetch_text(SOURCE_URL, timeout=25, allowed_hosts=ALLOWED_HOSTS)
         data = select(parse_consultations(html, SOURCE_URL, retrieved_at), args)
         envelope = result_envelope(
@@ -104,7 +109,7 @@ def main() -> int:
             blocked=False,
         )
         if args.json:
-            print(json.dumps(envelope, indent=2, ensure_ascii=False))
+            print(json.dumps(envelope, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             for row in data:
                 print(f"{row['closes_on'] or 'date unknown'} | {row['agency']} | {row['title']}")
@@ -113,16 +118,22 @@ def main() -> int:
                 print("No matching consultations in the current official listing.")
         return 0
     except ValueError as exc:
-        print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}), file=sys.stderr)
+        print(
+            json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}, allow_nan=False),
+            file=sys.stderr,
+        )
         return 2 if str(exc).startswith("--") else 6
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "message": str(exc), "retry_after": exc.retry_after}), file=sys.stderr)
+        print(
+            json.dumps({"error": "rate_limited", "message": str(exc), "retry_after": exc.retry_after}, allow_nan=False),
+            file=sys.stderr,
+        )
         return 4
     except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "blocked", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 4
     except nzfetch.FetchError as exc:
-        print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr)
+        print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr)
         return 5
 
 

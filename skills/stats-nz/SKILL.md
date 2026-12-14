@@ -118,7 +118,7 @@ python3 skills/stats-nz/scripts/cli.py search "gross domestic product" --limit 5
 - Stats NZ is the upstream source for all implemented commands
 - No API key, username, password, cookie, or browser session is required for implemented commands
 - `cpi`, `fpi`, `gdp`, `migration`, `series`, and `search` use the public Stats NZ large-datasets CSV catalogue at `https://www.stats.govt.nz/large-datasets/csv-files-for-download/`
-- `fpi` resolves the latest Food Price Index "index numbers" CSV on that page; the bulk-CSV page can host an older FPI release than Infoshare, so it auto-freshens when a newer CSV is posted
+- `fpi` resolves the latest Selected price indexes CSV on that page (which carries `CPIM.SE901` monthly after Stats NZ retired standalone Food Price Index CSVs in September 2023)
 - `population` uses public Stats NZ indicator, projection release, and regional-council place-summary pages. It still reads estimated resident population only
 - `place-travel` reads one place-summary page on `tools.summaries.stats.govt.nz` and returns the main-means-of-travel-to-work rows for usual residence or workplace address. One place per call, 15-second timeout, and a 2 MB page cap. A suppressed cell keeps the published confidentiality indicator and does not invent a percent or count. An empty travel section is a failure
 - The modern Stats NZ OData/API surface was not wired because live discovery indicated subscription-key requirements; this skill stays no-login and read-only

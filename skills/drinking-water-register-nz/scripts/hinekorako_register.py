@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import http.cookiejar
 import html
 import json
@@ -40,7 +41,10 @@ class PortalSession:
         request = urllib.request.Request(url, data=data, headers=request_headers, method="POST" if data else "GET")
         try:
             with self.opener.open(request, timeout=25) as response:
-                return nzfetch._decompress(response.read(), response.headers.get("Content-Encoding"))
+                return nzfetch._decompress(
+                    nzfetch._read_response_limited(response),
+                    response.headers.get("Content-Encoding"),
+                )
         except urllib.error.HTTPError as exc:
             if exc.code == 429:
                 raise nzfetch.RateLimited(
@@ -50,7 +54,7 @@ class PortalSession:
             if exc.code in {403, 406, 451}:
                 raise nzfetch.Blocked(f"Hinekōrako public register blocked the request (HTTP {exc.code})") from exc
             raise nzfetch.FetchError(f"HTTP {exc.code} from Hinekōrako public register") from exc
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError) as exc:
             raise nzfetch.FetchError(f"Hinekōrako public register network error: {exc}") from exc
 
 
@@ -171,12 +175,17 @@ def parse_supply_detail(page_html: str, source_url: str, retrieved_at: str) -> d
         if not label_match:
             continue
         label = re.sub(r"[^a-z0-9]+", "_", _clean(label_match.group(1)).lower()).strip("_")
-        input_match = re.search(r'<input\b[^>]*\bvalue="([^"]*)"[^>]*(?:readonly|disabled)', cell, re.S | re.I)
+        input_match = re.search(
+            r'<input\b[^>]*\bvalue="([^"]*)"[^>]*(?:readonly|disabled)|<input\b[^>]*(?:readonly|disabled)[^>]*\bvalue="([^"]*)"',
+            cell,
+            re.S | re.I,
+        )
         status_match = re.search(r'<span\b[^>]*class="[^"]*status[^"]*"[^>]*>(.*?)</span>', cell, re.S | re.I)
         if status_match:
             fields[label] = _clean(status_match.group(1))
         elif input_match:
-            fields[label] = _clean(input_match.group(1))
+            raw_val = input_match.group(1) if input_match.group(1) is not None else input_match.group(2)
+            fields[label] = _clean(raw_val)
         elif re.search(r'<input\b[^>]*type="checkbox"[^>]*checked', cell, re.I):
             fields[label] = True
         elif "checkbox-cell" in cell:
@@ -188,10 +197,22 @@ def parse_supply_detail(page_html: str, source_url: str, retrieved_at: str) -> d
         absolute = urllib.parse.urljoin(source_url, html.unescape(href))
         if re.search(r"\.(?:pdf|docx?|xlsx?)(?:\?|$)", absolute, re.I):
             documents.append({"title": _clean(title), "url": absolute})
+    visible_html = re.sub(r"<script\b.*?</script>", " ", page_html, flags=re.S | re.I)
+    suppressed_flags = any(
+        bool(fields.get(key))
+        for key in (
+            "supply_details_suppressed",
+            "acceptable_solutions_suppressed",
+            "supply_components_suppressed",
+            "supply_relationships_suppressed",
+        )
+    )
     fields.update(
         {
             "documents": documents,
-            "information_withheld": "Some information about this supply has been withheld" in page_html,
+            "information_withheld": suppressed_flags or (
+                "Some information about this supply has been withheld" in visible_html
+            ),
             "what_this_does_not_prove": [
                 "current potability",
                 "current compliance",

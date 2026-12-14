@@ -58,6 +58,7 @@ TIDE_ALIASES: dict[str, str] = {
     "bethells": "Anawhata",
     "bethells beach": "Anawhata",
     "te henga": "Anawhata",
+    "manu bay": "Raglan",
     "raglan surf": "Raglan",
     "mt maunganui": "Moturiki Island",
     "mount maunganui": "Moturiki Island",
@@ -108,9 +109,14 @@ REGION_BREAKS: dict[str, list[str]] = {
 }
 
 
+class CliError(RuntimeError):
+    def __init__(self, message: str, code: int = 1) -> None:
+        super().__init__(message)
+        self.code = code
+
+
 def die(message: str, code: int = 1) -> None:
-    print(f"nz-tides-surf: {message}", file=sys.stderr)
-    raise SystemExit(code)
+    raise CliError(message, code)
 
 
 def request_text(url: str, *, accept: str = "text/html,application/xhtml+xml,*/*;q=0.7", timeout: int = 25) -> tuple[str, str]:
@@ -293,7 +299,7 @@ def parse_linz_csv(text: str, port_name: str, source_url: str) -> list[dict[str,
 
 
 def fetch_linz_tides(port: dict[str, Any], start: date, days: int) -> tuple[list[dict[str, Any]], list[str]]:
-    prediction_file = port.get("prediction_file") or port["name"]
+    prediction_file = str(port.get("prediction_file") or "").strip()
     if not prediction_file:
         die(f"{port['name']} has no direct LINZ annual tide prediction CSV; use its reference port {port.get('reference_port') or 'from the ports list'}")
     end = start + timedelta(days=days)
@@ -664,11 +670,18 @@ def cmd_best_break(args: argparse.Namespace) -> None:
     if not names:
         die(f"unsupported region {args.region!r}; choose one of: {', '.join(sorted(REGION_BREAKS))}")
     target_date = parse_date(args.date) if args.date else nz_today() + timedelta(days=1)
+    day_offset = (target_date - nz_today()).days
+    if day_offset < 0 or day_offset > 6:
+        die(f"--date {target_date.isoformat()} is outside SwellMap's 7-day forecast window ({nz_today().isoformat()} to {(nz_today() + timedelta(days=6)).isoformat()})")
+    forecast_days = max(3, min(7, day_offset + 1))
     contenders = []
     errors = []
+    fetched_count = 0
+    no_forecast_breaks = []
     for name in names:
         try:
-            forecast = surf_payload(name, 3)
+            forecast = surf_payload(name, forecast_days)
+            fetched_count += 1
             score = score_rows(forecast["forecast"], target_date)
             if score:
                 contenders.append(
@@ -681,15 +694,31 @@ def cmd_best_break(args: argparse.Namespace) -> None:
                         **score,
                     }
                 )
-        except SystemExit as e:
+            else:
+                no_forecast_breaks.append(forecast.get("spot") or name)
+        except CliError as e:
             errors.append({"break": name, "error": str(e)})
+    if fetched_count == 0 and errors:
+        summary = "; ".join(f"{item['break']}: {item['error']}" for item in errors[:3])
+        die(f"all {len(names)} break forecast fetch(es) failed for {region}: {summary}")
     contenders.sort(key=lambda row: (row.get("avg_rating") or -1, row.get("avg_period_s") or -1, row.get("avg_wave_m") or -1), reverse=True)
+    if contenders:
+        status = "partial" if errors else "ok"
+    elif errors:
+        status = "partial_failure_no_forecast"
+    else:
+        status = "no_forecast_for_date"
     data = {
         "region": region,
         "date": target_date.isoformat(),
         "window": "morning 05:00-11:59 NZ time, falling back to all-day samples if needed",
         "source": "SwellMap surf forecast",
         "timezone": "Pacific/Auckland",
+        "status": status,
+        "total_breaks": len(names),
+        "fetched_count": fetched_count,
+        "failed_count": len(errors),
+        "no_forecast_breaks": no_forecast_breaks,
         "best": contenders[0] if contenders else None,
         "contenders": contenders,
         "errors": errors,
@@ -700,13 +729,29 @@ def cmd_best_break(args: argparse.Namespace) -> None:
 def print_best_break(data: dict[str, Any]) -> None:
     print(f"Best break: {data['region']} on {data['date']} ({data['window']})")
     best = data.get("best")
+    errors = data.get("errors") or []
     if not best:
-        print("No comparable forecast rows found.")
+        if errors:
+            summary = "; ".join(f"{item['break']}: {item['error']}" for item in errors[:3])
+            fetched = data.get("fetched_count", 0)
+            total = data.get("total_breaks", fetched + len(errors))
+            print(
+                f"No comparable forecast rows found for {data['date']} "
+                f"({fetched} of {total} break fetch(es) succeeded without target-date samples; "
+                f"{len(errors)} of {total} failed: {summary})."
+            )
+        else:
+            print("No comparable forecast rows found.")
         return
     print(f"Pick: {best['name']} - avg rating {best['avg_rating']}/10, wave {best.get('avg_wave_m')} m, period {best.get('avg_period_s')} s")
     print()
     for row in data["contenders"]:
         print(f"{row['name']}: rating {row['avg_rating']}/10, wave {row.get('avg_wave_m')} m, period {row.get('avg_period_s')} s")
+    if errors:
+        summary = "; ".join(f"{item['break']}: {item['error']}" for item in errors[:3])
+        total = data.get("total_breaks", len(data["contenders"]) + len(errors))
+        print()
+        print(f"Partial fetch errors ({len(errors)} of {total} failed): {summary}")
 
 
 def cmd_marine(args: argparse.Namespace) -> None:
@@ -842,7 +887,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except CliError as exc:
+        print(f"nz-tides-surf: {exc}", file=sys.stderr)
+        raise SystemExit(exc.code)
 
 
 if __name__ == "__main__":

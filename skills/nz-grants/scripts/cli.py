@@ -14,6 +14,7 @@ import csv
 import html as html_lib
 import io
 import json
+import math
 import pathlib
 import re
 import sys
@@ -35,16 +36,39 @@ CLASS4_FALLBACK_CSV = (
 )
 GRANTED_URL = "https://www.granted.govt.nz/"
 COMMUNITY_BASE = "https://www.communitymatters.govt.nz"
-COMMUNITY_FUNDS_URL = COMMUNITY_BASE + "/funds/"
+COMMUNITY_FUNDS_URL = COMMUNITY_BASE + "/"
+ALLOWED_HOSTS = {
+    "catalogue.data.govt.nz",
+    "www.communitymatters.govt.nz",
+    "www.granted.govt.nz",
+}
 UA = "nz-grants-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 DEFAULT_TIMEOUT = 20
 MAX_LIMIT = 200
 
 MONEY_FIELDS = ("Amount_Requested_Final", "Amount_Granted_Final", "Amount_Refunded_Clean")
+CLASS4_REQUIRED_FIELDS = ("Status",) + MONEY_FIELDS
 
 
 class UpstreamUnavailable(RuntimeError):
-    pass
+    """Transport failure: the source could not be reached (exit 5)."""
+
+    exit_code = 5
+    error = "upstream_unavailable"
+
+
+class UpstreamBlocked(UpstreamUnavailable):
+    """The source answered with a block, challenge or rate limit (exit 4)."""
+
+    exit_code = 4
+    error = "blocked"
+
+
+class SourceSchemaError(UpstreamUnavailable):
+    """The source answered but not in the expected shape (exit 6)."""
+
+    exit_code = 6
+    error = "source_schema_changed"
 
 
 def die(message: str, code: int = 1) -> None:
@@ -55,31 +79,33 @@ def die(message: str, code: int = 1) -> None:
 ACCEPT_HEADER = "text/html,application/json,text/csv,application/csv,*/*;q=0.8"
 
 
-def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> bytes:
+def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT, *, expect_json: bool = False) -> bytes:
     try:
         body, _content_type, _final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
             accept=ACCEPT_HEADER,
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
+            expect_json=expect_json,
+            allowed_hosts=ALLOWED_HOSTS,
         )
         return body
     except nzfetch.Blocked as exc:
-        raise UpstreamUnavailable(f"network error fetching {url}: {exc}") from exc
+        raise UpstreamBlocked(f"blocked fetching {url}: {exc}") from exc
     except nzfetch.FetchError as exc:
         raise UpstreamUnavailable(str(exc)) from exc
 
 
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
-    return fetch_bytes(url, timeout=timeout).decode("utf-8", "replace")
+    return fetch_bytes(url, timeout=timeout, expect_json=False).decode("utf-8", "replace")
 
 
 def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
-    raw = fetch_bytes(url, timeout=timeout).decode("utf-8", "replace")
+    raw = fetch_bytes(url, timeout=timeout, expect_json=True).decode("utf-8", "replace")
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise UpstreamUnavailable(f"invalid JSON from {url}: {exc}") from exc
+        raise SourceSchemaError(f"invalid JSON from {url}: {exc}") from exc
 
 
 def ckan(action: str, params: dict[str, Any], timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
@@ -111,26 +137,34 @@ def class4_csv_url(timeout: int = DEFAULT_TIMEOUT) -> tuple[str, list[dict[str, 
     return CLASS4_FALLBACK_CSV, resources, package_url
 
 
-def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
-    url, _, _ = class4_csv_url(timeout=min(timeout, DEFAULT_TIMEOUT))
+def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, str]]:
+    if not url:
+        url, _, _ = class4_csv_url(timeout=min(timeout, DEFAULT_TIMEOUT))
     try:
         body, _content_type, _final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
             accept=ACCEPT_HEADER,
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
-        raise UpstreamUnavailable(f"network error downloading Class 4 CSV: {exc}") from exc
+        raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {exc}") from exc
     except nzfetch.FetchError as exc:
         raise UpstreamUnavailable(f"error downloading Class 4 CSV: {exc}") from exc
     text = io.StringIO(body.decode("utf-8-sig", "replace"))
     try:
         reader = csv.DictReader(text)
+        # An HTTP 200 error/maintenance page parses as a one-column "CSV"; require
+        # the documented columns so it fails closed instead of matching nothing.
+        missing = [field for field in CLASS4_REQUIRED_FIELDS if field not in (reader.fieldnames or [])]
+        if missing:
+            raise SourceSchemaError(f"source schema changed: Class 4 CSV is missing columns {', '.join(missing)}")
         for row in reader:
             yield row
     except csv.Error as exc:
-        raise UpstreamUnavailable(f"invalid Class 4 CSV: {exc}") from exc
+        raise SourceSchemaError(f"source schema: invalid Class 4 CSV: {exc}") from exc
 
 
 def norm(value: Any) -> str:
@@ -142,9 +176,11 @@ def money(value: Any) -> float:
     if not text or text.lower() in {"n/a", "na", "-", ".."}:
         return 0.0
     try:
-        return float(text)
+        number = float(text)
     except ValueError:
         return 0.0
+    # float() accepts "NaN"/"Infinity"; those are not amounts and are not valid JSON.
+    return number if math.isfinite(number) else 0.0
 
 
 def parse_date(value: Any) -> tuple[int | None, int | None]:
@@ -159,14 +195,20 @@ def parse_date(value: Any) -> tuple[int | None, int | None]:
     return None, None
 
 
-def period_matches(row: dict[str, str], period: str | None) -> bool:
+def validate_period(period: str | None) -> tuple[int, int] | None:
     if not period:
-        return True
+        return None
     m = re.fullmatch(r"(20\d{2})-H([12])", period.strip(), flags=re.I)
     if not m:
         raise ValueError("--period must look like 2024-H1 or 2024-H2")
-    want_year = int(m.group(1))
-    want_half = int(m.group(2))
+    return int(m.group(1)), int(m.group(2))
+
+
+def period_matches(row: dict[str, str], period: str | None) -> bool:
+    parsed = validate_period(period)
+    if parsed is None:
+        return True
+    want_year, want_half = parsed
     year, month = parse_date(row.get("Date_of_Accept/Decline"))
     if year is None:
         year_text = row.get("Year_of_Accept/Decline") or row.get("Year") or ""
@@ -204,11 +246,12 @@ def class4_match(row: dict[str, str], args: argparse.Namespace) -> bool:
 
 
 def command_class4(args: argparse.Namespace) -> dict[str, Any]:
+    validate_period(args.period)
     csv_url, resources, package_url = class4_csv_url(timeout=args.timeout)
     records: list[dict[str, Any]] = []
     scanned = matched = accepted = declined = 0
     total_requested = total_granted = total_refunded = 0.0
-    for row in csv_rows(timeout=max(args.timeout, 60)):
+    for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60)):
         scanned += 1
         if not class4_match(row, args):
             continue
@@ -256,15 +299,50 @@ def resource_summary(resource: dict[str, Any]) -> dict[str, Any]:
 
 
 class LinkTextParser(HTMLParser):
-    def __init__(self) -> None:
-        super().__init__()
+    # Site chrome is any <nav>, any element carrying an explicit chrome landmark
+    # role (banner, contentinfo, navigation), plus a role-less <header>/<footer>
+    # that belongs to the page rather than to a piece of content. Per HTML5
+    # sectioning, a header/footer inside <article>, <section>, <main> or <aside>
+    # (or an element with a content landmark role) is that content's own header
+    # (e.g. a fund card's <article><header><h3><a>), so it is not chrome. An
+    # explicit ARIA landmark role always wins over that nesting rule, because a
+    # CMS may wrap the page banner and footer in a generic layout <section>.
+    _content_tags = {"article", "section", "main", "aside"}
+    _scope_tags = _content_tags | {"nav", "header", "footer"}
+    _chrome_roles = {"banner", "contentinfo", "navigation"}
+    _content_roles = {"main", "article", "region", "complementary"}
+    _void_tags = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+
+    def __init__(self, *, include_navigation: bool = True) -> None:
+        super().__init__(convert_charrefs=True)
         self.links: list[dict[str, str]] = []
         self._href: str | None = None
         self._text: list[str] = []
+        self._title_parts: list[str] = []
         self.title: str | None = None
         self._in_title = False
         self._skip = 0
+        self._include_navigation = include_navigation
+        # Open scoping elements as (tag, is_chrome, is_content) triples. Elements
+        # sharing a tag name with an open role-bearing scope are tracked as
+        # neutral entries so their end tags cannot close that scope early.
+        self._scopes: list[tuple[str, bool, bool]] = []
         self.text_parts: list[str] = []
+
+    def _open_scope(self, tag: str, attr: dict[str, str | None]) -> None:
+        if tag in self._void_tags:
+            return
+        roles = set((attr.get("role") or "").lower().split())
+        in_content = any(content for _name, _chrome, content in self._scopes)
+        if roles & self._chrome_roles:
+            self._scopes.append((tag, True, False))
+        elif roles & self._content_roles:
+            self._scopes.append((tag, False, True))
+        elif tag in self._scope_tags:
+            chrome = tag == "nav" or (tag in {"header", "footer"} and not in_content)
+            self._scopes.append((tag, chrome, tag in self._content_tags))
+        elif any(name == tag for name, _chrome, _content in self._scopes):
+            self._scopes.append((tag, False, False))
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attr = dict(attrs)
@@ -272,8 +350,10 @@ class LinkTextParser(HTMLParser):
             self._skip += 1
         if tag == "title":
             self._in_title = True
+            self._title_parts = []
+        self._open_scope(tag, attr)
         if tag == "a":
-            self._href = attr.get("href")
+            self._href = attr.get("href") if self._include_navigation or not self._in_chrome() else None
             self._text = []
         if tag in {"p", "li", "h1", "h2", "h3", "br"} and not self._skip:
             self.text_parts.append("\n")
@@ -281,28 +361,37 @@ class LinkTextParser(HTMLParser):
     def handle_endtag(self, tag: str) -> None:
         if tag in {"script", "style", "svg", "noscript"} and self._skip:
             self._skip -= 1
+        # Close the nearest open scope of this name; a stray end tag is ignored.
+        for index in range(len(self._scopes) - 1, -1, -1):
+            if self._scopes[index][0] == tag:
+                del self._scopes[index:]
+                break
         if tag == "title":
             self._in_title = False
-        if tag == "a" and self._href:
-            label = " ".join(" ".join(self._text).split())
-            if label:
-                self.links.append({"href": self._href, "text": html_lib.unescape(label)})
+            title = " ".join("".join(self._title_parts).split())
+            if title:
+                self.title = title
+        if tag == "a" and self._href is not None:
+            label = " ".join("".join(self._text).split())
+            if self._href.strip() and label:
+                self.links.append({"href": self._href, "text": label})
             self._href = None
             self._text = []
         if tag in {"p", "li", "h1", "h2", "h3"} and not self._skip:
             self.text_parts.append("\n")
 
+    def _in_chrome(self) -> bool:
+        return any(chrome for _name, chrome, _content in self._scopes)
+
     def handle_data(self, data: str) -> None:
         if self._in_title:
-            text = " ".join(data.split())
-            if text:
-                self.title = html_lib.unescape(text)
+            self._title_parts.append(data)
         if self._href is not None:
             self._text.append(data)
         if not self._skip:
             text = " ".join(data.split())
             if text:
-                self.text_parts.append(html_lib.unescape(text) + " ")
+                self.text_parts.append(text + " ")
 
     def readable_text(self) -> str:
         lines = [" ".join(line.split()) for line in "".join(self.text_parts).splitlines()]
@@ -316,15 +405,60 @@ def slug_from_url(url: str) -> str:
     return path.split("/")[-1]
 
 
+NON_FUND_PATH_MARKERS = (
+    "__data",
+    "_design",
+    "wp-content",
+    "privacy",
+    "contact",
+    "accessibility",
+    "complaints",
+    "logging-into",
+    "ask-us",
+    "grant-recipient-information",
+    "important-dia-funding-dates",
+    "financial-requirements",
+    "how-we-can-help",
+    "results-reports",
+    "budgets",
+    "quotes",
+    "kiwaha",
+    "fundholders",
+    "statement-of-intent",
+    "committee-allocations",
+)
+LISTING_NAME_RE = re.compile(
+    r"(?:(?:latest|upcoming|recent) )?"
+    r"(?:(?:funding|funds?|grants?|community) )?"
+    r"(?:news(?: and events)?|events(?: and news| calendar)?|blog|calendar|sitemap|search|"
+    r"faqs?|announcements|updates|login|logout)"
+)
+FUND_KEYWORD_RE = re.compile(r"\b(?:funds?|grants?|schemes?|scholarships?|fellowships?|trusts?)\b", re.I)
+
+
+def is_listing_name(value: str) -> bool:
+    words = re.findall(r"[^\W_]+", value.casefold())
+    return bool(LISTING_NAME_RE.fullmatch(" ".join(words)))
+
+
 def looks_like_fund_link(item: dict[str, str]) -> bool:
-    href = item.get("href") or ""
+    href = (item.get("href") or "").strip()
     text = item.get("text") or ""
-    url = urllib.parse.urljoin(COMMUNITY_FUNDS_URL, href)
-    path = urllib.parse.urlparse(url).path.lower()
-    if any(skip in path for skip in ("wp-content", "privacy", "contact", "accessibility")):
+    if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
         return False
-    hay = (path + " " + text).lower()
-    return ("fund" in hay or "grant" in hay or "scholarship" in hay or "fellowship" in hay) and url.startswith(COMMUNITY_BASE)
+    url = urllib.parse.urljoin(COMMUNITY_FUNDS_URL, href)
+    parsed = urllib.parse.urlparse(url)
+    path = parsed.path.lower().strip("/")
+    if not path or any(skip in path for skip in NON_FUND_PATH_MARKERS):
+        return False
+    if is_listing_name(text) or any(is_listing_name(segment) for segment in path.split("/")):
+        return False
+    hay = path + " " + text
+    return (
+        bool(FUND_KEYWORD_RE.search(hay))
+        and parsed.scheme == "https"
+        and (parsed.hostname or "").lower() == "www.communitymatters.govt.nz"
+    )
 
 
 def normalise_fund_link(item: dict[str, str]) -> dict[str, Any]:
@@ -346,8 +480,9 @@ def extract_meta(html: str, name: str) -> str | None:
 
 def command_funds(args: argparse.Namespace) -> dict[str, Any]:
     page = fetch_text(COMMUNITY_FUNDS_URL, timeout=args.timeout)
-    parser = LinkTextParser()
+    parser = LinkTextParser(include_navigation=False)
     parser.feed(page)
+    parser.close()
     records: list[dict[str, Any]] = []
     seen: set[str] = set()
     for link in parser.links:
@@ -361,6 +496,13 @@ def command_funds(args: argparse.Namespace) -> dict[str, Any]:
         records.append(item)
         if len(records) >= args.limit:
             break
+    if not records:
+        # The page answered (HTTP 200) but holds no fund links: a maintenance or
+        # error page, or a changed layout. That is a source-schema failure, not
+        # a transport outage, and must never read as an empty healthy listing.
+        raise SourceSchemaError(
+            f"source schema changed: no CommunityMatters fund links found at {COMMUNITY_FUNDS_URL}"
+        )
     return {
         "kind": "fund_opportunities",
         "source": "CommunityMatters public funds page",
@@ -375,18 +517,17 @@ def command_fund_get(args: argparse.Namespace) -> dict[str, Any]:
     if slug.startswith("http://") or slug.startswith("https://"):
         url = slug
     else:
-        slug = slug.strip("/")
-        if slug.startswith("funds/"):
-            path = slug
-        else:
-            path = "funds/" + slug
-        url = urllib.parse.urljoin(COMMUNITY_BASE + "/", path + "/")
+        path = slug.strip("/")
+        if not path or ".." in path.split("/"):
+            raise ValueError("fund slug must be a non-empty Community Matters page slug")
+        url = urllib.parse.urljoin(COMMUNITY_BASE + "/", path)
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or (parsed.hostname or "").lower() != "www.communitymatters.govt.nz":
         raise ValueError("fund URL must use the declared Community Matters HTTPS host")
     page = fetch_text(url, timeout=args.timeout)
     parser = LinkTextParser()
     parser.feed(page)
+    parser.close()
     title = extract_meta(page, "og:title") or parser.title
     description = extract_meta(page, "description") or extract_meta(page, "og:description")
     text = parser.readable_text()
@@ -444,7 +585,7 @@ def print_fund(data: dict[str, Any]) -> None:
 
 def emit(data: dict[str, Any], json_flag: bool, human) -> None:
     if json_flag:
-        print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True))
+        print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False))
     else:
         human(data)
 
@@ -493,12 +634,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"nz-grants: {exc}", file=sys.stderr)
         return 1
     except UpstreamUnavailable as exc:
-        payload = {"error": "upstream_unavailable", "message": str(exc)}
+        payload = {"error": exc.error, "message": str(exc)}
+        if exc.exit_code == 4:
+            payload["blocked"] = True
         if getattr(args, "json", False):
-            print(json.dumps(payload, ensure_ascii=False, indent=2), file=sys.stderr)
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), file=sys.stderr)
         else:
-            print(f"Upstream unavailable: {exc}", file=sys.stderr)
-        return 2
+            label = {4: "Blocked", 6: "Source schema changed"}.get(exc.exit_code, "Upstream unavailable")
+            print(f"{label}: {exc}", file=sys.stderr)
+        return exc.exit_code
 
 
 if __name__ == "__main__":

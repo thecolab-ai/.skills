@@ -39,8 +39,8 @@ The contract sentinel is synthetic repository-policy metadata.
 
 ## Mapping maintenance
 
-`skill-map.json` contains 83 ordered rules covering 33 existing skills and
-five planned engines. Existing skill names, source URLs and auth modes were
+`skill-map.json` contains 83 ordered rules covering 38 existing skills. Existing
+skill names, source URLs and auth modes were
 read from their `skills/<name>/SKILL.md` files, then restricted to known
 capabilities. The rule matches hosts and optional path/ID fragments against
 the same direct or landing URL. `url_contains` entries are alternatives.
@@ -85,11 +85,11 @@ server types, and operations outside the allowlist before any request.
 Substring matching can still flag a synthetic invalid URL; bundled rows that
 remain routed were checked against that validator.
 
-The planned engines are `nz-stac`, `nz-ogc-records`, `gtfs-nz`,
-`nz-recycling-locator` and `akl-rainfall`. They are explicitly
-marked `planned` even if another installation has since added them. Update
-these statuses and rules after reviewing those skills. Unmatched sources use
-an empty `fetch_skills` list, never an invented fetch command.
+The five previously planned engines (`nz-stac`, `nz-ogc-records`, `gtfs-nz`,
+`nz-recycling-locator` and `akl-rainfall`) are now shipped in `skills/` and
+marked `existing`. Future engines that are not yet shipped in `skills/` use
+`planned` until reviewed and added. Unmatched sources use an empty
+`fetch_skills` list, never an invented fetch command.
 
 ## Live check limitations
 

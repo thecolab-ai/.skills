@@ -70,7 +70,40 @@ assert set(documents) == {
 }
 assert documents["supply_id"] == "AKA001" and documents["documents"][0]["title"] == "Public assurance document"
 assert "supply" not in documents and "registration_status" not in documents
-print("[PASS] fixture grid/detail fields, documents and safety caveats")
+
+# Fuzzy `supply` must return bounded summary matches while `documents` stays exact-only.
+stdout = io.StringIO()
+with mock.patch.object(cli, "fetch_supplies", return_value=(list(rows), "")):
+    with mock.patch.object(sys, "argv", [str(cli_path), "supply", "Aka", "--limit", "2", "--json"]):
+        with contextlib.redirect_stdout(stdout):
+            assert cli.main() == 0
+fuzzy_supply = json.loads(stdout.getvalue())
+assert len(fuzzy_supply["data"]) == 1 and fuzzy_supply["data"][0]["id"] == "AKA001", fuzzy_supply
+
+stdout_doc = io.StringIO()
+with mock.patch.object(cli, "fetch_supplies", return_value=(list(rows), "")):
+    with mock.patch.object(sys, "argv", [str(cli_path), "documents", "Aka", "--limit", "2", "--json"]):
+        with contextlib.redirect_stdout(stdout_doc):
+            assert cli.main() == 0
+fuzzy_doc = json.loads(stdout_doc.getvalue())
+assert fuzzy_doc["data"] == [], fuzzy_doc
+
+# Inline <script> template containing the withheld banner must not set information_withheld=True when not suppressed.
+base_html = (SKILL / "tests" / "fixtures" / "supply-detail.html").read_text(encoding="utf-8")
+script_html = base_html.replace(
+    "</body>",
+    "<script>if ($('#ta_supplydetailssuppressed').is(':checked')) { before('Some information about this supply has been withheld.'); }</script></body>",
+)
+parsed_script = parse_supply_detail(script_html, rows[0]["source_url"], "2026-07-19T00:00:00Z")
+assert parsed_script["information_withheld"] is False, "inline script template falsely triggered information_withheld"
+suppressed_html = base_html.replace(
+    "</tr></table>",
+    '</tr><tr><td class="cell checkbox-cell"><label class="field-label">Supply Details Suppressed</label><input type="checkbox" checked="checked" disabled="disabled"></td></tr></table>',
+)
+parsed_suppressed = parse_supply_detail(suppressed_html, rows[0]["source_url"], "2026-07-19T00:00:00Z")
+assert parsed_suppressed["information_withheld"] is True, "checked suppression checkbox must set information_withheld"
+
+print("[PASS] fixture grid/detail fields, documents, fuzzy supply search, and withheld flag")
 print("[PASS] exact ID/name document resolution rejects fuzzy-only matches and preserves document shape")
 print("[PASS] non-list grid Records fail closed through CLI exit 6 with a clean structured error")
 
@@ -85,7 +118,20 @@ if completed.returncode == 0:
     payload = json.loads(completed.stdout)
     assert payload["data"] and payload["data"][0]["supply_id"] == "AKA001"
     assert payload["data"][0]["source_url"].startswith("https://hinekorako.taumataarowai.govt.nz/")
+    if not any(payload["data"][0].get(k) for k in ("supply_details_suppressed", "acceptable_solutions_suppressed", "supply_components_suppressed", "supply_relationships_suppressed")):
+        assert payload["data"][0]["information_withheld"] is False, "live AKA001 had false information_withheld=True"
     print("[PASS] live official Hinekōrako supply and detail")
+    fuzzy_check = subprocess.run(
+        [sys.executable, str(SKILL / "scripts" / "cli.py"), "supply", "AKA", "--limit", "3", "--json"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+    assert fuzzy_check.returncode == 0, fuzzy_check.stderr
+    fuzzy_payload = json.loads(fuzzy_check.stdout)
+    assert fuzzy_payload["data"] and len(fuzzy_payload["data"]) <= 3, fuzzy_payload
+    print("[PASS] live fuzzy supply search returns bounded matches")
     document_check = subprocess.run(
         [sys.executable, str(SKILL / "scripts" / "cli.py"), "documents", "AKA001", "--limit", "2", "--json"],
         capture_output=True,

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import html
+import http.client
 import json
 import math
 import re
@@ -78,6 +79,8 @@ def fetch_text(
         raise CliError(f"network error calling {url}: {exc.reason}") from exc
     except TimeoutError as exc:
         raise CliError(f"request timed out after {timeout}s: {url}") from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise CliError(f"network error calling {url}: {exc}") from exc
 
 
 def cents(value: Any) -> float | None:
@@ -153,7 +156,12 @@ def normalize_variant(raw: dict[str, Any]) -> dict[str, Any]:
 
 
 def normalize_hit(raw: dict[str, Any]) -> dict[str, Any]:
-    variants = [normalize_variant(item) for item in raw.get("variants", []) if isinstance(item, dict)]
+    raw_variants = raw.get("variants")
+    variants = (
+        [normalize_variant(item) for item in raw_variants if isinstance(item, dict)]
+        if isinstance(raw_variants, list)
+        else []
+    )
     cheapest_raw = raw.get("cheapestVariant")
     cheapest = normalize_variant(cheapest_raw) if isinstance(cheapest_raw, dict) else None
     path = raw.get("bcCustomUrl") or ""
@@ -250,9 +258,30 @@ def apply_product_state(product: dict[str, Any], state: dict[str, Any]) -> None:
     variants = product.get("variants")
     if not isinstance(variants, list):
         raise CliError("Petdirect Product JSON-LD has no variants list")
+    if not variants:
+        sku = product.get("sku")
+        if sku:
+            evidence = by_sku.get(str(sku))
+        elif len(state_variants) == 1 and isinstance(state_variants[0], dict):
+            evidence = state_variants[0]
+        else:
+            evidence = None
+        if evidence is None:
+            raise CliError(f"Petdirect price semantics could not be verified for SKU {sku or 'unknown'}")
+        state_price = cents(evidence.get("discountedUnitPrice"))
+        if state_price is None:
+            raise CliError(f"Petdirect current price could not be verified for SKU {sku or 'unknown'}")
+        if not sku and evidence.get("sku"):
+            product["sku"] = evidence.get("sku")
+        product["price"] = state_price
+        product["rrp"] = cents(evidence.get("rrpPrice"))
+        product["member_price"] = bool(evidence.get("isMemberPrice"))
+        return
+    verified_any = False
     for variant in variants:
         if not isinstance(variant, dict):
             continue
+        verified_any = True
         evidence = by_sku.get(str(variant.get("sku")))
         if evidence is None:
             raise CliError(f"Petdirect price semantics could not be verified for SKU {variant.get('sku') or 'unknown'}")
@@ -262,6 +291,8 @@ def apply_product_state(product: dict[str, Any], state: dict[str, Any]) -> None:
         variant["price"] = state_price
         variant["rrp"] = cents(evidence.get("rrpPrice"))
         variant["member_price"] = bool(evidence.get("isMemberPrice"))
+    if not verified_any:
+        raise CliError("Petdirect Product JSON-LD contained no verifiable variants")
     priced = [item for item in variants if isinstance(item, dict) and item.get("price") is not None]
     if priced:
         cheapest = min(priced, key=lambda item: item["price"])
@@ -307,7 +338,10 @@ def search(query: str, limit: int, page: int, timeout: int) -> dict[str, Any]:
     # stop reading rather than downloading the duplicate multi-megabyte tail.
     markup, final_url = fetch_text(url, timeout, MAX_SEARCH_BYTES, allow_truncated=True)
     result = search_result(extract_server_state(markup))
-    hits = [normalize_hit(item) for item in result.get("hits", []) if isinstance(item, dict)][:limit]
+    raw_hits = result.get("hits")
+    if not isinstance(raw_hits, list):
+        raise CliError("Petdirect search state has no hits list")
+    hits = [normalize_hit(item) for item in raw_hits if isinstance(item, dict)][:limit]
     if result.get("nbHits", 0) and not hits:
         raise CliError("search reported matches but no products could be normalized")
     return {
@@ -345,7 +379,7 @@ def display_price(item: dict[str, Any]) -> str:
 
 def emit(data: dict[str, Any], json_output: bool) -> None:
     if json_output:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
     elif data["command"] == "search":
         print(f"{data['count']} Petdirect result(s) for {data['query']!r}")
         for item in data["results"]:

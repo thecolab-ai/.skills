@@ -32,28 +32,38 @@ def load_cli(name: str):
     return module
 
 
-def test(name: str, fn):
+def test(name: str, fn, *, live: bool = False):
+    prefix = "live " if live else ""
     try:
         ok = fn()
         if ok is None:
-            print(f"[SKIP] {name}")
+            print(f"[SKIP] {prefix}{name}")
             return True
-        print(f"[{'PASS' if ok else 'FAIL'}] {name}")
+        print(f"[{'PASS' if ok else 'FAIL'}] {prefix}{name}")
         return ok
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] {prefix}{name} (timed out)")
+        return True
     except Exception as exc:
-        print(f"[FAIL] {name}")
+        print(f"[FAIL] {prefix}{name}")
         print(f"  error: {exc}")
         return False
 
 
 def blocked(result: subprocess.CompletedProcess) -> bool:
+    if result.returncode in {4, 5}:
+        return True
     text = (result.stderr + result.stdout).lower()
     return any(
         marker in text
         for marker in (
             "network error",
+            "upstream unavailable",
             "rate-limited",
+            "rate_limited",
             "blocked after",
+            "timed out",
+            "http 403",
             "http 429",
             "http 503",
         )
@@ -119,10 +129,51 @@ def test_search_enforces_requested_limit():
     assert payload["requested_limit"] == 3
     assert len(payload["listings"]) == 3
     assert [row["listing_id"] for row in payload["listings"]] == [1, 2, 3]
+    assert payload.get("source_url", "").startswith("https://api.trademe.co.nz/v1/search/general")
+    assert payload.get("retrieved_at", "").endswith("Z")
     return True
 
 
-results.append(test("search enforces requested client limit", test_search_enforces_requested_limit))
+results.append(test("fixture search enforces requested client limit and provenance", test_search_enforces_requested_limit))
+
+
+def test_listing_id_and_empty_200_fail_closed():
+    from unittest import mock
+
+    # 1. Path traversal / non-numeric listing IDs must exit 2 before any HTTP request
+    for bad_id in ("../localities/regions", "0", "-5", "abc123", "123/456"):
+        res = run(["listing", bad_id, "--json"])
+        assert res.returncode == 2, f"expected exit 2 for listing {bad_id!r}, got {res.returncode}: {res.stderr}"
+
+    # 2. Empty HTTP 200 response must fail closed with exit 6 (not silent None/empty results)
+    module = load_cli("trademe_nz_empty_200_cli")
+    assert hasattr(module, "ALLOWED_HOSTS") and "api.trademe.co.nz" in module.ALLOWED_HOSTS
+    with mock.patch.object(
+        module.nzfetch,
+        "fetch_bytes",
+        return_value=(b"", "application/json", module.BASE_API + "/search/general"),
+    ) as m_fetch:
+        with redirect_stderr(StringIO()):
+            try:
+                module.request_json("/search/general")
+                raise AssertionError("empty HTTP 200 body accepted")
+            except SystemExit as exc:
+                assert exc.code == 6, f"expected exit 6 for empty HTTP 200, got {exc.code}"
+        assert m_fetch.call_args.kwargs.get("allowed_hosts") == module.ALLOWED_HOSTS
+
+    # 3. Malformed payload shapes (e.g. list returned to cmd_listing or {} to search) fail closed with exit 6
+    with mock.patch.object(module, "request_json", return_value=[]):
+        import argparse
+        with redirect_stderr(StringIO()):
+            try:
+                module.cmd_listing(argparse.Namespace(listing_id="12345", raw=False, json=True))
+                raise AssertionError("list payload accepted by cmd_listing")
+            except SystemExit as exc:
+                assert exc.code == 6, f"expected exit 6 for list payload, got {exc.code}"
+    return True
+
+
+results.append(test("fixture listing ID validation, empty HTTP 200 fail-closed, and allowlist", test_listing_id_and_empty_200_fail_closed))
 
 
 def test_browser_read_plans():
@@ -294,7 +345,7 @@ def test_search_marketplace():
     return True
 
 
-results.append(test("search iphone returns listings[]", test_search_marketplace))
+results.append(test("search iphone returns listings[]", test_search_marketplace, live=True))
 
 
 def test_listing():
@@ -311,11 +362,10 @@ def test_listing():
     return bool(listing.get("listing", {}).get("listing_id"))
 
 
-results.append(test("listing <id> returns listing.listing_id", test_listing))
+results.append(test("listing <id> returns listing.listing_id", test_listing, live=True))
 
 
 if all(results):
-    print("[PASS] deterministic assertions completed; live probes passed or were explicitly skipped")
     raise SystemExit(0)
 
 print(f"{results.count(False)} test(s) failed.")

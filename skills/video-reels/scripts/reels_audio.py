@@ -6,6 +6,7 @@ numpy + ffmpeg only. Every function is deterministic for the same input.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -128,27 +129,55 @@ def beat_grid(path: str | Path, bpm_min: float = 70, bpm_max: float = 180, beats
 def music_edit(src: str | Path, out: str | Path, bpm: float, phase: float, segments: list[tuple[float, int, int]], duration: float, beats_per_bar: int = 4, xfade: float = 0.025, fade_out: float = 1.75) -> dict:
     """Assemble (video_start_s, source_bar, n_bars) pieces with equal-power crossfades."""
     np = need_numpy()
+    if not math.isfinite(bpm) or bpm <= 0:
+        raise InputError("bpm must be a finite number greater than 0")
+    if not math.isfinite(phase) or phase < 0:
+        raise InputError("phase must be a finite number >= 0")
+    if not math.isfinite(duration) or not 0 < duration <= 1800:
+        raise InputError("duration must be a finite number between 0 and 1800 seconds")
+    if beats_per_bar < 1:
+        raise InputError("beats_per_bar must be at least 1")
+    if not math.isfinite(xfade) or xfade < 0:
+        raise InputError("xfade must be a finite number >= 0")
+    if not math.isfinite(fade_out) or fade_out < 0:
+        raise InputError("fade_out must be a finite number >= 0")
+    if not segments:
+        raise InputError("segments must not be empty")
     x = decode(src)
     bar = 60.0 / bpm * beats_per_bar
-    n = int(duration * SR)
+    n = max(1, int(round(duration * SR)))
     outbuf = np.zeros((n + SR, 2), np.float32)
-    xf = max(1, int(xfade * SR))
-    ramp = (np.sin(np.linspace(0, np.pi / 2, xf)) ** 2)[:, None].astype(np.float32)
+    xf = int(round(xfade * SR))
     placed = []
     for v0, b, nb in segments:
-        s = int((phase + bar * b) * SR) - xf
-        e = min(len(x), int((phase + bar * (b + nb)) * SR) + xf)
-        if s < 0 or s >= len(x) or e <= s:
+        if not math.isfinite(v0) or v0 < 0:
+            raise InputError(f"segment video_start must be finite and >= 0, got {v0!r}")
+        if b < 0 or nb < 1:
+            raise InputError(f"segment source_bar must be >= 0 and bars >= 1, got {b}:{nb}")
+        raw_s = int(round((phase + bar * b) * SR))
+        raw_e = int(round((phase + bar * (b + nb)) * SR))
+        if raw_s < 0 or raw_s >= len(x) or raw_e <= raw_s:
             raise InputError(f"segment source bar {b} (+{nb}) is outside the {len(x) / SR:.1f}s source")
+        lead = min(xf, raw_s)
+        tail = min(xf, max(0, len(x) - raw_e))
+        s = raw_s - lead
+        e = min(len(x), raw_e + tail)
         piece = x[s:e].copy()
-        piece[:xf] *= ramp
-        piece[-xf:] *= ramp[::-1]
-        d = int(v0 * SR) - xf
+        fade_in_n = min(lead if lead > 0 else xf, len(piece))
+        if fade_in_n > 0:
+            ramp_in = (np.sin(np.linspace(0, np.pi / 2, fade_in_n)) ** 2)[:, None].astype(np.float32)
+            piece[:fade_in_n] *= ramp_in
+        fade_out_n = min(tail if tail > 0 else xf, len(piece))
+        if fade_out_n > 0:
+            ramp_out = (np.sin(np.linspace(0, np.pi / 2, fade_out_n)) ** 2)[:, None].astype(np.float32)
+            piece[-fade_out_n:] *= ramp_out[::-1]
+        d = int(round(v0 * SR)) - lead
         if d < 0:
             piece = piece[-d:]
             d = 0
         end = min(len(outbuf), d + len(piece))
-        outbuf[d:end] += piece[: end - d]
+        if end > d:
+            outbuf[d:end] += piece[: end - d]
         placed.append({"video_start": v0, "source_bar": b, "bars": nb, "source_seconds": [round(phase + bar * b, 3), round(phase + bar * (b + nb), 3)]})
     outbuf = outbuf[:n]
     t = np.arange(n) / SR
@@ -295,10 +324,15 @@ def mix(spec: dict, out: str | Path, base: Path) -> dict:
         add(vo, x, float(line["at"]), db(float(line.get("gain_db", 0))))
     sfx = np.zeros((n, 2), np.float32)
     for i, hit in enumerate(spec.get("sfx", [])):
-        if hit.get("type", "impact") == "impact":
-            add(sfx, impact(float(hit.get("strength", 0.6)), seed=i + 1), float(hit["at"]) - 0.02)
-        elif hit.get("path"):
+        if not isinstance(hit, dict) or "at" not in hit:
+            raise InputError(f"sfx entry {i} must be an object with 'at'")
+        hit_type = hit.get("type")
+        if hit.get("path") and hit_type in (None, "", "file"):
             add(sfx, decode(resolve(hit["path"])), float(hit["at"]), db(float(hit.get("gain_db", 0))))
+        elif (hit_type or "impact") == "impact" and not hit.get("path"):
+            add(sfx, impact(float(hit.get("strength", 0.6)), seed=i + 1), float(hit["at"]) - 0.02)
+        else:
+            raise InputError(f"sfx entry {i} must specify either 'path' or type='impact'")
     duck_db = float(spec.get("duck_db", -11))
     duck = duck_curve(vo.mean(1), duck_db) if spec.get("vo") else np.ones(n, np.float32)
     levels = spec.get("levels", {})
