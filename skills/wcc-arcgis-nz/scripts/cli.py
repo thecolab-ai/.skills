@@ -18,6 +18,7 @@ import math
 import pathlib
 import re
 import sys
+import time
 import urllib.parse
 from typing import Any
 
@@ -131,47 +132,92 @@ def validate_redirect(requested_url: str, final_url: str) -> None:
         die(f"unsupported redirect host {host!r}", 7, "blocked_host")
 
 
+TRANSIENT_ARCGIS_RETRIES = 2
+TRANSIENT_ARCGIS_MARKERS = (
+    "site_not_initialized",
+    "service_not_started",
+    "temporarily unavailable",
+    "service is starting",
+    "service is being restarted",
+    "unable to complete operation",
+    "timed out",
+    "timeout",
+)
+
+
+def is_transient_arcgis_error(error: Any) -> bool:
+    """Identify transient ArcGIS Server JSON errors (e.g. cold restart / 5xx)."""
+    if not isinstance(error, dict):
+        return False
+    code = error.get("code")
+    if isinstance(code, int) and not isinstance(code, bool) and (code >= 500 or code == 429):
+        return True
+    parts = [str(error.get("message") or "")]
+    details = error.get("details")
+    if isinstance(details, list):
+        parts.extend(str(item) for item in details)
+    elif details is not None:
+        parts.append(str(details))
+    text = " ".join(parts).casefold()
+    return any(marker in text for marker in TRANSIENT_ARCGIS_MARKERS)
+
+
 def fetch_json(url: str, params: dict[str, Any] | None = None) -> tuple[Any, str]:
     if params:
         url += "?" + urllib.parse.urlencode(
             {key: value for key, value in params.items() if value is not None}
         )
-    try:
-        body, _content_type, final_url = nzfetch.fetch_bytes(
-            url,
-            timeout=45,
-            accept="application/json,*/*",
-            expect_json=True,
-            allowed_hosts=FETCH_HOSTS,
-        )
-    except nzfetch.RateLimited as exc:
-        die(
-            f"network error: rate_limited: retry_after={exc.retry_after}: {exc}",
-            4,
-            "rate_limited",
-        )
-    except nzfetch.Blocked as exc:
-        die(f"network error: {exc}", 4, "blocked")
-    except nzfetch.FetchError as exc:
-        die(f"upstream unavailable: {exc}", 5, "upstream_http_failure")
-    validate_redirect(url, final_url)
-    try:
-        data = json.loads(body.decode("utf-8", "replace"))
-    except (UnicodeError, json.JSONDecodeError) as exc:
-        die(
-            f"source schema failure: malformed ArcGIS JSON ({exc})",
-            6,
-            "malformed_response",
-        )
-    if isinstance(data, dict) and data.get("error"):
-        error = data["error"]
-        detail = error.get("message") if isinstance(error, dict) else None
-        die(
-            f"ArcGIS error: {detail or json.dumps(error, ensure_ascii=False)[:200]}",
-            5,
-            "upstream_http_failure",
-        )
-    return data, final_url
+    attempts = TRANSIENT_ARCGIS_RETRIES + 1
+    for attempt in range(attempts):
+        try:
+            body, _content_type, final_url = nzfetch.fetch_bytes(
+                url,
+                timeout=45,
+                accept="application/json,*/*",
+                expect_json=True,
+                allowed_hosts=FETCH_HOSTS,
+            )
+        except nzfetch.RateLimited as exc:
+            die(
+                f"network error: rate_limited: retry_after={exc.retry_after}: {exc}",
+                4,
+                "rate_limited",
+            )
+        except nzfetch.Blocked as exc:
+            die(f"network error: {exc}", 4, "blocked")
+        except nzfetch.FetchError as exc:
+            die(f"upstream unavailable: {exc}", 5, "upstream_http_failure")
+        validate_redirect(url, final_url)
+        try:
+            data = json.loads(body.decode("utf-8", "replace"))
+        except (UnicodeError, json.JSONDecodeError) as exc:
+            die(
+                f"source schema failure: malformed ArcGIS JSON ({exc})",
+                6,
+                "malformed_response",
+            )
+        if isinstance(data, dict) and data.get("error"):
+            error = data["error"]
+            detail = error.get("message") if isinstance(error, dict) else None
+            code = error.get("code") if isinstance(error, dict) else None
+            label = f"ArcGIS error ({code})" if isinstance(code, int) and not isinstance(code, bool) else "ArcGIS error"
+            rendered = detail or json.dumps(error, ensure_ascii=False)[:200]
+            if is_transient_arcgis_error(error):
+                if attempt + 1 < attempts:
+                    time.sleep(attempt + 1)
+                    continue
+                die(
+                    f"upstream unavailable: {label}: {rendered}",
+                    5,
+                    "upstream_http_failure",
+                )
+            die(
+                f"{label}: {rendered}",
+                5,
+                "upstream_http_failure",
+            )
+        return data, final_url
+    raise AssertionError("unreachable")
 
 
 def validate_item_id(reference: str) -> str:
@@ -978,7 +1024,12 @@ def cmd_identify(args: argparse.Namespace) -> None:
     )
 
 
-def fetch_csv_rows(url: str, timeout: int = 120) -> list[dict[str, str]]:
+def fetch_csv_rows(
+    url: str,
+    timeout: int = 120,
+    *,
+    allow_not_found: bool = False,
+) -> list[dict[str, str]] | None:
     try:
         text = nzfetch.fetch_text(
             url,
@@ -995,6 +1046,8 @@ def fetch_csv_rows(url: str, timeout: int = 120) -> list[dict[str, str]]:
     except nzfetch.Blocked as exc:
         die(f"network error: {exc}", 4, "blocked")
     except nzfetch.FetchError as exc:
+        if allow_not_found and "HTTP 404" in str(exc):
+            return None
         die(f"upstream unavailable: {exc}", 5, "upstream_http_failure")
     return list(csv.DictReader(io.StringIO(text)))
 
@@ -1103,28 +1156,30 @@ def cmd_sensors_latest(args: argparse.Namespace) -> None:
         months = [(parts[0], parts[1].zfill(2))]
     else:
         latest = max((s["latest"] or "" for s in meta), default="")
-        if len(latest) < 7:
-            die("source schema failure: countline metadata has no usable LATEST dates", 6)
-        year, month = latest[:4], latest[5:7]
+        date_match = re.match(r"^(\d{4})-(\d{2})\b", latest)
+        if not date_match or not 1 <= int(date_match.group(2)) <= 12:
+            die(
+                "source schema failure: countline metadata has no usable LATEST dates",
+                6,
+                "malformed_response",
+            )
+        year, month = date_match.group(1), date_match.group(2)
         if month == "01":
             months = [(year, month), (str(int(year) - 1), "12")]
         else:
             months = [(year, month), (year, f"{int(month) - 1:02d}")]
     rows = None
     used = None
-    for year, month in months:
+    for index, (year, month) in enumerate(months):
         url = SENSOR_BUCKET + (
             f"transport_sensors/countline_mobility/csv/{year}/{month}/countline_mobility_{year}_{month}.csv"
         )
-        try:
-            rows = fetch_csv_rows(url)
-            used = (year, month, url)
-            break
-        except SystemExit as exc:
-            # Only a missing file (upstream 404 → exit 5) falls back a month;
-            # blocked/rate-limited states must surface for the month they hit.
-            if exc.code != 5 or (year, month) == months[-1]:
-                raise
+        fetched = fetch_csv_rows(url, allow_not_found=index + 1 < len(months))
+        if fetched is None:
+            continue
+        rows = fetched
+        used = (year, month, url)
+        break
     summary = summarise_mobility(rows)
     out_rows = summary["rows"]
     for row in out_rows:
