@@ -436,6 +436,31 @@ class LinkContextRegressionTests(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual(self.urls(html, "Green Party"), ["https://elections.nz/assets/green-1.pdf"])
 
+    def test_year_subheading_does_not_hide_outer_party_document(self) -> None:
+        # Recheck fixA #466: the reporting-year heading describes the period, not a party.
+        html = (
+            '<section><h2>Green Party</h2>'
+            '<article><h3>2025 returns</h3>'
+            '<ul><li><a href="/assets/green-2025.pdf">PDF</a></li></ul>'
+            '</article></section>'
+        )
+        self.assertEqual(self.urls(html, "Green Party"), ["https://elections.nz/assets/green-2025.pdf"])
+        # A nested year heading under a different party stays excluded.
+        other = (
+            '<section><h2>Labour Party</h2>'
+            '<article><h3>2025 returns</h3>'
+            '<ul><li><a href="/assets/labour-2025.pdf">PDF</a></li></ul>'
+            '</article></section>'
+        )
+        self.assertEqual(self.urls(other, "Green Party"), [])
+        # Explicit party cells under a general year heading: only the matching row.
+        table = (
+            '<h2>2025 returns</h2><table>'
+            '<tr><td>Green Party</td><td><a href="/assets/green.pdf">PDF</a></td></tr>'
+            '<tr><td>Labour Party</td><td><a href="/assets/labour.pdf">PDF</a></td></tr></table>'
+        )
+        self.assertEqual(self.urls(table, "Green Party"), ["https://elections.nz/assets/green.pdf"])
+
     def test_heading_context_is_reported(self) -> None:
         rows = parse_document_links(
             '<section><h3>Green Party</h3><table><tr><td>Jane Doe</td><td><a href="/assets/green-1.pdf">PDF</a></td></tr></table></section>',

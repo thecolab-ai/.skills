@@ -262,6 +262,14 @@ class _DocumentLinkParser(HTMLParser):
         self._flush_heading()
 
 
+_PERIOD_YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
+
+
+def _is_period_heading(text: str) -> bool:
+    """True for year/period subheadings that cannot themselves name a party."""
+    return bool(_PERIOD_YEAR_RE.search(text)) and "party" not in text.casefold()
+
+
 def _link_context(link: dict[str, object], needle: str, page_has_blocks: bool) -> str | None:
     """Return the matching context for a link, or None when the query does not govern it.
 
@@ -277,6 +285,7 @@ def _link_context(link: dict[str, object], needle: str, page_has_blocks: bool) -
     chain = link["chain"]
     assert isinstance(chain, list)
     innermost_text = _squash(chain[0][0]["parts"])
+    under_other_heading = False
     for depth, (block, headings) in enumerate(chain):
         is_root = block["tag"] is None
         if depth == 0 and (not is_root or not page_has_blocks):
@@ -286,8 +295,14 @@ def _link_context(link: dict[str, object], needle: str, page_has_blocks: bool) -
             heading_text = " ".join(text for _, text in headings)
             if needle in heading_text.casefold():
                 return " ".join(f"{heading_text} {innermost_text}".split()) if depth else innermost_text
-            return None
-        if depth and not is_root:
+            # A reporting-period subheading (e.g. "2025 returns") does not disown
+            # the link; an enclosing block's heading may still name the party.
+            # Any other non-matching heading names a different subject.
+            if not _is_period_heading(heading_text):
+                return None
+            under_other_heading = True
+            continue
+        if depth and not is_root and not under_other_heading:
             own_text = _squash(block["own_parts"])
             if needle in own_text.casefold():
                 return " ".join(f"{own_text} {innermost_text}".split())
