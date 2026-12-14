@@ -68,7 +68,7 @@ SUGGEST_AUCKLAND = json.dumps(
                      {"value": "Auckland - Ponsonby", "data": {"city": "Auckland"}}]}
 )
 
-MARKET = "/rent-bond-and-bills/market-rent/"
+MARKET = "/rent-bond-and-bills/market-rent/updateMarketValueLocation/"
 SUGGEST = "/market-rent-api/suggestLocations"
 DATA_PAGE = "/about-tenancy-services/data-and-statistics/rental-bond-data/"
 TLA = "/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv"
@@ -128,25 +128,33 @@ def run_cli(argv: list[str], routes: dict[str, tuple]) -> tuple[int, dict, str]:
     return code, payload, err.getvalue()
 
 
-def market(body: str, ctype: str = HTML, status: int = 200) -> dict[str, tuple]:
+def market_json(table_html: str, finder: str = "") -> str:
+    """Wrap results-table markup in main's updateMarketValueLocation JSON shape."""
+    return json.dumps({"Finder": finder, "Table": table_html})
+
+
+def market(body: str, ctype: str = JSON, status: int = 200) -> dict[str, tuple]:
     return {MARKET: (status, body, ctype)}
 
 
+MARKET_RENT_JSON = market_json(MARKET_RENT_HTML)
+
+
 class FailingInputTests(unittest.TestCase):
-    """The blocking finding: valid HTML pages were classed as bot challenges (exit 4)."""
+    """Market-rent (main's JSON endpoint) and the Tenancy HTML data page."""
 
     def test_market_rent_valid_html_results_page(self):
         code, payload, err = run_cli(
             ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--bedrooms", "3", "--json"],
-            market(MARKET_RENT_HTML),
+            market(MARKET_RENT_JSON),
         )
         self.assertEqual(code, 0, payload or err)
         self.assertEqual(len(payload["records"]), 1)
         row = payload["records"][0]
         self.assertEqual((row["property_type"], row["size"], row["median_rent"]), ("House", "3 bedrooms", 680))
 
-    def test_market_rent_area_resolved_via_suggest_then_html(self):
-        routes = market(MARKET_RENT_HTML)
+    def test_market_rent_area_resolved_via_suggest_then_json(self):
+        routes = market(MARKET_RENT_JSON)
         routes[SUGGEST] = (200, SUGGEST_UNIQUE, JSON)
         code, payload, err = run_cli(["market-rent", "--area", "Avondale", "--json"], routes)
         self.assertEqual(code, 0, payload or err)
@@ -200,21 +208,21 @@ class PassingProbeTests(unittest.TestCase):
 
     def test_market_rent_filters(self):
         base = ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"]
-        code, payload, _ = run_cli(base + ["--property-type", "apartment"], market(MARKET_RENT_HTML))
+        code, payload, _ = run_cli(base + ["--property-type", "apartment"], market(MARKET_RENT_JSON))
         self.assertEqual(code, 0)
         self.assertEqual([(r["property_type"], r["median_rent"]) for r in payload["records"]], [("Apartment", 450)])
-        code, payload, _ = run_cli(base + ["--bedrooms", "2"], market(MARKET_RENT_HTML))
+        code, payload, _ = run_cli(base + ["--bedrooms", "2"], market(MARKET_RENT_JSON))
         self.assertEqual(code, 0)
         self.assertEqual([(r["property_type"], r["size"], r["median_rent"]) for r in payload["records"]],
                          [("House", "2 bedrooms", 560)])
-        code, payload, _ = run_cli(base + ["--period", "2026-05"], market(MARKET_RENT_HTML))
+        code, payload, _ = run_cli(base + ["--period", "2026-05"], market(MARKET_RENT_JSON))
         self.assertEqual(code, 0)
         self.assertEqual(payload["returned"], 5)
 
     def test_market_rent_bedrooms_3_plus(self):
         code, payload, _ = run_cli(
             ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--bedrooms", "3+", "--json"],
-            market(MARKET_RENT_HTML),
+            market(MARKET_RENT_JSON),
         )
         self.assertEqual(code, 0)
         self.assertEqual([r["size"] for r in payload["records"]], ["3 bedrooms", "3+ bedrooms", "4 bedrooms"])
@@ -235,96 +243,23 @@ class PassingProbeTests(unittest.TestCase):
         self.assertEqual(code, 6)
         self.assertEqual(payload["error"], "schema_failure")
 
-    def test_market_rent_html_without_table_fails_closed(self):
-        code, payload, _ = run_cli(
-            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(NOT_FOUND_HTML)
-        )
-        self.assertIn(code, (4, 5, 6))
-        self.assertEqual(code, 6)  # well-formed HTML without the table is schema drift
-        self.assertIn("table markup not found", payload["message"])
-
-    def test_market_rent_period_heading_without_table_fails_closed(self):
-        # Re-check #424: period heading preserved but the whole <table> missing.
-        start = MARKET_RENT_HTML.index("<table>")
-        end = MARKET_RENT_HTML.index("</table>") + len("</table>")
-        page = MARKET_RENT_HTML[:start] + MARKET_RENT_HTML[end:]
-        self.assertIn('class="search_details"', page)
-        code, payload, _ = run_cli(
-            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(page)
-        )
-        self.assertEqual(code, 6)
-        self.assertIn("table markup not found", payload["message"])
-
-    # Recheck-7 #424: zero rows is only a success inside the real results structure
-    # (marketrent-table container + period heading + a <table> with td.head_type).
-    def _without_table(self):
-        start = MARKET_RENT_HTML.index("<table>")
-        end = MARKET_RENT_HTML.index("</table>") + len("</table>")
-        return MARKET_RENT_HTML[:start] + MARKET_RENT_HTML[end:]
-
-    @staticmethod
-    def _inside_container(page, html):
-        return page.replace("</div>\n</main>", html + "\n</div>\n</main>")
-
-    def _area_run(self, page):
-        return run_cli(
-            ["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--json"], market(page)
-        )
-
-    def test_market_rent_layout_or_commented_table_fails_closed(self):
-        empty_section = (
-            '<table>\n<tr><td class="head_type"><h5>House</h5></td></tr>\n'
-            "<tr><th>Size</th><th>Active bonds</th><th>Lower quartile</th><th>Median</th><th>Upper quartile</th></tr>\n</table>"
-        )
-        for extra in (
-            '<table role="presentation"><tr><td>Search unavailable</td></tr></table>',  # exact repro
-            "<!-- <table><tr><td>Loading</td></tr></table> -->",  # exact repro
-            '<table class="layout"><tr><td>No data available</td></tr></table>',  # own
-            "<!-- " + empty_section + " -->",  # own: results section only inside a comment
-        ):
-            code, payload, _ = self._area_run(self._inside_container(self._without_table(), extra))
-            self.assertEqual(code, 6, extra)
-            self.assertIn("table markup not found", payload["message"])
-
-    def test_market_rent_real_structure_variants(self):
-        empty_section = (
-            '<table>\n<tr><td class="head_type"><h5>House</h5></td></tr>\n'
-            "<tr><th>Size</th><th>Active bonds</th><th>Lower quartile</th><th>Median</th><th>Upper quartile</th></tr>\n</table>"
-        )
-        # Own: the real results structure with a House section and no data rows is a true empty result.
-        code, payload, _ = self._area_run(self._inside_container(self._without_table(), empty_section))
-        self.assertEqual(code, 0)
-        self.assertEqual(payload["records"], [])
-        # Own: a trailing layout table does not disturb the real rows.
-        code, payload, _ = self._area_run(
-            self._inside_container(MARKET_RENT_HTML, '<table role="presentation"><tr><td>x</td></tr></table>')
-        )
-        self.assertEqual((code, len(payload["records"])), (0, 4))
-        # Own: a commented-out data row is not returned.
-        page = MARKET_RENT_HTML.replace("<tr><td>4 bedrooms</td>", "<!-- <tr><td>4 bedrooms</td>").replace(
-            "<td>$950</td></tr>", "<td>$950</td></tr> -->"
-        )
-        code, payload, _ = self._area_run(page)
-        self.assertEqual(code, 0)
-        self.assertEqual(sorted(r["size"] for r in payload["records"]), ["2 bedrooms", "3 bedrooms", "3+ bedrooms"])
-
     def test_market_rent_challenge_is_blocked(self):
         code, payload, _ = run_cli(
-            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(CHALLENGE_HTML)
+            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(CHALLENGE_HTML, HTML)
         )
         self.assertEqual(code, 4)
         self.assertEqual(payload["error"], "blocked")
 
     def test_market_rent_json_without_table(self):
         code, _, _ = run_cli(
-            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market('{"Finder":"x"}', JSON)
+            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market('{"Finder":"x"}')
         )
-        self.assertEqual(code, 6)
+        self.assertEqual(code, 5)  # main's fetch_market_rent: UpstreamUnavailable
 
     def test_market_rent_nan_cell(self):
         page = MARKET_RENT_HTML.replace("<td>$680</td>", "<td>NaN</td>")
         code, payload, _ = run_cli(
-            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(page)
+            ["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--json"], market(market_json(page))
         )
         self.assertEqual(code, 6)
         self.assertIn("non-finite", payload["message"])
@@ -377,12 +312,12 @@ class PassingProbeTests(unittest.TestCase):
 
 
 class NearbyValidInputTests(unittest.TestCase):
-    """Nearby valid inputs: HTML pages pass, real challenges still block."""
+    """Nearby valid inputs: valid bodies pass, real challenges still block."""
 
-    def test_market_rent_html_with_plain_content_type(self):
+    def test_market_rent_json_mislabelled_as_html(self):
         code, payload, _ = run_cli(
             ["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--json"],
-            market(MARKET_RENT_HTML, "text/html"),
+            market(MARKET_RENT_JSON, "text/html"),
         )
         self.assertEqual(code, 0)
         self.assertEqual(payload["returned"], 4)

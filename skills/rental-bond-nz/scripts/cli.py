@@ -47,7 +47,7 @@ CKAN_BASE = "https://catalogue.data.govt.nz"
 CKAN_ACTION = CKAN_BASE + "/api/3/action/"
 MARKET_RENT_PAGE = "https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/"
 MARKET_RENT_SUGGEST = "https://www.tenancy.govt.nz/market-rent-api/suggestLocations"
-MARKET_RENT_UPDATE = MARKET_RENT_PAGE
+MARKET_RENT_UPDATE = MARKET_RENT_PAGE + "updateMarketValueLocation/"
 MONTH_INDEX = {
     "jan": 1,
     "feb": 2,
@@ -504,51 +504,18 @@ def parse_market_rent_payload(payload: dict[str, Any], period_filter: str | None
     return out
 
 
-def _has_results_section(table_html: str) -> bool:
-    """True when a <table> holds a td.head_type property-type section header."""
-    for table in re.finditer(r"<table\b[^>]*>(.*?)(?:</table>|$)", table_html, re.I | re.S):
-        if re.search(r'<td[^>]*class="head_type"[^>]*>\s*<h5>.*?</h5>\s*</td>', table.group(1), re.I | re.S):
-            return True
-    return False
-
-
 def fetch_market_rent(city: str, suburb: str, timeout: int) -> tuple[dict[str, Any], str]:
-    location = f"{city} - {suburb}"
-    query = urllib.parse.urlencode({"location": location, "action_doSearchValues": "Find Rent"})
-    url = MARKET_RENT_PAGE + "?" + query
+    query = urllib.parse.urlencode({"ajax_city": city, "ajax_suburb": suburb})
+    url = MARKET_RENT_UPDATE + "?" + query
     headers = {
+        "X-Requested-With": "XMLHttpRequest",
         "Referer": MARKET_RENT_PAGE,
-        "Accept": "text/html,application/xhtml+xml,application/json;q=0.8,*/*;q=0.2",
+        "Accept": "application/json,text/html;q=0.8,*/*;q=0.2",
     }
-    text, final_url = fetch_text(url, timeout=timeout, headers=headers)
-    stripped = text.lstrip()
-    if stripped.startswith("{"):
-        try:
-            payload = json.loads(stripped)
-        except json.JSONDecodeError as exc:
-            raise SchemaFailure(f"invalid JSON from {url}: {exc}") from exc
-        if isinstance(payload, dict) and "Table" in payload:
-            return payload, final_url
-        raise SchemaFailure(f"unexpected market-rent JSON payload from {url}")
-
-    # Commented-out markup is not part of the page: never parse rows or
-    # structure out of it.
-    text = re.sub(r"<!--.*?(?:-->|$)", "", text, flags=re.S)
-    table_match = re.search(
-        r'<div[^>]+class=["\'][^"\']*marketrent-table[^"\']*["\'][^>]*>(.*)',
-        text,
-        re.I | re.S,
-    )
-    table_html = table_match.group(1) if table_match else text
-    rows, meta, _period = parse_market_rent_table(table_html)
-    # Zero rows is a genuine empty result only inside the real results
-    # structure: the marketrent-table container, its period heading and a
-    # <table> carrying at least one property-type section (td.head_type).
-    # A period heading with no table, a layout table or any other markup
-    # fails closed as schema drift rather than returning zero rows.
-    if not rows and not (table_match and meta.get("period_label") and _has_results_section(table_html)):
-        raise SchemaFailure(f"market-rent table markup not found in response from {url}")
-    return {"Table": table_html, "Finder": meta.get("period_label") or ""}, final_url
+    payload, final_url = fetch_json(url, timeout=timeout, headers=headers)
+    if not isinstance(payload, dict) or "Finder" not in payload or "Table" not in payload:
+        raise UpstreamUnavailable(f"Unexpected market-rent response from {url}")
+    return payload, final_url
 
 
 def emit(payload: dict[str, Any], as_json: bool, render) -> None:

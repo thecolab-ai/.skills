@@ -175,19 +175,18 @@ def run_fixtures() -> bool:
             pass
     print("[PASS] fixture suggestLocations uses /market-rent-api/ and fails closed on error payload")
 
-    # 5. Current market-rent GET HTML page parsing & fail-closed on missing table markup
-    full_page = f'<html><body><div class="marketrent-table" data-market-rent-table="">{sample_table}</div></body></html>'
-    with mock.patch.object(module, "fetch_text", return_value=(full_page, module.MARKET_RENT_PAGE + "?location=Auckland+-+Avondale")):
+    # 5. Market-rent JSON endpoint parsing & fail-closed on a payload without the table
+    with mock.patch.object(module, "fetch_json", return_value=({"Finder": "", "Table": sample_table}, module.MARKET_RENT_UPDATE)):
         payload, _url = module.fetch_market_rent("Auckland", "Avondale", timeout=10)
         parsed = module.parse_market_rent_payload(payload, None, "House", (3, False))
         assert len(parsed) == 1 and parsed[0]["median_rent"] == 680
-    with mock.patch.object(module, "fetch_text", return_value=("<html><body><h1>404 Not Found</h1></body></html>", module.MARKET_RENT_PAGE)):
+    with mock.patch.object(module, "fetch_json", return_value=({"Finder": "x"}, module.MARKET_RENT_UPDATE)):
         try:
             module.fetch_market_rent("Auckland", "Avondale", timeout=10)
-            raise AssertionError("fetch_market_rent accepted HTML without market-rent table")
-        except module.SchemaFailure:
+            raise AssertionError("fetch_market_rent accepted a payload without Table")
+        except module.UpstreamUnavailable:
             pass
-    print("[PASS] fixture market-rent parses GET page HTML and fails closed on schema drift")
+    print("[PASS] fixture market-rent parses the JSON table payload and fails closed without it")
 
     # 6. CSV parser fails closed on HTML error page / wrong headers
     with mock.patch.object(module, "fetch_bytes", return_value=(b"<!DOCTYPE html><html><body>404</body></html>", module.TENANCY_BOND_DATASETS["tla"]["url"])):
