@@ -22,7 +22,7 @@ WARNINGS = ["Funding data are not clinical advice.", "Clinical and eligibility d
 def fetch_version(version: str | None = None):
     if version is None:
         index = nzfetch.fetch_text(ARCHIVE, timeout=20, allowed_hosts=HOSTS)
-        versions = sorted(set(re.findall(r"Schedule_(20\d{2}-\d{2})(?:-\d{2})?\.xml", index)))
+        versions = sorted(set(re.findall(r"Schedule_(20\d{2}-\d{2}(?:-\d{2})?)\.xml", index)))
         if not versions:
             raise ValueError("archive index contained no Schedule XML releases")
         version = versions[-1]
@@ -31,6 +31,22 @@ def fetch_version(version: str | None = None):
     retrieved = utc_now()
     metadata, records = parse_schedule(body, final, retrieved)
     return version, metadata, records
+
+
+def record_matches(record: dict, needle: str) -> bool:
+    parts: list[str] = [
+        str(record.get(field) or "")
+        for field in ("id", "pharmacode", "section", "chemical", "presentation", "brand")
+    ]
+    parts.extend(str(code) for code in (record.get("special_authority_codes") or []))
+    for detail in record.get("restrictions") or []:
+        if isinstance(detail, dict):
+            if detail.get("text"):
+                parts.append(str(detail["text"]))
+            attrs = detail.get("attributes")
+            if isinstance(attrs, dict):
+                parts.extend(str(v) for v in attrs.values() if v is not None)
+    return needle in " ".join(parts).lower()
 
 
 def emit(args, data, metadata, query):
@@ -65,8 +81,8 @@ def main():
             raise LookupError("--limit must be between 1 and 100")
         if args.command == "changes":
             for value in (args.from_version, args.to_version):
-                if not re.fullmatch(r"20\d{2}-(?:0[1-9]|1[0-2])", value):
-                    raise LookupError("Schedule versions must use YYYY-MM")
+                if not re.fullmatch(r"20\d{2}-(?:0[1-9]|1[0-2])(?:-(?:0[1-9]|[12]\d|3[01]))?", value):
+                    raise LookupError("Schedule versions must use YYYY-MM or YYYY-MM-DD")
             _, old_meta, old = fetch_version(args.from_version)
             _, new_meta, new = fetch_version(args.to_version)
             changes = diff_records(old_meta, old, new_meta, new, args.from_version, args.to_version)
@@ -76,7 +92,7 @@ def main():
             emit(args, [{**metadata, "version": version}], metadata, vars(args)); return 0
         term = getattr(args, "query", None) or getattr(args, "id_or_name", "")
         needle = term.lower()
-        selected = [r for r in records if needle in json.dumps(r, ensure_ascii=False).lower()]
+        selected = [r for r in records if record_matches(r, needle)]
         if args.command in {"medicine", "device"}: selected = [r for r in selected if r["record_type"] == args.command]
         if args.command == "special-authority":
             selected = [r for r in selected if r["special_authorities"]]
