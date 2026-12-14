@@ -549,7 +549,7 @@ def provider_search_items(
     type_key = provider_type if provider_type in PROVIDER_TYPES else "all"
     cfg = PROVIDER_TYPES[type_key]
 
-    query_to_use = query.strip() if query else None
+    query_to_use = query
     if not query_to_use and cfg["query"]:
         query_to_use = cfg["query"]
 
