@@ -63,7 +63,7 @@ def test_help():
 
 
 def test_authorities():
-    proc = run(["authorities", "--tag", "council", "--limit", "3", "--json"])
+    proc = run(["authorities", "--tag", "minister", "--limit", "3", "--json"])
     if proc.returncode != 0:
         if is_skip(proc.stderr, proc.stdout):
             print(f"  [SKIP] upstream unavailable: {proc.stderr.strip()[:180]}")
@@ -74,7 +74,8 @@ def test_authorities():
     if payload.get("kind") != "authorities":
         print(f"  stdout: {proc.stdout[:220]}")
         return False
-    return isinstance(payload.get("authorities"), list)
+    rows = payload.get("authorities")
+    return isinstance(rows, list) and len(rows) > 0 and all("minister" in row.get("tags", []) for row in rows)
 
 
 def test_authorities_query_ministry():
@@ -144,8 +145,21 @@ def import_cli_module():
 
 def test_search_parser_fixture():
     cli = import_cli_module()
-    rows = cli.parse_search_html('<a href="/request/1234/example_request"><strong>Example OIA request</strong></a>')
-    return rows == [{"id": 1234, "title": "Example OIA request", "url": "https://fyi.org.nz/request/1234/example_request"}]
+    rows = cli.parse_search_html(
+        '<a href="/request/1234/example_request"><strong>Example &#x27;OIA&#x27; &amp; LGOIMA request</strong></a>'
+        "<a href='/request/5678/second'>Second request</a>"
+    )
+    assert rows == [
+        {"id": 1234, "title": "Example 'OIA' & LGOIMA request", "url": "https://fyi.org.nz/request/1234/example_request"},
+        {"id": 5678, "title": "Second request", "url": "https://fyi.org.nz/request/5678/second"},
+    ], rows
+    assert cli.normalize_tag_list("minister defunct") == ["defunct", "minister"]
+    assert cli.normalize_tag_list("primary_school school:primary, defunct") == ["defunct", "primary_school", "school:primary"]
+    req_id, slug = cli.parse_request_id("request/1039-example-slug")
+    assert req_id == "1039" and slug == "/request/1039-example-slug", (req_id, slug)
+    # Normal OIA text containing words like "incapacity" or "access denied" must not trip detect_blocked.
+    cli.detect_blocked("<html><body><h1>OIA on incapacity and access denied decisions</h1></body></html>", "https://fyi.org.nz/search/all?query=incapacity")
+    return True
 
 
 def test_search_failure_not_ok():
@@ -163,8 +177,61 @@ def test_search_failure_not_ok():
     return False
 
 
+def test_search_html_error_page_fails_closed_and_falls_back():
+    cli = import_cli_module()
+    def results(content):
+        return f'<div id="general_search"><div class="results_section">{content}</div></div>'
+
+    args = argparse.Namespace(query_terms=["fixture"], limit=3, json=True)
+    for name, body, expected in (
+        ("HTTP 200 error", "<h1>Something went wrong</h1><p>Temporary error</p>", ([42], True)),
+        ("error inside general_search", '<div id="general_search"><p>Temporary error</p></div>', ([42], True)),
+        ("error inside results section", results("<p>Temporary error</p>"), ([42], True)),
+        ("empty copy with inline markup", results("<h2>There were <b>no results</b>\n matching your query.</h2>"), ([], False)),
+        ("populated results", results('<a href="/request/51/budget">Budget request</a>'), ([51], False)),
+        ("No results found copy", '<div id="general_search"><p>No results found.</p></div>', ([], False)),
+        ("gateway without backend route", "<h1>Service error</h1><p>The gateway didn't match any backend route.</p>", ([42], True)),
+        ("empty copy in a nested section with additional instructions",
+         results("<section><p>No <em>results</em> found.</p><p>Try another query.</p></section>"), ([], False)),
+        ("results with request IDs in an ordered list",
+         results('<ol><li><a href="/request/51/budget">Budget</a></li><li><a href="/request/52/rates">Rates</a></li></ol>'),
+         ([51, 52], False)),
+        ("no-results copy outside search", results("<p>Temporary error</p>") + "<footer>No requests found</footer>", ([42], True)),
+        ("no-results copy in script", results('<script>const text = "No requests found";</script>'), ([42], True)),
+    ):
+        json_calls = []
+        cli.fetch_text = lambda url, **_kwargs: (body, url, "text/html")
+
+        def ok_json(url, **_kwargs):
+            json_calls.append(url)
+            return ({"results": [{"id": 42, "title": "Fallback OIA", "url": "/request/42"}]}, url, "application/json")
+
+        cli.fetch_json = ok_json
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.cmd_search(args)
+        payload = json.loads(out.getvalue())
+        assert payload["meta"]["status"] == "ok" and payload["count"] == len(expected[0]), (name, payload)
+        actual = ([row["id"] for row in payload["results"]], bool(json_calls))
+        assert actual == expected, (name, actual, expected)
+
+        if expected[1]:
+            def fail_json(*_args, **_kwargs):
+                raise cli.CliError("http_error: 500", status="http_error")
+
+            cli.fetch_json = fail_json
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    cli.cmd_search(args)
+            except cli.CliError as exc:
+                assert exc.status == "http_error", (name, exc.status)
+            else:
+                raise AssertionError(f"{name}: invalid HTML and failing JSON returned success")
+    return True
+
+
 def test_search():
-    proc = run(["search", "request", "--json", "--limit", "3"])
+    proc = run(["search", "budget", "--json", "--limit", "3"])
     if proc.returncode != 0:
         if is_skip(proc.stderr, proc.stdout):
             print(f"  [SKIP] upstream unavailable: {proc.stderr.strip()[:180]}")
@@ -175,20 +242,22 @@ def test_search():
     if payload.get("kind") != "request_search":
         print(f"  stdout: {proc.stdout[:220]}")
         return False
-    return isinstance(payload.get("results"), list)
+    rows = payload.get("results")
+    return isinstance(rows, list) and len(rows) > 0 and all("&#x27;" not in (r.get("title") or "") for r in rows)
 
 
 def main() -> None:
     checks = [
-        test("fixture FYI search HTML parsing", test_search_parser_fixture),
+        test("fixture FYI search HTML, CSV tags, request IDs and block detection", test_search_parser_fixture),
         test("--help exits 0", test_help),
-        test("authorities --tag returns authorities[]", test_authorities),
-        test("authorities --query handles Botany CSV text", test_authorities_query_ministry),
-        test("search total upstream failure is not OK-empty", test_search_failure_not_ok),
-        test("body psc returns authority metadata", test_body),
-        test("request 1039 returns request metadata", test_request),
-        test("events 1039 returns events list", test_events),
-        test("search request returns request_search payload", test_search),
+        test("live authorities --tag minister returns matching authorities[]", test_authorities),
+        test("live authorities --query handles CSV text", test_authorities_query_ministry),
+        test("fixture search total upstream failure is not OK-empty", test_search_failure_not_ok),
+        test("fixture search HTTP 200 HTML error page fails closed and allows fallback", test_search_html_error_page_fails_closed_and_falls_back),
+        test("live body psc returns authority metadata", test_body),
+        test("live request 1039 returns request metadata", test_request),
+        test("live events 1039 returns events list", test_events),
+        test("live search budget returns request_search results", test_search),
     ]
     if all(checks):
         print("All smoke tests passed")
