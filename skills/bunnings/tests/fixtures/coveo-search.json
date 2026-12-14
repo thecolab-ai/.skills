@@ -1,0 +1,19 @@
+{
+  "totalCount": 1,
+  "results": [
+    {
+      "raw": {
+        "code": "0715241",
+        "name": "Fixture 18V Cordless Drill",
+        "brandname": "Ryobi",
+        "price": 149.0,
+        "currency": "NZD",
+        "productroutingurl": "/ryobi-18v-drill_p0715241",
+        "supercategories": ["Tools--tools", "Power Tools--power-tools"],
+        "productranges": ["Click & Collect", "In-Store"],
+        "newarrival": "false",
+        "bestseller": "true"
+      }
+    }
+  ]
+}
