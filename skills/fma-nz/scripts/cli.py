@@ -119,6 +119,8 @@ PROVIDER_TYPES = {
         "query": "financial advice",
         "labels": ["Financial advice providers"],
         "term_filter": ["financial advice"],
+        # Abbreviated licence chips such as "FAP – Class 2" (Financial Advice Provider).
+        "term_tokens": ["fap"],
         "source_names": [
             "FMA Financial Advice Provider page",
             "Financial Service Providers Register",
@@ -152,7 +154,10 @@ def provider_types_from_terms(terms: list[str]) -> list[str]:
         if canonical in found:
             continue
         needles = [_norm_term(n) for n in PROVIDER_TYPES[key]["term_filter"]]
-        if any(n and n in t for n in needles for t in normalized_terms):
+        tokens = PROVIDER_TYPES[key].get("term_tokens", [])
+        if any(n and n in t for n in needles for t in normalized_terms) or any(
+            re.search(rf"\b{re.escape(tok)}\b", t) for tok in tokens for t in normalized_terms
+        ):
             found.append(canonical)
     return found
 

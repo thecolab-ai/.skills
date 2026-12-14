@@ -6,6 +6,7 @@ import argparse
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -483,6 +484,37 @@ class FmaNzProbeTableTests(unittest.TestCase):
         rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--query", "ltd", "--json"], html_text)
         self.assertEqual(rc, 0)
         self.assertEqual(payload["records"], [])
+
+    def test_abbreviated_fap_class_chip_is_advice(self) -> None:
+        # Recheck fixA #483: a result tagged only "FAP – Class 2" is a Financial Advice Provider.
+        html_text = "<ul>" + "".join((
+            _li("/business/licensed-providers/example-advice-ltd/", "Example Advice Ltd", terms=("FAP \u2013 Class 2",)),
+            _li("/business/licensed-providers/mis-ltd/", "MIS Ltd", terms=("Managed investment scheme managers",)),
+            _li("/business/licensed-providers/fapping-ltd/", "Fapping Ltd", terms=("Fapping services",)),
+        )) + "</ul>"
+        rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--json"], html_text)
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.names(payload), ["Example Advice Ltd"])
+        self.assertEqual(payload["records"][0]["provider_types"], ["advice"])
+
+    def test_env_proxy_credentials_never_reach_output(self) -> None:
+        # Known follow-up: env credentials (proxy URL / UA) must not be echoed into
+        # source_url or any other output field, on success or failure.
+        secret = "TOKSECRET-fma-483"
+        env = {"FETCH_PROXY": f"http://user:{secret}@proxy.invalid:8080", "HTTPS_PROXY": f"http://{secret}@proxy.invalid:1",
+               "NZFETCH_UA": f"ua-{secret}", "PROXY_RETRIES": "1"}
+        with patch.dict(os.environ, env):
+            rc, out, err, _ = self.run_main(["providers", "list", "--type", "advice", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
+            self.assertEqual(rc, 0)
+            self.assertNotIn(secret, out + err)
+
+            def blocked(url):
+                raise self.cli.nzfetch.Blocked(f"{url} blocked after 2 attempt(s) (HTTP 403)")
+
+            for argv in (["providers", "get", "FSP123", "--json"], ["warnings", "get", "some-slug", "--json"]):
+                rc, out, err, _ = self.run_main(argv, blocked)
+                self.assertNotEqual(rc, 0, argv)
+                self.assertNotIn(secret, out + err, argv)
 
     # ---- warnings download dates -------------------------------------------
 
