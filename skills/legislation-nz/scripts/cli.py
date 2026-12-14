@@ -343,7 +343,7 @@ def section_rows(root: ET.Element, *, limit: int | None = None) -> tuple[list[di
             continue
         schedule_name = prov_to_schedule.get(id(prov))
         if schedule_name is not None:
-            label = f"{schedule_name} clause {raw_label}" if raw_label else schedule_name
+            label = f"{schedule_name} clause {raw_label}" if raw_label else None
             row: dict[str, Any] = {
                 "label": label,
                 "kind": "schedule-clause",
@@ -353,7 +353,7 @@ def section_rows(root: ET.Element, *, limit: int | None = None) -> tuple[list[di
             }
         else:
             row = {
-                "label": raw_label,
+                "label": raw_label or None,
                 "kind": "section",
                 "heading": heading,
                 "xml_id": prov.attrib.get("id"),
@@ -454,7 +454,7 @@ def section_payload(
             kind = "schedule-clause"
             sched_label = child_text(sched, "label")
             schedule_label = f"Schedule {sched_label}" if sched_label else "Schedule"
-            label = f"{schedule_label} clause {label}" if label else schedule_label
+            label = f"{schedule_label} clause {label}" if label else None
         else:
             kind = "section"
     text = element_text(body if body is not None else prov)
