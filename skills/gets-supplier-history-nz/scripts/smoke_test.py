@@ -36,7 +36,7 @@ class TestHistory(unittest.TestCase):
         result = compare(a, b)
         self.assertEqual(result["counts"], dict(
             common_single_ids=4, both_pass=4, nzbn_changes=3, both_changed=2,
-            label_changes=3, usable_label_changes=3, excluded_label_changes=0,
+            label_changes=3, usable_label_changes=3, excluded_label_changes=0, placeholder_changes=0,
             changed_exponent_labels_both_sides=0, distinct_changed_ordered_pairs=2))
         self.assertEqual(result["rows"][1]["records"], [3, 3])  # multiline address
         self.assertFalse(result["rows"][0]["label_changed"])
@@ -97,6 +97,8 @@ class TestHistory(unittest.TestCase):
         self.assertEqual(pair, [{"status": "unchanged", "rfx": ["0001", "0002"]},
                                 {"status": "one_new_label", "rfx": ["0003", "0004"]}])
         self.assertIsNone(report["rows"][-1]["nzbn_changed"])
+        self.assertTrue(report["rows"][2]["other_fields_equal"])
+        self.assertFalse(report["rows"][4]["other_fields_equal"])
         for value in (X, Y, "Example", "Test A", "Test B"):
             self.assertNotIn(value, json.dumps(report))
 
@@ -106,8 +108,14 @@ class TestHistory(unittest.TestCase):
         for placeholder in (b"NULL", b"-", b"N/A", b"9.4E+12", b""):
             summary = compare(a, b.replace(b"Example Beta", placeholder, 1))
             self.assertEqual(summary["counts"]["excluded_label_changes"], 1)
+            self.assertEqual(summary["counts"]["placeholder_changes"], int(placeholder in (b"N/A", b"-")))
             self.assertEqual(summary["profile_controls"]["groups"]["unavailable"], 1)
             self.assertEqual(summary["profile_controls"]["contrasts"], 0)
+        single_group = compare(a.replace(b"Test B", b"Test A"), b)["profile_controls"]
+        self.assertEqual(single_group["comparable_multi_profile_nzbns"], 0)
+        duplicate = compare(a + a.splitlines(keepends=True)[1], b)
+        self.assertEqual(duplicate["before"]["multiple_ids"], 1)
+        self.assertEqual(duplicate["profile_controls"]["contrasts"], 0)
         mixed = compare(a, b.replace(b"Example Beta", b"Another", 1))["profile_controls"]
         self.assertEqual(mixed["groups"]["mixed"], 1)
         self.assertEqual(mixed["contrasts"], 0)

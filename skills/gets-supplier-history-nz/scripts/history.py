@@ -107,7 +107,7 @@ def compare(before, after, detail="changes"):
         raise ValueError("Reports in reverse order")
     pool = left.keys() & right.keys()
     counts = dict(common_single_ids=len(pool), both_pass=0, nzbn_changes=0,
-                  both_changed=0, label_changes=0, usable_label_changes=0, changed_exponent_labels_both_sides=0)
+                  both_changed=0, label_changes=0, usable_label_changes=0, placeholder_changes=0, changed_exponent_labels_both_sides=0)
     rows = []
     pairs = set()
     for key in sorted(pool):
@@ -124,6 +124,8 @@ def compare(before, after, detail="changes"):
         counts["label_changes"] += changed
         counts["usable_label_changes"] += changed and usable(a) and usable(b)
         counts["changed_exponent_labels_both_sides"] += changed and exponent
+        if changed and (a in {"N/A", "-"} or b in {"N/A", "-"}):
+            counts["placeholder_changes"] += 1
         if switched:
             counts["nzbn_changes"] += 1
             counts["both_changed"] += changed
@@ -131,6 +133,7 @@ def compare(before, after, detail="changes"):
         if detail == "all" or (detail == "changes" and (switched or changed)):
             rows.append(dict(rfx=key, records=[i, j], nzbn_checks=status,
                              nzbn_changed=switched, label_changed=changed, usable_labels=usable(a) and usable(b),
+                             other_fields_equal=old[:1] + old[2:] == new[:1] + new[2:],
                              exponent_labels_both_sides=exponent))
     counts["excluded_label_changes"] = counts["label_changes"] - counts["usable_label_changes"]
     counts["distinct_changed_ordered_pairs"] = len(pairs)
