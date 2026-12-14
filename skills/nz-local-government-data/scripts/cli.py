@@ -100,14 +100,14 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
-def fetch_bytes(url: str, timeout: int = TIMEOUT) -> tuple[bytes, str, str | None]:
+def fetch_bytes(url: str, timeout: int = TIMEOUT, *, expect_json: bool = False) -> tuple[bytes, str, str | None]:
     # JSON (CKAN) and binary (XLSX/CSV) fetches are routed through the shared
     # nzfetch helper: a browser UA + retries via a rotating proxy (when
     # FETCH_PROXY is set) to clear the Incapsula/Cloudflare walls on
     # data.govt.nz. nzfetch returns (body, content_type, final_url); this skill's
     # callers expect (body, final_url, content_type), so the tuple is reordered.
     try:
-        body, content_type, final_url = nzfetch.fetch_bytes(url, timeout=timeout)
+        body, content_type, final_url = nzfetch.fetch_bytes(url, timeout=timeout, expect_json=expect_json)
     except nzfetch.Blocked as exc:
         # A transient bot-wall — keep the "failed fetching" wording so smoke SKIPs.
         raise RuntimeError(f"failed fetching {url}: {exc}") from exc
@@ -131,10 +131,13 @@ def fetch_text(url: str, timeout: int = TIMEOUT) -> tuple[str, str, str | None]:
 
 def ckan_get(action: str, params: dict[str, Any], timeout: int = TIMEOUT) -> tuple[dict[str, Any], str]:
     url = CKAN + action + "?" + urllib.parse.urlencode({k: v for k, v in params.items() if v is not None})
-    data, final_url, _ = fetch_bytes(url, timeout=timeout)
-    payload = json.loads(data.decode("utf-8"))
-    if not payload.get("success"):
-        raise RuntimeError(f"CKAN success=false for {final_url}: {payload.get('error')}")
+    data, final_url, _ = fetch_bytes(url, timeout=timeout, expect_json=True)
+    try:
+        payload = json.loads(data.decode("utf-8", "replace"))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"invalid JSON from {final_url}: {exc}") from exc
+    if not isinstance(payload, dict) or not payload.get("success"):
+        raise RuntimeError(f"CKAN success=false for {final_url}: {payload.get('error') if isinstance(payload, dict) else 'unexpected payload'}")
     return payload.get("result") or {}, final_url
 
 
@@ -205,8 +208,10 @@ def interesting_download(link: dict[str, Any]) -> bool:
     )
 
 
-def dia_downloads(timeout: int = TIMEOUT) -> list[dict[str, Any]]:
+def dia_downloads(timeout: int = TIMEOUT, *, raise_on_error: bool = False) -> list[dict[str, Any]]:
     links, meta = extract_links(LOCALCOUNCILS_HTTPS_INDEX, timeout=timeout)
+    if raise_on_error and meta.get("status") == "fetch_error":
+        raise RuntimeError(meta.get("error") or f"failed fetching {LOCALCOUNCILS_HTTPS_INDEX}")
     rows = [x for x in links if interesting_download(x)]
     for row in rows:
         row["source"] = "DIA Local Councils downloadable data index"
@@ -419,7 +424,7 @@ def cmd_datasets(args: argparse.Namespace) -> None:
 
 
 def cmd_downloads(args: argparse.Namespace) -> None:
-    rows = dia_downloads(timeout=args.timeout)
+    rows = dia_downloads(timeout=args.timeout, raise_on_error=True)
     if args.format:
         rows = [r for r in rows if (r.get("format") or "").lower() == args.format.lower()]
     output({"kind": "downloads", "source": SOURCES[1], "downloads": rows[: args.limit], "total_discovered": len(rows)}, args.json)
@@ -483,23 +488,27 @@ def cmd_local_authority_stats(args: argparse.Namespace) -> None:
     query = " ".join(query_parts)
     stats = stats_datasets(query=query, limit=args.limit, timeout=args.timeout, fq="organization:stats-nz")
     preview = None
+    last_error = None
     if args.preview and stats.get("datasets"):
         for ds in stats["datasets"]:
             for res in ds.get("resources", []):
+                candidate = None
                 try:
                     if res.get("datastore_active") and res.get("id"):
-                        preview = datastore_preview(res["id"], args.preview, timeout=args.timeout)
+                        candidate = datastore_preview(res["id"], args.preview, timeout=args.timeout)
                     elif (res.get("format") or "").lower() == "csv" and res.get("url"):
-                        preview = preview_csv_url(res["url"], args.preview, timeout=args.timeout)
-                    if preview:
-                        preview["dataset"] = {"name": ds.get("name"), "title": ds.get("title"), "resource": res}
-                        raise StopIteration
-                except StopIteration:
-                    break
+                        candidate = preview_csv_url(res["url"], args.preview, timeout=args.timeout)
                 except Exception as exc:
-                    preview = {"status": "preview_error", "error": str(exc), "dataset": ds.get("name"), "resource": res.get("name")}
-            if preview:
+                    last_error = {"status": "preview_error", "error": str(exc), "dataset": ds.get("name"), "resource": res.get("name")}
+                    continue
+                if candidate is not None:
+                    candidate["dataset"] = {"name": ds.get("name"), "title": ds.get("title"), "resource": res}
+                    preview = candidate
+                    break
+            if preview is not None:
                 break
+        if preview is None and last_error is not None:
+            preview = last_error
     payload = {"kind": "local-authority-stats", **stats, "preview": preview, "council_filter": args.council}
     output(payload, args.json)
 
@@ -510,8 +519,9 @@ def resolve_metric_column(metric: str, headers: list[str]) -> str:
     for candidate in candidates:
         if candidate.lower() in lower_headers:
             return lower_headers[candidate.lower()]
+    normalised = metric.lower().replace("-", " ")
     for h in headers:
-        if metric.lower() in h.lower():
+        if metric.lower() in h.lower() or normalised in h.lower():
             return h
     die(f"unknown metric {metric!r}; try one of {', '.join(sorted(METRIC_ALIASES))} or a column name from performance-metrics")
     return metric
@@ -581,6 +591,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.timeout < 1:
+        die("--timeout must be >= 1", 2)
+    if getattr(args, "limit", None) is not None and args.limit < 1:
+        die("--limit must be >= 1", 2)
+    if getattr(args, "preview", None) is not None and args.preview < 0:
+        die("--preview must be >= 0", 2)
     try:
         args.func(args)
         return 0
