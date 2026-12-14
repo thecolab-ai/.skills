@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+    <id>https://thespinoff.co.nz/</id>
+    <title>The Spinoff</title>
+    <updated>2026-12-14T20:32:55.894Z</updated>
+    <generator>https://github.com/jpmonette/feed</generator>
+    <author>
+        <name>The Spinoff</name>
+        <email>editor@thespinoff.co.nz</email>
+        <uri>https://twitter.com/thespinofftv</uri>
+    </author>
+    <link rel="alternate" href="https://thespinoff.co.nz/"/>
+    <subtitle>A New Zealand site covering pop culture, politics and social life through features, criticism, interviews, videos and podcasts.</subtitle>
+    <rights>The Spinoff 2026</rights>
+    <entry>
+        <title type="html"><![CDATA[The cost of being: An engineer with nearly a million dollars in annual income]]></title>
+        <id>https://thespinoff.co.nz/society/15-12-2026/the-cost-of-being-an-engineer-with-nearly-a-million-dollars-in-annual-income</id>
+        <link href="https://thespinoff.co.nz/society/15-12-2026/the-cost-of-being-an-engineer-with-nearly-a-million-dollars-in-annual-income"/>
+        <updated>2026-12-14T20:00:02.493Z</updated>
+        <content type="html"><![CDATA[<p>As <a href="http://thespinoff.co.nz/tags/the-cost-of-being" target="_blank">part of our series</a> exploring how New Zealanders live and our relationship with money, a father of two explains where they spend and how they save.</p>]]></content>
+        <author>
+            <name>The Cost of Being</name>
+            <uri>https://thespinoff.co.nz/authors/anonymous-costofbeing</uri>
+        </author>
+        <category term="society"/>
+    </entry>
+    <entry>
+        <title type="html"><![CDATA[Gaps on shelves, spreadsheets and paper records: Woolworths’ cyber disruption continues]]></title>
+        <id>https://thespinoff.co.nz/business/15-12-2026/gaps-on-shelves-spreadsheets-and-paper-records-woolworths-cyber-disruption-continues</id>
+        <link href="https://thespinoff.co.nz/business/15-12-2026/gaps-on-shelves-spreadsheets-and-paper-records-woolworths-cyber-disruption-continues"/>
+        <updated>2026-12-14T18:08:07.838Z</updated>
+        <content type="html"><![CDATA[<p>Woolworths New Zealand has no estimate for when online shopping will return, has moved more than 1,000 suppliers to manual invoicing, and acknowledges some shelves have gaps, Henry Oliver writes in today’s excerpt from The Bulletin.</p>]]></content>
+        <author>
+            <name>Henry Oliver</name>
+            <uri>https://thespinoff.co.nz/authors/henry-oliver</uri>
+        </author>
+        <category term="business"/>
+    </entry>
+    </feed>

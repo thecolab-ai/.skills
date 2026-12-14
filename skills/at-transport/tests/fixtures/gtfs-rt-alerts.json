@@ -1,0 +1,24 @@
+{
+  "response": {
+    "entity": [
+      {
+        "id": "alert-empty-translation",
+        "alert": {
+          "active_period": [],
+          "header_text": {"translation": []},
+          "description_text": {"translation": null},
+          "severity_level": "WARNING"
+        }
+      },
+      {
+        "id": "alert-active",
+        "alert": {
+          "active_period": [{"start": 1000}],
+          "header_text": {"translation": [{"text": "Track maintenance"}]},
+          "description_text": {"translation": [{"text": "Buses replace trains."}]},
+          "severity_level": "SEVERE"
+        }
+      }
+    ]
+  }
+}

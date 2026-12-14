@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlencode
 
-from reels_common import InputError, MissingDependency, SkillError, need_tool, run
+from reels_common import InputError, MissingDependency, SkillError, need_tool, probe, run
 
 GRAB = "async (t) => { await window.renderAt(t); return document.querySelector('canvas').toDataURL('image/png'); }"
 SYSTEM_BROWSERS = ("chromium", "chromium-browser", "google-chrome-stable", "google-chrome", "chrome")
@@ -205,6 +205,41 @@ def _encoder(out: Path, fps: int, crf: int) -> subprocess.Popen:
     )
 
 
+def _chunk_complete(path: Path, expected_frames: int, fps: int) -> bool:
+    """Return True only when an existing chunk file decodes cleanly with expected_frames."""
+    if not path.is_file() or path.stat().st_size == 0 or expected_frames <= 0 or fps <= 0:
+        return False
+    try:
+        need_tool("ffprobe")
+        done = run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-count_frames",
+                "-select_streams",
+                "v:0",
+                "-show_entries",
+                "stream=nb_read_frames,nb_frames",
+                "-of",
+                "default=nokey=1:noprint_wrappers=1",
+                str(path),
+            ]
+        )
+    except SkillError:
+        return False
+    for line in done.stdout.decode(errors="replace").splitlines():
+        text = line.strip()
+        if text.isdigit():
+            return int(text) == expected_frames
+    try:
+        info = probe(path)
+    except SkillError:
+        return False
+    dur = float(info.get("duration") or 0.0)
+    return abs(dur * fps - expected_frames) < 0.5
+
+
 def render(project: str, out: str, start: int | None, stop: int | None, fps: int, workers: int, aspect: str, scale: float, samples: int, fast: int, grain: float | None, chunk_frames: int, page: str = "index.html", crf: int = 4, resume: bool = False, extra: str = "") -> dict:
     """Render frames [start, stop) to a near-lossless x264 intermediate, in chunks."""
     root, page = _project(project, page)
@@ -238,17 +273,28 @@ def render(project: str, out: str, start: int | None, stop: int | None, fps: int
                     written = 0
                     for c0 in range(a, b, size):
                         c1 = min(b, c0 + size)
+                        expected = c1 - c0
                         seg = out_path if size >= b - a else out_path.with_name(f"{out_path.stem}.f{c0:06d}-{c1:06d}{out_path.suffix}")
                         chunks.append(seg)
-                        if resume and seg.is_file() and seg.stat().st_size > 0 and seg != out_path:
+                        if resume and seg != out_path and _chunk_complete(seg, expected, fps):
                             continue
-                        ff = _encoder(seg, fps, crf)
+                        tmp_seg = seg.with_name(f"{seg.stem}.part{seg.suffix}")
+                        tmp_seg.unlink(missing_ok=True)
+                        ff = _encoder(tmp_seg, fps, crf)
+                        chunk_written = 0
                         try:
-                            written += await _render_range(pages, ff, c0, c1, fps, max(30, fps * 2), t0, b)
-                        finally:
+                            chunk_written = await _render_range(pages, ff, c0, c1, fps, max(30, fps * 2), t0, b)
+                        except BaseException:
                             ff.stdin.close()
-                            if ff.wait() != 0:
-                                raise SkillError(f"ffmpeg failed writing {seg}")
+                            ff.wait()
+                            tmp_seg.unlink(missing_ok=True)
+                            raise
+                        ff.stdin.close()
+                        if ff.wait() != 0 or chunk_written != expected:
+                            tmp_seg.unlink(missing_ok=True)
+                            raise SkillError(f"ffmpeg failed writing {seg}")
+                        tmp_seg.replace(seg)
+                        written += chunk_written
                     return info, a, b, chunks, written, time.time() - t0
             finally:
                 await browser.close()

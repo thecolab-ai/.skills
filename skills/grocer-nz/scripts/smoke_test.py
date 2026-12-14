@@ -2,11 +2,13 @@
 """Live smoke test for the grocer-nz skill."""
 from __future__ import annotations
 
+import builtins
 import json
 import importlib.util
 import subprocess
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 CLI = ROOT / "scripts" / "cli.py"
@@ -66,13 +68,39 @@ def main() -> None:
     assert assets["resources"][0]["url"].endswith("/base_v3.duckdb.br")
     assert assets["resources"][1]["url"].endswith("/public_prices_230.parquet")
     assert assets["resources"][2]["url"].endswith("/price_history_5452.parquet")
-    print("[PASS] fixture query guard, bounds, GTIN normalisation, and URL-only assets")
+
+    # Missing optional dependencies must fail closed with SystemExit (no RuntimeError traceback).
+    orig_import = builtins.__import__
+    def missing_duckdb(name, *args, **kwargs):
+        if name in {"duckdb", "pytz"}:
+            raise ModuleNotFoundError(f"No module named '{name}'")
+        return orig_import(name, *args, **kwargs)
+    prev_duckdb = cli.duckdb
+    cli.duckdb = None
+    try:
+        with patch.object(builtins, "__import__", side_effect=missing_duckdb), patch.object(cli.shutil, "which", return_value=None):
+            try:
+                cli.ensure_dependencies()
+            except SystemExit as exc:
+                assert "missing_dependency" in str(exc) and "duckdb" in str(exc), f"unexpected exit message: {exc}"
+            else:
+                raise AssertionError("ensure_dependencies must raise SystemExit when duckdb/pytz and uv are unavailable")
+    finally:
+        cli.duckdb = prev_duckdb
+
+    print("[PASS] fixture query guard, bounds, GTIN normalisation, missing-dep guard, and URL-only assets")
 
     try:
         stores = json.loads(run("stores", "--query", "Papakura", "--json"))
     except AssertionError as exc:
         detail = str(exc).lower()
-        if "failed to fetch" in detail or "dns error" in detail or "network error" in detail:
+        if (
+            "failed to fetch" in detail
+            or "dns error" in detail
+            or "network error" in detail
+            or "missing_dependency" in detail
+            or "requires duckdb" in detail
+        ):
             print("[SKIP] grocer live assertions: dependency or upstream unavailable")
             return
         raise
@@ -122,7 +150,7 @@ def main() -> None:
     )
     assert rejected.returncode != 0, "expected non-SELECT query to be rejected"
 
-    print("grocer-nz smoke ok")
+    print("[PASS] live grocer stores, search, barcode, prices, history, and guarded query")
 
 
 if __name__ == "__main__":

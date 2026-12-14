@@ -76,7 +76,7 @@ python3 skills/nz-buses/scripts/cli.py <command> [flags]
 
 - `routes [--query text] [--limit N] [--json]` - list/search Metlink bus routes
 - `route <route> [--limit N] [--json]` - show one bus route and its stops
-- `stops [--query text] [--near location-or-lat-lon] [--limit N] [--json]` - search Metlink bus stops
+- `stops [query] [--query text] [--near location-or-lat-lon] [--limit N] [--json]` - search Metlink bus stops
 - `stop <stop-id> [--limit N] [--json]` - show stop details with live bus arrivals
 - `arrivals <stop-id> [--limit N] [--json]` - live bus arrivals for a Metlink stop
 - `vehicles [--route route] [--limit N] [--json]` - live Metlink bus vehicle positions

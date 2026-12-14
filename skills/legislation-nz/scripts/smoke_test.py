@@ -84,8 +84,14 @@ def upstream_available() -> bool:
             },
         )
         with urllib.request.urlopen(req, timeout=15) as resp:
-            body = resp.read(120)
-            return resp.status == 200 and b"<act" in body
+            body = resp.read(256)
+            if resp.status == 200 and b"<act" in body:
+                return True
+            print(
+                f"[SKIP] legislation.govt.nz XML endpoint returned HTTP {resp.status} "
+                "without XML body (possible bot protection)"
+            )
+            return False
     except Exception as exc:  # noqa: BLE001
         print(f"[SKIP] legislation.govt.nz XML endpoint unavailable: {exc}")
         return False
@@ -102,7 +108,76 @@ def test_fixture_legislation_parsers() -> bool:
     return ref["year"] == "1990" and ref["number"] == "109" and feed[0]["title"] == "Example Act"
 
 
+def test_fixture_all_sections_separates_schedule_clauses() -> bool:
+    import xml.etree.ElementTree as ET
+
+    spec = importlib.util.spec_from_file_location("legislation_cli", CLI)
+    cli = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = cli
+    spec.loader.exec_module(cli)
+
+    xml_doc = b"""<?xml version="1.0" encoding="utf-8"?>
+    <act year="1993" act.no="105" date.as.at="2025-07-01">
+      <cover><title>Companies Act 1993</title></cover>
+      <body>
+        <part>
+          <prov id="DLM320001"><label>1</label><heading>Short Title</heading><prov.body><p>Body s1</p></prov.body></prov>
+          <prov id="DLM320102"><label>7</label><heading>Control defined</heading><prov.body><p>Body s7</p></prov.body></prov>
+        </part>
+      </body>
+      <schedule.group>
+        <schedule id="DLM323200">
+          <label>1</label><heading>Proceedings at meetings of shareholders</heading>
+          <schedule.provisions>
+            <prov id="DLM323201"><label>1</label><heading>Chairperson</heading><prov.body><p>Sch 1 cl 1</p></prov.body></prov>
+            <prov id="DLM323299"><label>7</label><heading>Postal votes</heading><prov.body><p>Sch 1 cl 7</p></prov.body></prov>
+          </schedule.provisions>
+        </schedule>
+        <schedule id="DLM323700">
+          <label>7</label><heading>Preferential claims</heading>
+          <schedule.provisions>
+            <prov id="DLM323701"><label>1</label><heading>Priority of payments</heading><prov.body><p>Sch 7 cl 1</p></prov.body></prov>
+            <prov id="DLM323707"><label>7</label><heading>Definitions</heading><prov.body><p>Sch 7 cl 7</p></prov.body></prov>
+          </schedule.provisions>
+        </schedule>
+      </schedule.group>
+    </act>
+    """
+    root = ET.fromstring(xml_doc)
+    rows, total = cli.section_rows(root, limit=None)
+    assert total == 6 and len(rows) == 6, (total, rows)
+
+    labels = [row["label"] for row in rows]
+    assert len(labels) == len(set(labels)), f"duplicate labels in --all-sections: {labels}"
+    assert labels == [
+        "1",
+        "7",
+        "Schedule 1 clause 1",
+        "Schedule 1 clause 7",
+        "Schedule 7 clause 1",
+        "Schedule 7 clause 7",
+    ], labels
+
+    by_id = {row["xml_id"]: row for row in rows}
+    assert by_id["DLM320102"]["kind"] == "section"
+    assert "schedule" not in by_id["DLM320102"]
+    assert by_id["DLM323299"]["kind"] == "schedule-clause"
+    assert by_id["DLM323299"]["schedule"] == "Schedule 1"
+    assert by_id["DLM323701"]["kind"] == "schedule-clause"
+    assert by_id["DLM323701"]["schedule"] == "Schedule 7"
+
+    # Qualified labels emitted by section_rows must round-trip through find_section.
+    for row in rows:
+        found = cli.find_section(root, row["label"])
+        assert found is not None and found.attrib.get("id") == row["xml_id"], (row, found)
+    return True
+
+
 if not check("fixture legislation reference and Atom parsing", test_fixture_legislation_parsers):
+    raise SystemExit(1)
+
+if not check("fixture get-act --all-sections separates body sections and schedule clauses", test_fixture_all_sections_separates_schedule_clauses):
     raise SystemExit(1)
 
 
@@ -134,7 +209,7 @@ def test_get_section() -> None:
     assert data["section"]["source_url"].endswith("/latest/#DLM225501")
 
 
-results.append(check("get-section returns official section text", test_get_section))
+results.append(check("live get-section returns official section text", test_get_section))
 
 
 def test_search() -> None:
@@ -145,7 +220,7 @@ def test_search() -> None:
     assert any("Grocery Industry Competition Act 2023" in item["title"] for item in data["results"])
 
 
-results.append(check("search parses keyless official result cards", test_search))
+results.append(check("live search parses keyless official result cards", test_search))
 
 
 def test_versions() -> None:
@@ -156,7 +231,7 @@ def test_versions() -> None:
     assert data["versions"][0]["as_at"] == "2022-08-30"
 
 
-results.append(check("versions parses point-in-time versions", test_versions))
+results.append(check("live versions parses point-in-time versions", test_versions))
 
 
 def test_list_bills() -> None:
@@ -166,7 +241,7 @@ def test_list_bills() -> None:
     assert isinstance(data["results"], list)
 
 
-results.append(check("list-bills parses current bill search", test_list_bills))
+results.append(check("live list-bills parses current bill search", test_list_bills))
 
 
 def test_updates() -> None:
@@ -177,7 +252,7 @@ def test_updates() -> None:
     assert data["source_url"]
 
 
-results.append(check("updates parses official feed", test_updates))
+results.append(check("live updates parses official feed", test_updates))
 
 
 def test_api_key_required_json() -> None:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import http.cookiejar
 import json
 import math
@@ -92,6 +93,8 @@ def request_json(method: str, url: str, data: Any = None, token: str | None = No
             method=method.upper(),
             allowed_hosts=AUTH_ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"rate limited calling {url}: {e}")
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}")
     except nzfetch.FetchError as e:
@@ -287,7 +290,7 @@ def auth_http(
         raise AuthHTTPError(exc.code, error_code, message) from exc
     except urllib.error.URLError as exc:
         raise AuthHTTPError(0, "NETWORK_ERROR", str(exc.reason)) from exc
-    except (TimeoutError, OSError) as exc:
+    except (TimeoutError, OSError, http.client.HTTPException) as exc:
         raise AuthHTTPError(0, "NETWORK_ERROR", str(exc)) from exc
 
 
@@ -300,41 +303,45 @@ def get_apigee_token() -> str:
 
 
 def exchange_for_paknsave_tokens(access_token: str, refresh_token: str, device_id: str) -> dict[str, Any]:
-    secure, _headers = auth_http(
-        "POST",
-        CLUBPLUS_API + "/user/token/secure",
-        {"banner": BANNER_CODE, "source": "WEB"},
-        token=access_token,
-    )
-    code = secure.get("secure_token") if isinstance(secure, dict) else None
-    if not code:
-        die("Club+ did not return a PAK'nSAVE secure token")
+    try:
+        secure, _headers = auth_http(
+            "POST",
+            CLUBPLUS_API + "/user/token/secure",
+            {"banner": BANNER_CODE, "source": "WEB"},
+            token=access_token,
+        )
+        code = secure.get("secure_token") if isinstance(secure, dict) else None
+        if not code:
+            die("Club+ did not return a PAK'nSAVE secure token")
 
-    cookie_jar = http.cookiejar.CookieJar()
-    opener = urllib.request.build_opener(_AuthRedirectHandler(), urllib.request.HTTPCookieProcessor(cookie_jar))
-    callback_url = BASE_WEB + "/auth/callback?" + urllib.parse.urlencode({"code": code})
-    auth_http("GET", callback_url, read_body=False, opener=opener)
-    fingerprint_user = os.environ.get("PAKNSAVE_FINGERPRINT_USER") or device_id
-    sso_payload = {
-        "key": code,
-        "forceNewSession": False,
-        "fingerprintUser": fingerprint_user,
-        "fingerprintGuest": UA,
-    }
-    sso, _headers = auth_http(
-        "POST",
-        BASE_WEB + "/api/user/login/sso",
-        sso_payload,
-        opener=opener,
-    )
-    if isinstance(sso, dict) and sso.get("statusCode") == 409:
-        sso_payload["forceNewSession"] = True
+        cookie_jar = http.cookiejar.CookieJar()
+        opener = urllib.request.build_opener(_AuthRedirectHandler(), urllib.request.HTTPCookieProcessor(cookie_jar))
+        callback_url = BASE_WEB + "/auth/callback?" + urllib.parse.urlencode({"code": code})
+        auth_http("GET", callback_url, read_body=False, opener=opener)
+        fingerprint_user = os.environ.get("PAKNSAVE_FINGERPRINT_USER") or device_id
+        sso_payload = {
+            "key": code,
+            "forceNewSession": False,
+            "fingerprintUser": fingerprint_user,
+            "fingerprintGuest": UA,
+        }
         sso, _headers = auth_http(
             "POST",
             BASE_WEB + "/api/user/login/sso",
             sso_payload,
             opener=opener,
         )
+        if isinstance(sso, dict) and sso.get("statusCode") == 409:
+            sso_payload["forceNewSession"] = True
+            sso, _headers = auth_http(
+                "POST",
+                BASE_WEB + "/api/user/login/sso",
+                sso_payload,
+                opener=opener,
+            )
+    except AuthHTTPError as exc:
+        detail = f": {exc.message}" if exc.message else ""
+        die(f"PAK'nSAVE token exchange failed ({exc.code or 'HTTP ' + str(exc.status)}){detail}", 2)
     if isinstance(sso, dict) and sso.get("statusCode") not in (None, 200):
         die(f"PAK'nSAVE SSO exchange failed (HTTP {sso.get('statusCode')})")
     edge_access = next(
@@ -579,7 +586,7 @@ def nonempty_list_name(value: str) -> str:
 
 
 def print_json(data: Any) -> None:
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def cmd_token(args: argparse.Namespace) -> None:
@@ -592,10 +599,21 @@ def cmd_token(args: argparse.Namespace) -> None:
 
 def cmd_stores(args: argparse.Namespace) -> None:
     data = api("GET", "/store")
-    stores = data.get("stores", data if isinstance(data, list) else [])
+    if isinstance(data, list):
+        stores = data
+    elif isinstance(data, dict) and isinstance(data.get("stores"), list):
+        stores = data["stores"]
+    else:
+        die("invalid PAK'nSAVE stores response: expected store list")
+    if not all(isinstance(s, dict) for s in stores):
+        die("invalid PAK'nSAVE stores response: malformed store entry")
     q = (args.query or "").lower()
     if q:
-        stores = [s for s in stores if q in (s.get("name", "") + " " + s.get("address", "")).lower()]
+        stores = [
+            s
+            for s in stores
+            if q in (str(s.get("name") or "") + " " + str(s.get("address") or "")).lower()
+        ]
     if args.json:
         print_json(stores[: args.limit])
         return
@@ -610,15 +628,22 @@ def cmd_stores(args: argparse.Namespace) -> None:
 
 
 def cmd_categories(args: argparse.Namespace) -> None:
-    data = api("GET", f"/store/{args.store_id}/categories")
+    encoded_store_id = urllib.parse.quote(args.store_id, safe="")
+    data = api("GET", f"/store/{encoded_store_id}/categories")
+    if not isinstance(data, list) or not all(isinstance(n, dict) for n in data):
+        die("invalid PAK'nSAVE categories response: expected category list")
     if args.json:
         print_json(data)
         return
     def walk(nodes: list[dict], depth: int = 0):
         for n in nodes:
-            print("  " * depth + "- " + n.get("name", ""))
+            if not isinstance(n, dict):
+                die("invalid PAK'nSAVE categories response: malformed category entry")
+            print("  " * depth + "- " + str(n.get("name") or ""))
             if depth < args.depth:
-                walk(n.get("children") or [], depth + 1)
+                children = n.get("children") or []
+                if isinstance(children, list):
+                    walk(children, depth + 1)
     walk(data)
 
 
@@ -628,7 +653,7 @@ def product_summary(p: dict[str, Any]) -> str:
     name = p.get("name") or p.get("displayName") or ""
     display = p.get("displayName") or ""
     price = "-"
-    if p.get("singlePrice"):
+    if isinstance(p.get("singlePrice"), dict):
         price = money(p["singlePrice"].get("price"))
     elif p.get("averagePrice") is not None:
         # Algolia result can be dollars, decorated result is cents.
@@ -651,9 +676,9 @@ def product_summary(p: dict[str, Any]) -> str:
         promo = "  promo: " + "; ".join(promo_bits)
     cat = ""
     trees = p.get("categoryTrees") or []
-    if trees:
+    if trees and isinstance(trees[0], dict):
         t = trees[0]
-        cat = " / ".join(x for x in [t.get("level0"), t.get("level1"), t.get("level2")] if x)
+        cat = " / ".join(str(x) for x in [t.get("level0"), t.get("level1"), t.get("level2")] if x)
     elif p.get("category0"):
         cat = " / ".join((p.get("category0") or [])[:1] + (p.get("category1") or [])[:1] + (p.get("category2") or [])[:1])
     line = f"{pid:18} {price:>8}  {brand} {name} {display}".strip()
@@ -703,7 +728,11 @@ def search_payload(query: str, store_id: str, limit: int, page: int, promo_only:
 
 def cmd_search(args: argparse.Namespace) -> None:
     data = api("POST", "/search/paginated/products", search_payload(args.query, args.store_id, args.limit, args.page, args.promo))
-    products = data.get("products") or []
+    if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+        die("invalid PAK'nSAVE search response: expected products list")
+    products = data["products"]
+    if not all(isinstance(p, dict) for p in products):
+        die("invalid PAK'nSAVE search response: malformed product entry")
     if args.json:
         print_json(data)
         return
@@ -731,8 +760,13 @@ def normalize_product_id_for_sale(pid: str, sale_type: str) -> str:
 
 def cmd_product(args: argparse.Namespace) -> None:
     ids = [normalize_product_id(x) for x in args.product_ids]
-    data = api("POST", f"/store/{args.store_id}/decorateProducts", {"productIds": ids})
-    products = data.get("products") or []
+    encoded_store_id = urllib.parse.quote(args.store_id, safe="")
+    data = api("POST", f"/store/{encoded_store_id}/decorateProducts", {"productIds": ids})
+    if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+        die("invalid PAK'nSAVE product response: expected products list")
+    products = data["products"]
+    if not all(isinstance(p, dict) for p in products):
+        die("invalid PAK'nSAVE product response: malformed product entry")
     if args.json:
         print_json(data)
         return
@@ -1244,8 +1278,10 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
         sp.add_argument("list_id")
         sp.add_argument("product_id")
         sp.add_argument("--sale-type", choices=("UNITS", "WEIGHT"), default="UNITS")
-        if command != "list-remove":
+        if command == "list-add":
             sp.add_argument("--quantity", type=positive_quantity, default=1)
+        elif command == "list-update":
+            sp.add_argument("--quantity", type=positive_quantity, required=True)
         else:
             sp.set_defaults(quantity=0)
             sp.add_argument("--yes", action="store_true", help="confirm product removal")
@@ -1264,11 +1300,18 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
         sp = sub.add_parser(command, help=help_text)
         sp.add_argument("product_id")
         sp.add_argument("--sale-type", choices=("UNITS", "WEIGHT"), default="UNITS")
-        if command != "cart-remove":
+        if command == "cart-add":
             sp.add_argument(
                 "--quantity",
                 type=positive_cart_quantity,
                 default=1,
+                help="units for UNITS products; grams for WEIGHT products",
+            )
+        elif command == "cart-update":
+            sp.add_argument(
+                "--quantity",
+                type=positive_cart_quantity,
+                required=True,
                 help="units for UNITS products; grams for WEIGHT products",
             )
         else:

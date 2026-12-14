@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import math
 import pathlib
 import re
 import sys
@@ -36,6 +37,12 @@ ADDRESS_REFERER = "https://www.nzpost.co.nz/tools/address-postcode-finder"
 
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 NOMINATIM_UA = "nzpost-skill/1.0 (mail@adamholt.co.nz)"
+ALLOWED_HOSTS = frozenset({
+    "api.nzpost.co.nz",
+    "nominatim.openstreetmap.org",
+    "tools.nzpost.co.nz",
+    "www.nzpost.co.nz",
+})
 
 # Simplified regex covering common NZ Post domestic and international formats.
 # Full pattern is available from the tracking-masks endpoint; this covers typical use.
@@ -90,12 +97,23 @@ def die(message: str, code: int = 1) -> None:
 
 def _safe_float(v: Any, default: float = 0.0) -> float:
     """Safely convert value to float, returning default if None or invalid."""
-    if v is None:
+    if v is None or isinstance(v, bool):
         return default
     try:
-        return float(v)
-    except (ValueError, TypeError):
+        num = float(v)
+    except (ValueError, TypeError, OverflowError):
         return default
+    return num if math.isfinite(num) else default
+
+
+def positive_int(raw: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, got {raw!r}") from exc
+    if value <= 0:
+        raise argparse.ArgumentTypeError(f"must be a positive integer, got {raw!r}")
+    return value
 
 
 def _safe_str(v: Any, default: str = "") -> str:
@@ -140,7 +158,9 @@ def validate_tracking_number(tn: str) -> str:
 def _http_get(url: str, headers: dict[str, str], timeout: int = 15) -> str:
     """Perform a GET request and return decoded body, or call die() on error."""
     try:
-        return nzfetch.fetch_text(url, timeout=timeout, headers=headers)
+        return nzfetch.fetch_text(url, timeout=timeout, headers=headers, allowed_hosts=ALLOWED_HOSTS)
+    except nzfetch.RateLimited as e:
+        die(f"network error calling {url}: rate_limited: {e}")
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}")
     except nzfetch.FetchError as e:
@@ -194,32 +214,36 @@ def extract_api_error(results: Any) -> str | None:
 # Locations API
 # ---------------------------------------------------------------------------
 
-def _geocode_via_keyword(query: str, timeout: int = 15) -> tuple[float, float] | None:
-    """Try NZ Post locations KEYWORD API for geocoding. Returns (lat, lng) if found, else None."""
+def _geocode_via_keyword(query: str, timeout: int = 15) -> tuple[tuple[float, float] | None, str | None]:
+    """Try NZ Post locations KEYWORD API for geocoding. Returns ((lat, lng), error)."""
     params = urllib.parse.urlencode({"type": "KEYWORD", "value": query, "max": 1})
     url = f"{LOCATIONS_API_BASE}/locations?{params}"
     headers = {"Referer": REFERER}
     try:
-        data = nzfetch.fetch_json(url, timeout=timeout, headers=headers)
-    except Exception:
-        return None
+        data = nzfetch.fetch_json(url, timeout=timeout, headers=headers, allowed_hosts={"api.nzpost.co.nz"})
+    except nzfetch.FetchError as exc:
+        return None, str(exc)
 
-    locations = data.get("locations", []) if isinstance(data, dict) else []
+    locations = data.get("locations") if isinstance(data, dict) else None
+    if not isinstance(locations, list):
+        return None, None
     for loc in locations:
         if not isinstance(loc, dict):
             continue
         lat = loc.get("lat")
         lng = loc.get("lng")
-        if lat is not None and lng is not None:
+        if lat is not None and lng is not None and not isinstance(lat, bool) and not isinstance(lng, bool):
             try:
-                return float(lat), float(lng)
-            except (ValueError, TypeError):
+                lat_f, lng_f = float(lat), float(lng)
+            except (ValueError, TypeError, OverflowError):
                 continue
-    return None
+            if math.isfinite(lat_f) and math.isfinite(lng_f):
+                return (lat_f, lng_f), None
+    return None, None
 
 
-def _geocode_via_nominatim(query: str, timeout: int = 15) -> tuple[float, float] | None:
-    """Fall back to OpenStreetMap Nominatim for geocoding. Returns (lat, lng) or None."""
+def _geocode_via_nominatim(query: str, timeout: int = 15) -> tuple[tuple[float, float] | None, str | None]:
+    """Fall back to OpenStreetMap Nominatim for geocoding. Returns ((lat, lng), error)."""
     params = urllib.parse.urlencode({
         "q": f"{query},New Zealand",
         "format": "json",
@@ -234,42 +258,63 @@ def _geocode_via_nominatim(query: str, timeout: int = 15) -> tuple[float, float]
         "Accept-Language": "en",
     }
     try:
-        results = nzfetch.fetch_json(url, timeout=timeout, headers=headers, browser_headers=False)
-    except Exception:
-        return None
+        results = nzfetch.fetch_json(
+            url, timeout=timeout, headers=headers, browser_headers=False,
+            allowed_hosts={"nominatim.openstreetmap.org"},
+        )
+    except nzfetch.FetchError as exc:
+        return None, str(exc)
 
-    if not results or not isinstance(results, list):
-        return None
+    if not results or not isinstance(results, list) or not isinstance(results[0], dict):
+        return None, None
     first = results[0]
     try:
-        return float(first["lat"]), float(first["lon"])
-    except (KeyError, ValueError, TypeError):
-        return None
+        lat_f, lon_f = float(first["lat"]), float(first["lon"])
+    except (KeyError, ValueError, TypeError, OverflowError):
+        return None, None
+    if not (math.isfinite(lat_f) and math.isfinite(lon_f)):
+        return None, None
+    return (lat_f, lon_f), None
 
 
 def geocode_near(query: str, timeout: int = 15) -> tuple[float, float]:
     """Geocode a place-name query. Tries NZ Post KEYWORD first, then Nominatim."""
-    coords = _geocode_via_keyword(query, timeout)
+    coords, kw_err = _geocode_via_keyword(query, timeout)
     if coords:
         return coords
-    coords = _geocode_via_nominatim(query, timeout)
+    coords, nom_err = _geocode_via_nominatim(query, timeout)
     if coords:
         return coords
+    errors = [e for e in (kw_err, nom_err) if e]
+    if errors:
+        die(f"could not geocode location {query!r}: network error: {'; '.join(errors)}")
     die(f"could not geocode location: {query!r}. Try --lat/--lon instead.")
 
 
-def fetch_locations_by_coords(lat: float, lng: float, max_results: int = 10, timeout: int = 15) -> list[dict[str, Any]]:
-    """Fetch NZ Post locations near lat/lng. Returns list of location dicts."""
-    value = json.dumps({"latitude": lat, "longitude": lng})
-    params = urllib.parse.urlencode({"type": "NEARBY", "value": value, "max": max_results})
-    url = f"{LOCATIONS_API_BASE}/locations?{params}"
-    headers = {"Referer": REFERER}
-    raw = _http_get(url, headers, timeout)
+def _parse_locations_response(raw: str) -> list[dict[str, Any]]:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as e:
         die(f"invalid JSON from locations API: {e}")
-    return data.get("locations", []) if isinstance(data, dict) else []
+    if not isinstance(data, dict):
+        die("unexpected locations API response: top-level JSON is not an object")
+    if data.get("success") is False or data.get("error") or data.get("errors"):
+        detail = data.get("error") or data.get("errors") or data.get("message") or "upstream error"
+        die(f"locations API returned error: {detail}")
+    locations = data.get("locations")
+    if not isinstance(locations, list):
+        die("unexpected locations API response: missing or non-list locations")
+    return [loc for loc in locations if isinstance(loc, dict)]
+
+
+def fetch_locations_by_coords(lat: float, lng: float, max_results: int = 10, timeout: int = 15) -> list[dict[str, Any]]:
+    """Fetch NZ Post locations near lat/lng. Returns list of location dicts."""
+    value = json.dumps({"latitude": lat, "longitude": lng}, allow_nan=False)
+    params = urllib.parse.urlencode({"type": "NEARBY", "value": value, "max": max_results})
+    url = f"{LOCATIONS_API_BASE}/locations?{params}"
+    headers = {"Referer": REFERER}
+    raw = _http_get(url, headers, timeout)
+    return _parse_locations_response(raw)
 
 
 def fetch_locations_by_keyword(keyword: str, max_results: int = 10, timeout: int = 15) -> list[dict[str, Any]]:
@@ -278,11 +323,7 @@ def fetch_locations_by_keyword(keyword: str, max_results: int = 10, timeout: int
     url = f"{LOCATIONS_API_BASE}/locations?{params}"
     headers = {"Referer": REFERER}
     raw = _http_get(url, headers, timeout)
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as e:
-        die(f"invalid JSON from locations API: {e}")
-    return data.get("locations", []) if isinstance(data, dict) else []
+    return _parse_locations_response(raw)
 
 
 def filter_locations_by_type(locations: list[dict[str, Any]], loc_type: str | None) -> list[dict[str, Any]]:
@@ -345,7 +386,10 @@ def fetch_addresses(query: str, limit: int = 10, timeout: int = 15) -> list[dict
         die("unexpected response from address API")
     if not data.get("success"):
         die(f"address API returned failure: {data}")
-    return data.get("addresses", [])
+    addresses = data.get("addresses")
+    if not isinstance(addresses, list):
+        die("unexpected response from address API: addresses is not a list")
+    return [addr for addr in addresses if isinstance(addr, dict)]
 
 
 # ---------------------------------------------------------------------------
@@ -466,18 +510,17 @@ def _not_found_parcel_record(tracking_reference: str) -> dict[str, Any]:
 
 def cmd_track(args: argparse.Namespace) -> None:
     """Track one or more parcels by tracking number."""
-    # M4: dedup preserving first-seen order
+    # Normalise first, then dedupe preserving first-seen order.
+    normalised = [validate_tracking_number(n) for n in args.numbers]
     seen: set[str] = set()
-    unique_raw: list[str] = []
-    for n in args.numbers:
-        if n not in seen:
-            unique_raw.append(n)
-            seen.add(n)
-    if len(unique_raw) < len(args.numbers):
-        duped = len(args.numbers) - len(unique_raw)
+    refs: list[str] = []
+    for ref in normalised:
+        if ref not in seen:
+            refs.append(ref)
+            seen.add(ref)
+    if len(refs) < len(args.numbers):
+        duped = len(args.numbers) - len(refs)
         print(f"nzpost: note: {duped} duplicate tracking number(s) removed", file=sys.stderr)
-
-    refs = [validate_tracking_number(n) for n in unique_raw]
 
     # M7: cap at MAX_TRACKING_REFS after dedup
     if len(refs) > MAX_TRACKING_REFS:
@@ -507,7 +550,7 @@ def cmd_track(args: argparse.Namespace) -> None:
     for parcel in results:
         if not isinstance(parcel, dict):
             continue
-        ref = _safe_str(parcel.get("tracking_reference", ""))
+        ref = _safe_str(parcel.get("tracking_reference", "")).strip().upper()
         parcel_errors = parcel.get("errors")
         if parcel_errors and isinstance(parcel_errors, list) and len(parcel_errors) > 0:
             err_msg = None
@@ -550,7 +593,7 @@ def cmd_track(args: argparse.Namespace) -> None:
 
         # M5: single-ref JSON always emits {"parcels": [...]}
         if args.json:
-            print(json.dumps({"parcels": [ref_records[ref]]}, indent=2, ensure_ascii=False))
+            print(json.dumps({"parcels": [ref_records[ref]]}, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             emit_human(ref, events)
         return
@@ -572,7 +615,7 @@ def cmd_track(args: argparse.Namespace) -> None:
             human_sections.append((ref, [], "not found"))
 
     if args.json:
-        print(json.dumps({"parcels": parcel_records}, indent=2, ensure_ascii=False))
+        print(json.dumps({"parcels": parcel_records}, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for i, (ref, events, error) in enumerate(human_sections):
             if i > 0:
@@ -614,7 +657,7 @@ def cmd_locations(args: argparse.Namespace) -> None:
     locations = locations[:limit]
 
     if args.json:
-        print(json.dumps({"locations": locations}, indent=2, ensure_ascii=False))
+        print(json.dumps({"locations": locations}, indent=2, ensure_ascii=False, allow_nan=False))
         return
 
     # Human output
@@ -656,7 +699,7 @@ def cmd_address(args: argparse.Namespace) -> None:
     addresses = fetch_addresses(args.query, limit=args.limit)
 
     if args.json:
-        print(json.dumps({"addresses": addresses}, indent=2, ensure_ascii=False))
+        print(json.dumps({"addresses": addresses}, indent=2, ensure_ascii=False, allow_nan=False))
         return
 
     if not addresses:
@@ -700,7 +743,7 @@ def build_parser() -> argparse.ArgumentParser:
     loc_group.add_argument("--keyword", metavar="TEXT", help="keyword search for locations")
     sp_loc.add_argument("--lat", type=float, metavar="LAT", help="latitude (use with --lon)")
     sp_loc.add_argument("--lon", type=float, metavar="LON", help="longitude (use with --lat)")
-    sp_loc.add_argument("--limit", type=int, default=10, help="max results (default 10)")
+    sp_loc.add_argument("--limit", type=positive_int, default=10, help="max results (default 10)")
     sp_loc.add_argument(
         "--type",
         choices=list(LOCATION_TYPES.keys()),
@@ -713,7 +756,7 @@ def build_parser() -> argparse.ArgumentParser:
     # address
     sp_addr = sub.add_parser("address", help="look up NZ delivery addresses and postcodes")
     sp_addr.add_argument("query", help="address query string (e.g. 'Papakura')")
-    sp_addr.add_argument("--limit", type=int, default=10, help="max results (default 10)")
+    sp_addr.add_argument("--limit", type=positive_int, default=10, help="max results (default 10)")
     sp_addr.add_argument("--json", action="store_true", help="machine-readable JSON output")
     sp_addr.set_defaults(func=cmd_address)
 

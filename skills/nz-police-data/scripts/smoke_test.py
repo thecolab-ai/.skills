@@ -9,8 +9,12 @@ t=parse_tableau((S/"tests/fixtures/report.html").read_text(),rows[0]["report_url
 print("[PASS] fixture Police report catalogue and official Tableau workbook reference")
 unsupported=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"trend","--offence","burglary","--json"],capture_output=True,text=True);assert unsupported.returncode==7 and "cannot be applied honestly" in unsupported.stderr
 print("[PASS] unsupported statistical filters cannot return unrelated catalogue success")
-run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"definitions","--json"],capture_output=True,text=True,timeout=45)
-if run.returncode==0:
- p=json.loads(run.stdout);assert p["data"]["RCVS"] and p["data"]["update_cadence"];print("[PASS] live official Police catalogue and definitions")
-elif run.returncode in {4,5}:print(f"[SKIP] Police source blocked/unavailable: {run.stderr.strip()}")
-else:print(run.stderr,file=sys.stderr);raise SystemExit(1)
+try:
+ run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"datasets","--limit","2","--json"],capture_output=True,text=True,timeout=45)
+except subprocess.TimeoutExpired:
+ print("[SKIP] Police datasets live probe timed out")
+else:
+ if run.returncode==0:
+  p=json.loads(run.stdout);assert isinstance(p["data"],list) and len(p["data"])>=1 and p["data"][0].get("report_url");print("[PASS] live official Police datasets catalogue")
+ elif run.returncode in {4,5}:print(f"[SKIP] Police source blocked/unavailable: {run.stderr.strip()}")
+ else:print(run.stderr,file=sys.stderr);raise SystemExit(1)
