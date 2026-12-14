@@ -6,23 +6,30 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 BASE='https://www.lawa.org.nz'
+ALLOWED_HOSTS=('www.lawa.org.nz',)
 UA='Mozilla/5.0'
 def die(m,c=1): print(f'lawa-nz: {m}',file=sys.stderr); raise SystemExit(c)
 def get(path, params=None):
     url=BASE+path
     if params: url+='?'+urllib.parse.urlencode({k:v for k,v in params.items() if v is not None})
     try:
-        return nzfetch.fetch_json(url,timeout=45,accept='application/json,text/plain,*/*'), url
-    except nzfetch.Blocked as e: die(f'network error calling {url}: {e}')
-    except nzfetch.FetchError as e: die(str(e))
-    except Exception as e: die(f'failed calling {url}: {e}')
+        return nzfetch.fetch_json(url,timeout=45,accept='application/json,text/plain,*/*',allowed_hosts=ALLOWED_HOSTS), url
+    except nzfetch.RateLimited as e: die(f'network error: rate_limited calling {url}: {e}', 4)
+    except nzfetch.Blocked as e: die(f'network error calling {url}: {e}', 4)
+    except nzfetch.FetchError as e:
+        msg=str(e)
+        die(msg, 6 if 'invalid JSON' in msg else 5)
+    except Exception as e: die(f'failed calling {url}: {e}', 5)
 def clean(s): return ' '.join(html.unescape(re.sub('<[^>]+>',' ',s or '')).split())
 class CardParser(HTMLParser):
     def __init__(self): super().__init__(); self.cards=[]; self.cur=None; self.in_h=False; self.in_p=False; self.in_grade=False; self.buf=[]
+    def _reset_fields(self):
+        self.in_h=False; self.in_p=False; self.in_grade=False; self.buf=[]
     def handle_starttag(self, tag, attrs):
         a=dict(attrs)
         cls=a.get('class','')
         if tag=='a' and a.get('href'):
+            self._reset_fields()
             self.cur={'url':urllib.parse.urljoin(BASE,a['href']),'title':'','subtitle':'','grade':''}
         if self.cur is not None and tag=='h6': self.in_h=True; self.buf=[]
         if self.cur is not None and tag=='p': self.in_p=True; self.buf=[]
@@ -30,14 +37,16 @@ class CardParser(HTMLParser):
     def handle_data(self,d):
         if self.in_h or self.in_p or self.in_grade: self.buf.append(d)
     def handle_endtag(self, tag):
-        if self.cur is not None and tag=='h6' and self.in_h: self.cur['title']=clean(' '.join(self.buf)); self.in_h=False
-        elif self.cur is not None and tag=='p' and self.in_p and not self.cur.get('subtitle'): self.cur['subtitle']=clean(' '.join(self.buf)); self.in_p=False
-        elif self.cur is not None and tag=='span' and self.in_grade: self.cur['grade']=clean(' '.join(self.buf)); self.in_grade=False
+        if self.cur is not None and tag=='h6' and self.in_h: self.cur['title']=clean(' '.join(self.buf)); self.in_h=False; self.buf=[]
+        elif self.cur is not None and tag=='p' and self.in_p:
+            if not self.cur.get('subtitle'): self.cur['subtitle']=clean(' '.join(self.buf))
+            self.in_p=False; self.buf=[]
+        elif self.cur is not None and tag=='span' and self.in_grade: self.cur['grade']=clean(' '.join(self.buf)); self.in_grade=False; self.buf=[]
         elif tag=='a' and self.cur is not None:
-            self.cards.append(self.cur); self.cur=None
+            self.cards.append(self.cur); self.cur=None; self._reset_fields()
 
 def out(d,j):
-    if j: print(json.dumps(d,indent=2,ensure_ascii=False)); return
+    if j: print(json.dumps(d,indent=2,ensure_ascii=False,allow_nan=False)); return
     if d['kind']=='river-sites':
         print(f"LAWA river sites for {d.get('query') or 'all'}: {len(d['sites'])} shown")
         for x in d['sites']: print(f"- {x.get('name')} ({x.get('code') or x.get('lawa_id') or x.get('id')}) {x.get('url') or ''}")
@@ -52,17 +61,24 @@ def norm_site(x):
     return {'id':x.get('Id'),'lawa_id':x.get('ParentLawaId') or x.get('Code'),'name':x.get('Name'),'code':x.get('Code'),'latitude':x.get('Latitude'),'longitude':x.get('Longitude'),'url':urllib.parse.urljoin(BASE,x.get('Url') or ''),'site_type':x.get('SiteType'),'data_type':x.get('DataType'),'has_scientific_data':x.get('HasScientificData'),'has_ecology_data':x.get('HasEcologyData'),'is_background':x.get('IsBackground')}
 def cmd_river(a):
     arr,url=get('/umbraco/api/mapservice/RiverQualitySites')
+    if not isinstance(arr, list): die('schema error: expected list from RiverQualitySites', 6)
     sites=[norm_site(x) for x in arr if isinstance(x,dict)]
     if a.query:
         q=a.query.lower(); sites=[s for s in sites if q in (s.get('name') or '').lower() or q in (s.get('code') or '').lower() or q in (s.get('url') or '').lower()]
     out({'kind':'river-sites','source':'lawa-nz','source_url':url,'query':a.query,'sites':sites[:a.limit]},a.json)
 def cmd_swim(a):
     data,url=get('/umbraco/api/swimservice/getswimsites',{'regionid':'','sitetype':'','sortby':'status','siteName':a.query or ''})
+    if not isinstance(data, dict) or not isinstance(data.get('ResultList'), list):
+        die('schema error: expected dict with ResultList list from getswimsites', 6)
     parser=CardParser()
-    for frag in data.get('ResultList',[]): parser.feed(frag)
+    for frag in data['ResultList']:
+        if not isinstance(frag, str): die('schema error: expected HTML string entries in ResultList', 6)
+        parser.feed(frag)
     out({'kind':'swim-sites','source':'lawa-nz','source_url':url,'query':a.query,'total':data.get('TotalResultCount'),'next_index':data.get('NextIndex'),'sites':parser.cards[:a.limit]},a.json)
 def cmd_ind(a):
     n,url1=get('/umbraco/api/commonapi/GetNonMciIndicatorDataForAllLocations'); m,url2=get('/umbraco/api/commonapi/GetMciIndicatorDataForAllLocations')
+    if not isinstance(n, list) or not isinstance(m, list):
+        die('schema error: expected list from LAWA indicator endpoints', 6)
     rows=[x for x in (n+m) if isinstance(x,dict)]
     if a.lawa_id: rows=[r for r in rows if str(r.get('LawaId','')).lower()==a.lawa_id.lower()]
     if a.parameter: rows=[r for r in rows if str(r.get('Parameter','')).lower()==a.parameter.lower()]
