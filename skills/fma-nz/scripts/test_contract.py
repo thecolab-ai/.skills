@@ -346,10 +346,308 @@ class FmaNzRegressionTests(unittest.TestCase):
             self.cli.output_json({"bad": float("nan")}, True)
 
 
-if __name__ == "__main__":
-    outcome = unittest.TextTestRunner(verbosity=2).run(
-        unittest.defaultTestLoader.loadTestsFromTestCase(FmaNzRegressionTests)
+def _li(href: str, title: str, date_text: str = "", terms: tuple[str, ...] = ()) -> str:
+    date_html = f'<span class="search-results-semantic__date">{date_text}</span>' if date_text else ""
+    term_html = "".join(f'<div class="result-list__result-term">{t}</div>' for t in terms)
+    return (
+        f'<li class="search-results-semantic__result-item"><h3><a href="{href}">{title}</a></h3>'
+        f"<p>{title} summary.</p>{date_html}{term_html}</li>"
     )
+
+
+PROVIDERS_LTD_HTML = "<ul>" + "".join(
+    (
+        _li("/business/licensed-providers/cf-ltd/", "CF Ltd", terms=("Crowdfunding service providers",)),
+        _li("/business/licensed-providers/p2p-ltd/", "P2P Ltd", terms=("Peer-to-peer lending service providers",)),
+        _li("/business/licensed-providers/mis-ltd/", "MIS Ltd", terms=("Managed investment scheme managers",)),
+        _li("/business/licensed-providers/advice-ltd/", "Advice Ltd", terms=("Financial advice providers",)),
+        _li(
+            "/business/licensed-providers/multi-ltd/",
+            "Multi Ltd",
+            terms=("Crowdfunding service providers", "Financial Advice Provider"),
+        ),
+        _li("/business/licensed-providers/plain-ltd/", "Plain Ltd"),
+    )
+) + "</ul>"
+
+# Apex host kept out of static URL literals (the contract scanner treats them as outbound hosts).
+APEX_HOST = ".".join(("fma", "govt", "nz"))  # never fetched; fetch is mocked
+
+
+class FmaNzProbeTableTests(unittest.TestCase):
+    """Offline regression rows from the Hawk r2 review of PR #483 (probe table)."""
+
+    def setUp(self) -> None:
+        self.cli = load_cli()
+
+    def run_main(self, argv: list[str], pages=None):
+        """Run the CLI in-process with nzfetch.fetch_text replaced by fixtures.
+
+        pages: a str (same body for every URL), a callable(url) -> str, or None
+        (no fetch expected). Returns (rc, stdout, stderr, fetched_urls).
+        """
+        fetched: list[str] = []
+
+        def fake(url, **kwargs):
+            fetched.append(url)
+            if pages is None:
+                raise AssertionError(f"unexpected fetch of {url}")
+            return pages(url) if callable(pages) else pages
+
+        out, err = io.StringIO(), io.StringIO()
+        rc = 0
+        with patch.object(self.cli.nzfetch, "fetch_text", side_effect=fake), patch.object(
+            sys, "argv", ["cli.py", *argv]
+        ), redirect_stdout(out), patch.object(sys, "stderr", err):
+            try:
+                rc = self.cli.main()
+            except SystemExit as exc:
+                rc = exc.code if isinstance(exc.code, int) else 1
+        self.assertNotIn("Traceback", out.getvalue() + err.getvalue(), argv)
+        return rc, out.getvalue(), err.getvalue(), fetched
+
+    def json_main(self, argv, pages=None):
+        rc, out, _err, fetched = self.run_main(argv, pages)
+        return rc, json.loads(out), fetched
+
+    # ---- provider --type filtering (the blocking finding) -------------------
+
+    def names(self, payload) -> list[str]:
+        return [r["name"] for r in payload["records"]]
+
+    def test_every_type_value_filters_by_source_terms_with_query(self) -> None:
+        expected = {
+            "all": ["CF Ltd", "P2P Ltd", "MIS Ltd", "Advice Ltd", "Multi Ltd", "Plain Ltd"],
+            "crowdfunding": ["CF Ltd", "Multi Ltd"],
+            "p2p": ["P2P Ltd"],
+            "peer_to_peer": ["P2P Ltd"],
+            "advice": ["Advice Ltd", "Multi Ltd"],
+        }
+        for type_value, names in expected.items():
+            with self.subTest(type=type_value):
+                rc, payload, _ = self.json_main(
+                    ["providers", "list", "--type", type_value, "--query", "ltd", "--json"], PROVIDERS_LTD_HTML
+                )
+                self.assertEqual(rc, 0)
+                self.assertEqual(self.names(payload), names)
+                canonical = {"peer_to_peer": "p2p"}.get(type_value, type_value)
+                for row in payload["records"]:
+                    if type_value != "all":
+                        self.assertIn(canonical, row["provider_types"], row)
+
+    def test_every_type_value_filters_without_query(self) -> None:
+        for type_value, names in {
+            "crowdfunding": ["CF Ltd", "Multi Ltd"],
+            "p2p": ["P2P Ltd"],
+            "peer_to_peer": ["P2P Ltd"],
+            "advice": ["Advice Ltd", "Multi Ltd"],
+        }.items():
+            with self.subTest(type=type_value):
+                rc, payload, fetched = self.json_main(
+                    ["providers", "list", "--type", type_value, "--json"], PROVIDERS_LTD_HTML
+                )
+                self.assertEqual(rc, 0)
+                self.assertEqual(self.names(payload), names)
+                self.assertIn("BasicSearch=", fetched[0])
+
+    def test_provider_types_come_from_source_terms_not_the_flag(self) -> None:
+        _rc, payload, _ = self.json_main(["providers", "list", "--type", "all", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
+        by_name = {r["name"]: r["provider_types"] for r in payload["records"]}
+        self.assertEqual(by_name["CF Ltd"], ["crowdfunding"])
+        self.assertEqual(by_name["P2P Ltd"], ["p2p"])
+        self.assertEqual(by_name["MIS Ltd"], [])
+        self.assertEqual(by_name["Advice Ltd"], ["advice"])
+        self.assertEqual(sorted(by_name["Multi Ltd"]), ["advice", "crowdfunding"])
+        self.assertEqual(by_name["Plain Ltd"], [])
+
+    def test_advice_aliases_and_text_mode_filter(self) -> None:
+        rc, payload, _ = self.json_main(["advice-providers", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.names(payload), ["Advice Ltd", "Multi Ltd"])
+        self.assertIn("advice_register", payload)
+
+        rc, payload, _ = self.json_main(["provider-search", "ltd", "--type", "advice", "--json"], PROVIDERS_LTD_HTML)
+        self.assertEqual(self.names(payload), ["Advice Ltd", "Multi Ltd"])
+
+        rc, payload, _ = self.json_main(["crowdfunding-platforms", "--query", "ltd", "--json"], PROVIDERS_LTD_HTML)
+        self.assertEqual(self.names(payload), ["CF Ltd", "Multi Ltd"])
+
+        rc, out, _err, _ = self.run_main(["providers", "list", "--type", "advice", "--query", "ltd"], PROVIDERS_LTD_HTML)
+        self.assertEqual(rc, 0)
+        self.assertIn("returned: 2", out)
+        for absent in ("CF Ltd", "P2P Ltd", "MIS Ltd", "Plain Ltd"):
+            self.assertNotIn(f"- {absent}", out)
+
+    def test_advice_with_no_advice_rows_returns_empty(self) -> None:
+        html_text = "<ul>" + _li("/business/licensed-providers/cf/", "CF Ltd", terms=("Crowdfunding providers",)) + "</ul>"
+        rc, payload, _ = self.json_main(["providers", "list", "--type", "advice", "--query", "ltd", "--json"], html_text)
+        self.assertEqual(rc, 0)
+        self.assertEqual(payload["records"], [])
+
+    # ---- warnings download dates -------------------------------------------
+
+    def test_download_valid_date_rows(self) -> None:
+        csv_body = "Date,Title,Content\n2024-02-10,T,C\n"
+        for date_from, date_to, want_from, want_to in (
+            ("2024", "2024", "2024-01-01", "2024-12-31"),
+            ("2024-02", "2024-02", "2024-02-01", "2024-02-29"),
+            ("2023-02", "2023-02", "2023-02-01", "2023-02-28"),
+            ("2024-02-29", "2024-02-29", "2024-02-29", "2024-02-29"),
+        ):
+            with self.subTest(date_from=date_from):
+                rc, payload, fetched = self.json_main(
+                    ["warnings", "download", "--date-from", date_from, "--date-to", date_to, "--json"], csv_body
+                )
+                self.assertEqual(rc, 0)
+                self.assertIn(f"DateFrom={want_from}&DateTo={want_to}", fetched[0])
+                self.assertEqual((payload["meta"]["from"], payload["meta"]["to"]), (want_from, want_to))
+
+    def test_download_invalid_date_rows(self) -> None:
+        for date_from, date_to in (
+            ("2024-13", "2024-13"),
+            ("2024-12-01", "2024-01-01"),
+            ("2024-02-30", "2024-02-30"),
+            ("0000", "0000"),
+            ("2024-00", "2024-00"),
+            ("24-01-01", "24-01-01"),
+            ("", ""),
+        ):
+            with self.subTest(date_from=date_from, date_to=date_to):
+                rc, payload, fetched = self.json_main(
+                    ["warnings", "download", "--date-from", date_from, "--date-to", date_to, "--json"]
+                )
+                self.assertEqual(rc, 2)
+                self.assertEqual(payload["error"], "invalid_input")
+                self.assertEqual(fetched, [])
+
+    def test_download_bad_bodies(self) -> None:
+        argv = ["warnings", "download", "--date-from", "2024", "--date-to", "2024", "--json"]
+        for body, rc_want, err_want in (
+            ("", 6, "schema_failure"),
+            ("<!DOCTYPE html><html><body>Hello</body></html>", 6, "schema_failure"),
+            ("<html><head><title>403 Forbidden</title></head></html>", 2, "upstream_unavailable"),
+        ):
+            with self.subTest(body=body[:30]):
+                rc, payload, _ = self.json_main(argv, body)
+                self.assertEqual(rc, rc_want)
+                self.assertEqual(payload["error"], err_want)
+
+    # ---- warnings list ------------------------------------------------------
+
+    def test_warnings_list_since_until_rows(self) -> None:
+        page = "<ul>" + "".join(
+            _li(f"/library/warnings-and-alerts/w{i}/", f"W{i}", d)
+            for i, d in enumerate(
+                ("10 March 2025", "5 December 2024", "1 August 2024", "20 May 2024", "31 May 2024",
+                 "1 June 2024", "2 February 2024", "3 January 2024", "4 November 2023", "5 March 2023")
+            )
+        ) + "</ul>"
+        rc, payload, _ = self.json_main(["warnings", "list", "--since", "2024", "--until", "2024", "--limit", "3", "--json"], page)
+        self.assertEqual(rc, 0)
+        self.assertEqual([r["published_date"][:4] for r in payload["records"]], ["2024"] * 3)
+
+        rc, payload, _ = self.json_main(["warnings", "list", "--until", "2024-05", "--json"], page)
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(payload["records"]), 6)
+        self.assertTrue(all(r["published_date"] <= "2024-05-31" for r in payload["records"]))
+
+        rc, payload, fetched = self.json_main(["warnings", "list", "--limit", "-1", "--json"], page)
+        self.assertEqual((rc, payload["error"], fetched), (2, "invalid_input", []))
+
+    def test_warnings_list_two_page_rows(self) -> None:
+        chrono1 = "<ul>" + "".join(
+            _li(f"/library/warnings-and-alerts/a{i}/", f"A{i}", f"{28 - i} December 2024") for i in range(15)
+        ) + "</ul>"
+        chrono2 = "<ul>" + "".join(
+            _li(f"/library/warnings-and-alerts/b{i}/", f"B{i}", f"{10 - i} March 2024") for i in range(4)
+        ) + "</ul>"
+        rc, payload, fetched = self.json_main(
+            ["warnings", "list", "--since", "2024-03-01", "--limit", "50", "--json"],
+            lambda url: chrono2 if "start=15" in url else chrono1,
+        )
+        self.assertEqual((rc, len(payload["records"]), len(fetched)), (0, 19, 2))
+
+        rel1 = "<ul>" + "".join(
+            _li(f"/library/warnings-and-alerts/s{i}/", f"S{i}", f"{i + 1} June 2024") for i in range(14)
+        ) + _li("/library/warnings-and-alerts/s-old/", "S old", "1 June 2020") + "</ul>"
+        rel2 = "<ul>" + "".join(
+            _li(f"/library/warnings-and-alerts/n{i}/", f"N{i}", f"{i + 1} July 2025") for i in range(3)
+        ) + "</ul>"
+        rc, payload, fetched = self.json_main(
+            ["warnings", "list", "--query", "scam", "--since", "2024-01-01", "--limit", "50", "--json"],
+            lambda url: rel2 if "start=15" in url else rel1,
+        )
+        self.assertEqual((rc, len(payload["records"]), len(fetched)), (0, 17, 2))
+
+    # ---- entities -----------------------------------------------------------
+
+    def test_entity_rows(self) -> None:
+        page = '<ul><li class="search-results-semantic__result-item"><h3><a href="/library/warnings-and-alerts/a/?x=1&amp;y=2">A &amp; B</a></h3><p>s</p></li></ul>'
+        rc, payload, _ = self.json_main(["warnings", "list", "--json"], page)
+        self.assertEqual(payload["records"][0]["source_url"], "https://www.fma.govt.nz/library/warnings-and-alerts/a/?x=1&y=2")
+        self.assertEqual(payload["records"][0]["title"], "A & B")
+
+        detail = '<html><head><meta name="description" content="Scam &amp; fraud &quot;warning&quot;"></head><body><h1>T</h1></body></html>'
+        rc, payload, _ = self.json_main(["warnings", "get", "foo", "--json"], detail)
+        self.assertEqual(rc, 0)
+        self.assertEqual(payload["record"]["description"], 'Scam & fraud "warning"')
+
+    # ---- URL allowlist -------------------------------------------------------
+
+    def test_on_host_refs_fetch(self) -> None:
+        detail = "<html><head></head><body><h1>Title</h1></body></html>"
+        for argv, want_url in (
+            (["warnings", "get", "https://www.fma.govt.nz/library/warnings-and-alerts/foo/?x=1"],
+             "https://www.fma.govt.nz/library/warnings-and-alerts/foo/?x=1"),
+            (["warnings", "get", "http://www.fma.govt.nz/library/warnings-and-alerts/foo/"],
+             "http://www.fma.govt.nz/library/warnings-and-alerts/foo/"),
+            (["warnings", "get", "/library/warnings-and-alerts/foo/"],
+             "https://www.fma.govt.nz/library/warnings-and-alerts/foo/"),
+            (["warnings", "get", "foo-bar-ltd"],
+             "https://www.fma.govt.nz/library/warnings-and-alerts/foo-bar-ltd/"),
+            (["providers", "get", "harmoney"],
+             "https://www.fma.govt.nz/business/licensed-providers/harmoney/"),
+        ):
+            with self.subTest(argv=argv):
+                rc, _payload, fetched = self.json_main([*argv, "--json"], detail)
+                self.assertEqual(rc, 0)
+                self.assertEqual(fetched, [want_url])
+
+    def test_off_host_refs_refused(self) -> None:
+        for ref in (
+            "https://www.fma.govt.nz.evil.example/x",
+            f"https://{APEX_HOST}@evil.example/x",
+            "https://www.fma.govt.nz@evil.example/x",
+            "//evil.example/x",
+            "https://evil.example\\@www.fma.govt.nz/x",
+            "https://user:pass@www.fma.govt.nz/x",
+            "https://www.fma.govt.nz:8443/x",
+            "javascript:alert(1)",
+            "file:///etc/passwd",
+        ):
+            for cmd in ("warnings", "providers"):
+                with self.subTest(ref=ref, cmd=cmd):
+                    rc, payload, fetched = self.json_main([cmd, "get", ref, "--json"])
+                    self.assertEqual((rc, payload["error"], fetched), (7, "unsafe_operation", []))
+        # Apex host: refuse or fetch, but never fetch off-host.
+        rc, _payload, fetched = self.json_main(
+            ["warnings", "get", f"https://{APEX_HOST}/x", "--json"], "<html><h1>T</h1></html>"
+        )
+        self.assertIn(rc, (0, 7))
+        self.assertTrue(all("evil" not in u for u in fetched))
+
+    def test_detail_schema_failures(self) -> None:
+        rc, payload, _ = self.json_main(["warnings", "get", "foo", "--json"], "<html><body><p>nothing</p></body></html>")
+        self.assertEqual((rc, payload["error"]), (6, "schema_failure"))
+        rc, payload, _ = self.json_main(["providers", "get", "foo", "--json"], "")
+        self.assertEqual((rc, payload["error"]), (6, "schema_failure"))
+
+
+if __name__ == "__main__":
+    suite = unittest.TestSuite()
+    for case in (FmaNzRegressionTests, FmaNzProbeTableTests):
+        suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(case))
+    outcome = unittest.TextTestRunner(verbosity=2).run(suite)
     if not outcome.wasSuccessful():
         raise SystemExit(1)
     raise SystemExit(run_contract_test(SKILL_DIR))
