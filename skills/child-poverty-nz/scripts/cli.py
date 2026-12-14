@@ -14,6 +14,7 @@ import csv
 import html
 import io
 import json
+import math
 import pathlib
 import re
 import sys
@@ -141,9 +142,12 @@ def as_float(raw: Any) -> float | None:
     if not text:
         return None
     try:
-        return float(text)
+        value = float(text)
     except ValueError:
         return None
+    if not math.isfinite(value):
+        die(f"unexpected CSV row: non-finite numeric value {raw!r}", code=6)
+    return value
 
 
 def fmt_pct(value: float | None) -> str:
@@ -155,7 +159,7 @@ def fmt_num(value: float | None) -> str:
 
 
 def emit_json(payload: dict[str, Any]) -> None:
-    print(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True))
+    print(json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True, allow_nan=False))
 
 
 def output(payload: dict[str, Any], json_flag: bool, render: Callable[[dict[str, Any]], None]) -> None:

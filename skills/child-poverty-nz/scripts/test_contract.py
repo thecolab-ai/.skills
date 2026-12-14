@@ -104,6 +104,41 @@ def fixture_checks() -> None:
     # 5. Off-host release URL is rejected before fetching
     assert_exits(lambda: cli.load_zip("https://evil.example/fake.zip"), "off-host release ZIP rejected")
 
+    # 6. Non-finite numeric values (NaN, Inf, -Inf) fail closed with exit 6
+    #    instead of emitting nonstandard JSON like {"estimate": NaN}.
+    for bad_val in ("NaN", "nan", "Inf", "-Inf", "Infinity", "-Infinity"):
+        assert_exits(
+            lambda v=bad_val: cli.as_float(v),
+            f"non-finite as_float({bad_val!r})",
+            expected_code=6,
+        )
+
+    def make_nonfinite_zip(csv_body: str) -> zipfile.ZipFile:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("cp-national-datafile-csv.csv", csv_body)
+        return zipfile.ZipFile(io.BytesIO(buf.getvalue()))
+
+    nan_csv = "MsCode,Year,EstCode,Estimate,SE,LowerCIB,UpperCIB,Flag\nMEASA,2025,A_Proportion,NaN,0.6,11.4,13.8,\n"
+    inf_ci_csv = "MsCode,Year,EstCode,Estimate,SE,LowerCIB,UpperCIB,Flag\nMEASA,2025,A_Proportion,12.6,0.6,Inf,13.8,\n"
+    cli.read_url_text = lambda url, timeout=60: cat_html
+    try:
+        cli.load_zip = lambda url: make_nonfinite_zip(nan_csv)
+        assert_exits(
+            lambda: cli.cmd_national(argparse.Namespace(measure="MEASA", year="2025", from_year=None, to_year=None, json=True)),
+            "NaN Estimate in national CSV",
+            expected_code=6,
+        )
+        cli.load_zip = lambda url: make_nonfinite_zip(inf_ci_csv)
+        assert_exits(
+            lambda: cli.cmd_national(argparse.Namespace(measure="MEASA", year="2025", from_year=None, to_year=None, json=True)),
+            "Inf LowerCIB in national CSV",
+            expected_code=6,
+        )
+    finally:
+        cli.read_url_text = original_read
+        cli.load_zip = original_load_zip
+
 
 if __name__ == "__main__":
     fixture_checks()
