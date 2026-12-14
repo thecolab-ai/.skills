@@ -639,7 +639,8 @@ _CHROME_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6", "a"})
 # phone number). Regional headings ("Waikato stores") and navigation links
 # ("View all stores on a map") carry none of these.
 _STORE_FIELD_TEXT_RE = re.compile(
-    r"\bhours\b"
+    r"\bhours\b.*\b(?:(?:mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?|sun)(?:days?)?|weekdays?|weekends?|closed|daily)\b"
+    r"|\b(?:(?:mon|tues|wednes|thurs|fri|satur|sun)days?|weekdays?|weekends?|daily)\b.*\bhours\b"
     r"|\b\d{1,2}(?:[:.]\d{2})?\s*(?:am|pm)\b"
     r"|\b\d{1,2}[:.]\d{2}\b"
     r"|\b\d+[a-z]?\s+(?:[a-z'’-]+\s+){0,3}(?:street|st|road|rd|avenue|ave|drive|dr|highway|hwy|lane|ln|place|pl"

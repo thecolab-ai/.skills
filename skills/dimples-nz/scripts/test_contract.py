@@ -371,6 +371,8 @@ class DimplesRegressionTests(unittest.TestCase):
             "<h5>Ph 07 555 0202</h5>",
             "<h2 class=store-location__text>Store Hours: 9-5</h2>",
             "<a href='tel:091234'>09 1234</a>",
+            "<h4>Hours: Sundays closed</h4>",
+            "<h4>Weekend hours</h4>",
         )
         for between in leaked:
             html = f"<main><div class=list>{auckland}{between}{hamilton}</div></main>".encode("utf-8")
@@ -382,6 +384,8 @@ class DimplesRegressionTests(unittest.TestCase):
             "<a href='/pages/map'>View all stores on a map</a>",
             "<h2>Our 2 North Island stores</h2>",
             "<a href='/pages/contact'>Contact us</a>",
+            "<h2>Holiday hours at all stores</h2>",
+            "<a href='/pages/stores'>Store hours and locations</a>",
         )
         for between in chrome:
             html = f"<main><div class=list>{auckland}{between}{hamilton}</div></main>".encode("utf-8")
