@@ -142,6 +142,31 @@ if not check("fixture MoJ workbook period and cell normalization", test_fixture_
     raise SystemExit(1)
 
 
+def test_fixture_fy_year_header_validation() -> bool:
+    spec = importlib.util.spec_from_file_location("justice_data_cli_fy", CLI)
+    cli = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    sys.modules[spec.name] = cli
+    spec.loader.exec_module(cli)
+
+    # Malformed 4-digit spans (e.g. 2025/1926, 1999/1900) must be rejected rather than century-shifted.
+    assert cli.row_year_columns(["2025/1926", "2025/2026"]) == [(1, 2026)], (
+        f"malformed 4-digit FY span accepted: {cli.row_year_columns(['2025/1926', '2025/2026'])}"
+    )
+    assert cli.row_year_columns(["1999/1900", "1999/2000"]) == [(1, 2000)], (
+        f"malformed 4-digit century-boundary FY span accepted: {cli.row_year_columns(['1999/1900', '1999/2000'])}"
+    )
+    # Valid 2-digit suffixes including century rollover (1999/00 -> 2000) still work.
+    assert cli.row_year_columns(["2025/26", "1999/00"]) == [(0, 2026), (1, 2000)]
+    # Invalid spans remain rejected.
+    assert cli.row_year_columns(["2025/2027", "2025/25", "2025/24"]) == []
+    return True
+
+
+if not check("fixture fiscal-year header validation", test_fixture_fy_year_header_validation):
+    raise SystemExit(1)
+
+
 if not upstream_available():
     raise SystemExit(0)
 

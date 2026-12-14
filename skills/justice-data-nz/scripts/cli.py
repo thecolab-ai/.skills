@@ -400,9 +400,12 @@ def row_year_columns(row: list[str]) -> list[tuple[int, int]]:
         if fy:
             start_year = int(fy.group(1))
             end_raw = fy.group(2)
-            end_year = int(end_raw) if len(end_raw) == 4 else (start_year // 100) * 100 + int(end_raw)
-            if end_year < start_year:
-                end_year += 100
+            if len(end_raw) == 4:
+                end_year = int(end_raw)
+            else:
+                end_year = (start_year // 100) * 100 + int(end_raw)
+                if end_year < start_year:
+                    end_year += 100
             if end_year == start_year + 1:
                 years.append((index, end_year))
     return years
