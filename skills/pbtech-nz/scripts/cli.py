@@ -41,15 +41,36 @@ def numeric_price(p):
  if not p: return None
  m=re.search(r'([0-9][0-9,]*(?:\.\d+)?)',p)
  return float(m.group(1).replace(',','')) if m else None
+def safe_float(value):
+ try: return float(value)
+ except (TypeError, ValueError): return None
+def positive_int(value):
+ try: n=int(value)
+ except ValueError as e: raise argparse.ArgumentTypeError('must be a positive integer') from e
+ if n<=0: raise argparse.ArgumentTypeError('must be a positive integer')
+ return n
 def parse_cards(page, limit=20):
+ if limit<=0: return []
  items=[]; seen=set()
- for m in re.finditer(r'<a[^>]+data-product-code=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S|re.I):
-  code=m.group(1); start=max(0,m.start()-500); end=min(len(page),m.start()+18000); block=page[start:end]
+ matches=list(re.finditer(r'<a[^>]+data-product-code=["\']([^"\']+)["\'][^>]*>(.*?)</a>', page, re.S|re.I))
+ for idx,m in enumerate(matches):
+  code=m.group(1)
   if code in seen: continue
-  seen.add(code)
-  href=re.search(r'href=["\']([^"\']*product/'+re.escape(code)+r'[^"\']*)["\']', m.group(0), re.I)
   title=clean(m.group(2)) or clean(re.search(r'title=["\']([^"\']+)',m.group(0)).group(1) if re.search(r'title=["\']([^"\']+)',m.group(0)) else '')
   if len(title)<4: continue
+  seen.add(code)
+  prev_end=0
+  for j in range(idx-1,-1,-1):
+   if matches[j].group(1)!=code:
+    prev_end=matches[j].end()
+    break
+  next_start=len(page)
+  for j in range(idx+1,len(matches)):
+   if matches[j].group(1)!=code:
+    next_start=matches[j].start()
+    break
+  start=max(prev_end,m.start()-500); end=min(next_start,m.start()+18000); block=page[start:end]
+  href=re.search(r'href=["\']([^"\']*product/'+re.escape(code)+r'[^"\']*)["\']', m.group(0), re.I)
   subtitle=''
   hm=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>', block, re.S|re.I)
   if hm: subtitle=clean(hm.group(1))
@@ -70,37 +91,42 @@ def parse_product(page, url):
  # contain combo/accessory cards that reuse product-card markup.
  h1pos=page.find('<h1')
  top=page[max(0,h1pos-15000):h1pos+90000] if h1pos!=-1 else page[:220000]
- h1=re.search(r'<h1[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h1>',top,re.S|re.I)
- h3=re.search(r'<h3[^>]*class="[^"]*np_title[^"]*"[^>]*>(.*?)</h3>',top,re.S|re.I)
+ h1=re.search(r'<h1[^>]*class=["\'][^"\']*np_title[^"\']*["\'][^>]*>(.*?)</h1>',top,re.S|re.I)
+ h3=re.search(r'<h3[^>]*class=["\'][^"\']*np_title[^"\']*["\'][^>]*>(.*?)</h3>',top,re.S|re.I)
  title=clean((h1.group(1) if h1 else '')+' '+(h3.group(1) if h3 else ''))
- # Main detail price uses single-quoted ginc spans, unlike cards.
+ # Main detail price uses ginc spans (accept single or double quotes).
  price=None
- pm=re.search(r"<span class='ginc'[^>]*>.*?<span[^>]*>\$</span>\s*<span[^>]*>([0-9,]+)</span>\s*<span[^>]*>(\.[0-9]{2})</span>",page[:max(220000,h1pos+1000)],re.S|re.I)
+ pm=re.search(r"<span\s+class=['\"]ginc['\"][^>]*>.*?<span[^>]*>\$</span>\s*<span[^>]*>([0-9,]+)</span>\s*<span[^>]*>(\.[0-9]{2})</span>",page[:max(220000,h1pos+1000)],re.S|re.I)
  if pm: price='$'+pm.group(1)+pm.group(2)
  if not price:
-  sm=re.search(r"<span class='sticky-price'>(\$[0-9,]+(?:\.\d{2})?)</span>",top,re.S|re.I)
+  sm=re.search(r"<span\s+class=['\"]sticky-price['\"]>(\$[0-9,]+(?:\.\d{2})?)</span>",top,re.S|re.I)
   if sm: price=sm.group(1)
  facts={}
- for label,val in re.findall(r'<span class="fw-semibold">(Brand|MPN|Part #|UPC):?\s*</span>\s*(?:<a[^>]*>)?\s*<span>(.*?)</span>',top,re.S|re.I):
+ for label,val in re.findall(r'<span class=["\']fw-semibold["\']>(Brand|MPN|Part #|UPC):?\s*</span>\s*(?:<a[^>]*>)?\s*<span>(.*?)</span>',top,re.S|re.I):
   facts[clean(label)]=clean(val)
- stock=re.search(r'<div[^>]+class="[^"]*js-stock-info[^"]*"([^>]*)>(.*?)</div>\s*</div>',top,re.S|re.I)
+ stock=re.search(r'<div[^>]+class=["\'][^"\']*js-stock-info[^"\']*["\']([^>]*)>(.*?)</div>\s*</div>',top,re.S|re.I)
  attrs=stock.group(1) if stock else ''
  pb_stock=re.search(r'data-stock-pb=["\']([^"\']*)',attrs)
  other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
- img=re.search(r"<meta property='og:image' content='([^']+)'",page,re.I)
+ img=re.search(r"<meta\s+property=['\"]og:image['\"]\s+content=['\"]([^'\"]+)['\"]",page,re.I)
  return {'code':code or facts.get('Part #'),'title':title or None,'price':price,'price_nzd':numeric_price(price),'url':url,'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':clean(stock.group(2)) if stock else None,'part_number':facts.get('Part #') or code,'mpn':facts.get('MPN'),'brand':facts.get('Brand')}
 def parse_stores(page, limit=100, query=None):
+ if limit<=0: return []
  rows=[]
- for m in re.finditer(r'<div class="[^"]*stores[^"]*"[^>]*data-coord="\[([^\]]*)\]"[^>]*>(.*?)(?=<div class="col-12 col-xl-3 col-lg-4 col-sm-6 mb-4 stores |</div>\s*</div>\s*</div>\s*<footer)', page, re.S|re.I):
-  block=m.group(2); coords=[x.strip() for x in m.group(1).split(',')]
-  name=clean(re.search(r'<h3[^>]*class="[^"]*store-name[^"]*"[^>]*>(.*?)</h3>',block,re.S|re.I).group(1) if re.search(r'<h3[^>]*class="[^"]*store-name[^"]*"[^>]*>(.*?)</h3>',block,re.S|re.I) else '')
-  addr=clean(re.search(r'<h4[^>]*class="[^"]*card-subtitle[^"]*"[^>]*>(.*?)</h4>',block,re.S|re.I).group(1) if re.search(r'<h4[^>]*class="[^"]*card-subtitle[^"]*"[^>]*>(.*?)</h4>',block,re.S|re.I) else '')
+ matches=list(re.finditer(r'<div[^>]*class=["\'][^"\']*\bstores\b[^"\']*["\'][^>]*data-coord=["\']\[([^\]]*)\]["\'][^>]*>', page, re.S|re.I))
+ footer=re.search(r'<footer\b', page, re.I)
+ page_end=footer.start() if footer else len(page)
+ for idx,m in enumerate(matches):
+  next_start=matches[idx+1].start() if idx+1<len(matches) else page_end
+  block=page[m.end():min(next_start,page_end)]; coords=[x.strip() for x in m.group(1).split(',')]
+  name=clean(re.search(r'<h3[^>]*class=["\'][^"\']*store-name[^"\']*["\'][^>]*>(.*?)</h3>',block,re.S|re.I).group(1) if re.search(r'<h3[^>]*class=["\'][^"\']*store-name[^"\']*["\'][^>]*>(.*?)</h3>',block,re.S|re.I) else '')
+  addr=clean(re.search(r'<h4[^>]*class=["\'][^"\']*card-subtitle[^"\']*["\'][^>]*>(.*?)</h4>',block,re.S|re.I).group(1) if re.search(r'<h4[^>]*class=["\'][^"\']*card-subtitle[^"\']*["\'][^>]*>(.*?)</h4>',block,re.S|re.I) else '')
   phone=clean(re.search(r'href="tel:([^"]+)"[^>]*>(.*?)</a>',block,re.S|re.I).group(2) if re.search(r'href="tel:([^"]+)"[^>]*>(.*?)</a>',block,re.S|re.I) else '')
   link=re.search(r'href="(stores/[^"]+)"',block)
   maps=re.search(r'href="(https://www\.google\.com/maps/[^"]+)"',block)
   txt=clean(block)
   hours='; '.join(re.findall(r'(Monday - Friday\s*:\s*[^<]+|Saturday\s*:\s*[^<]+|Sunday\s*:\s*[^<]+)',block,re.I))
-  row={'name':name,'address':addr,'phone':phone or None,'hours':clean(hours) or None,'latitude':float(coords[0]) if coords and coords[0] else None,'longitude':float(coords[1]) if len(coords)>1 and coords[1] else None,'url':abs_url(link.group(1) if link else None),'maps_url':maps.group(1) if maps else None}
+  row={'name':name,'address':addr,'phone':phone or None,'hours':clean(hours) or None,'latitude':safe_float(coords[0]) if coords and coords[0] else None,'longitude':safe_float(coords[1]) if len(coords)>1 and coords[1] else None,'url':abs_url(link.group(1) if link else None),'maps_url':maps.group(1) if maps else None}
   hay=(name+' '+addr+' '+txt).lower()
   if name and (not query or query.lower() in hay): rows.append(row)
   if len(rows)>=limit: break
@@ -121,8 +147,12 @@ def cmd_search(a):
  products=parse_cards(page,a.limit)
  output({'kind':'search','source':'pbtech-nz','source_url':url,'query':a.query,'products':products},a.json)
 def cmd_product(a):
- target=a.code_or_url
- url=target if target.startswith('http') else BASE+'/product/'+target
+ target=a.code_or_url.strip()
+ if target.startswith('http'):
+  url=target
+ else:
+  cleaned=re.sub(r'^/?product/+','',target).strip('/')
+  url=BASE+'/product/'+urllib.parse.quote(cleaned,safe='/')
  page,final=fetch(url)
  output({'kind':'product','source':'pbtech-nz','source_url':final,'product':parse_product(page,final)},a.json)
 def cmd_stores(a):
@@ -131,8 +161,8 @@ def cmd_stores(a):
 def main():
  p=argparse.ArgumentParser(description='Query PB Tech NZ public product and store pages')
  sub=p.add_subparsers(dest='cmd',required=True)
- s=sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit',type=int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_search)
+ s=sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit',type=positive_int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_search)
  s=sub.add_parser('product'); s.add_argument('code_or_url'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_product)
- s=sub.add_parser('stores'); s.add_argument('--query'); s.add_argument('--limit',type=int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_stores)
+ s=sub.add_parser('stores'); s.add_argument('--query'); s.add_argument('--limit',type=positive_int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_stores)
  a=p.parse_args(); a.func(a)
 if __name__=='__main__': main()
