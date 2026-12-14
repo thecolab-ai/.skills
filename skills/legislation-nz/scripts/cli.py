@@ -328,19 +328,37 @@ def act_metadata(root: ET.Element, ref: dict[str, str], xml_url: str) -> dict[st
 
 
 def section_rows(root: ET.Element, *, limit: int | None = None) -> tuple[list[dict[str, Any]], int]:
+    prov_to_schedule: dict[int, str] = {}
+    for sched in root.iter("schedule"):
+        sched_label = child_text(sched, "label")
+        schedule_name = f"Schedule {sched_label}" if sched_label else "Schedule"
+        for sched_prov in sched.iter("prov"):
+            prov_to_schedule[id(sched_prov)] = schedule_name
+
     rows: list[dict[str, Any]] = []
     for prov in root.findall(".//prov"):
-        label = child_text(prov, "label")
+        raw_label = child_text(prov, "label")
         heading = child_text(prov, "heading")
-        if not label and not heading:
+        if not raw_label and not heading:
             continue
-        rows.append(
-            {
+        schedule_name = prov_to_schedule.get(id(prov))
+        if schedule_name is not None:
+            label = f"{schedule_name} clause {raw_label}" if raw_label else schedule_name
+            row: dict[str, Any] = {
                 "label": label,
+                "kind": "schedule-clause",
+                "schedule": schedule_name,
                 "heading": heading,
                 "xml_id": prov.attrib.get("id"),
             }
-        )
+        else:
+            row = {
+                "label": raw_label,
+                "kind": "section",
+                "heading": heading,
+                "xml_id": prov.attrib.get("id"),
+            }
+        rows.append(row)
     total = len(rows)
     if limit is not None:
         rows = rows[:limit]
