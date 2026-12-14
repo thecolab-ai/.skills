@@ -167,7 +167,18 @@ def run():
         assert_rejected(lambda: cli.parse_works(altered, cli.source_meta('kiwirail'), NOW))
     assert_rejected(lambda: cli.parse_works({'in-progress': changed['in-progress']}, cli.source_meta('kiwirail'), NOW))
     assert_rejected(lambda: cli.point({'lng': math.nan, 'lat': 0}))
-    print('[PASS] fixture schema changes and non-finite coordinates fail without empty-success fallbacks')
+    # Empty-state HTML with explicit 0/no results summary must return [] cleanly, while non-empty-state HTML still fails closed
+    empty_state_pages = {
+        'in-progress': [{'results': '<div class="search-empty"><p>No projects found matching your criteria.</p></div>', 'pagination': '', 'summary': '0 results found', 'error': 0}],
+        'upcoming': [{'results': '<p>There are no results to display.</p>', 'pagination': '', 'summary': 'No results found.', 'error': 0}],
+    }
+    assert cli.parse_works(empty_state_pages, cli.source_meta('kiwirail'), NOW) == []
+    unexpected_zero = {
+        'in-progress': [{'results': '<div class="card card--article">Unexpected markup</div>', 'pagination': '', 'summary': '0 results found', 'error': 0}],
+        'upcoming': [{'results': '', 'pagination': '', 'summary': '0 results found', 'error': 0}],
+    }
+    assert_rejected(lambda: cli.parse_works(unexpected_zero, cli.source_meta('kiwirail'), NOW))
+    print('[PASS] fixture schema changes, empty-state HTML, and non-finite coordinates fail closed')
 
     code, payload = invoke(['outages', '--utility', 'watercare', '--bbox', '174.75,-36.86,174.77,-36.84', '--json'])
     assert code == 0 and [row['id'] for row in payload['results']] == ['101']
