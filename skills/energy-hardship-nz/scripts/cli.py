@@ -14,6 +14,7 @@ import html
 import io
 import json
 import pathlib
+import posixpath
 import re
 import sys
 import urllib.parse
@@ -156,8 +157,13 @@ def read_url_bytes(url: str, timeout: int = TIMEOUT) -> bytes:
             url,
             timeout=timeout,
             accept="text/html,application/json,application/xml,text/csv,*/*",
+            expect_json=False,
         )
         return body
+    except nzfetch.RateLimited as e:
+        raise UpstreamError(
+            f"network error calling {url}: rate_limited (retry_after={e.retry_after}): {e}"
+        ) from None
     except nzfetch.Blocked as e:
         raise UpstreamError(f"network error calling {url}: {e}") from None
     except nzfetch.FetchError as e:
@@ -474,7 +480,13 @@ def workbook_sheets(zf: zipfile.ZipFile) -> dict[str, str]:
         rid = sheet.attrib.get(OFFICE_REL, "")
         target = relmap.get(rid)
         if name and target:
-            sheets[name] = "xl/" + target.lstrip("/")
+            if target.startswith("/"):
+                resolved = posixpath.normpath(target.lstrip("/"))
+            elif target.startswith("xl/"):
+                resolved = posixpath.normpath(target)
+            else:
+                resolved = posixpath.normpath("xl/" + target)
+            sheets[name] = resolved
     return sheets
 
 
@@ -495,19 +507,24 @@ def cell_text(cell: ET.Element, strings: list[str]) -> str:
 
 def xlsx_rows(blob: bytes, sheet_name: str) -> list[list[str]]:
     try:
-        zf = zipfile.ZipFile(io.BytesIO(blob))
-    except zipfile.BadZipFile as e:
+        with zipfile.ZipFile(io.BytesIO(blob)) as zf:
+            sheets = workbook_sheets(zf)
+            if sheet_name not in sheets:
+                raise UpstreamError(f"XLSX workbook has no sheet named {sheet_name!r}")
+            strings = shared_strings(zf)
+            root = ET.fromstring(zf.read(sheets[sheet_name]))
+    except UpstreamError:
+        raise
+    except (zipfile.BadZipFile, KeyError, ET.ParseError) as e:
         raise UpstreamError(f"invalid XLSX workbook: {e}") from None
-    sheets = workbook_sheets(zf)
-    if sheet_name not in sheets:
-        raise UpstreamError(f"XLSX workbook has no sheet named {sheet_name!r}")
-    strings = shared_strings(zf)
-    root = ET.fromstring(zf.read(sheets[sheet_name]))
     rows = []
     for row in root.findall("a:sheetData/a:row", XLSX_NS):
         values: list[str] = []
+        next_col = 0
         for cell in row.findall("a:c", XLSX_NS):
-            index = col_index(cell.attrib.get("r", "A1"))
+            ref = cell.attrib.get("r")
+            index = col_index(ref) if ref else next_col
+            next_col = index + 1
             while len(values) <= index:
                 values.append("")
             values[index] = cell_text(cell, strings)
@@ -778,6 +795,8 @@ def cmd_burden(args: argparse.Namespace) -> None:
         print(p["burden_blocked_reason"])
 
     output(payload, args.json, render)
+    if payload.get("status") == "blocked":
+        raise SystemExit(4)
 
 
 def cmd_disconnections(args: argparse.Namespace) -> None:

@@ -45,7 +45,7 @@ def is_network_failure(result: subprocess.CompletedProcess) -> bool:
 def report(status: str, name: str, detail: str = "") -> str:
     if name.startswith("--help") or name.startswith("invalid month"):
         kind = "contract"
-    elif name.startswith("measures 2024"):
+    elif name.startswith("measures 2024") or name.startswith("parser fixtures"):
         kind = "fixture"
     else:
         kind = "live"
@@ -85,6 +85,68 @@ def test_measures_2024() -> str:
 
 
 results.append(test_measures_2024())
+
+
+def test_parser_fixtures() -> str:
+    import importlib.util
+    import io
+    import zipfile
+
+    spec = importlib.util.spec_from_file_location("energy_hardship_cli", CLI)
+    assert spec and spec.loader
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+
+    # Root-relative OOXML target (/xl/worksheets/sheet1.xml) and omitted cell refs
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("xl/workbook.xml", '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Codes" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        zf.writestr("xl/_rels/workbook.xml.rels", '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="/xl/worksheets/sheet1.xml"/></Relationships>')
+        zf.writestr("xl/worksheets/sheet1.xml", '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c t="inlineStr"><is><t>Code</t></is></c><c t="inlineStr"><is><t>Label</t></is></c></row></sheetData></worksheet>')
+    try:
+        rows = cli.xlsx_rows(buf.getvalue(), "Codes")
+    except Exception as exc:
+        return report("FAIL", "parser fixtures: XLSX root-relative target and corrupt ZIP handling", str(exc))
+    if rows != [["Code", "Label"]]:
+        return report("FAIL", "parser fixtures: XLSX root-relative target and corrupt ZIP handling", f"got {rows!r}")
+
+    # Missing workbook.xml must raise UpstreamError, not raw KeyError
+    bad_buf = io.BytesIO()
+    with zipfile.ZipFile(bad_buf, "w") as zf:
+        zf.writestr("dummy.txt", "x")
+    try:
+        cli.xlsx_rows(bad_buf.getvalue(), "Codes")
+    except cli.UpstreamError:
+        pass
+    except Exception as exc:
+        return report("FAIL", "parser fixtures: XLSX root-relative target and corrupt ZIP handling", f"wrong exc: {type(exc).__name__}: {exc}")
+    else:
+        return report("FAIL", "parser fixtures: XLSX root-relative target and corrupt ZIP handling", "corrupt XLSX did not fail")
+    return report("PASS", "parser fixtures: XLSX root-relative target and corrupt ZIP handling")
+
+
+results.append(test_parser_fixtures())
+
+
+def test_datasets_live() -> str:
+    result = run(["datasets", "--json"])
+    if result.returncode != 0:
+        if is_network_failure(result):
+            return report("SKIP", "datasets discovers Stats NZ and EA live", result.stderr[:240])
+        return report("FAIL", "datasets discovers Stats NZ and EA live", result.stderr[:240])
+    try:
+        data = json.loads(result.stdout)
+    except json.JSONDecodeError as e:
+        return report("FAIL", "datasets discovers Stats NZ and EA live", str(e))
+    by_org = {s.get("organisation"): s for s in data.get("sources", [])}
+    stats = by_org.get("Stats NZ", {})
+    ea = by_org.get("Electricity Authority", {})
+    if stats.get("access_status") == "ok" and ea.get("access_status") == "ok" and ea.get("dashboard_embed_url"):
+        return report("PASS", "datasets discovers Stats NZ and EA live")
+    return report("FAIL", "datasets discovers Stats NZ and EA live", f"stats={stats.get('access_status')} ea={ea.get('access_status')} embed={ea.get('dashboard_embed_url')}")
+
+
+results.append(test_datasets_live())
 
 
 def test_burden_2023() -> str:
