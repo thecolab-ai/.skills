@@ -1,0 +1,55 @@
+{
+  "fetchedAt": "2026-12-15T12:00:00Z",
+  "source": "Gaspy",
+  "isFallback": false,
+  "prices": [
+    {
+      "type": "Diesel",
+      "price": 2.159,
+      "change7d": 1.25,
+      "change28d": -4.5,
+      "changePercent28d": -2.0,
+      "direction7d": "up",
+      "direction28d": "down",
+      "min": 1.989,
+      "max": 2.499,
+      "stationCount": 980
+    },
+    {
+      "type": "95 Unleaded",
+      "price": 3.089,
+      "change7d": 0.0,
+      "change28d": -10.2,
+      "changePercent28d": -3.2,
+      "direction7d": "flat",
+      "direction28d": "down",
+      "min": 2.819,
+      "max": 3.459,
+      "stationCount": 870
+    },
+    {
+      "type": "91 Unleaded",
+      "price": 2.899,
+      "change7d": -0.5,
+      "change28d": -12.4,
+      "changePercent28d": -4.1,
+      "direction7d": "down",
+      "direction28d": "down",
+      "min": 2.609,
+      "max": 3.299,
+      "stationCount": 1240
+    },
+    {
+      "type": "98 Unleaded",
+      "price": 3.249,
+      "change7d": 0.75,
+      "change28d": -8.1,
+      "changePercent28d": -2.4,
+      "direction7d": "up",
+      "direction28d": "down",
+      "min": 2.999,
+      "max": 3.599,
+      "stationCount": 420
+    }
+  ]
+}
