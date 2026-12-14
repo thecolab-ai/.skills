@@ -52,6 +52,19 @@ HTTP client until the cookies expire.
 In every blocked case `latest` still works with no browser. CAPTCHA / bot challenges
 are treated as blocked states, never bypass targets.
 
+A page counts as an Incapsula challenge only when it mentions Incapsula, lacks the
+expected content (minister-page markers, or `<rss>`/`<channel>` for the feed), and
+shows a challenge signal (the `_Incapsula_Resource` iframe, the "incident ID" /
+"Request unsuccessful" notice, or an interstitial-sized body). Imperva's tracking
+script injected into a normal page is not a block.
+
+### Drift states (exit 6, `{"error": "schema_failure"}`)
+
+- `latest`: the feed is not an `<rss><channel>` document (for example a 200 HTML
+  "Service unavailable" page), or it has items but none carry a link.
+- `roles`: the cleared minister page has no parseable roles & responsibilities rows
+  (current or archived). A minister whose rows are all archived still exits 0 with `[]`.
+
 ## HTML parsing
 
 All parsing is regex-based over deterministic Drupal view/field class names. If

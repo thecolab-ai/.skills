@@ -78,9 +78,38 @@ def _open(url: str, headers: dict[str, str], timeout: int = 10) -> str:
     )
 
 
-def is_incapsula(text: str) -> bool:
+# Markers of the page we actually asked for. A body carrying any of these is
+# the real content even if Imperva injected its `_Incapsula_Resource` script.
+MINISTER_PAGE_MARKERS = ("minister__title", "taxonomy-term--type-ministers")
+RSS_MARKERS = ("<rss", "<channel")
+
+# Signals that a body IS the Incapsula interstitial, not merely a normal page
+# with the vendor's tracking script injected: the challenge iframe, the
+# "incident ID" notice, or the "Request unsuccessful" title text.
+_INCAP_CHALLENGE_RE = re.compile(
+    r"<iframe\b[^>]*\bsrc=[\"']?[^\"'>]*_incapsula_resource"
+    r"|incapsula\s+incident\s+id"
+    r"|request\s+unsuccessful",
+    re.I,
+)
+# Interstitials are tiny; a page this short with an Incapsula marker and none
+# of the expected content is treated as a challenge.
+_CHALLENGE_MAX_BYTES = 5000
+
+
+def is_incapsula(text: str, expected: tuple[str, ...] = MINISTER_PAGE_MARKERS) -> bool:
+    """True only when `text` is an Incapsula challenge page.
+
+    A vendor-string hit alone is not enough (Imperva injects
+    `_Incapsula_Resource` scripts into normal pages). The page must also lack
+    the expected content AND show a challenge signal (challenge iframe /
+    incident notice, or a short interstitial-sized body)."""
     low = text.lower()
-    return "incapsula" in low or "_incapsula_resource" in low
+    if "incapsula" not in low:
+        return False
+    if any(marker in low for marker in expected):
+        return False
+    return bool(_INCAP_CHALLENGE_RE.search(text)) or len(text) < _CHALLENGE_MAX_BYTES
 
 
 def fetch_rss() -> str:
@@ -91,7 +120,7 @@ def fetch_rss() -> str:
         raise BlockedError("beehive RSS feed is temporarily blocked; try again shortly") from e
     except nzfetch.FetchError as e:
         raise ApiError(f"network error contacting beehive.govt.nz: {e}") from e
-    if is_incapsula(text):
+    if is_incapsula(text, RSS_MARKERS):
         raise BlockedError("beehive RSS feed is temporarily blocked; try again shortly")
     return text
 
@@ -238,7 +267,7 @@ def _browser_fetch(url: str) -> tuple[str, str, str]:
             for _ in range(4):
                 page.wait_for_timeout(1000)
                 html = page.content()
-                if not is_incapsula(html) and len(html) > 5000:
+                if not is_incapsula(html) and len(html) > _CHALLENGE_MAX_BYTES:
                     cleared = True
                     break
             if not cleared:
@@ -307,8 +336,17 @@ def parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
         root = ET.fromstring(xml_text)
     except ET.ParseError as e:
         raise SchemaError(f"could not parse beehive RSS: {e}") from e
+    # Fail closed on anything that is not an RSS document: a 200 HTML error
+    # page ("Service unavailable") is well-formed XML but not a feed.
+    channel = root.find("channel") if root.tag == "rss" else None
+    if channel is None:
+        raise SchemaError(
+            f"beehive RSS is not an <rss><channel> feed (root <{root.tag}>); "
+            "the feed may be down or its format has changed"
+        )
+    raw_items = channel.findall("item")
     items: list[dict[str, Any]] = []
-    for item in root.iter("item"):
+    for item in raw_items:
         title = _html_unescape((item.findtext("title") or "").strip())
         link = (item.findtext("link") or "").strip()
         pub = (item.findtext("pubDate") or "").strip()
@@ -324,6 +362,8 @@ def parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
                 "published": pub,
             }
         )
+    if raw_items and not items:
+        raise SchemaError("beehive RSS items have no links; the feed format has changed")
     return items
 
 
@@ -390,8 +430,14 @@ def _extract_appt_row(fragment: str) -> tuple[str, str, str, str] | None:
     return url, portfolio, position, archived
 
 
-def parse_minister_roles(html: str, base_url: str = BASE + "/") -> list[dict[str, Any]]:
-    """Roles & responsibilities: each portfolio the minister holds + their position."""
+def parse_minister_roles(
+    html: str, base_url: str = BASE + "/", *, require_rows: bool = False
+) -> list[dict[str, Any]]:
+    """Roles & responsibilities: each portfolio the minister holds + their position.
+
+    With `require_rows`, a page with no parseable appointment rows (current or
+    archived) raises SchemaError instead of returning [] — that is markup drift
+    or an error page, not a minister with no roles."""
     roles: list[dict[str, Any]] = []
     seen: set[tuple[str, str]] = set()
     tr_rows = [
@@ -401,6 +447,11 @@ def parse_minister_roles(html: str, base_url: str = BASE + "/") -> list[dict[str
         chunk for chunk in _APPT_SPLIT_RE.split(html) if "views-field-field-portfolio" in chunk
     ]
     matches = [row for fragment in fragments if (row := _extract_appt_row(fragment)) is not None]
+    if require_rows and not any(_strip_tags(portfolio) for _, portfolio, _, _ in matches):
+        raise SchemaError(
+            "no roles & responsibilities rows found on the beehive minister page; "
+            "the page layout may have changed"
+        )
     for url, portfolio, position, archived in matches:
         name = _strip_tags(portfolio)
         pos = _strip_tags(position)
@@ -609,7 +660,7 @@ def cmd_minister(args: argparse.Namespace) -> int:
 def cmd_roles(args: argparse.Namespace) -> int:
     slug, html = _resolve_minister(args.minister, allow_browser=args.browser)
     page_url = f"{BASE}/minister/{slug}"
-    roles = parse_minister_roles(html, base_url=page_url)
+    roles = parse_minister_roles(html, base_url=page_url, require_rows=True)
     name_m = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.S)
     payload = {
         "minister": slug,

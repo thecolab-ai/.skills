@@ -5,8 +5,14 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import math
+import os
 import subprocess
 import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -254,6 +260,276 @@ def test_minister_and_rss_blocks_classify_as_blocked_exit_4() -> None:
         assert res.returncode == 2, (bad, res.returncode, res.stderr)
 
 
+# ---------------------------------------------------------------------------
+# Fail-closed drift + Incapsula classification, through the real nzfetch path.
+# Only the urllib transport (build_opener) is faked; nzfetch, _open,
+# fetch_rss/fetch_protected, the clearance cache and the parsers all run.
+# ---------------------------------------------------------------------------
+
+MINISTER_URL = "https://www.beehive.govt.nz/minister/hon-jane-doe"
+
+
+class _FakeResponse:
+    def __init__(self, url: str, body: bytes, content_type: str) -> None:
+        self._buf = io.BytesIO(body)
+        self._url = url
+        self.headers = {"Content-Type": content_type}
+
+    def read(self, n: int = -1) -> bytes:
+        return self._buf.read(n)
+
+    def geturl(self) -> str:
+        return self._url
+
+
+class _FakeOpener:
+    def __init__(self, routes: dict) -> None:
+        self.routes = routes
+
+    def open(self, req, timeout=None):  # noqa: ANN001
+        url = req.full_url
+        route = self.routes.get(url)
+        if route is None:
+            raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+        if isinstance(route, BaseException):
+            raise route
+        body, ctype = route if isinstance(route, tuple) else (route, "text/html; charset=utf-8")
+        return _FakeResponse(url, body.encode("utf-8") if isinstance(body, str) else body, ctype)
+
+
+@contextlib.contextmanager
+def _transport(routes: dict, *, clearance_ts: float | None = None):
+    """Serve `routes` (url -> body | (body, ctype) | exception) through nzfetch's
+    real opener path, with no proxy and a private clearance cache file."""
+    env = {k: v for k, v in os.environ.items() if k not in ("FETCH_PROXY", "HTTPS_PROXY", "https_proxy")}
+    with tempfile.TemporaryDirectory() as tmp:
+        cache = os.path.join(tmp, "incap.json")
+        if clearance_ts is not None:
+            with open(cache, "w", encoding="utf-8") as fh:
+                # Written by hand (not json.dump) so a NaN timestamp can be planted.
+                fh.write('{"ua": "Mozilla/5.0", "cookie": "incap_ses_1=x", "ts": %s}' % (
+                    "NaN" if math.isnan(clearance_ts) else repr(clearance_ts)))
+        with (
+            mock.patch.dict(os.environ, env, clear=True),
+            mock.patch.object(cli, "CACHE_FILE", cache),
+            mock.patch.object(urllib.request, "build_opener", return_value=_FakeOpener(routes)),
+            mock.patch.object(urllib.request, "urlopen", side_effect=AssertionError("unexpected direct urlopen")),
+        ):
+            yield
+
+
+def _run(argv: list[str], routes: dict, *, clearance_ts: float | None = None) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with _transport(routes, clearance_ts=clearance_ts), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            rc = cli.main(argv)
+        except SystemExit as exc:  # argparse
+            rc = int(exc.code or 0)
+    return rc, out.getvalue(), err.getvalue()
+
+
+def _profile_html(appointments: str = "", extra_tail: str = "", pad: int = 0) -> str:
+    filler = "".join(
+        f"<p>Paragraph {i} about the minister's work programme and portfolio priorities.</p>\n"
+        for i in range(pad)
+    )
+    return f"""<!DOCTYPE html>
+<html lang="en-NZ"><head><title>Hon Jane Doe | Beehive.govt.nz</title></head>
+<body class="taxonomy-term--type-ministers">
+<h1 class="minister__title">Hon Jane Doe</h1>
+<link rel="canonical" href="{MINISTER_URL}" />
+{appointments}
+<section class="biography">{filler}</section>
+{extra_tail}
+</body></html>"""
+
+
+_APPT_TABLE = """<section class="view-appointments"><table>
+<tr><td class="views-field views-field-field-portfolio"><a href="/portfolio/60th-parliament/finance">Finance &amp; Treasury</a></td>
+<td class="views-field views-field-field-position">Minister</td>
+<td class="views-field views-field-field-archived"><span class="field-content"></span></td></tr>
+<tr><td class="views-field views-field-field-portfolio"><a href="https://www.beehive.govt.nz/portfolio/60th-parliament/maori">M&#257;ori Development</a></td>
+<td class="views-field views-field-field-position"><span class="field-content">Associate Minister</span></td>
+<td class="views-field views-field-field-archived"><span class="field-content"></span></td></tr>
+<tr><td class="views-field views-field-field-portfolio"><a href="/portfolio/60th-parliament/transport">Transport</a></td>
+<td class="views-field views-field-field-position">Minister</td>
+<td class="views-field views-field-field-archived"><span class="field-content">Archived</span></td></tr>
+</table></section>"""
+
+_INJECTED_INCAP = '<script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3&amp;ns=1&amp;cb=1"></script>'
+
+
+def test_failing_input_rss_html_error_page_exits_6() -> None:
+    # Review #443 row 18: 200 HTML "Service unavailable" for rss.xml -> exit 6, not exit 0 count 0.
+    rc, out, err = _run(
+        ["latest", "--json"],
+        {cli.RSS_URL: "<html><body>Service unavailable</body></html>"},
+    )
+    assert rc == 6, (rc, out, err)
+    assert out == "", out
+    assert json.loads(err)["error"] == "schema_failure", err
+
+
+def test_failing_input_rss_without_channel_exits_6() -> None:
+    # Review #443 row 19: <rss/> with no <channel> -> exit 6.
+    rc, out, err = _run(["latest", "--json"], {cli.RSS_URL: ("<rss/>", "application/rss+xml")})
+    assert rc == 6, (rc, out, err)
+    assert json.loads(err)["error"] == "schema_failure", err
+    # Human (non-JSON) mode fails closed too, with no traceback.
+    rc, out, err = _run(["latest"], {cli.RSS_URL: ("<rss version='2.0'/>", "application/xml")})
+    assert rc == 6 and "Traceback" not in err and out == "", (rc, out, err)
+
+
+def test_failing_input_roles_with_no_appointment_rows_exits_6() -> None:
+    # Review #443 row 20: cleared profile page, appointments block missing (drift) -> exit 6.
+    rc, out, err = _run(
+        ["roles", "hon-jane-doe", "--json"],
+        {MINISTER_URL: _profile_html(appointments="")},
+        clearance_ts=time.time(),
+    )
+    assert rc == 6, (rc, out, err)
+    assert out == "", out
+    assert json.loads(err)["error"] == "schema_failure", err
+    # Rows present but unparseable (portfolio markers with no matching cells) is drift too.
+    broken = '<div class="views-field views-field-field-portfolio">no link here</div>'
+    rc, out, err = _run(
+        ["roles", "hon-jane-doe", "--json"],
+        {MINISTER_URL: _profile_html(appointments=broken)},
+        clearance_ts=time.time(),
+    )
+    assert rc == 6, (rc, out, err)
+
+
+def test_failing_input_injected_incapsula_script_is_not_a_block() -> None:
+    # Review #443 row 21: a cleared, valid profile page (large; the injected script
+    # sits after nzfetch's 6000-byte challenge sniff) is content, not a block.
+    html = _profile_html(appointments=_APPT_TABLE, extra_tail=_INJECTED_INCAP, pad=120)
+    assert len(html) > 8000
+    rc, out, err = _run(["roles", "hon-jane-doe", "--json"], {MINISTER_URL: html}, clearance_ts=time.time())
+    assert rc == 0, (rc, out, err)
+    payload = json.loads(out)
+    assert [r["portfolio"] for r in payload["roles"]] == ["Finance & Treasury", "Māori Development"], payload
+    rc, out, err = _run(["minister", "hon-jane-doe", "--json"], {MINISTER_URL: html}, clearance_ts=time.time())
+    assert rc == 0, (rc, out, err)
+    assert json.loads(out)["name"] == "Hon Jane Doe", out
+    # Vendor strings alone (challenge-platform / perfdrive / incapsula text) on a real page are not a block.
+    assert not cli.is_incapsula(html)
+    assert not cli.is_incapsula(_profile_html(extra_tail="<!-- incapsula perfdrive challenge-platform -->", pad=120))
+
+
+def test_probe_rows_parsers_still_pass() -> None:
+    # Row 1
+    assert cli._strip_tags("<b>Health &amp; Safety</b> &#39;x&#39;") == "Health & Safety 'x'"
+    # Row 6 + 7 + 8: canonical 3 rows (1 archived), entity decode, span-wrapped position,
+    # absolute portfolio href, numeric-entity macron.
+    roles = cli.parse_minister_roles(_APPT_TABLE, base_url=MINISTER_URL)
+    assert [(r["portfolio"], r["position"]) for r in roles] == [
+        ("Finance & Treasury", "Minister"),
+        ("Māori Development", "Associate Minister"),
+    ], roles
+    assert roles[1]["url"] == "https://www.beehive.govt.nz/portfolio/60th-parliament/maori", roles
+    span_pos = (
+        '<div class="views-row"><span class="views-field views-field-field-portfolio"><a href="/portfolio/x">Health</a></span>'
+        ' - <span class="views-field views-field-field-position"><span class="field-content">Minister</span></span>'
+        ' <span class="views-field views-field-field-archived"><span class="field-content"></span></span></div>'
+    )
+    assert [r["position"] for r in cli.parse_minister_roles(span_pos)] == ["Minister"]
+    # Row 3 + 9: relative and uppercase/query PDF hrefs.
+    diary = cli.parse_latest_diary(
+        '<aside class="view-ministerial-diaries"><a href="/sites/default/files/x.pdf">PDF</a></aside>'
+    )
+    assert diary and diary["pdf_url"] == "https://www.beehive.govt.nz/sites/default/files/x.pdf", diary
+    diary = cli.parse_latest_diary(
+        '<aside class="view-ministerial-diaries"><a href="https://www.beehive.govt.nz/a%20b.PDF?v=2&amp;x=1">PDF</a></aside>'
+    )
+    assert diary and diary["pdf_url"] == "https://www.beehive.govt.nz/a%20b.PDF?v=2&x=1", diary
+    # Row 12: ReDoS guard - 30 broken rows x 2000 spans parse quickly.
+    hostile = "".join(
+        '<tr><td><span class="views-field views-field-field-portfolio"><a href="/p">P</a></span>'
+        + "<span>x</span>" * 2000 + "</td></tr>"
+        for _ in range(30)
+    )
+    start = time.monotonic()
+    assert cli.parse_minister_roles(hostile) == []
+    assert time.monotonic() - start < 2.0
+
+
+def test_probe_rows_fetch_paths_still_pass() -> None:
+    rss_prolog = (
+        '<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel><title>Beehive</title>'
+        "<item><title>Fish &amp;amp; Game &amp;#039;win&amp;#039;</title>"
+        "<link>https://www.beehive.govt.nz/release/fish-game</link><pubDate>Mon, 01 Jun 2026 09:00:00 +1200</pubDate></item>"
+        "</channel></rss>"
+    )
+    # Row 10: RSS with prolog and double-escaped entities.
+    rc, out, err = _run(["latest", "--json"], {cli.RSS_URL: (rss_prolog, "application/rss+xml")})
+    assert rc == 0, (rc, out, err)
+    payload = json.loads(out)
+    assert payload["count"] == 1 and payload["results"][0]["title"] == "Fish & Game 'win'", payload
+    # Row 11: roles with cleared cache on the valid fixture profile.
+    fixture = (FIXTURES / "minister_profile.html").read_text(encoding="utf-8")
+    rc, out, err = _run(["roles", "hon-jane-doe", "--json"], {MINISTER_URL: fixture}, clearance_ts=time.time())
+    assert rc == 0, (rc, out, err)
+    payload = json.loads(out)
+    assert payload["name"] == "Hon Jane Doe & Team 'Test'" and payload["count"] == 2, payload
+    # Row 13: RSS blocked (HTTP 403) -> exit 4 blocked.
+    rc, out, err = _run(
+        ["latest", "--json"],
+        {cli.RSS_URL: urllib.error.HTTPError(cli.RSS_URL, 403, "Forbidden", {}, None)},
+    )
+    assert rc == 4 and json.loads(err)["blocked"] is True, (rc, err)
+    # Row 14: RSS transport error -> exit 5.
+    rc, out, err = _run(["latest", "--json"], {cli.RSS_URL: urllib.error.URLError("connection refused")})
+    assert rc == 5 and json.loads(err)["error"] == "upstream_error", (rc, err)
+    # Row 15: roles with no clearance -> exit 4 clearance_required.
+    rc, out, err = _run(["roles", "hon-jane-doe", "--json"], {MINISTER_URL: fixture})
+    assert rc == 4 and json.loads(err)["error"] == "clearance_required", (rc, err)
+    # Row 16: clearance cache ts NaN -> treated as no clearance.
+    rc, out, err = _run(["roles", "hon-jane-doe", "--json"], {MINISTER_URL: fixture}, clearance_ts=math.nan)
+    assert rc == 4 and json.loads(err)["error"] == "clearance_required", (rc, err)
+    # Row 17: --limit 0 -> exit 2.
+    rc, out, err = _run(["latest", "--limit", "0", "--json"], {})
+    assert rc == 2, (rc, err)
+    # Real Incapsula challenge served with HTTP 200 to a cleared client -> exit 4 clearance_expired.
+    incap = (FIXTURES / "incapsula_blocked.html").read_text(encoding="utf-8")
+    with mock.patch.object(cli.nzfetch, "_looks_like_challenge", return_value=False):
+        rc, out, err = _run(["roles", "hon-jane-doe", "--json"], {MINISTER_URL: incap}, clearance_ts=time.time())
+    assert rc == 4 and json.loads(err)["error"] == "clearance_expired", (rc, err)
+
+
+def test_nearby_valid_inputs() -> None:
+    # RSS with an atom namespace link and channel metadata still parses.
+    rss_ns = (
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
+        '<atom:link href="https://www.beehive.govt.nz/rss.xml" rel="self"/>'
+        "<item><title>Speech to Parliament</title><link>https://www.beehive.govt.nz/speech/to-parliament</link>"
+        "<pubDate>Tue, 02 Jun 2026 10:30:00 +1200</pubDate></item></channel></rss>"
+    )
+    rc, out, err = _run(["latest", "--type", "speech", "--json"], {cli.RSS_URL: (rss_ns, "application/xml")})
+    assert rc == 0, (rc, out, err)
+    assert json.loads(out)["results"][0]["type"] == "speech", out
+    # A minister whose every appointment is archived has rows, so [] is a real answer (exit 0).
+    archived_only = """<table><tr>
+<td class="views-field views-field-field-portfolio"><a href="/portfolio/old">Old Portfolio</a></td>
+<td class="views-field views-field-field-position">Minister</td>
+<td class="views-field views-field-field-archived"><span class="field-content">Archived</span></td></tr></table>"""
+    rc, out, err = _run(
+        ["roles", "hon-jane-doe", "--json"],
+        {MINISTER_URL: _profile_html(appointments=archived_only)},
+        clearance_ts=time.time(),
+    )
+    assert rc == 0 and json.loads(out)["roles"] == [], (rc, out, err)
+    # `minister` stays tolerant of a missing appointments block (profile still useful).
+    rc, out, err = _run(
+        ["minister", "hon-jane-doe", "--json"],
+        {MINISTER_URL: _profile_html(appointments="", pad=10)},
+        clearance_ts=time.time(),
+    )
+    assert rc == 0 and json.loads(out)["roles"] == [], (rc, out, err)
+    # A short non-content interstitial with only an Incapsula script is still a challenge.
+    assert cli.is_incapsula('<html><head><script src="/_Incapsula_Resource?SWJIYLWA=1"></script></head><body></body></html>')
+
+
 def run_parser_tests() -> None:
     for fn in (
         test_strip_tags_unescapes_entities_after_stripping_tags,
@@ -263,6 +539,13 @@ def run_parser_tests() -> None:
         test_open_passes_declared_allowed_hosts_and_rejects_disallowed_host,
         test_skill_md_does_not_claim_portfolio_lookup_command,
         test_minister_and_rss_blocks_classify_as_blocked_exit_4,
+        test_failing_input_rss_html_error_page_exits_6,
+        test_failing_input_rss_without_channel_exits_6,
+        test_failing_input_roles_with_no_appointment_rows_exits_6,
+        test_failing_input_injected_incapsula_script_is_not_a_block,
+        test_probe_rows_parsers_still_pass,
+        test_probe_rows_fetch_paths_still_pass,
+        test_nearby_valid_inputs,
     ):
         fn()
 
