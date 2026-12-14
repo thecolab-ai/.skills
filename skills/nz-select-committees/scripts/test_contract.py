@@ -77,7 +77,37 @@ def run_parser_tests() -> None:
         f"membership leaked nav or misclassified Deputy Chairperson: {roles}",
     )
 
-    # 4. Malformed clock time in deadline must not crash with uncaught ValueError.
+    # 4. Membership headings with inline markup must still be matched without leaking nav.
+    for heading_html in (
+        '<h2><span>Members</span></h2>',
+        '<h2><a id="members">Committee <em>membership</em></a></h2>',
+        '<h3><span class="title">Membership</span></h3>',
+    ):
+        inline_heading_html = (
+            "<html><body>"
+            "<nav><ul><li>Members of Parliament</li></ul></nav>"
+            "<h1>Environment Committee</h1>"
+            f"{heading_html}"
+            "<ul>"
+            "<li>Aroha Example — Chairperson</li>"
+            "<li>Tane Example — Member</li>"
+            "</ul>"
+            "<h2>Evidence</h2>"
+            "<ul><li>Not a member</li></ul>"
+            "</body></html>"
+        )
+        parsed_inline = sc.parse_detail(
+            inline_heading_html,
+            "https://www3.parliament.nz/en/pb/sc/scl/environment/",
+            "2026-12-14T00:00:00Z",
+        )
+        inline_roles = [(m["name"], m["role"]) for m in parsed_inline["membership"]]
+        require(
+            inline_roles == [("Aroha Example", "Chairperson"), ("Tane Example", "Member")],
+            f"inline-markup membership heading {heading_html!r} dropped members: {inline_roles}",
+        )
+
+    # 5. Malformed clock time in deadline must not crash with uncaught ValueError.
     d_val, ts_val, tz_val = sc.parse_deadline("Submissions close 19 July 2026 at 13:75pm.")
     require(d_val == "2026-07-19" and ts_val is None and tz_val is None, f"unexpected bad-time parse: {(d_val, ts_val, tz_val)}")
 
