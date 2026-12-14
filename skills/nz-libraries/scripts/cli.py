@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import html as html_lib
+import http.client
 import json
 import pathlib
 import re
@@ -118,8 +119,129 @@ BIBLIO_COMMONS = {
 }
 
 
+EXIT_INVALID_INPUT = 2
+EXIT_BLOCKED = 4
+EXIT_UPSTREAM_UNAVAILABLE = 5
+EXIT_SCHEMA_FAILURE = 6
+
+MAX_RESPONSE_BYTES = 16 * 1024 * 1024
+READ_CHUNK_BYTES = 64 * 1024
+
+ALLOWED_HOSTS = frozenset(
+    {
+        "ap.iiivega.com",
+        "catalogue.wcl.govt.nz",
+        "christchurch.bibliocommons.com",
+        "christchurchcitylibraries.com",
+        "discover.aucklandlibraries.govt.nz",
+        "ent.kotui.org.nz",
+        "hamiltonlibraries.co.nz",
+        "library.tauranga.govt.nz",
+        "www.aucklandlibraries.govt.nz",
+        "www.dunedinlibraries.govt.nz",
+        "www.wcl.govt.nz",
+    }
+)
+
+
 class SkillError(Exception):
-    pass
+    def __init__(self, message: str, *, code: int = EXIT_UPSTREAM_UNAVAILABLE):
+        super().__init__(message)
+        self.code = code
+
+
+def classify_failure_code(codes: list[int]) -> int:
+    if not codes:
+        return EXIT_UPSTREAM_UNAVAILABLE
+    unique = set(codes)
+    if len(unique) == 1:
+        return codes[0]
+    if EXIT_UPSTREAM_UNAVAILABLE in unique:
+        return EXIT_UPSTREAM_UNAVAILABLE
+    if EXIT_BLOCKED in unique:
+        return EXIT_BLOCKED
+    if EXIT_SCHEMA_FAILURE in unique:
+        return EXIT_SCHEMA_FAILURE
+    return codes[0]
+
+
+def _reject_nonfinite_json(token: str):
+    raise ValueError(f"non-finite JSON constant: {token}")
+
+
+def loads_strict_json(text: str, error_message: str):
+    try:
+        return json.loads(text, parse_constant=_reject_nonfinite_json)
+    except (json.JSONDecodeError, ValueError) as exc:
+        raise SkillError(error_message, code=EXIT_SCHEMA_FAILURE) from exc
+
+
+def extract_balanced_element(text: str, open_tag_start: int, tag: str = "div") -> tuple[str, int] | None:
+    """Return (inner_html, end_pos) for the balanced <tag> element starting at open_tag_start."""
+    open_match = re.match(rf"<{re.escape(tag)}\b[^>]*>", text[open_tag_start:], re.I | re.S)
+    if not open_match:
+        return None
+    if open_match.group(0).rstrip().endswith("/>"):
+        return "", open_tag_start + open_match.end()
+    content_start = open_tag_start + open_match.end()
+    token_re = re.compile(rf"<(/?){re.escape(tag)}\b([^>]*)>", re.I | re.S)
+    depth = 1
+    for tok in token_re.finditer(text, content_start):
+        if tok.group(1):
+            depth -= 1
+            if depth == 0:
+                return text[content_start : tok.start()], tok.end()
+        elif not tok.group(2).rstrip().endswith("/"):
+            depth += 1
+    return None
+
+
+def validate_allowed_url(url: str) -> None:
+    try:
+        parsed = urllib.parse.urlparse(url)
+        port = parsed.port
+    except ValueError as exc:
+        raise SkillError(f"invalid outbound URL: {url!r}", code=EXIT_UPSTREAM_UNAVAILABLE) from exc
+    hostname = (parsed.hostname or "").lower().rstrip(".")
+    default_port = 443 if parsed.scheme == "https" else 80 if parsed.scheme == "http" else None
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not hostname
+        or hostname not in ALLOWED_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in {None, default_port}
+    ):
+        raise SkillError(
+            f"outbound URL host is not in the declared allowlist: {hostname or url!r}",
+            code=EXIT_UPSTREAM_UNAVAILABLE,
+        )
+
+
+class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        validate_allowed_url(newurl)
+        old = urllib.parse.urlparse(req.full_url)
+        new = urllib.parse.urlparse(newurl)
+        if old.scheme.lower() == "https" and new.scheme.lower() == "http":
+            raise SkillError("HTTPS redirect downgrade is not allowed", code=EXIT_UPSTREAM_UNAVAILABLE)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def read_bounded(response, max_bytes: int = MAX_RESPONSE_BYTES) -> bytes:
+    chunks = []
+    total = 0
+    while True:
+        chunk = response.read(min(READ_CHUNK_BYTES, max_bytes + 1 - total))
+        if not chunk:
+            return b"".join(chunks)
+        chunks.append(chunk)
+        total += len(chunk)
+        if total > max_bytes:
+            raise SkillError(
+                f"response exceeded the {max_bytes}-byte size limit",
+                code=EXIT_UPSTREAM_UNAVAILABLE,
+            )
 
 
 def die(message: str, code: int = 1) -> None:
@@ -155,61 +277,87 @@ def compact(value):
     return value
 
 
-def request_text(url, *, headers=None, data=None, method=None, timeout=35, opener=None) -> str:
+def request_text(
+    url, *, headers=None, data=None, method=None, timeout=35, opener=None, expect_json: bool = False
+) -> str:
     req_headers = {
         "User-Agent": USER_AGENT,
-        # HTML-shaped default (no "json" token) so nzfetch treats an ordinary page
-        # fetch as HTML, not JSON-expected. JSON callers (Auckland Vega) pass their
-        # own "application/json" Accept, which correctly flips the challenge check.
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.5",
         "Accept-Language": "en-NZ,en;q=0.9",
     }
     if headers:
         req_headers.update(headers)
     if isinstance(data, (dict, list)):
-        data = json.dumps(data).encode("utf-8")
+        data = json.dumps(data, allow_nan=False).encode("utf-8")
         req_headers.setdefault("Content-Type", "application/json")
     if opener is not None:
         # A caller-supplied opener (e.g. the Sirsi cookie-jar processor) needs
-        # urllib's request path; nzfetch can't take a custom opener.
+        # urllib's request path; enforce host allowlist, bounded reads, and
+        # classified HTTP/transport error codes explicitly.
+        validate_allowed_url(url)
         req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
         try:
             with opener.open(req, timeout=timeout) as response:
-                body = response.read()
-                charset = response.headers.get_content_charset() or "utf-8"
+                final_url = response.geturl() if hasattr(response, "geturl") else None
+                if final_url:
+                    validate_allowed_url(final_url)
+                body = read_bounded(response, MAX_RESPONSE_BYTES)
+                charset = (
+                    response.headers.get_content_charset()
+                    if response.headers is not None and hasattr(response.headers, "get_content_charset")
+                    else None
+                ) or "utf-8"
                 return body.decode(charset, "replace")
+        except SkillError:
+            raise
         except urllib.error.HTTPError as exc:
             body = exc.read(800).decode("utf-8", "replace")
-            raise SkillError(f"{url} returned HTTP {exc.code}: {clean_text(body)[:240]}") from exc
-        except urllib.error.URLError as exc:
-            raise SkillError(f"{url} failed: {exc.reason}") from exc
-    # Route the ordinary path through the shared nzfetch helper. The Accept header
-    # drives nzfetch's JSON-vs-HTML challenge check, so hand it over as `accept=`.
+            code = EXIT_BLOCKED if exc.code in (403, 406, 429, 451) else EXIT_UPSTREAM_UNAVAILABLE
+            raise SkillError(
+                f"{url} returned HTTP {exc.code}: {clean_text(body)[:240]}",
+                code=code,
+            ) from exc
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+            reason = getattr(exc, "reason", exc)
+            raise SkillError(f"{url} failed: {reason}", code=EXIT_UPSTREAM_UNAVAILABLE) from exc
     accept = req_headers.pop("Accept")
     # Let nzfetch own the User-Agent (its own browser UA + matching Client-Hints);
     # the opener cookie-jar path above keeps USER_AGENT for its urllib request.
     req_headers.pop("User-Agent", None)
     try:
         return nzfetch.fetch_text(
-            url, headers=req_headers, accept=accept, data=data, method=method, timeout=timeout
+            url,
+            headers=req_headers,
+            accept=accept,
+            data=data,
+            method=method,
+            timeout=timeout,
+            expect_json=expect_json,
+            allowed_hosts=ALLOWED_HOSTS,
+            max_bytes=MAX_RESPONSE_BYTES,
         )
     except nzfetch.Blocked as exc:
-        raise SkillError(f"{url} failed: network error ({exc})") from exc
+        raise SkillError(f"{url} failed: network error ({exc})", code=EXIT_BLOCKED) from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(f"{url} failed: {exc}") from exc
+        raise SkillError(f"{url} failed: {exc}", code=EXIT_UPSTREAM_UNAVAILABLE) from exc
 
 
 def request_json(url, *, headers=None, data=None, method=None, timeout=35, opener=None):
-    text = request_text(url, headers=headers, data=data, method=method, timeout=timeout, opener=opener)
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise SkillError(f"{url} did not return JSON") from exc
+    text = request_text(
+        url,
+        headers=headers,
+        data=data,
+        method=method,
+        timeout=timeout,
+        opener=opener,
+        expect_json=True,
+    )
+    return loads_strict_json(text, f"{url} did not return JSON")
 
 
 def emit(payload, json_flag: bool, printer) -> None:
     if json_flag:
-        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
     else:
         printer(payload)
 
@@ -354,10 +502,12 @@ def auckland_search(query: str, limit: int):
         data=payload,
         method="POST",
     )
+    if not isinstance(data, dict):
+        raise SkillError("Auckland Vega search returned unexpected JSON shape", code=EXIT_SCHEMA_FAILURE)
     return {
         "network": "auckland",
         "total_results": data.get("totalResults"),
-        "results": [normalize_auckland_format_group(fg) for fg in data.get("data", [])[:limit]],
+        "results": [normalize_auckland_format_group(fg) for fg in (data.get("data") or [])[:limit]],
     }
 
 
@@ -366,6 +516,8 @@ def auckland_book(raw_id: str):
         f"{AUCKLAND_API}/api/search-result/search/format-groups/{urllib.parse.quote(raw_id)}",
         headers=auckland_headers("2"),
     )
+    if not isinstance(fg, dict):
+        raise SkillError("Auckland Vega detail returned unexpected JSON shape", code=EXIT_SCHEMA_FAILURE)
     item = normalize_auckland_format_group(fg)
     editions = []
     for tab in fg.get("materialTabs") or []:
@@ -401,6 +553,8 @@ def auckland_availability(raw_id: str):
         )
         try:
             data = request_json(url, headers=auckland_headers("1"))
+            if not isinstance(data, dict):
+                raise SkillError(f"{url} returned unexpected JSON shape", code=EXIT_SCHEMA_FAILURE)
         except SkillError as exc:
             errors.append({"tab": tab_name, "error": str(exc)})
             continue
@@ -439,6 +593,13 @@ def parse_auckland_branches():
         if "library" not in name.lower():
             continue
         end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        boundary_match = re.search(
+            r"<(?:h[12]|footer)\b|</(?:main|article|section)>",
+            text[match.end() : end],
+            re.I,
+        )
+        if boundary_match:
+            end = match.end() + boundary_match.start()
         block = text[match.end() : end]
         hours = {}
         for item in re.findall(r"<li[^>]*>(.*?)</li>", block, re.I | re.S):
@@ -482,11 +643,11 @@ def bibliocommons_state(domain: str, path: str):
     text = request_text(url)
     match = re.search(r'<script type="application/json" data-iso-key="_0">(.*?)</script>', text, re.S)
     if not match:
-        raise SkillError(f"{url} did not expose BiblioCommons application JSON")
-    try:
-        return json.loads(match.group(1))
-    except json.JSONDecodeError as exc:
-        raise SkillError(f"{url} exposed invalid BiblioCommons JSON") from exc
+        raise SkillError(f"{url} did not expose BiblioCommons application JSON", code=EXIT_SCHEMA_FAILURE)
+    state = loads_strict_json(match.group(1), f"{url} exposed invalid BiblioCommons JSON")
+    if not isinstance(state, dict):
+        raise SkillError(f"{url} exposed unexpected BiblioCommons JSON shape", code=EXIT_SCHEMA_FAILURE)
+    return state
 
 
 def bibliocommons_bibs(state):
@@ -561,7 +722,7 @@ def bibliocommons_book(network: str, raw_id: str):
         bib = next(iter(bibs.values()))
         raw_id = bib.get("id") or raw_id
     if not bib:
-        raise SkillError(f"{NETWORKS[network]['name']} did not return bib {raw_id}")
+        raise SkillError(f"{NETWORKS[network]['name']} did not return bib {raw_id}", code=EXIT_SCHEMA_FAILURE)
     return normalize_bibliocommons_bib(network, raw_id, bib)
 
 
@@ -588,10 +749,13 @@ def bibliocommons_availability(network: str, raw_id: str):
 
 def parse_christchurch_branches():
     text = request_text("https://christchurch.bibliocommons.com/locations/locations?limit=0&fragment=true")
-    chunks = re.split(r'<li class="location-information row"', text)
+    li_re = re.compile(r'<li\b[^>]*\bclass=["\'][^"\']*\blocation-information\b[^"\']*["\'][^>]*>', re.I)
     branches = []
-    for chunk in chunks[1:]:
-        block = '<li class="location-information row"' + chunk
+    for match in li_re.finditer(text):
+        extracted = extract_balanced_element(text, match.start(), "li")
+        if extracted is None:
+            continue
+        block = match.group(0) + extracted[0] + "</li>"
         name_match = re.search(r'itemprop="name"[^>]*>(.*?)</a>', block, re.I | re.S)
         if not name_match:
             continue
@@ -654,11 +818,81 @@ def parse_wellington_hours():
     return hours_by_name
 
 
+def _extract_href(tag_html: str) -> str | None:
+    match = re.search(r'\bhref\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|([^\s>]+))', tag_html, re.I)
+    if not match:
+        return None
+    return match.group(1) or match.group(2) or match.group(3)
+
+
+def extract_wellington_tiles(text: str) -> list[tuple[str, str]]:
+    tiles: list[tuple[str, str]] = []
+    container_re = re.compile(
+        r'<(div|li|article|section)\b[^>]*\bclass=["\'][^"\']*\btile\b[^"\']*["\'][^>]*>',
+        re.I,
+    )
+    pos = 0
+    found_tile_containers = False
+    while True:
+        match = container_re.search(text, pos)
+        if not match:
+            break
+        extracted = extract_balanced_element(text, match.start(), match.group(1))
+        if extracted is None:
+            pos = match.end()
+            continue
+        block, end_pos = extracted
+        pos = end_pos
+        if "tile__link" in block or "tile__title" in block:
+            found_tile_containers = True
+        link_match = re.search(
+            r'<a\b[^>]*\bclass=["\'][^"\']*\btile__link\b[^"\']*["\'][^>]*>',
+            block,
+            re.I,
+        )
+        title_match = re.search(
+            r'<h2\b[^>]*\bclass=["\'][^"\']*\btile__title\b[^"\']*["\'][^>]*>(.*?)</h2>',
+            block,
+            re.I | re.S,
+        )
+        if link_match and title_match:
+            href = _extract_href(link_match.group(0))
+            if href:
+                tiles.append((href, title_match.group(1)))
+    if found_tile_containers:
+        return tiles
+    anchor_re = re.compile(
+        r'<a\b[^>]*\bclass=["\'][^"\']*\btile__link\b[^"\']*["\'][^>]*>',
+        re.I,
+    )
+    pos = 0
+    while True:
+        match = anchor_re.search(text, pos)
+        if not match:
+            break
+        extracted = extract_balanced_element(text, match.start(), "a")
+        if extracted is None:
+            pos = match.end()
+            continue
+        block, end_pos = extracted
+        pos = end_pos
+        title_match = re.search(
+            r'<h2\b[^>]*\bclass=["\'][^"\']*\btile__title\b[^"\']*["\'][^>]*>(.*?)</h2>',
+            block,
+            re.I | re.S,
+        )
+        if title_match:
+            href = _extract_href(match.group(0))
+            if href:
+                tiles.append((href, title_match.group(1)))
+    return tiles
+
+
 def parse_wellington_branches():
     text = request_text(WCL_LOCATIONS, headers=wcl_headers())
     hours_by_name = parse_wellington_hours()
     branches = []
-    for href, title in re.findall(r'<a class="tile__link" href="([^"]+)".*?<h2 class="tile__title">(.*?)</h2>', text, re.I | re.S):
+    for href, title in extract_wellington_tiles(text):
         name = clean_text(title)
         url = urllib.parse.urljoin(WCL_BASE, html_lib.unescape(href))
         hours = match_wellington_hours(name, hours_by_name)
@@ -704,17 +938,29 @@ def enrich_wellington_branch(branch):
         text = request_text(branch["url"], headers=wcl_headers())
     except SkillError:
         return branch
-    addr_match = re.search(
-        r'<span class="bilingual-h2__text--en">\s*Address\s*</span>.*?<div class="rich-text"[^>]*>(.*?)</div>',
+    addr_heading = re.search(
+        r'<span\b[^>]*\bclass=["\'][^"\']*\bbilingual-h2__text--en\b[^"\']*["\'][^>]*>\s*Address\s*</span>',
         text,
         re.I | re.S,
     )
-    if addr_match:
-        paragraphs = [p for p in re.findall(r"<p[^>]*>(.*?)</p>", addr_match.group(1), re.I | re.S)]
-        addr = next((clean_address(p) for p in paragraphs if "google maps" not in clean_text(p).lower()), "")
-        branch["address"] = addr
-    phone_match = re.search(r'href=tel:([^>\s]+)>\s*Phone\s*([^<]+)', text, re.I)
-    email_match = re.search(r'href=mailto:([^>\s]+)>\s*Email\s*([^<]+)', text, re.I)
+    if addr_heading:
+        after_heading = text[addr_heading.end() :]
+        section_end_match = re.search(r"<h[12]\b|</(?:section|article|main)>", after_heading, re.I)
+        section_slice = after_heading[: section_end_match.start()] if section_end_match else after_heading
+        rich_match = re.search(
+            r'<div\b[^>]*\bclass=["\'][^"\']*\brich-text\b[^"\']*["\'][^>]*>',
+            section_slice,
+            re.I,
+        )
+        if rich_match:
+            rich_start = addr_heading.end() + rich_match.start()
+            extracted = extract_balanced_element(text, rich_start, "div")
+            if extracted is not None:
+                paragraphs = [p for p in re.findall(r"<p[^>]*>(.*?)</p>", extracted[0], re.I | re.S)]
+                addr = next((clean_address(p) for p in paragraphs if "google maps" not in clean_text(p).lower()), "")
+                branch["address"] = addr
+    phone_match = re.search(r'href=["\']?tel:([^"\'>\s]+)["\']?[^>]*>\s*Phone\s*([^<]+)', text, re.I)
+    email_match = re.search(r'href=["\']?mailto:([^"\'>\s]+)["\']?[^>]*>\s*Email\s*([^<]+)', text, re.I)
     if phone_match:
         branch["phone"] = clean_text(phone_match.group(2))
     if email_match:
@@ -780,7 +1026,10 @@ def wellington_search(query: str, limit: int):
 def parse_spydus_id(raw_id: str):
     parts = raw_id.split(":")
     if len(parts) != 2 or not all(p.isdigit() for p in parts):
-        raise SkillError("Wellington ids are search-scoped as <set-id>:<record-id>; use an id returned by search")
+        raise SkillError(
+            "Wellington ids are search-scoped as <set-id>:<record-id>; use an id returned by search",
+            code=EXIT_INVALID_INPUT,
+        )
     return parts[0], parts[1]
 
 
@@ -791,8 +1040,8 @@ def wellington_book(raw_id: str):
     data = {}
     for script in re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', text, re.I | re.S):
         try:
-            parsed = json.loads(script.strip())
-        except json.JSONDecodeError:
+            parsed = json.loads(script.strip(), parse_constant=_reject_nonfinite_json)
+        except (json.JSONDecodeError, ValueError):
             continue
         if isinstance(parsed, dict) and (parsed.get("@type") or "").lower() in {"book", "creativework"}:
             data = parsed
@@ -872,12 +1121,36 @@ def sirsi_url(network: str, path: str) -> str:
 
 
 def sirsi_field(block: str, field: str) -> str:
-    index = block.find(field)
-    if index < 0:
+    escaped = re.escape(field)
+    for match in re.finditer(
+        rf'<div\b[^>]*\bclass=["\'][^"\']*\b(?:displayElementText[^"\']*\b{escaped}|{escaped}[^"\']*\bdisplayElementText)\b[^"\']*["\'][^>]*>',
+        block,
+        re.I,
+    ):
+        extracted = extract_balanced_element(block, match.start(), "div")
+        if extracted is not None:
+            return clean_text(extracted[0])
+    for match in re.finditer(
+        rf'<div\b[^>]*\b(?:class|id)=["\'][^"\']*\b{escaped}\b[^"\']*["\'][^>]*>',
+        block,
+        re.I,
+    ):
+        if re.search(r'\bclass=["\'][^"\']*\bdisplayElementLabel\b', match.group(0), re.I):
+            continue
+        extracted = extract_balanced_element(block, match.start(), "div")
+        if extracted is None:
+            continue
+        text_div = re.search(
+            r'<div\b[^>]*\bclass=["\'][^"\']*\bdisplayElementText\b[^"\']*["\'][^>]*>',
+            extracted[0],
+            re.I,
+        )
+        if text_div:
+            val = extract_balanced_element(extracted[0], text_div.start(), "div")
+            if val is not None:
+                return clean_text(val[0])
         return ""
-    segment = block[index : index + 1600]
-    match = re.search(r'<div class="displayElementText[^"]*"[^>]*>(.*?)</div>', segment, re.I | re.S)
-    return clean_text(match.group(1)) if match else ""
+    return ""
 
 
 def sirsi_search(network: str, query: str, limit: int):
@@ -923,14 +1196,40 @@ def sirsi_search(network: str, query: str, limit: int):
 
 
 def sirsi_detail_page(network: str, raw_id: str):
-    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+    opener = urllib.request.build_opener(
+        _AllowlistRedirectHandler(),
+        urllib.request.HTTPCookieProcessor(CookieJar()),
+    )
     url = sirsi_url(network, f"/search/detailnonmodal/{sirsi_ent_path(raw_id)}/one")
     return url, request_text(url, opener=opener), opener
 
 
+def _sirsi_field_value_in_block(block: str, field: str) -> str:
+    val_match = re.search(
+        rf'<div\b[^>]*\bclass=["\'][^"\']*\b{re.escape(field)}_value\b[^"\']*["\'][^>]*>',
+        block,
+        re.I,
+    )
+    if not val_match:
+        return ""
+    extracted = extract_balanced_element(block, val_match.start(), "div")
+    if extracted is None:
+        return ""
+    return clean_text(extracted[0])
+
+
 def sirsi_detail_field(text: str, field: str) -> str:
-    match = re.search(rf'<div id="detail\d+_{re.escape(field)}".*?<div class="{re.escape(field)}_value">(.*?)</div>', text, re.I | re.S)
-    return clean_text(match.group(1)) if match else ""
+    match = re.search(
+        rf'<([a-z0-9]+)\b[^>]*\bid=["\']detail\d+_{re.escape(field)}["\'][^>]*>',
+        text,
+        re.I,
+    )
+    if not match:
+        return ""
+    extracted = extract_balanced_element(text, match.start(), match.group(1))
+    if extracted is None:
+        return ""
+    return _sirsi_field_value_in_block(extracted[0], field)
 
 
 def sirsi_book(network: str, raw_id: str):
@@ -959,13 +1258,20 @@ def sirsi_book(network: str, raw_id: str):
 
 def sirsi_items_from_detail(text: str):
     rows = {}
-    for idx, field, value in re.findall(
-        r'id="detail\d+_child(\d+)_([A-Z_]+)".*?<div class="\2_value">(.*?)</div>',
-        text,
-        re.I | re.S,
-    ):
+    tag_re = re.compile(
+        r'<([a-z0-9]+)\b[^>]*\bid=["\']detail\d+_child(\d+)_([A-Z_]+)["\'][^>]*>',
+        re.I,
+    )
+    for match in tag_re.finditer(text):
+        tag_name, idx, field = match.group(1), match.group(2), match.group(3)
+        extracted = extract_balanced_element(text, match.start(), tag_name)
+        if extracted is None:
+            continue
+        value = _sirsi_field_value_in_block(extracted[0], field)
+        if not value:
+            continue
         row = rows.setdefault(idx, {})
-        row[field.lower()] = clean_text(value)
+        row[field.lower()] = value
     return list(rows.values())
 
 
@@ -1064,6 +1370,7 @@ def print_search(payload):
 def cmd_search(args):
     network = resolve_network(args.network)
     errors = []
+    error_codes = []
     results = []
     networks = [network] if network else [key for key, cfg in NETWORKS.items() if cfg["catalogue_search"]]
     for key in networks:
@@ -1072,12 +1379,15 @@ def cmd_search(args):
             results.extend(data["results"])
         except SkillError as exc:
             errors.append({"network": key, "error": str(exc)})
+            error_codes.append(exc.code)
     payload = {"query": args.query, "network": network, "count": len(results), "results": results, "errors": errors}
-    if not results and errors and network:
+    if errors and len(errors) == len(networks):
+        code = classify_failure_code(error_codes)
         if args.json:
-            print(json.dumps(payload, ensure_ascii=False, indent=2))
-            raise SystemExit(1)
-        die(errors[0]["error"])
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
+            raise SystemExit(code)
+        msg = "; ".join(f"{e['network']}: {e['error']}" for e in errors) if len(errors) > 1 else errors[0]["error"]
+        die(msg, code)
     emit(payload, args.json, print_search)
 
 
@@ -1104,9 +1414,16 @@ def cmd_book(args):
         payload = get_book(network, raw_id)
     except SkillError as exc:
         if args.json:
-            print(json.dumps({"error": str(exc), "network": network, "id": raw_id}, ensure_ascii=False, indent=2))
-            raise SystemExit(1)
-        die(str(exc))
+            print(
+                json.dumps(
+                    {"error": str(exc), "network": network, "id": raw_id},
+                    ensure_ascii=False,
+                    indent=2,
+                    allow_nan=False,
+                )
+            )
+            raise SystemExit(exc.code)
+        die(str(exc), exc.code)
     emit(payload, args.json, print_book)
 
 
@@ -1132,9 +1449,16 @@ def cmd_availability(args):
         payload = get_availability(network, raw_id)
     except SkillError as exc:
         if args.json:
-            print(json.dumps({"error": str(exc), "network": network, "id": raw_id}, ensure_ascii=False, indent=2))
-            raise SystemExit(1)
-        die(str(exc))
+            print(
+                json.dumps(
+                    {"error": str(exc), "network": network, "id": raw_id},
+                    ensure_ascii=False,
+                    indent=2,
+                    allow_nan=False,
+                )
+            )
+            raise SystemExit(exc.code)
+        die(str(exc), exc.code)
     emit(payload, args.json, print_availability)
 
 
@@ -1161,12 +1485,21 @@ def cmd_branches(args):
     networks = [network] if network else [key for key, cfg in NETWORKS.items() if cfg["branch_hours"]]
     branches = []
     errors = []
+    error_codes = []
     for key in networks:
         try:
             branches.extend(all_branches_for(key))
         except SkillError as exc:
             errors.append({"network": key, "error": str(exc)})
+            error_codes.append(exc.code)
     payload = {"supported": True, "network": network, "count": len(branches), "branches": branches, "errors": errors}
+    if errors and len(errors) == len(networks):
+        code = classify_failure_code(error_codes)
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
+            raise SystemExit(code)
+        msg = "; ".join(f"{e['network']}: {e['error']}" for e in errors) if len(errors) > 1 else errors[0]["error"]
+        die(msg, code)
     emit(payload, args.json, print_branches)
 
 
@@ -1206,21 +1539,48 @@ def cmd_branch(args):
         return
     networks = [network] if network else [key for key, cfg in NETWORKS.items() if cfg["branch_hours"]]
     candidates = []
+    errors = []
+    error_codes = []
     for key in networks:
         try:
             candidates.extend(all_branches_for(key))
-        except SkillError:
-            continue
+        except SkillError as exc:
+            errors.append({"network": key, "error": str(exc)})
+            error_codes.append(exc.code)
+    if errors and len(errors) == len(networks):
+        code = classify_failure_code(error_codes)
+        msg = "; ".join(f"{e['network']}: {e['error']}" for e in errors) if len(errors) > 1 else errors[0]["error"]
+        if args.json:
+            print(
+                json.dumps(
+                    {"error": msg, "query": args.name, "network": network, "errors": errors},
+                    ensure_ascii=False,
+                    indent=2,
+                    allow_nan=False,
+                )
+            )
+            raise SystemExit(code)
+        die(msg, code)
     scored = sorted(((branch_score(b.get("name", ""), args.name), b) for b in candidates), key=lambda item: item[0], reverse=True)
     if not scored or scored[0][0] <= 0:
         if args.json:
-            print(json.dumps({"error": f"no branch matched {args.name!r}", "query": args.name}, ensure_ascii=False, indent=2))
+            print(
+                json.dumps(
+                    {"error": f"no branch matched {args.name!r}", "query": args.name, "errors": errors},
+                    ensure_ascii=False,
+                    indent=2,
+                    allow_nan=False,
+                )
+            )
             raise SystemExit(1)
         die(f"no branch matched {args.name!r}")
     branch = scored[0][1]
     if branch["network"] == "wellington":
         branch = enrich_wellington_branch(branch)
-    emit({"supported": True, "query": args.name, "branch": branch}, args.json, print_branch)
+    payload = {"supported": True, "query": args.name, "branch": branch}
+    if errors:
+        payload["errors"] = errors
+    emit(payload, args.json, print_branch)
 
 
 def print_hours(payload):
@@ -1287,7 +1647,7 @@ def main(argv=None):
     try:
         args.func(args)
     except SkillError as exc:
-        die(str(exc))
+        die(str(exc), exc.code)
 
 
 if __name__ == "__main__":
