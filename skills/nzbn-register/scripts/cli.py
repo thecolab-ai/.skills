@@ -20,6 +20,7 @@ import nzfetch  # noqa: E402
 
 BASE_WEB = "https://www.nzbn.govt.nz"
 PROXY = BASE_WEB + "/api/business/nzbn"
+ALLOWED_HOSTS = frozenset({"www.nzbn.govt.nz"})
 
 
 def die(message: str, code: int = 1) -> None:
@@ -36,15 +37,22 @@ def nzbn_path(uri: str, timeout: int = 25) -> Any:
     }
     try:
         body, _ct, _final = nzfetch.fetch_bytes(
-            url, timeout=timeout, headers=headers, accept="application/json, text/plain, */*"
+            url,
+            timeout=timeout,
+            headers=headers,
+            accept="application/json, text/plain, */*",
+            expect_json=True,
+            allowed_hosts=ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited: retry_after={e.retry_after}: {e}")
     except nzfetch.Blocked as e:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
         die(str(e))
     raw = body.decode("utf-8", "replace")
-    if not raw:
-        return None
+    if not raw.strip():
+        die(f"empty response from {url}")
     try:
         payload = json.loads(raw)
     except json.JSONDecodeError as e:
@@ -70,6 +78,22 @@ def compact_address(addr: dict[str, Any]) -> str:
     return ", ".join(str(p) for p in parts if p)
 
 
+def normalise_previous_names(raw: Any) -> list[str]:
+    if not isinstance(raw, list):
+        return []
+    names: list[str] = []
+    for item in raw:
+        if isinstance(item, str):
+            val = item.strip()
+        elif isinstance(item, dict):
+            val = str(item.get("name") or item.get("entityName") or "").strip()
+        else:
+            val = ""
+        if val:
+            names.append(val)
+    return names
+
+
 def simplify_entity(entity: dict[str, Any], *, detail: bool = False) -> dict[str, Any]:
     out: dict[str, Any] = {
         "nzbn": entity.get("nzbn"),
@@ -82,7 +106,7 @@ def simplify_entity(entity: dict[str, Any], *, detail: bool = False) -> dict[str
         "source_register": entity.get("sourceRegister"),
         "source_register_unique_id": entity.get("sourceRegisterUniqueIdentifier") or entity.get("sourceRegisterUniqueId"),
         "last_updated_date": entity.get("lastUpdatedDate"),
-        "previous_entity_names": entity.get("previousEntityNames") or [],
+        "previous_entity_names": normalise_previous_names(entity.get("previousEntityNames")),
         "trading_names": [x.get("name") for x in entity.get("tradingNames") or [] if isinstance(x, dict) and x.get("name") and x.get("name") != "No trading name"],
         "url": nzbn_url(entity.get("nzbn")),
     }
@@ -110,7 +134,7 @@ def simplify_entity(entity: dict[str, Any], *, detail: bool = False) -> dict[str
 
 def emit(data: Any, as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False))
+        print(json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False, allow_nan=False))
         return
     if isinstance(data, dict) and "entities" in data:
         print(f"NZBN search: {data.get('total_items')} total, showing {len(data.get('entities') or [])} ({data.get('elapsed_ms')} ms)")
@@ -130,7 +154,7 @@ def emit(data: Any, as_json: bool) -> None:
         bits = [e.get("entity_status"), e.get("entity_type"), e.get("source_register"), e.get("registration_date")]
         print("  " + " | ".join(str(x) for x in bits if x))
         if e.get("previous_entity_names"):
-            print("  previous names: " + "; ".join(e["previous_entity_names"][:8]))
+            print("  previous names: " + "; ".join(str(x) for x in e["previous_entity_names"][:8]))
         if e.get("trading_names"):
             print("  trading: " + "; ".join(e["trading_names"][:8]))
         for addr in e.get("addresses") or []:
@@ -160,14 +184,20 @@ def cmd_search(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     payload = nzbn_path(uri)
     elapsed_ms = round((time.perf_counter() - started) * 1000)
-    items = payload.get("items") if isinstance(payload, dict) else []
+    if not isinstance(payload, dict) or "items" not in payload:
+        die("unexpected search response shape")
+    items = payload.get("items")
+    if items is None and payload.get("totalItems") == 0:
+        items = []
+    if not isinstance(items, list):
+        die("unexpected search response: items is not a list")
     data = {
         "query": args.query,
-        "page": payload.get("page") if isinstance(payload, dict) else page,
-        "page_size": payload.get("pageSize") if isinstance(payload, dict) else page_size,
-        "total_items": payload.get("totalItems") if isinstance(payload, dict) else None,
+        "page": payload.get("page"),
+        "page_size": payload.get("pageSize"),
+        "total_items": payload.get("totalItems"),
         "elapsed_ms": elapsed_ms,
-        "entities": [simplify_entity(x) for x in items or [] if isinstance(x, dict)],
+        "entities": [simplify_entity(x) for x in items if isinstance(x, dict)],
     }
     emit(data, args.json)
 

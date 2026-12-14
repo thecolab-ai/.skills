@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import http.client
 import io
 import json
 import re
@@ -17,6 +18,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -222,8 +224,11 @@ def read_bounded(response: Any) -> bytes:
         return body
     if encoding != "gzip":
         raise SkillError("unsupported content encoding", 6)
-    with gzip.GzipFile(fileobj=io.BytesIO(body)) as handle:
-        decoded = handle.read(MAX_BYTES + 1)
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(body)) as handle:
+            decoded = handle.read(MAX_BYTES + 1)
+    except (gzip.BadGzipFile, EOFError, OSError, zlib.error) as exc:
+        raise SkillError("corrupt or truncated gzip response", 6) from exc
     if len(decoded) > MAX_BYTES:
         raise SkillError("response exceeded the 262144 byte cap", 6)
     return decoded
@@ -278,6 +283,8 @@ def fetch_json(url: str) -> dict[str, Any]:
         if isinstance(exc.reason, (TimeoutError, socket.timeout)):
             raise SkillError("network error: source request timed out", 5) from exc
         raise SkillError(f"network error: {exc.reason}", 5) from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise SkillError(f"network error: {exc}", 5) from exc
     failure = http_status_error(status, retry_after, body)
     if failure:
         raise failure

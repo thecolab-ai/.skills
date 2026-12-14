@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import re
 import ssl
@@ -297,6 +298,8 @@ def live_get(url: str, limit: int) -> HttpResult:
         if "timed out" in reason or "timeout" in reason:
             raise UpstreamError("network error: source request timed out") from exc
         raise UpstreamError(f"network error: {exc.reason}") from exc
+    except (http.client.HTTPException, OSError) as exc:
+        raise UpstreamError(f"network error: {exc}", source_url=url) from exc
     if len(body) > limit:
         raise SchemaError("response exceeded the byte cap", source_url=url)
     failure = status_error(status, headers)
@@ -468,8 +471,11 @@ def auckland_midnight_unix(service_date: str) -> int:
     return int(local.timestamp())
 
 
-def local_timestamp(t0: int, seconds: int) -> str:
-    moment = datetime.fromtimestamp(t0 + seconds, timezone.utc).astimezone(AUCKLAND)
+def local_timestamp(t0: int, seconds: int, *, source_url: str | None = None) -> str:
+    try:
+        moment = datetime.fromtimestamp(t0 + seconds, timezone.utc).astimezone(AUCKLAND)
+    except (OverflowError, ValueError, OSError) as exc:
+        raise SchemaError("stop timestamp is out of supported range", source_url=source_url) from exc
     return moment.isoformat(timespec="seconds")
 
 
@@ -566,8 +572,8 @@ def parse_day_document(
                     "departure_delay": departure_delay,
                     "arrival": arrival,
                     "departure": departure,
-                    "arrival_time": None if arrival is None else local_timestamp(t0, arrival),
-                    "departure_time": None if departure is None else local_timestamp(t0, departure),
+                    "arrival_time": None if arrival is None else local_timestamp(t0, arrival, source_url=source_url),
+                    "departure_time": None if departure is None else local_timestamp(t0, departure, source_url=source_url),
                 }
             )
     return records

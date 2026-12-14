@@ -2,6 +2,7 @@
 """Smoke tests for comcom-connectivity-map."""
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import subprocess
@@ -59,18 +60,31 @@ def is_network_or_blocked(result: subprocess.CompletedProcess[str]) -> bool:
     )
 
 
-def json_command(name: str, args: list[str], check) -> str:
+def json_command(
+    name: str,
+    args: list[str],
+    check,
+    *,
+    skip_error_statuses: set[str] | None = None,
+) -> tuple[str, dict | None]:
     result = run(args)
     if result.returncode != 0:
         if is_network_or_blocked(result):
-            return report("SKIP", name, result.stderr[:240] or result.stdout[:240])
-        return report("FAIL", name, result.stderr[:240] or result.stdout[:240])
+            return report("SKIP", name, result.stderr[:240] or result.stdout[:240]), None
+        if skip_error_statuses and result.returncode in {4, 5}:
+            try:
+                err_data = json.loads(result.stderr)
+            except json.JSONDecodeError:
+                err_data = {}
+            if isinstance(err_data, dict) and err_data.get("status") in skip_error_statuses:
+                return report("SKIP", name, result.stderr[:240] or result.stdout[:240]), None
+        return report("FAIL", name, result.stderr[:240] or result.stdout[:240]), None
     try:
         data = json.loads(result.stdout)
     except json.JSONDecodeError as exc:
-        return report("FAIL", name, str(exc))
+        return report("FAIL", name, str(exc)), None
     ok, detail = check(data)
-    return report("PASS" if ok else "FAIL", name, detail)
+    return report("PASS" if ok else "FAIL", name, detail), data
 
 
 results: list[str] = []
@@ -121,69 +135,84 @@ def test_help() -> str:
 
 results.append(test_fixture_parsing())
 results.append(test_help())
-results.append(
-    json_command(
-        "list-years returns annual report years",
-        ["list-years", "--json"],
-        lambda data: (
-            data.get("status") == "ok"
-            and isinstance(data.get("years"), list)
-            and any(item.get("year") for item in data["years"]),
-            "expected at least one annual report year",
-        ),
-    )
+
+years_status, years_data = json_command(
+    "list-years returns annual report years",
+    ["list-years", "--json"],
+    lambda data: (
+        data.get("status") == "ok"
+        and isinstance(data.get("years"), list)
+        and any(isinstance(item.get("year"), int) for item in data["years"]),
+        "expected at least one annual report year",
+    ),
 )
-results.append(
-    json_command(
-        "coverage-summary returns source method and map caveats",
-        ["coverage-summary", "--year", "2025", "--json"],
-        lambda data: (
-            data.get("status") == "ok"
-            and data.get("fetch_method") == "direct_http"
-            and data.get("coverage_date")
-            and data.get("map_data_year") == 2025
-            and data.get("current_map_only") is True
-            and data.get("year_supported_for_map") is True
-            and data.get("map", {}).get("embed_url"),
-            "expected direct_http, map year context, and map embed URL",
-        ),
-    )
+results.append(years_status)
+
+discovered_years = [
+    item["year"]
+    for item in (years_data or {}).get("years", [])
+    if isinstance(item, dict) and isinstance(item.get("year"), int)
+]
+report_year = max(discovered_years) if discovered_years else dt.date.today().year
+
+summary_status, summary_data = json_command(
+    "coverage-summary returns source method and map caveats",
+    ["coverage-summary", "--year", str(report_year), "--json"],
+    lambda data: (
+        data.get("status") == "ok"
+        and data.get("fetch_method") == "direct_http"
+        and bool(data.get("coverage_date"))
+        and isinstance(data.get("map_data_year"), int)
+        and data.get("current_map_only") is True
+        and data.get("year_supported_for_map") is (data.get("map_data_year") == report_year)
+        and bool(data.get("map", {}).get("embed_url")),
+        "expected direct_http, map year context, and map embed URL",
+    ),
 )
-results.append(
-    json_command(
-        "providers returns honest provider workbook status",
-        ["providers", "--year", "2025", "--json"],
-        lambda data: (
-            data.get("status") in {"ok", "dead_link", "blocked_by_upstream", "network_error", "network_timeout"}
-            and data.get("provider_list", {}).get("url", "").endswith(".xlsx"),
-            "expected provider_list XLSX URL and non-misleading status",
-        ),
-    )
+results.append(summary_status)
+
+discovered_map_year = (summary_data or {}).get("map_data_year")
+map_year = discovered_map_year if isinstance(discovered_map_year, int) else report_year
+
+providers_status, _ = json_command(
+    "providers returns provider workbook rows or fails closed on upstream error",
+    ["providers", "--year", str(map_year), "--json"],
+    lambda data: (
+        data.get("status") == "ok"
+        and data.get("provider_list", {}).get("url", "").endswith(".xlsx")
+        and isinstance(data.get("count"), int)
+        and data["count"] > 0,
+        "expected provider_list XLSX URL and non-empty provider rows",
+    ),
+    skip_error_statuses={"dead_link", "blocked_by_upstream", "network_error", "network_timeout"},
 )
-results.append(
-    json_command(
-        "providers flags unsupported map years",
-        ["providers", "--year", "1900", "--json"],
-        lambda data: (
-            data.get("status") == "year_not_available"
-            and data.get("map_data_year") == 2025
-            and data.get("year_supported_for_map") is False,
-            "expected year_not_available for non-current map year",
-        ),
-    )
+results.append(providers_status)
+
+unsupported_status, _ = json_command(
+    "providers flags unsupported map years",
+    ["providers", "--year", "1900", "--json"],
+    lambda data: (
+        data.get("status") == "year_not_available"
+        and isinstance(data.get("map_data_year"), int)
+        and data.get("map_data_year") != 1900
+        and (discovered_map_year is None or data.get("map_data_year") == discovered_map_year)
+        and data.get("year_supported_for_map") is False,
+        "expected year_not_available for non-current map year",
+    ),
 )
-results.append(
-    json_command(
-        "layer-metadata reports discovered or not_discovered",
-        ["layer-metadata", "--year", "2025", "--json"],
-        lambda data: (
-            data.get("status") in {"ok", "not_discovered"}
-            and data.get("fetch_method") == "direct_http"
-            and isinstance(data.get("layers"), list),
-            "expected direct_http layer metadata payload",
-        ),
-    )
+results.append(unsupported_status)
+
+layers_status, _ = json_command(
+    "layer-metadata reports discovered or not_discovered",
+    ["layer-metadata", "--year", str(map_year), "--json"],
+    lambda data: (
+        data.get("status") in {"ok", "not_discovered"}
+        and data.get("fetch_method") == "direct_http"
+        and isinstance(data.get("layers"), list),
+        "expected direct_http layer metadata payload",
+    ),
 )
+results.append(layers_status)
 
 failures = results.count("FAIL")
 skips = results.count("SKIP")

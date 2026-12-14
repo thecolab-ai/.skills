@@ -127,7 +127,19 @@ def test_fixture_product_normalisation() -> bool:
     )
 
 
+def test_fixture_parsers() -> bool:
+    contract_path = SKILL_DIR / "scripts" / "test_contract.py"
+    cspec = importlib.util.spec_from_file_location("chemistwarehouse_contract_module", contract_path)
+    assert cspec and cspec.loader
+    cmod = importlib.util.module_from_spec(cspec)
+    sys.modules[cspec.name] = cmod
+    cspec.loader.exec_module(cmod)
+    cmod.fixture_checks()
+    return True
+
+
 results.append(test("fixture search product normalisation", test_fixture_product_normalisation))
+results.append(test("fixture Fredhopper nested search, double-encoded suggest, and schema checks", test_fixture_parsers))
 results.append(test("--help exits 0", test_help))
 results.append(test("suggest panadol returns keyword and product suggestions", test_suggest))
 

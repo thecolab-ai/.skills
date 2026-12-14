@@ -43,6 +43,7 @@ def die(message: str, code: int = 1, category: str = "invalid_input") -> None:
                 },
             },
             ensure_ascii=False,
+            allow_nan=False,
         ),
         file=sys.stderr,
     )
@@ -109,7 +110,17 @@ def fetch_json(url: str, params: dict[str, Any] | None = None) -> tuple[Any, str
     except nzfetch.Blocked as exc:
         die(f"network error: {exc}", 4, "blocked")
     except nzfetch.FetchError as exc:
-        die(f"upstream unavailable: {exc}", 5, "upstream_http_failure")
+        msg = str(exc)
+        if any(
+            marker in msg.lower()
+            for marker in (
+                "not in the declared allowlist",
+                "https redirect downgrade",
+                "cross-origin redirect",
+            )
+        ):
+            die(f"blocked redirect/host: {msg}", 7, "blocked_host")
+        die(f"upstream unavailable: {msg}", 5, "upstream_http_failure")
     validate_redirect(url, final_url)
     try:
         data = json.loads(body.decode("utf-8", "replace"))
@@ -195,8 +206,8 @@ def normalise_catalogue_item(item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def check_layer_host(url: str) -> None:
-    """Require an exact NIWA ArcGIS REST MapServer/FeatureServer path."""
+def is_allowed_layer_host(url: str) -> bool:
+    """Return whether url is an exact NIWA ArcGIS REST MapServer/FeatureServer path."""
     try:
         parsed = urllib.parse.urlparse(url)
         host = (parsed.hostname or "").lower()
@@ -251,7 +262,12 @@ def check_layer_host(url: str) -> None:
                 )
             )
         )
-    if not allowed:
+    return allowed
+
+
+def check_layer_host(url: str) -> None:
+    """Require an exact NIWA ArcGIS REST MapServer/FeatureServer path."""
+    if not is_allowed_layer_host(url):
         die(
             f"unsupported layer URL {url!r}: use an HTTPS NIWA MapServer/FeatureServer REST path",
             7,
@@ -519,7 +535,7 @@ def validate_description_payload(data: dict[str, Any]) -> None:
 
 def emit(payload: dict[str, Any], as_json: bool, lines: list[str]) -> None:
     if as_json:
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
     else:
         for line in lines:
             print(line)
@@ -553,7 +569,8 @@ def cmd_search(args: argparse.Namespace) -> None:
             item, _ = fetch_item(str(item.get("id") or ""))
         validate_item_org(item, str(item.get("id") or "search result"))
         if item.get("url") and item.get("type") in {"Feature Service", "Map Service"}:
-            check_layer_host(str(item["url"]))
+            if not is_allowed_layer_host(str(item["url"])):
+                continue
         verified_results.append(item)
     items = [normalise_item(item) for item in verified_results]
     payload = {
@@ -685,15 +702,19 @@ def cmd_query(args: argparse.Namespace) -> None:
     if not isinstance(data, dict):
         die("source schema failure: layer query returned a non-object", 6, "malformed_response")
     if args.count:
-        if not isinstance(data.get("count"), int):
+        if type(data.get("count")) is not int:
             die("source schema failure: count query returned no integer count", 6, "malformed_response")
         payload = _query_payload_base("query-count", url, layer_url, args)
         payload["count"] = data["count"]
         emit(payload, args.json, [f"{data['count']} matching feature(s) from {layer_url}"])
         return
     if args.ids_only:
-        object_ids = data.get("objectIds")
-        if not isinstance(object_ids, list):
+        if "objectIds" not in data:
+            die("source schema failure: ID query returned no objectIds list", 6, "malformed_response")
+        object_ids = data["objectIds"]
+        if object_ids is None:
+            object_ids = []
+        elif not isinstance(object_ids, list):
             die("source schema failure: ID query returned no objectIds list", 6, "malformed_response")
         payload = _query_payload_base("query-ids", url, layer_url, args)
         payload.update(

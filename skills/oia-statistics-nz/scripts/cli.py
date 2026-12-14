@@ -709,6 +709,8 @@ def recover_release_periods(rows, releases):
 
 
 def load_rows(timeout: int) -> tuple[list[dict[str, str]], str]:
+    RECOVERY_WARNINGS.clear()
+    RECOVERY_SOURCES.clear()
     rows, source = load_csv_rows(timeout)
     if _rows_by_period(rows):
         return rows, source
@@ -736,10 +738,10 @@ def load_rows(timeout: int) -> tuple[list[dict[str, str]], str]:
 def infer_period_from_text(text: str) -> str | None:
     value = re.sub(r"\s+", " ", (text or "").lower()).strip()
     matches = [
-        (r"(jan|january)\s*[-–—]?\s*(jun|june)\s+(\d{4})", "06-30"),
-        (r"(jul|july)\s*[-–—]?\s*(dec|december)\s+(\d{4})", "12-31"),
-        (r"1\s*jan(?:uary)?\s*(?:\d{4}\s*)?(?:to|[-–—])\s*30\s*jun(?:e)?\s+(\d{4})", "06-30"),
-        (r"1\s*jul(?:y)?\s*(?:\d{4}\s*)?(?:to|[-–—])\s*31\s*dec(?:ember)?\s+(\d{4})", "12-31"),
+        (r"(jan|january)[\s\-–—_]*(jun|june)[\s\-_]+(\d{4})", "06-30"),
+        (r"(jul|july)[\s\-–—_]*(dec|december)[\s\-_]+(\d{4})", "12-31"),
+        (r"1[\s\-_]*jan(?:uary)?[\s\-_]*(?:\d{4}[\s\-_]*)?(?:to|[-–—])[\s\-_]*30[\s\-_]*jun(?:e)?[\s\-_]+(\d{4})", "06-30"),
+        (r"1[\s\-_]*jul(?:y)?[\s\-_]*(?:\d{4}[\s\-_]*)?(?:to|[-–—])[\s\-_]*31[\s\-_]*dec(?:ember)?[\s\-_]+(\d{4})", "12-31"),
     ]
     for pattern, suffix in matches:
         m = re.search(pattern, value)
@@ -819,7 +821,7 @@ def discover_tables(timeout: int) -> list[dict[str, object]]:
         tables.append(
             _table_payload(
                 url=href,
-                label=label or href.split("/", 1)[-1],
+                label=label or href.rsplit("/", 1)[-1],
                 period=period,
                 ext=ext,
                 note=("Dated agency release tables support stdlib ZIP/XML parsing when CSV dates are unavailable." if ext in {"xlsx"} else None),
@@ -1013,7 +1015,8 @@ def command_totals(args: argparse.Namespace) -> dict[str, object]:
     }
 
     agency_ids = set()
-    weighted_total = 0
+    weighted_avg_total = 0
+    weighted_median_total = 0
     weighted_avg_sum = 0.0
     weighted_median_sum = 0.0
 
@@ -1033,9 +1036,10 @@ def command_totals(args: argparse.Namespace) -> dict[str, object]:
         if weight:
             if enriched["response_average_days"] is not None:
                 weighted_avg_sum += float(enriched["response_average_days"]) * weight
+                weighted_avg_total += weight
             if enriched["response_median_days"] is not None:
                 weighted_median_sum += float(enriched["response_median_days"]) * weight
-            weighted_total += weight
+                weighted_median_total += weight
 
     totals["agency_count"] = len(agency_ids)
     on_time = on_time_summary(agency_rows(period_rows), period)
@@ -1046,11 +1050,10 @@ def command_totals(args: argparse.Namespace) -> dict[str, object]:
     totals["transfers_pct"] = round((totals["transfers"] / totals["requests_handled"]) * 100, 4) if totals["requests_handled"] else None
     totals["refusals_pct"] = round((totals["refusals"] / totals["requests_handled"]) * 100, 4) if totals["requests_handled"] else None
 
-    if weighted_total:
-        if weighted_avg_sum:
-            totals["weighted_average_days"] = round(weighted_avg_sum / weighted_total, 4)
-        if weighted_median_sum:
-            totals["weighted_median_days"] = round(weighted_median_sum / weighted_total, 4)
+    if weighted_avg_total:
+        totals["weighted_average_days"] = round(weighted_avg_sum / weighted_avg_total, 4)
+    if weighted_median_total:
+        totals["weighted_median_days"] = round(weighted_median_sum / weighted_median_total, 4)
 
     return {
         "kind": "oia-totals",
@@ -1185,8 +1188,51 @@ def emit(payload: dict[str, object], as_json: bool) -> None:
         print(json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False))
         return
 
-    if payload.get("kind"):
-        print(f"{payload['kind']}: {payload.get('count', 'n/a')}")
+    kind = str(payload.get("kind") or "")
+    if kind == "oia-totals" and isinstance(payload.get("totals"), dict):
+        t = payload["totals"]
+        print(f"OIA Totals — {payload.get('period_label') or payload.get('period_end')} ({t.get('agency_count')} agencies)")
+        print(f"  Requests handled:      {t.get('requests_handled')}")
+        print(f"  Timeliness:            {t.get('timeliness_pct')}% ({t.get('requests_completed_within_timeframe')} on time)")
+        print(f"  Refusals:              {t.get('refusals')} ({t.get('refusals_pct')}%)")
+        print(f"  Extensions:            {t.get('extensions')} ({t.get('extensions_pct')}%)")
+        print(f"  Transfers:             {t.get('transfers')} ({t.get('transfers_pct')}%)")
+        print(f"  Complaints / opinions: {t.get('complaints')} / {t.get('final_opinions')}")
+        if t.get("weighted_average_days") is not None or t.get("weighted_median_days") is not None:
+            print(f"  Weighted avg / median: {t.get('weighted_average_days')} / {t.get('weighted_median_days')} days")
+        return
+    if isinstance(payload.get("records"), list):
+        print(f"{kind} ({payload.get('period_label') or payload.get('period_end', '')}): {len(payload['records'])}")
+        for r in payload["records"]:
+            if isinstance(r, dict):
+                print(
+                    f"  {r.get('agency') or r.get('name')} | handled={r.get('requests_handled')} "
+                    f"| timely={r.get('timeliness_pct')}% | refusals={r.get('refusals_pct')}% "
+                    f"| ext={r.get('extensions_pct')}% | complaints={r.get('complaints')}"
+                )
+        return
+    if isinstance(payload.get("agencies"), list):
+        print(f"{kind}: {len(payload['agencies'])}")
+        for a in payload["agencies"]:
+            if isinstance(a, dict):
+                print(f"  {a.get('org_id') or '-'}  {a.get('agency')} ({a.get('agency_type') or '-'}, {a.get('period_count')} periods)")
+        return
+    if isinstance(payload.get("periods"), list):
+        print(f"{kind}: {len(payload['periods'])}")
+        for p in payload["periods"]:
+            if isinstance(p, dict):
+                print(f"  {p.get('period_end')}  {p.get('period_label')} ({p.get('agency_count')} agencies)")
+            else:
+                print(f"  {p}")
+        return
+    if isinstance(payload.get("tables"), list):
+        print(f"{kind}: {len(payload['tables'])}")
+        for tbl in payload["tables"]:
+            if isinstance(tbl, dict):
+                print(f"  [{tbl.get('format')}] {tbl.get('period') or 'all'} — {tbl.get('label')} ({tbl.get('url')})")
+        return
+    if kind:
+        print(f"{kind}: {payload.get('count', 'n/a')}")
     else:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
 

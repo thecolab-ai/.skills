@@ -37,20 +37,13 @@ results = []
 def test_release_zip_fixture():
     import importlib.util
 
-    spec = importlib.util.spec_from_file_location("child_poverty_cli", CLI)
+    contract_path = SKILL_DIR / "scripts" / "test_contract.py"
+    spec = importlib.util.spec_from_file_location("child_poverty_contract_mod", contract_path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
     spec.loader.exec_module(module)
-    stream = io.BytesIO()
-    with zipfile.ZipFile(stream, "w") as archive:
-        archive.writestr("child-poverty-national.csv", "Measure,Year,Estimate\nMEASA,2025,12.5\n")
-        archive.writestr("child-poverty-reg-eth-dis.csv", "Measure,Group,Estimate\nMEASA,Auckland,11.0\n")
-    with zipfile.ZipFile(io.BytesIO(stream.getvalue())) as archive:
-        national = module.national_rows(archive)
-        breakdown = module.dem_rows(archive)
-    assert national == [{"Measure": "MEASA", "Year": "2025", "Estimate": "12.5"}]
-    assert breakdown[0]["Group"] == "Auckland"
+    module.fixture_checks()
     print("[PASS] fixture Stats NZ child-poverty release ZIP parser")
     return True
 

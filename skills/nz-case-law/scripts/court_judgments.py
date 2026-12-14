@@ -49,22 +49,56 @@ def judge_match_evidence(text: str, query: str):
     return None
 
 
+_CHALLENGE_TITLE_RE = re.compile(
+    r"<title\b[^>]*>[^<]*(?:access denied|captcha|attention required|just a moment|radware)[^<]*</title>",
+    re.I | re.S,
+)
+_CHALLENGE_BODY_RE = re.compile(
+    r"g-recaptcha|hcaptcha|cf-challenge|cf-browser-verification|_incapsula_resource|incapsula|radware captcha|awswaf|token\.awswaf\.com",
+    re.I,
+)
+
+
+def _is_access_challenge(html: str) -> bool:
+    return bool(_CHALLENGE_TITLE_RE.search(html[:4000]) or _CHALLENGE_BODY_RE.search(html))
+
+
+def _extract_div_by_class(html: str, class_name: str) -> str | None:
+    start_m = re.search(
+        rf'<div\b[^>]*class="[^"]*\b{re.escape(class_name)}\b[^"]*"[^>]*>',
+        html,
+        re.I,
+    )
+    if not start_m:
+        return None
+    depth = 1
+    pos = start_m.end()
+    for tag_m in re.finditer(r"<(/?)div\b[^>]*>", html[pos:], re.I):
+        if tag_m.group(1):
+            depth -= 1
+            if depth == 0:
+                return html[pos : pos + tag_m.start()]
+        else:
+            depth += 1
+    return None
+
+
 def parse_judgments(html: str, source_url: str, retrieved_at: str, court: str, *, allow_empty: bool = False):
-    if re.search(r"captcha|access denied", html, re.I):
+    if _is_access_challenge(html):
         raise ValueError("Courts source returned an access challenge")
     parts = re.split(r'<div\b[^>]*class="judgment"[^>]*>', html, flags=re.I)[1:]
     rows = []
     for part in parts:
         part = part.split('<div class="judgment">', 1)[0]
         link = re.search(
-            r'<a\b[^>]*href="([^"]+\.pdf)"[^>]*>.*?<span\b[^>]*class="judgment__text"[^>]*>(.*?)</span>',
+            r'<a\b[^>]*href="([^"]+\.pdf(?:[^"]*)?)"[^>]*>.*?<span\b[^>]*class="judgment__text"[^>]*>(.*?)</span>',
             part,
             re.I | re.S,
         )
 
         def field(label: str):
             match = re.search(
-                rf'class="judgment__text"[^>]*>\s*{label}\s*</span>.*?class="judgment__content"[^>]*>\s*<span\b[^>]*class="judgment__text"[^>]*>(.*?)</span>',
+                rf'class="judgment__text"[^>]*>\s*{label}\s*</span>(?:(?!class="judgment__row"|class="judgment__label").)*?class="judgment__content"[^>]*>\s*<span\b[^>]*class="judgment__text"[^>]*>(.*?)</span>',
                 part,
                 re.I | re.S,
             )
@@ -81,7 +115,7 @@ def parse_judgments(html: str, source_url: str, retrieved_at: str, court: str, *
             published = datetime.strptime(date_text, "%d %B %Y").date().isoformat()
         except ValueError:
             continue
-        pdf = urljoin(source_url, link.group(1))
+        pdf = urljoin(source_url, unescape(link.group(1)))
         if urlparse(pdf).hostname != urlparse(source_url).hostname:
             continue
         rows.append(
@@ -112,7 +146,7 @@ def parse_search_results(html: str, source_url: str, retrieved_at: str, query: s
     content. Only results with both a canonical ``/cases/`` page and an
     official ``/assets/cases/`` judgment PDF are returned here.
     """
-    if re.search(r"captcha|access denied", html, re.I):
+    if _is_access_challenge(html):
         raise ValueError("Courts search returned an access challenge")
     if not (
         re.search(r'<h1\b[^>]*class="[^"]*\bpage__title\b[^"]*"[^>]*>\s*Search Results\s*</h1>', html, re.I | re.S)
@@ -180,7 +214,7 @@ def parse_search_results(html: str, source_url: str, retrieved_at: str, query: s
 
 def parse_case_page(html: str, source_url: str, retrieved_at: str):
     """Parse the canonical Courts case page linked by a search result."""
-    if re.search(r"captcha|access denied", html, re.I):
+    if _is_access_challenge(html):
         raise ValueError("Courts case page returned an access challenge")
     heading_match = re.search(
         r'<h1\b[^>]*class="[^"]*\bcase__title\b[^"]*"[^>]*>(.*?)</h1>',
@@ -208,11 +242,7 @@ def parse_case_page(html: str, source_url: str, retrieved_at: str):
         published = datetime.strptime(clean(date_match.group(1)), "%d %B %Y").date().isoformat()
     except ValueError as exc:
         raise ValueError("Courts case page used an unrecognised judgment date") from exc
-    summary_match = re.search(
-        r'<div\b[^>]*class="[^"]*\bcase__summary\b[^"]*"[^>]*>(.*?)(?:</div>\s*</div>|<h2\b|<footer\b)',
-        html,
-        re.I | re.S,
-    )
+    summary_html = _extract_div_by_class(html, "case__summary")
     pdf_url = urljoin(source_url, unescape(pdf_match.group(1)))
     if urlparse(pdf_url).hostname != urlparse(source_url).hostname:
         raise ValueError("Courts case page linked a judgment on an unexpected host")
@@ -224,7 +254,7 @@ def parse_case_page(html: str, source_url: str, retrieved_at: str):
         "court": court_match.group(1).upper() if court_match else None,
         "date": published,
         "judges": None,
-        "summary": clean(summary_match.group(1)) if summary_match else None,
+        "summary": clean(summary_html) if summary_html is not None else None,
         "document_url": pdf_url,
         "document_format": "pdf",
         "case_page_url": source_url,

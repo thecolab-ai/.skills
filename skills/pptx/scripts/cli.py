@@ -27,12 +27,12 @@ def main() -> None:
             "purpose": "Create, read, edit, and QA PowerPoint .pptx decks.",
             "guides": list(files.keys()),
         }
-        print(json.dumps(data, indent=2) if args.json else "PPTX skill: use SKILL.md, editing.md, and pptxgenjs.md for deck work.")
+        print(json.dumps(data, indent=2, allow_nan=False) if args.json else "PPTX skill: use SKILL.md, editing.md, and pptxgenjs.md for deck work.")
         return
 
     content = read(files[args.section])
     if args.json:
-        print(json.dumps({"section": args.section, "content": content}, indent=2))
+        print(json.dumps({"section": args.section, "content": content}, indent=2, allow_nan=False))
     else:
         print(content)
 

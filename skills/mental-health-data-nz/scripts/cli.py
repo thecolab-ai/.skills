@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 TIMEOUT = 10
+ALLOWED_HOSTS = ("www.health.govt.nz", "www.mhakpi.health.nz")
 UA = (
     "Mozilla/5.0 (compatible; mental-health-data-nz-skill/1.0; "
     "+https://github.com/thecolab-ai/.skills)"
@@ -275,7 +276,11 @@ def now_iso() -> str:
 def fetch_bytes(url: str, timeout: int = TIMEOUT, accept: str = "*/*") -> tuple[bytes, str, str]:
     try:
         body, content_type, final_url = nzfetch.fetch_bytes(
-            url, timeout=timeout, accept=accept, headers={"Accept-Language": "en-NZ,en;q=0.9"}
+            url,
+            timeout=timeout,
+            accept=accept,
+            headers={"Accept-Language": "en-NZ,en;q=0.9"},
+            allowed_hosts=ALLOWED_HOSTS,
         )
         return body, final_url, content_type
     except nzfetch.Blocked as exc:
@@ -381,7 +386,7 @@ def select_report(raw_year: str) -> dict[str, Any]:
     raise CliError(f"no known ODMHAS report for '{raw_year}'. Available years: {available}", code="unknown_year")
 
 
-def docx_text_and_tables(data: bytes) -> tuple[list[str], list[list[list[str]]]]:
+def _parse_docx_with_context(data: bytes) -> tuple[list[str], list[list[list[str]]], list[str]]:
     try:
         with zipfile.ZipFile(BytesIO(data)) as zf:
             xml = zf.read("word/document.xml")
@@ -389,23 +394,66 @@ def docx_text_and_tables(data: bytes) -> tuple[list[str], list[list[list[str]]]]
         raise CliError("DOCX asset did not contain word/document.xml", code="invalid_docx") from exc
 
     ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-    root = ET.fromstring(xml)
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as exc:
+        raise CliError(f"DOCX word/document.xml is malformed XML: {exc}", code="invalid_docx") from exc
+
+    def para_text(p_elem: ET.Element) -> str:
+        parts: list[str] = []
+        for node in p_elem.iter():
+            if node.tag == ns + "t" and node.text:
+                parts.append(node.text)
+            elif node.tag in {ns + "br", ns + "tab"}:
+                parts.append(" ")
+        return clean_text("".join(parts))
 
     def text_of(element: ET.Element) -> str:
-        return clean_text("".join(t.text or "" for t in element.iter(ns + "t")))
+        if element.tag == ns + "p":
+            return para_text(element)
+        ps = list(element.iter(ns + "p"))
+        if ps:
+            return clean_text(" ".join(p_txt for p in ps if (p_txt := para_text(p))))
+        return para_text(element)
 
-    paragraphs = [text_of(p) for p in root.iter(ns + "p")]
-    paragraphs = [p for p in paragraphs if p]
+    paragraphs = [p_txt for p in root.iter(ns + "p") if (p_txt := para_text(p))]
 
     tables: list[list[list[str]]] = []
-    for tbl in root.iter(ns + "tbl"):
-        rows = []
-        for tr in tbl.findall(ns + "tr"):
-            cells = [text_of(tc) for tc in tr.findall(ns + "tc")]
-            if any(cells):
-                rows.append(cells)
-        if rows:
-            tables.append(rows)
+    table_contexts: list[str] = []
+    body = root.find(ns + "body")
+    children = list(body) if body is not None else list(root)
+    recent_paras: list[str] = []
+    for child in children:
+        if child.tag == ns + "p":
+            p_txt = para_text(child)
+            if p_txt:
+                recent_paras.append(p_txt)
+                if len(recent_paras) > 4:
+                    recent_paras.pop(0)
+        elif child.tag == ns + "tbl":
+            rows = []
+            for tr in child.findall(ns + "tr"):
+                cells = [text_of(tc) for tc in tr.findall(ns + "tc")]
+                if any(cells):
+                    rows.append(cells)
+            if rows:
+                tables.append(rows)
+                table_contexts.append(" ".join(recent_paras))
+    if not tables:
+        for tbl in root.iter(ns + "tbl"):
+            rows = []
+            for tr in tbl.findall(ns + "tr"):
+                cells = [text_of(tc) for tc in tr.findall(ns + "tc")]
+                if any(cells):
+                    rows.append(cells)
+            if rows:
+                tables.append(rows)
+                table_contexts.append("")
+    return paragraphs, tables, table_contexts
+
+
+def docx_text_and_tables(data: bytes) -> tuple[list[str], list[list[list[str]]]]:
+    paragraphs, tables, _contexts = _parse_docx_with_context(data)
     return paragraphs, tables
 
 
@@ -418,12 +466,13 @@ def fetch_report_docx(report: dict[str, Any], timeout: int) -> tuple[list[str], 
         timeout,
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document,*/*;q=0.8",
     )
-    paragraphs, tables = docx_text_and_tables(data)
+    paragraphs, tables, table_contexts = _parse_docx_with_context(data)
     meta = {
         "source_url": final_url,
         "content_type": content_type,
         "bytes": len(data),
         "table_count": len(tables),
+        "_table_contexts": table_contexts,
     }
     return paragraphs, tables, meta
 
@@ -578,7 +627,7 @@ def seclusion_payload(args: argparse.Namespace) -> dict[str, Any]:
         "requested_year": args.year,
         "district_filter": args.district,
         "report": report,
-        "docx": docx_meta,
+        "docx": {k: v for k, v in docx_meta.items() if not k.startswith("_")},
         "seclusion_summary": seclusion_appendix_records(appendix),
         "forensic_regional_service": forensic_rows,
         "intellectual_disability_counts": standard_records(intellectual_counts or []),
@@ -711,18 +760,32 @@ def inspection_payload(args: argparse.Namespace) -> dict[str, Any]:
     report = select_report(args.year) if args.year else report_rows(1)[0]
     try:
         paragraphs, tables, docx_meta = fetch_report_docx(report, args.timeout)
+        table_contexts = docx_meta.get("_table_contexts") or [""] * len(tables)
+        public_meta = {k: v for k, v in docx_meta.items() if not k.startswith("_")}
         table = None
-        for candidate in tables:
-            if len(candidate) >= 2 and all(re.match(r"^\d{4}/\d{2}$", cell or "") for cell in candidate[0][:3]):
+        for idx, candidate in enumerate(tables):
+            if len(candidate) < 2 or len(candidate[0]) < 3:
+                continue
+            if not all(re.match(r"^\d{4}/\d{2}$", cell or "") for cell in candidate[0][:3]):
+                continue
+            context_text = table_contexts[idx] if idx < len(table_contexts) else ""
+            table_text = " ".join(cell for row in candidate for cell in row)
+            if re.search(r"section\s*9[59]|inspection|inquir(?:y|ies)", context_text + " " + table_text, re.I):
                 table = candidate
                 break
+        if table is None:
+            raise CliError(
+                "DOCX did not contain a recognisable section 95/99 inspection table",
+                code="upstream_schema",
+                source_url=public_meta.get("source_url"),
+            )
         rows = inspection_records(table)
         narrative = [
             p
             for p in paragraphs
             if "section 95" in p.lower() or "section 99" in p.lower() or "district inspector" in p.lower()
         ][:8]
-        fetch_status = {"status": "ok", **docx_meta}
+        fetch_status = {"status": "ok", **public_meta}
     except UpstreamUnavailable as exc:
         rows = []
         narrative = []
@@ -821,7 +884,7 @@ def print_table(title: str, rows: list[dict[str, Any]], fields: list[str], limit
 
 def emit(payload: dict[str, Any], args: argparse.Namespace) -> None:
     if getattr(args, "json_output", False):
-        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
         return
     command = payload.get("command")
     if command == "odmhas-reports":
@@ -902,14 +965,40 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def payload_exit_code(payload: dict[str, Any]) -> int:
+    status = payload.get("status")
+    if status == "blocked":
+        return 4
+    if status == "partial":
+        for sub_key in ("docx", "page_fetch"):
+            sub = payload.get(sub_key)
+            if isinstance(sub, dict) and sub.get("status") == "blocked":
+                return 4
+        return 5
+    disc = payload.get("indicator_discovery")
+    if isinstance(disc, dict) and disc.get("status") == "fallback":
+        return 4 if disc.get("code") == "upstream_blocked" else 5
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
         payload = args.func(args)
         emit(payload, args)
-        return 0
+        return payload_exit_code(payload)
     except CliError as exc:
+        code_map = {
+            "upstream_blocked": 4,
+            "upstream_http": 5,
+            "invalid_docx": 6,
+            "upstream_schema": 6,
+            "invalid_year": 2,
+            "unknown_year": 2,
+            "unknown_indicator": 2,
+        }
+        exit_code = code_map.get(exc.code, 2)
         if getattr(args, "json_output", False):
             print(
                 json.dumps(
@@ -921,11 +1010,12 @@ def main(argv: list[str] | None = None) -> int:
                     },
                     indent=2,
                     ensure_ascii=False,
+                    allow_nan=False,
                 )
             )
         else:
             print(f"mental-health-data-nz: {exc}", file=sys.stderr)
-        return 2
+        return exit_code
     except BrokenPipeError:
         return 1
     except Exception as exc:  # noqa: BLE001 - keep user-facing errors stacktrace-free.

@@ -11,6 +11,7 @@ import argparse
 import datetime as dt
 import html
 import json
+import math
 import os
 import pathlib
 import re
@@ -26,6 +27,16 @@ BOOKING_API = "https://prod-nz-rdr.recreation-management.tylerapp.com/nzrdr/rdr/
 BOOKING_WEB = "https://bookings.doc.govt.nz/Web/"
 DOC_SITE = "https://www.doc.govt.nz"
 ALERTS_INDEX = DOC_SITE + "/parks-and-recreation/know-before-you-go/alerts/"
+
+EXIT_INVALID_INPUT = 2
+EXIT_BLOCKED = 4
+EXIT_UPSTREAM_UNAVAILABLE = 5
+EXIT_SCHEMA_FAILURE = 6
+
+ERROR_TITLE_RE = re.compile(
+    r"\b(?:404|500|502|503|504|page not found|service unavailable|bad gateway|access denied)\b",
+    re.I,
+)
 
 
 def die(message: str, code: int = 1) -> None:
@@ -68,18 +79,57 @@ def boolish(value: Any) -> bool:
         return value
     if value is None:
         return False
+    if isinstance(value, float) and not math.isfinite(value):
+        die(f"invalid non-finite boolean value: {value!r}", code=EXIT_SCHEMA_FAILURE)
     if isinstance(value, (int, float)):
         return value != 0
     return str(value).strip().lower() in {"true", "1", "yes", "y"}
 
 
 def int_or_none(value: Any) -> int | None:
-    if value is None or value == "":
+    if value is None or value == "" or isinstance(value, bool):
+        return None
+    if isinstance(value, float) and not math.isfinite(value):
         return None
     try:
         return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def positive_int_or_none(value: Any) -> int | None:
+    parsed = int_or_none(value)
+    if parsed is None or parsed <= 0:
+        return None
+    return parsed
+
+
+def finite_float_or_none(value: Any, label: str = "number") -> float | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool):
+        die(f"invalid {label}: expected number, got bool", code=EXIT_SCHEMA_FAILURE)
+    try:
+        num = float(value)
     except (TypeError, ValueError):
         return None
+    if not math.isfinite(num):
+        die(f"non-finite {label}: {value!r}", code=EXIT_SCHEMA_FAILURE)
+    return num
+
+
+def reject_non_finite(value: Any, label: str = "response") -> Any:
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            die(f"malformed {label}: non-finite number {value!r}", code=EXIT_SCHEMA_FAILURE)
+        return value
+    if isinstance(value, dict):
+        for item in value.values():
+            reject_non_finite(item, label)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            reject_non_finite(item, label)
+    return value
 
 
 def date_only(value: Any) -> str | None:
@@ -118,7 +168,7 @@ def abs_doc_url(value: str | None) -> str | None:
 
 
 def attr_value(attrs: str, name: str) -> str | None:
-    pattern = rf"""{re.escape(name)}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"""
+    pattern = rf"""(?<![\w:-]){re.escape(name)}\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"""
     match = re.search(pattern, attrs, flags=re.I)
     if not match:
         return None
@@ -128,7 +178,7 @@ def attr_value(attrs: str, name: str) -> str | None:
 def extract_doc_link(fragment: str | None) -> str | None:
     if not fragment:
         return None
-    for href in re.findall(r"""href\s*=\s*["']([^"']+)["']""", str(fragment), flags=re.I):
+    for href in re.findall(r"""(?<![\w:-])href\s*=\s*["']([^"']+)["']""", str(fragment), flags=re.I):
         href = html.unescape(href)
         absolute = abs_doc_url(href)
         if absolute and "doc.govt.nz" in absolute:
@@ -152,49 +202,59 @@ def request_booking_json(path: str, payload: dict[str, Any] | None = None, timeo
     if payload is not None:
         method = "POST"
         headers["Content-Type"] = "application/json"
-        data = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        data = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8")
     try:
-        return nzfetch.fetch_json(url, headers=headers, data=data, method=method, timeout=timeout)
+        result = nzfetch.fetch_json(url, headers=headers, data=data, method=method, timeout=timeout)
     except nzfetch.Blocked as e:
-        die(f"network error calling DOC booking API {url}: {e}")
+        die(f"network error calling DOC booking API {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(f"HTTP error from DOC booking API {url}: {e}")
+        code = EXIT_SCHEMA_FAILURE if "invalid json from" in str(e).lower() else EXIT_UPSTREAM_UNAVAILABLE
+        die(f"HTTP error from DOC booking API {url}: {e}", code=code)
+    return reject_non_finite(result, "DOC booking API response")
 
 
 def request_doc_json(path: str, timeout: int = 25) -> Any:
     url = DOC_SITE + "/api/" + path.lstrip("/")
     headers = {"Accept": "application/json, text/plain, */*", "Referer": DOC_SITE + "/"}
     try:
-        return nzfetch.fetch_json(url, headers=headers, timeout=timeout)
+        result = nzfetch.fetch_json(url, headers=headers, timeout=timeout)
     except nzfetch.Blocked as e:
-        die(f"network error calling DOC API {url}: {e}")
+        die(f"network error calling DOC API {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(f"HTTP error from DOC API {url}: {e}")
+        code = EXIT_SCHEMA_FAILURE if "invalid json from" in str(e).lower() else EXIT_UPSTREAM_UNAVAILABLE
+        die(f"HTTP error from DOC API {url}: {e}", code=code)
+    return reject_non_finite(result, "DOC API response")
 
 
 def request_text(url: str, timeout: int = 25) -> tuple[str, str]:
     headers = {"Accept": "text/html,application/xhtml+xml"}
     try:
         body, _content_type, final_url = nzfetch.fetch_bytes(url, headers=headers, timeout=timeout, expect_json=False)
-        return body.decode("utf-8", "replace"), final_url
+        text = body.decode("utf-8", "replace")
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
-        die(f"HTTP error from {url}: {e}")
+        die(f"HTTP error from {url}: {e}", code=EXIT_UPSTREAM_UNAVAILABLE)
+    if not text.strip():
+        die(f"empty HTML response from {url}", code=EXIT_SCHEMA_FAILURE)
+    return text, final_url
 
 
 def emit(data: dict[str, Any], as_json: bool, printer: Any) -> None:
     if as_json:
-        json.dump(data, sys.stdout, indent=2, ensure_ascii=False)
-        print()
+        try:
+            rendered = json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False)
+        except ValueError as e:
+            die(f"invalid non-finite value in JSON output: {e}", code=EXIT_SCHEMA_FAILURE)
+        print(rendered)
     else:
         printer(data)
 
 
 def get_great_walk_payload() -> dict[str, Any]:
     payload = request_booking_json("search/getgreatwalkplaces/false/isCashier")
-    if not isinstance(payload, dict):
-        die("unexpected Great Walk list response from DOC booking API")
+    if not isinstance(payload, dict) or not isinstance(payload.get("GWPlaceData"), list):
+        die("unexpected Great Walk list response from DOC booking API", code=EXIT_SCHEMA_FAILURE)
     return payload
 
 
@@ -215,8 +275,8 @@ def normalize_great_walk(raw: dict[str, Any]) -> dict[str, Any]:
         "fixed_min_nights": fixed_min,
         "fixed_max_nights": fixed_max,
         "region_id": raw.get("RegionId"),
-        "latitude": raw.get("Latitude"),
-        "longitude": raw.get("Longitude"),
+        "latitude": finite_float_or_none(raw.get("Latitude"), "latitude"),
+        "longitude": finite_float_or_none(raw.get("Longitude"), "longitude"),
         "phone": raw.get("VoicePhone"),
         "doc_url": extract_doc_link(description),
     }
@@ -254,14 +314,16 @@ def resolve_great_walk(identifier: str, payload: dict[str, Any] | None = None, *
 def get_great_walk_meta(place_id: Any) -> dict[str, Any]:
     payload = request_booking_json(f"search/getgreatwalksearchdata/placeId/{urllib.parse.quote(str(place_id))}")
     if not isinstance(payload, dict):
-        die(f"unexpected Great Walk metadata response for place {place_id}")
+        die(f"unexpected Great Walk metadata response for place {place_id}", code=EXIT_SCHEMA_FAILURE)
     return payload
 
 
-def night_bounds(meta: dict[str, Any], place: dict[str, Any]) -> tuple[int, int, bool]:
+def night_bounds(meta: dict[str, Any], place: dict[str, Any]) -> tuple[int, int | None, bool]:
     fixed = boolish(meta.get("IsAvailableForFixedGreatWalk")) or boolish(place.get("IsAvailableForFixedgreatwalk"))
-    min_nights = int_or_none(meta.get("MinNoofNights")) or int_or_none(place.get("FixedGWMinNight")) or 1
-    max_nights = int_or_none(meta.get("MaxNoofNights")) or int_or_none(place.get("FixedGWMaxNight")) or min_nights
+    min_nights = positive_int_or_none(meta.get("MinNoofNights")) or positive_int_or_none(place.get("FixedGWMinNight")) or 1
+    max_nights = positive_int_or_none(meta.get("MaxNoofNights")) or positive_int_or_none(place.get("FixedGWMaxNight"))
+    if max_nights is not None and max_nights < min_nights:
+        max_nights = min_nights
     return min_nights, max_nights, fixed
 
 
@@ -277,15 +339,15 @@ def resolve_nights(args: argparse.Namespace, meta: dict[str, Any], place: dict[s
         end = parse_date(args.to_date, "--to")
         nights = (end - start).days
         if nights <= 0:
-            die("--to must be after --from; it is treated as the checkout/end date")
+            die("--to must be after --from; it is treated as the checkout/end date", code=EXIT_INVALID_INPUT)
     elif getattr(args, "nights", None):
         nights = args.nights
     else:
         nights = min_nights if fixed else 1
     if nights < min_nights:
-        die(f"{clean_text(coalesce(place, 'Name', 'ShortName', default='Great Walk'))} requires at least {min_nights} nights")
-    if max_nights and nights > max_nights:
-        die(f"{clean_text(coalesce(place, 'Name', 'ShortName', default='Great Walk'))} allows at most {max_nights} nights")
+        die(f"{clean_text(coalesce(place, 'Name', 'ShortName', default='Great Walk'))} requires at least {min_nights} nights", code=EXIT_INVALID_INPUT)
+    if max_nights is not None and nights > max_nights:
+        die(f"{clean_text(coalesce(place, 'Name', 'ShortName', default='Great Walk'))} allows at most {max_nights} nights", code=EXIT_INVALID_INPUT)
     return nights
 
 
@@ -295,19 +357,19 @@ def resolve_nights_or_none(args: argparse.Namespace, meta: dict[str, Any], place
         end = parse_date(args.to_date, "--to")
         nights = (end - start).days
         if nights <= 0:
-            die("--to must be after --from; it is treated as the checkout/end date")
+            die("--to must be after --from; it is treated as the checkout/end date", code=EXIT_INVALID_INPUT)
     elif getattr(args, "nights", None):
         nights = args.nights
     else:
         nights = min_nights if fixed else 1
     if nights < min_nights:
         return None
-    if max_nights and nights > max_nights:
+    if max_nights is not None and nights > max_nights:
         return None
     return nights
 
 
-def choose_accommodation(meta: dict[str, Any], requested: str | None = None) -> dict[str, Any]:
+def choose_accommodation(meta: dict[str, Any], requested: str | None = None, *, required: bool = True) -> dict[str, Any] | None:
     options = meta.get("GWAccomodationData") or []
     if not isinstance(options, list) or not options:
         if requested:
@@ -316,18 +378,22 @@ def choose_accommodation(meta: dict[str, Any], requested: str | None = None) -> 
     if requested:
         needle = requested.lower()
         for option in options:
+            if not isinstance(option, dict):
+                continue
             name = str(option.get("AccomodationName") or "")
             if needle == name.lower() or needle in name.lower():
                 return option
-        names = ", ".join(str(o.get("AccomodationName")) for o in options)
-        die(f"unknown accommodation {requested!r}; available: {names}")
+        if not required:
+            return None
+        names = ", ".join(str(o.get("AccomodationName")) for o in options if isinstance(o, dict))
+        die(f"unknown accommodation {requested!r}; available: {names}", code=EXIT_INVALID_INPUT)
     for option in options:
-        if str(option.get("AccomodationName") or "").lower() == "hut":
+        if isinstance(option, dict) and str(option.get("AccomodationName") or "").lower() == "hut":
             return option
-    return options[0]
+    return options[0] if isinstance(options[0], dict) else {"AccomodationName": "Hut", "AccomodationId": None}
 
 
-def choose_direction(meta: dict[str, Any], requested: str | None = None) -> dict[str, Any] | None:
+def choose_direction(meta: dict[str, Any], requested: str | None = None, *, required: bool = True) -> dict[str, Any] | None:
     directions = meta.get("GWPlaceDirection") or []
     if not isinstance(directions, list) or not directions:
         return None
@@ -335,16 +401,20 @@ def choose_direction(meta: dict[str, Any], requested: str | None = None) -> dict
         needle = requested.lower()
         numeric = int_or_none(requested)
         for direction in directions:
+            if not isinstance(direction, dict):
+                continue
             direction_id = int_or_none(direction.get("PlaceDirectionId"))
             name = str(direction.get("PlaceDirectionName") or "")
             if numeric is not None and direction_id == numeric:
                 return direction
             if needle == name.lower() or needle in name.lower():
                 return direction
-        names = ", ".join(f"{d.get('PlaceDirectionId')} {d.get('PlaceDirectionName')}" for d in directions)
-        die(f"unknown direction {requested!r}; available: {names}")
+        if not required:
+            return None
+        names = ", ".join(f"{d.get('PlaceDirectionId')} {d.get('PlaceDirectionName')}" for d in directions if isinstance(d, dict))
+        die(f"unknown direction {requested!r}; available: {names}", code=EXIT_INVALID_INPUT)
     if boolish(meta.get("IsDirectionVisible")):
-        return directions[0]
+        return directions[0] if isinstance(directions[0], dict) else None
     return None
 
 
@@ -367,8 +437,8 @@ def get_great_walk_facilities(
     if direction:
         body["direction"] = direction.get("PlaceDirectionId")
     payload = request_booking_json("search/greatwalkplacefacility", payload=body)
-    if not isinstance(payload, dict):
-        die("unexpected Great Walk availability response from DOC booking API")
+    if not isinstance(payload, dict) or not isinstance(payload.get("GreatWalkFacilityData"), list):
+        die("unexpected Great Walk availability response from DOC booking API", code=EXIT_SCHEMA_FAILURE)
     return payload
 
 
@@ -454,28 +524,36 @@ def availability_for_place(place: dict[str, Any], args: argparse.Namespace, payl
 
 
 def find_facility_place(facility_id: int, args: argparse.Namespace, payload: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any] | None, dt.date, int]:
+    start = parse_date(args.from_date, "--from") if args.from_date else default_start_date(payload)
     for place in payload.get("GWPlaceData") or []:
         if not isinstance(place, dict):
             continue
         meta = get_great_walk_meta(place.get("PlaceId"))
-        start = parse_date(args.from_date, "--from") if args.from_date else default_start_date(payload)
         nights = resolve_nights_or_none(args, meta, place, start)
         if nights is None:
             continue
+        if args.direction:
+            direction = choose_direction(meta, args.direction, required=False)
+            if direction is None:
+                continue
+        else:
+            direction = choose_direction(meta)
         accommodations = meta.get("GWAccomodationData") or []
         if args.accommodation:
-            accommodations = [choose_accommodation(meta, args.accommodation)]
+            matched = choose_accommodation(meta, args.accommodation, required=False)
+            if matched is None:
+                continue
+            accommodations = [matched]
         elif not accommodations:
             accommodations = [choose_accommodation(meta)]
         for accommodation in accommodations:
             if not isinstance(accommodation, dict):
                 continue
-            direction = choose_direction(meta, args.direction)
             raw = get_great_walk_facilities(place, meta, start, nights, accommodation, direction)
             for facility in raw.get("GreatWalkFacilityData") or []:
                 if isinstance(facility, dict) and int_or_none(facility.get("FacilityId")) == facility_id:
                     return place, meta, accommodation, direction, start, nights
-    die(f"could not find Great Walk facility id {facility_id}; run `huts --great-walk <name> --json` to list facility ids")
+    die(f"could not find Great Walk facility id {facility_id}; run `huts --great-walk <name> --json` to list facility ids", code=EXIT_INVALID_INPUT)
 
 
 def popular_places() -> list[dict[str, Any]]:
@@ -487,7 +565,7 @@ def popular_places() -> list[dict[str, Any]]:
             items = payload.get(key)
             if isinstance(items, list):
                 return [item for item in items if isinstance(item, dict)]
-    die("unexpected popular places response from DOC booking API")
+    die("unexpected popular places response from DOC booking API", code=EXIT_SCHEMA_FAILURE)
 
 
 def normalize_place(raw: dict[str, Any]) -> dict[str, Any]:
@@ -499,8 +577,8 @@ def normalize_place(raw: dict[str, Any]) -> dict[str, Any]:
         "entity_type": raw.get("EntityType"),
         "available_unit_count": raw.get("AvailableUnitCount"),
         "reservation_count": raw.get("ReservationCount"),
-        "latitude": raw.get("Latitude"),
-        "longitude": raw.get("Longitude"),
+        "latitude": finite_float_or_none(raw.get("Latitude"), "latitude"),
+        "longitude": finite_float_or_none(raw.get("Longitude"), "longitude"),
         "description": clean_text(description_raw),
         "doc_url": extract_doc_link(description_raw),
         "booking_url": BOOKING_WEB,
@@ -558,7 +636,7 @@ def normalize_alert(alert: dict[str, Any]) -> dict[str, Any]:
 
 def normalize_alert_groups(payload: Any, *, title: str, url: str | None = None) -> list[dict[str, Any]]:
     if not isinstance(payload, list):
-        return []
+        die("unexpected DOC alerts response: expected a JSON list", code=EXIT_SCHEMA_FAILURE)
     groups = []
     if payload and isinstance(payload[0], dict) and "alerts" in payload[0]:
         for group in payload:
@@ -580,16 +658,22 @@ def normalize_alert_groups(payload: Any, *, title: str, url: str | None = None) 
     return groups
 
 
-def fetch_alert_groups_from_html(page_html: str, page_url: str) -> list[dict[str, Any]]:
+def fetch_alert_groups_from_html(page_html: str, page_url: str, *, require_components: bool = False) -> list[dict[str, Any]]:
+    if not isinstance(page_html, str) or not page_html.strip():
+        die(f"empty HTML response from {page_url}", code=EXIT_SCHEMA_FAILURE)
+    components = parse_alert_components(page_html)
+    if require_components and not components:
+        die(f"could not find DOC alerts component on {page_url}", code=EXIT_SCHEMA_FAILURE)
     groups: list[dict[str, Any]] = []
-    for component in parse_alert_components(page_html):
+    for component in components:
         payload = request_doc_json(alert_endpoint(component))
         groups.extend(normalize_alert_groups(payload, title=component.get("title") or "Alerts", url=page_url))
     return groups
 
 
-def fetch_alert_regions() -> list[dict[str, Any]]:
-    page_html, final_url = request_text(ALERTS_INDEX)
+def parse_alert_regions(page_html: str, base_url: str = ALERTS_INDEX) -> list[dict[str, Any]]:
+    if not isinstance(page_html, str) or not page_html.strip():
+        die("empty HTML response for DOC alert regions", code=EXIT_SCHEMA_FAILURE)
     regions = []
     card_pattern = r"<(?:doc-summary-card|doc-standard-product-card)\b([^>]*)>"
     for match in re.finditer(card_pattern, page_html, flags=re.I):
@@ -601,10 +685,15 @@ def fetch_alert_regions() -> list[dict[str, Any]]:
         url = abs_doc_url(link)
         slug_match = re.search(r"/places-to-go/([^/]+)/alerts/?", link)
         slug = slug_match.group(1) if slug_match else title.lower().replace(" alerts", "").replace(" ", "-")
-        regions.append({"name": clean_text(title).replace(" alerts", ""), "title": clean_text(title), "slug": slug, "url": url or final_url})
+        regions.append({"name": clean_text(title).replace(" alerts", ""), "title": clean_text(title), "slug": slug, "url": url or base_url})
     if not regions:
-        die("could not find DOC alert regions on the alerts index page")
+        die("could not find DOC alert regions on the alerts index page", code=EXIT_SCHEMA_FAILURE)
     return regions
+
+
+def fetch_alert_regions() -> list[dict[str, Any]]:
+    page_html, final_url = request_text(ALERTS_INDEX)
+    return parse_alert_regions(page_html, final_url)
 
 
 def resolve_region(region: str) -> dict[str, Any]:
@@ -648,11 +737,15 @@ def extract_page_paragraphs(page_html: str, limit: int = 4) -> list[str]:
 
 def summarize_doc_page(url: str) -> dict[str, Any]:
     page_html, final_url = request_text(url)
+    if not page_html.strip():
+        die(f"empty HTML response from {final_url}", code=EXIT_SCHEMA_FAILURE)
     main_html = page_html.split("<main", 1)[1] if "<main" in page_html else page_html
     title = extract_first_tag(page_html, "title")
     h1 = extract_first_tag(main_html, "h1")
     meta_description = extract_meta_description(page_html)
     paragraphs = extract_page_paragraphs(page_html)
+    if ERROR_TITLE_RE.search(title) or (not title and not h1 and not meta_description and not paragraphs):
+        die(f"unexpected or error HTML page from {final_url}", code=EXIT_SCHEMA_FAILURE)
     alert_groups = fetch_alert_groups_from_html(page_html, final_url)
     return {
         "url": final_url,
@@ -747,9 +840,9 @@ def cmd_availability(args: argparse.Namespace) -> None:
         facility_id = int_or_none(args.target)
         if facility_id is None:
             die("availability currently supports Great Walk names/place ids or Great Walk facility ids")
-        found_place, _meta, accommodation, direction, start, nights = find_facility_place(facility_id, args, payload)
-        raw = get_great_walk_facilities(found_place, get_great_walk_meta(found_place.get("PlaceId")), start, nights, accommodation, direction)
-        data = normalize_availability(found_place, {}, start, nights, accommodation, direction, raw, facility_id=facility_id)
+        found_place, found_meta, accommodation, direction, start, nights = find_facility_place(facility_id, args, payload)
+        raw = get_great_walk_facilities(found_place, found_meta, start, nights, accommodation, direction)
+        data = normalize_availability(found_place, found_meta, start, nights, accommodation, direction, raw, facility_id=facility_id)
     else:
         data = availability_for_place(place, args, payload)
     data["elapsed_ms"] = round((time.perf_counter() - started) * 1000)
@@ -772,7 +865,7 @@ def cmd_alerts(args: argparse.Namespace) -> None:
         return
     region = resolve_region(args.region)
     page_html, final_url = request_text(region["url"])
-    groups = fetch_alert_groups_from_html(page_html, final_url)
+    groups = fetch_alert_groups_from_html(page_html, final_url, require_components=True)
     total_groups = len(groups)
     groups = groups[: args.limit]
     data = {

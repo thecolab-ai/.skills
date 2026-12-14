@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
 import argparse
+import http.client
 import json
 import subprocess
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import cli
 
@@ -205,6 +207,36 @@ def check_velocity_contract() -> None:
         assert exc.code == 7
     else:
         raise AssertionError("layer bound was not enforced")
+
+    # Invalid UTF-8 in GetFeatureInfo response must classify as schema_failure (exit 6).
+    with patch.object(cli, "fetch_official", return_value=(b"\xff\xfe", "text/plain")):
+        try:
+            cli.load_velocity(52.0, 10.0, None)
+        except cli.SkillError as exc:
+            assert exc.code == 6, f"expected exit 6 for bad UTF-8, got {exc.code}"
+        else:
+            raise AssertionError("invalid UTF-8 GetFeatureInfo response was accepted")
+
+    # HTTPException in fetch_official must classify as upstream_unavailable (exit 5).
+    class _FailOpener:
+        def open(self, req, timeout=None):
+            raise http.client.IncompleteRead(b"partial")
+
+    with patch.object(cli.urllib.request, "build_opener", return_value=_FailOpener()):
+        try:
+            cli.fetch_official(cli.SOURCE_URL, cli.FEATUREINFO_BYTE_CAP, "text/plain")
+        except cli.SkillError as exc:
+            assert exc.code == 5, f"expected exit 5 for IncompleteRead, got {exc.code}"
+        else:
+            raise AssertionError("IncompleteRead was not converted to SkillError(5)")
+
+    # --fixture must be confined to the skill's tests/fixtures directory.
+    try:
+        cli.read_fixture("/etc/hosts", cli.FEATUREINFO_BYTE_CAP)
+    except cli.SkillError as exc:
+        assert exc.code == 2, f"expected exit 2 for out-of-dir fixture, got {exc.code}"
+    else:
+        raise AssertionError("fixture path outside tests/fixtures was accepted")
 
 
 def main() -> int:

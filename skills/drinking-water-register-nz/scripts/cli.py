@@ -97,7 +97,7 @@ def main() -> int:
         if args.command in {"supply", "documents"}:
             exact = exact_supply_match(data, query)
             if exact is None:
-                data = []
+                data = [] if args.command == "documents" else data[:args.limit]
             else:
                 detail_html = nzfetch.fetch_text(exact["source_url"], timeout=25, allowed_hosts=HOSTS)
                 detail = parse_supply_detail(detail_html, exact["source_url"], retrieved_at)

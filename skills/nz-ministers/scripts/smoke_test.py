@@ -272,18 +272,18 @@ def test_minister():
             print("  Expected minister name + roles[]")
             return False
         return True
-    # No browser: must return the clean clearance_required blocked state (exit 2).
+    # No browser: must return the clean clearance_required blocked state (exit 4).
     if r.returncode == 0:
         # A fresh clearance cache from a prior run is acceptable.
         data = json.loads(r.stdout)
         return bool(data.get("name"))
-    if r.returncode != 2:
-        print(f"  Expected exit 2 (clearance_required), got {r.returncode}")
+    if r.returncode != 4:
+        print(f"  Expected exit 4 (clearance_required), got {r.returncode}")
         return False
     payload = json.loads(r.stderr)
-    if payload.get("error") not in ("clearance_required", "clearance_expired"):
+    if payload.get("error") not in ("clearance_required", "clearance_expired") or payload.get("blocked") is not True:
         print(f"  stderr: {r.stderr[:200]}")
-        print("  Expected clearance_required error object")
+        print("  Expected clearance_required blocked error object")
         return False
     return True
 

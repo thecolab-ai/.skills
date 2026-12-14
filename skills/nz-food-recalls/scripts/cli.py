@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import urllib.parse
 from pathlib import Path
@@ -16,7 +17,48 @@ from result_contract import result_envelope, utc_now  # noqa: E402
 
 BASE = "https://www.mpi.govt.nz/food-safety-home/food-recalls-and-complaints/recalled-food-products"
 HOSTS = {"www.mpi.govt.nz"}
+RECALL_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,160}$")
+SEARCH_FIELDS = (
+    "title",
+    "product_information",
+    "package_and_batch",
+    "allergen_or_hazard",
+    "distribution",
+    "consumer_action",
+    "contact",
+    "updated",
+    "year",
+)
+BRAND_FIELDS = ("title", "product_information", "package_and_batch", "contact", "distribution")
 WARNINGS = ["Do not infer coverage outside the listed batch/date scope.", "Preserve exact allergen names and official consumer actions."]
+
+
+def _matches_term(row: dict[str, object], command: str, term: str) -> bool:
+    needle = term.casefold()
+    if command == "allergen":
+        val = row.get("allergen_or_hazard")
+        return isinstance(val, str) and needle in val.casefold()
+    fields = BRAND_FIELDS if command == "brand" else SEARCH_FIELDS
+    parts = [str(row[f]) for f in fields if row.get(f) is not None]
+    return needle in " ".join(parts).casefold()
+
+
+def _format_human(rows: list[dict[str, object]]) -> str:
+    if not rows:
+        return "No matching MPI food recalls found."
+    lines: list[str] = [f"MPI food recalls: {len(rows)} notice(s)"]
+    for row in rows:
+        year = f" ({row['year']})" if row.get("year") else ""
+        lines.append(f"- {row.get('title')}{year}")
+        if row.get("allergen_or_hazard"):
+            lines.append(f"  Hazard/allergen: {row['allergen_or_hazard']}")
+        if row.get("product_information"):
+            lines.append(f"  Product: {row['product_information']}")
+        if row.get("consumer_action"):
+            lines.append(f"  Action: {row['consumer_action']}")
+        if row.get("source_url"):
+            lines.append(f"  Source: {row['source_url']}")
+    return "\n".join(lines)
 
 
 def _detail(row: dict[str, object], retrieved_at: str) -> dict[str, object]:
@@ -43,8 +85,8 @@ def main() -> int:
         warnings = list(WARNINGS)
         query = vars(args).copy()
         if args.command == "recall":
-            ident = args.id.strip("/")
-            if not ident or "/" in ident:
+            ident = args.id.strip().strip("/")
+            if not ident or ident in {".", ".."} or ".." in ident or not RECALL_ID_RE.fullmatch(ident):
                 raise LookupError("invalid MPI recall identifier")
             url = BASE + "/" + urllib.parse.quote(ident)
             data = [parse_detail(nzfetch.fetch_text(url, timeout=20, allowed_hosts=HOSTS), url, retrieved_at)]
@@ -62,25 +104,29 @@ def main() -> int:
                 if detailed and all(row.get("active") is None for row in detailed):
                     raise RuntimeError("MPI does not publish an active/closed status on these notices; use latest or search")
                 detailed = [row for row in detailed if row.get("active") is True]
-            elif term:
-                key = "allergen_or_hazard" if args.command == "allergen" else None
-                detailed = [row for row in detailed if term.casefold() in str(row.get(key) if key else json.dumps(row, ensure_ascii=False)).casefold()]
+            elif term is not None:
+                if not term.strip():
+                    raise LookupError("search term must not be empty")
+                detailed = [row for row in detailed if _matches_term(row, args.command, term.strip())]
             data = detailed[: args.limit]
         envelope = result_envelope(ok=True, source_name="MPI recalled food products", source_url=BASE, retrieved_at=retrieved_at, freshness="source-managed", query=query, data=data, warnings=warnings, blocked=False)
-        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
+        if args.json:
+            print(json.dumps(envelope, indent=2, ensure_ascii=False, allow_nan=False))
+        else:
+            print(_format_human(data))
         return 0
     except LookupError as exc:
-        print(json.dumps({"error": "invalid_input", "message": str(exc)}), file=sys.stderr); return 2
+        print(json.dumps({"error": "invalid_input", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 2
     except RuntimeError as exc:
-        print(json.dumps({"error": "unsupported_source_surface", "message": str(exc)}), file=sys.stderr); return 7
+        print(json.dumps({"error": "unsupported_source_surface", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 7
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}), file=sys.stderr); return 4
+        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}, allow_nan=False), file=sys.stderr); return 4
     except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr); return 4
+        print(json.dumps({"error": "blocked", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:
-        print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr); return 5
+        print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 5
     except ValueError as exc:
-        print(json.dumps({"error": "source_schema_failure", "message": str(exc)}), file=sys.stderr); return 6
+        print(json.dumps({"error": "source_schema_failure", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 6
 
 
 if __name__ == "__main__":
