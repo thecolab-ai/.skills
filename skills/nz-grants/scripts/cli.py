@@ -35,7 +35,12 @@ CLASS4_FALLBACK_CSV = (
 )
 GRANTED_URL = "https://www.granted.govt.nz/"
 COMMUNITY_BASE = "https://www.communitymatters.govt.nz"
-COMMUNITY_FUNDS_URL = COMMUNITY_BASE + "/funds/"
+COMMUNITY_FUNDS_URL = COMMUNITY_BASE + "/"
+ALLOWED_HOSTS = {
+    "catalogue.data.govt.nz",
+    "www.communitymatters.govt.nz",
+    "www.granted.govt.nz",
+}
 UA = "nz-grants-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 DEFAULT_TIMEOUT = 20
 MAX_LIMIT = 200
@@ -55,13 +60,15 @@ def die(message: str, code: int = 1) -> None:
 ACCEPT_HEADER = "text/html,application/json,text/csv,application/csv,*/*;q=0.8"
 
 
-def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> bytes:
+def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT, *, expect_json: bool = False) -> bytes:
     try:
         body, _content_type, _final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
             accept=ACCEPT_HEADER,
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
+            expect_json=expect_json,
+            allowed_hosts=ALLOWED_HOSTS,
         )
         return body
     except nzfetch.Blocked as exc:
@@ -71,11 +78,11 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> bytes:
 
 
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
-    return fetch_bytes(url, timeout=timeout).decode("utf-8", "replace")
+    return fetch_bytes(url, timeout=timeout, expect_json=False).decode("utf-8", "replace")
 
 
 def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
-    raw = fetch_bytes(url, timeout=timeout).decode("utf-8", "replace")
+    raw = fetch_bytes(url, timeout=timeout, expect_json=True).decode("utf-8", "replace")
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -111,14 +118,17 @@ def class4_csv_url(timeout: int = DEFAULT_TIMEOUT) -> tuple[str, list[dict[str, 
     return CLASS4_FALLBACK_CSV, resources, package_url
 
 
-def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
-    url, _, _ = class4_csv_url(timeout=min(timeout, DEFAULT_TIMEOUT))
+def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, str]]:
+    if not url:
+        url, _, _ = class4_csv_url(timeout=min(timeout, DEFAULT_TIMEOUT))
     try:
         body, _content_type, _final_url = nzfetch.fetch_bytes(
             url,
             timeout=timeout,
             accept=ACCEPT_HEADER,
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
+            expect_json=False,
+            allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
         raise UpstreamUnavailable(f"network error downloading Class 4 CSV: {exc}") from exc
@@ -159,14 +169,20 @@ def parse_date(value: Any) -> tuple[int | None, int | None]:
     return None, None
 
 
-def period_matches(row: dict[str, str], period: str | None) -> bool:
+def validate_period(period: str | None) -> tuple[int, int] | None:
     if not period:
-        return True
+        return None
     m = re.fullmatch(r"(20\d{2})-H([12])", period.strip(), flags=re.I)
     if not m:
         raise ValueError("--period must look like 2024-H1 or 2024-H2")
-    want_year = int(m.group(1))
-    want_half = int(m.group(2))
+    return int(m.group(1)), int(m.group(2))
+
+
+def period_matches(row: dict[str, str], period: str | None) -> bool:
+    parsed = validate_period(period)
+    if parsed is None:
+        return True
+    want_year, want_half = parsed
     year, month = parse_date(row.get("Date_of_Accept/Decline"))
     if year is None:
         year_text = row.get("Year_of_Accept/Decline") or row.get("Year") or ""
@@ -204,11 +220,12 @@ def class4_match(row: dict[str, str], args: argparse.Namespace) -> bool:
 
 
 def command_class4(args: argparse.Namespace) -> dict[str, Any]:
+    validate_period(args.period)
     csv_url, resources, package_url = class4_csv_url(timeout=args.timeout)
     records: list[dict[str, Any]] = []
     scanned = matched = accepted = declined = 0
     total_requested = total_granted = total_refunded = 0.0
-    for row in csv_rows(timeout=max(args.timeout, 60)):
+    for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60)):
         scanned += 1
         if not class4_match(row, args):
             continue
@@ -257,10 +274,11 @@ def resource_summary(resource: dict[str, Any]) -> dict[str, Any]:
 
 class LinkTextParser(HTMLParser):
     def __init__(self) -> None:
-        super().__init__()
+        super().__init__(convert_charrefs=True)
         self.links: list[dict[str, str]] = []
         self._href: str | None = None
         self._text: list[str] = []
+        self._title_parts: list[str] = []
         self.title: str | None = None
         self._in_title = False
         self._skip = 0
@@ -272,6 +290,7 @@ class LinkTextParser(HTMLParser):
             self._skip += 1
         if tag == "title":
             self._in_title = True
+            self._title_parts = []
         if tag == "a":
             self._href = attr.get("href")
             self._text = []
@@ -283,10 +302,13 @@ class LinkTextParser(HTMLParser):
             self._skip -= 1
         if tag == "title":
             self._in_title = False
-        if tag == "a" and self._href:
-            label = " ".join(" ".join(self._text).split())
-            if label:
-                self.links.append({"href": self._href, "text": html_lib.unescape(label)})
+            title = " ".join("".join(self._title_parts).split())
+            if title:
+                self.title = title
+        if tag == "a" and self._href is not None:
+            label = " ".join("".join(self._text).split())
+            if self._href.strip() and label:
+                self.links.append({"href": self._href, "text": label})
             self._href = None
             self._text = []
         if tag in {"p", "li", "h1", "h2", "h3"} and not self._skip:
@@ -294,15 +316,13 @@ class LinkTextParser(HTMLParser):
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
-            text = " ".join(data.split())
-            if text:
-                self.title = html_lib.unescape(text)
+            self._title_parts.append(data)
         if self._href is not None:
             self._text.append(data)
         if not self._skip:
             text = " ".join(data.split())
             if text:
-                self.text_parts.append(html_lib.unescape(text) + " ")
+                self.text_parts.append(text + " ")
 
     def readable_text(self) -> str:
         lines = [" ".join(line.split()) for line in "".join(self.text_parts).splitlines()]
@@ -316,15 +336,43 @@ def slug_from_url(url: str) -> str:
     return path.split("/")[-1]
 
 
+NON_FUND_PATH_MARKERS = (
+    "__data",
+    "_design",
+    "wp-content",
+    "privacy",
+    "contact",
+    "accessibility",
+    "complaints",
+    "logging-into",
+    "ask-us",
+    "grant-recipient-information",
+    "important-dia-funding-dates",
+    "financial-requirements",
+    "how-we-can-help",
+    "results-reports",
+    "budgets",
+    "quotes",
+    "kiwaha",
+)
+
+
 def looks_like_fund_link(item: dict[str, str]) -> bool:
-    href = item.get("href") or ""
+    href = (item.get("href") or "").strip()
     text = item.get("text") or ""
+    if not href or href.startswith(("#", "mailto:", "tel:", "javascript:")):
+        return False
     url = urllib.parse.urljoin(COMMUNITY_FUNDS_URL, href)
-    path = urllib.parse.urlparse(url).path.lower()
-    if any(skip in path for skip in ("wp-content", "privacy", "contact", "accessibility")):
+    parsed = urllib.parse.urlparse(url)
+    path = parsed.path.lower().strip("/")
+    if not path or any(skip in path for skip in NON_FUND_PATH_MARKERS):
         return False
     hay = (path + " " + text).lower()
-    return ("fund" in hay or "grant" in hay or "scholarship" in hay or "fellowship" in hay) and url.startswith(COMMUNITY_BASE)
+    return (
+        ("fund" in hay or "grant" in hay or "scholarship" in hay or "fellowship" in hay or "trust" in hay)
+        and parsed.scheme == "https"
+        and (parsed.hostname or "").lower() == "www.communitymatters.govt.nz"
+    )
 
 
 def normalise_fund_link(item: dict[str, str]) -> dict[str, Any]:
@@ -348,6 +396,7 @@ def command_funds(args: argparse.Namespace) -> dict[str, Any]:
     page = fetch_text(COMMUNITY_FUNDS_URL, timeout=args.timeout)
     parser = LinkTextParser()
     parser.feed(page)
+    parser.close()
     records: list[dict[str, Any]] = []
     seen: set[str] = set()
     for link in parser.links:
@@ -361,6 +410,8 @@ def command_funds(args: argparse.Namespace) -> dict[str, Any]:
         records.append(item)
         if len(records) >= args.limit:
             break
+    if not records:
+        raise UpstreamUnavailable(f"no CommunityMatters fund links found at {COMMUNITY_FUNDS_URL}")
     return {
         "kind": "fund_opportunities",
         "source": "CommunityMatters public funds page",
@@ -375,18 +426,17 @@ def command_fund_get(args: argparse.Namespace) -> dict[str, Any]:
     if slug.startswith("http://") or slug.startswith("https://"):
         url = slug
     else:
-        slug = slug.strip("/")
-        if slug.startswith("funds/"):
-            path = slug
-        else:
-            path = "funds/" + slug
-        url = urllib.parse.urljoin(COMMUNITY_BASE + "/", path + "/")
+        path = slug.strip("/")
+        if not path or ".." in path.split("/"):
+            raise ValueError("fund slug must be a non-empty Community Matters page slug")
+        url = urllib.parse.urljoin(COMMUNITY_BASE + "/", path)
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme != "https" or (parsed.hostname or "").lower() != "www.communitymatters.govt.nz":
         raise ValueError("fund URL must use the declared Community Matters HTTPS host")
     page = fetch_text(url, timeout=args.timeout)
     parser = LinkTextParser()
     parser.feed(page)
+    parser.close()
     title = extract_meta(page, "og:title") or parser.title
     description = extract_meta(page, "description") or extract_meta(page, "og:description")
     text = parser.readable_text()

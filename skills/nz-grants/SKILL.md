@@ -54,7 +54,7 @@ python3 skills/nz-grants/scripts/cli.py class4 --period 2024-H2 --json
 python3 skills/nz-grants/scripts/cli.py class4 --recipient "Auckland City Mission" --json
 python3 skills/nz-grants/scripts/cli.py class4 --tla "Auckland" --limit 10 --json
 python3 skills/nz-grants/scripts/cli.py funds --json
-python3 skills/nz-grants/scripts/cli.py fund get community-organisation-grants-scheme --json
+python3 skills/nz-grants/scripts/cli.py fund get community-organisations-grants-scheme --json
 ```
 
 Commands:
