@@ -5,12 +5,185 @@ from __future__ import annotations
 import io
 import math
 import re
+import xml.etree.ElementTree as ET
+import zipfile
 from html import unescape
 from urllib.parse import urljoin, urlparse
+
+XLSX_MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+XLSX_NS = {"a": XLSX_MAIN_NS}
+XLSX_REL_ATTR = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+
+
+class InvalidInputError(ValueError):
+    """Caller supplied an invalid CLI input."""
 
 
 class ComparisonError(ValueError):
     """The requested publications cannot be compared without guessing."""
+
+
+def _col_to_index(letters: str) -> int:
+    index = 0
+    for ch in letters:
+        index = index * 26 + (ord(ch) - ord("A") + 1)
+    return index - 1
+
+
+def _index_to_col(index: int) -> str:
+    n = index + 1
+    out = []
+    while n > 0:
+        n, rem = divmod(n - 1, 26)
+        out.append(chr(ord("A") + rem))
+    return "".join(reversed(out))
+
+
+def _cell_coordinate(row: int, column: int) -> str:
+    return f"{_index_to_col(column - 1)}{row}"
+
+
+def _parse_cell_value(cell: ET.Element, shared: list[str]) -> object:
+    cell_type = cell.attrib.get("t")
+    if cell_type == "inlineStr":
+        return "".join(node.text or "" for node in cell.iter(f"{{{XLSX_MAIN_NS}}}t"))
+    value_node = cell.find(f"{{{XLSX_MAIN_NS}}}v")
+    if value_node is None or value_node.text is None:
+        return None
+    raw = value_node.text
+    if cell_type == "s":
+        index = int(raw)
+        if not 0 <= index < len(shared):
+            raise ValueError(f"shared string index out of range: {index}")
+        return shared[index]
+    if cell_type in {"str", "e"}:
+        return raw
+    if cell_type == "b":
+        return raw == "1"
+    try:
+        parsed = float(raw)
+        return int(parsed) if parsed.is_integer() and "." not in raw and "e" not in raw.lower() else parsed
+    except ValueError:
+        return raw
+
+
+class _StdlibSheet:
+    def __init__(self, title: str, rows: list[list[object]]) -> None:
+        self.title = title
+        self._rows = rows
+        self.max_row = len(rows)
+        self.max_column = max((len(row) for row in rows), default=0)
+
+    def iter_rows(
+        self,
+        *,
+        min_row: int = 1,
+        max_row: int | None = None,
+        max_col: int | None = None,
+        values_only: bool = True,
+    ):
+        end = len(self._rows) if max_row is None else min(len(self._rows), max_row)
+        width = max_col if max_col is not None else self.max_column
+        for row in self._rows[min_row - 1 : end]:
+            if width:
+                yield tuple(row[:width]) + (None,) * max(0, width - len(row))
+            else:
+                yield tuple(row)
+
+
+class _StdlibWorkbook:
+    def __init__(self, body: bytes) -> None:
+        self._zf = zipfile.ZipFile(io.BytesIO(body))
+        self._shared: list[str] | None = None
+        wb = ET.fromstring(self._zf.read("xl/workbook.xml"))
+        rels = ET.fromstring(self._zf.read("xl/_rels/workbook.xml.rels"))
+        relmap = {
+            rel.attrib["Id"]: rel.attrib["Target"]
+            for rel in rels
+            if "Id" in rel.attrib and "Target" in rel.attrib
+        }
+        self._paths: dict[str, str] = {}
+        self.sheetnames: list[str] = []
+        for sheet in wb.findall("a:sheets/a:sheet", XLSX_NS):
+            name = sheet.attrib.get("name", "")
+            target = relmap.get(sheet.attrib.get(XLSX_REL_ATTR, ""), "")
+            if not name or not target:
+                continue
+            path = (
+                target.lstrip("/")
+                if target.startswith("/")
+                else (target if target.startswith("xl/") else "xl/" + target.lstrip("/"))
+            )
+            self.sheetnames.append(name)
+            self._paths[name] = path
+        self._cache: dict[str, _StdlibSheet] = {}
+
+    def _shared_strings(self) -> list[str]:
+        if self._shared is None:
+            self._shared = []
+            if "xl/sharedStrings.xml" in self._zf.namelist():
+                root = ET.fromstring(self._zf.read("xl/sharedStrings.xml"))
+                for si in root.findall("a:si", XLSX_NS):
+                    self._shared.append(
+                        "".join(t.text or "" for t in si.iter(f"{{{XLSX_MAIN_NS}}}t"))
+                    )
+        return self._shared
+
+    def __getitem__(self, name: str) -> _StdlibSheet:
+        if name not in self._cache:
+            shared = self._shared_strings()
+            rows: list[list[object]] = []
+            max_row_seen = 0
+            with self._zf.open(self._paths[name]) as handle:
+                for _event, elem in ET.iterparse(handle, events=("end",)):
+                    if elem.tag != f"{{{XLSX_MAIN_NS}}}row":
+                        continue
+                    row_num = int(elem.attrib.get("r", max_row_seen + 1))
+                    while len(rows) < row_num - 1:
+                        rows.append([])
+                    row_vals: list[object] = []
+                    col_cursor = 0
+                    for cell in elem:
+                        if cell.tag != f"{{{XLSX_MAIN_NS}}}c":
+                            continue
+                        ref = cell.attrib.get("r", "")
+                        match = re.match(r"([A-Z]+)", ref)
+                        col_idx = _col_to_index(match.group(1)) if match else col_cursor
+                        while len(row_vals) < col_idx:
+                            row_vals.append(None)
+                        row_vals.append(_parse_cell_value(cell, shared))
+                        col_cursor = col_idx + 1
+                    rows.append(row_vals)
+                    max_row_seen = row_num
+                    elem.clear()
+            self._cache[name] = _StdlibSheet(name, rows)
+        return self._cache[name]
+
+    @property
+    def worksheets(self) -> list[_StdlibSheet]:
+        return [self[name] for name in self.sheetnames]
+
+    def close(self) -> None:
+        self._zf.close()
+
+
+def _open_workbook(body: bytes) -> _StdlibWorkbook:
+    try:
+        return _StdlibWorkbook(body)
+    except (zipfile.BadZipFile, KeyError, ET.ParseError, ValueError) as exc:
+        raise ValueError(f"Treasury workbook could not be opened: {exc}") from exc
+
+
+def normalise_query(query: str, *, vote_only: bool = False) -> str:
+    normal = _normalise(query)
+    if vote_only and normal.startswith("vote "):
+        normal = normal[5:].strip()
+    elif vote_only and normal == "vote":
+        normal = ""
+    if not normal:
+        label = "Appropriation query" if vote_only else "Query"
+        raise InvalidInputError(f"{label} must not be empty")
+    return normal
 
 
 def clean(value: str) -> str:
@@ -192,12 +365,7 @@ def parse_key_indicators(
 ) -> list[dict[str, object]]:
     """Parse the compact key-indicator table used consistently across EFU workbooks."""
 
-    try:
-        import openpyxl
-
-        workbook = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
-    except Exception as exc:
-        raise ValueError(f"Treasury workbook could not be opened: {exc}") from exc
+    workbook = _open_workbook(body)
 
     # PREFU 2026 moved the summary to Table 2; identify its title, never its
     # position. Only a unique, explicitly titled summary is accepted.
@@ -311,6 +479,7 @@ def parse_key_indicators(
             if value is None:
                 continue
             status = forecast_status(statuses[column_index - 1], measure_key, year)
+            cell = _cell_coordinate(row_index, column_index)
             records.append(
                 {
                     "measure": measure,
@@ -328,10 +497,10 @@ def parse_key_indicators(
                     "sheet": sheet.title,
                     "row": row_index,
                     "column": column_index,
-                    "cell": sheet.cell(row=row_index, column=column_index).coordinate,
+                    "cell": cell,
                     "source_url": workbook_url,
                     "retrieved_at": retrieved_at,
-                    "provenance": f"{sheet.title}!{sheet.cell(row=row_index, column=column_index).coordinate}",
+                    "provenance": f"{sheet.title}!{cell}",
                 }
             )
     if not records:
@@ -428,7 +597,7 @@ def filter_key_indicators(
 
     needle = _normalise(query)
     if not needle:
-        raise ValueError("Indicator query must not be empty")
+        raise InvalidInputError("Indicator query must not be empty")
     return [
         record
         for record in records
@@ -448,12 +617,7 @@ def search_appropriations(
 ) -> list[dict[str, object]]:
     """Return one structured, provenance-complete record per published amount."""
 
-    try:
-        import openpyxl
-
-        workbook = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
-    except Exception as exc:
-        raise ValueError(f"Treasury workbook could not be opened: {exc}") from exc
+    workbook = _open_workbook(body)
     if "Raw Data" not in workbook.sheetnames:
         raise ValueError("Treasury expenditure workbook is missing the Raw Data sheet")
 
@@ -476,11 +640,7 @@ def search_appropriations(
             "Treasury expenditure Raw Data headers changed; missing: " + ", ".join(missing)
         )
 
-    normal_query = _normalise(query)
-    if vote_only and normal_query.startswith("vote "):
-        normal_query = normal_query[5:].strip()
-    if not normal_query:
-        raise ValueError("Appropriation query must not be empty")
+    normal_query = normalise_query(query, vote_only=vote_only)
 
     def field(row: tuple[object, ...], name: str) -> object:
         index = headers[name]
@@ -507,11 +667,16 @@ def search_appropriations(
 
         year = field(row, "Year")
         amount = field(row, "Amount $000")
-        if not isinstance(year, int) or not isinstance(amount, (int, float)):
+        if (
+            not isinstance(year, int)
+            or isinstance(year, bool)
+            or not isinstance(amount, (int, float))
+            or isinstance(amount, bool)
+        ):
             raise ValueError(
                 f"Treasury expenditure value has an invalid year or amount at Raw Data row {row_number}"
             )
-        cell = sheet.cell(row=row_number, column=amount_column).coordinate
+        cell = _cell_coordinate(row_number, amount_column)
         output.append(
             {
                 "department": field(row, "Department"),
@@ -551,12 +716,7 @@ def search_appropriations(
 
 
 def search_xlsx(body: bytes, query: str, workbook_url: str, retrieved_at: str, limit: int = 100):
-    try:
-        import openpyxl
-
-        workbook = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
-    except Exception as exc:
-        raise ValueError(f"Treasury workbook could not be opened: {exc}") from exc
+    workbook = _open_workbook(body)
     needle = query.casefold()
     output = []
     for sheet in workbook.worksheets:
