@@ -300,12 +300,27 @@ def sky_graph(query: str, operation_name: str, variables: dict[str, Any]) -> Any
     return payload
 
 
+def channel_sort_key(value: Any) -> tuple[int, str]:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return (value, "")
+    text = str(value or "").strip()
+    if text.isdigit():
+        return (int(text), "")
+    return (9999, text.lower())
+
+
+def contains_term(text: str, term: str) -> bool:
+    return bool(re.search(rf"(?<![a-z0-9]){re.escape(term)}(?![a-z0-9])", text))
+
+
 def sky_channel_rows(group_key: str) -> list[dict[str, Any]]:
     if group_key in _sky_channels_cache:
         return _sky_channels_cache[group_key]
     group_id, group_title = SKY_GROUPS[group_key]
     payload = sky_graph(SKY_CHANNEL_QUERY, "getChannelGroup", {"id": group_id})
-    group = (((payload.get("data") or {}).get("experience") or {}).get("channelGroup") or {})
+    group = (((payload.get("data") or {}).get("experience") or {}).get("channelGroup") or {}) if isinstance(payload, dict) else {}
+    if not group or not isinstance(group.get("channels"), list):
+        raise CliError("sky GraphQL response missing channelGroup.channels; schema may have changed")
     rows = []
     for ch in group.get("channels") or []:
         if not isinstance(ch, dict) or ch.get("__typename") != "LinearChannel":
@@ -331,7 +346,9 @@ def sky_program_rows(group_key: str, day: str) -> list[dict[str, Any]]:
         return _sky_program_cache[cache_key]
     group_id, group_title = SKY_GROUPS[group_key]
     payload = sky_graph(SKY_SCHEDULE_QUERY, "getChannelGroup", {"id": group_id, "date": day})
-    group = (((payload.get("data") or {}).get("experience") or {}).get("channelGroup") or {})
+    group = (((payload.get("data") or {}).get("experience") or {}).get("channelGroup") or {}) if isinstance(payload, dict) else {}
+    if not group or not isinstance(group.get("channels"), list):
+        raise CliError("sky GraphQL response missing channelGroup.channels; schema may have changed")
     rows: list[dict[str, Any]] = []
     for ch in group.get("channels") or []:
         if not isinstance(ch, dict) or ch.get("__typename") != "LinearChannel":
@@ -375,7 +392,7 @@ def sky_program_rows(group_key: str, day: str) -> list[dict[str, Any]]:
                 "timezone": NZ_TZ_NAME,
                 "source_url": SKY_WEB,
             })
-    rows.sort(key=lambda r: (r["start"], int(r["channel_number"] or 9999), r["channel"]))
+    rows.sort(key=lambda r: (r["start"], channel_sort_key(r.get("channel_number")), r["channel"]))
     _sky_program_cache[cache_key] = rows
     return rows
 
@@ -392,6 +409,9 @@ def attr_value(attrs: list[tuple[str, str | None]], name: str) -> str | None:
         if key == name:
             return value
     return None
+
+
+VOID_TAGS = frozenset({"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"})
 
 
 class FreeviewGuideParser(HTMLParser):
@@ -416,12 +436,14 @@ class FreeviewGuideParser(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         classes = class_names(attrs)
+        is_void = tag in VOID_TAGS
         if tag == "ul" and "channel-nav" in classes:
             self._in_channel_nav = True
             self._channel_nav_depth = 1
             return
         if self._in_channel_nav:
-            self._channel_nav_depth += 1
+            if not is_void:
+                self._channel_nav_depth += 1
             if tag == "li" and "channel" in classes:
                 self._channel = {"provider": "freeview", "id": None, "name": None, "number": None, "source_url": None, "image": None}
             elif self._channel is not None and tag == "a" and "channel-link" in classes:
@@ -447,13 +469,18 @@ class FreeviewGuideParser(HTMLParser):
             self._schedule = []
             return
         if self._in_schedule:
-            self._schedule_depth += 1
+            if not is_void:
+                self._schedule_depth += 1
             if tag == "li" and "schedule-item" in classes:
                 self._item = {"title": None, "time": None, "description": None}
                 self._item_depth = 1
             elif self._item is not None:
-                self._item_depth += 1
-                if tag == "h3" and "title" in classes:
+                if not is_void:
+                    self._item_depth += 1
+                if self._extra_depth:
+                    if not is_void:
+                        self._extra_depth += 1
+                elif tag == "h3" and "title" in classes:
                     self._item_capture = "title"
                     self._item_buffer = []
                 elif tag == "p" and "sub-title" in classes:
@@ -553,11 +580,13 @@ def freeview_page(day: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
     if day in _freeview_cache:
         return _freeview_cache[day]
     d = parse_day(day)
-    date_param = d.strftime("%m/%d/%Y 00:00:00")
-    raw = request_text(FREEVIEW_GUIDE, params={"date": date_param, "st": ""}, headers={"Referer": FREEVIEW_GUIDE})
+    date_param = d.isoformat()
+    raw = request_text(FREEVIEW_GUIDE, params={"date": date_param}, headers={"Referer": FREEVIEW_GUIDE})
     parser = FreeviewGuideParser()
     parser.feed(raw)
     channels = parser.channels
+    if not channels:
+        raise CliError("Freeview guide returned no channels; the page markup may have changed")
     programmes: list[dict[str, Any]] = []
     for idx, channel in enumerate(channels):
         schedule = parser.schedules[idx] if idx < len(parser.schedules) else []
@@ -589,7 +618,7 @@ def freeview_page(day: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]
                 "timezone": NZ_TZ_NAME,
                 "source_url": channel.get("source_url") or FREEVIEW_GUIDE,
             })
-    programmes.sort(key=lambda r: (r["start"], int(r["channel_number"] or 9999), r["channel"] or ""))
+    programmes.sort(key=lambda r: (r["start"], channel_sort_key(r.get("channel_number")), r["channel"] or ""))
     _freeview_cache[day] = (channels, programmes)
     return channels, programmes
 
@@ -608,9 +637,9 @@ def tvnz_only(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 def classify_program(title: Any, synopsis: Any = None) -> str:
     text = lower_words(title, synopsis)
-    if any(term in text for term in GENERAL_SPORT_TERMS):
+    if any(contains_term(text, term) for term in GENERAL_SPORT_TERMS):
         return "SPORT"
-    if any(term in text for term in MOVIE_TERMS):
+    if any(contains_term(text, term) for term in MOVIE_TERMS):
         return "MOVIE"
     return "PROGRAM"
 
@@ -626,7 +655,7 @@ def provider_channels(provider: str, type_name: str | None = None) -> list[dict[
             rows = [r for r in rows if r.get("type") == type_name]
     else:
         raise CliError(f"unsupported provider: {provider}")
-    return sorted(rows, key=lambda r: int(r.get("number") or 9999))
+    return sorted(rows, key=lambda r: channel_sort_key(r.get("number")))
 
 
 def provider_programs(provider: str, day: str, *, group_key: str | None = None) -> list[dict[str, Any]]:
@@ -697,14 +726,15 @@ def programme_text(row: dict[str, Any]) -> str:
 
 
 def matches_query(row: dict[str, Any], query: str) -> bool:
-    return norm(query) in norm(row_text(row))
+    q = norm(query)
+    return bool(q) and q in norm(row_text(row))
 
 
 def matches_sport_code(row: dict[str, Any], code: str | None) -> bool:
     text = programme_text(row)
     if not code:
-        return "sport" in text or row.get("provider") == "sky" and row.get("channel_group") == "Sports" or any(term in text for term in GENERAL_SPORT_TERMS)
-    return any(term in text for term in SPORT_KEYWORDS[code])
+        return contains_term(text, "sport") or (row.get("provider") == "sky" and row.get("channel_group") == "Sports") or any(contains_term(text, term) for term in GENERAL_SPORT_TERMS)
+    return any(contains_term(text, term) for term in SPORT_KEYWORDS[code])
 
 
 def matches_type(row: dict[str, Any], type_name: str) -> bool:
@@ -712,7 +742,7 @@ def matches_type(row: dict[str, Any], type_name: str) -> bool:
     if type_name == "sport":
         return matches_sport_code(row, None)
     if type_name == "movies":
-        return row.get("channel_group") == "Movies" or row.get("category") == "MOVIE" or any(term in text for term in MOVIE_TERMS)
+        return row.get("channel_group") == "Movies" or row.get("category") == "MOVIE" or any(contains_term(text, term) for term in MOVIE_TERMS)
     return True
 
 
@@ -849,6 +879,8 @@ def cmd_next(args: argparse.Namespace) -> None:
 
 
 def cmd_search(args: argparse.Namespace) -> None:
+    if not norm(args.query):
+        raise CliError("search query must contain at least one letter or digit")
     provider = args.provider or "sky"
     days = [args.date] if args.date else next_days(8)
     now = nz_now()
@@ -925,7 +957,7 @@ def cmd_tonight(args: argparse.Namespace) -> None:
     rows = [r for r in provider_programs(provider, day, group_key=group_key) if overlaps(r, start, end) and matches_type(r, args.type)]
     if args.type == "sport":
         rows = [r for r in rows if not is_promotional_slot(r)]
-    rows = sorted(rows, key=lambda r: (r["start"], int(r.get("channel_number") or 9999), r.get("channel") or ""))
+    rows = sorted(rows, key=lambda r: (r["start"], channel_sort_key(r.get("channel_number")), r.get("channel") or ""))
     data = {"provider": provider, "type": args.type, "date": day, "from": "19:00", "to": "23:59", "timezone": NZ_TZ_NAME, "count": len(rows), "programmes": rows}
 
     def render() -> str:
