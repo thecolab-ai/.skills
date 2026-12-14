@@ -13,10 +13,15 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
 
 import nzfetch  # noqa: E402
-from building_consents import graph_records, parse_annual_workbook, parse_release  # noqa: E402
+from building_consents import (  # noqa: E402
+    discover_latest_release_url,
+    graph_records,
+    parse_annual_workbook,
+    parse_release,
+)
 from result_contract import result_envelope, utc_now  # noqa: E402
 
-RELEASE_URL = "https://www.stats.govt.nz/information-releases/building-consents-issued-may-2026/"
+TOPIC_URL = "https://www.stats.govt.nz/topics/building/"
 HOSTS = {"stats.govt.nz", "www.stats.govt.nz", "datainfoplus.stats.govt.nz"}
 WARNINGS = [
     "Consents are intentions or authorisations, not completed buildings.",
@@ -77,8 +82,10 @@ def main() -> int:
             if start >= end:
                 raise ValueError("--from must not be after --to")
             timeseries_bounds = (start, end)
-        release = parse_release(nzfetch.fetch_text(RELEASE_URL, timeout=30, allowed_hosts=HOSTS), RELEASE_URL, stamp)
-        source_url = RELEASE_URL
+        topic_html = nzfetch.fetch_text(TOPIC_URL, timeout=30, allowed_hosts=HOSTS)
+        release_url = discover_latest_release_url(topic_html, TOPIC_URL)
+        release = parse_release(nzfetch.fetch_text(release_url, timeout=30, allowed_hosts=HOSTS), release_url, stamp)
+        source_url = release_url
         if args.command == "latest":
             monthly = graph_records(release, "New dwellings consented, monthly")
             latest_period = max(row["period"] for row in monthly)
@@ -88,7 +95,7 @@ def main() -> int:
                 "latest_period": latest_period,
                 "documents": release["documents"],
                 "latest_series": [row for row in monthly if row["period"] == latest_period],
-                "source_url": RELEASE_URL,
+                "source_url": release_url,
                 "retrieved_at": stamp,
             }]
         elif args.command in {"region", "compare-regions"}:
@@ -110,7 +117,7 @@ def main() -> int:
                 "frequency": ["monthly", "year ended release month"],
                 "revision_status": "current release values may revise earlier publications",
                 "methodology_url": "https://datainfoplus.stats.govt.nz/item/nz.govt.stats/ee083b32-8c10-4ccf-b1ee-a4990b27273c",
-                "source_url": RELEASE_URL,
+                "source_url": release_url,
                 "retrieved_at": stamp,
             }]
             source_url = data[0]["methodology_url"]
@@ -141,7 +148,7 @@ def main() -> int:
             warnings=WARNINGS,
             blocked=False,
         )
-        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False))
+        print(json.dumps(envelope if args.json else data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     except ValueError as exc:
         print(json.dumps({"error": "invalid_input_or_source_schema", "message": str(exc)}), file=sys.stderr)

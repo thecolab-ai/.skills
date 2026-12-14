@@ -15,6 +15,7 @@ import nzfetch  # noqa: E402
 
 
 BASE = "https://data.linz.govt.nz/services/api/v1/"
+ALLOWED_HOSTS = ("data.linz.govt.nz",)
 TIMEOUT = 10
 UA = "Mozilla/5.0 linz-title-memorials/1.0"
 MIN_CELL_SIZE = 6
@@ -111,22 +112,35 @@ ALLOWED_GROUPS = {
 
 
 class CliError(Exception):
-    pass
+    def __init__(self, message: str, *, code: int = 1) -> None:
+        super().__init__(message)
+        self.code = code
 
 
 def get_json(path: str) -> dict[str, Any]:
     url = BASE + path
     try:
-        return nzfetch.fetch_json(url, timeout=TIMEOUT, accept="application/json")
+        payload = nzfetch.fetch_json(
+            url,
+            timeout=TIMEOUT,
+            accept="application/json",
+            allowed_hosts=ALLOWED_HOSTS,
+        )
+    except nzfetch.RateLimited as exc:
+        raise CliError(f"network failure: rate_limited calling {url}: {exc}", code=4) from None
     except nzfetch.Blocked as exc:
-        raise CliError(f"network failure calling {url}: {exc}") from None
+        raise CliError(f"network failure calling {url}: {exc}", code=4) from None
     except nzfetch.FetchError as exc:
-        raise CliError(str(exc)) from None
+        msg = str(exc)
+        raise CliError(msg, code=6 if "invalid JSON" in msg else 5) from None
+    if not isinstance(payload, dict):
+        raise CliError(f"source schema failure: expected JSON object from {url}", code=6)
+    return payload
 
 
 def output(data: dict[str, Any], as_json: bool) -> None:
     if as_json:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return
 
     kind = data.get("kind")
@@ -151,17 +165,25 @@ def output(data: dict[str, Any], as_json: bool) -> None:
         if data.get("next_step"):
             print(data["next_step"])
     else:
-        print(json.dumps(data, indent=2, ensure_ascii=False))
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def field_names(raw: dict[str, Any]) -> list[str]:
-    return [field.get("name", "") for field in raw.get("data", {}).get("fields", []) if field.get("name")]
+    if not isinstance(raw, dict):
+        raise CliError("source schema failure: expected JSON object from LINZ Data Service", code=6)
+    data = raw.get("data")
+    if not isinstance(data, dict):
+        return []
+    fields = data.get("fields")
+    if not isinstance(fields, list):
+        return []
+    return [field.get("name", "") for field in fields if isinstance(field, dict) and field.get("name")]
 
 
 def summarise_source(spec: dict[str, Any], raw: dict[str, Any]) -> dict[str, Any]:
     fields = field_names(raw)
     sensitive = [name for name in spec["sensitive_fields"] if name in fields]
-    data = raw.get("data") or {}
+    data = raw.get("data") if isinstance(raw.get("data"), dict) else {}
     return {
         "id": raw.get("id", spec["id"]),
         "resource_type": spec["resource_type"],
@@ -411,12 +433,13 @@ def main(argv: list[str] | None = None) -> int:
                         "message": str(exc),
                     },
                     indent=2,
+                    allow_nan=False,
                 )
             )
         else:
             wrapped = textwrap.fill(str(exc), width=88)
             print(f"linz-title-memorials: {wrapped}", file=sys.stderr)
-        return 1
+        return exc.code
 
 
 if __name__ == "__main__":

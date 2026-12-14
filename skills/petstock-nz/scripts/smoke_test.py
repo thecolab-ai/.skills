@@ -36,18 +36,27 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
 
 def outage(result: subprocess.CompletedProcess[str]) -> bool:
     text = result.stderr.lower()
-    return any(marker in text for marker in ("network error", "timed out", "http 429", "http 500", "http 502", "http 503", "http 504"))
+    return any(marker in text for marker in ("network error", "rate_limited", "blocked", "timed out", "http 403", "http 429", "http 500", "http 502", "http 503", "http 504"))
 
 
 class FakeResponse:
     def __init__(self, final_url: str, body: bytes):
         self.final_url = final_url
         self.body = body
+        self._pos = 0
+        self.headers = {"Content-Type": "text/html"}
 
     def __enter__(self): return self
     def __exit__(self, *args): return False
     def geturl(self): return self.final_url
-    def read(self, size: int): return self.body[:size]
+    def read(self, size: int = -1):
+        if size < 0:
+            chunk = self.body[self._pos:]
+            self._pos = len(self.body)
+            return chunk
+        chunk = self.body[self._pos:self._pos + size]
+        self._pos += len(chunk)
+        return chunk
 
 
 class FakeOpener:
@@ -59,14 +68,14 @@ class FakeOpener:
 
 
 def request_rejected(final_url: str, body: bytes) -> bool:
-    original = cli.urllib.request.build_opener
-    cli.urllib.request.build_opener = lambda *handlers: FakeOpener(final_url, body)
+    original = cli.nzfetch.urllib.request.build_opener
+    cli.nzfetch.urllib.request.build_opener = lambda *handlers: FakeOpener(final_url, body)
     try:
         cli.request_bytes(cli.BASE + "/test", 10)
     except cli.CliError:
         return True
     finally:
-        cli.urllib.request.build_opener = original
+        cli.nzfetch.urllib.request.build_opener = original
     return False
 
 
@@ -124,9 +133,10 @@ except cli.CliError:
     sku_filter_rejected = True
 check("exact SKU filter rejects injection characters", sku_filter_rejected)
 try:
-    cli.SafeRedirectHandler(cli.allowed_storefront_url, "storefront").redirect_request(None, None, 302, "", {}, "https://example.org/x")
+    req = cli.nzfetch.urllib.request.Request(cli.BASE + "/products/x")
+    cli.nzfetch._AllowlistRedirectHandler(cli.STOREFRONT_HOSTS).redirect_request(req, None, 302, "", {}, "https://example.org/x")
     redirect_rejected = False
-except cli.CliError:
+except cli.nzfetch.FetchError:
     redirect_rejected = True
 check("foreign redirect rejected before follow", redirect_rejected)
 check("final URL rejection enforced", request_rejected("https://example.org/x", b"ok"))

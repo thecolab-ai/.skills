@@ -174,13 +174,17 @@ def main() -> int:
     results.append(check("fixture council ArcGIS scope enforcement", fixture_council_scope))
 
     def live(name: str, args: list[str], assertion) -> None:
-        completed = subprocess.run(
-            [sys.executable, str(CLI), *args],
-            text=True,
-            capture_output=True,
-            timeout=120,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(CLI), *args],
+                text=True,
+                capture_output=True,
+                timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"[SKIP] live {name}: upstream unavailable: timed out after 120s")
+            return
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
             if "network error" in stderr or "upstream unavailable" in stderr:

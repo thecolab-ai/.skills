@@ -91,17 +91,19 @@ def request_json(method: str, url: str, data: Any = None, token: str | None = No
             method=method.upper(),
             allowed_hosts=AUTH_ALLOWED_HOSTS,
         )
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited calling {url}: {e}", code=4)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}")
+        die(f"network error calling {url}: {e}", code=4)
     except nzfetch.FetchError as e:
-        die(str(e))
+        die(str(e), code=5)
     raw = raw_bytes.decode("utf-8", "replace")
     if not raw:
         return None
     try:
         return json.loads(raw)
     except json.JSONDecodeError as e:
-        die(f"invalid JSON from {url}: {e}")
+        die(f"invalid JSON from {url}: {e}", code=6)
 
 
 def get_guest_token(force: bool = False) -> str:
@@ -290,50 +292,69 @@ def auth_http(
         raise AuthHTTPError(0, "NETWORK_ERROR", str(exc)) from exc
 
 
+def _auth_error_exit_code(exc: AuthHTTPError) -> int:
+    if exc.status in (403, 429):
+        return 4
+    if exc.code == "INVALID_JSON":
+        return 6
+    if exc.code == "NETWORK_ERROR" or exc.status >= 500:
+        return 5
+    return 2
+
+
 def get_apigee_token() -> str:
-    data, _headers = auth_http("GET", CLUBPLUS_WEB + "/api/apigee-credentials")
+    try:
+        data, _headers = auth_http("GET", CLUBPLUS_WEB + "/api/apigee-credentials")
+    except AuthHTTPError as exc:
+        die(f"Club+ credential bootstrap failed ({exc.code or 'HTTP ' + str(exc.status)})", _auth_error_exit_code(exc))
     token = data.get("access_token") if isinstance(data, dict) else None
     if not token:
-        die("Club+ credential bootstrap did not return a token")
+        die("Club+ credential bootstrap did not return a token", 6)
     return str(token)
 
 
 def exchange_for_newworld_tokens(access_token: str, refresh_token: str, device_id: str) -> dict[str, Any]:
-    secure, _headers = auth_http(
-        "POST",
-        CLUBPLUS_API + "/user/token/secure",
-        {"banner": "MNW", "source": "WEB"},
-        token=access_token,
-    )
+    try:
+        secure, _headers = auth_http(
+            "POST",
+            CLUBPLUS_API + "/user/token/secure",
+            {"banner": "MNW", "source": "WEB"},
+            token=access_token,
+        )
+    except AuthHTTPError as exc:
+        die(f"Club+ secure token exchange failed ({exc.code or 'HTTP ' + str(exc.status)})", _auth_error_exit_code(exc))
     code = secure.get("secure_token") if isinstance(secure, dict) else None
     if not code:
-        die("Club+ did not return a New World secure token")
+        die("Club+ did not return a New World secure token", 6)
 
     cookie_jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(_AuthRedirectHandler(), urllib.request.HTTPCookieProcessor(cookie_jar))
     callback_url = BASE_WEB + "/auth/callback?" + urllib.parse.urlencode({"code": code})
-    auth_http("GET", callback_url, read_body=False, opener=opener)
-    fingerprint_user = os.environ.get("NEWWORLD_FINGERPRINT_USER") or device_id
-    sso_payload = {
-        "key": code,
-        "forceNewSession": False,
-        "fingerprintUser": fingerprint_user,
-        "fingerprintGuest": UA,
-    }
-    sso, _headers = auth_http(
-        "POST",
-        BASE_WEB + "/api/user/login/sso",
-        sso_payload,
-        opener=opener,
-    )
-    if isinstance(sso, dict) and sso.get("statusCode") == 409:
-        sso_payload["forceNewSession"] = True
+    try:
+        auth_http("GET", callback_url, read_body=False, opener=opener)
+        fingerprint_user = os.environ.get("NEWWORLD_FINGERPRINT_USER") or device_id
+        sso_payload = {
+            "key": code,
+            "forceNewSession": False,
+            "fingerprintUser": fingerprint_user,
+            "fingerprintGuest": UA,
+        }
         sso, _headers = auth_http(
             "POST",
             BASE_WEB + "/api/user/login/sso",
             sso_payload,
             opener=opener,
         )
+        if isinstance(sso, dict) and sso.get("statusCode") == 409:
+            sso_payload["forceNewSession"] = True
+            sso, _headers = auth_http(
+                "POST",
+                BASE_WEB + "/api/user/login/sso",
+                sso_payload,
+                opener=opener,
+            )
+    except AuthHTTPError as exc:
+        die(f"New World SSO exchange failed ({exc.code or 'HTTP ' + str(exc.status)})", _auth_error_exit_code(exc))
     if isinstance(sso, dict) and sso.get("statusCode") not in (None, 200):
         die(f"New World SSO exchange failed (HTTP {sso.get('statusCode')})")
     edge_access = next(
@@ -578,7 +599,7 @@ def nonempty_list_name(value: str) -> str:
 
 
 def print_json(data: Any) -> None:
-    print(json.dumps(data, indent=2, ensure_ascii=False))
+    print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
 
 
 def cmd_token(args: argparse.Namespace) -> None:
@@ -591,7 +612,12 @@ def cmd_token(args: argparse.Namespace) -> None:
 
 def cmd_stores(args: argparse.Namespace) -> None:
     data = api("GET", "/store")
-    stores = data.get("stores", data if isinstance(data, list) else [])
+    if isinstance(data, dict) and isinstance(data.get("stores"), list):
+        stores = [s for s in data["stores"] if isinstance(s, dict)]
+    elif isinstance(data, list):
+        stores = [s for s in data if isinstance(s, dict)]
+    else:
+        die("schema error: unexpected /store response shape", 6)
     q = (args.query or "").lower()
     if q:
         stores = [s for s in stores if q in (s.get("name", "") + " " + s.get("address", "")).lower()]
@@ -610,11 +636,15 @@ def cmd_stores(args: argparse.Namespace) -> None:
 
 def cmd_categories(args: argparse.Namespace) -> None:
     data = api("GET", f"/store/{args.store_id}/categories")
+    if not isinstance(data, list):
+        die("schema error: unexpected /categories response shape", 6)
     if args.json:
         print_json(data)
         return
     def walk(nodes: list[dict], depth: int = 0):
         for n in nodes:
+            if not isinstance(n, dict):
+                continue
             print("  " * depth + "- " + n.get("name", ""))
             if depth < args.depth:
                 walk(n.get("children") or [], depth + 1)
@@ -702,7 +732,9 @@ def search_payload(query: str, store_id: str, limit: int, page: int, promo_only:
 
 def cmd_search(args: argparse.Namespace) -> None:
     data = api("POST", "/search/paginated/products", search_payload(args.query, args.store_id, args.limit, args.page, args.promo))
-    products = data.get("products") or []
+    if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+        die("schema error: unexpected /search/paginated/products response shape", 6)
+    products = [p for p in data["products"] if isinstance(p, dict)]
     if args.json:
         print_json(data)
         return
@@ -731,7 +763,9 @@ def normalize_product_id_for_sale(pid: str, sale_type: str) -> str:
 def cmd_product(args: argparse.Namespace) -> None:
     ids = [normalize_product_id(x) for x in args.product_ids]
     data = api("POST", f"/store/{args.store_id}/decorateProducts", {"productIds": ids})
-    products = data.get("products") or []
+    if not isinstance(data, dict) or not isinstance(data.get("products"), list):
+        die("schema error: unexpected /decorateProducts response shape", 6)
+    products = [p for p in data["products"] if isinstance(p, dict)]
     if args.json:
         print_json(data)
         return
@@ -1244,8 +1278,10 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
         sp.add_argument("list_id")
         sp.add_argument("product_id")
         sp.add_argument("--sale-type", choices=("UNITS", "WEIGHT"), default="UNITS")
-        if command != "list-remove":
+        if command == "list-add":
             sp.add_argument("--quantity", type=positive_quantity, default=1)
+        elif command == "list-update":
+            sp.add_argument("--quantity", type=positive_quantity, required=True)
         else:
             sp.set_defaults(quantity=0)
             sp.add_argument("--yes", action="store_true", help="confirm product removal")
@@ -1264,11 +1300,18 @@ def build_parser(include_account: bool | None = None) -> argparse.ArgumentParser
         sp = sub.add_parser(command, help=help_text)
         sp.add_argument("product_id")
         sp.add_argument("--sale-type", choices=("UNITS", "WEIGHT"), default="UNITS")
-        if command != "cart-remove":
+        if command == "cart-add":
             sp.add_argument(
                 "--quantity",
                 type=positive_cart_quantity,
                 default=1,
+                help="units for UNITS products; grams for WEIGHT products",
+            )
+        elif command == "cart-update":
+            sp.add_argument(
+                "--quantity",
+                type=positive_cart_quantity,
+                required=True,
                 help="units for UNITS products; grams for WEIGHT products",
             )
         else:

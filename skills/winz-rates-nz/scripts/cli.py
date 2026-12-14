@@ -14,14 +14,31 @@ import re
 import sys
 import time
 import urllib.parse
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
 BASE = "https://www.workandincome.govt.nz"
+ALLOWED_HOSTS = ["www.workandincome.govt.nz"]
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146 Safari/537.36"
 DEFAULT_TIMEOUT = 30
+
+
+NZ_TZ = ZoneInfo("Pacific/Auckland")
+
+
+def default_rate_year(now: datetime | None = None) -> int:
+    """Return the current NZ April benefit-rate year (rolls over each 1 April NZ time)."""
+    if now is None:
+        today = datetime.now(NZ_TZ).date()
+    elif now.tzinfo is None:
+        today = now.replace(tzinfo=timezone.utc).astimezone(NZ_TZ).date()
+    else:
+        today = now.astimezone(NZ_TZ).date()
+    return today.year if today.month >= 4 else today.year - 1
 
 
 class UpstreamBlocked(RuntimeError):
@@ -45,12 +62,13 @@ def fetch(path_or_url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[str, str, i
             timeout=timeout,
             headers={"Accept-Language": "en-NZ,en;q=0.9"},
             accept="text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            allowed_hosts=ALLOWED_HOSTS,
         )
         return body.decode("utf-8", "replace"), final_url, 200
     except nzfetch.Blocked as e:
         raise UpstreamBlocked(f"HTTP block from Work and Income, likely bot/data-centre protection: {e}") from e
     except nzfetch.FetchError as e:
-        die(f"{e}")
+        die(f"upstream unavailable: {e}", 5)
         raise
 
 
@@ -92,8 +110,7 @@ def parse_rows(table_html: str) -> list[list[str]]:
     rows: list[list[str]] = []
     for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", table_html, flags=re.I | re.S):
         cells = [strip_tags(c) for c in re.findall(r"<t[dh]\b[^>]*>(.*?)</t[dh]>", tr, flags=re.I | re.S)]
-        cells = [c for c in cells if c]
-        if cells:
+        if any(cells):
             rows.append(cells)
     return rows
 
@@ -245,6 +262,9 @@ def parse_benefit_list(page_html: str, source_url: str, status: int, elapsed_ms:
             href = attr(match.group(1), "href") or ""
             append_card(f'<a href="{html.escape(href, quote=True)}">{match.group(2)}</a><p>{match.group(3)}</p>')
 
+    if not benefits:
+        die("no A-Z benefit links found on Work and Income page; markup may have changed", 6)
+
     return {
         "source_url": source_url,
         "status": status,
@@ -297,8 +317,10 @@ def parse_links(content: str) -> list[dict[str, str]]:
 
 def get_benefit(slug: str) -> dict[str, Any]:
     slug = slug.removesuffix(".html").strip("/")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", slug.lower()):
+        die(f"invalid benefit slug {slug!r}: expected letters, digits, and hyphens only", 2)
     started = time.perf_counter()
-    body, final_url, status = fetch(f"/products/a-z-benefits/{urllib.parse.quote(slug)}.html")
+    body, final_url, status = fetch(f"/products/a-z-benefits/{urllib.parse.quote(slug, safe='')}.html")
     content = main_content(body)
     sections = parse_sections(content)
     eligibility = [s for s in sections if re.search(r"(who can get|can get|qualify|eligible|criteria)", s["title"], flags=re.I)]
@@ -384,26 +406,27 @@ def cmd_benefits(args: argparse.Namespace) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Query public Work and Income NZ benefit rates and A-Z benefit pages")
     sub = parser.add_subparsers(dest="command", required=True)
+    rate_year = default_rate_year()
 
     rates = sub.add_parser("rates", help="List or inspect annual Work and Income benefit-rate tables")
-    rates.add_argument("--year", type=int, default=2026, help="April rates page year, e.g. 2026")
+    rates.add_argument("--year", type=int, default=rate_year, help=f"April rates page year (default: {rate_year})")
     rates.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     rates_sub = rates.add_subparsers(dest="rates_command")
     rates_get = rates_sub.add_parser("get", help="Inspect one payment/rate section by slug")
     rates_get.add_argument("payment_slug", help="Section slug, e.g. jobseeker-support")
-    rates_get.add_argument("--year", type=int, default=2026, help="April rates page year, e.g. 2026")
-    rates_get.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    rates_get.add_argument("--year", type=int, default=argparse.SUPPRESS, help=f"April rates page year (default: {rate_year})")
+    rates_get.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Emit machine-readable JSON")
     rates.set_defaults(func=cmd_rates)
 
     benefits = sub.add_parser("benefits", help="List or inspect Work and Income A-Z benefit entitlement pages")
     benefits.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     benefits_sub = benefits.add_subparsers(dest="benefits_command")
     benefits_list = benefits_sub.add_parser("list", help="List A-Z benefit pages")
-    benefits_list.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    benefits_list.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Emit machine-readable JSON")
     benefits_list.set_defaults(benefits_command="list")
     benefits_get = benefits_sub.add_parser("get", help="Inspect one A-Z benefit page by slug")
     benefits_get.add_argument("slug", help="Benefit page slug, e.g. accommodation-supplement")
-    benefits_get.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    benefits_get.add_argument("--json", action="store_true", default=argparse.SUPPRESS, help="Emit machine-readable JSON")
     benefits.set_defaults(func=cmd_benefits, benefits_command="list")
     return parser
 

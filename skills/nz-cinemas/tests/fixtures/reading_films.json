@@ -1,0 +1,17 @@
+[
+  {
+    "movieId": "RM501",
+    "movieGroupId": "MG501",
+    "sessionId": "RS9001",
+    "movieName": "Spider-Man: No Way Home",
+    "cinemaId": "lynnmall",
+    "cinemaName": "Reading Cinemas LynnMall",
+    "showDateTime": "2026-07-20T17:45:00",
+    "bussinessDate": "2026-07-20",
+    "screenName": "Titan XC",
+    "sessionAttributes": "TITAN XC, Dolby Atmos",
+    "availableSeats": 64,
+    "movieDuration": "148",
+    "image": "spider-man"
+  }
+]

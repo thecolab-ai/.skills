@@ -60,10 +60,10 @@ Run commands through `scripts/cli.py`. Every command accepts `--json`.
 | Command | Purpose |
 | --- | --- |
 | `datasets` | Report data.govt.nz package metadata, resource URLs, dashboard URL, and caveats |
-| `chargers [--region REGION] [--district DISTRICT] [--min-kw KW] [--current AC|DC] [--operator TEXT]` | Return public charger unit rows with site, points, current, kW, lat/lon, locality, and connectors |
-| `metrics --level region|district [--region REGION] [--district DISTRICT] [--sort FIELD]` | Return EECA EV metrics including BEVs, charge points, sites, kW, BEVs per charge point, penetration, and per-capita values |
-| `cofunded [--status live|in-progress] [--region REGION] [--district DISTRICT] [--min-kw KW]` | Return EECA co-funded charger applications and pipeline rows |
-| `summary --level region|district [--min-kw KW] [--region REGION] [--district DISTRICT]` | Aggregate charger units into charge points, sites, DC fast sites, total kW, BEVs per point, and kW per BEV |
+| `chargers [--region REGION] [--district DISTRICT] [--min-kw KW] [--current AC|DC] [--operator TEXT] [--limit N]` | Return public charger unit rows with site, points, current, kW, lat/lon, locality, and connectors |
+| `metrics --level region|district [--region REGION] [--district DISTRICT] [--sort FIELD] [--limit N]` | Return EECA EV metrics including BEVs, charge points, sites, kW, BEVs per charge point, penetration, and per-capita values |
+| `cofunded [--status live|in-progress] [--region REGION] [--district DISTRICT] [--min-kw KW] [--limit N]` | Return EECA co-funded charger applications and pipeline rows |
+| `summary --level region|district [--min-kw KW] [--region REGION] [--district DISTRICT] [--limit N]` | Aggregate charger units into charge points, sites, DC fast sites, total kW, BEVs per point, and kW per BEV |
 
 ## Examples
 
@@ -86,6 +86,10 @@ python3 skills/eeca-ev-chargers-nz/scripts/cli.py summary --level region --min-k
   metric CSV can differ if it uses different timing or source aggregation.
 - DC fast sites in `summary` are sites with at least one DC unit rated 50 kW or
   above.
+- `--limit N` (default `20`, must be `>= 1`) caps `records` returned while
+  `count` and `charge_points` report totals across all matching rows alongside
+  `returned_count` and `truncated`.
+- On `metrics` and `summary`, `--district` requires `--level district`.
 - Source URLs, field notes, and caveats are in `references/source-notes.md`.
 - Run `python3 scripts/smoke_test.py` to verify the live data path.
 

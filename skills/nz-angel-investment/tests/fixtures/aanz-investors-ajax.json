@@ -1,0 +1,5 @@
+{
+  "found_posts": 2,
+  "max_num_pages": 1,
+  "html": "<div class=\"lf-item-container listing-preview region-auckland region-waikato\" data-id=\"listing-id-101\" data-locations=\"[{&quot;address&quot;:&quot;Auckland, New Zealand&quot;,&quot;lat&quot;:-36.8485,&quot;lng&quot;:174.7633}]\"><a href=\"https://www.angelassociation.co.nz/member/harbour-angels/\"><h4 class=\"case27-primary-text listing-preview-title\">Harbour Angels</h4><h6>Early-stage deep-tech &amp; SaaS syndicate</h6><p>Email: team@harbour-angels.example</p></a></div><div class=\"lf-item-container listing-preview region-wellington\" data-id=\"listing-id-202\" data-locations=\"[{&quot;address&quot;:&quot;Wellington, New Zealand&quot;,&quot;lat&quot;:-41.2865,&quot;lng&quot;:174.7762}]\"><a href=\"https://www.angelassociation.co.nz/member/capital-seed/\"><h4 class=\"case27-primary-text listing-preview-title\">Capital Seed Network</h4><h6>Wellington angel investors</h6></a></div>"
+}
