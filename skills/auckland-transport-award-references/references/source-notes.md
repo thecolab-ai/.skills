@@ -71,3 +71,41 @@ the accepted format. Eight-digit RFx IDs are required.
   or unreadable paths and exit 6 signals malformed CSV or incompatible data.
 - Health is recorded as `gated`. The repository verifies the matcher offline
   with synthetic fixtures only and does not probe the AT or MBIE sources.
+
+## Why does GETS say No Winner?
+
+Start with an Auckland Transport (AT) contract register row. Keep the exact
+printed reference, PDF page, title, amount, supplier label and creation date.
+Use the MBIE award notices file to find the Government Electronic Tenders
+Service (GETS) RFx ID. Then read the whole outcome. A date when AT created
+a record may differ from the dates of selection, signature and payment.
+
+### Follow the three invented references
+
+Run the example in the skill and inspect `results[0].counts` and
+`results[0].review`. The three input files are in `tests/fixtures`.
+
+| Register reference | Result | Why it matters |
+|---|---|---|
+| 000-00-001-TPS | stem_only | The award file ends in PWP. Removing the suffix would create a false match. |
+| 000-00-002-PWP | check_stage_and_scope | The register has an entry, the export says Not Awarded and the checked outcome says No Winner. Look for a replacement process. |
+| 000-00-003-PWP | both_marked_awarded | The export and checked outcome agree on status. They do not establish a paid amount. |
+
+The expected `full_reference_matches` is 2. The third reference above counts
+as an agreement and does not need a review row. Do not count all the review
+rows as conflicting awards.
+
+### How to test a possible discrepancy
+
+- Check the agency, suffix, lot, location and stage. A common numeric stem
+  can link a design service and a physical works package on the same site.
+  A supplier label cut short in a PDF is insufficient to identify the company.
+- Inspect the outcome text even when it begins with No Winner. A following
+  sentence may name a successful tenderer. If the text and status disagree,
+  keep the entry unresolved until an original decision clarifies it.
+- Look for a cancellation, reissue, new RFx or later panel order. Ask which
+  signed order links the works to the tender. Keep the original published
+  value separate from variations, invoices and net payments.
+- Report denominator and exclusions with the two file dates and record
+  locators. Keep the original reference in any public correction so another
+  reader can check it without repeating a broad search.

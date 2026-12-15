@@ -1,6 +1,6 @@
 ---
 name: gets-supplier-history-nz
-description: "Compare two local MBIE GETS supplier CSV releases by RFx ID. Use to check published supplier name or NZBN changes, repeated supplier profiles and different captures of the same report."
+description: "Why did a supplier name or NZBN change on an old New Zealand tender? Compare two local MBIE GETS supplier CSV snapshots by RFx ID. Check historical supplier data, repeated profiles and revised downloads. Cannot verify payments."
 license: MIT
 compatibility: "Requires Python 3.10+ and two original local CSV files. No network access."
 metadata:
@@ -37,6 +37,8 @@ From the repository root, run the supplied synthetic example.
 ```sh
 python3 skills/gets-supplier-history-nz/scripts/cli.py compare skills/gets-supplier-history-nz/tests/fixtures/before.csv skills/gets-supplier-history-nz/tests/fixtures/after.csv --json
 ```
+
+Check the example first. Its six matched tender IDs include five comparable NZBN pairs. Two labels change and one NZBN changes. These counts answer different questions. See the [worked example](references/source-notes.md).
 
 Replace the two paths with the original local CSVs for a real comparison. The default shows totals. Add `--detail changes --json` for changed RFx IDs, record numbers and contrasting groups, or `--detail all --json` for all IDs with one row in each release. No network calls are made.
 
