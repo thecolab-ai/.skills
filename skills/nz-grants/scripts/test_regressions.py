@@ -184,6 +184,8 @@ EXIT_ROWS = [
     ("rc4 funds transport error", "fetch_error", ["funds", "--json"], 5),
     ("rc4 funds blocked fetch", "blocked", ["funds", "--json"], 4),
     ("class4 HTML maintenance page in place of CSV is schema", MAINTENANCE_PAGE, ["class4", "--json"], 6),
+    ("class4 empty response in place of CSV is schema", b"", ["class4", "--json"], 6),
+    ("class4 JSON response in place of CSV is schema", b'{"error":"unavailable"}', ["class4", "--json"], 6),
     ("rc4 class4 NaN amounts emit strict JSON", CLASS4_NAN_CSV, ["class4", "--json"], 0),
 ]
 
@@ -228,6 +230,22 @@ class ExitCodeRegressionTable(unittest.TestCase):
                 json.loads(emitted, parse_constant=lambda token: self.fail(f"non-finite JSON {token}"))
                 if expected == 4:
                     self.assertIs(json.loads(emitted).get("blocked"), True)
+
+    def test_class4_optional_columns(self):
+        cli = load_cli()
+        url = cli.CLASS4_FALLBACK_CSV
+        for csv_body, expected in (
+            (b"Status\nAccepted\n", {"Status": "Accepted"}),
+            (b"Organisation_Name\nCommunity Trust\n", {"Organisation_Name": "Community Trust"}),
+        ):
+            stdout, stderr = io.StringIO(), io.StringIO()
+            with self.subTest(csv=csv_body), \
+                    patch.object(cli, "class4_csv_url", return_value=(url, [], None)), \
+                    patch.object(cli.nzfetch, "fetch_bytes", return_value=(csv_body, "text/csv", url)), \
+                    redirect_stdout(stdout), redirect_stderr(stderr):
+                code = cli.main(["class4", "--json"])
+                self.assertEqual(code, 0, stderr.getvalue())
+                self.assertEqual(json.loads(stdout.getvalue())["records"], [expected])
 
 
 if __name__ == "__main__":
