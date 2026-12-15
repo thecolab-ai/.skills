@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test plus offline URL-credential and date-window checks."""
+"""Deterministic repository contract test plus offline URL-credential, --limit and date-window checks."""
 import io
 import json
 import sys
@@ -43,6 +43,15 @@ LIST_HTML = "<ul>" + "".join(
         ("late-2024", "10 December 2024"),
     )
 ) + "</ul>"
+
+# Synthetic rows for the --limit checks, in the list markup the parser reads (live capture was HTTP 403).
+LIMIT_LIST_HTML = "".join(
+    '<li class="search-results-semantic__result-item">'
+    f'<h3><a href="/library/warnings-and-alerts/item-{n}/">Item {n}</a></h3>'
+    f'<p>Summary {n}</p><span class="search-results-semantic__date">{n} May 2025</span></li>'
+    for n in (3, 2, 1)
+)
+CSV_BODY = "Date,Title,Content\n2025-05-03,A,a\n2025-05-02,B,b\n2025-05-01,C,c\n"
 
 
 def run_cli(argv, body=DETAIL_HTML):
@@ -134,6 +143,32 @@ def credential_checks():
     print("[PASS] plain slugs and FMA URLs are fetched unchanged")
 
 
+def limit_checks():
+    listing = (["warnings", "list"], ["providers", "list"], ["crowdfunding-platforms"], ["advice-providers"],
+               ["provider-search", "ltd"])
+    for base in listing:
+        for bad in ("0", "-1"):
+            code, out, err, fetched = run_cli([*base, "--limit", bad, "--json"], LIMIT_LIST_HTML)
+            assert code == 2 and not fetched and "Traceback" not in err, (base, bad, code, fetched)
+            assert "must be 1 or more" in err
+        code, out, _err, _ = run_cli([*base, "--limit", "1", "--json"], LIMIT_LIST_HTML)
+        assert code == 0, (base, code)
+    code, out, _err, _ = run_cli(["warnings", "list", "--limit", "2", "--json"], LIMIT_LIST_HTML)
+    assert [r["id"] for r in json.loads(out)["records"]] == ["item-3", "item-2"]
+    print("[PASS] list commands reject --limit below 1 before fetching")
+
+    download = ["warnings", "download", "--date-from", "2025-05-01", "--date-to", "2025-05-31"]
+    for bad in ("0", "-1"):
+        code, out, err, fetched = run_cli([*download, "--limit", bad, "--json"], CSV_BODY)
+        assert code == 2 and not fetched and "Traceback" not in err, (bad, code, fetched)
+        assert "must be 1 or more" in err
+    for limit, want in (("1", 1), ("2", 2)):
+        code, out, _err, _ = run_cli([*download, "--limit", limit, "--json"], CSV_BODY)
+        meta = json.loads(out)["meta"]
+        assert code == 0 and (meta["total_rows"], meta["returned"]) == (3, want), (limit, meta)
+    print("[PASS] warnings download rejects --limit below 1 before fetching")
+
+
 def date_window_checks():
     for until, want in (
         ("2025", ["year-end-2025", "mid-2025", "new-year-2025"]),
@@ -157,5 +192,6 @@ def date_window_checks():
 
 if __name__ == "__main__":
     credential_checks()
+    limit_checks()
     date_window_checks()
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))
