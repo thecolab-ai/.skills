@@ -43,7 +43,11 @@ its downloads. A later capture may differ even for the same report date.
 The accepted AT reference has three, two, then three or four digits separated
 by hyphens. The category starts with a letter and contains two to five
 alphanumeric characters. A numeric lot suffix is optional. Category case and
-spaces at the final separator are normalised. Eight-digit RFx IDs are required.
+spaces at the final separator are normalised. The matcher treats U+2010
+(HYPHEN) as an ASCII hyphen in references, as seen in the
+[AT May 2021 register, p. 8](https://at.govt.nz/media/1985953/awarded-contracts_fy21-may.pdf#page=8).
+Keep the raw transcription for review. Other dash characters remain outside
+the accepted format. Eight-digit RFx IDs are required.
 
 - `full_reference_matches` counts distinct full references before ambiguity
   checks. `stem_only_entries` counts distinct register entries whose numeric

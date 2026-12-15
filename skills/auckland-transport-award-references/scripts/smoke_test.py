@@ -45,6 +45,21 @@ class ReferenceTests(unittest.TestCase):
         for ref in ["", "000-00-001", "000-00-1-TPS", "000-00-001-TPS?", "00-00-001-PWP"]:
             self.assertIsNone(reference(ref))
 
+    def test_pdf_hyphens_preserve_full_reference(self):
+        self.entry[0] = "000\u201000\u2010001\u2010PWP"
+        result = self.compare()
+        self.assertEqual(result["counts"]["full_reference_matches"], 1)
+        self.assertEqual(result["review"][0]["reason"], "check_stage_and_scope")
+        self.assertEqual(reference("000-00-001-GS\u201004"), "000-00-001-GS-04")
+        self.assertIsNone(reference("000-00-001\u2013PWP"))
+
+    def test_pdf_hyphens_do_not_merge_lots(self):
+        self.entry[0] = "000-00-001-PWP\u201004"
+        self.award[2] = "000-00-001-PWP-05"
+        result = self.compare()
+        self.assertEqual(result["counts"]["full_reference_matches"], 0)
+        self.assertEqual(result["review"][0]["reason"], "stem_only")
+
     def test_suffix_collision_is_separate(self):
         self.entry[0] = "000-00-001 TPS"
         result = self.compare()
