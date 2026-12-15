@@ -12,7 +12,7 @@ import re
 from datetime import date, datetime, timedelta
 import sys
 from typing import Any
-from urllib.parse import urlencode, urljoin, urlparse, urlsplit, parse_qs, quote_plus
+from urllib.parse import urlencode, urljoin, urlparse, urlsplit, urlunsplit, parse_qs, quote_plus
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -135,14 +135,17 @@ class UnsafeOperation(RuntimeError):
 CREDENTIALS_MESSAGE = "refusing a URL that contains credentials (userinfo before @); give the plain FMA URL or slug"
 MALFORMED_MESSAGE = "refusing a malformed URL; give the plain FMA URL or slug"
 
-# A userinfo-shaped authority anywhere in the reference: "//...@" (or "scheme:...@"
-# with any run of slashes) before the next path, query or fragment delimiter.
-# Backslashes are folded to slashes first, as WHATWG-style parsers treat them alike.
-_USERINFO_SHAPED = re.compile(r"(?://[^/?#]*@|^\s*[a-z][a-z0-9+.-]*:/*[^/?#]*@)", re.I)
+# The authority of the reference only: after a leading "scheme:" plus any run of
+# slashes (or a leading "//"), up to the first path, query or fragment delimiter.
+# Backslashes are folded to slashes and tab/CR/LF removed first, as WHATWG-style
+# parsers do. An "@" in the path, query or fragment is not userinfo.
+_AUTHORITY = re.compile(r"^\s*(?:[a-z][a-z0-9+.-]*:/*|//+)([^/?#]*)", re.I)
 
 
 def _looks_like_userinfo(ref: str) -> bool:
-    return bool(_USERINFO_SHAPED.search(ref.replace("\\", "/")))
+    folded = re.sub(r"[\t\r\n]", "", ref).replace("\\", "/")
+    match = _AUTHORITY.match(folded)
+    return bool(match and "@" in match.group(1))
 
 
 def guard_input_url(ref: str) -> str | None:
@@ -599,6 +602,10 @@ def output_error(err: Exception, command: str, json_mode: bool, source_url: str 
             "at": datetime.utcnow().isoformat() + "Z",
         },
     }
+
+    if isinstance(err, UnsafeOperation) and payload["meta"]["source_url"]:
+        # A refused reference may repeat its credential in the query or fragment.
+        payload["meta"]["source_url"] = urlunsplit(urlsplit(payload["meta"]["source_url"])._replace(query="", fragment=""))
 
     if isinstance(err, UpstreamUnavailable):
         payload["error"] = "upstream_unavailable"

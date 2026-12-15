@@ -142,6 +142,28 @@ def credential_checks():
         assert payload["meta"]["source_url"] == want
     print("[PASS] plain slugs and FMA URLs are fetched unchanged")
 
+    # An "@" outside the authority (query, path) is not userinfo and must be fetched as main does.
+    for command, base in (("warnings", "https://www.fma.govt.nz/library/warnings-and-alerts/example/"),
+                          ("providers", "https://www.fma.govt.nz/business/licensed-providers/example/")):
+        for ref in (base + "?ref=https://example.invalid&email=review@example.invalid",
+                    base.rstrip("/").rsplit("/", 1)[0] + "/people/a@b"):
+            for mode in ([], ["--json"]):
+                code, out, err, fetched = run_cli([command, "get", ref, *mode])
+                assert code == 0 and fetched == [ref], (command, ref, mode, code, fetched, err)
+                assert "Traceback" not in err, (command, ref)
+    print("[PASS] an @ in the path or query is not refused")
+
+    secret = "SECRET" + "-498"
+    ref = "https://u:" + secret + "@www.fma.govt.nz/x?token=" + secret + "#" + secret
+    for command in ("warnings", "providers"):
+        for mode in ([], ["--json"]):
+            code, out, err, fetched = run_cli([command, "get", ref, *mode])
+            assert code == 7 and fetched == [], (command, mode, code, fetched)
+            assert secret not in out + err, (command, mode, "secret echoed from query")
+            if mode:
+                assert json.loads(out)["meta"]["source_url"] == "https://www.fma.govt.nz/x", (command, out)
+    print("[PASS] refused URLs drop the query and fragment from meta.source_url")
+
 
 def limit_checks():
     listing = (["warnings", "list"], ["providers", "list"], ["crowdfunding-platforms"], ["advice-providers"],
