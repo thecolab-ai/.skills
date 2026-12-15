@@ -61,3 +61,4 @@ Observed limitation:
 
 - Upstream pages may return Incapsula/anti-bot style 403 in some hosts.
 - Commands return `upstream_unavailable` with exit code 2 to avoid fabricating results.
+- `warnings get` and `providers get` refuse a URL that contains credentials (`user:password@`) before fetching. They return `unsupported_operation` with exit code 7 and strip the credentials from the error's `source_url`.

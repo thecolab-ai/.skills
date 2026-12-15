@@ -128,6 +128,31 @@ class NotFound(RuntimeError):
     pass
 
 
+class UnsafeOperation(RuntimeError):
+    pass
+
+
+def reject_url_credentials(url: str) -> None:
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return
+    if parsed.username is not None or parsed.password is not None:
+        raise UnsafeOperation("refusing a URL that contains credentials (user:password@); pass the plain FMA URL or slug")
+
+
+def redact_url_credentials(url: str | None) -> str | None:
+    if not url:
+        return url
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return url
+    if parsed.username is None and parsed.password is None:
+        return url
+    return parsed._replace(netloc=parsed.netloc.rpartition("@")[2]).geturl()
+
+
 def normalize(text: Any) -> str:
     if text is None:
         return ""
@@ -532,7 +557,7 @@ def output_error(err: Exception, command: str, json_mode: bool, source_url: str 
         "kind": command,
         "message": str(err),
         "meta": {
-            "source_url": source_url,
+            "source_url": redact_url_credentials(source_url),
             "source": "FMA",
             "at": datetime.utcnow().isoformat() + "Z",
         },
@@ -543,6 +568,9 @@ def output_error(err: Exception, command: str, json_mode: bool, source_url: str 
         code = 2
     elif isinstance(err, NotFound):
         payload["error"] = "not_found"
+    elif isinstance(err, UnsafeOperation):
+        payload["error"] = "unsupported_operation"
+        code = 7
 
     if json_mode:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
@@ -600,8 +628,9 @@ def command_warning_get(args: argparse.Namespace) -> int:
             source_url = f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{source_url.strip('/')}/"
 
     try:
+        reject_url_credentials(source_url)
         record = warning_detail(source_url, args.timeout)
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, UnsafeOperation) as exc:
         output_error(exc, command="fma_warning_get", json_mode=args.json, source_url=source_url)
 
     payload = {
@@ -779,8 +808,9 @@ def command_provider_list(args: argparse.Namespace) -> int:
 def command_provider_get(args: argparse.Namespace) -> int:
     try:
         provider_url = resolve_provider_url(args.provider_id)
+        reject_url_credentials(provider_url)
         record = fetch_provider_page(provider_url, args.timeout)
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, UnsafeOperation) as exc:
         output_error(
             exc,
             command="fma_provider_get",
