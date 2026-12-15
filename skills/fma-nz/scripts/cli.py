@@ -842,16 +842,6 @@ def positive_int(value: str) -> int:
     return number
 
 
-def non_negative_int(value: str) -> int:
-    try:
-        number = int(value)
-    except ValueError:
-        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}")
-    if number < 0:
-        raise argparse.ArgumentTypeError("must be 0 or more")
-    return number
-
-
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="emit JSON output")
@@ -883,7 +873,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     warnings_download.add_argument("--date-from", required=True, help="start date YYYY-MM-DD")
     warnings_download.add_argument("--date-to", required=True, help="end date YYYY-MM-DD")
-    warnings_download.add_argument("--limit", type=non_negative_int, default=5, help="max preview rows")
+    warnings_download.add_argument("--limit", type=positive_int, default=5, help="max preview rows")
     warnings_download.set_defaults(func=command_warning_download)
 
     providers = sub.add_parser(

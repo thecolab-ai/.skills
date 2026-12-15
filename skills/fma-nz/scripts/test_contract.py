@@ -55,14 +55,15 @@ def limit_checks():
     print("[PASS] list commands reject --limit below 1 before fetching")
 
     download = ["warnings", "download", "--date-from", "2025-05-01", "--date-to", "2025-05-31"]
-    code, out, err, fetched = run_cli([*download, "--limit", "-1", "--json"], CSV_BODY)
-    assert code == 2 and not fetched and "must be 0 or more" in err, (code, fetched)
-    for limit, want in (("0", 0), ("2", 2)):
+    for bad in ("0", "-1"):
+        code, out, err, fetched = run_cli([*download, "--limit", bad, "--json"], CSV_BODY)
+        assert code == 2 and not fetched and "Traceback" not in err, (bad, code, fetched)
+        assert "must be 1 or more" in err
+    for limit, want in (("1", 1), ("2", 2)):
         code, out, _err, _ = run_cli([*download, "--limit", limit, "--json"], CSV_BODY)
         meta = json.loads(out)["meta"]
         assert code == 0 and (meta["total_rows"], meta["returned"]) == (3, want), (limit, meta)
-    print("[PASS] warnings download rejects a negative --limit; 0 still previews no rows")
-
+    print("[PASS] warnings download rejects --limit below 1 before fetching")
 
 if __name__ == "__main__":
     limit_checks()
