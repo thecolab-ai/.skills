@@ -1,12 +1,61 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test for this skill."""
+"""Deterministic repository contract test plus offline --limit checks."""
+import io
+import json
 import sys
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
 
+import cli  # noqa: E402
 from contract_test import run_contract_test  # noqa: E402
 
+# Synthetic pages in the markup the unchanged parsers read (live capture was HTTP 403).
+SEARCH_HTML = "".join(
+    f'<div><a data-product-code="SYN00{n}" href="/product/SYN00{n}"><span>Synthetic SSD {n}</span></a>'
+    f'<span class="full-price">$1{n}9.95</span></div>'
+    for n in (1, 2, 3)
+)
+STORES_HTML = "".join(
+    f'<div class="col-12 col-xl-3 col-lg-4 col-sm-6 mb-4 stores " data-coord="[-36.8{n}, 174.7{n}]">'
+    f'<h3 class="store-name">Store {n}</h3><h4 class="card-subtitle">{n} Example St, Auckland</h4></div>'
+    for n in (1, 2, 3)
+) + "</div></div></div><footer></footer>"
+
+
+def run_cli(argv, body):
+    fetched = []
+
+    def fake_fetch_bytes(url, **_kw):
+        fetched.append(url)
+        return body.encode(), "text/html", url
+
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(sys, "argv", ["cli.py", *argv]), patch.object(cli.nzfetch, "fetch_bytes", fake_fetch_bytes), \
+            redirect_stdout(out), redirect_stderr(err):
+        try:
+            cli.main()
+            code = 0
+        except SystemExit as exc:
+            code = exc.code
+    return code, out.getvalue(), err.getvalue(), fetched
+
+
+def limit_checks():
+    for argv, body, key in ((["search", "ssd"], SEARCH_HTML, "products"), (["stores"], STORES_HTML, "stores")):
+        for bad in ("0", "-1"):
+            code, _out, err, fetched = run_cli([*argv, "--limit", bad, "--json"], body)
+            assert code == 2 and not fetched and "must be 1 or more" in err, (argv, bad, code, fetched)
+            assert "Traceback" not in err
+        for limit in (1, 2):
+            code, out, _err, _ = run_cli([*argv, "--limit", str(limit), "--json"], body)
+            assert code == 0 and len(json.loads(out)[key]) == limit, (argv, limit, code)
+    print("[PASS] search and stores reject --limit below 1 before fetching")
+
+
 if __name__ == "__main__":
+    limit_checks()
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))

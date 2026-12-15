@@ -128,11 +128,16 @@ def cmd_product(a):
 def cmd_stores(a):
  page,url=fetch(BASE+'/stores')
  output({'kind':'stores','source':'pbtech-nz','source_url':url,'query':a.query,'stores':parse_stores(page,a.limit,a.query)},a.json)
+def positive_int(value):
+ try: number=int(value)
+ except ValueError: raise argparse.ArgumentTypeError(f'invalid int value: {value!r}')
+ if number<1: raise argparse.ArgumentTypeError('must be 1 or more')
+ return number
 def main():
  p=argparse.ArgumentParser(description='Query PB Tech NZ public product and store pages')
  sub=p.add_subparsers(dest='cmd',required=True)
- s=sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit',type=int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_search)
+ s=sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit',type=positive_int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_search)
  s=sub.add_parser('product'); s.add_argument('code_or_url'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_product)
- s=sub.add_parser('stores'); s.add_argument('--query'); s.add_argument('--limit',type=int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_stores)
+ s=sub.add_parser('stores'); s.add_argument('--query'); s.add_argument('--limit',type=positive_int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_stores)
  a=p.parse_args(); a.func(a)
 if __name__=='__main__': main()
