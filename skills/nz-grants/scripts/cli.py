@@ -47,7 +47,6 @@ DEFAULT_TIMEOUT = 20
 MAX_LIMIT = 200
 
 MONEY_FIELDS = ("Amount_Requested_Final", "Amount_Granted_Final", "Amount_Refunded_Clean")
-CLASS4_REQUIRED_FIELDS = ("Status",) + MONEY_FIELDS
 
 
 class UpstreamUnavailable(RuntimeError):
@@ -153,16 +152,13 @@ def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, st
         raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {exc}") from exc
     except nzfetch.FetchError as exc:
         raise UpstreamUnavailable(f"error downloading Class 4 CSV: {exc}") from exc
-    text = io.StringIO(body.decode("utf-8-sig", "replace"))
+    text = body.decode("utf-8-sig", "replace")
+    # Error pages and JSON responses can parse as CSV, even when the fetch succeeds.
+    content = text.lstrip()
+    if not content or content.startswith(("<", "{", "[")):
+        raise SourceSchemaError("source schema: expected Class 4 CSV data")
     try:
-        reader = csv.DictReader(text)
-        # An HTTP 200 error/maintenance page parses as a one-column "CSV"; require
-        # the documented columns so it fails closed instead of matching nothing.
-        missing = [field for field in CLASS4_REQUIRED_FIELDS if field not in (reader.fieldnames or [])]
-        if missing:
-            raise SourceSchemaError(f"source schema changed: Class 4 CSV is missing columns {', '.join(missing)}")
-        for row in reader:
-            yield row
+        yield from csv.DictReader(io.StringIO(text))
     except csv.Error as exc:
         raise SourceSchemaError(f"source schema: invalid Class 4 CSV: {exc}") from exc
 
@@ -222,7 +218,8 @@ def period_matches(row: dict[str, str], period: str | None) -> bool:
 def clean_class4_row(row: dict[str, str]) -> dict[str, Any]:
     out: dict[str, Any] = dict(row)
     for field in MONEY_FIELDS:
-        out[field + "_Number"] = money(row.get(field))
+        if field in row:
+            out[field + "_Number"] = money(row[field])
     year, month = parse_date(row.get("Date_of_Accept/Decline"))
     if year and month:
         out["Period"] = f"{year}-H{1 if month <= 6 else 2}"
