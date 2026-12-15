@@ -833,6 +833,16 @@ def command_provider_sources(args: argparse.Namespace) -> int:
     return 0
 
 
+def positive_int(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: {value!r}")
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be 1 or more")
+    return number
+
+
 def build_parser() -> argparse.ArgumentParser:
     common = argparse.ArgumentParser(add_help=False)
     common.add_argument("--json", action="store_true", help="emit JSON output")
@@ -852,7 +862,7 @@ def build_parser() -> argparse.ArgumentParser:
     warnings_list.add_argument("--query", "-q", default=None, help="keyword search")
     warnings_list.add_argument("--since", default=None, help="only include rows on/after YYYY or YYYY-MM-DD")
     warnings_list.add_argument("--until", default=None, help="only include rows on/before YYYY-MM-DD, or through 31 December for YYYY")
-    warnings_list.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="max rows")
+    warnings_list.add_argument("--limit", type=positive_int, default=DEFAULT_LIMIT, help="max rows")
     warnings_list.set_defaults(func=command_warning_list)
 
     warnings_get = warnings_sub.add_parser("get", help="get one warning by slug or URL", parents=[common])
@@ -864,7 +874,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     warnings_download.add_argument("--date-from", required=True, help="start date YYYY-MM-DD")
     warnings_download.add_argument("--date-to", required=True, help="end date YYYY-MM-DD, or YYYY for 31 December")
-    warnings_download.add_argument("--limit", type=int, default=5, help="max preview rows")
+    warnings_download.add_argument("--limit", type=positive_int, default=5, help="max preview rows")
     warnings_download.set_defaults(func=command_warning_download)
 
     providers = sub.add_parser(
@@ -877,7 +887,7 @@ def build_parser() -> argparse.ArgumentParser:
     providers_list = providers_sub.add_parser("list", help="list providers by type", parents=[common])
     providers_list.add_argument("--type", choices=["all", "crowdfunding", "p2p", "peer_to_peer", "advice"], default="all")
     providers_list.add_argument("--query", "-q", default=None, help="keyword search")
-    providers_list.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="max rows")
+    providers_list.add_argument("--limit", type=positive_int, default=DEFAULT_LIMIT, help="max rows")
     providers_list.set_defaults(func=command_provider_list)
 
     providers_get = providers_sub.add_parser("get", help="get provider details", parents=[common])
@@ -901,7 +911,7 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common],
     )
     alias_platforms.add_argument("--query", "-q", default=None)
-    alias_platforms.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
+    alias_platforms.add_argument("--limit", type=positive_int, default=DEFAULT_LIMIT)
     alias_platforms.set_defaults(
         func=lambda a: command_provider_list(
             argparse.Namespace(
@@ -920,7 +930,7 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common],
     )
     alias_advice.add_argument("--query", "-q", default=None)
-    alias_advice.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
+    alias_advice.add_argument("--limit", type=positive_int, default=DEFAULT_LIMIT)
     alias_advice.set_defaults(
         func=lambda a: command_provider_list(
             argparse.Namespace(
@@ -938,7 +948,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     alias_search.add_argument("query")
     alias_search.add_argument("--type", choices=["all", "crowdfunding", "p2p", "peer_to_peer", "advice"], default="all")
-    alias_search.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
+    alias_search.add_argument("--limit", type=positive_int, default=DEFAULT_LIMIT)
     alias_search.set_defaults(
         func=lambda a: command_provider_list(
             argparse.Namespace(
