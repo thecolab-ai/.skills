@@ -56,7 +56,7 @@ python3 skills/fma-nz/scripts/cli.py <command>
 
 ## Commands
 
-- `warnings list [--query TEXT] [--since YYYY|YYYY-MM-DD] [--until YYYY|YYYY-MM-DD] [--limit N] [--json]` - search/paginate FMA warnings/alerts by text and date window
+- `warnings list [--query TEXT] [--since YYYY|YYYY-MM-DD] [--until YYYY|YYYY-MM-DD] [--limit N] [--json]` - search/paginate FMA warnings/alerts by text and date window. A bare-year `--until` (and `warnings download --date-to`) runs through 31 December
 - `warnings get <slug-or-url> [--json]` - fetch warning detail with source URL, dates, and summary
 - `providers list [--type crowdfunding|p2p|advice|all] [--query TEXT] [--limit N] [--json]` - search FMA licensed-provider listings with type hints
 - `providers get <slug-or-url-or-fsp-number> [--json]` - fetch one licensed-provider detail page

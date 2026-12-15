@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from __future__ import annotations
-import argparse, html, json, re, sys, urllib.parse, urllib.request, urllib.error
+import argparse, html, json, math, re, sys, urllib.parse, urllib.request, urllib.error
 import pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -89,6 +89,11 @@ def parse_product(page, url):
  other_stock=re.search(r'data-stock-other=["\']([^"\']*)',attrs)
  img=re.search(r"<meta property='og:image' content='([^']+)'",page,re.I)
  return {'code':code or facts.get('Part #'),'title':title or None,'price':price,'price_nzd':numeric_price(price),'url':url,'image':img.group(1) if img else None,'stock_pb':pb_stock.group(1) if pb_stock else None,'stock_other':other_stock.group(1) if other_stock else None,'stock_text':clean(stock.group(2)) if stock else None,'part_number':facts.get('Part #') or code,'mpn':facts.get('MPN'),'brand':facts.get('Brand')}
+def coord(value):
+ # Missing, unparsable or non-finite (NaN/Infinity) coordinates become null.
+ try: number=float(value)
+ except (TypeError, ValueError): return None
+ return number if math.isfinite(number) else None
 def parse_stores(page, limit=100, query=None):
  rows=[]
  for m in re.finditer(r'<div class="[^"]*stores[^"]*"[^>]*data-coord="\[([^\]]*)\]"[^>]*>(.*?)(?=<div class="col-12 col-xl-3 col-lg-4 col-sm-6 mb-4 stores |</div>\s*</div>\s*</div>\s*<footer)', page, re.S|re.I):
@@ -100,13 +105,16 @@ def parse_stores(page, limit=100, query=None):
   maps=re.search(r'href="(https://www\.google\.com/maps/[^"]+)"',block)
   txt=clean(block)
   hours='; '.join(re.findall(r'(Monday - Friday\s*:\s*[^<]+|Saturday\s*:\s*[^<]+|Sunday\s*:\s*[^<]+)',block,re.I))
-  row={'name':name,'address':addr,'phone':phone or None,'hours':clean(hours) or None,'latitude':float(coords[0]) if coords and coords[0] else None,'longitude':float(coords[1]) if len(coords)>1 and coords[1] else None,'url':abs_url(link.group(1) if link else None),'maps_url':maps.group(1) if maps else None}
+  row={'name':name,'address':addr,'phone':phone or None,'hours':clean(hours) or None,'latitude':coord(coords[0]) if coords else None,'longitude':coord(coords[1]) if len(coords)>1 else None,'url':abs_url(link.group(1) if link else None),'maps_url':maps.group(1) if maps else None}
   hay=(name+' '+addr+' '+txt).lower()
   if name and (not query or query.lower() in hay): rows.append(row)
   if len(rows)>=limit: break
  return rows
 def output(data, as_json):
- if as_json: print(json.dumps(data,indent=2,ensure_ascii=False)); return
+ if as_json:
+  try: text=json.dumps(data,indent=2,ensure_ascii=False,allow_nan=False)
+  except ValueError: die('source returned a non-finite number',6)
+  print(text); return
  if data['kind']=='search':
   print(f"PB Tech products for {data['query']!r}: {len(data['products'])} shown")
   for p in data['products']: print(f"- {p['code']} {p['title']} — {p.get('price') or 'price n/a'} — {p.get('stock_text') or ''} {p['url']}")

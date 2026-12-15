@@ -23,6 +23,8 @@ Observed row fields include:
 - `Category_1`, `Category_2`.
 - `Territorial_Local_Authority` and `Region`.
 
+Class 4 records include numeric amount fields for the corresponding columns present in the CSV.
+
 The `class4 --period YYYY-H1|YYYY-H2` command derives half-year periods from `Date_of_Accept/Decline` when present. If older rows expose only a year field, they can match the year but cannot be split more precisely by month.
 
 ## CommunityMatters fund/opportunity pages
@@ -37,7 +39,7 @@ Returned opportunity records are deliberately source-backed and conservative: ti
 
 ## Caveats and outage behaviour
 
-- CommunityMatters can return HTTP 403 from headless/cloud environments due to Incapsula/Cloudflare-style protection. This skill reports `blocked` and exits 4 (transport failures exit 5, HTTP 200 pages without fund links or the documented CSV columns exit 6); smoke tests skip cleanly on 4 and 5.
+- CommunityMatters can return HTTP 403 from headless/cloud environments due to Incapsula/Cloudflare-style protection. This skill reports `blocked` and exits 4 (transport failures exit 5, HTTP 200 responses without fund links or with a non-CSV Class 4 payload exit 6); smoke tests skip cleanly on 4 and 5.
 - DIA/data.govt.nz CSV downloads can be large, so Class 4 commands stream rows and cap returned records with `--limit` while still computing totals for all matches.
 - XLSX resources are not parsed because repository convention is Python standard library only. The implementation prefers CSV resources and documents the limitation.
 - Frozen Lottery recipient CSVs on CKAN are out of scope for this skill.

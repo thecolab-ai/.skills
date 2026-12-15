@@ -262,12 +262,13 @@ def build_search_url(base_url: str, query: str | None, start: int | None = None)
     return f"{base_url}?{urlencode(params)}"
 
 
-def parse_date_range(value: str | None) -> date | None:
+def parse_date_range(value: str | None, end_of_year: bool = False) -> date | None:
     if not value:
         return None
     value = value.strip()
     if re.fullmatch(r"\d{4}", value):
-        return date(int(value), 1, 1)
+        # A bare year as an upper bound covers the whole year.
+        return date(int(value), 12, 31) if end_of_year else date(int(value), 1, 1)
     if re.fullmatch(r"20\d{2}-\d{2}-\d{2}", value):
         return datetime.strptime(value, "%Y-%m-%d").date()
     if re.fullmatch(r"\d{2}/\d{2}/20\d{2}", value):
@@ -294,7 +295,7 @@ def warning_list_items(args: argparse.Namespace) -> list[dict[str, Any]]:
     scanned = 0
     start = 0
     since = parse_date_range(args.since)
-    until = parse_date_range(args.until)
+    until = parse_date_range(args.until, end_of_year=True)
 
     while True:
         query = args.query
@@ -630,7 +631,7 @@ def command_warning_get(args: argparse.Namespace) -> int:
 
 def command_warning_download(args: argparse.Namespace) -> int:
     start = parse_date_range(args.date_from)
-    end = parse_date_range(args.date_to)
+    end = parse_date_range(args.date_to, end_of_year=True)
 
     if not start or not end:
         raise ValueError("--date-from and --date-to are required")
@@ -850,7 +851,7 @@ def build_parser() -> argparse.ArgumentParser:
     warnings_list = warnings_sub.add_parser("list", help="list/search warnings", parents=[common])
     warnings_list.add_argument("--query", "-q", default=None, help="keyword search")
     warnings_list.add_argument("--since", default=None, help="only include rows on/after YYYY or YYYY-MM-DD")
-    warnings_list.add_argument("--until", default=None, help="only include rows on/before YYYY or YYYY-MM-DD")
+    warnings_list.add_argument("--until", default=None, help="only include rows on/before YYYY-MM-DD, or through 31 December for YYYY")
     warnings_list.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="max rows")
     warnings_list.set_defaults(func=command_warning_list)
 
@@ -862,7 +863,7 @@ def build_parser() -> argparse.ArgumentParser:
         "download", help="download warnings CSV by date range", parents=[common]
     )
     warnings_download.add_argument("--date-from", required=True, help="start date YYYY-MM-DD")
-    warnings_download.add_argument("--date-to", required=True, help="end date YYYY-MM-DD")
+    warnings_download.add_argument("--date-to", required=True, help="end date YYYY-MM-DD, or YYYY for 31 December")
     warnings_download.add_argument("--limit", type=int, default=5, help="max preview rows")
     warnings_download.set_defaults(func=command_warning_download)
 
