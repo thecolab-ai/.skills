@@ -25,12 +25,12 @@ MAX_TIMEOUT = 120
 TENANCY_DATA_PAGE = "https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/"
 TENANCY_BOND_DATASETS = {
     "tla": {
-        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-v2.csv?m=bef970379280bdcf81464c5e8a29ab88f4ae7bca4",
+        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-tla-tenancy-december-2026.csv",
         "label": "Rental bond data by Territorial Authority (monthly)",
         "scope": "tla",
     },
     "region": {
-        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-v2.csv?m=f5a009ae246bab76553a0965e4933f454b880a4d",
+        "url": "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/detailed-monthly-region-tenancy-december-2026.csv",
         "label": "Rental bond data by Region (monthly)",
         "scope": "region",
     },
