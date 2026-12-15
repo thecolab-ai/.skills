@@ -132,8 +132,17 @@ class UnsafeOperation(RuntimeError):
     pass
 
 
-CREDENTIALS_MESSAGE = "refusing a URL that contains credentials (user:password@); pass the plain FMA URL or slug"
-MALFORMED_MESSAGE = "refusing a malformed URL; pass the plain FMA URL or slug"
+CREDENTIALS_MESSAGE = "refusing a URL that contains credentials (userinfo before @); give the plain FMA URL or slug"
+MALFORMED_MESSAGE = "refusing a malformed URL; give the plain FMA URL or slug"
+
+# A userinfo-shaped authority anywhere in the reference: "//...@" (or "scheme:...@"
+# with any run of slashes) before the next path, query or fragment delimiter.
+# Backslashes are folded to slashes first, as WHATWG-style parsers treat them alike.
+_USERINFO_SHAPED = re.compile(r"(?://[^/?#]*@|^\s*[a-z][a-z0-9+.-]*:/*[^/?#]*@)", re.I)
+
+
+def _looks_like_userinfo(ref: str) -> bool:
+    return bool(_USERINFO_SHAPED.search(ref.replace("\\", "/")))
 
 
 def guard_input_url(ref: str) -> str | None:
@@ -141,17 +150,18 @@ def guard_input_url(ref: str) -> str | None:
 
     Returns the URL (scheme lowercased) when ``ref`` is an http(s) URL, or None
     when it is a slug. Raises UnsafeOperation, without echoing the input, when
-    the URL carries userinfo or cannot be parsed.
+    the reference carries userinfo in any scheme (including scheme-relative
+    ``//`` and backslash variants) or cannot be parsed.
     """
     try:
         parts = urlsplit(ref.strip())
         has_userinfo = parts.username is not None or parts.password is not None
     except ValueError:
         raise UnsafeOperation(MALFORMED_MESSAGE) from None
+    if has_userinfo or "@" in parts.netloc or _looks_like_userinfo(ref):
+        raise UnsafeOperation(CREDENTIALS_MESSAGE)
     if parts.scheme not in ("http", "https"):
         return None
-    if has_userinfo or "@" in parts.netloc:
-        raise UnsafeOperation(CREDENTIALS_MESSAGE)
     return parts.geturl()
 
 
@@ -161,20 +171,22 @@ def reject_url_credentials(url: str) -> None:
         has_userinfo = parsed.username is not None or parsed.password is not None
     except ValueError:
         raise UnsafeOperation(MALFORMED_MESSAGE) from None
-    if has_userinfo:
+    if has_userinfo or "@" in parsed.netloc or _looks_like_userinfo(url):
         raise UnsafeOperation(CREDENTIALS_MESSAGE)
 
 
 def redact_url_credentials(url: str | None) -> str | None:
     if not url:
         return url
+    url = url.strip()
     try:
         parsed = urlparse(url)
     except ValueError:
         return None
-    if "@" not in parsed.netloc:
-        return url
-    return parsed._replace(netloc=parsed.netloc.rpartition("@")[2]).geturl()
+    if "@" in parsed.netloc:
+        url = parsed._replace(netloc=parsed.netloc.rpartition("@")[2]).geturl()
+    # Anything still userinfo-shaped (odd slashes, backslashes) is dropped outright.
+    return None if _looks_like_userinfo(url) else url
 
 
 def normalize(text: Any) -> str:

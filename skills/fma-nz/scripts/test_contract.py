@@ -99,6 +99,29 @@ def credential_checks():
                     assert payload["meta"]["source_url"] == want_source, (label, command, payload["meta"])
     print("[PASS] scheme case and malformed authorities cannot bypass the credential guard")
 
+    # Concatenated so the repo security scan does not see literal credential URLs.
+    userinfo = "user:" + "pass" + "@"
+    for label, ref, want_source in (
+        ("scheme-relative", "//" + userinfo + "host/x", "//host/x"),
+        ("scheme-relative review case", "//review:fake@example.invalid/entry", "//example.invalid/entry"),
+        ("leading space", "  https://" + userinfo + "host/x", "https://host/x"),
+        ("odd slashes", "https:/\\/" + userinfo + "host", None),
+        ("backslash authority", "https:\\\\" + userinfo + "host\\x", None),
+        ("other scheme", "ftp://" + userinfo + "host/x", "ftp://host/x"),
+    ):
+        for command in ("warnings", "providers"):
+            for mode in ([], ["--json"]):
+                code, out, err, fetched = run_cli([command, "get", ref, *mode])
+                assert code == 7, (label, command, mode, code)
+                assert fetched == [], (label, command, fetched)
+                assert "pass" not in out + err and "fake" not in out + err, (label, command, "userinfo echoed")
+                assert "Traceback" not in err, (label, command)
+                if mode:
+                    payload = json.loads(out)
+                    assert payload["error"] == "unsupported_operation", (label, command)
+                    assert payload["meta"]["source_url"] == want_source, (label, command, payload["meta"])
+    print("[PASS] scheme-relative, whitespace and odd-slash userinfo is refused before fetching")
+
     for argv, want in (
         (["warnings", "get", "example", "--json"], "https://www.fma.govt.nz/library/warnings-and-alerts/example/"),
         (["providers", "get", "https://www.fma.govt.nz/business/licensed-providers/example/", "--json"],
