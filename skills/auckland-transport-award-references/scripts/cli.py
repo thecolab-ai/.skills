@@ -17,6 +17,8 @@ PUBLISHER = "Auckland Transport and MBIE"
 
 def reference(value):
     """Keep the complete suffix, including any lot number, and all leading zeros."""
+    # Some AT PDFs use U+2010 for the separators in contract numbers.
+    value = value.replace("\u2010", "-")
     m = re.fullmatch(r"([0-9]{3}-[0-9]{2}-[0-9]{3,4})(?: *- *| +)"
                      r"([A-Z][A-Z0-9]{1,4}(?:-[0-9]+)?)", value.strip(), re.I | re.ASCII)
     return m[1] + "-" + m[2].upper() if m else None
