@@ -57,6 +57,26 @@ def credential_checks():
                 assert payload["meta"]["source_url"].startswith("https://www.fma.govt.nz/")
     print("[PASS] URLs with credentials are refused before fetching and never echoed")
 
+    path = "/library/warnings-and-alerts/example/"
+    for label, ref, want_source in (
+        ("uppercase scheme", "HTTPS://user:" + MARKER + "@example.invalid" + path, "https://example.invalid" + path),
+        ("mixed-case scheme", "HtTpS://" + MARKER + "@example.invalid" + path, "https://example.invalid" + path),
+        ("malformed authority", "https://user:" + MARKER + "@[bad" + path, None),
+    ):
+        for command in ("warnings", "providers"):
+            for mode in ([], ["--json"]):
+                code, out, err, fetched = run_cli([command, "get", ref, *mode])
+                assert code == 7, (label, command, mode, code)
+                assert fetched == [], (label, command, fetched)
+                assert MARKER not in out + err, (label, command, "credential echoed to output")
+                assert ref not in out + err and "@example" not in out + err and "@[bad" not in out + err, (label, command)
+                assert "Traceback" not in err, (label, command)
+                if mode:
+                    payload = json.loads(out)
+                    assert payload["error"] == "unsupported_operation", (label, command)
+                    assert payload["meta"]["source_url"] == want_source, (label, command, payload["meta"])
+    print("[PASS] scheme case and malformed authorities cannot bypass the credential guard")
+
     for argv, want in (
         (["warnings", "get", "example", "--json"], "https://www.fma.govt.nz/library/warnings-and-alerts/example/"),
         (["providers", "get", "https://www.fma.govt.nz/business/licensed-providers/example/", "--json"],

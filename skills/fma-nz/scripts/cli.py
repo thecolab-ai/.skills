@@ -12,7 +12,7 @@ import re
 from datetime import date, datetime, timedelta
 import sys
 from typing import Any
-from urllib.parse import urlencode, urljoin, urlparse, parse_qs, quote_plus
+from urllib.parse import urlencode, urljoin, urlparse, urlsplit, parse_qs, quote_plus
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -132,13 +132,37 @@ class UnsafeOperation(RuntimeError):
     pass
 
 
+CREDENTIALS_MESSAGE = "refusing a URL that contains credentials (user:password@); pass the plain FMA URL or slug"
+MALFORMED_MESSAGE = "refusing a malformed URL; pass the plain FMA URL or slug"
+
+
+def guard_input_url(ref: str) -> str | None:
+    """Classify a user-supplied reference before any fetch.
+
+    Returns the URL (scheme lowercased) when ``ref`` is an http(s) URL, or None
+    when it is a slug. Raises UnsafeOperation, without echoing the input, when
+    the URL carries userinfo or cannot be parsed.
+    """
+    try:
+        parts = urlsplit(ref.strip())
+        has_userinfo = parts.username is not None or parts.password is not None
+    except ValueError:
+        raise UnsafeOperation(MALFORMED_MESSAGE) from None
+    if parts.scheme not in ("http", "https"):
+        return None
+    if has_userinfo or "@" in parts.netloc:
+        raise UnsafeOperation(CREDENTIALS_MESSAGE)
+    return parts.geturl()
+
+
 def reject_url_credentials(url: str) -> None:
     try:
         parsed = urlparse(url)
+        has_userinfo = parsed.username is not None or parsed.password is not None
     except ValueError:
-        return
-    if parsed.username is not None or parsed.password is not None:
-        raise UnsafeOperation("refusing a URL that contains credentials (user:password@); pass the plain FMA URL or slug")
+        raise UnsafeOperation(MALFORMED_MESSAGE) from None
+    if has_userinfo:
+        raise UnsafeOperation(CREDENTIALS_MESSAGE)
 
 
 def redact_url_credentials(url: str | None) -> str | None:
@@ -147,8 +171,8 @@ def redact_url_credentials(url: str | None) -> str | None:
     try:
         parsed = urlparse(url)
     except ValueError:
-        return url
-    if parsed.username is None and parsed.password is None:
+        return None
+    if "@" not in parsed.netloc:
         return url
     return parsed._replace(netloc=parsed.netloc.rpartition("@")[2]).geturl()
 
@@ -621,11 +645,16 @@ def command_warning_list(args: argparse.Namespace) -> int:
 
 def command_warning_get(args: argparse.Namespace) -> int:
     source_url = args.slug
-    if not re.match(r"^https?://", source_url):
-        if source_url.startswith("/"):
-            source_url = to_abs_url(source_url, FMA_WARNINGS_LIST_URL)
-        else:
-            source_url = f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{source_url.strip('/')}/"
+    try:
+        input_url = guard_input_url(source_url)
+    except UnsafeOperation as exc:
+        output_error(exc, command="fma_warning_get", json_mode=args.json, source_url=redact_url_credentials(source_url.strip()))
+    if input_url:
+        source_url = input_url
+    elif source_url.startswith("/"):
+        source_url = to_abs_url(source_url, FMA_WARNINGS_LIST_URL)
+    else:
+        source_url = f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{source_url.strip('/')}/"
 
     try:
         reject_url_credentials(source_url)
@@ -807,7 +836,16 @@ def command_provider_list(args: argparse.Namespace) -> int:
 
 def command_provider_get(args: argparse.Namespace) -> int:
     try:
-        provider_url = resolve_provider_url(args.provider_id)
+        input_url = guard_input_url(args.provider_id)
+    except UnsafeOperation as exc:
+        output_error(
+            exc,
+            command="fma_provider_get",
+            json_mode=args.json,
+            source_url=redact_url_credentials(args.provider_id.strip()),
+        )
+    try:
+        provider_url = input_url or resolve_provider_url(args.provider_id)
         reject_url_credentials(provider_url)
         record = fetch_provider_page(provider_url, args.timeout)
     except (UpstreamUnavailable, NotFound, UnsafeOperation) as exc:
