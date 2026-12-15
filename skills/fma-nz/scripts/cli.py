@@ -12,7 +12,7 @@ import re
 from datetime import date, datetime, timedelta
 import sys
 from typing import Any
-from urllib.parse import urlencode, urljoin, urlparse, parse_qs, quote_plus
+from urllib.parse import urlencode, urljoin, urlparse, urlsplit, urlunsplit, parse_qs, quote_plus
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -126,6 +126,70 @@ class UpstreamUnavailable(RuntimeError):
 
 class NotFound(RuntimeError):
     pass
+
+
+class UnsafeOperation(RuntimeError):
+    pass
+
+
+CREDENTIALS_MESSAGE = "refusing a URL that contains credentials (userinfo before @); give the plain FMA URL or slug"
+MALFORMED_MESSAGE = "refusing a malformed URL; give the plain FMA URL or slug"
+
+# The authority of the reference only: after a leading "scheme:" plus any run of
+# slashes (or a leading "//"), up to the first path, query or fragment delimiter.
+# Backslashes are folded to slashes and tab/CR/LF removed first, as WHATWG-style
+# parsers do. An "@" in the path, query or fragment is not userinfo.
+_AUTHORITY = re.compile(r"^\s*(?:[a-z][a-z0-9+.-]*:/*|//+)([^/?#]*)", re.I)
+
+
+def _looks_like_userinfo(ref: str) -> bool:
+    folded = re.sub(r"[\t\r\n]", "", ref).replace("\\", "/")
+    match = _AUTHORITY.match(folded)
+    return bool(match and "@" in match.group(1))
+
+
+def guard_input_url(ref: str) -> str | None:
+    """Classify a user-supplied reference before any fetch.
+
+    Returns the URL (scheme lowercased) when ``ref`` is an http(s) URL, or None
+    when it is a slug. Raises UnsafeOperation, without echoing the input, when
+    the reference carries userinfo in any scheme (including scheme-relative
+    ``//`` and backslash variants) or cannot be parsed.
+    """
+    try:
+        parts = urlsplit(ref.strip())
+        has_userinfo = parts.username is not None or parts.password is not None
+    except ValueError:
+        raise UnsafeOperation(MALFORMED_MESSAGE) from None
+    if has_userinfo or "@" in parts.netloc or _looks_like_userinfo(ref):
+        raise UnsafeOperation(CREDENTIALS_MESSAGE)
+    if parts.scheme not in ("http", "https"):
+        return None
+    return parts.geturl()
+
+
+def reject_url_credentials(url: str) -> None:
+    try:
+        parsed = urlparse(url)
+        has_userinfo = parsed.username is not None or parsed.password is not None
+    except ValueError:
+        raise UnsafeOperation(MALFORMED_MESSAGE) from None
+    if has_userinfo or "@" in parsed.netloc or _looks_like_userinfo(url):
+        raise UnsafeOperation(CREDENTIALS_MESSAGE)
+
+
+def redact_url_credentials(url: str | None) -> str | None:
+    if not url:
+        return url
+    url = url.strip()
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return None
+    if "@" in parsed.netloc:
+        url = parsed._replace(netloc=parsed.netloc.rpartition("@")[2]).geturl()
+    # Anything still userinfo-shaped (odd slashes, backslashes) is dropped outright.
+    return None if _looks_like_userinfo(url) else url
 
 
 def normalize(text: Any) -> str:
@@ -533,17 +597,24 @@ def output_error(err: Exception, command: str, json_mode: bool, source_url: str 
         "kind": command,
         "message": str(err),
         "meta": {
-            "source_url": source_url,
+            "source_url": redact_url_credentials(source_url),
             "source": "FMA",
             "at": datetime.utcnow().isoformat() + "Z",
         },
     }
+
+    if isinstance(err, UnsafeOperation) and payload["meta"]["source_url"]:
+        # A refused reference may repeat its credential in the query or fragment.
+        payload["meta"]["source_url"] = urlunsplit(urlsplit(payload["meta"]["source_url"])._replace(query="", fragment=""))
 
     if isinstance(err, UpstreamUnavailable):
         payload["error"] = "upstream_unavailable"
         code = 2
     elif isinstance(err, NotFound):
         payload["error"] = "not_found"
+    elif isinstance(err, UnsafeOperation):
+        payload["error"] = "unsupported_operation"
+        code = 7
 
     if json_mode:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
@@ -594,15 +665,21 @@ def command_warning_list(args: argparse.Namespace) -> int:
 
 def command_warning_get(args: argparse.Namespace) -> int:
     source_url = args.slug
-    if not re.match(r"^https?://", source_url):
-        if source_url.startswith("/"):
-            source_url = to_abs_url(source_url, FMA_WARNINGS_LIST_URL)
-        else:
-            source_url = f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{source_url.strip('/')}/"
+    try:
+        input_url = guard_input_url(source_url)
+    except UnsafeOperation as exc:
+        output_error(exc, command="fma_warning_get", json_mode=args.json, source_url=redact_url_credentials(source_url.strip()))
+    if input_url:
+        source_url = input_url
+    elif source_url.startswith("/"):
+        source_url = to_abs_url(source_url, FMA_WARNINGS_LIST_URL)
+    else:
+        source_url = f"{FMA_WARNINGS_LIST_URL.rstrip('/')}/{source_url.strip('/')}/"
 
     try:
+        reject_url_credentials(source_url)
         record = warning_detail(source_url, args.timeout)
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, UnsafeOperation) as exc:
         output_error(exc, command="fma_warning_get", json_mode=args.json, source_url=source_url)
 
     payload = {
@@ -779,9 +856,19 @@ def command_provider_list(args: argparse.Namespace) -> int:
 
 def command_provider_get(args: argparse.Namespace) -> int:
     try:
-        provider_url = resolve_provider_url(args.provider_id)
+        input_url = guard_input_url(args.provider_id)
+    except UnsafeOperation as exc:
+        output_error(
+            exc,
+            command="fma_provider_get",
+            json_mode=args.json,
+            source_url=redact_url_credentials(args.provider_id.strip()),
+        )
+    try:
+        provider_url = input_url or resolve_provider_url(args.provider_id)
+        reject_url_credentials(provider_url)
         record = fetch_provider_page(provider_url, args.timeout)
-    except (UpstreamUnavailable, NotFound) as exc:
+    except (UpstreamUnavailable, NotFound, UnsafeOperation) as exc:
         output_error(
             exc,
             command="fma_provider_get",
