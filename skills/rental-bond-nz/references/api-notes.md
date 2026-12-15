@@ -6,8 +6,8 @@ rental-bond and market-rent pages on `tenancy.govt.nz`.
 - Rental bond data page:
   - https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/
   - The page links to first-party assets (CSV/ZIP), including:
-    - `detailed-monthly-tla-tenancy-v2.csv`
-    - `detailed-monthly-region-tenancy-v2.csv`
+    - `detailed-monthly-tla-tenancy-december-2026.csv` (the older `-v2.csv` link returns HTTP 404)
+    - `detailed-monthly-region-tenancy-december-2026.csv` (the older `-v2.csv` link returns HTTP 404)
     - `detailed-quarterly-tenancy-2020-to-2026.csv`
 - Market rent data tool:
   - `https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/`
