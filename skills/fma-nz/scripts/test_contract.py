@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test plus offline URL-credential checks."""
+"""Deterministic repository contract test plus offline URL-credential and date-window checks."""
 import io
 import json
 import sys
@@ -21,6 +21,28 @@ DETAIL_HTML = (
     '<head><meta name="description" content="Warning about Example Ltd"></head>'
     "<main><h1>Example Ltd</h1></main>"
 )
+
+
+def list_item(slug, day):
+    # Synthetic row in the warnings-list markup the parser reads (live capture was HTTP 403).
+    return (
+        '<li class="search-results-semantic__result-item">'
+        f'<h3><a href="/library/warnings-and-alerts/{slug}/">{slug.title()}</a></h3>'
+        f"<p>Warning for {slug}</p>"
+        f'<span class="search-results-semantic__date">{day}</span></li>'
+    )
+
+
+LIST_HTML = "<ul>" + "".join(
+    list_item(slug, day)
+    for slug, day in (
+        ("new-year-2026", "1 January 2026"),
+        ("year-end-2025", "31 December 2025"),
+        ("mid-2025", "15 July 2025"),
+        ("new-year-2025", "1 January 2025"),
+        ("late-2024", "10 December 2024"),
+    )
+) + "</ul>"
 
 
 def run_cli(argv, body=DETAIL_HTML):
@@ -89,6 +111,28 @@ def credential_checks():
     print("[PASS] plain slugs and FMA URLs are fetched unchanged")
 
 
+def date_window_checks():
+    for until, want in (
+        ("2025", ["year-end-2025", "mid-2025", "new-year-2025"]),
+        ("2025-12-30", ["mid-2025", "new-year-2025"]),
+        ("31/12/2025", ["year-end-2025", "mid-2025", "new-year-2025"]),
+    ):
+        code, out, _err, _fetched = run_cli(["warnings", "list", "--since", "2025", "--until", until, "--json"], LIST_HTML)
+        ids = [r["id"] for r in json.loads(out)["records"]]
+        assert code == 0 and ids == want, (until, code, ids)
+    print("[PASS] warnings list --until YYYY includes the whole year; explicit days unchanged")
+
+    csv_body = "Date,Title,Content\n2025-07-15,T,C\n"
+    for date_to, want in (("2025", "DateTo=2025-12-31"), ("2025-06-30", "DateTo=2025-06-30")):
+        code, out, _err, fetched = run_cli(
+            ["warnings", "download", "--date-from", "2025", "--date-to", date_to, "--json"], csv_body
+        )
+        assert code == 0 and fetched and fetched[0].endswith(f"DateFrom=2025-01-01&{want}"), (date_to, fetched)
+        assert json.loads(out)["meta"]["from"] == "2025-01-01"
+    print("[PASS] warnings download --date-to YYYY requests through 31 December")
+
+
 if __name__ == "__main__":
     credential_checks()
+    date_window_checks()
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))
