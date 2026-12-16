@@ -24,3 +24,51 @@ Six invented RFx IDs give two changed names and one changed NZBN among five comp
 - Last verified: 2026-12-15
 - Scope covered by verification includes synthetic fixtures and archived supplier files. The parser works offline and does not test website availability.
 - Health is recorded as `gated`: the repository has no live probe of the MBIE download, and offline fixture checks do not establish source health.
+
+## Why did a supplier change on an old tender?
+
+This offline check is for the New Zealand Government Electronic Tenders Service
+(GETS) supplier download. Use it to find a record to reopen, or to ask the
+publisher whether editing a profile affects old exports. An award notices CSV
+answers a different question. The supplier file must have this header in order.
+
+```csv
+RFx ID,Supplier NZBN,Business Name,Full Address,Country,Website,Report Date
+```
+
+RFx ID identifies a tender record. The New Zealand Business Number (NZBN)
+identifies an entity. Keep both as text. A checksum screens for transcription
+problems. It cannot confirm a legal entity or recover digits lost to rounding.
+
+### How to read the example
+
+Open the two CSVs under `tests/fixtures`. Run the example in the skill and
+inspect `results[0].counts`. Append `--detail changes` to the command to see
+where to look in each source.
+
+| Field | Expected | What to check |
+|---|---:|---|
+| common_single_ids | 6 | Each RFx ID appears exactly once on both sides. |
+| both_pass | 5 | One pair lacks two usable identifiers. Keep it outside the NZBN denominator. |
+| label_changes | 2 | Text changed after trimming and uppercasing. This can happen without a change of entity. |
+| nzbn_changes | 1 | One of the five comparable number pairs differs. |
+| both_changed | 0 | Here the two name changes and the number change occur on separate records. |
+
+If `both_pass` is zero, report the number comparison as unavailable even if
+the counter says zero. For an RFx with multiple rows, inspect lots and joint
+suppliers before trying to pair them. Repeated comparisons can include the
+same record. Summing their counts would overstate the number of unique tenders.
+
+### Follow a difference back to the source
+
+1. Record the report date, capture time, original URL, file hash and CSV record
+   numbers on both sides. Same report dates with different bytes need a
+   re-publication check. Archive timestamps alone cannot date an edit.
+2. Read the original RFx outcome, including later corrections, at
+   [GETS](https://www.gets.govt.nz/). Look up complete numbers in the
+   [NZBN Register](https://www.nzbn.govt.nz/). Compare the award date with
+   the entity's incorporation and name history. Ask about a profile update,
+   transfer or correction before concluding the supplier changed.
+3. To answer who was paid, obtain a payment ledger or remittance linked to the
+   signed contract. When sharing a result, give the two dates, denominator,
+   exclusions and an RFx locator. Leave addresses and contact details out.

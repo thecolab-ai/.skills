@@ -1,6 +1,6 @@
 ---
 name: auckland-transport-award-references
-description: "Compare Auckland Transport contract register references with local MBIE award CSVs and manually checked GETS outcomes. Use to detect misleading matches across TPS and PWP suffixes, lots, reused references and changes in procurement status."
+description: "Why does GETS say No Winner when Auckland Transport lists an award? Match New Zealand contract register references to local MBIE award notices and checked GETS outcomes. Keep TPS, PWP, lots and reused numbers distinct. Cannot verify payments."
 license: MIT
 compatibility: "Requires Python 3.10+ and local UTF-8 CSV files. Runs offline."
 metadata:
@@ -42,10 +42,12 @@ d=skills/auckland-transport-award-references/tests/fixtures
 python3 skills/auckland-transport-award-references/scripts/cli.py --register "$d/register.csv" --awards "$d/awards.csv" --notices "$d/notices.csv" --json
 ```
 
+The example has three register entries. Two references match in full. One shares only its numeric stem. See the [worked example](references/source-notes.md).
+
 3. Optionally add `--previous old-awards.csv` for a strictly earlier release.
    Use `--start YYYY-MM-DD` and `--end YYYY-MM-DD` for inclusive register
    creation dates. Inspect the excluded and ambiguous counts before comparing
-   outcomes. The example has two full references and one suffix collision.
+   outcomes.
 4. For each review flag, reopen the register page and the matching notice.
    Check lot, scope, dates and retenders. Report conflicting labels as questions.
    The comparison cannot establish payment, delivery, financial loss or misconduct.

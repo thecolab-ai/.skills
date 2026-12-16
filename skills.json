@@ -274,7 +274,7 @@
     },
     {
       "name": "auckland-transport-award-references",
-      "description": "Compare Auckland Transport contract register references with local MBIE award CSVs and manually checked GETS outcomes. Use to detect misleading matches across TPS and PWP suffixes, lots, reused references and changes in procurement status.",
+      "description": "Why does GETS say No Winner when Auckland Transport lists an award? Match New Zealand contract register references to local MBIE award notices and checked GETS outcomes. Keep TPS, PWP, lots and reused numbers distinct. Cannot verify payments.",
       "path": "skills/auckland-transport-award-references",
       "category": "government",
       "source_owner": "Auckland Transport and MBIE",
@@ -1568,7 +1568,7 @@
     },
     {
       "name": "gets-supplier-history-nz",
-      "description": "Compare two local MBIE GETS supplier CSV releases by RFx ID. Use to check published supplier name or NZBN changes, repeated supplier profiles and different captures of the same report.",
+      "description": "Why did a supplier name or NZBN change on an old New Zealand tender? Compare two local MBIE GETS supplier CSV snapshots by RFx ID. Check historical supplier data, repeated profiles and revised downloads. Cannot verify payments.",
       "path": "skills/gets-supplier-history-nz",
       "category": "government",
       "source_owner": "Ministry of Business, Innovation and Employment",
