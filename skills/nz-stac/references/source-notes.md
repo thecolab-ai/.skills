@@ -2,7 +2,7 @@
 
 Authentication: none
 
-Last verified: 2026-10-12
+Last verified: 2026-12-19
 
 Primary catalogues:
 
@@ -69,6 +69,49 @@ The imagery paths say 2024, while their titles and capture intervals cover
 different acquisition areas; query the relevant collection rather than merging
 them into an assumed single dataset. The example bbox surrounds Mt Albert:
 `174.715,-36.905,174.725,-36.895`.
+
+## Paired aerial survey coverage
+
+The Cathedral Square example in Christchurch uses two public LINZ RGB
+surveys. Discover the selectors with `collections --kind imagery --region
+canterbury` and inspect their published metadata with `info`.
+
+```bash
+python3 skills/nz-stac/scripts/cli.py pairs imagery:canterbury/christchurch_2015-2016_0.075m/rgb/2193 imagery:canterbury/christchurch_2023_0.075m/rgb/2193 --bbox 172.6363,-43.5318,172.6373,-43.5310 --json
+```
+
+- Supply two explicit imagery selectors or canonical `collection.json` HTTPS
+  URLs. Supported collections are aerial photos or imagery according to the
+  published title and use mainland NZ Topo50 tiles in EPSG:2193 with RGB or
+  RGB-NIR products. The bbox must have positive width and height and span at
+  most 0.02° per axis. The command inspects up to 12 item JSON files per survey.
+- Each result gives the shared area of two published tile footprints clipped
+  to the query bbox in WGS84. It supports single-ring, strictly convex
+  polygons with 3–16 vertices and excludes edge contact and areas at or below
+  10⁻¹⁴ square degrees. Other footprints fail explicitly. Use
+  `--format geojson` to map the shared polygons.
+- Capture windows must be strictly disjoint. `capture.basis=item` uses the
+  Item's published instant or range, which may repeat the survey's dates.
+  `capture.basis=survey` uses a single closed Collection interval when the
+  Item provides no capture fields. Title years, creation, processing and
+  update timestamps never serve as capture evidence.
+- `meta.matched` counts all qualifying pairs before the output limit (default
+  20, maximum 50). `meta.truncated` flags a result cap. The metadata also
+  counts common-footprint pairs excluded for missing or overlapping dates.
+  An empty result applies to the two requested surveys and bbox. Access,
+  malformed metadata and exceeded candidate limits return errors.
+- Each tile includes the LINZ publisher, Item and Collection source URLs,
+  capture window, nominal resolution, published licence, and collection
+  providers. Use the actual survey licensor and applicable attribution
+  before reusing data. The command retrieves JSON only. The published
+  footprint can include nodata and cannot establish pixel equivalence, exact
+  registration, image quality, change, or permission to republish.
+  [LINZ aerial imagery attribution guidance](https://www.linz.govt.nz/products-services/data/licensing-and-using-data/attributing-elevation-or-aerial-imagery-data)
+
+The example returned one pair, `BX24_500_028028` in each survey. The Item
+windows were 2016-01-21 to 2016-02-19 UTC and 2023-01-15 to 2023-04-04 UTC.
+Both Collections declare 0.075 m RGB and CC-BY-4.0. Their respective licensors
+are Christchurch City Council and Environment Canterbury.
 
 ## Coastal selector
 

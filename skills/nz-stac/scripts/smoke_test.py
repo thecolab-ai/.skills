@@ -27,6 +27,10 @@ RGB = "imagery:auckland/auckland_2024_0.075m/rgb/2193"
 NIR = "imagery:auckland/auckland_2024_0.075m/rgbnir/2193"
 COASTAL = "coastal:auckland/mangawhai-to-snells_2025/dem_1m/2193"
 COASTAL_BBOX = [174.59, -36.01, 174.60, -36.00]
+OLDER_RGB = "imagery:canterbury/christchurch_2015-2016_0.075m/rgb/2193"
+NEWER_RGB = "imagery:canterbury/christchurch_2023_0.075m/rgb/2193"
+SQUARE_BBOX = "172.6363,-43.5318,172.6373,-43.5310"  # Cathedral Square
+STATION_BBOX = "170.5072,-45.8756,170.5090,-45.8746"  # Dunedin Railway Station
 PROVENANCE = {"source_url", "publisher", "licence", "retrieved_at", "latest_data"}
 
 
@@ -253,11 +257,146 @@ def fixture_checks():
             else:
                 raise AssertionError(f"accepted out-of-bounds arguments {arguments}")
     check(True, "coastal limit, offset and reversed bbox are rejected")
+    return passed + paired_fixture_checks()
+
+
+def paired_fixture_checks():
+    """Exercise the CLI against two minimal synthetic surveys on the same grid."""
+    older, newer = (cli.collection_url(v) for v in (OLDER_RGB, NEWER_RGB))
+    older_item, newer_item = (cli.urljoin(v, "BX24_500_028028.json") for v in (older, newer))
+    first = "2016-01-21T11:00:00Z"
+    second = "2023-01-15T11:00:00Z"
+    west, south, east, north = cli.parse_bbox(SQUARE_BBOX)
+    sw, se, ne, nw = [west, south], [east, south], [east, north], [west, north]
+
+    def footprint(*vertices):
+        return {"type": "Polygon", "coordinates": [[*vertices, vertices[0]]]}
+
+    def collection(collection_id, date, href="BX24_500_028028.json"):
+        return {"type": "Collection", "id": collection_id, "title": "Synthetic Aerial Photos",
+                "license": "CC-BY-4.0", "gsd": 0.075,
+                "extent": {"temporal": {"interval": [[date, date]]}},
+                "links": [{"rel": "item", "href": href}]}
+
+    def item(collection_id, date):
+        return {"type": "Feature", "id": "BX24_500_028028", "collection": collection_id,
+                "bbox": [west, south, east, north], "properties": {"datetime": date},
+                "geometry": footprint(sw, se, ne, nw),
+                "assets": {"visual": {"type": "image/tiff; profile=cloud-optimized",
+                                      "href": "BX24_500_028028.tiff"}}}
+
+    documents = {older: collection("a", first), newer: collection("b", second),
+                 older_item: item("a", first), newer_item: item("b", second)}
+
+    def fake_fetch(url, *, direct):
+        assert direct and url in documents, "paired query escaped bounded item and collection requests"
+        response = documents[url]
+        if isinstance(response, cli.SourceError):
+            raise response
+        return response
+
+    def query(*args, selectors=(NEWER_RGB, older), bbox=SQUARE_BBOX, expected=0):
+        stdout = io.StringIO()
+        argv = ["cli.py", "pairs", *selectors, "--bbox", bbox, *args]
+        with redirect_stdout(stdout), redirect_stderr(io.StringIO()), patch.object(sys, "argv", argv):
+            assert cli.main() == expected, f"unexpected paired query exit for {argv}"
+        return json.loads(stdout.getvalue())
+
+    passed = []
+    with patch.object(cli, "fetch_json", side_effect=fake_fetch) as fetch:
+        success = query("--json", "--limit", "1")
+        pair, = success["results"]
+        assert pair["earlier"]["source_url"] == older_item and pair["later"]["source_url"] == newer_item
+        assert pair["earlier"]["capture"] == {"basis": "item", "start": first, "end": first}
+        assert pair["later"]["licence"] == "CC-BY-4.0" and pair["later"]["resolution_m"] == .075
+        assert {"source_url", "publisher", "retrieved_at"} <= success["meta"].keys()
+        assert pair["geometry"]["type"] == "Polygon"
+        assert set(map(tuple, pair["geometry"]["coordinates"][0])) == set(map(tuple, (sw, se, ne, nw)))
+        assert fetch.call_count == 4 and not success["meta"]["truncated"]
+        passed.append("paired CLI returns chronological item evidence, source metadata and actual shared polygon")
+
+        # Both triangles have the full bbox as their envelope and intersect one
+        # another along a diagonal. The shared boundary has no coverage area.
+        documents[older_item]["geometry"] = footprint(sw, se, ne)
+        documents[newer_item]["geometry"] = footprint(sw, ne, nw)
+        result = query("--json")
+        assert result["meta"]["common_footprint_pairs"] == 0 and result["results"] == []
+        passed.append("paired coverage rejects envelope-only and edge-only overlap")
+
+        # The two footprints overlap west of the query, and each touches the
+        # query independently. Their common polygon misses its interior.
+        dx = east - west
+        wsw, wnw = [west - dx, south], [west - dx, north]
+        documents[older_item]["geometry"] = footprint(wsw, se, wnw)
+        documents[newer_item]["geometry"] = footprint(wsw, ne, wnw)
+        result = query("--json", bbox=f"{west + dx / 4},{south},{east},{north}")
+        assert result["meta"]["common_footprint_pairs"] == 0 and result["results"] == []
+        passed.append("paired coverage computes the intersection inside the query bbox")
+
+        documents[older_item]["geometry"] = footprint(sw, se, ne, nw)
+        documents[newer_item]["geometry"] = footprint(sw, se, ne, nw)
+        documents[newer_item]["properties"] = {"datetime": "2016-01-22T00:00:00+13:00"}
+        result = query("--json")
+        assert result["results"] == [] and result["meta"]["excluded_overlapping_capture"] == 1
+        passed.append("paired coverage excludes the same epoch with differing UTC offsets")
+
+        documents[newer_item]["properties"] = {"created": second, "updated": second}
+        fallback = query("--format", "geojson")
+        assert fallback["type"] == "FeatureCollection"
+        assert fallback["features"][0]["properties"]["later"]["capture"]["basis"] == "survey"
+        documents[newer]["extent"]["temporal"]["interval"] = [[None, second]]
+        result = query("--json")
+        assert result["results"] == [] and result["meta"]["excluded_missing_capture"] == 1
+        passed.append("paired coverage labels survey dates and excludes missing capture evidence")
+
+        documents[newer_item] = item("b", second)
+        documents[newer_item]["properties"] = {"start_datetime": second, "end_datetime": first}
+        assert query("--json", expected=6)["error"]["type"] == "schema_failure"
+        passed.append("paired coverage rejects reversed capture ranges")
+
+        documents[newer_item] = item("b", second)
+        extra = "BX24_500_028029.json"
+        documents[newer]["links"].append({"rel": "item", "href": extra})
+        documents[cli.urljoin(newer, extra)] = {**item("b", second), "id": extra.removesuffix(".json")}
+        result = query("--json", "--limit", "1")
+        assert result["meta"]["matched"] == 2 and result["meta"]["truncated"] and len(result["results"]) == 1
+        with patch.object(cli, "PAIR_MAX_CANDIDATES", 1):
+            fetch.reset_mock()
+            assert query("--json", expected=7)["error"]["type"] == "unsupported_operation"
+            assert fetch.call_count == 1
+        passed.append("paired coverage reports output truncation and rejects excessive candidates before fetching items")
+
+        documents[newer_item] = cli.SourceError("network error: unavailable", 5)
+        failure = query("--format", "geojson", expected=5)
+        assert failure["results"] == [] and failure["error"]["type"] == "upstream_unavailable"
+        documents[newer_item] = cli.SourceError("network error: rate limited", 4, "12")
+        assert query("--json", expected=4)["error"] == {
+            "code": 4, "type": "blocked", "message": "network error: rate limited", "retry_after": "12"}
+        passed.append("paired coverage reports retrieval failures and preserves Retry-After")
+
+        fetch.reset_mock()
+        for selectors in (("", NEWER_RGB), (OLDER_RGB, older), (DEM, NEWER_RGB),
+                          (OLDER_RGB, newer + "?bad=value"), (OLDER_RGB, "imagery:../b/rgb/2193")):
+            assert query("--json", selectors=selectors, expected=2)["error"]["type"] == "invalid_input"
+        assert query("--json", bbox=f"{west},{south},{west},{north}", expected=2)["results"] == []
+        assert query("--json", bbox=f"{west},{south},{east + 1},{north}", expected=2)["results"] == []
+        assert query("--json", bbox="1,2,1.001,2.001", expected=7)["error"]["type"] == "unsupported_operation"
+        assert fetch.call_count == 0
+        passed.append("paired coverage rejects empty, duplicate, foreign and malformed selectors and invalid bbox before fetching")
+
+        documents[newer]["title"] = "Synthetic Satellite Imagery"
+        assert query("--json", expected=7)["error"]["type"] == "unsupported_operation"
+        documents[newer]["title"] = "Synthetic Aerial Photos"
+        documents[newer]["links"] = [{"rel": "item", "href": older_item}]
+        fetch.reset_mock()
+        assert query("--json", expected=6)["error"]["type"] == "schema_failure"
+        assert fetch.call_count == 1
+        passed.append("paired coverage rejects satellite products and foreign item links")
     return passed
 
 
 def run_cli(arguments, canonical=False):
-    invocation = [sys.executable, str(SKILL_DIR.parents[1] / "scripts/run_skill.py"), "nz-stac"] if canonical else [sys.executable, str(SKILL_DIR / "scripts/cli.py")]
+    invocation = [sys.executable, str(SKILL_DIR.parents[1] / "scripts/run_skill.py"), "nz-stac"] if canonical else [sys.executable, "-I", str(SKILL_DIR / "scripts/cli.py")]
     try:
         result = subprocess.run([*invocation, *arguments, "--json"],
                                 capture_output=True, text=True, timeout=45)
@@ -272,6 +411,28 @@ def run_cli(arguments, canonical=False):
         assert payload["ok"] is True and payload["schema_version"] == "1"
         return payload["data"]
     return payload
+
+
+def paired_live_checks():
+    for bbox, expected in ((SQUARE_BBOX, 1), (STATION_BBOX, 0)):
+        try:
+            result = run_cli(["pairs", OLDER_RGB, NEWER_RGB, "--bbox", bbox, "--limit", "5"])
+            assert result["meta"]["matched"] == expected and not result["meta"]["truncated"]
+            assert len(result["results"]) == expected
+            if expected:
+                pair = result["results"][0]
+                assert pair["geometry"]["type"] == "Polygon"
+                assert pair["earlier"]["id"] == pair["later"]["id"] == "BX24_500_028028"
+                assert pair["earlier"]["capture"]["end"] < pair["later"]["capture"]["start"]
+                assert all(tile["licence"] == "CC-BY-4.0" and tile["resolution_m"] == .075
+                           for tile in (pair["earlier"], pair["later"]))
+            print(f"[PASS] live paired aerial coverage: bbox={bbox}, matched={expected}")
+        except cli.SourceError as exc:
+            print(f"[SKIP] paired aerial coverage {bbox}: {exc}")
+        except (AssertionError, KeyError, ValueError) as exc:
+            print(f"[FAIL] live paired aerial coverage {bbox}: {exc}")
+            return 1
+    return 0
 
 
 def main():
@@ -296,6 +457,8 @@ def main():
             print(f"[SKIP] {exc}")
         except (AssertionError, ValueError, subprocess.TimeoutExpired) as exc:
             print(f"[FAIL] live {kind} catalogue: {exc}"); failures += 1
+
+    failures += paired_live_checks()
 
     first_cog = None
     for collection in (DEM, DSM, OLD_DEM, RGB, NIR):
