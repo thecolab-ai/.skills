@@ -1,6 +1,6 @@
 ---
 name: nz-stac
-description: "Find LINZ elevation, coastal LiDAR, and aerial imagery collections and COG tiles from public NZ STAC catalogues. Use for DEM/DSM, coastal elevation footprints, RGB/infrared footprints, bbox tile searches and elevation point sampling guidance."
+description: "Find LINZ elevation, coastal LiDAR, and aerial imagery collections and COG tiles from public NZ STAC catalogues. Use for DEM/DSM, coastal elevation footprints, RGB/infrared tile footprints, paired aerial survey coverage across capture dates, and elevation point sampling guidance."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/catalog.json"
   thecolab.allowed_domains: "nz-elevation.s3.ap-southeast-2.amazonaws.com,nz-imagery.s3.ap-southeast-2.amazonaws.com,nz-coastal.s3.ap-southeast-2.amazonaws.com"
-  thecolab.last_verified: "2026-10-12"
+  thecolab.last_verified: "2026-12-19"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -43,7 +43,12 @@ hrefs only. They do not download DEM or DSM rasters.
 3. Use a small WGS84 bbox to find tiles. `--format geojson` emits a
    FeatureCollection of the actual STAC footprints. Assets are public HTTPS COG
    URLs. The helper fetches bounded JSON metadata only, never raster files.
-4. For a terrain point, use an elevation DEM collection with `point`. Coastal
+4. To compare aerial surveys, pick two different imagery selectors from
+   `collections` and use `pairs` with a small bbox. Each pair includes a
+   shared footprint inside the bbox, earlier and later capture evidence,
+   source metadata and COG links. Read the capture basis and coverage limits
+   in [source notes](references/source-notes.md).
+5. For a terrain point, use an elevation DEM collection with `point`. Coastal
    collections are not accepted there. It returns
    `sampling_status=sampling_required`, `elevation=null`, the tile URL and a
    `gdallocationinfo` one-liner. Run that command with GDAL installed to sample
@@ -69,7 +74,7 @@ python3 skills/nz-stac/scripts/cli.py tiles imagery:auckland/auckland_2024_0.075
 python3 skills/nz-stac/scripts/cli.py point --lon 174.72 --lat -36.9 --collection elevation:auckland/auckland-part-1_2024/dem_1m/2193 --json
 ```
 
-Every data command supports `--json`; `tiles` and `point` also support
+Every data command supports `--json`. `tiles`, `point` and `pairs` also support
 `--format geojson`. Human output is the default.
 
 ## Bounds and interpretation
@@ -100,4 +105,5 @@ Every data command supports `--json`; `tiles` and `point` also support
 Read [references/source-notes.md](references/source-notes.md) for the static
 STAC schema, tile-grid method, exact Auckland selectors and source limits.
 Verify the skill with `scripts/test_contract.py` (deterministic fixtures) and
-`scripts/smoke_test.py` (bounded live Auckland probes and 16-byte COG ranges).
+`scripts/smoke_test.py` (bounded live Auckland and paired imagery probes, plus
+16-byte COG ranges for the existing elevation checks).
