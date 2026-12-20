@@ -113,6 +113,25 @@ windows were 2016-01-21 to 2016-02-19 UTC and 2023-01-15 to 2023-04-04 UTC.
 Both Collections declare 0.075 m RGB and CC-BY-4.0. Their respective licensors
 are Christchurch City Council and Environment Canterbury.
 
+### Dunedin Railway Station: check more than the first pair
+
+The Christchurch selectors above return no pairs for the station bbox. Use the
+local 2013 and 2018–19 Dunedin surveys for a positive control on the same bbox:
+
+```bash
+python3 skills/nz-stac/scripts/cli.py pairs \
+  imagery:otago/dunedin_2013_0.125m/rgb/2193 \
+  imagery:otago/dunedin_2018-2019_0.1m/rgb/2193 \
+  --bbox 170.5072,-45.8756,170.5090,-45.8746 --limit 5 --json
+```
+
+This returns two pairs, one each for `CE17_1000_3022` and `CE17_1000_3023`.
+With `--limit 1`, `meta.matched` is still 2 and `meta.truncated` is `true`.
+The returned western footprint misses the centre of the station bbox; the
+omitted eastern footprint contains it. Check `meta.truncated` before
+combining the relevant shared footprints. For a point check, test against all
+of them before concluding the point is outside coverage.
+
 ## Coastal selector
 
 Prefix the path with `coastal:`. On 2026-10-12 the root catalogue returned 108
