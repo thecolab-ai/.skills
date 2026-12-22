@@ -126,9 +126,9 @@ def performance() -> tuple[dict[tuple[str, int], dict[str, Any]], dict[str, Any]
 
 PLANNED = "Planned interruption"
 HEADLINES = {"SAIDI": "minutes_without_power", "SAIFI": "power_cuts_per_customer"}
-# A gap this small does not show in the figures given: minutes to one decimal, power cuts to two.
-SAME = {"SAIDI": 0.0501, "SAIFI": 0.00501}
-SPLIT_NOTE = "INCOMPLETE: unplanned figures are left out for {}, where the published causes do not add up to the published total; see --by-cause."
+# Causes agree with the total when the gap is no more than rounding: half a hundredth of a minute, half a thousandth of a cut.
+SAME = {"SAIDI": 0.005000001, "SAIFI": 0.000500001}
+SPLIT_NOTE = "INCOMPLETE: unplanned figures are left out for {}: the published causes do not add up to the published total."
 
 
 def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
@@ -141,7 +141,7 @@ def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
         return tidy(causes.get(PLANNED), places)
     known = {cause: amount for cause, amount in causes.items() if amount is not None}
     headline = entry[HEADLINES[measure]]
-    if headline is None or not known or abs(sum(known.values()) - headline) > max(0.01 * headline, 1.01 * 10 ** -places):
+    if headline is None or not known or abs(sum(known.values()) - headline) > max(0.01 * headline, SAME[measure]):
         return None
     return tidy(sum(amount for cause, amount in known.items() if cause != PLANNED), places)
 
@@ -155,7 +155,7 @@ def blank_warning(rows: list[dict[str, Any]], names: tuple[str, ...]) -> list[st
 def mismatch(entry: dict[str, Any], measure: str) -> str:
     """How the causes differ from the published total, or "" where they agree."""
     known, headline = [amount for amount in entry[measure].values() if amount is not None], entry[HEADLINES[measure]]
-    unit, places = ("minutes", 2) if measure == "SAIDI" else ("power cuts", 3)
+    unit, places = ("minutes", 3) if measure == "SAIDI" else ("power cuts", 4)
     if headline is None or not known:
         return f"there are no published {unit} to compare"
     total = sum(known)
@@ -166,10 +166,9 @@ def split_warning(rows: list[dict[str, Any]], table: dict[tuple[str, int], dict[
     short, near = [], []
     for row in rows:
         name, entry = f"{row['company']} {row['year']}", table[row["company"], row["year"]]
-        if None in (row["unplanned_minutes"], row["unplanned_cuts_per_customer"]):
-            short.append(name)
-        near += [f"{name} ({said})" for measure, field in (("SAIDI", "unplanned_minutes"), ("SAIFI", "unplanned_cuts_per_customer"))
-                 if row[field] is not None and (said := mismatch(entry, measure))]
+        for measure, field in (("SAIDI", "unplanned_minutes"), ("SAIFI", "unplanned_cuts_per_customer")):
+            if said := mismatch(entry, measure):
+                (short if row[field] is None else near).append(f"{name} ({said})")
     return ([SPLIT_NOTE.format(", ".join(short))] if short else []) + (
         [f"INCOMPLETE: unplanned figures can be slightly out for {', '.join(near)}: the published causes do not quite add up to the published total."] if near else [])
 

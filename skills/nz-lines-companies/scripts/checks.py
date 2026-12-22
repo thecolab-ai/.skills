@@ -137,7 +137,14 @@ def run() -> None:
         _, data = call(off, *argv)
         assert abs(data["results"][0]["unplanned_minutes"] - (north["unplanned_minutes"] - 4)) < 0.11 and data["meta"]["complete"] is False, data
         assert "slightly out for Northpower 2026 (577." in data["meta"]["warnings"][0], data["meta"]
-    # A gap that does not show in the figures is not a gap.
+    # Regression: small totals were let through past 1%, and a gap that showed in the figures by cause was called complete.
+    def gap(headline: float, total: float) -> tuple:
+        entry = {"SAIFI": {"Planned interruption": 0.25, "Lightning": total - 0.25}, "power_cuts_per_customer": headline}
+        return cli.split(entry, "SAIFI", False), cli.mismatch(entry, "SAIFI")
+    assert gap(0.9, 0.89) == (None, "0.8900 power cuts by cause, 0.9000 published"), gap(0.9, 0.89)  # Scanpower 2020, 1.1%
+    assert gap(1.301, 1.305324) == (1.06, "1.3053 power cuts by cause, 1.3010 published")  # Alpine Energy 2017, 0.3%
+    assert gap(1.301, 1.3014) == (1.05, "")
+    # Rounding is not a gap.
     assert "warnings" not in call(recast("Northpower", "SAIDI", "Adverse weather", str(weather)), "reliability", "--company", "Northpower")[1]["meta"]
     # A blank or NA figure must be said, not left as a null in an answer marked complete.
     def no_profit(text: str) -> str:
