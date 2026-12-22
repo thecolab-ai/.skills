@@ -8,6 +8,11 @@ Data source: beehive.govt.nz (the official NZ Government website).
 - `minister`  : a single minister's profile (name, portfolios, recent articles).
 - `articles`  : all releases/speeches/features attributed to a given minister.
 
+Data source: dpmc.govt.nz Ministerial List (needs no browser clearance).
+
+- `list`      : every minister with every role, and the list's date.
+- `portfolio` : who holds a portfolio, including acting and associate ministers.
+
 `minister` and `articles` read minister pages that sit behind Incapsula bot
 protection. Pass `--browser` once to clear the challenge with CloakBrowser
 (https://github.com/CloakHQ/CloakBrowser); the clearance cookies are cached in a
@@ -33,6 +38,7 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import ministerial_list  # noqa: E402
 import nzfetch  # noqa: E402
 
 BASE = "https://www.beehive.govt.nz"
@@ -53,6 +59,10 @@ class BlockedError(ApiError):
 
 class SchemaError(ApiError):
     """Upstream returned unparseable or unexpected schema content."""
+
+
+class InputError(ApiError):
+    """The caller asked for something that does not exist."""
 
 
 class ClearanceUnavailable(RuntimeError):
@@ -679,6 +689,62 @@ def cmd_roles(args: argparse.Namespace) -> int:
     return 0
 
 
+def fetch_ministerial_list() -> dict[str, Any]:
+    url = ministerial_list.URL
+    try:
+        text = nzfetch.fetch_text(url, timeout=30, allowed_hosts=frozenset({"www.dpmc.govt.nz"}))
+    except nzfetch.Blocked as e:
+        raise BlockedError(f"dpmc.govt.nz refused this request, so the Ministerial List was not read. Open {url} in a browser, or try from a New Zealand connection.") from e
+    except nzfetch.FetchError as e:
+        raise ApiError(f"network error contacting dpmc.govt.nz: {e}") from e
+    if is_incapsula(text, ("ministerial-list-table",)):
+        raise BlockedError(f"dpmc.govt.nz answered with an access challenge, so the Ministerial List was not read. Open {url} in a browser.")
+    try:
+        data = ministerial_list.parse_list(text)
+    except ministerial_list.ListFormatError as e:
+        raise SchemaError(str(e)) from e
+    payload = with_provenance({"source": url, **data})
+    payload["meta"].update(publisher="Department of the Prime Minister and Cabinet", licence=ministerial_list.LICENCE, latest_data=data["list_date"])
+    return payload
+
+
+def _print_list_header(data: dict[str, Any]) -> None:
+    print(f"Ministerial List as at {data['list_date']} ({data['source']})")
+    for note in data["notes"]:
+        print(f"  Note: {note}")
+
+
+def cmd_list(args: argparse.Namespace) -> int:
+    data = fetch_ministerial_list()
+    data = {**{k: v for k, v in data.items() if k != "ministers"}, "count": len(data["ministers"]), "results": data["ministers"]}
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+        return 0
+    _print_list_header(data)
+    for m in data["results"]:
+        print(f"\n{m['name']} — {m['party']}, {m['rank']}")
+        for role in m["roles"]:
+            print(f"  {role['role']}")
+    return 0
+
+
+def cmd_portfolio(args: argparse.Namespace) -> int:
+    data = fetch_ministerial_list()
+    found, others = ministerial_list.find_portfolio(data["ministers"], args.portfolio)
+    if not found:
+        raise InputError(f"no portfolio matching {args.portfolio!r} in the Ministerial List as at {data['list_date']}; run 'list' to see them all")
+    data = {**{k: v for k, v in data.items() if k != "ministers"}, "query": args.portfolio, "count": len(found), "results": found, "similar_portfolios": others}
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+        return 0
+    _print_list_header(data)
+    for row in found:
+        print(f"\n{row['role']}: {row['minister']} ({row['party']}, {row['rank']})")
+    if others:
+        print("\nSimilar portfolios: " + "; ".join(others))
+    return 0
+
+
 def cmd_diary(args: argparse.Namespace) -> int:
     slug, html = _resolve_minister(args.minister, allow_browser=args.browser)
     page_url = f"{BASE}/minister/{slug}"
@@ -745,7 +811,7 @@ def _positive_int(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        description="Query NZ government ministers, portfolios, and press releases (beehive.govt.nz)."
+        description="Query NZ government ministers, portfolios, and press releases (beehive.govt.nz and dpmc.govt.nz)."
     )
     sub = ap.add_subparsers(dest="command", required=True)
 
@@ -766,6 +832,15 @@ def build_parser() -> argparse.ArgumentParser:
     p_roles.add_argument("--browser", action="store_true", help="use CloakBrowser to clear beehive bot protection")
     p_roles.add_argument("--json", action="store_true", help="emit JSON")
     p_roles.set_defaults(func=cmd_roles)
+
+    p_list = sub.add_parser("list", help="every minister and role from the official Ministerial List, with its date")
+    p_list.add_argument("--json", action="store_true", help="emit JSON")
+    p_list.set_defaults(func=cmd_list)
+
+    p_port = sub.add_parser("portfolio", help="who holds a portfolio, including acting and associate ministers")
+    p_port.add_argument("portfolio", help="portfolio name, e.g. 'health' or 'Minister of Finance'")
+    p_port.add_argument("--json", action="store_true", help="emit JSON")
+    p_port.set_defaults(func=cmd_portfolio)
 
     p_diary = sub.add_parser("diary", help="a minister's latest published diary (calendar) + archive link")
     p_diary.add_argument("minister", help="minister slug or name, e.g. 'hon-simeon-brown'")
@@ -835,6 +910,12 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"nz-ministers: {e}", file=sys.stderr)
         return 4
+    except InputError as e:
+        if getattr(args, "json", False):
+            print(json.dumps({"error": "invalid_input", "message": str(e)}, indent=2, ensure_ascii=False, allow_nan=False), file=sys.stderr)
+        else:
+            print(f"nz-ministers: {e}", file=sys.stderr)
+        return 2
     except SchemaError as e:
         if getattr(args, "json", False):
             print(
