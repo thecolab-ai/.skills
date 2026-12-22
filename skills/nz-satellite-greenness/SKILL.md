@@ -71,6 +71,7 @@ allow for that in any timeout.
   images in the period were not checked.
 - In `compare-years`, `ndvi` is the median of up to `--limit` clear readings in
   that window. One reading in a year is weak evidence; say how many there were.
+  A year marked `could_not_check` was not read: say so, and do not call it empty.
 
 ## Checks on each image
 

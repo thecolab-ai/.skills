@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import math
 import pathlib
@@ -10,7 +11,7 @@ import sys
 import unicodedata
 import urllib.parse
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Iterator
 
 from provenance import error_envelope, provenance, result_envelope
 
@@ -66,10 +67,14 @@ COMMENT_NOTE = ("FENZ still publishes this ban as active. If the comment gives a
                 "check with FENZ whether the ban still applies.")
 
 
+LAYERS = {ZONES_LAYER: "Fire season by zone", TEMPORARY_LAYER: "Temporary fire zones", BAN_LAYER: "Section 52 bans"}
+
+
 class SkillError(Exception):
     def __init__(self, code: int, message: str, retry_after: str | None = None):
         super().__init__(message)
         self.code, self.retry_after = code, retry_after
+        self.layer: str | None = None  # the FENZ layer that failed
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -77,7 +82,24 @@ class ArgumentParser(argparse.ArgumentParser):
         raise SkillError(2, message)
 
 
+@contextlib.contextmanager
+def reading(layer: str) -> Iterator[None]:
+    """Make any failure name the layer that was really being read."""
+    try:
+        yield
+    except SkillError as exc:
+        if exc.layer is None:
+            exc.layer = layer
+            exc.args = (f"{exc} (layer: {LAYERS[layer]})",)
+        raise
+
+
 def query(layer: str, fields: str, **extra: Any) -> tuple[list[dict[str, Any]], str]:
+    with reading(layer):
+        return _query(layer, fields, **extra)
+
+
+def _query(layer: str, fields: str, **extra: Any) -> tuple[list[dict[str, Any]], str]:
     """Return attribute rows, refusing partial or changed responses."""
     params = {"where": "1=1", "outFields": fields, "returnGeometry": "false", "f": "json", **extra}
     url = f"{layer}/query?{urllib.parse.urlencode(params)}"
@@ -88,7 +110,7 @@ def query(layer: str, fields: str, **extra: Any) -> tuple[list[dict[str, Any]], 
     except nzfetch.Blocked as exc:
         raise SkillError(4, f"network error: {exc}") from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(5, f"network error: FENZ source unavailable: {exc}") from exc
+        raise SkillError(5, f"network error: FENZ source unavailable: {exc}", exc.retry_after) from exc
     if isinstance(data, dict) and data.get("error"):
         raise SkillError(5, f"FENZ layer returned an error: {str(data['error'])[:200]}")
     if not isinstance(data, dict) or not isinstance(data.get("features"), list):
@@ -186,10 +208,13 @@ def cmd_status(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], lis
     zone_rows, zone_url = query(ZONES_LAYER, ZONE_FIELDS, **point)
     temporary_rows, temporary_url = query(TEMPORARY_LAYER, TEMPORARY_FIELDS, **point)
     ban_rows, ban_url = query(BAN_LAYER, BAN_FIELDS, **point)
-    zones = [zone_record(row) for row in zone_rows]
+    with reading(ZONES_LAYER):
+        zones = [zone_record(row) for row in zone_rows]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    temporary = [row for row in map(temporary_record, temporary_rows) if row["starts"] <= now <= row["ends"]]
-    bans = [ban_record(row) for row in ban_rows]
+    with reading(TEMPORARY_LAYER):
+        temporary = [row for row in map(temporary_record, temporary_rows) if row["starts"] <= now <= row["ends"]]
+    with reading(BAN_LAYER):
+        bans = [ban_record(row) for row in ban_rows]
     result = {"latitude": args.lat, "longitude": args.lon, "zones": zones, "temporary_zones": temporary,
               "section_52_bans": bans, "scope": SCOPE}
     if not zones:
@@ -253,7 +278,8 @@ def cmd_zones(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list
 
 def cmd_restrictions(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[str]]:
     rows, url = query(BAN_LAYER, BAN_FIELDS)
-    everything = sorted(map(ban_record, rows), key=lambda b: b["zone"] or "")
+    with reading(BAN_LAYER):
+        everything = sorted(map(ban_record, rows), key=lambda b: b["zone"] or "")
     bans = everything
     if args.name:
         bans = [b for b in everything if fold(args.name) in fold(f"{b['zone']} {b['district']} {b['comment']}")]
@@ -293,10 +319,10 @@ def main(argv: list[str] | None = None) -> int:
         results, details, lines = args.func(args)
     except SkillError as exc:
         if "--json" in argv:
-            meta = provenance(ZONES_LAYER, PUBLISHER, licence=LICENCE)
+            meta = provenance(exc.layer or ZONES_LAYER, PUBLISHER, licence=BAN_LICENCE if exc.layer == BAN_LAYER else LICENCE)
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-fire-season: {exc}", file=sys.stderr)
+            print(f"nz-fire-season: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
         return exc.code
     meta = provenance(details.pop("source_url"), PUBLISHER, licence=details.pop("licence", LICENCE), latest_data=details.pop("latest_data"))
     meta.update(details)

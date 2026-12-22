@@ -45,10 +45,11 @@ ERROR_TYPES = ("invalid_input", "missing_configuration", "blocked", "upstream_un
 
 
 class SourceError(Exception):
-    def __init__(self, message, code=6, retry_after=None):
+    def __init__(self, message, code=6, retry_after=None, url=None):
         super().__init__(message)
         self.code = code
         self.retry_after = retry_after
+        self.url = url  # the file that failed, when one did
 
 
 def safe_url(url):
@@ -73,6 +74,14 @@ class NoRedirect(HTTPRedirectHandler):
 
 @lru_cache(maxsize=128)
 def fetch_json(url, *, direct=False):
+    try:
+        return _fetch_json(url, direct)
+    except SourceError as exc:
+        exc.url = exc.url or url
+        raise
+
+
+def _fetch_json(url, direct):
     safe_url(url)
     try:
         request = Request(url, headers={"Accept": "application/json", "User-Agent": "TheColab-nz-stac/1"})
@@ -468,7 +477,7 @@ def survey_tiles(url, bbox, boundary):
         except SourceError as exc:
             if exc.code != 2:
                 raise
-            raise SourceError("network error: a linked LINZ imagery item was not found", 5) from exc
+            raise SourceError("network error: a linked LINZ imagery item was not found", 5, url=exc.url) from exc
         name = item_url.removeprefix(directory).removesuffix(".json")
         if item.get("collection") != summary["stac_id"] or item.get("id") != name:
             raise SourceError("Source schema error: imagery item identity does not match its link and collection")
@@ -550,12 +559,12 @@ def emit_source_error(args, exc):
             if exc.retry_after is not None:
                 error["retry_after"] = exc.retry_after
             root = ROOTS["imagery" if args.command == "pairs" else "elevation"]
-            print(json.dumps({"meta": source_metadata(root), "results": [], "error": error}))
+            print(json.dumps({"meta": {**source_metadata(root), "source_url": exc.url or root}, "results": [], "error": error}))
     elif args.json:
+        about = provenance(ROOTS.get(getattr(args, "kind", "elevation"), ROOTS["elevation"]))
         print(json.dumps({"ok": False, "error": str(exc), "exit_code": exc.code,
-                          "retry_after": exc.retry_after,
-                          **provenance(ROOTS.get(getattr(args, "kind", "elevation"), ROOTS["elevation"]))}))
-    print(f"Error: {exc}", file=sys.stderr)
+                          "retry_after": exc.retry_after, **about, **({"source_url": exc.url} if exc.url else {})}))
+    print(f"Error: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
     return exc.code
 
 
@@ -859,7 +868,7 @@ def main():
     except SourceError as exc:
         return emit_source_error(args, exc)
     except dem.RasterError as exc:
-        return emit_source_error(args, SourceError(str(exc), exc.code, exc.retry_after))
+        return emit_source_error(args, SourceError(str(exc), exc.code, exc.retry_after, exc.url))
     except boundary.BoundaryError as exc:
         return emit_source_error(args, SourceError(str(exc), 2))
     except (AttributeError, KeyError, TypeError, ValueError, IndexError, OverflowError) as exc:

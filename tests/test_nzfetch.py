@@ -1196,6 +1196,16 @@ class NzfetchTests(unittest.TestCase):
                 with self.subTest(header=name):
                     self.assertEqual(target_requests[0].get(name), value)
 
+    def test_a_redirect_whose_own_body_stalls_is_still_followed(self):
+        """Regression: the redirect's unread body timed out, so a working server was called dead."""
+        with local_server([("Content-Length", "2")], b"ok") as target:
+            with local_server([("Location", target), ("Content-Length", "50")], b"moved", 302, stall=2) as origin, \
+                    mock.patch.object(nzfetch, "_validate_outbound_url"):  # it refuses the test servers' ports
+                body, _content_type, final_url = nzfetch.fetch_bytes(
+                    origin, browser_headers=False, timeout=1, allowed_hosts={"127.0.0.1"}
+                )
+        self.assertEqual((body, final_url), (b"ok", target))
+
     def test_allowlist_redirect_handler_preserves_credentials_on_same_origin(self):
         handler = nzfetch._AllowlistRedirectHandler(frozenset({"example.test"}))
         request = urllib.request.Request(

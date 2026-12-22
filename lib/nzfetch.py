@@ -489,7 +489,12 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
             raise FetchError(
                 "cross-origin redirect with credential headers is not allowed"
             )
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        following = super().redirect_request(req, fp, code, msg, headers, newurl)
+        # urllib reads the redirect's own body to the end before following it. That body is not
+        # needed, and one that stalls would look like a server that never answered.
+        if following is not None and fp is not None:
+            fp.read = lambda *_args: b""
+        return following
 
 
 def proxy_url() -> str:

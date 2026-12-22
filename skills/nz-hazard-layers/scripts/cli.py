@@ -288,24 +288,24 @@ def fold(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c)).casefold()
 
 
-def locate(point: tuple[float, float]) -> tuple[str | None, str | None]:
-    """Region and district names, or None outside every council area."""
-    names = []
+def locate(point: tuple[float, float]) -> list[tuple[str | None, SkillError | None]]:
+    """Region and district, each as (name, why it is unknown). Both are None outside every council area."""
+    found: list[tuple[str | None, SkillError | None]] = []
     for url, field in ((registry.REGIONS, "REGC2025_V1_00_NAME"), (registry.DISTRICTS, "TA2025_V1_00_NAME")):
-        rows, _ = at_point(url, point, [field])
+        try:
+            rows, _ = at_point(url, point, [field])
+        except SkillError as exc:
+            found.append((None, exc))
+            continue
         name = rows[0][field] if rows else None
-        names.append(None if not name or name.startswith("Area Outside") else name.removesuffix(" Region"))
-    return names[0], names[1]
+        found.append((None if not name or name.startswith("Area Outside") else name.removesuffix(" Region"), None))
+    return found
 
 
 def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[str]]:
     point = (args.lat, args.lon)
     hazards = [args.hazard] if args.hazard else list(registry.HAZARDS)
-    try:
-        region, district = locate(point)
-    except SkillError as exc:
-        raise SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after,
-                         meta={"source_url": registry.REGIONS, **exc.meta}) from exc
+    (region, no_region), (district, no_district) = locate(point)
     checks: list[tuple[str, str, str, Any]] = []
     if "tsunami" in hazards:
         checks.append(("tsunami", "Tsunami evacuation zones (national)", registry.TSUNAMI, lambda: check_tsunami(point)))
@@ -313,10 +313,21 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
         coverage = ask_once(lambda: fault_coverage(point))
         checks.append(("fault", TRACES_LAYER, registry.FAULT_TRACES, lambda: check_fault_traces(point, coverage)))
         checks += [("fault", zone[0], zone[1], lambda zone=zone: check_fault_zones(point, coverage, zone)) for zone in FAULT_ZONES]
+    unplaced: dict[str, SkillError] = {}  # hazards with council maps that may apply, but the council is not known
     for row in registry.LAYERS:
-        if row["hazard"] in hazards and row["region"] == region and (not row["districts"] or district in row["districts"]):
+        if row["hazard"] not in hazards or not (no_region or row["region"] == region):
+            continue
+        unknown = no_region or (no_district if row["districts"] else None)
+        if unknown:
+            unplaced.setdefault(row["hazard"], unknown)
+        elif not row["districts"] or district in row["districts"]:
             checks.append((row["hazard"], row["layer"], row["url"], lambda row=row: check_council_layer(row, point)))
     results, failures, details = [], [], {}
+    # The national maps need no council, so a failed council lookup is only a gap in the council maps.
+    for hazard, exc in unplaced.items():
+        gap = SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after, meta=dict(exc.meta))
+        failures.append((f"Council {hazard} maps", gap))
+        details[gap] = {"hazard": hazard, "layer": f"Council {hazard} maps", "layer_url": None, **gap.meta, **describe(gap)}
     for hazard, name, url, check in checks:
         try:
             results.append(check())
@@ -329,13 +340,16 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
         code, message, retry_after = combine(failures)
         url = next(gap["source_url"] for gap in failed if gap.get("requested", True))  # a skipped map always follows one that was asked
         raise SkillError(code, f"every map failed: {message}", retry_after, meta={"source_url": url, "could_not_check": failed})
-    place = " / ".join(filter(None, [district, region])) or "outside every council area"
+    place = " / ".join(filter(None, [district, region])) or ("council area not known" if no_region or no_district else "outside every council area")
     for hazard in hazards:
-        if hazard not in {name for name, *_ in checks}:
+        if hazard not in {name for name, *_ in checks} and hazard not in unplaced:
             results.append(result(hazard, None, NO_MAP, f"this skill has no {hazard} map for {place}; the council may have one"))
     results.sort(key=lambda row: hazards.index(row["hazard"]))
     meta = {"source_url": registry.REGIONS, "latitude": args.lat, "longitude": args.lon, "region": region, "district": district,
             "partial": bool(failed), "could_not_check": failed, "notice": NOTICE}
+    lookups = [{**exc.meta, **describe(exc)} for exc in (no_region, no_district) if exc]
+    if lookups:
+        meta["council_lookup_failed"] = lookups
     lines = [f"Hazard maps at {args.lat}, {args.lon} ({place})"]
     for row in results:
         lines += ["", f"{row['hazard'].upper()}: {row['layer'] or 'no layer'}", f"  {row['result']}: {row['reason']}"]

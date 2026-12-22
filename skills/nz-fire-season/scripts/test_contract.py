@@ -120,6 +120,18 @@ class FireSeason(unittest.TestCase):
             with self.subTest(argv=argv):
                 self.assertEqual(self.data(*argv)[0], 2)
 
+    def test_a_failure_cites_the_layer_that_failed(self):
+        """Regression: a Section 52 failure cited the season layer, and a 503's retry time was dropped."""
+        down = cli.nzfetch.FetchError("HTTP 503")
+        down.status, down.retry_after = 503, "120"
+        for case, layer in (({"bans": down}, cli.BAN_LAYER), ({"zones": down}, cli.ZONES_LAYER)):
+            code, payload = self.data("status", *GLENTANNER, **case)
+            self.assertEqual((code, payload["meta"]["source_url"], payload["error"]["retry_after"]), (5, layer, "120"))
+            self.assertIn(cli.LAYERS[layer], payload["error"]["message"])
+        self.assertIn("retry after: 120", self.run_cli("status", *GLENTANNER, bans=down)[2])
+        code, payload = self.data("status", *GLENTANNER, bans=self.changed("bans", Fireworks=2))
+        self.assertEqual((code, payload["meta"]["source_url"]), (6, cli.BAN_LAYER))
+
     def test_empty_zone_layer_is_an_error(self):
         self.assertEqual(self.data("zones", zones=[])[0], 6)
 

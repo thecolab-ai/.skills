@@ -230,6 +230,18 @@ def checks(auckland_dem, offline):
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
             code = cli.main()
         check(code == 5 and json.loads(out.getvalue())["ok"] is False, "CLI reports an unreachable file with exit 5")
+    # Regression: a refused elevation file was blamed on the catalogue, and its retry time was lost.
+    busy = dem.nzfetch.FetchError("HTTP 503")
+    busy.retry_after = "45"
+    for failure, code, wait in ((dem.nzfetch.Blocked("403"), 4, None), (busy, 5, "45")):
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(cli, "fetch_json", side_effect=offline), patch.object(dem.nzfetch, "fetch_bytes", side_effect=failure), \
+                patch("sys.argv", ["cli.py", "point", "--lon", "174.72", "--lat", "-36.9", "--collection", auckland_dem, "--json"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            got = cli.main()
+        payload = json.loads(out.getvalue())
+        check(got == code and payload["source_url"].endswith(".tiff") and payload["retry_after"] == wait
+              and ("retry after: 45" in err.getvalue()) == bool(wait), f"a file refused with {failure} is named, with its wait")
     with patch.object(dem.nzfetch, "fetch_bytes", return_value=(b"short", "", "")):
         fails(lambda: dem.exact_range("https://nz-elevation.s3.ap-southeast-2.amazonaws.com/x.tiff", 0, 10), 5, "short range is an error")
         fails(lambda: dem.Cog("https://nz-elevation.s3.ap-southeast-2.amazonaws.com/x.tiff"), 7, "a non-TIFF body is an error")

@@ -60,6 +60,8 @@ Both take `--json`. The skill needs coordinates; it does not look up addresses.
   Wellington slope map is from 1995.
 - If `meta.partial` is true, some maps could not be reached. Name them from
   `could_not_check` and do not fill the gap. If one has `retry_after`, wait that long.
+- If `meta.council_lookup_failed` is there, the national maps were still read but
+  the council maps were not. Do not say the council has no map.
 - An entry marked `superseded` has a newer map that this skill does not have.
 - Fault traces are listed when they are within 1 km, on a map too coarse for one
   property.

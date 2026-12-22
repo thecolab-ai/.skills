@@ -176,11 +176,29 @@ def fixture_checks():
                 check(False, f"image host reply {status} is an error")
             except sentinel.SourceError as exc:
                 check((exc.code, exc.retry_after) == (code, wait) and sentinel.IMAGE_HOST in str(exc), f"image host reply {status} keeps its cause and address")
-    outside = [("image_file_unreadable", {"failure": "blocked", "detail": "network error: blocked by x"}), ("outside_image", {})]
-    with patch.object(sentinel, "assess", side_effect=outside):
+    def unread(name, code, wait=None):
+        url = f"https://example.test/{name}"
+        return sentinel.Unreadable({"image": name}, sentinel.SourceError(f"network error: {name} failed", code, wait, url=url))
+
+    blocked, down = unread("blocked.tif", 4), unread("down.tif", 5, "90")
+    with patch.object(sentinel, "assess", side_effect=[blocked, ("outside_image", {})]):
         fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 4, "a neighbour that misses the paddock does not hide a block")
-    with images({"scl": [sentinel.SourceError("network error: rate limited", 4, "30")]}):
+    # Regression: the answer depended on which tile of the pass was asked first.
+    for order in ([blocked, down], [down, blocked]):
+        with patch.object(sentinel, "assess", side_effect=order):
+            try:
+                sentinel.scan(groups[1:], circle, .8, 1, 40)
+                check(False, "two unreadable tiles are an error")
+            except sentinel.SourceError as exc:
+                check((exc.code, exc.retry_after, exc.meta["source_url"]) == (4, "90", "https://example.test/blocked.tif")
+                      and {row["image"] for row in exc.meta["could_not_read"]} == {"blocked.tif", "down.tif"},
+                      "both unreadable tiles are reported, in either order")
+    with images({"scl": [sentinel.SourceError("network error: rate limited", 4, "30", limited=True)]}):
         fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 4, "rate limiting stops the run")
+    with patch.object(sentinel, "assess", return_value=("outside_image", {})) as assessed:
+        capped = sentinel.scan(groups[1:], circle, .8, 1, 1)
+        check(assessed.call_count == 1 and capped["status"] == "partial" and capped["passes_unchecked"] == 1,
+              "the image cap holds inside a pass, and a pass cut short is not counted as checked")
 
     # The search must return every page.
     def page(items, matched, more):
@@ -251,6 +269,26 @@ def fixture_checks():
     check(code == 0 and [r["status"] for r in result["results"]] == ["clear", "no_images", "no_images"] and result["results"][1]["ndvi"] is None,
           "years without images stay empty rather than zero")
     check(asked[0] == ("2026-11-17T11:00:00Z", "2026-12-15T10:59:59Z") and asked[1][0].startswith("2025-11-17"), "New Zealand days are searched, in the same weeks each year")
+    # Regression: one year that could not be read threw away the years that could.
+    def years(broken, *extra):
+        def search(lon, lat, start, end):
+            if start[:4] in broken:
+                raise sentinel.SourceError("network error: catalogue down", 5, "60", url=sentinel.SEARCH_URL)
+            return [GOOD["item"], CLAMPED["item"]] if start.startswith("2026") else []
+        out, err = io.StringIO(), io.StringIO()
+        with images(), patch.object(sentinel, "search", side_effect=search), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["compare-years", "--lon", "171.75", "--lat", "-43.9", "--to", "2026-12-15", "--years", "2", *extra])
+        return code, out.getvalue(), err.getvalue()
+    code, out, _ = years({"2025"}, "--json")
+    part = json.loads(out)
+    check(code == 0 and part["meta"]["partial"] and [r["status"] for r in part["results"]] == ["clear", "could_not_check", "no_images"]
+          and part["results"][1]["error"]["retry_after"] == "60", "a year that could not be read is a named gap beside the others")
+    code, out, _ = years({"2025"})
+    check(code == 0 and "COULD NOT CHECK" in out and "retry after: 60" in out, "the text answer shows the missing year and its wait")
+    code, out, _ = years({"2024", "2025", "2026"}, "--json")
+    check(code == 5 and json.loads(out)["error"]["retry_after"] == "60" and len(json.loads(out)["meta"]["years_not_checked"]) == 3,
+          "no year readable is an error, not three empty years")
+    check("retry after: 60" in years({"2024", "2025", "2026"})[2], "a text error shows the wait")
     text = json.dumps(result)
     check("2026" in result["meta"]["attribution"] and "kg" not in text, "attribution is given and nothing is converted to feed")
     return passed

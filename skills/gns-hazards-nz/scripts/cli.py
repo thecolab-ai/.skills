@@ -149,7 +149,7 @@ def fetch_arcgis_json(url: str) -> tuple[Any, str]:
     except nzfetch.Blocked as exc:
         die(f"network error: {exc}", 4)
     except nzfetch.FetchError as exc:
-        die(f"upstream unavailable: {exc}", 5)
+        die(f"upstream unavailable: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), 5)
     if isinstance(data, dict) and data.get("error"):
         error = data["error"]
         detail = (

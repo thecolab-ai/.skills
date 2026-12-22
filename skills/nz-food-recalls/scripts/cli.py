@@ -45,10 +45,12 @@ def _matches_term(row: dict[str, object], command: str, term: str) -> bool:
     return needle in " ".join(parts).casefold()
 
 
-def _format_human(rows: list[dict[str, object]]) -> str:
+def _format_human(rows: list[dict[str, object]], notes: list[str]) -> str:
+    """`notes` say what was not checked or not shown, so they come first, hit or not."""
+    lines = [f"Note: {note}" for note in notes]
     if not rows:
-        return f"No matching notice found in what was checked. {EMPTY_WARNING}"
-    lines: list[str] = [f"MPI food recalls: {len(rows)} notice(s)"]
+        return "\n".join([*lines, f"No matching notice found in what was checked. {EMPTY_WARNING}"])
+    lines.append(f"MPI food recalls: {len(rows)} notice(s)")
     for row in rows:
         year = f" ({row['year']})" if row.get("year") else ""
         lines.append(f"- {row.get('title')}{year}")
@@ -84,7 +86,7 @@ def main() -> int:
         if not 1 <= args.limit <= 100:
             raise LookupError("--limit must be between 1 and 100")
         retrieved_at = utc_now()
-        warnings = list(WARNINGS)
+        warnings, partial = list(WARNINGS), []
         query = vars(args).copy()
         if args.command == "recall":
             ident = args.id.strip().strip("/")
@@ -99,7 +101,7 @@ def main() -> int:
             if args.command != "latest":
                 query["coverage"] = {"listed": len(rows), "detail_scanned": scan_limit, "complete": scan_limit == len(rows)}
                 if scan_limit < len(rows):
-                    warnings.append(f"Filtered detail scan inspected the newest {scan_limit} of {len(rows)} listed notices; an empty result is not exhaustive.")
+                    partial.append(f"PARTIAL: only the newest {scan_limit} of {len(rows)} listed notices were read, so older recalls may be missing. A higher --limit reads more, up to 100.")
             detailed = [_detail(row, retrieved_at) for row in rows[:scan_limit]]
             term = getattr(args, "query", None) or getattr(args, "name", None)
             if args.command == "active":
@@ -111,6 +113,12 @@ def main() -> int:
                     raise LookupError("search term must not be empty")
                 detailed = [row for row in detailed if _matches_term(row, args.command, term.strip())]
             data = detailed[: args.limit]
+            if "coverage" in query:
+                query["coverage"].update(matched=len(detailed), returned=len(data))
+                if len(data) < len(detailed):
+                    query["coverage"]["complete"] = False
+                    partial.append(f"PARTIAL: {len(detailed)} notices matched and {len(data)} are shown. Raise --limit to see the rest.")
+            warnings += partial
             if not data:
                 warnings.append(EMPTY_WARNING)
                 if "coverage" in query:
@@ -119,7 +127,7 @@ def main() -> int:
         if args.json:
             print(json.dumps(envelope, indent=2, ensure_ascii=False, allow_nan=False))
         else:
-            print(_format_human(data))
+            print(_format_human(data, partial))
         return 0
     except LookupError as exc:
         print(json.dumps({"error": "invalid_input", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 2
@@ -130,7 +138,7 @@ def main() -> int:
     except nzfetch.Blocked as exc:
         print(json.dumps({"error": "blocked", "message": f"{exc}. {BLOCKED_HELP}"}, allow_nan=False), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:
-        print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 5
+        print(json.dumps({"error": "source_unavailable", **({"retry_after": exc.retry_after} if exc.retry_after else {}), "message": str(exc)}, allow_nan=False), file=sys.stderr); return 5
     except ValueError as exc:
         print(json.dumps({"error": "source_schema_failure", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 6
 

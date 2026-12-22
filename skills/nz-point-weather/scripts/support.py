@@ -79,7 +79,7 @@ def fetch(url: str, host: str, *, max_age: int, timeout: int) -> tuple[bytes, st
     except nzfetch.Blocked as exc:
         raise SkillError(4, f"network error: {exc}", url=url) from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(5, f"network error: {exc}", url=url) from exc
+        raise SkillError(5, f"network error: {exc}", url=url, retry_after=exc.retry_after) from exc
     stamp = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     _save(path, url, body, stamp)
     return body, stamp

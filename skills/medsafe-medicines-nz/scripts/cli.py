@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     except nzfetch.Blocked as exc:
         return _fail(4, f"Medsafe blocked the request: {exc}", as_json)
     except nzfetch.FetchError as exc:
-        return _fail(5, f"Medsafe is unavailable: {exc}", as_json)
+        return _fail(5, f"Medsafe is unavailable: {exc}", as_json, exc.retry_after)
     except ValueError as exc:
         return _fail(6, f"Medsafe's page format has changed: {exc}", as_json)
     meta = provenance(url, PUBLISHER, licence=LICENCE)

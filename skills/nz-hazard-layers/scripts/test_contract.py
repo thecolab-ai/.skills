@@ -167,9 +167,27 @@ class HazardLayers(unittest.TestCase):
         self.assertEqual(len(payload["meta"]["could_not_check"]), 4)
         self.assertEqual(sum("mapping.gw.govt.nz" in url for url in self.requests), 2)
 
-    def test_total_failure_blocked_and_region_lookup_failure_are_errors(self):
+    def test_total_failure_and_blocked_are_errors(self):
         self.assertEqual(self.at("tsunami", at={registry.TSUNAMI: cli.nzfetch.Blocked("403")})["error"]["code"], 4)
-        self.assertEqual(self.at(None, at={registry.REGIONS: cli.nzfetch.FetchError("down")})["error"]["code"], 5)
+
+    def test_a_failed_council_lookup_does_not_hide_the_national_maps(self):
+        """Regression: the national fault and tsunami maps were thrown away because the council was not known."""
+        trace = [{"name": "Wellington Fault", "acc": "Accurate", "slip_type": "dextral", "slip_rate": "5", "rec_interval": "I", "last_event": None}]
+        for lookup in (registry.REGIONS, registry.DISTRICTS):
+            with self.subTest(lookup=lookup):
+                payload = self.at("fault", at={lookup: http_error(503, "90"), registry.FAULT_TRACES: trace})
+                self.assertIn(cli.MAPPED, [row["result"] for row in payload["results"] if row["layer_url"] == registry.FAULT_TRACES])
+                self.assertEqual([gap["retry_after"] for gap in payload["meta"]["council_lookup_failed"]], ["90"])
+        payload = self.at(None, at={registry.REGIONS: http_error(503, "90")})
+        gaps = {gap["hazard"]: gap for gap in payload["meta"]["could_not_check"]}
+        self.assertIn("flood", gaps)
+        self.assertTrue(payload["meta"]["partial"])
+        self.assertEqual((gaps["flood"]["code"], gaps["flood"]["retry_after"], gaps["flood"]["layer_url"]), (5, "90", None))
+        # No gap may also be reported as "this skill has no map", which would be a different claim.
+        self.assertFalse({row["hazard"] for row in payload["results"] if row["result"] == cli.NO_MAP} & set(gaps))
+        # With nothing else to ask, it is still an error.
+        payload = self.at("flood", at={registry.REGIONS: http_error(503, "90")})
+        self.assertEqual((payload["error"]["code"], payload["error"]["retry_after"]), (5, "90"))
 
     def test_mixed_failures_keep_every_cause_and_the_retry_time(self):
         """Regression: the first map's message went out with the last map's code, and the retry time was lost."""
@@ -293,7 +311,7 @@ class HazardLayers(unittest.TestCase):
         payload = self.at("fault", at={registry.FAULT_COVERAGE: [{"label": "New label"}]})
         self.assertEqual((payload["error"]["code"], payload["meta"]["source_url"]), (6, registry.FAULT_COVERAGE))
         payload = self.at("fault", at={registry.DISTRICTS: limited})
-        self.assertEqual(payload["meta"]["source_url"], registry.DISTRICTS)
+        self.assertEqual([gap["source_url"] for gap in payload["meta"]["council_lookup_failed"]], [registry.DISTRICTS])
         # The third check is skipped after two timeouts, and says it was not requested.
         payload = self.at("fault", at={registry.FAULT_TRACES: no_answer(), registry.FAULT_AVOIDANCE: no_answer()})
         self.assertEqual([gap.get("requested", True) for gap in payload["meta"]["could_not_check"]].count(False), 1)

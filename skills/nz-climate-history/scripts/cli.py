@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = provenance(exc.url or DAILY_URL, PUBLISHER)
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-climate-history: {exc}", file=sys.stderr)
+            print(f"nz-climate-history: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
         return exc.code
     if args.json:
         print(json.dumps(result_envelope(results, meta), indent=2, ensure_ascii=False))

@@ -215,7 +215,15 @@ def check_errors():
         code, payload, _ = run(["forecast", *point], error=error)
         assert code == expected and payload["results"] == [] and "network error" in payload["error"]["message"]
         assert expected == 5 or payload["error"]["type"] == "blocked"
-    assert run(["forecast", *point], error=nzfetch.RateLimited("busy", retry_after="60"))[1]["error"]["retry_after"] == "60"
+    down = nzfetch.FetchError("HTTP 503")
+    down.retry_after = "60"
+    for error in (nzfetch.RateLimited("busy", retry_after="60"), down):
+        assert run(["forecast", *point], error=error)[1]["error"]["retry_after"] == "60"
+        err = io.StringIO()
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
+                mock.patch.object(nzfetch, "fetch_bytes", side_effect=error), contextlib.redirect_stderr(err):
+            cli.main(["forecast", *point])
+        assert "retry after: 60" in err.getvalue(), err.getvalue()
 
 
 def check_cache():

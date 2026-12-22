@@ -11,6 +11,7 @@ from datetime import date, datetime, time, timedelta, timezone
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import boundary  # noqa: E402
 import sentinel  # noqa: E402
+from source_failures import combine, describe, ranked, with_wait  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
 PUBLISHER = "European Union Copernicus programme (ESA); catalogue and files hosted by Element 84 and AWS"
@@ -161,7 +162,7 @@ def compare_years(args):
     point, project, described = area_of(args)
     end = args.to or nz_today()
     check_period(end - timedelta(days=args.days - 1), end)
-    rows, everything = [], []
+    rows, everything, failures, limited, answered = [], [], [], None, False
     for back in range(args.years + 1):
         stop = same_day(end, end.year - back)
         start = stop - timedelta(days=args.days - 1)
@@ -169,7 +170,21 @@ def compare_years(args):
             rows.append({"year": stop.year, "from_date": start.isoformat(), "to_date": stop.isoformat(),
                          "status": "before_catalogue", "readings": []})
             continue
-        found = look(point, project, start, stop, args, args.limit)
+        window = {"year": stop.year, "from_date": start.isoformat(), "to_date": stop.isoformat()}
+        if limited:
+            rows.append({**window, "status": "could_not_check", "readings": [], "error": {**describe(limited), "requested": False}})
+            continue
+        try:
+            found = look(point, project, start, stop, args, args.limit)
+        except sentinel.SourceError as exc:
+            if exc.code not in (4, 5):
+                raise
+            # One year that cannot be read does not undo the others.
+            failures.append((str(stop.year), exc))
+            limited = exc if exc.limited else None
+            rows.append({**window, "status": "could_not_check", "readings": [], "error": {**exc.meta, **describe(exc)}})
+            continue
+        answered = True
         readings = found["readings"]
         everything += readings
         middle = round(sentinel.median(sorted(r["ndvi_median"] for r in readings)), 3) if readings else None
@@ -177,7 +192,13 @@ def compare_years(args):
         rows.append({"year": stop.year, "ndvi": middle, "change_from_latest_year":
                      round(middle - base, 3) if middle is not None and base is not None else None,
                      "truncated": found["passes_unchecked"] > 0, **found})
+    if failures and not answered:
+        code, message, retry_after = combine(failures)
+        first = ranked(failures)[0][1]
+        raise sentinel.SourceError(f"no year could be checked: {message}", code, retry_after, meta={
+            **first.meta, "years_not_checked": [{"year": int(year), **exc.meta, **describe(exc)} for year, exc in ranked(failures)]})
     return finish(rows, everything, described, args, {
+        "partial": bool(failures),
         "comparison": "ndvi is the median of the clear readings in the same calendar window of each year; "
                       "change_from_latest_year is that year minus the latest year"})
 
@@ -219,7 +240,7 @@ def show(result, command):
     if command == "compare-years":
         for row in result["results"]:
             print(f"{row['from_date']} to {row['to_date']}: " + (f"NDVI {row['ndvi']:.3f} from {len(row['readings'])} clear readings"
-                  if row["readings"] else row["status"].replace("_", " ")
+                  if row["readings"] else f"COULD NOT CHECK: {with_wait(row['error'])}" if "error" in row else row["status"].replace("_", " ")
                   + "".join(f"; {r['nz_date']} {r['reason'].replace('_', ' ')}" for r in row.get("refused", []))))
             for r in row["readings"]:
                 print("  " + line(r))
@@ -229,7 +250,9 @@ def show(result, command):
         if not result["results"]:
             print({"no_clear_image": "No clear image", "no_usable_image": "No usable image (at least one clear view had unreliable pixel values)",
                    "no_images": "The catalogue holds no images",
-                   "partial": "No clear image among those checked; some were not checked"}[meta["status"]]
+                   "partial": "No clear image among those checked; " + " and ".join(filter(None, [
+                       meta["passes_unchecked"] and f"{meta['passes_unchecked']} satellite pass(es) not checked",
+                       meta["passes_unreadable"] and f"{meta['passes_unreadable']} could not be read"]))}[meta["status"]]
                   + f" from {meta['from_date']} to {meta['to_date']}.")
         for r in meta["refused"]:
             print(f"  not used: {r['nz_date']}  {r['reason'].replace('_', ' ')}  {r['image']}")
@@ -246,7 +269,7 @@ def main(argv=None):
     except (InputError, boundary.BoundaryError) as exc:
         return fail(argv, 2, str(exc))
     except sentinel.SourceError as exc:
-        return fail(argv, exc.code, str(exc), exc.retry_after)
+        return fail(argv, exc.code, str(exc), exc.retry_after, exc.meta)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
     else:
@@ -254,11 +277,11 @@ def main(argv=None):
     return 0
 
 
-def fail(argv, code, message, retry_after=None):
+def fail(argv, code, message, retry_after=None, meta=None):
     if "--json" in argv:
-        print(json.dumps(error_envelope(code, message, source_meta(), retry_after=retry_after), indent=2, ensure_ascii=False))
+        print(json.dumps(error_envelope(code, message, {**source_meta(), **(meta or {})}, retry_after=retry_after), indent=2, ensure_ascii=False))
     else:
-        print(f"nz-satellite-greenness: {message}", file=sys.stderr)
+        print(f"nz-satellite-greenness: {message}" + (f" (retry after: {retry_after})" if retry_after else ""), file=sys.stderr)
     return code
 
 

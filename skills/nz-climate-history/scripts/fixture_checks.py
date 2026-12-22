@@ -245,6 +245,14 @@ def check_cli():
 
     code, payload, _ = run(["stations"], blocked)
     assert code == 4 and payload["error"]["type"] == "blocked" and payload["error"]["retry_after"] == "120"
+
+    def down(url):
+        failure = support.nzfetch.FetchError("HTTP 503")
+        failure.retry_after = "120"
+        raise failure
+
+    code, payload, _ = run(["stations"], down)
+    assert code == 5 and payload["error"]["retry_after"] == "120"
     assert run(["stations"], lambda url: empty)[0] == 5
 
 

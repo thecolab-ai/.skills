@@ -5,6 +5,7 @@ import math
 import pathlib
 import struct
 import sys
+from contextlib import contextmanager
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -25,9 +26,19 @@ METHOD = ("LINZ 1 m elevation cells averaged into square blocks of 1, 5 and 10 m
 
 
 class RasterError(Exception):
-    def __init__(self, message, code=6, retry_after=None):
+    def __init__(self, message, code=6, retry_after=None, url=None):
         super().__init__(message)
-        self.code, self.retry_after = code, retry_after
+        self.code, self.retry_after, self.url = code, retry_after, url
+
+
+@contextmanager
+def names_file(url):
+    """Make a failure while reading an elevation file name that file."""
+    try:
+        yield
+    except RasterError as exc:
+        exc.url = exc.url or url
+        raise
 
 
 def fetch_range(url, start, length):
@@ -37,20 +48,20 @@ def fetch_range(url, start, length):
                                          timeout=20, expect_json=False, browser_headers=False,
                                          allowed_hosts={host}, max_bytes=length)
     except nzfetch.RateLimited as exc:
-        raise RasterError(f"network error: rate limited reading {url}", 4, exc.retry_after) from exc
+        raise RasterError(f"network error: rate limited reading {url}", 4, exc.retry_after, url) from exc
     except nzfetch.Blocked as exc:
-        raise RasterError(f"network error: blocked reading {url}", 4) from exc
+        raise RasterError(f"network error: blocked reading {url}", 4, url=url) from exc
     except nzfetch.ResponseTooLarge as exc:
-        raise RasterError(f"Source ignored the byte range request: {url}") from exc
+        raise RasterError(f"Source ignored the byte range request: {url}", url=url) from exc
     except nzfetch.FetchError as exc:
-        raise RasterError(f"network error: could not read {url}: {exc}", 5) from exc
+        raise RasterError(f"network error: could not read {url}: {exc}", 5, exc.retry_after, url) from exc
     return body
 
 
 def exact_range(url, start, length):
     body = fetch_range(url, start, length)
     if len(body) != length:
-        raise RasterError(f"network error: truncated range from {url}", 5)
+        raise RasterError(f"network error: truncated range from {url}", 5, url=url)
     return body
 
 
@@ -207,6 +218,10 @@ class Cog:
 
     def __init__(self, url):
         self.url = url
+        with names_file(url):
+            self._open(url)
+
+    def _open(self, url):
         self.head = fetch_range(url, 0, HEADER_BYTES)
         if self.head[:4] != b"II*\0":
             raise RasterError("Elevation file is not a little-endian classic TIFF", 7)
@@ -261,7 +276,8 @@ class Cog:
                 r0, r1 = max(row0 - ty * size, 0), min(row1 - ty * size, size)
                 c0, c1 = max(col0 - tx * size, 0), min(col1 - tx * size, size)
                 data = exact_range(self.url, self.offsets[index], self.lengths[index])
-                tile = decode_lerc2(data, size, (r0, r1, c0, c1))
+                with names_file(self.url):
+                    tile = decode_lerc2(data, size, (r0, r1, c0, c1))
                 for r in range(r0, r1):
                     values = tile[r * size + c0:r * size + c1]
                     yield ty * size + r, tx * size + c0, [

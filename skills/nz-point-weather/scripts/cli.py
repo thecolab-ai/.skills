@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = provenance(exc.url or fallback[0], fallback[1])
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-point-weather: {exc}", file=sys.stderr)
+            print(f"nz-point-weather: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
         return exc.code
     if args.json:
         print(json.dumps(result_envelope([record], meta), indent=2, ensure_ascii=False))

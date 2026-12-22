@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_failures import combine, ranked  # noqa: E402
+from source_failures import describe as why  # noqa: E402
 
 import boundary  # noqa: E402
 
@@ -40,23 +42,25 @@ NOT_A_VIEW_PROBLEM = ("clamped_to_zero", "implausibly_high", "missing_pixels", "
 
 
 class SourceError(Exception):
-    def __init__(self, message, code=6, retry_after=None):
+    def __init__(self, message, code=6, retry_after=None, *, url=None, limited=False, meta=None):
         super().__init__(message)
         self.code, self.retry_after = code, retry_after
+        self.limited = limited  # the source asked us to slow down, so stop asking
+        self.meta = {**({"source_url": url} if url else {}), **(meta or {})}
 
 
 def _fetch(call, url, **options):
     try:
         return call(url, timeout=20, browser_headers=False, **options)
     except nzfetch.RateLimited as exc:
-        raise SourceError(f"network error: rate limited by {url}", 4, exc.retry_after) from exc
+        raise SourceError(f"network error: rate limited by {url}", 4, exc.retry_after, url=url, limited=True) from exc
     except nzfetch.Blocked as exc:
-        raise SourceError(f"network error: blocked by {url}", 4) from exc
+        raise SourceError(f"network error: blocked by {url}", 4, url=url) from exc
     except nzfetch.ResponseTooLarge as exc:
-        raise SourceError(f"Source returned more data than asked for: {url}") from exc
+        raise SourceError(f"Source returned more data than asked for: {url}", url=url) from exc
     except nzfetch.FetchError as exc:
         code = 6 if "invalid JSON" in str(exc) else 5
-        raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code) from exc
+        raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code, exc.retry_after, url=url) from exc
 
 
 def fetch_range(url, start, length):
@@ -67,7 +71,7 @@ def fetch_range(url, start, length):
 def exact_range(url, start, length):
     body = fetch_range(url, start, length)
     if len(body) != length:
-        raise SourceError(f"network error: truncated range from {url}", 5)
+        raise SourceError(f"network error: truncated range from {url}", 5, url=url)
     return body
 
 
@@ -282,8 +286,26 @@ def greenness(red, nir, correction):
     return None, {"ndvi_median": round(middle, 3), "ndvi_p10": at(.1), "ndvi_p90": at(.9), **detail}
 
 
+class Unreadable(Exception):
+    """One image file could not be read. Others may still be."""
+
+    def __init__(self, record, cause):
+        super().__init__(str(cause))
+        self.record, self.cause = record, cause
+
+
+def none_readable(lost):
+    """One error for images that all failed, whatever order they were tried in."""
+    failures = ranked([(u.record["image"], u.cause) for u in lost])
+    code, _, retry_after = combine(failures)
+    said = "; ".join(dict.fromkeys(str(exc).removeprefix("network error: ") for _, exc in failures[:3]))
+    more = f"; and {len(failures) - 3} more" if len(failures) > 3 else ""
+    return SourceError(f"network error: none of the image files could be read: {said}{more}", code, retry_after, meta={
+        **failures[0][1].meta, "could_not_read": [{"image": image, **exc.meta, **why(exc)} for image, exc in failures]})
+
+
 def assess(scene, project_area, min_clear):
-    """Judge one image over the paddock. Returns (reason or None, record)."""
+    """Judge one image over the paddock. Returns (reason or None, record), or raises Unreadable."""
     polygons = project_area(scene["zone"], scene["south"])
     cells = [(col, row) for row, first, end in boundary.cells(polygons, 10) for col in range(first, end)]
     if len(cells) < MIN_PIXELS:
@@ -308,37 +330,45 @@ def assess(scene, project_area, min_clear):
         reason, found = greenness(Cog(scene["links"]["red"]).values(cells),
                                   Cog(scene["links"]["nir"]).values(cells), correction)
     except SourceError as exc:
-        if exc.code not in (4, 5) or exc.retry_after or "rate limited" in str(exc):
+        if exc.code not in (4, 5) or exc.limited:
             raise
-        return UNREADABLE, {**record, "failure": "blocked" if exc.code == 4 else "unavailable", "detail": str(exc)}
+        raise Unreadable(record, exc) from exc
     return reason, {**record, "clear_pixels": len(cells), **found, "whole_image_cloud_percent":
                     round(scene["cloud"], 1) if isinstance(scene["cloud"], (int, float)) else None}
 
 
 def scan(groups, project_area, min_clear, readings, max_images):
     """Check passes in order until enough clear readings are found or the image cap is reached."""
-    found, refused, checked, left = [], [], 0, len(groups)
+    found, refused, lost, checked, left = [], [], [], 0, len(groups)
     for group in groups:
         if len(found) >= readings or checked >= max_images:
             break
         left -= 1
-        verdict = None
+        verdict, unread = None, []
         for scene in group:
-            reason, record = assess(scene, project_area, min_clear)
+            if checked >= max_images:
+                left += 1  # this pass still has a tile that could have shown the paddock
+                break
             checked += 1
-            if verdict is None or reason != "outside_image":  # a neighbour that misses the paddock excuses nothing
-                verdict = (reason, record)
-            if reason not in ("outside_image", UNREADABLE):
+            try:
+                verdict = assess(scene, project_area, min_clear)
+            except Unreadable as exc:
+                unread.append(exc)
+                continue
+            if verdict[0] != "outside_image":
                 break  # a neighbouring tile is only worth trying when this one could not show the paddock
-        if verdict[0] is None:
+        if verdict and verdict[0] is None:
             found.append(verdict[1])
+        elif unread and (not verdict or verdict[0] == "outside_image"):
+            # A neighbour that misses the paddock excuses nothing: this pass could not be read.
+            lost += unread
+            refused.append({"reason": UNREADABLE, **unread[0].record, "failures": [
+                {"image": u.record["image"], **u.cause.meta, **why(u.cause)} for u in unread]})
         else:
             refused.append({"reason": verdict[0], **verdict[1]})
     unreadable = sum(r["reason"] == UNREADABLE for r in refused)
     if refused and not found and unreadable == len(refused):
-        blocked = [r for r in refused if r["failure"] == "blocked"]
-        detail = (blocked or refused)[0]["detail"].removeprefix("network error: ")
-        raise SourceError(f"network error: none of the image files could be read: {detail}", 4 if blocked else 5)
+        raise none_readable(lost)
     return {"readings": found, "refused": refused, "images_checked": checked, "passes_unchecked": left,
             "passes_unreadable": unreadable, "status": "clear" if found else "no_images" if not groups
             else "partial" if left or unreadable

@@ -115,6 +115,39 @@ def test_empty_and_blocked_never_read_as_no_recall() -> None:
         assert "says nothing about whether a recall exists" in err.getvalue() and cli.BASE in err.getvalue()
 
 
+def test_text_answers_say_what_was_not_checked_or_shown() -> None:
+    """Regression: only the JSON answer said that older notices were not read or that matches were cut."""
+    detail_html = (FIXTURES / "mpi-recall-detail.html").read_text(encoding="utf-8")
+    rows = [{"id": f"r{n}", "title": f"Notice {n}", "source_url": f"{cli.BASE}/r{n}"} for n in range(130)]
+    listed = lambda count: (mock.patch.object(cli, "parse_list", return_value=rows[:count]),  # noqa: E731
+                            mock.patch.object(cli, "_detail", side_effect=lambda row, stamp: {**mfr.parse_detail(detail_html, cli.BASE + "/example-brand-product", stamp), **row}),
+                            mock.patch.object(cli.nzfetch, "fetch_text", return_value=""))
+
+    def answer(count, *argv):
+        out = io.StringIO()
+        one, two, three = listed(count)
+        with one, two, three, mock.patch.object(sys, "argv", ["cli.py", *argv]), redirect_stdout(out):
+            assert cli.main() == 0
+        return out.getvalue()
+
+    text = answer(130, "search", "zzqq")
+    assert "PARTIAL: only the newest" in text and "of 130 listed" in text, text
+    text = answer(3, "search", "notice", "--limit", "2")
+    assert "PARTIAL: 3 notices matched and 2 are shown" in text, text
+    coverage = json.loads(answer(3, "search", "notice", "--limit", "2", "--json"))["query"]["coverage"]
+    assert (coverage["matched"], coverage["returned"], coverage["complete"]) == (3, 2, False), coverage
+    assert "PARTIAL" not in answer(3, "search", "notice", "--limit", "5")
+
+
+def test_a_503_keeps_its_retry_time() -> None:
+    failure, err = cli.nzfetch.FetchError("HTTP 503"), io.StringIO()
+    failure.retry_after = "75"
+    with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=failure), \
+            mock.patch.object(sys, "argv", ["cli.py", "latest"]), redirect_stderr(err):
+        assert cli.main() == 5
+    assert json.loads(err.getvalue())["retry_after"] == "75", err.getvalue()
+
+
 def test_holding_page_is_not_a_recall() -> None:
     """Regression: an HTTP 200 maintenance page with only an <h1> read as a published recall."""
     holding = "<html><body><main><h1>Scheduled maintenance</h1><p>We will be back soon.</p></main></body></html>"
@@ -216,6 +249,8 @@ def main() -> int:
     test_search_and_brand_do_not_match_json_keys_and_human_default()
     test_recall_rejects_dotdot_and_traversal()
     test_empty_and_blocked_never_read_as_no_recall()
+    test_text_answers_say_what_was_not_checked_or_shown()
+    test_a_503_keeps_its_retry_time()
     test_holding_page_is_not_a_recall()
     test_every_wording_of_a_real_notice_parses()
     test_generic_headings_do_not_make_a_recall()
