@@ -63,7 +63,7 @@ Every point answer carries `point_status`. Never merge these in a reply:
 ## Names are withheld
 
 - Consent, permit, property and register layers hold people's names, sometimes in ordinary fields such as a description. They can be read only when listed in [references/reviewed-layers.json](references/reviewed-layers.json), and then only the approved fields. This covers every publisher, and applies to output, `--fields`, `--where`, `--group-by` and `--sum`.
-- For publishers marked `reviewed_layers_only` in `orgs`, nothing outside that list can be read. An unreviewed layer exits 7 with reason `unreviewed_fields`; do not look for another route to it.
+- For publishers marked `reviewed_layers_only` in `orgs`, nothing outside that list can be read, and `layers` marks each one `readable` true or false. An unreviewed layer exits 7 with reason `unreviewed_fields`; do not look for another route to it.
 - Staff-name fields (creator, editor and similar) are dropped from every layer and named in `withheld_fields`.
 
 ## Commands

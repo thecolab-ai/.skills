@@ -397,6 +397,8 @@ def service_layers(url):
                 raise ClientError('source schema failure: invalid layer id', 6, 'malformed_response')
             layer_url = url + '/' + str(row['id'])
             rows.append(dict(row, kind=kind, **provenance(layer_url, org)))
+            if REGISTRY[org].get('reviewed_only'):
+                rows[-1]['readable'] = layer_key(layer_url) in REVIEWED_BY_URL
     if 'layers' not in data and 'tables' not in data:
         raise ClientError('source schema failure: service has no layers or tables', 6, 'malformed_response')
     return rows
@@ -1078,7 +1080,7 @@ def execute(args):
         if allowed or hidden:
             keep = {f.lower() for f in allowed or []}
             kept = [f for f in described_fields if (f.get('name', '').lower() in keep if keep else f.get('name', '').lower() not in hidden)]
-            withheld = [f.get('name') for f in described_fields if f not in kept]
+            withheld = [f.get('name') for f in described_fields if f not in kept and f.get('type') != 'esriFieldTypeGeometry']
             described_fields = kept
             if keep and oid and oid.lower() not in keep:
                 raise ClientError('source schema failure: object ID field is outside the organisation field allowlist', 6, 'malformed_response')
@@ -1205,7 +1207,7 @@ def human_output(command, result):
         for field in row['fields']:
             print(f"  {field['name']}: {field['type']} ({field.get('alias', '')})")
         if row.get('withheld_fields'):
-            print(f"  Withheld for privacy: {', '.join(row['withheld_fields'])}")
+            print(f"  Not returned (names, identifiers or unreviewed): {', '.join(row['withheld_fields'])}")
     elif command == 'count':
         print(f"Count: {rows[0]['count']}")
     else:
