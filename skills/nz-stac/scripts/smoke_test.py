@@ -8,6 +8,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -15,6 +16,8 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, build_opener
 
 import cli
+import dem
+import terrain_fixtures
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
 BBOX = [174.715, -36.905, 174.725, -36.895]
@@ -86,7 +89,8 @@ def fixture_checks():
         gj = cli.geojson(imagery)
         check(gj["type"] == "FeatureCollection" and len(gj["features"]) == 2 and gj["features"][0]["geometry"]["type"] == "Polygon" and PROVENANCE <= gj["features"][0]["properties"].keys(), "GeoJSON actual footprints and provenance")
         check(gj["query_bbox"] == BBOX and all(cli.intersects(gj["bbox"], f["bbox"]) for f in gj["features"]), "GeoJSON extent uses returned geometry and preserves query bbox")
-        point = cli.point_result(DEM, 174.72, -36.9)
+        with patch.object(dem, "Cog", side_effect=dem.RasterError("Elevation file does not use LERC compression", 7)):
+            point = cli.point_result(DEM, 174.72, -36.9)
         check(point["sampling_status"] == "sampling_required" and point["elevation"] is None and "-wgs84 /vsicurl/" in point["tiles"][0]["gdal_command"], "point fallback returns range-read GDAL command without a claimed value")
         check(cli.geojson(point)["features"][0]["geometry"]["coordinates"] == [174.72, -36.9], "point GeoJSON coordinate order")
         try:
@@ -130,6 +134,7 @@ def fixture_checks():
             check(exc.code == 2, "point rejects a coastal collection")
         else:
             raise AssertionError("point accepted a coastal collection")
+    passed.extend(terrain_fixtures.checks(DEM, offline))
     hillshade = cli.title_fields("New Zealand Coastal DEM Hillshade", "https://nz-coastal.s3.ap-southeast-2.amazonaws.com/new-zealand/new-zealand/dem-hillshade/2193/collection.json")
     check(hillshade["product"] == "unknown", "coastal hillshade path is not labelled DEM")
     for url in ("https://example.invalid/collection.json", "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/catalog.json?token=x", "http://nz-elevation.s3.ap-southeast-2.amazonaws.com/catalog.json", "https://nz-coastal.s3.ap-southeast-2.amazonaws.com/catalog.json?X-Amz-Signature=abc"):
@@ -488,12 +493,26 @@ def main():
 
     try:
         point = run_cli(["point", "--lon", "174.72", "--lat", "-36.9", "--collection", DEM], canonical=True)
-        assert point["sampling_status"] == "sampling_required" and point["elevation"] is None and point["tiles"][0]["gdal_command"].startswith("gdallocationinfo -valonly -wgs84 /vsicurl/")
-        print(f"[PASS] live canonical runner point fallback: {point['tiles'][0]['id']}")
+        assert point["sampling_status"] == "sampled" and 40 < point["elevation"] < 55 and point["tiles"][0]["gdal_command"].startswith("gdallocationinfo -valonly -wgs84 /vsicurl/")
+        print(f"[PASS] live canonical runner point elevation: {point['elevation']} m in {point['tiles'][0]['id']}")
     except cli.SourceError as exc:
         print(f"[SKIP] {exc}")
     except (AssertionError, KeyError, ValueError, subprocess.TimeoutExpired) as exc:
-        print(f"[FAIL] live point fallback: {exc}"); failures += 1
+        print(f"[FAIL] live point elevation: {exc}"); failures += 1
+
+    try:
+        # The 4 ha Southland block Environment Southland's slope service also covers (6.64 degrees mean).
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "block.geojson"
+            path.write_text(json.dumps(json.loads((SKILL_DIR / "tests/fixtures/southland-slope.json").read_text())["boundary"]))
+            record = run_cli(["slope", "--boundary", str(path)])["results"][0]
+        assert record["status"] == "complete" and record["slope_deg"]["1m"]["cells"] == 40000
+        assert abs(record["slope_deg"]["1m"]["mean"] - 6.64) < .05 and record["surveys"]
+        print(f"[PASS] live Southland slope cross-check: mean {record['slope_deg']['1m']['mean']} degrees")
+    except cli.SourceError as exc:
+        print(f"[SKIP] {exc}")
+    except (AssertionError, KeyError, ValueError) as exc:
+        print(f"[FAIL] live Southland slope: {exc}"); failures += 1
 
     if first_cog:
         try:

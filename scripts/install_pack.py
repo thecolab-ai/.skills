@@ -16,6 +16,24 @@ sys.path.insert(0, str(REPO_ROOT / "lib"))
 from skill_metadata import PACKS  # noqa: E402
 
 
+def shared_modules(skill_dir: Path) -> list[Path]:
+    """Return the repository lib/ modules an installed skill needs beside its scripts.
+
+    test_contract.py is a repository check, not something an installed skill runs.
+    """
+    available = {path.stem: path for path in (REPO_ROOT / "lib").glob("*.py")}
+    needed: set[str] = set()
+    pending = [path for path in (skill_dir / "scripts").rglob("*.py") if path.name != "test_contract.py"]
+    while pending:
+        text = pending.pop().read_text(encoding="utf-8")
+        for name in sorted(available.keys() - needed):
+            # Matching the bare name also catches importlib.import_module("nzfetch").
+            if re.search(rf"\b{name}\b", text):
+                needed.add(name)
+                pending.append(available[name])
+    return [available[name] for name in sorted(needed)]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pack", nargs="?", choices=sorted(PACKS), default="nz-public-data")
@@ -44,7 +62,7 @@ def main() -> int:
         parser.error("pack manifest contains duplicate skills")
     if manifest.get("skill_count") != len(skills):
         parser.error("pack manifest skill_count does not match its skills list")
-    operations: list[tuple[Path, Path]] = []
+    operations: list[tuple[Path, Path, list[Path]]] = []
     for skill in skills:
         if not isinstance(skill, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", skill):
             parser.error(f"invalid skill name in pack manifest: {skill!r}")
@@ -56,16 +74,22 @@ def main() -> int:
             or source.resolve().parent != canonical_skills
         ):
             parser.error(f"pack source is missing or outside the canonical skills tree: {skill}")
+        # is_symlink() first: exists() is False for a dangling link, which copytree
+        # would then trip over after earlier skills had already been replaced.
+        if destination.is_symlink():
+            parser.error(f"refusing to replace a symbolic-link destination: {destination}")
         if destination.exists():
-            if destination.is_symlink():
-                parser.error(f"refusing to replace a symbolic-link destination: {destination}")
             if not destination.is_dir():
                 parser.error(f"refusing to replace a non-directory destination: {destination}")
             if not args.force:
                 parser.error(f"destination exists (use --force deliberately): {destination}")
-        operations.append((source, destination))
+        modules = shared_modules(source)
+        for module in modules:
+            if (source / "scripts" / module.name).exists():
+                parser.error(f"skill already has its own scripts/{module.name}: {skill}")
+        operations.append((source, destination, modules))
 
-    for source, destination in operations:
+    for source, destination, modules in operations:
         print(f"{source} -> {destination}")
         if args.dry_run:
             continue
@@ -73,6 +97,10 @@ def main() -> int:
         if destination.exists():
             shutil.rmtree(destination)
         shutil.copytree(source, destination)
+        # Skills look for lib/ three folders up, which only exists in this repository.
+        # Python also searches the running script's own folder, so put the modules there.
+        for module in modules:
+            shutil.copy2(module, destination / "scripts" / module.name)
     return 0
 
 

@@ -2,7 +2,7 @@
 
 Authentication: none
 
-Last verified: 2026-12-19
+Last verified: 2026-12-22
 
 Primary catalogues:
 
@@ -189,3 +189,37 @@ Only the 1 m DEM collection document and item `AY31_10000_0103` are stored.
 All remaining source fields are unchanged. The fixture records its capture time
 and trim description. Tests use the same parser/search path offline and reject
 malformed metadata.
+
+## Point elevation and slope
+
+`slope`, and `point` by default, read
+`elevation:new-zealand/new-zealand/dem_1m/2193`, "New Zealand LiDAR 1m DEM",
+CC-BY-4.0. On 2026-12-22 it had 424 Topo50 sheets captured 2008 to 2026. LINZ's
+[dataset page](https://catalogue.data.govt.nz/dataset/new-zealand-lidar-1m-dem1)
+gives the vertical datum as NZVD2016 and the accuracy specification as ±0.2 m
+vertical and ±1.0 m horizontal (95%).
+
+Each sheet is a 24,000 x 36,000 cell GeoTIFF with 512-cell LERC2 tiles, nodata
+-9999. `scripts/dem.py` reads the TIFF header and the touched tiles by HTTP range
+and decodes LERC2 versions 3 to 5. Any other layout is refused with exit 7.
+`scripts/boundary.py` selects the cells whose centre falls inside the area.
+
+Sheet metadata lists its source survey tiles as `derived_from` links. The
+survey dates come from those tiles that touch the area, up to 12 of them;
+`survey_dates_complete` is false beyond that or when a date is missing.
+The national DSM lists its surveys the same way. National collection and sheet dates
+cover far more than one cell, so `point` reports them as `collection_latest_data`
+and `sheet_latest_data`. It sets `latest_data` when the tile that supplied the
+sampled height identifies a single dated source survey at the point.
+
+### Slope cross-check
+
+A 200 m square near 168.44, -46.16 in Southland, 40,000 cells of 1 m:
+
+| Source | Mean | Median | Max |
+|---|---|---|---|
+| `slope`, 1 m cells | 6.64° | 6.26° | 49.99° |
+| Environment Southland LiDAR slope service | 6.64° | 6.17° | 50.20° |
+
+Both use Southland LiDAR from the same period, so this checks the calculation
+and not the survey. The council median comes from a histogram.

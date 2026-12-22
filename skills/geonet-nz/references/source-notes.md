@@ -5,7 +5,9 @@
 - Declared outbound hosts: api.geonet.org.nz, tilde.geonet.org.nz
 - Access mode: public-api
 - Authentication: none
-- Last verified: 2026-07-22
+- Last verified: 2026-12-22
+- Terms: GeoNet content is CC BY 3.0 New Zealand; acknowledge GeoNet (https://www.geonet.org.nz/policy)
+- Not used: `service.geonet.org.nz` (FDSN earthquake history). Its robots.txt is `Disallow: /` (checked 2026-12-22)
 
 Tilde (`https://tilde.geonet.org.nz/v4/`) is GeoNet's open time-series API for
 low-rate sensor data. Verified endpoints: `dataSummary/` (domain overview),

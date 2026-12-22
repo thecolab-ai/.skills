@@ -179,3 +179,18 @@ Observed product smoke:
 - Product `5461` — Anchor Milk Lite 98.5% Fat Free 2L
 - Current price rows returned for PAK'nSAVE Papakura, Woolworths Papakura, and New World Papakura.
 - History rows returned from `price_history_v3/price_history_5461.parquet`.
+
+## Verification Checklist
+
+Run these before relying on a fresh install:
+
+```bash
+GROCER=skills/grocer-nz/scripts/cli.py
+python3 $GROCER stores --query Papakura --json
+python3 $GROCER assets --base --store-id 230 --product 5452 --json
+python3 $GROCER search "milk" --store-query Papakura --limit 2
+python3 $GROCER prices 5461 --store-query Papakura --limit 10
+python3 $GROCER history 5461 --store-query Papakura --limit 5
+```
+
+Expected smoke signal: Papakura stores include Woolworths/New World/PAK'nSAVE, and product `5461` returns Anchor 2L milk pricing/history rows for at least PAK'nSAVE/New World/Woolworths Papakura when current Grocer data includes them.

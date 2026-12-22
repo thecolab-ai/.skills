@@ -1,6 +1,6 @@
 ---
 name: nz-food-recalls
-description: "Search official MPI food recalls by product, brand, allergen, hazard, batch and date. Use for source-backed current and historical food-recall checks."
+description: "Look up official MPI food recalls in New Zealand by product, brand, allergen, hazard or batch. MPI's website often blocks automated access, so expect to give the user the link to its recall page instead. Reports the source and is not medical advice. Not for medicines or other consumer products."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.mpi.govt.nz/food-safety-home/food-recalls-and-complaints/"
   thecolab.allowed_domains: "www.mpi.govt.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "degraded"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "gated"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -28,6 +28,18 @@ metadata:
 
 Use the read-only Python CLI to retrieve and filter records exposed by the official first-party source.
 Every command supports `--json`, bounded requests, stable exit codes, source URLs and retrieval timestamps.
+
+## Access is unreliable: have the official link ready
+
+**MPI's website often blocks automated access.** On 22 December 2026 the list opened from one machine and was
+refused by a bot check on another, and earlier the same day both were refused. When that happens the CLI exits 4 with
+`blocked`. Do not try to get around the check. Tell the user the lookup was blocked, which says nothing about whether a
+recall exists, and give them MPI's official list:
+
+https://www.mpi.govt.nz/food-safety-home/food-recalls-and-complaints/recalled-food-products
+
+This skill reports what MPI publishes. It is not medical advice. Anyone who feels unwell after eating a recalled food
+should contact their doctor or Healthline (0800 611 116), or call 111 in an emergency.
 
 ## Commands
 
@@ -50,6 +62,8 @@ Add `--limit N` (1–100) to bound any command. Human output is the default.
 
 ## Coverage and interpretation
 
+- No match does not mean no recall exists. `query.coverage` says how many of the listed notices were read; it is never
+  `complete` for an empty result. Give the official link as well.
 - Do not infer recall coverage outside the official batch or date range.
 - Preserve the exact undeclared allergen name.
 - Official consumer and emergency guidance takes precedence.

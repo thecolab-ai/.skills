@@ -4,10 +4,11 @@
 - Primary archive source: https://shakinglayers.geonet.org.nz/api/v1/events
 - Archive API base: https://shakinglayers.geonet.org.nz/api/v1
 - ArcGIS source: https://gis.gns.cri.nz/server/rest/services
-- Declared outbound hosts: gis.gns.cri.nz, shakinglayers.geonet.org.nz
+- Declared outbound hosts: gis.gns.cri.nz, shakinglayers.geonet.org.nz,
+  services2.arcgis.com
 - Access mode: public-api
 - Authentication: none
-- Last verified: 2026-07-26
+- Last verified: 2026-12-22
 
 ## GeoNet ShakingLayers archive
 
@@ -117,10 +118,28 @@ semicolons and functions is rejected before a request is made.
 
 ## Reuse and licence
 
-The ArcGIS outputs report CC BY 4.0 attribution to GNS Science. GeoNet archive
+The fault outputs report non-commercial terms. The GNS Science terms of use at
+https://data.gns.cri.nz/af/ (read 2026-12-22) say: "The NZ Active Faults Database
+(NZAFD-AF250 and NZAFD-HighRes) may not be used for commercial purposes" and "You
+must acknowledge GNS Science as the source of the NZAFD in any publication". They
+add that council terms may apply to fault avoidance zone and awareness area
+reports, and that AF250 is not for use at a scale finer than 1:100,000. Earlier
+versions of this skill wrongly reported CC BY 4.0. The ArcGIS ShakingLayers
+service has no licence text, so its outputs say so. GeoNet archive
 outputs report the API site's CC BY 3.0 New Zealand attribution to GeoNet. The
 NZAFD carries a database citation: Langridge et al. (2016), NZ Active Faults
 Database, New Zealand Journal of Geology and Geophysics 59:86-96.
+
+## Earthquake-triggered landslide probability
+
+`LandslideProbabilityLast30days_EarthSciencesNZEQInducedLandslides1/FeatureServer/0`,
+owned by the ArcGIS account GNS_GeoNet (item `2a3ce1ac4ad04dbab03c62d8c0ff75ed`).
+The publisher updates it when a ShakingLayers event passes 0.1 g, or when a new run
+of such an event appears. Each polygon joins 256 m cells in one probability band:
+`PROBABILITY` is the bottom of the band and `PROB_RANGE` the whole band, on a 0 to 1
+scale. `EIL_TIME` was null on every record on 2026-12-22, so `latest_data` is the
+layer's last data edit. The item text says the information is "made freely available
+to the public and may be used subject to these terms" and links GeoNet's data policy.
 
 ## Discovery context
 

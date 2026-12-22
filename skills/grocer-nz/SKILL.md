@@ -13,13 +13,13 @@ metadata:
   thecolab.writes: "false"
   thecolab.browser: "false"
   thecolab.risk: "low"
-  thecolab.cache_ttl: "24h"
+  thecolab.cache_ttl: "8h"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://assets-prod.grocer.nz/public"
   thecolab.allowed_domains: "assets-prod.grocer.nz,grocer.nz,meilisearch.grocer.nz"
-  thecolab.last_verified: "2026-07-24"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -159,6 +159,8 @@ python3 $GROCER prices 5461 --store-query Papakura
 python3 $GROCER prices 5461 --store-id 230 --store-id 307 --json
 ```
 
+With `--json` the answer is an object: `prices` holds the rows, cheapest first. `stores_checked` and `stores_not_checked` list store ids. A store in `stores_not_checked` had no price file, so its price is unknown: never say the cheapest price covers it. `truncated` is true when `--limit` cut the list. `search --json` with stores gives the same two store lists when it finds products; with no match it reads no price files, so it lists no stores.
+
 `--all-stores` is supported but can be slow because it downloads many per-store parquet files:
 
 ```bash
@@ -174,6 +176,19 @@ python3 $GROCER history 5461 --store-id 230 --json
 
 History files are per product and include store-level rows when available.
 
+### How old is a price?
+
+Every price has two dates. Quote the price date, not just the price:
+
+- `price_date` (NZ date) and `price_age_days` come from the source's `updated_at`: when Grocer last recorded that price. Retailers differ. On 22 Dec 2026 PAK'nSAVE Papakura was same-day while Woolworths Papakura was 14 days old. Prices more than 3 days old are flagged in the text output and by a warning on stderr.
+- `retrieved_at` (UTC) is when this skill downloaded the file.
+
+Downloads are reused for 8 hours, the source's own cache period, then fetched again. If that fetch fails the command stops with an error (exit 4 blocked, 5 unavailable) and does not fall back to the old file. A damaged file is dropped, but a failure on this computer, such as a full disk, keeps the files and exits 1. To download again sooner, put `--refresh` before the command:
+
+```bash
+python3 $GROCER --refresh prices 5461 --store-query Papakura
+```
+
 ### Raw product metadata
 
 ```bash
@@ -187,7 +202,9 @@ commands don't cover (cheapest-across-stores, vendor trends, joins, aggregates).
 
 Always-available relations: `products`, `barcodes`, `stores`, `vendors`. Load extra data with
 flags: `--store-id`/`--store-query`/`--all-stores` populate a `prices` table;
-`--product` populates a `history` table (with a `product_id` column added).
+`--product` populates a `history` table (with a `product_id` column added). Both
+tables have a `retrieved_at` column, and `price_dates` in the JSON result gives the
+newest price date for each loaded store. `stores_not_checked` lists stores you asked for that had no price file.
 
 ```bash
 # cheapest blue-top milk (product 5452) across Papakura stores
@@ -238,16 +255,4 @@ Prices are stored in **NZ cents**. `$5.50` is represented as `550`.
 10. **Retailer barcode search has different shapes.** Search Foodstuffs with the compact barcode (leading zero padding removed). Woolworths returns its own `barcode`; normalise and verify that field because its text search may include unrelated rows.
 11. **`assets` constructs but does not validate links.** Use it for low-overhead handoff of raw public files. Use the parsed commands when the agent needs verified rows immediately.
 
-## Verification Checklist
-
-Run these before relying on a fresh install:
-
-```bash
-python3 $GROCER stores --query Papakura --json
-python3 $GROCER assets --base --store-id 230 --product 5452 --json
-python3 $GROCER search "milk" --store-query Papakura --limit 2
-python3 $GROCER prices 5461 --store-query Papakura --limit 10
-python3 $GROCER history 5461 --store-query Papakura --limit 5
-```
-
-Expected smoke signal: Papakura stores include Woolworths/New World/PAK'nSAVE, and product `5461` returns Anchor 2L milk pricing/history rows for at least PAK'nSAVE/New World/Woolworths Papakura when current Grocer data includes them.
+To verify a fresh install, follow the checklist in `references/api-notes.md`.
