@@ -1,7 +1,7 @@
 # Source notes
 
 - Primary owner: Water Services Authority - Taumata Arowai
-- Primary source: https://www.taumataarowai.govt.nz/
+- Primary source: https://catalogue.data.govt.nz/organization/the-water-services-authority
 - Data licence: CC BY 4.0 (drinking water report); CC BY 3.0 NZ (network performance)
 - Declared outbound hosts: catalogue.data.govt.nz
 - Access mode: public-download
