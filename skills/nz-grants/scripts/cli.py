@@ -20,6 +20,7 @@ import re
 import sys
 import textwrap
 import urllib.parse
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from typing import Any, Iterable
 
@@ -46,7 +47,21 @@ UA = "nz-grants-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 DEFAULT_TIMEOUT = 20
 MAX_LIMIT = 200
 
-MONEY_FIELDS = ("Amount_Requested_Final", "Amount_Granted_Final", "Amount_Refunded_Clean")
+# DIA renamed the amount columns in 2026. Output keeps the earlier names, so each
+# maps to the header names the CSV has used, checked in order.
+AMOUNT_COLUMNS = {
+    "Amount_Requested_Final": ("Amount_Requested_Final", "Amount_Requested"),
+    "Amount_Granted_Final": ("Amount_Granted_Final", "Amount_Granted"),
+    "Amount_Refunded_Clean": ("Amount_Refunded_Clean", "Amount_Refunded"),
+}
+# CSV columns each class4 filter reads; any one of a group is enough.
+FILTER_COLUMNS = {
+    "period": ("Date_of_Accept/Decline", "Year_of_Accept/Decline", "Year"),
+    "recipient": ("Final_Organisation_Name", "Organisation_Name"),
+    "tla": ("Territorial_Local_Authority",),
+    "funder": ("Society_Name",),
+    "status": ("Status",),
+}
 
 
 class UpstreamUnavailable(RuntimeError):
@@ -136,7 +151,46 @@ def class4_csv_url(timeout: int = DEFAULT_TIMEOUT) -> tuple[str, list[dict[str, 
     return CLASS4_FALLBACK_CSV, resources, package_url
 
 
-def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, str]]:
+def amount_columns(fieldnames: Iterable[str]) -> dict[str, str]:
+    """Map each output amount name to its CSV column, or fail: a missing one is not $0."""
+    present = set(fieldnames)
+    found = {
+        name: next((header for header in headers if header in present), None)
+        for name, headers in AMOUNT_COLUMNS.items()
+    }
+    missing = [" or ".join(AMOUNT_COLUMNS[name]) for name, header in found.items() if header is None]
+    if missing:
+        raise SourceSchemaError(f"source schema: Class 4 CSV has no amount column {'; '.join(missing)}")
+    return {name: header for name, header in found.items() if header}
+
+
+def unreadable_amounts(row: dict[str, str]) -> int:
+    """Count amounts that hold text money() can only treat as zero."""
+    count = 0
+    for name in AMOUNT_COLUMNS:
+        text = re.sub(r"[$,\s]", "", str(row.get(name) or ""))
+        if text and text.lower() not in {"n/a", "na", "null", "-", ".."} and not re.fullmatch(r"-?\d*\.?\d+|-?\d+\.", text):
+            count += 1
+    return count
+
+
+def decision_date(row: dict[str, str]) -> str:
+    """Return the accept/decline date as YYYY-MM-DD, or '' when absent, invalid or in the future."""
+    text = str(row.get("Date_of_Accept/Decline") or "").strip()
+    match = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})\b", text)
+    parts = (match[3], match[2], match[1]) if match else text[:10].split("-")
+    try:
+        value = date(*map(int, parts))
+    except (TypeError, ValueError):
+        return ""
+    return value.isoformat() if value <= date.today() else ""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def csv_rows(url: str | None = None, timeout: int = 90, filters: Iterable[str] = ()) -> Iterable[dict[str, str]]:
     if not url:
         url, _, _ = class4_csv_url(timeout=min(timeout, DEFAULT_TIMEOUT))
     try:
@@ -158,7 +212,17 @@ def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, st
     if not content or content.startswith(("<", "{", "[")):
         raise SourceSchemaError("source schema: expected Class 4 CSV data")
     try:
-        yield from csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text))
+        fieldnames = [name.strip() for name in reader.fieldnames or ()]
+        reader.fieldnames = fieldnames
+        amounts = amount_columns(fieldnames)
+        for name in filters:
+            if not set(FILTER_COLUMNS[name]) & set(fieldnames):
+                raise SourceSchemaError(
+                    f"source schema: Class 4 CSV has no {' or '.join(FILTER_COLUMNS[name])} column for --{name}"
+                )
+        for row in reader:
+            yield {**row, **{name: row[header] for name, header in amounts.items()}}
     except csv.Error as exc:
         raise SourceSchemaError(f"source schema: invalid Class 4 CSV: {exc}") from exc
 
@@ -169,7 +233,7 @@ def norm(value: Any) -> str:
 
 def money(value: Any) -> float:
     text = str(value or "").strip().replace("$", "").replace(",", "")
-    if not text or text.lower() in {"n/a", "na", "-", ".."}:
+    if not text or text.lower() in {"n/a", "na", "null", "-", ".."}:
         return 0.0
     try:
         number = float(text)
@@ -217,7 +281,7 @@ def period_matches(row: dict[str, str], period: str | None) -> bool:
 
 def clean_class4_row(row: dict[str, str]) -> dict[str, Any]:
     out: dict[str, Any] = dict(row)
-    for field in MONEY_FIELDS:
+    for field in AMOUNT_COLUMNS:
         if field in row:
             out[field + "_Number"] = money(row[field])
     year, month = parse_date(row.get("Date_of_Accept/Decline"))
@@ -246,10 +310,14 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
     validate_period(args.period)
     csv_url, resources, package_url = class4_csv_url(timeout=args.timeout)
     records: list[dict[str, Any]] = []
-    scanned = matched = accepted = declined = 0
+    scanned = matched = accepted = declined = unreadable = 0
+    latest = ""
+    retrieved_at = utc_now()
+    filters = [name for name in FILTER_COLUMNS if getattr(args, name, None)]
     total_requested = total_granted = total_refunded = 0.0
-    for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60)):
+    for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60), filters=filters):
         scanned += 1
+        latest = max(latest, decision_date(row))
         if not class4_match(row, args):
             continue
         matched += 1
@@ -258,23 +326,31 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
             accepted += 1
         elif status == "declined":
             declined += 1
+        unreadable += unreadable_amounts(row)
         total_requested += money(row.get("Amount_Requested_Final"))
         total_granted += money(row.get("Amount_Granted_Final"))
         total_refunded += money(row.get("Amount_Refunded_Clean"))
         if len(records) < args.limit:
             records.append(clean_class4_row(row))
+    if not scanned:
+        raise SourceSchemaError("source schema: Class 4 CSV has a header but no rows")
+    if unreadable:
+        print(f"nz-grants: warning: {unreadable} amounts could not be read and count as $0", file=sys.stderr)
     return {
         "kind": "class4_grants",
         "source": "DIA / Granted.govt.nz Class 4 grants CSV via data.govt.nz",
         "source_url": csv_url,
         "package_url": package_url,
         "granted_url": GRANTED_URL,
+        "retrieved_at": retrieved_at,
+        "latest_data": latest or None,
         "filters": {k: getattr(args, k) for k in ("period", "recipient", "tla", "funder", "status", "query") if getattr(args, k, None)},
         "scanned": scanned,
         "matched": matched,
         "returned": len(records),
         "accepted": accepted,
         "declined": declined,
+        "unreadable_amounts": unreadable,
         "totals": {
             "requested": round(total_requested, 2),
             "granted": round(total_granted, 2),
@@ -553,6 +629,7 @@ def print_class4(data: dict[str, Any]) -> None:
         f"Class 4 grants: {data['matched']:,} matched from {data['scanned']:,} rows; "
         f"granted ${totals['granted']:,.2f}"
     )
+    print(f"Latest decision in the source: {data['latest_data'] or 'unknown'} | source: {data['source_url']}")
     for row in data.get("records", []):
         print(
             "- "

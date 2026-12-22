@@ -197,6 +197,7 @@ def main() -> int:
         data = json.loads(class4.stdout)
         assert data["kind"] == "class4_grants"
         assert "matched" in data and "totals" in data and "records" in data
+        assert data["totals"]["granted"] > 0 and data["totals"]["requested"] > 0, data["totals"]
         print(f"[PASS] live class4 returned {data['returned']} of {data['matched']} matching rows")
 
     funds = run(["funds", "--limit", "3", "--json"], timeout=60)

@@ -17,6 +17,7 @@ import re
 import sys
 import urllib.parse
 from collections import defaultdict
+from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -24,7 +25,16 @@ import nzfetch  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
 ALLOWED_HOSTS = ("catalogue.data.govt.nz", "www.dia.govt.nz", "www.granted.govt.nz")
-REQUIRED_CSV_COLUMNS = ("Society_Name", "Status", "Amount_Granted_Final")
+REQUIRED_CSV_COLUMNS = (
+    "Society_Name",
+    "Final_Organisation_Name",
+    "Status",
+    "Year_of_Accept/Decline",
+    "Category_1",
+    "Category_2",
+    "Territorial_Local_Authority",
+    "Region",
+)
 CKAN_ACTION = CKAN_BASE + "/api/3/action/"
 GRANTS_DATASET = "class-4-grants-data"
 VENUES_DATASET = "class-4-gambling-venue-and-gaming-machine-numbers-quarterly-lists"
@@ -40,7 +50,13 @@ DIA_GRANTS_URL = "https://www.dia.govt.nz/Gambling-statistics-class-4-grants-dat
 DIA_SOCIETIES_URL = "https://www.dia.govt.nz/Services-Casino-and-Non-Casino-Gaming-List-of-Society-Websites"
 UA = "class4-grants-nz-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 
-MONEY_FIELDS = {"Amount_Requested_Final", "Amount_Granted_Final", "Amount_Refunded_Clean"}
+# DIA renamed the amount columns in 2026. Output keeps the earlier names, so each
+# maps to the header names the CSV has used, checked in order.
+AMOUNT_COLUMNS = {
+    "Amount_Requested_Final": ("Amount_Requested_Final", "Amount_Requested"),
+    "Amount_Granted_Final": ("Amount_Granted_Final", "Amount_Granted"),
+    "Amount_Refunded_Clean": ("Amount_Refunded_Clean", "Amount_Refunded"),
+}
 FIELD_ALIASES = {
     "society": "Society_Name",
     "funder": "Society_Name",
@@ -106,7 +122,7 @@ def norm(text: Any) -> str:
 
 def money(value: Any) -> float:
     text = str(value or "").strip().replace("$", "").replace(",", "")
-    if not text or text.lower() in {"n/a", "na", "-", ".."}:
+    if not text or text.lower() in {"n/a", "na", "null", "-", ".."}:
         return 0.0
     try:
         return float(text)
@@ -120,9 +136,48 @@ def fmt_money(value: float) -> str:
 
 def clean_row(row: dict[str, str]) -> dict[str, Any]:
     out: dict[str, Any] = dict(row)
-    for field in MONEY_FIELDS:
+    for field in AMOUNT_COLUMNS:
         out[field + "_Number"] = money(row.get(field))
     return out
+
+
+def amount_columns(fieldnames: Iterable[str]) -> dict[str, str]:
+    """Map each output amount name to its CSV column, or fail: a missing one is not $0."""
+    present = set(fieldnames)
+    found = {
+        name: next((header for header in headers if header in present), None)
+        for name, headers in AMOUNT_COLUMNS.items()
+    }
+    missing = [" or ".join(AMOUNT_COLUMNS[name]) for name, header in found.items() if header is None]
+    if missing:
+        die(f"unexpected grants CSV schema: missing amount column(s): {'; '.join(missing)}", code=6)
+    return {name: header for name, header in found.items() if header}
+
+
+def unreadable_amounts(row: dict[str, str]) -> int:
+    """Count amounts that hold text money() can only treat as zero."""
+    count = 0
+    for name in AMOUNT_COLUMNS:
+        text = re.sub(r"[$,\s]", "", str(row.get(name) or ""))
+        if text and text.lower() not in {"n/a", "na", "null", "-", ".."} and not re.fullmatch(r"-?\d*\.?\d+|-?\d+\.", text):
+            count += 1
+    return count
+
+
+def decision_date(row: dict[str, str]) -> str:
+    """Return the accept/decline date as YYYY-MM-DD, or '' when absent, invalid or in the future."""
+    text = str(row.get("Date_of_Accept/Decline") or "").strip()
+    match = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})\b", text)
+    parts = (match[3], match[2], match[1]) if match else text[:10].split("-")
+    try:
+        value = date(*map(int, parts))
+    except (TypeError, ValueError):
+        return ""
+    return value.isoformat() if value <= date.today() else ""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
@@ -144,12 +199,18 @@ def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
         die(f"network error downloading grants CSV: blocked HTML response from {GRANTS_CSV_URL}", code=4)
     try:
         reader = csv.DictReader(io.StringIO(text, newline=""))
-        fieldnames = set(reader.fieldnames or ())
+        fieldnames = [name.strip() for name in reader.fieldnames or ()]
+        reader.fieldnames = fieldnames
         missing = [col for col in REQUIRED_CSV_COLUMNS if col not in fieldnames]
         if missing:
             die(f"unexpected grants CSV schema: missing required column(s): {', '.join(missing)}", code=6)
+        amounts = amount_columns(fieldnames)
+        empty = True
         for row in reader:
-            yield row
+            empty = False
+            yield {**row, **{name: row[header] for name, header in amounts.items()}}
+        if empty:
+            die("unexpected grants CSV schema: header but no rows", code=6)
     except csv.Error as e:
         die(f"invalid grants CSV: {e}", code=6)
 
@@ -233,11 +294,12 @@ def render_datasets(payload: dict[str, Any]) -> None:
 
 def cmd_preview(args: argparse.Namespace) -> None:
     rows = []
+    retrieved_at = utc_now()
     for row in csv_rows():
         rows.append(clean_row(row))
         if len(rows) >= args.limit:
             break
-    payload = {"kind": "preview", "source_url": GRANTS_CSV_URL, "count": len(rows), "records": rows}
+    payload = {"kind": "preview", "source_url": GRANTS_CSV_URL, "retrieved_at": retrieved_at, "count": len(rows), "records": rows}
     emit(payload, args.json, render_records)
 
 
@@ -245,20 +307,29 @@ def cmd_grants(args: argparse.Namespace) -> None:
     records = []
     scanned = 0
     matched = 0
+    unreadable = 0
+    latest = ""
+    retrieved_at = utc_now()
     total_granted = 0.0
     total_requested = 0.0
     for row in csv_rows():
         scanned += 1
+        latest = max(latest, decision_date(row))
         if not matches(row, args):
             continue
         matched += 1
+        unreadable += unreadable_amounts(row)
         total_granted += money(row.get("Amount_Granted_Final"))
         total_requested += money(row.get("Amount_Requested_Final"))
         if len(records) < args.limit:
             records.append(clean_row(row))
+    warn_unreadable(unreadable)
     payload = {
         "kind": "grants",
         "source_url": GRANTS_CSV_URL,
+        "retrieved_at": retrieved_at,
+        "latest_data": latest or None,
+        "unreadable_amounts": unreadable,
         "filters": filter_payload(args),
         "scanned": scanned,
         "matched": matched,
@@ -268,6 +339,11 @@ def cmd_grants(args: argparse.Namespace) -> None:
         "records": records,
     }
     emit(payload, args.json, render_records)
+
+
+def warn_unreadable(count: int) -> None:
+    if count:
+        print(f"class4-grants-nz: warning: {count} amounts could not be read and count as $0", file=sys.stderr)
 
 
 def filter_payload(args: argparse.Namespace) -> dict[str, Any]:
@@ -280,6 +356,7 @@ def render_records(payload: dict[str, Any]) -> None:
             f"Class 4 grants: {payload['matched']:,} matched from {payload['scanned']:,} rows; "
             f"granted {fmt_money(payload['total_granted'])}"
         )
+        print(f"Latest decision in the source: {payload['latest_data'] or 'unknown'} | source: {payload['source_url']}")
     else:
         print(f"Class 4 grants preview: {payload['count']} rows")
     for row in payload.get("records", []):
@@ -308,8 +385,12 @@ def cmd_categories(args: argparse.Namespace) -> None:
 def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_field: str | None = None) -> None:
     buckets: dict[str, dict[str, Any]] = defaultdict(lambda: {"applications": 0, "accepted": 0, "declined": 0, "requested": 0.0, "granted": 0.0, "refunded": 0.0})
     scanned = 0
+    unreadable = 0
+    latest = ""
+    retrieved_at = utc_now()
     for row in csv_rows():
         scanned += 1
+        latest = max(latest, decision_date(row))
         if not matches(row, args):
             continue
         primary = str(row.get(key_field) or "").strip()
@@ -317,6 +398,7 @@ def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_f
         key = primary or fallback or "Unknown"
         bucket = buckets[key]
         bucket["applications"] += 1
+        unreadable += unreadable_amounts(row)
         status = norm(row.get("Status"))
         if status == "accepted":
             bucket["accepted"] += 1
@@ -331,12 +413,14 @@ def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_f
     sort_key = args.sort
     rows.sort(key=lambda r: (r.get(sort_key) or 0, r.get("name") or ""), reverse=sort_key != "name")
     rows = rows[: args.limit]
-    payload = {"kind": kind, "source_url": GRANTS_CSV_URL, "group_by": key_field, "filters": filter_payload(args), "scanned": scanned, "count": len(rows), "records": rows}
+    warn_unreadable(unreadable)
+    payload = {"kind": kind, "source_url": GRANTS_CSV_URL, "retrieved_at": retrieved_at, "latest_data": latest or None, "unreadable_amounts": unreadable, "group_by": key_field, "filters": filter_payload(args), "scanned": scanned, "count": len(rows), "records": rows}
     emit(payload, args.json, render_aggregate)
 
 
 def render_aggregate(payload: dict[str, Any]) -> None:
     print(f"Class 4 grant {payload['kind']} grouped by {payload['group_by']} ({payload['count']} shown)")
+    print(f"Latest decision in the source: {payload['latest_data'] or 'unknown'} | source: {payload['source_url']}")
     for row in payload["records"]:
         print(
             f"- {row['name']}: {row['applications']:,} applications, {row['accepted']:,} accepted, "

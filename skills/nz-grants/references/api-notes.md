@@ -16,14 +16,16 @@ Observed row fields include:
 
 - `Society_Name` - Class 4 society/funder.
 - `Organisation_Name` and `Final_Organisation_Name` - recipient names.
-- `NZBN`.
+- `Organisation_NZBN`.
 - `Status` - accepted or declined.
-- `Amount_Requested_Final`, `Amount_Granted_Final`, `Amount_Refunded_Clean`.
+- `Amount_Requested`, `Amount_Granted`, `Amount_Refunded`. Until 2026 these were `Amount_Requested_Final`, `Amount_Granted_Final` and `Amount_Refunded_Clean`.
 - `Date_of_Accept/Decline` and `Year_of_Accept/Decline`.
 - `Category_1`, `Category_2`.
 - `Territorial_Local_Authority` and `Region`.
 
-Class 4 records include numeric amount fields for the corresponding columns present in the CSV.
+The CLI accepts either set of amount names. Records carry the source's own columns plus the earlier names and numeric `*_Final_Number` / `*_Clean_Number` fields, so existing callers keep working. If an amount has no column under either name, the command exits 6 instead of reporting $0. It also exits 6 when the column behind a requested filter is missing, or when the file has no rows. `unreadable_amounts` counts non-numeric amounts among the matching rows, which add $0 to the totals.
+
+`latest_data` is the latest accept/decline date in the whole file, ignoring future dates. `retrieved_at` is the download time in UTC.
 
 The `class4 --period YYYY-H1|YYYY-H2` command derives half-year periods from `Date_of_Accept/Decline` when present. If older rows expose only a year field, they can match the year but cannot be split more precisely by month.
 

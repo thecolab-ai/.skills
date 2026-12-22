@@ -16,24 +16,27 @@ The CLI streams the public CSV directly and does not cache or mutate it. Fields 
 - `Society_Name` - Class 4 society/funder
 - `Organisation_Name` - recipient name as supplied
 - `Final_Organisation_Name` - normalised recipient name used for aggregation
-- `NZBN`
+- `Organisation_NZBN`
 - `Status` - accepted or declined application status
-- `Amount_Requested_Final`
-- `Amount_Granted_Final`
+- `Amount_Requested` (`Amount_Requested_Final` until 2026)
+- `Amount_Granted` (`Amount_Granted_Final` until 2026)
 - `Date_of_Accept/Decline`
 - `Year_of_Accept/Decline`
 - `Category_1`
 - `Category_2`
 - `Date_of_Refund`
 - `Is_Refund`
-- `Amount_Refunded_Clean`
+- `Amount_Refunded` (`Amount_Refunded_Clean` until 2026)
 - `Territorial_Local_Authority`
 - `Region`
 
-Amounts are supplied as dollar-formatted strings in the source CSV. The CLI adds numeric `*_Number` fields in JSON row output and uses parsed numeric values for totals and aggregations.
+Amounts are supplied as text in the source CSV. The CLI accepts either set of amount names. JSON rows carry the source's own columns plus the earlier names and numeric `*_Number` fields, so existing callers keep working. The command exits 6 if an amount or filter column is missing, or if the file has no rows, instead of reporting $0. `unreadable_amounts` counts non-numeric amounts among the matching rows, which add $0 to the totals.
+
+`latest_data` is the latest accept/decline date in the whole file, ignoring future dates. `retrieved_at` is the download time in UTC.
 
 ## Caveats
 
+- data.govt.nz answers some networks outside New Zealand with a bot challenge. The CLI reports that as blocked (exit 4).
 - The grants CSV is large (around tens of MB). Aggregate commands stream the file and may take several seconds.
 - Venue and gaming-machine quarterly lists are currently XLSX resources. This skill exposes discovery/source links for those files but does not parse XLSX because repository conventions prefer Python standard library only.
 - Granted.govt.nz is treated as a public read-only portal. The CLI uses the underlying DIA/data.govt.nz public resources rather than browser automation.
