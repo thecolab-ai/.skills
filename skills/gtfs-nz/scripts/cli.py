@@ -145,6 +145,24 @@ def gtfs_date(value):
         raise GTFSFailure(f'Invalid GTFS date: {value!r}') from exc
 
 
+def check_calendar(name, row, seen):
+    """Refuse a row of calendar.txt or calendar_dates.txt that is damaged, or contradicts one already seen."""
+    service = row['service_id']
+    if name == 'calendar.txt':
+        key, fault = service, f'service {service!r} is repeated'
+        if gtfs_date(row['start_date']) > gtfs_date(row['end_date']):
+            raise ValueError(f'service {service!r} ends before it starts')
+        if any(row[day] not in ('0', '1') for day in WEEKDAYS):
+            raise ValueError(f'service {service!r} has a weekday that is not 0 or 1')
+    else:
+        key, fault = (service, gtfs_date(row['date'])), f"service {service!r} has two entries for {row['date']}"
+        if row['exception_type'] not in ('1', '2'):
+            raise ValueError('invalid exception_type')
+    if key in seen:
+        raise ValueError(fault)
+    seen.add(key)
+
+
 def nz_today():
     return datetime.now(NZ).date()
 
@@ -305,11 +323,6 @@ class Feed:
             if row[field] not in ids[table]:
                 raise ValueError(f'{field} {row[field]!r} is not in {table}')
 
-        def once(seen, key, fault):
-            if key in seen:
-                raise ValueError(fault)
-            seen.add(key)
-
         def trip_fault(stops):
             """What is wrong with one trip's (sequence, times…) rows, or None."""
             stops.sort()
@@ -346,16 +359,10 @@ class Feed:
                 if (row.get('pickup_type') or '0') not in ('0', '1', '2', '3'):
                     raise ValueError(f"invalid pickup_type {row['pickup_type']!r}")
             elif name == 'calendar.txt':
-                once(calendars, row['service_id'], f"service {row['service_id']!r} is repeated")
-                if gtfs_date(row['start_date']) > gtfs_date(row['end_date']):
-                    raise ValueError(f"service {row['service_id']!r} ends before it starts")
-                if any(row[day] not in ('0', '1') for day in WEEKDAYS):
-                    raise ValueError(f"service {row['service_id']!r} has a weekday that is not 0 or 1")
+                check_calendar(name, row, calendars)
             elif name == 'calendar_dates.txt':
                 services.add(row['service_id'])
-                once(overrides, (row['service_id'], gtfs_date(row['date'])), f"service {row['service_id']!r} has two entries for {row['date']}")
-                if row['exception_type'] not in ('1', '2'):
-                    raise ValueError('invalid exception_type')
+                check_calendar(name, row, overrides)
             elif name == 'shapes.txt':
                 points.setdefault(row['shape_id'], []).append(int(row['shape_pt_sequence']))
                 place = coords(row['shape_pt_lon'], row['shape_pt_lat'])
@@ -425,11 +432,14 @@ class Feed:
     def validity(self):
         """Service dates the feed can answer for: feed_info narrowed by its own calendars."""
         if self._validity is None:
-            starts, ends = [], []
+            starts, ends, services, overrides = [], [], set(), set()
+            # A damaged row could move the dates, so dates() then goes by feed_info instead.
             for row in self.rows('calendar.txt', optional=True):
+                check_calendar('calendar.txt', row, services)
                 starts.append(gtfs_date(row['start_date']))
                 ends.append(gtfs_date(row['end_date']))
             for row in self.rows('calendar_dates.txt', optional=True):
+                check_calendar('calendar_dates.txt', row, overrides)
                 if row['exception_type'] == '1':
                     starts.append(gtfs_date(row['date']))
                     ends.append(gtfs_date(row['date']))
@@ -683,13 +693,16 @@ def require_sound(feed, command):
         raise GTFSFailure(f'The publisher\'s current download is damaged, so {command} cannot be trusted from it: {fault}')
 
 
+def weekly_services(feed, day):
+    """Services calendar.txt runs on this day, before any exception for the date."""
+    weekday = WEEKDAYS[day.weekday()]
+    return {row['service_id'] for row in feed.rows('calendar.txt', optional=True)
+            if gtfs_date(row['start_date']) <= day <= gtfs_date(row['end_date']) and row[weekday] == '1'}
+
+
 def active_services(feed, day):
     value = day.strftime('%Y%m%d')
-    weekday = WEEKDAYS[day.weekday()]
-    active = set()
-    for row in feed.rows('calendar.txt', optional=True):
-        if gtfs_date(row['start_date']) <= day <= gtfs_date(row['end_date']) and row[weekday] == '1':
-            active.add(row['service_id'])
+    active = weekly_services(feed, day)
     for row in feed.rows('calendar_dates.txt', optional=True):
         if row['date'] == value:
             if row['exception_type'] == '1':
@@ -914,17 +927,18 @@ def departures(feed, args):
                        'scheduled': True, 'terminates': int(row['stop_sequence']) == last_sequence[row['trip_id']]}
     records, total = bounded(matching(), args.limit,
                              lambda r: datetime.fromisoformat(r['local_departure']).timestamp())
-    exceptions = [r['exception_type'] for r in feed.rows('calendar_dates.txt', optional=True)
-                  if r['date'] == day.strftime('%Y%m%d')]
+    # Only exceptions that change what runs: an unused service, or one not due that day, explains nothing.
+    used, weekly = {r['service_id'] for r in feed.rows('trips.txt')}, weekly_services(feed, day)
+    added, removed = len(services - weekly), len((weekly & used) - services)
     out = feed.output(records, total, service_date=day.isoformat(), time=args.time,
                       date_mode='calendar_day' if calendar_day else 'service_date',
                       stop=stop, included_stop_ids=sorted(included),
                       active_service_count=len(services), untimed_stop_times=untimed,
-                      calendar_exceptions={'added': exceptions.count('1'), 'removed': exceptions.count('2')})
+                      calendar_exceptions={'added': added, 'removed': removed})
     warnings = out['meta']['warnings']
     if not services:
         warnings.append(f'The timetable has no services at all on service date {day.isoformat()}'
-                        + (' (removed by calendar exceptions, as on a public holiday).' if '2' in exceptions else '.'))
+                        + (' (removed by calendar exceptions, as on a public holiday).' if removed else '.'))
     elif not total and untimed:
         warnings.append('Services run on this date, but none has a published departure time at this stop from the requested time.')
     elif not total:

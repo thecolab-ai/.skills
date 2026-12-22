@@ -61,6 +61,7 @@ python3 skills/rental-bond-nz/scripts/cli.py datasets --json
 - `market-rent` covers only the six-month window the source shows now. `--period` checks that window's first month; use `bonds` for history.
 - `market-rent` suburbs and `bonds --scope quarter` areas have different boundaries. The quarterly file uses Stats NZ SA2 areas, so one suburb can match several of them. Don't average their medians.
 - Repeat the `warnings`. One of them is the source's own caution that one-bedroom figures may be wrong.
+- Some areas have no row for some periods. A warning starting `INCOMPLETE` lists them; don't total the rest as if it were the whole range.
 - Counts are rounded to base 3, and results from fewer than 5 bonds are suppressed. `null` means suppressed or unknown, not zero.
 - In quarterly rows, `bedrooms` is the source's own label: `ALL` is every size and `NA` is not recorded. `location_named: false` means the area code is not in the 2018 name list.
 - `bonds --limit` keeps the oldest rows first. Check `matched` and `truncated`, or narrow with `--from`.

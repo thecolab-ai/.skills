@@ -105,6 +105,23 @@ def missing_sales_checks():
         assert expected in out.getvalue(), out.getvalue()
 
 
+def gap_checks():
+    """Regression: a month with no row inside the range was left out without a word."""
+    rows = [{"stat_type": cli.SERIES[1], "area_type": "Region", "area": area, "period": period, "residential_sales": count,
+             "median_sale_price": 1, "lower_quartile_sale_price": 1, "upper_quartile_sale_price": 1}
+            for area, period, count in (("X", "2026-05", 1), ("X", "2026-06", 2), ("X", "2026-08", 1), ("Y", "2026-05", 1),
+                                        ("Y", "2026-06", 1), ("Y", "2026-07", None), ("Y", "2026-08", 1), ("Z", "2026-07", 1))]
+    def ask(*argv):
+        with patch.object(cli, "read_sheet", lambda path, sheet: rows), patch.object(cli, "date", Today):
+            return cli.price_records(cli.build_parser().parse_args(["price", "--rolling", "1", *argv]), None)[2]
+    warned = [w for w in ask("--area", "X", "--area", "Y", "--area", "Z", "--from", "2026-05", "--to", "2026-08") if w.startswith("INCOMPLETE")]
+    assert len(warned) == 3 and "X (Region) for 1 of the 4 periods asked for: 2026-07." in warned[0], warned
+    assert "Z (Region) for 3 of the 4 periods asked for: 2026-05 to 2026-06, 2026-08." in warned[1] and "sales_count is null in 1 of 8" in warned[2], warned
+    for argv in (("--area", "X"), ("--area", "X", "--from", "2026-05", "--to", "2026-06"), ("--area", "X", "--from", "2026-08", "--to", "2027-01")):
+        assert not any(w.startswith("INCOMPLETE") for w in ask(*argv)), argv
+    print("[PASS] fixture months without a row are named")
+
+
 def index_checks():
     code, data = run(["index", "--area", "NZ"])
     row = data["results"][0]
@@ -331,6 +348,7 @@ if __name__ == "__main__":
     readable_checks()
     ownership_checks()
     missing_sales_checks()
+    gap_checks()
     price_checks()
     index_checks()
     failure_checks()

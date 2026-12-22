@@ -50,7 +50,8 @@ python3 scripts/cli.py sources --json
    `council_updated_on` is when the council last changed that entry. `old_entry` marks
    entries untouched for over 180 days, or undated. They may be out of date.
 5. **Quote `description`.** It often narrows the status, such as "dry weather only"
-   or a holiday reopening. `--road` finds roads with a word starting with that text, so "Main" also finds "Mains Road"; check `road`. `road_named_in` says where the name was found: `description` means
+   or a holiday reopening. `--road` finds roads with a word starting with that text, so "Main" also finds "Mains Road". `road_named_in` says where the name was found: `road` is an exact match, `longer_road_name` means
+   the listed name only starts with or contains it ("Murphy Street Extension" for "Murphy Street") and may be a different road, so check `road`, and `description` means
    the entry is filed under another road and mentions this one, so read which part is closed. For travel in bad weather, send the person to the council.
 
 ## Categories

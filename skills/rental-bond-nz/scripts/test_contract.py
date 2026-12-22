@@ -115,7 +115,18 @@ def monthly_checks():
         assert data["records"][-1]["active_bonds"] == 525453 and data["latest_data"] == "2026-10"
     code, data = run_cli(["bonds", "--scope", "tla", "--area", "Taupō", "--from", "2026-10"])
     assert code == 0 and [r["location"] for r in data["records"]] == ["Taupo District"], data
-    print("[PASS] fixture monthly TLA and region bond CSVs (real excerpts)")
+    # Regression: a month with no row for the area was left out without a word.
+    name = "detailed-monthly-tla-tenancy-december-2026"
+    body = (FIXTURES / f"{name}-excerpt.csv").read_bytes()
+    cut = b"".join(line for line in body.splitlines(keepends=True) if not (b"Far North" in line and line.startswith(b'"2026-09')))
+    assert cut != body
+    for source, first, expected in ((cut, "2026-08", True), (cut, "2026-10", False), (body, "2026-08", False)):
+        code, data = run_cli(["bonds", "--scope", "tla", "--area", "Far North", "--from", first], {ASSETS + name + ".csv": source})
+        gaps = [w for w in data["warnings"] if w.startswith("INCOMPLETE")]
+        assert code == 0 and bool(gaps) == expected, (first, data)
+        assert not gaps or "Far North District for 1 of the 3 periods asked for: 2026-09." in gaps[0], gaps
+    assert cli.month_ranges([24314, 24317, 24323], 3) == "2026-03 to 2026-06, 2026-12"
+    print("[PASS] fixture monthly TLA and region bond CSVs (real excerpts), with missing months named")
 
 
 def file_discovery_checks():

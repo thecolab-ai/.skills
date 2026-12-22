@@ -123,6 +123,14 @@ def check_rows() -> None:
     check([(r["road"], r["description"]) for r in payload["results"]] == [("Domain Road", "Washout; Pahiatua Track also closed at the junction")], payload["results"])
     for asked, found in (("Main Road", 0), ("Domain Road", 1), ("Domain", 1)):
         check(len(invoke("closures", "--council", "tararua", "--road", asked, server=server)[1]["results"]) == found, asked)
+    # Regression: a longer name was given as the road itself, so a closure could be pinned on the wrong road.
+    for asked, how in (("Makairo Road", "longer_road_name"), ("Makairo", "longer_road_name"), ("Makairo Rd East", "road")):
+        _code, payload = invoke("closures", "--council", "tararua", "--road", asked)
+        check([(r["road"], r["road_named_in"]) for r in payload["results"]] == [("MAKAIRO RD EAST", how)], (asked, payload["results"]))
+        check(("not an exact match" in payload["meta"]["warnings"][0] and "MAKAIRO RD EAST" in payload["meta"]["warnings"][0]) == (how != "road"), payload["meta"])
+    check("not an exact match" in invoke("closures", "--road", "Makairo Road", machine=False)[1], "the text answer hides the near match")
+    for filed, how in (("Murphy Street Extension", "longer_road_name"), ("MURPHY ST", "road"), ("Hill Road / Murphy St", "road"), ("Hill Rd and Murphy Street", "road")):
+        check(cli.names_road("Murphy Street", {"road": filed, "description": "", "between": "", "section": ""}) == how, filed)
     # Regression: the named ends of a closure were left out of the text unless the search had matched them.
     entry.update(start_name="Domain Road", end_name="End of road")
     for extra in ((), ("--road", "Domain Road")):

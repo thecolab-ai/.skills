@@ -275,8 +275,11 @@ def road_words(value: str) -> str:
 
 def names_road(wanted: str, row: dict[str, Any]) -> str | None:
     """Where an entry names this road: its own "road" field, or only the council's other text. One entry can close several roads."""
-    if f" {road_words(wanted)}" in f" {road_words(row['road'])}":  # from the start of a word: "Main Road" is not "Domain Road"
+    if road_words(wanted) in [road_words(name) for name in (row["road"], *re.split(r"[/,;&()+]|\band\b", row["road"], flags=re.I))]:
         return "road"
+    # From the start of a word: "Main Road" is not "Domain Road". It may still be another road: "Murphy Street Extension" is not "Murphy Street".
+    if f" {road_words(wanted)}" in f" {road_words(row['road'])}":
+        return "longer_road_name"
     for field in ("description", "between", "section"):
         if f" {road_words(wanted)} " in f" {road_words(row[field] or '')} ":
             return field
@@ -349,8 +352,10 @@ def closures(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         warnings.insert(0, f"No matching entry in the lists of {', '.join(checked)}. {NOT_LISTED}")
     else:
         warnings.append(f"Checked only {', '.join(checked)}. A road that is not listed is not confirmed open.")
-    if any(row.get("road_named_in", "road") != "road" for row in results):
-        warnings.append("some entries are filed under another road and only mention this one (see road_named_in); read the description to see which roads are affected")
+    if longer := sorted({row["road"] for row in results if row.get("road_named_in") == "longer_road_name"}):
+        warnings.insert(bool(failures), f"not an exact match: {args.road!r} is only part of the listed name {'; '.join(longer)}, which may be a different road. Check which road is meant.")
+    if any(row.get("road_named_in", "road") not in ("road", "longer_road_name") for row in results):
+        warnings.append("some entries are filed under another road and only mention this name (see road_named_in), perhaps within a longer name; read the description to see which roads are affected")
     if cut_short:
         warnings.append(f"{cut_short} other entries have a description the council cut short, so a road named only in the missing part would not be found")
     if other_status:

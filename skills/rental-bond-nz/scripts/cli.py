@@ -652,6 +652,18 @@ def is_default_bond_row(row: dict[str, Any], scope: str) -> bool:
         return (row.get("Location Id") or "").strip() == "-99" and norm(row.get("Dwelling Type")) == "all"
     return norm(row.get("Location")) == "all"
 
+def month_ranges(months: list[int], step: int = 1) -> str:
+    """Months counted from year 0, as "2020-03, 2020-05 to 2020-08"."""
+    runs: list[list[int]] = []
+    for value in months:
+        if runs and value == runs[-1][1] + step:
+            runs[-1][1] = value
+        else:
+            runs.append([value, value])
+    text = [" to ".join(f"{m // 12}-{m % 12 + 1:02d}" for m in dict.fromkeys(run)) for run in runs]
+    return ", ".join(text[:12]) + (f" and {len(text) - 12} more gaps" if len(text) > 12 else "")
+
+
 def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     from_ = parse_year_month(args.from_)
     to_ = parse_year_month(args.to)
@@ -742,6 +754,20 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
         warnings.append("Each quarterly row covers three months from its time_frame, so the first or last row here includes months outside the range asked for. There are no monthly figures in this file.")
     if not filtered:
         warnings.append("The area exists in this file but has no rows for the requested period; the source suppresses small counts.")
+    def number(label: str) -> int:
+        return int(label[:4]) * 12 + int(label[5:]) - 1
+
+    step = 3 if quarter else 1
+    wanted = [m for m in range(number(first_period), number(last_period) + 1, step)
+              if not (from_ and m + step - 1 < number(from_)) and not (to_ and m > number(to_))]
+    held: dict[str, set[int]] = {}
+    for row in filtered:
+        held.setdefault(row["location"], set()).add(number(row["time_frame"]))
+    gaps = {place: missing for place, found in held.items() if (missing := [m for m in wanted if m not in found])}
+    for place, missing in list(gaps.items())[:10]:
+        warnings.append(f"INCOMPLETE: the source has no row for {place} for {len(missing)} of the {len(wanted)} periods asked for: {month_ranges(missing, step)}. That does not mean no bonds.")
+    if len(gaps) > 10:
+        warnings.append(f"INCOMPLETE: {len(gaps) - 10} more areas also have periods with no row.")
     if any(row["bedrooms"] == "1" for row in filtered):
         warnings.append(ONE_BEDROOM_WARNING)
     if any(not row["location_named"] for row in filtered):

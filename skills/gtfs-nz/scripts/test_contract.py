@@ -66,10 +66,10 @@ def current_bytes(end='20991231'):
     with zipfile.ZipFile(FIXTURES / 'at-sample.zip') as source, zipfile.ZipFile(target, 'w') as out:
         for name in source.namelist():
             data = source.read(name)
-            column = {'feed_info.txt': 'feed_end_date', 'calendar.txt': 'end_date'}.get(name)
-            if column:
+            columns = {'feed_info.txt': ('feed_start_date', 'feed_end_date'), 'calendar.txt': ('start_date', 'end_date')}.get(name)
+            if columns:
                 reader = csv.DictReader(io.StringIO(data.decode('utf-8-sig')))
-                rows = [{**row, column: end} for row in reader]
+                rows = [{**row, columns[0]: min(row[columns[0]], end), columns[1]: end} for row in reader]
                 buf = io.StringIO(newline='')
                 writer = csv.DictWriter(buf, fieldnames=reader.fieldnames)
                 writer.writeheader()
@@ -178,6 +178,21 @@ def regional_checks(source, check):
             check(not out['results'] and out['meta']['calendar_exceptions'] == {'added': 0, 'removed': 1} and
                   any('no services at all' in w and 'public holiday' in w for w in out['meta']['warnings']),
                   'a day cancelled by exceptions is stated, not silently empty')
+            # Regression: a removal that took nothing away (an unused service, or one not due that day) was given as the reason nothing runs.
+            for service, flags in (('unused', '1'), (base['service_id'], '0')):
+                quiet = Path(tmp) / f'quiet-{flags}.zip'
+                off = {**weekday, 'friday': '0'}
+                modified_zip(quiet, {'trips.txt': trips, 'stop_times.txt': times,
+                                     'calendar.txt': [off] + ([{**weekday, 'service_id': 'unused'}] if service == 'unused' else []),
+                                     'calendar_dates.txt': [dict(service_id=service, date='20261009', exception_type='2')]})
+                other = cli.Feed(quiet, 'at', source['retrieved_at'])
+                try:
+                    out = cli.departures(other, args('departures', '--stop', source['stop_id'], '--date', '2026-10-09'))
+                finally:
+                    other.close()
+                check(out['meta']['calendar_exceptions'] == {'added': 0, 'removed': 0} and
+                      any('no services at all' in w for w in out['meta']['warnings']) and
+                      not any('public holiday' in w for w in out['meta']['warnings']), f'a removal of {service} that changes nothing is not the reason')
             out = ask('--date', '2026-10-09', '--calendar-day')
             check([r['service_date'] for r in out['results']] == ['2026-10-08', '2026-10-08'],
                   "a cancelled day still shows the night before's late trips")
@@ -805,6 +820,25 @@ def fixture_checks():
                         z.writestr(n, broken_zip.read(n))
             code, out = answers(nothing.getvalue(), 'stops')
             check(code == 0 and any('may be out of date' in w for w in out['meta']['warnings']), 'unknown dates are said')
+            # Regression: a calendar row that ends before it starts still set the dates, so a current timetable was called expired.
+            def rollover(rows):
+                for row in rows:
+                    row.update(start_date='20261101', end_date='20261220')
+                rows.append({**rows[-1], 'service_id': 'reversed', 'start_date': '20270124', 'end_date': '20261221'})
+            old = edited('calendar.txt', rollover)
+            newer = {'calendar.txt': zipfile.ZipFile(io.BytesIO(old)).read('calendar.txt')}
+            for name, change in (('calendar_dates.txt', lambda rows: rows[:1] and [{**rows[0], 'date': '20261220'}]),
+                                 ('feed_info.txt', lambda rows: rows[0].update(feed_start_date='20261101', feed_end_date='20270124'))):
+                newer[name] = zipfile.ZipFile(io.BytesIO(edited(name, change))).read(name)
+            rolled = io.BytesIO()
+            with zipfile.ZipFile(rolled, 'w') as z:
+                for n, content in good_tables.items():
+                    z.writestr(n, newer.get(n, content))
+            with mock.patch.object(cli, 'nz_today', return_value=cli.date(2026, 12, 22)):
+                for command in ('stops', 'routes'):
+                    code, out = answers(rolled.getvalue(), command)
+                    check(code == 0 and any('ends before it starts' in w for w in out['meta']['warnings']), f'{command} goes by feed_info when a calendar row is damaged: {out}')
+                check(answers(rolled.getvalue(), 'departures', '--stop', stop)[0] == 6, 'departures refuses the damaged calendar')
             # Regression: a service no trip uses made a timetable where nothing runs look available.
             def idle(rows):
                 for row in rows:

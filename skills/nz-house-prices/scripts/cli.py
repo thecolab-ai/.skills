@@ -76,6 +76,10 @@ def match_areas(wanted: str, known: set[tuple[str, str]]) -> list[tuple[str, str
     raise InputError(f"unknown area '{wanted}'.{hint}")
 
 
+def month_number(value: str) -> int:
+    return int(value[:4]) * 12 + int(value[5:]) - 1
+
+
 def month_label(value: str) -> str:
     return date.fromisoformat(value + "-01").strftime("%B %Y")
 
@@ -90,6 +94,18 @@ def period_fields(period: str, months: int) -> dict[str, Any]:
     else:
         text = f"sales agreed in the {months} months from {month_label(first)} to {month_label(period)}"
     return {"period": period, "period_start": first, "period_months": months, "period_description": text}
+
+
+def month_ranges(months: list[int], step: int = 1) -> str:
+    """Months counted from year 0, as "2020-03, 2020-05 to 2020-08"."""
+    runs: list[list[int]] = []
+    for value in months:
+        if runs and value == runs[-1][1] + step:
+            runs[-1][1] = value
+        else:
+            runs.append([value, value])
+    text = [" to ".join(f"{m // 12}-{m % 12 + 1:02d}" for m in dict.fromkeys(run)) for run in runs]
+    return ", ".join(text[:12]) + (f" and {len(text) - 12} more gaps" if len(text) > 12 else "")
 
 
 def select(args: argparse.Namespace, rows: list[dict[str, str]]) -> tuple[list[dict[str, str]], str, list[str]]:
@@ -116,6 +132,12 @@ def select(args: argparse.Namespace, rows: list[dict[str, str]]) -> tuple[list[d
         found = [row for row in rows if (row["area_type"], row["area"]) == key and start <= row["period"] <= end]
         if not found:
             warnings.append(f"The source has no figure for {key[1]} ({key[0]}) between {start} and {end}.")
+        else:
+            held = {month_number(row["period"]) for row in found}
+            span = range(month_number(max(start, first)), month_number(min(end, latest)) + 1)
+            if gaps := [value for value in span if value not in held]:
+                warnings.append(f"INCOMPLETE: the source has no row for {key[1]} ({key[0]}) for {len(gaps)} of the {len(span)} periods asked for: "
+                                f"{month_ranges(gaps)}. That does not mean no sales, so don't add up or average the rest as if it were complete.")
         chosen += sorted(found, key=lambda row: row["period"])
     if (args.from_ and args.from_ < first) or (args.to and args.to > latest):
         warnings.append(f"Partial: the data covers {first} to {latest}, so part of the requested period is missing.")
@@ -124,6 +146,11 @@ def select(args: argparse.Namespace, rows: list[dict[str, str]]) -> tuple[list[d
     if age > STALE_AFTER_MONTHS:
         warnings.append(f"Stale: the latest figures are for {latest}, {age} months ago. The source normally updates monthly.")
     return chosen, latest, warnings
+
+
+def missing_counts(records: list[dict[str, Any]]) -> list[str]:
+    blank = sum(record["sales_count"] is None for record in records)
+    return [f"INCOMPLETE: sales_count is null in {blank} of {len(records)} rows because the source leaves it out. Null is not zero."] if blank else []
 
 
 def price_records(args: argparse.Namespace, path) -> tuple[list[dict[str, Any]], str, list[str]]:
@@ -141,6 +168,7 @@ def price_records(args: argparse.Namespace, path) -> tuple[list[dict[str, Any]],
         }
         for row in chosen
     ]
+    warnings += missing_counts(records)
     if any(record["median_sale_price_nzd"] is None for record in records):
         warnings.append("Prices are null where the source leaves them out, which it does below 50 sales. Null is not zero.")
     if len({record["period"] for record in records}) > 1:
@@ -171,6 +199,7 @@ def index_records(args: argparse.Namespace, path) -> tuple[list[dict[str, Any]],
                 "sales_count": row[sales],
             }
         )
+    warnings += missing_counts(records)
     if any(record["house_price_index"] is None for record in records):
         warnings.append("Some index values are null because the source leaves them out. Null is not zero.")
     if any(record["annual_change_percent"] is None for record in records):

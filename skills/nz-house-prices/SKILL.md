@@ -54,6 +54,7 @@ The workbook is about 22 MB. The first run downloads it to `~/.cache/nz-house-pr
 - For change over a long time, use `index`. A median also moves when the mix of homes sold changes.
 - Compare the index only with itself over time. Every area starts from about 1000 in 2018, so a higher index doesn't mean dearer homes.
 - `annual_change_basis` says whether a change was `published` or `calculated`. The source leaves annual falls blank, so the CLI works those out from the index.
+- Some small areas have no row for some months. A warning starting `INCOMPLETE` lists them; say so, and don't total or average the rest as if it were the whole range.
 - `null` means the source left the figure out. It gives no prices below 50 sales.
 - Some names match two areas: Wellington is a region and a city. Both come back, so name the one you use.
 - Repeat `meta.warnings` that affect the answer.
