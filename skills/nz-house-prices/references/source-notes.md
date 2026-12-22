@@ -15,7 +15,7 @@ The page links one XLSX whose name holds the edition and whose `?m=` token chang
 
 ## Cache
 
-Each edition is an `edition-*` folder holding `workbook.xlsx` and a `record.json` with the writer, folder name, source URL, retrieval time and SHA-256. After a new edition is checked and saved, older folders are removed only if their record and hash still match. Anything else in the cache directory is left alone, including edited or half-written editions.
+Each edition is an `edition-*` folder holding `workbook.xlsx` and a `record.json` with the writer, folder name, source URL, retrieval time and SHA-256. Before a new edition is saved, every row and every column any command uses is read and checked by the same code the commands use. If anything is unreadable, the command stops, the new file is not kept and the old edition stays. After a good edition is saved, older folders are removed only if their record and hash still match. Anything else in the cache directory is left alone, including edited or half-written editions.
 
 ## Workbook layout (September 2026 edition)
 

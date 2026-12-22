@@ -141,6 +141,15 @@ def overlay_checks():
     code, data, _ = case("waipa_overlays", lose)
     row = data["results"][0]
     assert code == 0 and not row["complete"] and row["overlays"] == [] and row["failed"][0]["overlay"] == "Qualifying Matters", row
+    # When no layer can be read, a changed service (6) is not reported as an outage (5).
+    for status, wanted in ((400, 6), (500, 5)):
+        def refuse(responses, status=status):
+            for url in responses:
+                if url.endswith("/query") and "Territorial" not in url:
+                    responses[url] = {"error": {"code": status, "message": "x"}}
+
+        code, data, _ = case("waipa_overlays", refuse)
+        assert code == wanted and data["results"] == [], data
     code, data, _ = case("waipa_overlays")
     assert {o["name"] for o in data["results"][0]["overlays"]} == {
         "Infrastructure Constraint Qualifying Matter Overlay", "Stormwater Constraint Qualifying Matter Overlay",
@@ -176,8 +185,11 @@ def failure_checks():
     def broken(responses):
         responses[next(url for url in responses if url.endswith(base + "/query"))] = {"error": {"code": 400, "message": "Invalid query"}}
 
+    def struggling(responses):
+        responses[next(url for url in responses if url.endswith(base + "/query"))] = {"error": {"code": 500, "message": "Try later"}}
+
     for change, wanted in (
-        (renamed, 6), (unexplained, 6), (undecoded, 6), (nameless, 6), (shortened, 6), (token, 4), (broken, 5),
+        (renamed, 6), (unexplained, 6), (undecoded, 6), (nameless, 6), (shortened, 6), (token, 4), (broken, 6), (struggling, 5),
     ):
         code, data, _ = case("auckland_zone", change)
         assert code == wanted and data["results"] == [] and data["error"]["code"] == wanted, (change.__name__, data)

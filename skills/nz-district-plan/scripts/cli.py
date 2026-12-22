@@ -80,7 +80,9 @@ def get(url: str, *, post: bool = False, **params: Any) -> dict[str, Any]:
         detail = error if isinstance(error, dict) else {}
         if detail.get("code") in {401, 403, 498, 499}:
             raise nzfetch.Blocked(f"{url} now needs a sign-in")
-        raise SourceError(f"{url}: {detail.get('message') or detail.get('code') or 'unknown service error'}")
+        message = f"{url}: {detail.get('message') or detail.get('code') or 'unknown service error'}"
+        # 5xx is trouble at the service; anything else rejects the query, as when a field or layer has gone.
+        raise (SourceError if isinstance(detail.get("code"), int) and detail["code"] >= 500 else SourceChanged)(message)
     return payload
 
 
@@ -234,7 +236,8 @@ def separate_layers(layers: list[plans.Overlay], lat: float, lon: float) -> tupl
             ]
             checked.append(title)
         except (nzfetch.FetchError, SourceError, SourceChanged) as exc:
-            failed.append({"overlay": title, "error": str(exc)})
+            changed = isinstance(exc, (nzfetch.UnexpectedReply, SourceChanged))
+            failed.append({"overlay": title, "error": str(exc), "type": "schema_failure" if changed else "upstream_unavailable"})
     return found, checked, failed
 
 
@@ -329,7 +332,8 @@ def overlay_answer(record: dict[str, Any], plan: dict[str, Any], lat: float, lon
         found, checked, failed = separate_layers(source, lat, lon)
         meta["source_url"] = source[0][1]
     if not checked:
-        raise SourceError(f"no overlay layer could be read; the first error was: {failed[0]['error']}")
+        changed = [item for item in failed if item.get("type") != "upstream_unavailable"]
+        raise (SourceChanged if changed else SourceError)(f"no overlay layer could be read; the first error was: {(changed or failed)[0]['error']}")
     unique = [row for index, row in enumerate(found) if row not in found[:index]]
     record.update(
         result="overlays_found" if unique else "none_of_the_checked_overlays",
@@ -421,10 +425,10 @@ def main(argv: list[str] | None = None) -> int:
     except nzfetch.Blocked as exc:
         code, message = 4, f"network error: {exc}"
         retry_after = getattr(exc, "retry_after", None)
+    except (nzfetch.UnexpectedReply, SourceChanged) as exc:
+        code, message = 6, f"source schema changed: {exc}"
     except (nzfetch.FetchError, SourceError) as exc:
         code, message = 5, f"network error: {exc}"
-    except SourceChanged as exc:
-        code, message = 6, f"source schema changed: {exc}"
     else:
         if args.json:
             print(json.dumps(payload, indent=2, ensure_ascii=False))

@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -174,6 +175,74 @@ def cache_checks():
     print("[PASS] fixture a new edition replaces the cached one")
 
 
+def with_cell(sheet, column, value, row=None):
+    """The excerpt with one figure changed: in the last row that has that column, or the row at this position (header is 0)."""
+    with zipfile.ZipFile(io.BytesIO(EXCERPT)) as book:
+        part = workbook._sheet_part(book, sheet)
+        letter = {name: key for key, name in next(workbook._raw_rows(book, sheet)).items()}[column]
+        body = book.read(part).decode()
+    numbers = re.findall(r'<row r="(\d+)"', body)  # the excerpt keeps the source's row numbers
+    cells = [m for m in re.finditer(rf'<c r="{letter}(\d+)"[^>]*?(?:/>|>.*?</c>)', body) if "<v>" in m[0] and int(m[1]) > 1]
+    cell = cells[-1] if row is None else next(m for m in cells if m[1] == numbers[row])
+    new = f'<c r="{letter}{cell[1]}"><v>{value}</v></c>' if value is not None else ""
+    return edited(part, body.encode(), (body[: cell.start()] + new + body[cell.end():]).encode())
+
+
+def readable_checks():
+    """Regression: an edition that one command could not read replaced a good one, and stayed cached."""
+    newer = PAGE.replace("752aeed", "newtoken")
+    strings = "xl/sharedStrings.xml"
+    bad = []
+    for sheet, (_series, columns) in workbook.SHEETS.items():
+        for name in columns:
+            bad.append((name, edited(strings, f">{name}<".encode(), b">renamed<")))
+            for value in ("n/a", "NaN", "-1"):
+                if value != "-1" or "annual" not in name:
+                    bad.append((name, with_cell(sheet, name, value)))
+        for name in ("stat_type", "area_type", "area", "period"):
+            bad.append((name, with_cell(sheet, name, None)))
+        bad.append(("period", with_cell(sheet, "period", "99999999999")))
+    # A row whose published change can be checked against the index a year earlier.
+    hpi = workbook.read_sheet(io.BytesIO(EXCERPT), "House Price Index")
+    index, change, _sales = workbook.INDEX_COLUMNS["4"]
+    had = {tuple(r[key] for key in workbook.KEY_COLUMNS) for r in hpi if r[index]}
+    checked = next(i for i, r in enumerate(hpi, 1) if r[change] and (r["stat_type"], r["area_type"], r["area"], workbook.year_before(r["period"])) in had)
+    bad += [
+        ("median_sale_price", with_cell("Sales", "median_sale_price", "0")),
+        ("annual change", with_cell("House Price Index", change, "4.1", checked)),
+        ("Territorial Authority", edited(strings, b">Territorial Authority<", b">Council<")),
+        ("Monthly", edited(strings, b">Monthly<", b">1 month<")),
+    ]
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder) / "nz-house-prices"
+        first = run(["index", "--area", "NZ"], cache=folder)
+        before = {path: path.read_bytes() for path in root.rglob("*") if path.is_file()}
+        for name, body in bad:
+            downloads = []
+            for command in ("areas", "price", "index", "areas"):
+                argv = [command] if command == "areas" else [command, "--area", "NZ"]
+                code, data = run(argv, body=body, page=newer, downloads=downloads, cache=folder)
+                assert code == 6 and data["results"] == [], (name, command, data)
+                if command != "areas":
+                    break
+            assert {path: path.read_bytes() for path in root.rglob("*") if path.is_file()} == before, name
+            assert len(downloads) == 2, name  # downloaded again each time, never cached
+        # The old edition still answers while the page links it, and a good new one replaces it.
+        assert run(["index", "--area", "NZ"], body=b"", cache=folder) == first
+        assert run(["index", "--area", "NZ"], page=newer, cache=folder)[0] == 0 and not any(path.exists() for path in before)
+    # Legitimate gaps are kept: suppressed prices, no annual change, a zero index and a count of zero.
+    for sheet, name, value in (
+        ("Sales", "median_sale_price", None), ("House Price Index", "annual_change_in_hpi_percent_all_quartiles", None),
+        ("House Price Index", "house_price_index_quartile_1", "0"), ("Sales", "residential_sales", "0"),
+    ):
+        row = None
+        if value == "0" and "index" in name:  # one with no published change to contradict
+            row = next(i for i, r in enumerate(workbook.read_sheet(io.BytesIO(EXCERPT), sheet), 1) if r[name] and r[name.replace("house_price_index", "annual_change_in_hpi_percent")] is None)
+        code, data = run(["areas"], body=with_cell(sheet, name, value, row))
+        assert code == 0, (name, value, data)
+    print(f"[PASS] fixture {len(bad)} unreadable editions are refused and never replace a good one")
+
+
 def ownership_checks():
     """A refresh may remove only what this skill can prove it wrote. Works in a temporary directory only."""
     newer = PAGE.replace("752aeed", "newtoken")
@@ -226,6 +295,25 @@ def ownership_checks():
             assert run(["areas"], page=newer, cache=folder)[0] == 5
         assert sorted(root.rglob("*")) == before and unchanged()
 
+        # A workbook or record swapped while the old edition is hashed is not ours to remove.
+        hashed = workbook._digest
+        for name, in_place in (("workbook.xlsx", False), ("workbook.xlsx", True), ("record.json", False), ("record.json", True)):
+            swapped = root / "edition-swapped"
+            shutil.copytree(old, swapped)
+            (swapped / "record.json").write_text(json.dumps({**record, "folder": swapped.name}))
+            assert workbook._owned(swapped)
+
+            def swap(handle):
+                found = hashed(handle)
+                (swapped / name if in_place else root / "arriving").write_text("mine")
+                if not in_place:
+                    os.replace(root / "arriving", swapped / name)
+                return found
+
+            with patch.object(workbook, "_digest", swap):
+                assert workbook._owned(swapped) is None, name
+            shutil.rmtree(swapped)
+
         # The good download removes the proven old edition, but not a note the user put inside it.
         (old / "note.txt").write_text("mine")
         assert run(["areas"], page=newer, cache=folder)[0] == 0
@@ -240,6 +328,7 @@ def ownership_checks():
 
 
 if __name__ == "__main__":
+    readable_checks()
     ownership_checks()
     missing_sales_checks()
     price_checks()

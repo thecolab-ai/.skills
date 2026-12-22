@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -28,10 +29,26 @@ REL_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}i
 MAX_PART_BYTES = 400 * 1024 * 1024
 # Each cached edition is a folder: the workbook, and a record that proves who wrote it.
 WRITER, PREFIX, WORKBOOK, RECORD = "nz-house-prices", "edition-", "workbook.xlsx", "record.json"
-# What the commands read; an edition without it is never kept.
-NEEDED = {"Sales": ("median_sale_price", "residential_sales"), "House Price Index": ("house_price_index_all_quartiles",)}
 KEY_COLUMNS = ("stat_type", "area_type", "area", "period")
 SERIES = {1: "Monthly", 3: "3-Month rolling", 12: "12-Month rolling"}
+AREA_TYPES = {
+    "national": "National",
+    "region": "Region",
+    "council": "Territorial Authority",
+    "local-board": "Auckland Local Board",
+}
+PRICE_COLUMNS = ("residential_sales", "lower_quartile_sale_price", "median_sale_price", "upper_quartile_sale_price")
+# --quartile value: (index, annual change, sales) columns.
+INDEX_COLUMNS = {
+    quartile: (f"house_price_index_{suffix}", f"annual_change_in_hpi_percent_{suffix}", f"residential_sales_used_for_HPI_{suffix}")
+    for quartile, suffix in {"all": "all_quartiles", **{n: f"quartile_{n}" for n in "1234"}}.items()
+}
+# Everything the commands use: sheet -> (months in each series, figure columns). Only read_sheet() reads
+# a sheet, and it checks all of this every time, so an edition is kept only if every command can use it.
+SHEETS = {
+    "Sales": ((1, 3, 12), PRICE_COLUMNS),
+    "House Price Index": ((1, 3), tuple(name for names in INDEX_COLUMNS.values() for name in names)),
+}
 
 
 class SourceChanged(Exception):
@@ -61,11 +78,16 @@ def cache_dir() -> Path:
     return Path(root) / "nz-house-prices"
 
 
-def _digest(path: Path) -> str:
-    with path.open("rb") as handle:
-        digest = hashlib.sha256()
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
+def still_there(path: Path, opened: os.stat_result) -> bool:
+    """Whether path is still the file as it was when opened. Hashing takes a while, and it may be replaced or rewritten meanwhile."""
+    now = os.lstat(path)
+    return all(getattr(now, name) == getattr(opened, name) for name in ("st_dev", "st_ino", "st_size", "st_mtime_ns"))
+
+
+def _digest(handle: Any) -> str:
+    digest = hashlib.sha256()
+    for block in iter(lambda: handle.read(1024 * 1024), b""):
+        digest.update(block)
     return digest.hexdigest()
 
 
@@ -79,15 +101,20 @@ def _owned(folder: Path) -> dict[str, str] | None:
     try:
         if any(path.is_symlink() for path in (folder, book, stamp)):
             return None
-        record = json.loads(stamp.read_text(encoding="utf-8"))
-        if (
-            set(record) == {"writer", "folder", "url", "retrieved_at", "sha256"}
-            and all(isinstance(value, str) for value in record.values())
-            and (record["writer"], record["folder"]) == (WRITER, folder.name)
-            and datetime.fromisoformat(record["retrieved_at"].replace("Z", "+00:00"))
-            and record["sha256"] == _digest(book)
-        ):
-            return record
+        with book.open("rb") as handle:
+            opened = os.fstat(handle.fileno())
+            sha256 = _digest(handle)
+            # Checked after hashing: either file may have been replaced meanwhile.
+            record = json.loads(stamp.read_text(encoding="utf-8"))
+            if (
+                set(record) == {"writer", "folder", "url", "retrieved_at", "sha256"}
+                and all(isinstance(value, str) for value in record.values())
+                and (record["writer"], record["folder"]) == (WRITER, folder.name)
+                and datetime.fromisoformat(record["retrieved_at"].replace("Z", "+00:00"))
+                and record["sha256"] == sha256
+                and still_there(book, opened)
+            ):
+                return record
     except (OSError, ValueError, TypeError):
         pass
     return None
@@ -148,15 +175,10 @@ def get_workbook() -> tuple[Path, str, str]:
     body, _content_type, _final = nzfetch.fetch_bytes(url, timeout=120, allowed_hosts=HOSTS)
     retrieved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     _check_workbook(body, url)
+    for sheet in SHEETS:
+        read_sheet(io.BytesIO(body), sheet)
     root.mkdir(parents=True, exist_ok=True)
     saved = _save_edition(root, url, body, retrieved_at)
-    try:
-        for sheet, columns in NEEDED.items():
-            if not any(True for _row in read_sheet(saved / WORKBOOK, sheet, columns)):
-                raise SourceChanged(f"sheet '{sheet}' has no figures")
-    except BaseException:
-        _remove_edition(saved)
-        raise
     # Older editions go only now that the new one is checked and on disk.
     for folder in root.glob(PREFIX + "*"):
         record = _owned(folder)
@@ -220,22 +242,73 @@ def excel_month(serial: str) -> str:
     return (date(1899, 12, 30) + timedelta(days=int(serial))).strftime("%Y-%m")
 
 
-def read_sheet(path: Path, sheet: str, columns: tuple[str, ...]) -> Iterator[dict[str, str]]:
-    """Yield rows keyed by header name, with `period` as YYYY-MM."""
+def year_before(period: str) -> str:
+    return f"{int(period[:4]) - 1}{period[4:]}"
+
+
+def annual_change(published: float | None, index: float | None, previous: float | None) -> tuple[float | None, str | None]:
+    """Percent change on a year earlier, and whether it was published or calculated.
+
+    The source column is headed "percent" but holds a fraction (0.041 is 4.1%), and
+    it is blank for every annual fall. Skipping those blanks would hide falling prices.
+    """
+    calculated = index / previous - 1 if index is not None and previous else None
+    if published is None:
+        return (None, None) if calculated is None else (round(calculated * 100, 2), "calculated")
+    if calculated is not None and abs(published - calculated) > 0.002:
+        raise SourceChanged("published annual change no longer matches the index, so its unit may have changed")
+    return round(published * 100, 2), "published"
+
+
+def _figure(text: str | None, column: str) -> int | float | None:
+    """A blank is None: the source leaves out figures from few sales. Anything else must be a usable number."""
+    if text is None or not text.strip():
+        return None
+    value = float(text)
+    if not math.isfinite(value) or ("sale_price" in column and value <= 0) or ("annual" not in column and value < 0):
+        raise ValueError(f"{column} is {text}")
+    return int(value) if value.is_integer() else value
+
+
+def read_sheet(source: Path | io.BytesIO, sheet: str) -> list[dict[str, Any]]:
+    """Every row of a sheet by header name: `period` as YYYY-MM, figures as numbers or None. Raises unless all of it is usable."""
+    series, columns = SHEETS[sheet]
+    needed = (*KEY_COLUMNS, *columns)
+    rows: dict[tuple[str, ...], dict[str, Any]] = {}
     try:
-        with zipfile.ZipFile(path) as book:
-            rows = _raw_rows(book, sheet)
-            header = next(rows, {})
-            missing = [name for name in (*KEY_COLUMNS, *columns) if name not in header.values()]
+        with zipfile.ZipFile(source) as book:
+            raw_rows = _raw_rows(book, sheet)
+            header = next(raw_rows, {})
+            names = list(header.values())
+            missing = [name for name in needed if names.count(name) != 1]
             if missing:
-                raise SourceChanged(f"sheet '{sheet}' has no column(s) {', '.join(missing)}")
-            for raw in rows:
-                row = {header[column]: value for column, value in raw.items() if column in header}
-                if not row.get("period"):
+                raise SourceChanged(f"sheet '{sheet}' has no column(s) {', '.join(missing)}, or has them twice")
+            for raw in raw_rows:
+                cells = {header[column]: value for column, value in raw.items() if column in header}
+                figures = {name: _figure(cells.get(name), name) for name in columns}
+                if not cells.get("period") and all(value is None for value in figures.values()):
                     continue  # the source has a few label-only rows with no figures
-                if not row["period"].isdigit() or not all(row.get(name) for name in KEY_COLUMNS):
+                if not all(cells.get(name) for name in KEY_COLUMNS) or not cells["period"].isdigit():
                     raise SourceChanged(f"unreadable row in sheet '{sheet}'")
-                row["period"] = excel_month(row["period"])
-                yield row
-    except (zipfile.BadZipFile, ET.ParseError, IndexError, ValueError) as exc:
+                key = (cells["stat_type"], cells["area_type"], cells["area"], excel_month(cells["period"]))
+                if key in rows:
+                    raise SourceChanged(f"sheet '{sheet}' has two rows for {', '.join(key)}")
+                rows[key] = {**dict(zip(KEY_COLUMNS, key)), **figures}
+    except (zipfile.BadZipFile, ET.ParseError, IndexError, ValueError, OverflowError) as exc:
         raise SourceChanged(f"sheet '{sheet}' could not be read: {exc}") from exc
+    for months in series:
+        found = [row for row in rows.values() if row["stat_type"] == SERIES[months]]
+        if not found:
+            raise SourceChanged(f"sheet '{sheet}' has no '{SERIES[months]}' rows")
+        empty = [name for name in columns if all(row[name] is None for row in found)]
+        if empty:
+            raise SourceChanged(f"sheet '{sheet}' has no '{SERIES[months]}' figures for {', '.join(empty)}")
+    kinds, known = {row["area_type"] for row in rows.values()}, set(AREA_TYPES.values())
+    if kinds - known and known - kinds:
+        raise SourceChanged(f"sheet '{sheet}' has new area types ({', '.join(sorted(kinds - known))}) in place of {', '.join(sorted(known - kinds))}")
+    if sheet == "House Price Index":
+        for key, row in rows.items():
+            previous = rows.get((*key[:3], year_before(key[3])), {})
+            for index, change, _sales in INDEX_COLUMNS.values():
+                annual_change(row[change], row[index], previous.get(index))
+    return list(rows.values())

@@ -359,6 +359,8 @@ def retrieve(url: str) -> tuple[int, str, str | None]:
             ) from exc
         if http_error is not None and getattr(http_error, "code", None) in {500, 502, 503, 504}:
             raise UpstreamError(f"upstream unavailable (HTTP {http_error.code})") from exc
+        if isinstance(exc, nzfetch.UnexpectedReply):
+            raise SchemaError("the feed's address or format has changed: " + (f"HTTP {http_error.code}" if http_error else "not JSON")) from exc
         raise UpstreamError("upstream unavailable: network error") from exc
     assert_allowed_url(final_url)
     if len(body) > MAX_RESPONSE_BYTES:
@@ -429,7 +431,9 @@ def guarded_payload(status: int, body: str) -> Any:
         raise BlockedError("network error: rate_limited: retry_after=None: HTTP 429")
     if status in {401, 403}:
         raise BlockedError(f"network error: upstream access blocked (HTTP {status})")
-    if status >= 500 or status != 200:
+    if 400 <= status < 500 and status not in {408, 425}:
+        raise SchemaError(f"the feed's address or format has changed: HTTP {status}")
+    if status != 200:
         raise UpstreamError(f"upstream unavailable (HTTP {status})")
     return parse_json_document(body)
 

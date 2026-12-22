@@ -57,6 +57,12 @@ def cache_dir() -> Path:
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "nz-schools"
 
 
+def still_there(path: Path, opened: os.stat_result) -> bool:
+    """Whether path is still the file as it was when opened. Hashing takes a while, and it may be replaced or rewritten meanwhile."""
+    now = os.lstat(path)
+    return all(getattr(now, name) == getattr(opened, name) for name in ("st_dev", "st_ino", "st_size", "st_mtime_ns"))
+
+
 def read_cache(path: Path) -> tuple[dict[str, Any], bytes] | None:
     """(record, zip bytes) from a cache file this skill wrote, whatever its age, else None.
 
@@ -64,15 +70,18 @@ def read_cache(path: Path) -> tuple[dict[str, Any], bytes] | None:
     and its own hash shows whether it is whole and unchanged.
     """
     try:
-        marker, record, body = path.read_bytes().split(b"\n", 2)
-        saved = json.loads(record)
-        if (
-            marker == CACHE_MARKER
-            and isinstance(saved["time"], (int, float))
-            and all(isinstance(saved[name], str) for name in ("url", "retrieved_at"))
-            and hashlib.sha256(body).hexdigest() == saved["sha256"]
-        ):
-            return saved, body
+        with path.open("rb") as stream:
+            opened = os.fstat(stream.fileno())
+            marker, record, body = stream.read().split(b"\n", 2)
+            saved = json.loads(record)
+            if (
+                marker == CACHE_MARKER
+                and isinstance(saved["time"], (int, float))
+                and all(isinstance(saved[name], str) for name in ("url", "retrieved_at"))
+                and hashlib.sha256(body).hexdigest() == saved["sha256"]
+                and still_there(path, opened)
+            ):
+                return saved, body
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
@@ -101,6 +110,7 @@ def fetch_zip() -> tuple[bytes, str, str]:
     body, _content_type, _final = nzfetch.fetch_bytes(url, timeout=120, allowed_hosts=HOSTS)
     if not zipfile.is_zipfile(io.BytesIO(body)):
         raise ZoneFileError(f"{url} did not return a ZIP file")
+    ZoneFile(body).check()  # a file the commands can't read is never kept
     now = time.time()
     retrieved_at = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     saved = {"time": now, "url": url, "retrieved_at": retrieved_at, "sha256": hashlib.sha256(body).hexdigest()}
@@ -137,6 +147,13 @@ class ZoneFile:
         if not self.records or len(members["id"]) != 4 * len(self.records):
             raise ZoneFileError("zone geometry and zone records are out of step")
         self.version = self._version(members.get("txt", b"").decode("cp1252", "replace"))
+
+    def check(self) -> None:
+        """Read every zone's shape, as a lookup anywhere in the country would."""
+        for number, row in enumerate(self.records):
+            if row is not None:
+                for _outer, _holes in self.map.polygons(number):
+                    pass
 
     @staticmethod
     def _version(readme: str) -> str | None:

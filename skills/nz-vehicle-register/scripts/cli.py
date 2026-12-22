@@ -106,6 +106,8 @@ def get_json(url: str, params: dict[str, Any]) -> dict[str, Any]:
         raise CLIError("network error: NZTA open data is rate limited", 4, retry_after=exc.retry_after) from exc
     except nzfetch.Blocked as exc:
         raise CLIError("network error: NZTA open data blocked this request", 4) from exc
+    except nzfetch.UnexpectedReply as exc:
+        raise CLIError("NZTA open data rejected the request, so its address or layout may have changed", 6) from exc
     except nzfetch.FetchError as exc:
         raise CLIError(f"network error: NZTA open data is unavailable or took over {TIMEOUT_SECONDS} s; "
                        "grouping the whole register is slow, so a narrower filter may help", 5) from exc

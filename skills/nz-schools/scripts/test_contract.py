@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import importlib.util
 import io
 import json
@@ -14,6 +15,7 @@ import tempfile
 import zipfile
 from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -242,6 +244,39 @@ def _run_zone_contracts() -> tuple[int, list[str]]:
             arrive = lambda url, **_kw: (path.write_bytes(b"my file"), (ZONE_ZIP, "application/zip", url))[1]  # noqa: E731
             with patch.object(ez, "CACHE_SECONDS", 0), patch.object(cli.nzfetch, "fetch_bytes", arrive):
                 check(ez.fetch_zip()[0] == ZONE_ZIP and path.read_bytes() == b"my file", "a file that arrived mid-download was replaced")
+            # The same if it arrives while the old cache is hashed after the download, however it is written.
+            def put(body: bytes) -> None:
+                arriving = path.with_name("arriving")
+                arriving.write_bytes(body)
+                os.replace(arriving, path)
+
+            for replace in (put, path.write_bytes):
+                path.write_bytes(written)
+                hashes: list[int] = []
+
+                def sha256(body: bytes) -> object:
+                    hashes.append(1)
+                    if len(hashes) == 3:  # 1: cache before the download, 2: the download, 3: cache after it
+                        replace(b"my file")
+                    return hashlib.sha256(body)
+
+                with patch.object(ez, "CACHE_SECONDS", 0), patch.object(ez, "hashlib", SimpleNamespace(sha256=sha256)):
+                    check(ez.fetch_zip()[0] == ZONE_ZIP and len(hashes) == 3, "the swap was not made during the last check")
+                check(path.read_bytes() == b"my file", "a file that arrived during the last check was replaced")
+            # A zone file some lookup couldn't read is not kept, and the old one stays.
+            path.write_bytes(written)
+            for label, body in (
+                ("renamed column", _edited_zip("TAB", lambda b: b.replace(b"EffectiveDate", b"StartDate"))),
+                ("lost rows", _edited_zip("ID", lambda b: b[:-4])),
+                ("cut geometry", _edited_zip("MAP", lambda b: b[:40000])),
+            ):
+                with patch.object(ez, "CACHE_SECONDS", 0), patch.object(cli.nzfetch, "fetch_bytes", lambda url, **_kw: (body, "application/zip", url)):
+                    try:
+                        ez.fetch_zip()
+                        check(False, f"{label}: an unreadable zone file was accepted")
+                    except ValueError:
+                        pass
+                check(path.read_bytes() == written, f"{label}: an unreadable zone file replaced a good one")
         check([p.name for p in path.parent.iterdir()] == [path.name], "temporary cache files were left behind")
 
     # Overlapping zones, checked against the same point in a published GIS copy.

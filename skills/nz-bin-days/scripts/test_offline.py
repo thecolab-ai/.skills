@@ -40,6 +40,8 @@ class Web:
         self.asked.append((url, form or {}))
         if url.startswith(cli.LINZ_LAYER):
             return {"features": self.addresses}
+        if url.startswith(cli.HAWKES_BAY_PROPERTIES):
+            return {"features": [{"attributes": {"PropertyAddress": a, "LegalDescription": d}} for a, d in self.extra.get("map", [])]}
         for part, answer in self.extra.items():
             if part in url:
                 return answer
@@ -120,7 +122,11 @@ def test_another_town_never_answers_for_this_address() -> None:
     record = body["results"][0]
     assert code == 0 and record["status"] == "address_not_confirmed" and "collections" not in record, record
     assert "NGARUAWAHIA" in record["message"] and "Tuesday" not in json.dumps(record)
-    for rows in ([row(" NGARUAWAHIA"), row(" HUNTLY")], [row(" NGARUAWAHIA"), row("")], [row(" HUNTLY 3700")], [row(" 3700")]):
+    # A row with no place cannot be told apart from another town's row, unless LINZ shows which address that one is.
+    assert run_cli(Web(address, [row(" NGARUAWAHIA"), row("")], "<p></p>"), "next", "12 Great South Road, Huntly")[1]["results"][0]["status"] == "address_not_confirmed"
+    both = [*address, linz(2, "12", "Great South Road", "Ngaruawahia", "Ngaruawahia", "Waikato District")]
+    assert len(run_cli(Web(both, [row(" NGARUAWAHIA"), row("")], "<p></p>"), "next", "12 Great South Road, Huntly")[1]["results"][0]["collections"]) == 1
+    for rows in ([row(" NGARUAWAHIA"), row(" HUNTLY")], [row(" HUNTLY 3700")], [row(" 3700")]):
         record = run_cli(Web(address, rows, "<p></p>"), "next", "12 Great South Road, Huntly")[1]["results"][0]
         assert len(record["collections"]) == 1 and "NGARUAWAHIA" not in json.dumps(record), record
 
@@ -145,6 +151,8 @@ def test_hamilton_published_shift_is_marked() -> None:
     assert red["regular_day"] == "Friday" and red["dates"][0]["weekday"] == "Saturday" and red["dates"][0]["differs_from_regular_day"]
     assert yellow["dates"][0]["date"] == "2026-12-26" and yellow["dates"][0]["basis"] == "published_by_council"
     assert run_cli(Web(address, None, "<p></p>"), "next", "1 Example Street")[1]["results"][0]["status"] == "no_collection_listed"
+    elsewhere = [{**rows[0], "Address": "1 Example Street Ngaruawahia"}]
+    assert run_cli(Web(address, elsewhere, "<p></p>"), "next", "1 Example Street")[1]["results"][0]["status"] == "address_not_confirmed"
 
 
 def test_rotorua_text_dates() -> None:
@@ -246,6 +254,88 @@ def test_napier_blank_property_is_not_no_collection() -> None:
     assert code == 6
 
 
+def bins(council: str, addresses: list[dict], rows: list[tuple], detail: str | None = None, on_map: tuple = ()) -> dict:
+    """The result for address 1, given (council address, legal description) search rows and the collection reply's address."""
+    search = [{"value": f"{text} (000{i}A)", "valuation_id": f"000{i}A", "sufi_id": "1", "ra_unique_id": "1", "legal_description": legal} for i, (text, legal) in enumerate(rows)]
+    page = {"success": True, "html": SAMPLES["napier_html"].replace("1 Example Street", rows[0][0] if detail is None else detail)}
+    # Address 1 is the one asked for; LINZ returns it by id, then every address on the same street and number.
+    web = Web(addresses, page, "<p></p>", do_search=search, map=list(on_map))
+    record = cli.address_record(addresses[0])
+    with mock.patch.object(cli, "address_by_id", lambda _id: record):
+        code, body = run_cli(web, "next", "--address-id", "1")
+    assert code == 0, body
+    return body["results"][0]
+
+
+HASTINGS, NAPIER = "Hastings District", "Napier City"
+
+
+def example(suburb: str, town: str, council: str = HASTINGS, address_id: int = 1, number: str = "1") -> dict:
+    return linz(address_id, number, "Example Street", suburb, town, council)
+
+
+def test_other_locality_name_needs_the_councils_map() -> None:
+    """Regression: 236 Middle Road is in Pukahu for LINZ and Havelock North for the council."""
+    address, row = [example("Pukahu", "Hastings")], ("1 Example Street HAVELOCK NORTH 4130", "LOT 2 DP 5  LOT 49 DP 7")
+    record = bins(HASTINGS, address, [row], on_map=[("1 Example Street HAVELOCK NORTH 4130", "Lot 2 DP 5 Lot 49 DP 7")])
+    assert len(record["collections"]) == 2 and any("property map" in w and "HAVELOCK NORTH" in w for w in record["warnings"]), record
+    for on_map in (
+        [],  # nothing mapped here
+        [("3 Example Street HAVELOCK NORTH 4130", row[1])],  # another number
+        [("1 Example Street HAVELOCK NORTH 4130", "LOT 3 DP 5")],  # another parcel with the same text
+        [("1 Example Street HAVELOCK NORTH 4157", row[1])],  # another postcode
+        [(None, None)],
+    ):
+        record = bins(HASTINGS, address, [row], on_map=on_map)
+        assert record["status"] == "address_not_confirmed" and "collections" not in record, (on_map, record)
+        assert row[0] in record["message"] and "000" not in record["message"], record
+
+
+def test_a_shared_city_name_is_not_enough() -> None:
+    """Regression: 51 Stock Road, Bridge Pa, Hastings was answered from the council's PAKI PAKI HASTINGS row."""
+    here = example("Bridge Pa", "Hastings")
+    for text in ("1 Example Street PAKI PAKI HASTINGS 4178", "1 Example Street Clive Hastings", "1 Example Street (Clive)", "1 Example Street (Clive) HASTINGS"):
+        assert bins(HASTINGS, [here], [(text, "")])["status"] == "address_not_confirmed", text
+    # "HASTINGS" fits two LINZ addresses, or sits beside a more exact row, so only the map can say which it is.
+    twin, plain = example("Longlands", "Hastings", address_id=2), ("1 Example Street HASTINGS 4175", "LOT 1 DP 1")
+    exact = ("1 Example Street PAKI PAKI HASTINGS 4178", "LOT 2 DP 2")
+    for addresses, rows in (([here, twin], [plain]), ([here], [plain, exact]), ([here], [plain, ("1 Example Street HASTINGS 4120", "LOT 3 DP 3")])):
+        assert bins(HASTINGS, addresses, rows)["status"] == "address_not_confirmed", rows
+        record = bins(HASTINGS, addresses, rows, on_map=[plain])
+        assert {c["council_address"] for c in record["collections"]} == {plain[0]} and len(record["collections"]) == 2, record
+    # Otherwise a town, suburb or row for a different known address is fine.
+    clive = example("Clive", "", address_id=2)
+    for addresses, rows in (([here], [plain]), ([here], [("1 Example Street BRIDGE PA HASTINGS 4175", "")]), ([here, clive], [plain, ("1 Example Street CLIVE 4180", "")])):
+        assert len(bins(HASTINGS, addresses, rows)["collections"]) == 2, rows
+
+
+def test_two_properties_with_the_same_council_text() -> None:
+    """Live: two properties 60 km apart are both 1826 State Highway 2 HAWKES BAY."""
+    rows = [("1 Example Street HAWKES BAY", "LOT 1 DP 1"), ("1 Example Street HAWKES BAY", "LOT 2 DP 2")]
+    addresses = [example("Tangoio", "Napier"), example("Te Hauke", "Otane", address_id=2)]
+    assert len(bins(HASTINGS, addresses, rows, on_map=[rows[1]])["collections"]) == 2
+    blank = [(text, " ") for text, _legal in rows]
+    for shown, on_map in ((rows, []), (blank, [rows[1]])):
+        assert bins(HASTINGS, addresses, shown, on_map=on_map)["status"] == "address_not_confirmed"
+
+
+def test_collection_reply_must_be_about_the_same_address() -> None:
+    """Regression: the reply could name another town, or 1577 Middle Road when 1627 was asked for."""
+    for council, address, row, wrong in (
+        (NAPIER, example("Marewa", "Napier", NAPIER), "1 Example Street", ["1 Example Street Taradale", "1 Example Street (Taradale)", "1 Example Street Taradale Napier"]),
+        (HASTINGS, example("Mahora", "Hastings"), "1 Example Street HASTINGS 4120", ["1 Example Street Clive", "1 Example Street CLIVE HASTINGS 4120", "1 Example Street HASTINGS 4175"]),
+    ):
+        for detail in [*wrong, "3 Example Street", "1A Example Street", "1/1 Example Street", "1 Example Street North", "1 Other Street"]:
+            record = bins(council, [address], [(row, "")], detail)
+            assert record["status"] == "address_not_confirmed" and "collections" not in record, (detail, record)
+            assert f"collection answer was for {detail}" in record["message"], record
+        for detail in (row, row.upper(), "1 Example Street"):
+            assert len(bins(council, [address], [(row, "")], detail)["collections"]) == 2, detail
+    # A row matched on the map does not excuse a reply that names a third place.
+    row = ("1 Example Street HAVELOCK NORTH 4130", "LOT 1 DP 1")
+    assert bins(HASTINGS, [example("Pukahu", "Hastings")], [row], "1 Example Street CLIVE 4130", [row])["status"] == "address_not_confirmed"
+
+
 def test_western_bay_private_fields_stay_out() -> None:
     address = [linz(1, "1", "Example Street", "Waihi Beach", "Waihi Beach", "Western Bay of Plenty District")]
     pages = {"addressSearch2": SAMPLES["wbop_search_xml"], "addressInfo2": SAMPLES["wbop_info"]}
@@ -253,14 +343,17 @@ def test_western_bay_private_fields_stay_out() -> None:
     text = json.dumps(body)
     assert code == 0 and body["results"][0]["collections"][0]["dates"][0]["date"] == "2026-12-25", body
     assert not any(word in text for word in ("Assisted", "Absentee", "LegalDesc", "RatingCategory", "00001*"))
-    far = SAMPLES["wbop_info"].replace('"Lat":"-38.0"', '"Lat":"-37.0"')
-    _, body = run_cli(Web(address, notice="<p></p>", addressSearch2=SAMPLES["wbop_search_xml"], addressInfo2=far), "next", "1 Example Street")
-    assert body["results"][0]["status"] == "no_collection_listed"
+    # The collection reply must be about the property asked for: its place, number and valuation reference.
+    for old, new in (('"Lat":"-38.0"', '"Lat":"-37.0"'), ('"Address":"1 EXAMPLE STREET"', '"Address":"3 EXAMPLE STREET"'), ('"ValuationId":"00001*001*00*"', '"ValuationId":"00001*009*00*"')):
+        assert old in SAMPLES["wbop_info"], old
+        reply = SAMPLES["wbop_info"].replace(old, new)
+        _, body = run_cli(Web(address, notice="<p></p>", addressSearch2=SAMPLES["wbop_search_xml"], addressInfo2=reply), "next", "1 Example Street")
+        assert body["results"][0]["status"] == "address_not_confirmed" and "collections" not in body["results"][0], new
 
 
 def test_errors_never_repeat_the_address() -> None:
     secret = "https://api2.hcc.govt.nz/x?address_string=1+Secret+Street"
-    for error, code in ((cli.nzfetch.FetchError(f"HTTP 500 from {secret}"), 5), (cli.nzfetch.Blocked(f"{secret} blocked"), 4), (cli.nzfetch.RateLimited(secret, retry_after="60"), 4), (cli.nzfetch.FetchError(f"invalid JSON from {secret}: x"), 6)):
+    for error, code in ((cli.nzfetch.FetchError(f"HTTP 500 from {secret}"), 5), (cli.nzfetch.Blocked(f"{secret} blocked"), 4), (cli.nzfetch.RateLimited(secret, retry_after="60"), 4), (cli.nzfetch.UnexpectedReply(f"invalid JSON from {secret}: x"), 6), (cli.nzfetch.UnexpectedReply(f"HTTP 404 from {secret}"), 6)):
         with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=error):
             try:
                 cli.request(secret, "x")

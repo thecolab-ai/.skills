@@ -7,6 +7,7 @@ import ssl
 import csv
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -530,6 +531,62 @@ def fixture_checks():
             hashed = cli.fingerprint
             with mock.patch.object(cli, 'fingerprint', side_effect=lambda f: (noted.write_text('{"mine": 1}'), hashed(f))[1]):
                 check(not cli.cache_is_ours('at', zipped, noted), 'a sidecar swapped during hashing is left alone')
+            # A download some command could not read answers this one, but never replaces a good copy.
+            clean = Path(tmp) / 'unreadable'
+            with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(current_bytes())):
+                cli.get_feed('at', clean).close()
+            kept = {p.name: p.read_bytes() for p in clean.iterdir()}
+            with zipfile.ZipFile(io.BytesIO(current_bytes())) as z:
+                good_tables = {n: z.read(n) for n in z.namelist()}
+            last = lambda table: good_tables[table].decode('utf-8-sig').rstrip().splitlines()[-1]
+            spoiled = [(n, good_tables[n].rstrip() + b'\n' + last(n).encode() + b',extra\n') for n in cli.FIELDS if n in good_tables]
+            spoiled += [(n, good_tables[n].replace(cli.FIELDS[n][0].encode(), b'renamed', 1)) for n in cli.FIELDS
+                        if n in good_tables and n not in ('agency.txt', 'stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt')]
+            header = good_tables['stop_times.txt'].decode('utf-8-sig').splitlines()[0].split(',')
+            for field, value in [('departure_time', 'soon'), ('stop_sequence', 'x')]:
+                cells = next(csv.reader([last('stop_times.txt')]))
+                cells[header.index(field)] = value
+                spoiled.append(('stop_times.txt', good_tables['stop_times.txt'].rstrip() + b'\n' + ','.join(cells).encode() + b'\n'))
+            for table, content in spoiled:
+                body = io.BytesIO()
+                with zipfile.ZipFile(body, 'w') as z:
+                    for n, good_content in good_tables.items():
+                        z.writestr(n, content if n == table else good_content)
+                with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(body.getvalue())):
+                    try:
+                        feed = cli.get_feed('at', clean, refresh=True)
+                    except cli.GTFSFailure:
+                        pass  # already refused before the cache is touched
+                    else:
+                        check('cannot be read' in (feed.not_cached or ''), f'unreadable {table} is reported')
+                        feed.close()
+                check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'unreadable {table} never replaces a good copy')
+            # The same through a real refresh, whichever file is replaced and however it is written.
+            def put(path, body):
+                (pair / 'arriving').write_bytes(body)
+                os.replace(pair / 'arriving', path)
+            fresh = current_bytes()
+            for swapped, replace in [(zipped, put), (noted, put), (zipped, Path.write_bytes), (noted, Path.write_bytes), (None, None)]:
+                zipped.write_bytes(fresh)
+                with zipped.open('rb') as stream:
+                    noted.write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, **hashed(stream)}))
+                old = zipped.stat().st_ino
+                def swap(stream):
+                    # Only while the cached file itself is hashed, not the download.
+                    ours = os.path.samestat(os.fstat(stream.fileno()), os.stat(zipped))
+                    found = hashed(stream)
+                    if ours and swapped:
+                        replace(swapped, b'mine')
+                    return found
+                with (mock.patch.object(cli, 'fingerprint', side_effect=swap),
+                      mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(fresh))):
+                    feed = cli.get_feed('at', pair, refresh=True)
+                feed.close()
+                if swapped:
+                    check(swapped.read_bytes() == b'mine' and feed.not_cached, f'{swapped.name} replaced during hashing survives a refresh')
+                else:
+                    check(not feed.not_cached and zipped.stat().st_ino != old, 'an untouched cache pair is still refreshed')
+                check(sorted(p.name for p in pair.iterdir()) == ['at.json', 'at.zip'], 'a refresh leaves no temporary files')
             rest = [5] * (len(cli.FEEDS) - 4)
             for codes, expected in [([4, 5, 5, 5, *rest], 4), ([6, 5, 7, 5, *rest], 6)]:
                 with mock.patch.object(cli, 'get_feed', side_effect=[cli.GTFSFailure('synthetic failure', c) for c in codes]):

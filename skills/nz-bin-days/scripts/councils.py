@@ -4,6 +4,8 @@ from __future__ import annotations
 from typing import Any
 
 LINZ_LAYER = "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Addresses/FeatureServer/0"
+# Property boundaries with the council's own address text, published by Hastings for both councils.
+HAWKES_BAY_PROPERTIES = "https://services1.arcgis.com/8L3DQUzjrkgEmDpQ/arcgis/rest/services/HDC_NCC_AddressesLegal/FeatureServer/1"
 
 WEEK_NOTE = (
     "The council gives a week number but not which calendar weeks it covers, "

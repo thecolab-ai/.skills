@@ -31,6 +31,9 @@ def main() -> int:
         code, data = cli(*args)
         if code in (4, 5):
             print(f"[SKIP] live {name}: {data['error']['message'][:160]}")
+        elif code == 0 and (changed := [s for r in data["results"] for s in r.get("boundary_sets", []) if s.get("error_code") == 6]):
+            failed = True
+            print(f"[FAIL] schema {name}: {changed[0]['boundary_set']}: {changed[0]['error'][:160]}")
         elif code == 0 and good(data):
             print(f"[PASS] live {name}")
         else:

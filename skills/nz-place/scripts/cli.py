@@ -146,14 +146,16 @@ def arcgis(url: str, params: dict[str, Any], publisher: str) -> dict[str, Any]:
         raise CliError(4, f"network error: rate limited by {publisher}: {exc}", retry_after=exc.retry_after, **where) from exc
     except nzfetch.Blocked as exc:
         raise CliError(4, f"network error: blocked by {publisher}: {exc}", **where) from exc
+    except nzfetch.UnexpectedReply as exc:
+        raise CliError(6, f"{publisher} layer has changed: {exc}", **where) from exc
     except nzfetch.FetchError as exc:
         raise CliError(5, f"network error: {publisher} layer could not be read: {exc}", **where) from exc
     if not isinstance(data, dict):
         raise CliError(6, f"{publisher} layer returned an unexpected format", **where)
     if data.get("error"):
         error = data["error"] if isinstance(data["error"], dict) else {}
-        # ArcGIS answers 400 when a layer or field no longer exists.
-        code = 6 if error.get("code") == 400 else 5
+        # ArcGIS answers 4xx when a layer or field no longer exists, and 5xx when it is struggling.
+        code = 5 if isinstance(error.get("code"), int) and error["code"] >= 500 else 6
         raise CliError(code, f"{publisher} layer refused the query: {error.get('message')} {error.get('details')}", **where)
     return data
 
@@ -207,7 +209,7 @@ def areas_at(lat: float, lon: float) -> dict[str, Any]:
             }, fields, spec["publisher"])
         except CliError as exc:
             failures.append(exc)
-            sets.append({**record, "status": "unavailable", "error": str(exc), "areas": []})
+            sets.append({**record, "status": "unavailable", "error": str(exc), "error_code": exc.code, "areas": []})
             continue
         areas: list[dict[str, Any]] = []
         for row in found:

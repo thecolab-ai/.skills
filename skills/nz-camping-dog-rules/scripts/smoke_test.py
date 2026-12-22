@@ -33,6 +33,11 @@ def main() -> int:
         elif done.returncode or not body["results"] or not check(body["results"]):
             print(f"[FAIL] live {label}: exit {done.returncode} {json.dumps(body, ensure_ascii=False)[:300]}")
             failed = True
+        elif errors := [r["error"] for r in body["results"] if r.get("error")]:
+            # One map of several failed: a changed map is a failure, an outage is a skip.
+            changed = [e for e in errors if e["code"] not in (4, 5)]
+            print(f"[{'FAIL' if changed else 'SKIP'}] live {label}: {(changed or errors)[0]['message']}")
+            failed = failed or bool(changed)
         else:
             print(f"[PASS] live {label}")
     return int(failed)

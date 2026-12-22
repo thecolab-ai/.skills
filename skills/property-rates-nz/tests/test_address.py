@@ -49,6 +49,13 @@ def run(rows, found=None, code=0, argv=("rates", "--address", "63 Miranda Street
 
 
 class AddressTests(unittest.TestCase):
+    def test_changed_layer_is_not_an_outage(self):
+        fetch = councils.nzfetch
+        for error, expected in ((fetch.UnexpectedReply("HTTP 404 from x"), 6), (fetch.UnexpectedReply("invalid JSON"), 6), (fetch.FetchError("timed out"), 5), (fetch.Blocked("HTTP 403"), 4)):
+            self.assertEqual(run(error)[0], expected, error)
+        for reply, expected in (({"code": 400}, 6), ({"code": 404}, 6), ("no", 6), ({"code": 500}, 5)):
+            self.assertEqual(run([], error=reply)[0], expected, reply)
+
     def test_values_units_and_provenance(self):
         code, out, _ = run([STRATFORD])
         data = json.loads(out)

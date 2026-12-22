@@ -66,7 +66,7 @@ python3 skills/rental-bond-nz/scripts/cli.py datasets --json
 - `bonds --limit` keeps the oldest rows first. Check `matched` and `truncated`, or narrow with `--from`.
 - The bond data covers private landlords only.
 
-Errors go to stdout as `{"error", "message"}` with `--json`. Exit codes: 2 invalid or unknown input, 4 blocked, 5 source unavailable, 6 source format changed. The site sometimes blocks automated requests; report that as a block, not as missing data.
+Errors go to stdout as `{"error", "message"}` with `--json`. Exit codes: 2 invalid or unknown input, 4 blocked, 5 source unavailable, 6 source format changed or request rejected. The site sometimes blocks automated requests; report that as a block, not as missing data.
 
 ## Terms
 

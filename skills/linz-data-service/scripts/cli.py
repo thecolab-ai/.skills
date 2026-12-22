@@ -110,10 +110,13 @@ def arcgis_get(url,params=None):
     try:
         data=nzfetch.fetch_json(url,timeout=TIMEOUT,accept='application/json',**options)
     except nzfetch.Blocked as exc: die(f'network error calling LINZ mirror: {exc}',4)
+    except nzfetch.UnexpectedReply as exc: die(f'LINZ mirror has changed: {exc}',6)
     except nzfetch.FetchError as exc: die(f'network error: LINZ mirror fetch failed: {exc}',5)
     if not isinstance(data,dict): die('invalid LINZ mirror response: expected an object',6)
     if data.get('error'):
-        error=data['error']; die(f"LINZ mirror query failed: {error.get('message')} ({error.get('details')})",5)
+        error=data['error'] if isinstance(data['error'],dict) else {}
+        outage=isinstance(error.get('code'),int) and error['code']>=500
+        die(f"{'network error: ' if outage else ''}LINZ mirror query failed: {error.get('message')} ({error.get('details')})",5 if outage else 6)
     return data
 
 

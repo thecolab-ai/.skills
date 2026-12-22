@@ -78,12 +78,14 @@ def run_spatial_tests():
         run(["features", "primary-parcels", "--bbox", fixture["bbox"], "--limit", "2001"], 2)
         print("[PASS] contract LINZ bounded inputs fail cleanly")
 
-    with patch.object(module.nzfetch, "fetch_json", return_value={"error": {"message": "Invalid URL", "details": []}}), contextlib.redirect_stderr(io.StringIO()):
-        try:
-            module.arcgis_get(module.MIRROR)
-            raise AssertionError("ArcGIS error was accepted")
-        except SystemExit as exc:
-            assert exc.code == 5
+    # A rejected query means the mirror has changed (6); only trouble at the service is an outage (5).
+    for error, expected in (({"message": "Invalid URL", "details": []}, 6), ({"code": 400, "message": "Invalid field"}, 6), ({"code": 500}, 5)):
+        with patch.object(module.nzfetch, "fetch_json", return_value={"error": error}), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                module.arcgis_get(module.MIRROR)
+                raise AssertionError("ArcGIS error was accepted")
+            except SystemExit as exc:
+                assert exc.code == expected, (error, exc.code)
     with patch.object(module, "arcgis_get", side_effect=[fetch(module.MIRROR + module.FEATURE_LAYERS["primary-parcels"]), {"objectIds": [1]}, {"type": "FeatureCollection", "features": []}]):
         run(["features", "primary-parcels", "--bbox", fixture["bbox"], "--json"], 6)
     print("[PASS] contract LINZ ArcGIS errors and missing feature pages fail explicitly")

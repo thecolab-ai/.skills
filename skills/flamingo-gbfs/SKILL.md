@@ -1,6 +1,6 @@
 ---
 name: flamingo-gbfs
-description: "Find Flamingo e-scooters in the latest published snapshot for Auckland, Christchurch, Wellington, Porirua, Tauranga, Dunedin, Palmerston North and Waimakariri: how many there are, where they are and their range in metres. Use for scooters near a place or a city's current scooter count. Flamingo only, not Lime or other operators. Do not use for trip histories, trajectories, Ride Report aggregates, or GTFS timetables."
+description: "Find Flamingo e-scooters in the latest published snapshot for Auckland, Christchurch, Wellington, Porirua, Tauranga, Dunedin, Palmerston North and Waimakariri: how many there are, where they are and their range in metres. Use for scooters near a place or a city's scooter count in that snapshot. Flamingo only, not Lime or other operators. Do not use for trip histories, trajectories, Ride Report aggregates, or GTFS timetables."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:

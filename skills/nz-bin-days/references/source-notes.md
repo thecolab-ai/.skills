@@ -12,7 +12,9 @@ All sources were checked live on 22 December 2026. Clutha's map and the Rotorua,
 - LINZ NZ Addresses, CC BY 4.0. Queries are sent in the request body.
 - The street number and road must match in full. Any suburb, town or council words must also match. All matches are returned.
 - The LINZ territorial authority picks the council source. The LINZ point finds the collection area or road.
-- Council address services are asked for the same number and road. Answers for other addresses are dropped. Western Bay records must also be within 200 metres of the LINZ point.
+- Council address services are asked for the same number and road. Answers for other addresses are dropped. Western Bay collection records must also carry the valuation reference asked for and be within 200 metres of the LINZ point.
+- For Hamilton, Waikato District, Napier and Hastings, every place word in the council's answer must belong to the LINZ address, and must not fit another LINZ address with the same street and number.
+- Hastings often uses another locality name: LINZ puts 236 Middle Road in Pūkahu, the council in Havelock North. Then the answer is used only if Hastings' property map shows the same address and legal description at the LINZ point: https://services1.arcgis.com/8L3DQUzjrkgEmDpQ/arcgis/rest/services/HDC_NCC_AddressesLegal/FeatureServer/1 (Hastings and Napier properties, no licence stated, last edited July 2026). A warning says when this was used. Waikato District publishes nothing similar, so there the address is refused.
 
 ## Council sources
 
@@ -71,6 +73,8 @@ Carterton's holiday page has a new address each summer, so it is not read. For s
 ## Things that can mislead
 
 - Napier's service answers "No Collection" for a property it does not know. The skill rejects an answer that does not repeat the address.
+- Hastings' collection service can answer for a neighbouring number: asked about 1627 Middle Road, it names 1577. The skill gives no day.
+- Hastings has pairs of different properties with the same address text, such as 1826 State Highway 2 HAWKES BAY. Only the legal description tells them apart.
 - Hamilton answers HTTP 404 with "No schedule found for address" when it has no match. Any other 404 is an error.
 - Dunedin's week codes (`y`, `n`, `b`, `c`) are not explained by the council, so they are returned as published. The root page of its map server says the site is not available to the public, although this layer answers.
 - Property details such as valuation number, legal description, rating category and assisted-service flags are never returned.

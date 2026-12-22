@@ -128,6 +128,14 @@ class FetchError(Exception):
     """A non-recoverable fetch failure (a real HTTP error, bad URL, bad body)."""
 
 
+class UnexpectedReply(FetchError):
+    """The source answered, but rejected the request or sent something that is not JSON.
+
+    Raised for HTTP 4xx, other than blocks and the temporary 408 and 425. The source has
+    changed or the request is wrong, so callers should not report it as an outage.
+    """
+
+
 class ResponseTooLarge(FetchError):
     """The upstream response exceeded a documented in-memory safety ceiling."""
 
@@ -649,7 +657,8 @@ def fetch_bytes(
                 elif retry_after is not None:
                     last_retry_after = retry_after
                 continue
-            raise FetchError(f"HTTP {e.code} from {url}") from e
+            changed = 400 <= e.code < 500 and e.code not in (408, 425)
+            raise (UnexpectedReply if changed else FetchError)(f"HTTP {e.code} from {url}") from e
         except urllib.error.URLError as e:
             last = f"network error: {e.reason}"
             last_status = None
@@ -716,4 +725,4 @@ def fetch_json(url: str, **kw):
             raise Blocked(
                 f"{url} returned a non-JSON bot-challenge (blocked, not a dead source)."
             ) from e
-        raise FetchError(f"invalid JSON from {url}: {e}") from e
+        raise UnexpectedReply(f"invalid JSON from {url}: {e}") from e

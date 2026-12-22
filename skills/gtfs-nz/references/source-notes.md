@@ -54,6 +54,7 @@ Fresh downloads are streamed to unique temporary files in the chosen cache direc
 validated as GTFS, and atomically replaced. A sidecar stores original UTC retrieval time, source URL, ZIP size and SHA-256.
 Cache reads verify that identity against the opened ZIP, preventing concurrent
 replacements or interrupted writes from attaching unrelated provenance. Stale or invalid cache entries trigger a download.
+Every row of a new download is read first. If any command could not read part of it, it answers that one request with a warning and is not cached.
 A new download replaces `<feed>.zip` and `<feed>.json` only when the sidecar's source URL, size and hash prove this
 skill wrote them. Otherwise the answer comes from the download, both files stay as they are, and a warning says so; stale files are never
 returned as a successful refresh. `feeds` reuses fresh cache files unless `--refresh` is given and reports `cached`

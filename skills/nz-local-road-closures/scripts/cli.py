@@ -94,6 +94,8 @@ def get_json(url: str, params: dict[str, Any]) -> dict[str, Any]:
         raise CLIError("network error: rate limited", 4, retry_after=exc.retry_after) from exc
     except nzfetch.Blocked as exc:
         raise CLIError("network error: access blocked", 4) from exc
+    except nzfetch.UnexpectedReply as exc:
+        raise CLIError("the council's data service rejected the request, so its address or layout may have changed", 6) from exc
     except nzfetch.FetchError as exc:
         raise CLIError("network error: the council's data service is unavailable", 5) from exc
     try:

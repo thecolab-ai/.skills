@@ -20,6 +20,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 import zipfile
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
@@ -254,6 +255,23 @@ class Feed:
                     raise GTFSFailure(f'Malformed CSV row in {name}, line {reader.line_num}')
                 yield row
 
+    def problem(self):
+        """Why some command could not read part of this feed, or None. Reads every row, so only for a new download."""
+        numbers = {'stop_times.txt': 'stop_sequence', 'shapes.txt': 'shape_pt_sequence'}
+        try:
+            self.validity()
+            for name in FIELDS:
+                for row in self.rows(name, optional=True):
+                    if name in numbers:
+                        int(row[numbers[name]])
+                    if row.get('departure_time'):  # blank between timing points
+                        seconds(row['departure_time'])
+                    if name == 'calendar_dates.txt' and gtfs_date(row['date']) and row['exception_type'] not in ('1', '2'):
+                        raise ValueError('calendar_dates.txt has an invalid exception_type')
+        except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError) as exc:
+            return str(exc)
+        return None
+
     def provenance(self):
         source = FEEDS[self.key]
         meta = provenance(source['source_url'], source['publisher'],
@@ -376,16 +394,24 @@ def fingerprint(stream):
         stream.seek(position)
 
 
+def still_there(path, opened):
+    """Whether path is still the file as it was when opened. Hashing takes a while, and it may be replaced or rewritten meanwhile."""
+    now = os.lstat(path)
+    return all(getattr(now, name) == getattr(opened, name) for name in ('st_dev', 'st_ino', 'st_size', 'st_mtime_ns'))
+
+
 def cache_is_ours(key, target, sidecar):
     """Whether both cache files may be replaced: neither exists, or the sidecar proves this skill wrote the ZIP."""
     if not any(os.path.lexists(path) for path in (target, sidecar)):
         return True
     try:
         with target.open('rb') as stream:
+            opened = os.fstat(stream.fileno())
             identity = fingerprint(stream)
-        # Read last: hashing takes a while, and the sidecar may be replaced meanwhile.
-        meta = json.loads(sidecar.read_text(encoding='utf-8'))
-        return meta['source_url'] == FEEDS[key]['source_url'] and all(meta[k] == v for k, v in identity.items())
+            # Checked after hashing: either file may have been replaced meanwhile.
+            meta = json.loads(sidecar.read_text(encoding='utf-8'))
+            return (meta['source_url'] == FEEDS[key]['source_url'] and
+                    all(meta[k] == v for k, v in identity.items()) and still_there(target, opened))
     except (OSError, ValueError, TypeError, KeyError):
         return False
 
@@ -444,8 +470,9 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
                         except OSError as exc:
                             raise GTFSFailure('Could not write GTFS cache; check cache permissions', 6) from exc
             except urllib.error.HTTPError as exc:
-                code = 4 if exc.code in (401, 403, 406, 429, 451) else 5
-                raise GTFSFailure(f'network error: HTTP {exc.code} downloading {key}', code,
+                # Any other 4xx, except the temporary 408 and 425, means the feed has moved. That is not an outage.
+                code = 4 if exc.code in (401, 403, 406, 429, 451) else 5 if exc.code >= 500 or exc.code in (408, 425) else 6
+                raise GTFSFailure(f'{"feed has moved or changed" if code == 6 else "network error"}: HTTP {exc.code} downloading {key}', code,
                                   exc.headers.get('Retry-After')) from exc
             except (urllib.error.URLError, http.client.HTTPException, OSError) as exc:
                 # Never echo exception URLs: a transport might contain proxy credentials.
@@ -455,10 +482,14 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
         except (UnicodeError, csv.Error) as exc:
             raise GTFSFailure('Could not parse GTFS tables; expected UTF-8 CSV', 6) from exc
         identity = fingerprint(candidate.z.fp)
-        if not cache_is_ours(key, target, sidecar):
-            # Answer from the open download, which is then removed, and leave their files alone.
+        problem = candidate.problem()
+        if problem:
+            candidate.not_cached = f'The download was not cached, because part of it cannot be read: {problem}'
+        elif not cache_is_ours(key, target, sidecar):
             candidate.not_cached = (f'The download was not cached: {target} or {sidecar.name} was not written by this skill, '
                                     'or changed since. Move it, or use another --cache-dir.')
+        if candidate.not_cached:
+            # Answer from the open download, which is then removed, and leave the existing files alone.
             result = candidate
             candidate = None
             return result

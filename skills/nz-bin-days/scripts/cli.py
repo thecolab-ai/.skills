@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
-from councils import COUNCILS, LINZ_LAYER, OTHER_SKILLS  # noqa: E402
+from councils import COUNCILS, HAWKES_BAY_PROPERTIES, LINZ_LAYER, OTHER_SKILLS  # noqa: E402
 from holidays import holidays_between  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
@@ -56,7 +56,7 @@ class InputError(ValueError):
 
 
 class UnconfirmedAddress(Exception):
-    """The council lists this street address only in places that are not this address's."""
+    """The council's answer could not be shown to be about this address. The text says what it named."""
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -107,9 +107,10 @@ def request(url: str, publisher: str, *, form: dict[str, Any] | None = None, as_
         if missing_text and isinstance(cause, urllib.error.HTTPError) and cause.code == 404:
             if missing_text in cause.read(2000).decode("utf-8", "replace"):
                 return None
-        if "invalid JSON" in str(exc):
-            raise SourceError(6, f"{host} returned something other than JSON", url=base, publisher=publisher) from None
         status = re.search(r"HTTP \d{3}", str(exc))
+        if isinstance(exc, nzfetch.UnexpectedReply):
+            what = f"rejected the request ({status.group(0)})" if status else "returned something other than JSON"
+            raise SourceError(6, f"{host} {what}; the service may have changed", url=base, publisher=publisher) from None
         raise SourceError(5, f"{host} is unavailable ({status.group(0) if status else 'network error or timeout'})", url=base, publisher=publisher) from None
 
 
@@ -118,7 +119,7 @@ def arcgis_query(layer: str, publisher: str, fields: list[str], **params: Any) -
     payload = request(layer + "/query", publisher, form=form)
     if isinstance(payload, dict) and payload.get("error"):
         code = payload["error"].get("code") if isinstance(payload["error"], dict) else None
-        raise SourceError(6 if code == 400 else 5, f"the {publisher} map layer rejected the query (code {code}); its fields may have changed", url=layer, publisher=publisher)
+        raise SourceError(5 if isinstance(code, int) and code >= 500 else 6, f"the {publisher} map layer rejected the query (code {code}); its fields may have changed", url=layer, publisher=publisher)
     if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
         raise SourceError(6, f"the {publisher} map layer returned an unexpected format", url=layer, publisher=publisher)
     if payload.get("exceededTransferLimit"):
@@ -263,8 +264,7 @@ def from_hamilton(record: dict[str, Any], cfg: dict[str, Any], name: str, today:
     for row in rows:
         if not isinstance(row, dict) or not {"Address", "RedBin", "YellowBin", "CollectionDay"} <= row.keys():
             raise SourceError(6, f"{name} is missing expected fields", url=where[0], publisher=name)
-        if not same_street_address(record, row["Address"]):
-            continue
+    for row in confirmed_rows(record, [r for r in rows if same_street_address(record, r["Address"])], "Address"):
         number = row["CollectionDay"]
         if number not in range(1, 8):
             raise SourceError(6, f"{name} returned an unexpected collection day", url=where[0], publisher=name)
@@ -280,7 +280,7 @@ def from_waikato(record: dict[str, Any], cfg: dict[str, Any], name: str, today: 
     rows = request(cfg["url"] + "?" + urllib.parse.urlencode(query), name)
     if not isinstance(rows, list) or not all(isinstance(r, dict) and "address" in r and isinstance(r.get("collections"), list) for r in rows):
         raise SourceError(6, f"{name} returned an unexpected format", url=where[0], publisher=name)
-    rows = nearest_town(record, [r for r in rows if same_street_address(record, r["address"])], "address")
+    rows = confirmed_rows(record, [r for r in rows if same_street_address(record, r["address"])], "address")
     found = []
     for row in rows:
         for entry in row["collections"]:
@@ -290,21 +290,86 @@ def from_waikato(record: dict[str, Any], cfg: dict[str, Any], name: str, today: 
     return found
 
 
-def nearest_town(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
-    """Keep rows naming this address's suburb or town, else rows naming no place at all.
-
-    A row that names only somewhere else is another property on a road of the
-    same name, so its collection day must never be given for this address.
-    """
-    places = [set(tokens(p)) for p in record["places"] if p]
+def place_words(record: dict[str, Any], text: str) -> set[str]:
+    """What the council wrote after the street, without postcodes."""
     street = len([record["number"], *tokens(record["road"])])
-    # What follows the street, without postcodes.
-    elsewhere = {id(r): {t for t in tokens(re.sub(r"\([^)]*\)", " ", r[field]))[street:] if not t.isdigit()} for r in rows}
-    named = [r for r in rows if any(place <= elsewhere[id(r)] for place in places)]
-    kept = named or [r for r in rows if not elsewhere[id(r)]]
-    if rows and not kept:
-        raise UnconfirmedAddress("; ".join(sorted({str(clean(r[field])) for r in rows})[:6]))
-    return kept
+    return {word for word in tokens(text)[street:] if not word.isdigit()}
+
+
+def postcodes(text: str) -> set[str]:
+    return set(re.findall(r"\b\d{4}$", text.strip()))
+
+
+def describes(words: set[str], record: dict[str, Any]) -> bool:
+    """Whether every place word belongs to this address. "Clive Hastings" does not describe Mahora, Hastings."""
+    places = [set(tokens(place)) for place in record["places"] if place]
+    return not words or (words <= set().union(*places) and any(place <= words for place in places))
+
+
+def same_street_elsewhere(record: dict[str, Any]) -> list[dict[str, Any]]:
+    """Other LINZ addresses in this council with the same number and road, in another place."""
+    quoted = [value.replace("'", "''") for value in (record["number"].upper(), record["road"], council_key(record))]
+    features = arcgis_query(
+        LINZ_LAYER, "LINZ", ADDRESS_FIELDS, returnGeometry="true", outSR=4326,
+        where="full_address_number = '{}' AND full_road_name_ascii = '{}' AND territorial_authority_ascii = '{}' AND address_lifecycle = 'Current'".format(*quoted),
+    )
+    street = (record["number"], tokens(record["road"]))
+    return [r for r in map(address_record, features) if (r["number"], tokens(r["road"])) == street and r["places"] != record["places"]]
+
+
+def confirmed_rows(record: dict[str, Any], rows: list[dict[str, Any]], field: str, by_location: Callable[..., list[dict[str, Any]]] | None = None) -> list[dict[str, Any]]:
+    """Keep the council rows shown to be this address; refuse if there are rows but none can be.
+
+    Many roads share a name, so the street alone is never enough. A row is accepted when
+    its place words all belong to this address and fit no other address with the same
+    number and road. Otherwise only the council's own map of this location can decide.
+    """
+    if not rows:
+        return []
+    words = {id(r): place_words(record, r[field]) for r in rows}
+    ours = [r for r in rows if describes(words[id(r)], record)]
+    suburb = set(tokens(record["places"][0]))
+    named = [r for r in ours if suburb and suburb <= words[id(r)]]
+    chosen = named or ours
+    if chosen:
+        others = [r for r in rows if r not in chosen]
+        namesakes = same_street_elsewhere(record)
+        # Each namesake must either have its own row or clearly not fit the chosen one.
+        clear = all(
+            any(words[id(r)] and describes(words[id(r)], n) for r in others) or not any(describes(words[id(r)], n) for r in chosen)
+            for n in namesakes
+        )
+        # A town name or nothing at all is weaker. "HASTINGS" beside "PAKI PAKI HASTINGS" could be either place.
+        if not named:
+            clear = clear and len({tuple(tokens(r[field])) for r in chosen}) == 1
+            clear = clear and all(not words[id(chosen[0])] <= words[id(r)] or any(describes(words[id(r)], n) for n in namesakes) for r in others)
+        if clear:
+            return chosen
+    found = by_location(record, rows, field) if by_location else []
+    if not found:
+        listed = "; ".join(sorted({str(clean(r[field])) for r in rows})[:6])
+        raise UnconfirmedAddress(f"the council lists this street and number as {listed}, which could not be matched to this address")
+    record["note"] = f"The council lists this address as {clean(found[0][field])}. Its property map shows that property at this location."
+    return found
+
+
+def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    """Rows for the property the councils' own map shows at this LINZ point.
+
+    The address text must match. So must the legal description when the row has one,
+    because the council gives two properties the same text ("1826 State Highway 2 HAWKES BAY").
+    """
+    here = [f["attributes"] for f in arcgis_query(
+        HAWKES_BAY_PROPERTIES, "Hastings District Council", ["PropertyAddress", "LegalDescription"],
+        geometry=f"{record['lon']},{record['lat']}", geometryType="esriGeometryPoint", inSR=4326, spatialRel="esriSpatialRelIntersects",
+    )]
+    texts = [tokens(r[field]) for r in rows]
+    found = []
+    for row, text in zip(rows, texts):
+        legal = tokens(row.get("legal_description"))
+        if any(tokens(p["PropertyAddress"]) == text and (tokens(p["LegalDescription"]) == legal if legal else texts.count(text) == 1) for p in here):
+            found.append(row)
+    return found
 
 
 def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
@@ -321,7 +386,7 @@ def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: dat
             ids.append(ref.group(1))
     if len(ids) > 6:
         raise SourceError(6, f"{name} lists too many properties at this address to check safely", url=cfg["search"], publisher=name)
-    found = []
+    found, others = [], set()
     for ref in ids:
         raw = request(cfg["url"], name, form={"term": ref}, as_json=False)
         start = raw.find('{"GetRefuseInformation')
@@ -330,7 +395,9 @@ def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: dat
             if result["ValuationFound"] != "true":
                 continue
             for service in as_list((result["ServiceConnectionList"] or {}).get("ServiceConnection")):
-                if metres(record["lon"], record["lat"], float(service["Long"]), float(service["Lat"])) > COUNCIL_MATCH_METRES:
+                near = metres(record["lon"], record["lat"], float(service["Long"]), float(service["Lat"])) <= COUNCIL_MATCH_METRES
+                if not near or service["ValuationId"] != ref or not same_street_address(record, str(service["Address"])):
+                    others.add(str(clean(service["Address"])))
                     continue
                 for entry in as_list((service["BinInfo"] or {}).get("Bin")):
                     day = iso_day(entry["NextPickupDate"], where)
@@ -339,11 +406,25 @@ def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: dat
                     found.append(collection(label, weekday, dates=[(day, None)], details={"frequency": {"w": "weekly", "f": "fortnightly"}.get(entry["Frequency"], entry["Frequency"])}, council_address=service["Address"]))
         except (ValueError, KeyError, TypeError, AttributeError):
             raise SourceError(6, f"{name} returned an unexpected format", url=where[0], publisher=name) from None
+    if others and not found:
+        raise UnconfirmedAddress(f"the council's collection answer was for {'; '.join(sorted(others)[:6])}, not shown to be at this address")
     return found
 
 
 def as_list(value: Any) -> list[Any]:
     return [] if value in (None, "") else value if isinstance(value, list) else [value]
+
+
+def same_answer(record: dict[str, Any], asked: str, answered: str) -> bool:
+    """Whether the collection reply is about the search row it was asked for. The two services can disagree."""
+    if not same_street_address(record, answered) or (postcodes(asked) and postcodes(answered) and postcodes(asked) != postcodes(answered)):
+        return False
+    if place_words(record, asked) == place_words(record, answered):
+        return True
+    try:
+        return bool(confirmed_rows(record, [{"answered": answered}], "answered"))
+    except UnconfirmedAddress:
+        return False
 
 
 def from_hawkes_bay(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
@@ -353,8 +434,9 @@ def from_hawkes_bay(record: dict[str, Any], cfg: dict[str, Any], name: str, toda
     if not isinstance(rows, list) or not all(isinstance(r, dict) and "value" in r for r in rows):
         raise SourceError(6, f"{name} property search returned an unexpected format", url=search, publisher=name)
     for row in rows:
-        row["_place"] = re.sub(r"\([^)]*\)\s*$", "", row.get("property_location") or row["value"]).strip()
-    rows = nearest_town(record, [r for r in rows if same_street_address(record, r["_place"])], "_place")
+        # Only the valuation number is dropped: any other bracketed text may name a place.
+        row["_place"] = str(row.get("property_location") or row["value"]).strip().removesuffix(f"({row.get('valuation_id')})").strip()
+    rows = confirmed_rows(record, [r for r in rows if same_street_address(record, r["_place"])], "_place", hawkes_bay_by_location)
     if len(rows) > 6:
         raise SourceError(6, f"{name} lists too many properties at this address to check safely", url=search, publisher=name)
     found = []
@@ -366,12 +448,15 @@ def from_hawkes_bay(record: dict[str, Any], cfg: dict[str, Any], name: str, toda
         page = reply.get("html") if isinstance(reply, dict) and reply.get("success") is True else None
         place = re.search(r'data-property_location="([^"]*)"', page or "")
         # An unknown property answers "No Collection" with a blank address, so check the address first.
-        if not place or not same_street_address(record, html.unescape(place.group(1))):
+        answered = clean(html.unescape(place.group(1))) if place else None
+        if not answered:
             raise SourceError(6, f"{name} did not confirm the address in its collection answer", url=cfg["url"], publisher=name)
+        if not same_answer(record, row["_place"], answered):
+            raise UnconfirmedAddress(f"the council's collection answer was for {answered}")
         parts = re.findall(r"(?s)<th(?:\s[^>]*)?>(.*?)</th>.*?<td(?:\s[^>]*)?>(.*?)</td>", page)
         if not parts:
             raise SourceError(6, f"{name} collection page layout has changed", url=cfg["url"], publisher=name)
-        found.extend(collection(clean(html.unescape(what)) or "Collection", html.unescape(day), council_address=place.group(1)) for what, day in parts)
+        found.extend(collection(clean(html.unescape(what)) or "Collection", html.unescape(day), council_address=answered) for what, day in parts)
     return found
 
 
@@ -586,10 +671,10 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
     try:
         items = SOURCES[cfg["kind"]](record, cfg, name, today)
     except UnconfirmedAddress as exc:
-        message = f"No day given: the council lists this street and number only as {exc}. Check with the council: {cfg['page']}"
+        message = f"No day given: {exc}. If that is the same property, or you are unsure, check with the council: {cfg['page']}"
         return [{"status": "address_not_confirmed", **base, "message": message}], linz
     retrieved = utc_now()
-    warnings = list(cfg.get("notes", []))
+    warnings = [*([record["note"]] if "note" in record else []), *cfg.get("notes", [])]
     data_date = None
     if cfg["kind"] in ("area", "road"):
         data_date = layer_edit_date(cfg, name)

@@ -163,13 +163,15 @@ def get_json(url: str, die: Fail) -> dict[str, Any]:
         data = nzfetch.fetch_json(url, timeout=TIMEOUT, max_bytes=8 * 1024 * 1024, allowed_hosts=LAYER_HOSTS)
     except nzfetch.Blocked as exc:
         die(f"network error: council layer blocked or rate limited: {exc}", 4)
+    except nzfetch.UnexpectedReply as exc:
+        die(f"council layer has changed: {exc}", 6)
     except nzfetch.FetchError as exc:
         die(f"network error: council layer could not be read: {exc}", 5)
     if not isinstance(data, dict):
         die("council layer returned an unexpected format", 6)
     if data.get("error"):
         error = data["error"] if isinstance(data["error"], dict) else {}
-        die(f"council layer refused the query: {error.get('message')} {error.get('details')}", 6 if error.get("code") == 400 else 5)
+        die(f"council layer refused the query: {error.get('message')} {error.get('details')}", 5 if isinstance(error.get("code"), int) and error["code"] >= 500 else 6)
     return data
 
 

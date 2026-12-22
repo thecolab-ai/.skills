@@ -47,7 +47,7 @@ python3 skills/nz-bin-days/scripts/cli.py councils --json
 
 | `status` | Meaning |
 |---|---|
-| `address_not_confirmed` | The council lists this street and number only in another place, so no day is given. Pass on the message. |
+| `address_not_confirmed` | The council's answer could not be shown to be about this address, for example it names another place or number. No day is given. Pass on the message, which has the council's own address, so the person can judge. |
 | `ok` | The council lists a collection. If `message` is present, read the holiday notice first. |
 | `holiday_not_checked` | A public holiday is near and the source does not say whether it moves the day. Tell the user this and give `council_page`. |
 | `out_of_date` | The council gave a date that has passed. Do not use it. |

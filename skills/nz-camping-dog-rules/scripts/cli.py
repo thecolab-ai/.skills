@@ -78,15 +78,15 @@ def request(url: str, publisher: str, form: dict[str, Any]) -> dict[str, Any]:
     except nzfetch.Blocked:
         raise SourceError(4, f"{host} blocked this request", url=base, publisher=publisher) from None
     except nzfetch.FetchError as exc:
-        code = 6 if "invalid JSON" in str(exc) else 5
+        code = 6 if isinstance(exc, nzfetch.UnexpectedReply) else 5
         status = re.search(r"HTTP \d{3}", str(exc))
-        reason = "did not return JSON" if code == 6 else f"is unavailable ({status.group(0) if status else 'network error or timeout'})"
+        reason = f"rejected the request ({status.group(0) if status else 'not JSON'})" if code == 6 else f"is unavailable ({status.group(0) if status else 'network error or timeout'})"
         raise SourceError(code, f"{host} {reason}", url=base, publisher=publisher) from None
     if not isinstance(payload, dict):
         raise SourceError(6, f"the {publisher} map returned an unexpected format", url=base, publisher=publisher)
     if payload.get("error"):
         code = payload["error"].get("code") if isinstance(payload["error"], dict) else None
-        raise SourceError(6 if code in (400, 404) else 5, f"the {publisher} map refused the request (code {code}); the layer may have changed", url=base, publisher=publisher)
+        raise SourceError(5 if isinstance(code, int) and code >= 500 else 6, f"the {publisher} map refused the request (code {code}); the layer may have changed", url=base, publisher=publisher)
     return payload
 
 

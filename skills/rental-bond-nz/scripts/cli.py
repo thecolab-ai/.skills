@@ -11,6 +11,7 @@ import pathlib
 import re
 import sys
 import unicodedata
+import urllib.error
 import urllib.parse
 from datetime import datetime, timezone
 from typing import Any
@@ -64,6 +65,8 @@ SUPPRESSION_NOTE = "Counts are randomly rounded to base 3; results from fewer th
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
 CKAN_ACTION = CKAN_BASE + "/api/3/action/"
+# CKAN's own names for a failure on its side. Any other rejection means the API or the request has changed.
+CKAN_TEMPORARY = {"Search Error", "Internal Server Error"}
 MARKET_RENT_PAGE = "https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/"
 KNOWN_PROPERTY_TYPES = ("Apartment", "Boarding House", "Flat", "House", "Room")
 MONTH_INDEX = {
@@ -93,8 +96,11 @@ class UpstreamBlocked(UpstreamUnavailable):
 
 
 class SourceChanged(UpstreamUnavailable):
+    """The source answered, but not in the form expected, or rejected the request. Not an outage."""
+
     error = "schema_failure"
     exit_code = 6
+    reply = b""  # the body, when the answer was an HTTP error
 
 
 def die(message: str, code: int = 1) -> None:
@@ -162,6 +168,11 @@ def fetch_bytes(
         return body, final_url
     except nzfetch.Blocked as exc:
         raise UpstreamBlocked(f"network error calling {url}: {exc}") from exc
+    except nzfetch.UnexpectedReply as exc:
+        changed = SourceChanged(f"{url}: {exc}")
+        if isinstance(exc.__cause__, urllib.error.HTTPError):
+            changed.reply = exc.__cause__.read(100_000)
+        raise changed from exc
     except nzfetch.FetchError as exc:
         raise UpstreamUnavailable(f"{url}: {exc}") from exc
 
@@ -200,9 +211,22 @@ def load_sa2_names() -> dict[str, str]:
 def ckan_request(action: str, params: dict[str, Any], timeout: int) -> tuple[dict[str, Any], str]:
     query = urllib.parse.urlencode(params)
     url = CKAN_ACTION + action + ("?" + query if query else "")
-    payload, final_url = fetch_json(url, timeout=timeout)
-    if not payload.get("success"):
-        raise UpstreamUnavailable(f"CKAN {action} returned success=false: {payload.get('error')}")
+    try:
+        payload, final_url = fetch_json(url, timeout=timeout)
+    except SourceChanged as exc:
+        try:  # CKAN sends its reason with a 4xx status
+            payload, final_url = json.loads(exc.reply), url
+        except ValueError:
+            raise exc from None
+        if not isinstance(payload, dict) or payload.get("success") is not False:
+            raise
+    if not isinstance(payload, dict) or not isinstance(payload.get("success"), bool):
+        raise SourceChanged(f"source schema changed: CKAN {action} did not say whether it succeeded")
+    if not payload["success"]:
+        error = payload.get("error")
+        kind = error.get("__type") if isinstance(error, dict) else None
+        failure = UpstreamUnavailable if kind in CKAN_TEMPORARY else SourceChanged
+        raise failure(f"CKAN {action} returned success=false: {error}")
     return payload, final_url
 
 
@@ -272,6 +296,10 @@ def discover_ckan_packages(timeout: int, query: str, limit: int) -> list[dict[st
     result = payload.get("result")
     if not isinstance(result, dict) or not isinstance(result.get("results"), list):
         raise SourceChanged("source schema changed: CKAN package_search returned no list of results")
+    for package in result["results"]:
+        resources = package.get("resources") if isinstance(package, dict) else None
+        if not isinstance(resources, list) or not all(isinstance(resource, dict) for resource in resources):
+            raise SourceChanged("source schema changed: CKAN package_search returned a dataset without a list of resources")
     packages = []
 
     for package in result["results"]:

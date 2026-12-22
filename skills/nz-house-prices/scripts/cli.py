@@ -11,17 +11,10 @@ from typing import Any
 
 import workbook
 from provenance import error_envelope, provenance, result_envelope
-from workbook import PAGE_URL, SERIES, SourceChanged, fold, nzfetch, read_sheet
+from workbook import AREA_TYPES, INDEX_COLUMNS, PAGE_URL, SERIES, SourceChanged, annual_change, fold, nzfetch, read_sheet, year_before
 
 PUBLISHER = "Ministry for Cities, Environment, Regions and Transport (from council and LINZ valuation records)"
 LICENCE = "CC BY 4.0"
-AREA_TYPES = {
-    "national": "National",
-    "region": "Region",
-    "council": "Territorial Authority",
-    "local-board": "Auckland Local Board",
-}
-PRICE_COLUMNS = ("residential_sales", "lower_quartile_sale_price", "median_sale_price", "upper_quartile_sale_price")
 QUARTILES = {
     "all": "all homes",
     "1": "lowest-value quarter of homes",
@@ -99,17 +92,8 @@ def period_fields(period: str, months: int) -> dict[str, Any]:
     return {"period": period, "period_start": first, "period_months": months, "period_description": text}
 
 
-def number(row: dict[str, str], column: str) -> int | float | None:
-    if column not in row:
-        return None
-    value = float(row[column])
-    return int(value) if value.is_integer() else value
-
-
 def select(args: argparse.Namespace, rows: list[dict[str, str]]) -> tuple[list[dict[str, str]], str, list[str]]:
     """Filter to the requested areas and periods, failing on anything that does not exist."""
-    if not rows:
-        raise SourceChanged(f"the workbook has no '{SERIES[args.rolling]}' rows")
     type_name = AREA_TYPES.get(args.area_type or "")
     known = {(row["area_type"], row["area"]) for row in rows if not type_name or row["area_type"] == type_name}
     first, latest = min(row["period"] for row in rows), max(row["period"] for row in rows)
@@ -143,17 +127,17 @@ def select(args: argparse.Namespace, rows: list[dict[str, str]]) -> tuple[list[d
 
 
 def price_records(args: argparse.Namespace, path) -> tuple[list[dict[str, Any]], str, list[str]]:
-    rows = [row for row in read_sheet(path, "Sales", PRICE_COLUMNS) if row["stat_type"] == SERIES[args.rolling]]
+    rows = [row for row in read_sheet(path, "Sales") if row["stat_type"] == SERIES[args.rolling]]
     chosen, latest, warnings = select(args, rows)
     records = [
         {
             "area": row["area"],
             "area_type": row["area_type"],
             **period_fields(row["period"], args.rolling),
-            "sales_count": number(row, "residential_sales"),
-            "median_sale_price_nzd": number(row, "median_sale_price"),
-            "lower_quartile_sale_price_nzd": number(row, "lower_quartile_sale_price"),
-            "upper_quartile_sale_price_nzd": number(row, "upper_quartile_sale_price"),
+            "sales_count": row["residential_sales"],
+            "median_sale_price_nzd": row["median_sale_price"],
+            "lower_quartile_sale_price_nzd": row["lower_quartile_sale_price"],
+            "upper_quartile_sale_price_nzd": row["upper_quartile_sale_price"],
         }
         for row in chosen
     ]
@@ -166,47 +150,25 @@ def price_records(args: argparse.Namespace, path) -> tuple[list[dict[str, Any]],
     return records, latest, warnings
 
 
-def annual_change(published: float | None, index: float | None, previous: float | None) -> tuple[float | None, str | None]:
-    """Percent change on a year earlier, and whether it was published or calculated.
-
-    The source column is headed "percent" but holds a fraction (0.041 is 4.1%), and
-    it is blank for every annual fall. Skipping those blanks would hide falling prices.
-    """
-    calculated = index / previous - 1 if index is not None and previous else None
-    if published is None:
-        return (None, None) if calculated is None else (round(calculated * 100, 2), "calculated")
-    if calculated is not None and abs(published - calculated) > 0.002:
-        raise SourceChanged("published annual change no longer matches the index, so its unit may have changed")
-    return round(published * 100, 2), "published"
-
-
 def index_records(args: argparse.Namespace, path) -> tuple[list[dict[str, Any]], str, list[str]]:
-    suffix = "all_quartiles" if args.quartile == "all" else f"quartile_{args.quartile}"
-    index, change, sales = (
-        f"house_price_index_{suffix}",
-        f"annual_change_in_hpi_percent_{suffix}",
-        f"residential_sales_used_for_HPI_{suffix}",
-    )
-    rows = [
-        row for row in read_sheet(path, "House Price Index", (index, change, sales)) if row["stat_type"] == SERIES[args.rolling]
-    ]
+    index, change, sales = INDEX_COLUMNS[args.quartile]
+    rows = [row for row in read_sheet(path, "House Price Index") if row["stat_type"] == SERIES[args.rolling]]
     chosen, latest, warnings = select(args, rows)
     by_key = {(row["area_type"], row["area"], row["period"]): row for row in rows}
     records = []
     for row in chosen:
-        year_earlier = f"{int(row['period'][:4]) - 1}{row['period'][4:]}"
-        previous = by_key.get((row["area_type"], row["area"], year_earlier), {})
-        percent, basis = annual_change(number(row, change), number(row, index), number(previous, index))
+        previous = by_key.get((row["area_type"], row["area"], year_before(row["period"])), {})
+        percent, basis = annual_change(row[change], row[index], previous.get(index))
         records.append(
             {
                 "area": row["area"],
                 "area_type": row["area_type"],
                 **period_fields(row["period"], args.rolling),
                 "homes": QUARTILES[args.quartile],
-                "house_price_index": number(row, index),
+                "house_price_index": row[index],
                 "annual_change_percent": percent,
                 "annual_change_basis": basis,
-                "sales_count": number(row, sales),
+                "sales_count": row[sales],
             }
         )
     if any(record["house_price_index"] is None for record in records):
@@ -241,11 +203,9 @@ def run(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "areas":
         type_name = AREA_TYPES.get(args.area_type or "")
         latest_by_area: dict[tuple[str, str], str] = {}
-        for row in read_sheet(path, "Sales", PRICE_COLUMNS):
+        for row in read_sheet(path, "Sales"):
             key = (row["area_type"], row["area"])
             latest_by_area[key] = max(row["period"], latest_by_area.get(key, ""))
-        if not latest_by_area:
-            raise SourceChanged("the workbook lists no areas")
         records = [
             {"area": name, "area_type": kind, "latest_period": period}
             for (kind, name), period in sorted(latest_by_area.items())
@@ -306,6 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     except nzfetch.Blocked as exc:
         code, message = 4, f"network error: {exc}"
         retry_after = getattr(exc, "retry_after", None)
+    except nzfetch.UnexpectedReply as exc:
+        code, message = 6, f"source schema changed: {exc}"
     except nzfetch.FetchError as exc:
         code, message = 5, f"network error: {exc}"
     except SourceChanged as exc:

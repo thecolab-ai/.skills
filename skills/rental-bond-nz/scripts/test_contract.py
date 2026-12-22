@@ -4,6 +4,7 @@ import io
 import json
 import subprocess
 import sys
+import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
@@ -33,6 +34,14 @@ CAPTURED = {
 }
 
 
+def http_error(status, body=b""):
+    """What nzfetch raises for an HTTP error, with the reply still readable from its cause."""
+    changed = 400 <= status < 500 and status != 408
+    error = (cli.nzfetch.UnexpectedReply if changed else cli.nzfetch.FetchError)(f"HTTP {status} from source")
+    error.__cause__ = urllib.error.HTTPError("https://example.invalid", status, "x", {}, io.BytesIO(body))
+    return error
+
+
 def run_cli(argv, overrides=None, error=None):
     """Run the real CLI with only the network replaced. Unknown URLs are 404s."""
     overrides = overrides or {}
@@ -41,6 +50,8 @@ def run_cli(argv, overrides=None, error=None):
         if error:
             raise error
         key = url.split("?m=")[0]
+        if isinstance(overrides.get(key), Exception):
+            raise overrides[key]
         if key in overrides:
             return overrides[key], "text/plain", url
         if key not in CAPTURED:
@@ -144,8 +155,12 @@ def outage_checks():
     assert code == 4 and data["error"] == "blocked" and "Incapsula" in data["message"], data
     process = subprocess.CompletedProcess([], code, stdout=json.dumps(data), stderr="")
     assert "HTTP 403 by Incapsula" in smoke_test.skip_reason(process)
-    code, data = run_cli(["market-rent", "--area", "Auckland - Karori"])
-    assert code == 5 and "HTTP 404" in data["message"], data
+    for status, expected in ((503, 5), (500, 5), (408, 5), (404, 6), (410, 6), (400, 6)):
+        code, data = run_cli(["market-rent", "--area", "Auckland - Karori"], error=http_error(status))
+        assert code == expected and f"HTTP {status}" in data["message"], data
+        process = subprocess.CompletedProcess([], code, stdout=json.dumps(data), stderr="")
+        assert bool(smoke_test.skip_reason(process)) is (expected == 5), status
+    assert run_cli(["bonds"], error=cli.nzfetch.FetchError("timed out"))[0] == 5
     print("[PASS] fixture blocks and outages keep the real error, and smoke skips repeat it")
 
 
@@ -191,6 +206,39 @@ def smoke_label_checks():
     print("[PASS] fixture smoke labels count live lookups and never count a skip as a pass")
 
 
+def ckan_reply_checks():
+    """Regression: a changed or rejected data.govt.nz reply was called an outage, so the smoke test skipped it."""
+    import smoke_test
+
+    ckan = cli.CKAN_ACTION + "package_search?q=rental+bond+data&rows=5"
+    rejected = lambda kind: json.dumps({"success": False, "error": {"__type": kind, "message": "x"}}).encode()  # noqa: E731
+    changed, outage = "schema_failure", "upstream_unavailable"
+    cases = [
+        *((json.dumps(reply).encode(), changed) for reply in (
+            {"version": 4, "items": []}, {}, [], None, "ok", {"success": None}, {"success": 1, "result": {"results": []}},
+            {"success": "true", "result": {"results": []}}, {"result": {"results": []}}, {"success": False}, {"success": False, "error": "no"},
+            {"success": True, "result": {"results": [None]}}, {"success": True, "result": {"results": [{"id": "a"}]}},
+            {"success": True, "result": {"results": [{"id": "a", "resources": ["x"]}]}},
+        )),
+        (b"<html>new site</html>", changed), (rejected("Validation Error"), changed), (rejected("Not Found Error"), changed),
+        (rejected("Search Error"), outage), (rejected("Internal Server Error"), outage),
+        (http_error(409, rejected("Validation Error")), changed), (http_error(400, b'"Bad request - Action name not known"'), changed),
+        (http_error(404, b"<html>gone</html>"), changed), (http_error(409, rejected("Search Error")), outage),
+        (http_error(409, b'{"success": true, "result": {"results": []}}'), changed),
+        (http_error(503), outage), (http_error(500, rejected("Internal Server Error")), outage),
+        (cli.nzfetch.FetchError("timed out"), outage), (cli.nzfetch.Blocked("HTTP 403"), "blocked"),
+    ]
+    for reply, expected in cases:
+        code, data = run_cli(["datasets", "--limit", "5"], {ckan: reply})
+        assert code == 0 and data["complete"] is False and data["ckan_count"] is None, (reply, data)
+        assert data["ckan_error"]["error"] == expected, (reply, data["ckan_error"])
+        process = subprocess.CompletedProcess([], code, stdout=json.dumps(data), stderr="")
+        with patch.object(smoke_test, "run", return_value=process), redirect_stdout(io.StringIO()):
+            result = smoke_test.test_datasets()
+        assert (result is False) if expected == changed else isinstance(result, smoke_test.Skip), (reply, result)
+    print(f"[PASS] fixture {len(cases)} data.govt.nz replies: a changed or rejected one fails the smoke test, an outage skips it")
+
+
 def dataset_checks():
     ckan = cli.CKAN_ACTION + "package_search?q=rental+bond+data&rows=5"
     for reply in ({"success": True}, {"success": True, "result": {}}, {"success": True, "result": {"count": 3}}):
@@ -204,6 +252,7 @@ def dataset_checks():
 
 if __name__ == "__main__":
     smoke_label_checks()
+    ckan_reply_checks()
     dataset_checks()
     quarterly_checks()
     monthly_checks()

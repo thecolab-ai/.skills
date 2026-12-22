@@ -341,6 +341,9 @@ def main() -> int:
     except nzfetch.Blocked as exc:
         print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr)
         return 4
+    except nzfetch.UnexpectedReply as exc:
+        print(json.dumps({"error": "source_schema_failure", "message": str(exc)}), file=sys.stderr)
+        return 6
     except nzfetch.FetchError as exc:
         print(json.dumps({"error": "source_unavailable", "message": str(exc)}), file=sys.stderr)
         return 5
