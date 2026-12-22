@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Fixture checks plus one bounded live probe; an outage is a skip, not a pass."""
+"""Fixture checks and independent bounded live probes for both default FIRMS feeds."""
 from __future__ import annotations
 
 import io
 import json
+import re
 import subprocess
 import sys
 import unittest
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+from cli import DEFAULT_SATELLITES
+
 CLI = Path(__file__).with_name("cli.py")
+PROBE_TIMEOUT = 80
+RESULT_LIMIT = 3
+DEAD_LINK = re.compile(r"\bHTTP(?:\s+error)?\s*(?:404|410)\b", re.IGNORECASE)
 
 
 def main() -> int:
@@ -24,28 +31,51 @@ def main() -> int:
 
 
 def probe_live() -> int:
+    # Keep both subprocess budgets within the smoke runner's 90-second CI cap.
+    statuses = set()
+    with ThreadPoolExecutor(max_workers=len(DEFAULT_SATELLITES)) as pool:
+        probes = [pool.submit(probe_satellite, satellite) for satellite in DEFAULT_SATELLITES]
+        for probe in as_completed(probes):
+            status, detail = probe.result()
+            statuses.add(status)
+            if status != "PASS":
+                print(f"[{status}] live FIRMS files: {detail}", flush=True)
+    if statuses == {"PASS"}:
+        print("[PASS] live FIRMS files")
+    return int("FAIL" in statuses)
+
+
+def probe_satellite(satellite: str) -> tuple[str, str]:
     try:
-        done = subprocess.run([sys.executable, str(CLI), "detections", "--limit", "3", "--json"], capture_output=True, text=True, timeout=80, check=False)
+        done = subprocess.run(
+            [sys.executable, str(CLI), "detections", "--satellite", satellite, "--limit", str(RESULT_LIMIT), "--json"],
+            capture_output=True, text=True, timeout=PROBE_TIMEOUT, check=False,
+        )
     except subprocess.TimeoutExpired:
-        print("[SKIP] live FIRMS files: network error: source did not answer in 80 seconds")
-        return 0
+        return "SKIP", f"{satellite}: network timeout after {PROBE_TIMEOUT} seconds"
     try:
         payload = json.loads(done.stdout)
-        for failure in payload["meta"].get("satellites_not_checked", []):
-            if failure["code"] == 6:
-                print(f"[FAIL] live FIRMS files: schema_failure on {failure['satellite']}: {failure['error']}")
-                return 1
-        if done.returncode in (4, 5):
-            print(f"[SKIP] live FIRMS files: {payload['error']['message']}")
-            return 0
-        assert done.returncode == 0, payload
-        assert payload["meta"]["satellites_checked"][0]["rows_in_file"] > 0
-        assert len(payload["results"]) == min(3, payload["meta"]["detections_total"])
-    except (AssertionError, KeyError, ValueError) as exc:
-        print(f"[FAIL] live FIRMS files: {exc}")
-        return 1
-    print("[PASS] live FIRMS files")
-    return 0
+        meta = payload["meta"]
+        failures = meta.get("satellites_not_checked", [])
+        for failure in failures:
+            feed, code, error = failure["satellite"], failure["code"], failure["error"]
+            if code == 6:
+                return "FAIL", f"schema_failure on {feed}: {error}"
+            if code not in (4, 5) or DEAD_LINK.search(error):
+                return "FAIL", f"{feed}: {error}"
+        if done.returncode:
+            error = payload["error"]["message"]
+            status = "SKIP" if done.returncode in (4, 5) and not DEAD_LINK.search(error) else "FAIL"
+            return status, f"{satellite}: {error} (exit code {done.returncode})"
+        if failures:
+            failure = failures[0]
+            return "SKIP", f"{failure['satellite']}: {failure['error']} (exit code {failure['code']})"
+        checked = meta["satellites_checked"]
+        assert len(checked) == 1 and checked[0]["satellite"] == satellite and checked[0]["rows_in_file"] > 0, "missing feed rows"
+        assert len(payload["results"]) == min(RESULT_LIMIT, meta["detections_total"]), "unexpected result count"
+    except (AssertionError, KeyError, TypeError, ValueError) as exc:
+        return "FAIL", f"{satellite}: invalid CLI result: {exc}"
+    return "PASS", satellite
 
 
 if __name__ == "__main__":

@@ -164,6 +164,75 @@ class FireHotspots(unittest.TestCase):
         ])
         self.assert_schema_fails_smoke(result, "noaa-20")
 
+    def run_smoke(self, **feeds):
+        """Return real CLI responses from offline fixtures, or simulate a subprocess timeout."""
+        responses = {}
+        for satellite in cli.DEFAULT_SATELLITES:
+            fixture = feeds.get(satellite)
+            if fixture is not subprocess.TimeoutExpired:
+                options = {satellite.replace("-", "_") + "_viirs": fixture} if fixture is not None else {}
+                responses[satellite] = self.run_cli("--satellite", satellite, "--limit", "3", "--json", **options)
+
+        def run(argv, *, timeout, **_kwargs):
+            self.assertEqual(argv.count("--satellite"), 1)
+            self.assertGreater(timeout, 0)
+            satellite = argv[argv.index("--satellite") + 1]
+            if satellite not in responses:
+                raise subprocess.TimeoutExpired(argv, timeout)
+            return subprocess.CompletedProcess(argv, *responses[satellite])
+
+        out = io.StringIO()
+        with mock.patch.object(smoke_test.subprocess, "run", side_effect=run) as probe, contextlib.redirect_stdout(out):
+            code = smoke_test.probe_live()
+        self.assertCountEqual(
+            [call.args[0][call.args[0].index("--satellite") + 1] for call in probe.call_args_list],
+            cli.DEFAULT_SATELLITES,
+        )
+        return code, out.getvalue()
+
+    def test_smoke_schema_failure_survives_the_other_feed_timing_out(self):
+        malformed = VIIRS.replace("frp", "power", 1)
+        for broken_feed, stalled_feed in (("noaa-20", "noaa-21"), ("noaa-21", "noaa-20")):
+            with self.subTest(broken_feed=broken_feed):
+                code, out = self.run_smoke(**{broken_feed: malformed, stalled_feed: subprocess.TimeoutExpired})
+                self.assertEqual(code, 1)
+                self.assertIn(f"[FAIL] live FIRMS files: schema_failure on {broken_feed}", out)
+                self.assertIn(f"[SKIP] live FIRMS files: {stalled_feed}", out)
+                self.assertNotIn("[PASS]", out)
+
+    def test_smoke_fails_on_http_404_or_410_even_with_a_healthy_feed(self):
+        for status in (404, 410):
+            with self.subTest(status=status):
+                dead_link = cli.nzfetch.FetchError(f"HTTP {status} from {cli.source_url('noaa-20', '24h')}")
+                code, out = self.run_smoke(**{"noaa-20": dead_link})
+                self.assertEqual(code, 1)
+                self.assertIn("[FAIL] live FIRMS files:", out)
+                self.assertIn(f"HTTP {status}", out)
+                self.assertNotIn("[PASS]", out)
+
+                partial = self.run_cli("--limit", "3", "--json", noaa_20_viirs=dead_link)
+                self.assertEqual(partial[0], 0)
+                with mock.patch.object(smoke_test.subprocess, "run", return_value=subprocess.CompletedProcess([], *partial)):
+                    outcome, detail = smoke_test.probe_satellite("noaa-20")
+                self.assertEqual(outcome, "FAIL")
+                self.assertIn(f"HTTP {status}", detail)
+
+    def test_smoke_passes_when_both_feeds_are_healthy(self):
+        self.assertEqual(self.run_smoke(), (0, "[PASS] live FIRMS files\n"))
+
+    def test_smoke_skips_when_a_feed_has_a_transient_outage(self):
+        outage = cli.nzfetch.FetchError("HTTP 503 from FIRMS")
+        for second in (None, outage, subprocess.TimeoutExpired):
+            with self.subTest(second=second):
+                code, out = self.run_smoke(**{"noaa-20": outage, "noaa-21": second})
+                self.assertEqual(code, 0)
+                self.assertIn("[SKIP] live FIRMS files: noaa-20", out)
+                self.assertIn("HTTP 503", out)
+                if second is not None:
+                    self.assertIn("[SKIP] live FIRMS files: noaa-21", out)
+                self.assertNotIn("[PASS]", out)
+                self.assertNotIn("[FAIL]", out)
+
     def test_blocked_and_down(self):
         self.assertEqual(self.data(noaa_20_viirs=cli.nzfetch.Blocked("403"), noaa_21_viirs=cli.nzfetch.Blocked("403"))["error"]["code"], 4)
         self.assertEqual(self.data("--satellite", "modis", modis=cli.nzfetch.FetchError("down"))["error"]["code"], 5)
