@@ -68,13 +68,87 @@ class CapabilityContractTests(TestCase):
 
     def test_source_licences_are_not_conflated(self):
         self.assertEqual(
-            self.cli.ARCGIS_ATTRIBUTION,
-            "CC BY 4.0 — attribute GNS Science",
-        )
-        self.assertEqual(
             self.cli.ARCHIVE_ATTRIBUTION,
             "CC BY 3.0 New Zealand — attribute GeoNet",
         )
+
+    def test_fault_results_say_non_commercial(self):
+        """GNS says the Active Faults Database may not be used commercially."""
+        empty = {"type": "FeatureCollection", "features": []}
+        source = "https://gis.gns.cri.nz/server/rest/services/x"
+        parser = self.cli.build_parser()
+        cases = {
+            ("faults", "--json"): empty,
+            ("faults", "--count", "--json"): {"count": 1},
+            ("faults", "--ids-only", "--json"): {"objectIds": [1]},
+            ("layers", "--service", "faults", "--json"): fixture("service-sample.json"),
+            ("describe", "faults", "--json"): fixture("layer-description.json"),
+        }
+        for argv, response in cases.items():
+            with self.subTest(argv=argv), mock.patch.object(
+                self.cli, "fetch_json", return_value=(response, source)
+            ):
+                args = parser.parse_args(list(argv))
+                licence = self.capture_command(args.func, args)["licence"]
+                self.assertIn("non-commercial", licence.lower())
+                self.assertNotIn("CC BY 4.0", licence)
+
+    def test_shaking_results_do_not_claim_cc_by_4(self):
+        args = self.cli.build_parser().parse_args(["shaking", "--json"])
+        with mock.patch.object(
+            self.cli,
+            "fetch_json",
+            return_value=({"type": "FeatureCollection", "features": []}, "https://gis.gns.cri.nz/x"),
+        ):
+            licence = self.capture_command(args.func, args)["licence"]
+        self.assertNotIn("CC BY 4.0", licence)
+        self.assertIn("GeoNet", licence)
+
+    def landslide(self, response, *argv, edited=1796111734479):
+        """Run landslide-probability offline: layer metadata first, then the query."""
+        args = self.cli.build_parser().parse_args(["landslide-probability", *argv, "--json"])
+        metadata = {
+            "name": "Landslide probability 256m polygon",
+            "editingInfo": {"dataLastEditDate": edited},
+        }
+        replies = [(metadata, "https://services2.arcgis.com/m"), (response, "https://services2.arcgis.com/q")]
+        with mock.patch.object(self.cli, "fetch_json", side_effect=replies):
+            return self.capture_command(args.func, args)
+
+    def test_landslide_probability_keeps_ranges_events_and_dates(self):
+        result = self.landslide(fixture("landslide-probability.json"))
+        self.assertEqual(result["feature_count"], 3)
+        self.assertEqual(result["latest_data"], "2026-12-01T07:55:34Z")
+        events = {row["event_id"]: row for row in result["events"]}
+        self.assertEqual(events["2026p866048"]["highest_probability_range"], "0.0631 - 0.1")
+        self.assertEqual(events["2026p866048"]["event_time"], "2026-11-17T10:30:48Z")
+        self.assertEqual(events["2026p866048"]["shaking_version"], "2026-11-18T10:49:58-revised")
+        self.assertEqual(
+            set(result["features"][0]["properties"]),
+            {"event_id", "probability_from", "probability_range"},
+        )
+        self.assertIn("not been reviewed", result["note"])
+
+    def test_landslide_event_older_than_the_layer_window_is_flagged(self):
+        result = self.landslide(fixture("landslide-probability.json"))
+        self.assertTrue(all("days_since_event" in row for row in result["events"]))
+        self.assertIn("older than 30 days", " ".join(result["warnings"]))
+
+    def test_empty_landslide_layer_is_not_read_as_safe(self):
+        result = self.landslide({"type": "FeatureCollection", "features": []})
+        self.assertEqual(result["feature_count"], 0)
+        self.assertIn("does not mean", result["note"])
+
+    def test_landslide_unknown_event_truncation_and_changed_fields_fail(self):
+        data = fixture("landslide-probability.json")
+        code, error = self.capture_error(lambda: self.landslide(data, "--event", "2026p000001"))
+        self.assertEqual(code, 5)
+        self.assertIn("2026p866048", error["error"]["message"])
+        cut = {**data, "properties": {"exceededTransferLimit": True}}
+        self.assertEqual(self.capture_error(lambda: self.landslide(cut))[0], 6)
+        changed = json.loads(json.dumps(data))
+        changed["features"][0]["properties"].pop("PROB_RANGE")
+        self.assertEqual(self.capture_error(lambda: self.landslide(changed))[0], 6)
 
     def test_negative_bbox_normalisation_and_bounds(self):
         self.assertEqual(
