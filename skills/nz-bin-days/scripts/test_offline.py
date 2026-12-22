@@ -315,7 +315,8 @@ def test_two_properties_with_the_same_council_text() -> None:
     addresses = [example("Tangoio", "Napier"), example("Te Hauke", "Otane", address_id=2)]
     assert len(bins(HASTINGS, addresses, rows, on_map=[rows[1]])["collections"]) == 2
     blank = [(text, " ") for text, _legal in rows]
-    for shown, on_map in ((rows, []), (blank, [rows[1]])):
+    # A missing legal description confirms nothing, even when only one row came back.
+    for shown, on_map in ((rows, []), (blank, [rows[1]]), ([(rows[0][0], None)], [rows[1]]), ([(rows[0][0], None)], [(rows[0][0], None)])):
         assert bins(HASTINGS, addresses, shown, on_map=on_map)["status"] == "address_not_confirmed"
 
 
@@ -334,6 +335,29 @@ def test_collection_reply_must_be_about_the_same_address() -> None:
     # A row matched on the map does not excuse a reply that names a third place.
     row = ("1 Example Street HAVELOCK NORTH 4130", "LOT 1 DP 1")
     assert bins(HASTINGS, [example("Pukahu", "Hastings")], [row], "1 Example Street CLIVE 4130", [row])["status"] == "address_not_confirmed"
+
+
+def test_the_council_saying_no_is_not_a_collection() -> None:
+    """Regression: "NO RUBBISH COLLECTION AVAILABLE." was given as a collection, with status ok."""
+    address = [linz(1, "1", "Example Street", "Marewa", "Napier", "Napier City")]
+    search = [{"value": "1 Example Street (0001)", "valuation_id": "1", "sufi_id": "1", "ra_unique_id": "1"}]
+    rubbish, recycling = "Every Monday - Out by 7am", "Every Friday - Out by 7am"
+    depot = "NO RECYCLING COLLECTION AVAILABLE. Your nearest Green Bin Recycling Location is Mona Road"
+
+    def ask(first: str, second: str) -> dict:
+        page = {"success": True, "html": SAMPLES["napier_html"].replace(rubbish, first).replace(recycling, second)}
+        code, body = run_cli(Web(address, page, "<p></p>", do_search=search), "next", "1 Example Street 4110")
+        assert code == 0, body
+        return body["results"][0]
+
+    none = ask("NO RUBBISH COLLECTION AVAILABLE.", depot)
+    assert none["status"] == "no_collection_listed" and "does not collect" in none["message"], none
+    assert [(c["available"], c["regular_day"], c["dates"]) for c in none["collections"]] == [(False, None, [])] * 2
+    assert none["collections"][1]["council_text"] == depot
+    mixed = ask(rubbish, "NO KERBSIDE RECYCLING SERVICE.")
+    assert mixed["status"] != "no_collection_listed" and mixed["collections"][0]["dates"] and mixed["collections"][1]["available"] is False, mixed
+    assert any("postcode you gave was not checked" in w for w in mixed["warnings"]), mixed
+    assert "available" not in ask("No collection on Christmas Day. Every Monday", recycling)["collections"][0]
 
 
 def test_western_bay_private_fields_stay_out() -> None:

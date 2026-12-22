@@ -243,8 +243,16 @@ def iso_day(value: Any, where: tuple[str, str]) -> date:
         raise SourceError(6, f"{where[1]} returned a collection date in an unexpected format", url=where[0], publisher=where[1]) from None
 
 
+def says_none(text: Any) -> bool:
+    """The council's own words for no service, such as "NO RUBBISH COLLECTION AVAILABLE." """
+    words = fold(text).strip()
+    return bool(re.match(r"no\b[^.]*\b(?:collections?|services?)\b", words)) and not re.search(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)days?\b", words)
+
+
 def collection(what: str, day_text: Any, *, dates: list[tuple[date, str | None]] | None = None, details: dict[str, Any] | None = None, council_address: str | None = None) -> dict[str, Any]:
     item: dict[str, Any] = {"what": what, "regular_day": clean(day_text), "_dates": dates}
+    if not dates and says_none(day_text):
+        item.update(regular_day=None, available=False, council_text=clean(day_text))
     if details:
         item["details"] = details
     if council_address:
@@ -356,18 +364,17 @@ def confirmed_rows(record: dict[str, Any], rows: list[dict[str, Any]], field: st
 def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
     """Rows for the property the councils' own map shows at this LINZ point.
 
-    The address text must match. So must the legal description when the row has one,
-    because the council gives two properties the same text ("1826 State Highway 2 HAWKES BAY").
+    The address text and the legal description must both match, because the council gives
+    two properties the same text ("1826 State Highway 2 HAWKES BAY"). A missing description confirms nothing.
     """
     here = [f["attributes"] for f in arcgis_query(
         HAWKES_BAY_PROPERTIES, "Hastings District Council", ["PropertyAddress", "LegalDescription"],
         geometry=f"{record['lon']},{record['lat']}", geometryType="esriGeometryPoint", inSR=4326, spatialRel="esriSpatialRelIntersects",
     )]
-    texts = [tokens(r[field]) for r in rows]
     found = []
-    for row, text in zip(rows, texts):
-        legal = tokens(row.get("legal_description"))
-        if any(tokens(p["PropertyAddress"]) == text and (tokens(p["LegalDescription"]) == legal if legal else texts.count(text) == 1) for p in here):
+    for row in rows:
+        text, legal = tokens(row[field]), tokens(row.get("legal_description"))
+        if legal and any(tokens(p["PropertyAddress"]) == text and tokens(p["LegalDescription"]) == legal for p in here):
             found.append(row)
     return found
 
@@ -675,6 +682,8 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         return [{"status": "address_not_confirmed", **base, "message": message}], linz
     retrieved = utc_now()
     warnings = [*([record["note"]] if "note" in record else []), *cfg.get("notes", [])]
+    if postcodes(" ".join(args.address or [])):
+        warnings.append(f"The postcode you gave was not checked. The address used is {record['address']}.")
     data_date = None
     if cfg["kind"] in ("area", "road"):
         data_date = layer_edit_date(cfg, name)
@@ -688,6 +697,8 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
     if not any(c["regular_day"] or c["dates"] for c in items):
         status = "no_collection_listed"
         message = "The council's source lists no collection at this address. The address may be outside its service or missing from its data."
+        if items and all(c.get("available") is False for c in items):
+            message = "The council says it does not collect from this address. Its own words are in council_text."
     elif past:
         status, message = "out_of_date", "The council's source gave a date that has already passed, so its schedule looks out of date."
     else:
@@ -732,7 +743,7 @@ def print_human(command: str, results: list[dict[str, Any]], meta: dict[str, str
             print(f"  {said}")
         for c in r.get("collections", []):
             extra = f" [{c['council_address']}]" if c.get("council_address") else ""
-            print(f"  {c['what']}: {c['regular_day'] or 'no day given'}{extra}")
+            print(f"  {c['what']}: {c['regular_day'] or c.get('council_text') or 'no day given'}{extra}")
             for d in c["dates"]:
                 bits = ["council date" if d["basis"] == "published_by_council" else "next usual day"]
                 bits += [d[k] for k in ("council_text", "public_holiday") if d.get(k)]

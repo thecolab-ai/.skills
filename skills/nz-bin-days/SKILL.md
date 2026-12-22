@@ -51,10 +51,11 @@ python3 skills/nz-bin-days/scripts/cli.py councils --json
 | `ok` | The council lists a collection. If `message` is present, read the holiday notice first. |
 | `holiday_not_checked` | A public holiday is near and the source does not say whether it moves the day. Tell the user this and give `council_page`. |
 | `out_of_date` | The council gave a date that has passed. Do not use it. |
-| `no_collection_listed` | The council's data has nothing at this address. It may be outside the service or missing. |
+| `no_collection_listed` | The council says it does not collect here, or its data has nothing at this address. Pass on `message`. |
 | `not_covered` | No source for this council. This does not mean there is no collection. |
 | `other_skill` | Use `auckland-bin-schedule`, `wellington-bin-schedule` or `christchurch-bin-schedule`. |
 
+- `available: false` on one bin means the council says it does not collect that bin here, even when `status` is `ok`. `council_text` has its words, which may name a drop-off place.
 - `basis: published_by_council` is a date the council gave. `next_regular_weekday` is only the next time that weekday comes round.
 - `holiday_week: true` means a national holiday falls in the same Monday to Sunday week, so the date may move.
 - `holiday_check.notice` is the council's own text. **It overrides the dates.** In December 2026 the Waikato District and Western Bay of Plenty services still listed collections on Christmas Day that their notices had moved. Councils differ: some collect a day later, some a day earlier, and some move the whole week.
