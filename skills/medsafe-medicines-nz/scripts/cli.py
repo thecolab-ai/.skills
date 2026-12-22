@@ -204,7 +204,7 @@ def _fail(code: int, message: str, as_json: bool, retry_after: str | None = None
         payload = error_envelope(code, message, provenance(SOURCE_URL, PUBLISHER, licence=LICENCE), retry_after=retry_after)
         print(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
-        print(f"medsafe-medicines-nz: {message}" + (f" (retry after: {retry_after})" if retry_after else ""), file=sys.stderr)
+        print(f"medsafe-medicines-nz: {message}" + (f" (retry after: {retry_after})" if retry_after and "(retry after:" not in message else ""), file=sys.stderr)
     return code
 
 
@@ -221,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     except nzfetch.RateLimited as exc:
         return _fail(4, f"Medsafe rate-limited the request: {exc}", as_json, exc.retry_after)
     except nzfetch.Blocked as exc:
-        return _fail(4, f"Medsafe blocked the request: {exc}", as_json)
+        return _fail(4, f"Medsafe blocked the request: {exc}", as_json, exc.retry_after)
     except nzfetch.FetchError as exc:
         return _fail(5, f"Medsafe is unavailable: {exc}", as_json, exc.retry_after)
     except ValueError as exc:

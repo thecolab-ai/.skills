@@ -91,6 +91,8 @@ def _is_missing(err: nzfetch.FetchError) -> bool:
     """True when a fetch failed with an HTTP 403/404 — grocer treats a missing or
     forbidden per-store/per-product asset as 'no file' (returns None), matching the
     original urllib.error.HTTPError code check."""
+    if err.retry_after:  # a missing file asks for no wait; a limit does
+        return False
     msg = str(err)
     return "HTTP 403" in msg or "HTTP 404" in msg
 
@@ -128,6 +130,14 @@ def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Pa
 
 def note(message: str) -> None:
     print(f"grocer-nz: {message}", file=sys.stderr)
+
+
+def fail(args: argparse.Namespace, exc: nzfetch.FetchError, kind: str) -> None:
+    message = f"network error: {nzfetch.error_text(exc)}"
+    if exc.retry_after and getattr(args, "json", False):
+        print(json.dumps({"error": kind, "retry_after": exc.retry_after, "message": message}), file=sys.stderr)
+    else:
+        note(message)
 
 
 def price_date(value: Any, now: datetime | None = None) -> tuple[str | None, int | None]:
@@ -417,6 +427,11 @@ def attach_price_views(c, store_ids: list[int], refresh: bool = False) -> list[i
     return ok
 
 
+def store_coverage(requested: list[int], loaded: list[int]) -> dict[str, Any]:
+    """Which stores' prices were read, so "no price" cannot be mistaken for "not checked"."""
+    return {"stores_checked": loaded, "stores_not_checked": [sid for sid in requested if sid not in loaded]}
+
+
 def note_missing_stores(requested: list[int], loaded: list[int]) -> None:
     missing = [str(sid) for sid in requested if sid not in loaded]
     if missing:
@@ -461,12 +476,14 @@ def decorate_barcodes(c, products: list[dict[str, Any]], id_key: str = "id") -> 
 def cmd_search(args):
     c = con(force=args.refresh)
     store_ids = resolve_store_ids(c, args.store_id or [], args.store_query)
+    coverage: dict[str, Any] = {}
     result = meili_search(args.term, args.limit, args.offset, store_ids or None, args.category or "")
     hits = result.get("hits", [])
     ids = [int(h["id"]) for h in hits]
     decorate_barcodes(c, hits)
     if store_ids and ids:
         ok = attach_price_views(c, store_ids, refresh=args.refresh)
+        coverage = store_coverage(store_ids, ok)
         if ok:
             union = " union all ".join([f"select * from prices_{sid}" for sid in ok])
             placeholders = ",".join(["?"] * len(ids))
@@ -497,7 +514,7 @@ def cmd_search(args):
             h["store_count"] = len(h["stores"]) if isinstance(h["stores"], list) else None
             del h["stores"]
     if args.json:
-        print_result({"estimatedTotalHits": result.get("estimatedTotalHits"), "hits": hits}, True)
+        print_result({"estimatedTotalHits": result.get("estimatedTotalHits"), **coverage, "hits": hits}, True)
     else:
         print(f"estimatedTotalHits={result.get('estimatedTotalHits')}")
         for h in hits:
@@ -578,12 +595,16 @@ def cmd_prices(args):
       order by effective_price_cent, s.name
       limit ?
     """.format(union=union, effective_price=effective_expr())
-    rows = rows_to_dicts(c.execute(sql, [args.product_id, args.limit]))
+    rows = rows_to_dicts(c.execute(sql, [args.product_id, args.limit + 1]))
+    truncated = len(rows) > args.limit
+    rows = rows[: args.limit]
     add_price_dates(rows)
+    if truncated:
+        note(f"only the {args.limit} cheapest prices are shown; raise --limit for the rest")
     if not rows:
         note(f"no current price for product {args.product_id} in the {len(ok)} stores checked")
     if args.json:
-        print_result(rows, True)
+        print_result({"product_id": args.product_id, **store_coverage(store_ids, ok), "truncated": truncated, "prices": rows}, True)
     else:
         for r in rows:
             print(f"{r['store_name']}: eff {cents(r['effective_price_cent'])} orig {cents(r['original_price_cent'])} sale {cents(r['sale_price_cent'])} club {cents(r['club_price_cent'])} {price_date_label(r)}")
@@ -745,6 +766,7 @@ def cmd_query(args):
         "row_count": len(rows),
         "truncated": truncated,
         "loaded_stores": loaded_stores,
+        "stores_not_checked": store_coverage(store_ids, loaded_stores)["stores_not_checked"],
         "loaded_products": loaded_products,
         "price_dates": price_dates,
         "available_relations": relations,
@@ -880,10 +902,10 @@ def main(argv=None):
     try:
         args.func(args)
     except nzfetch.Blocked as exc:
-        note(f"network error: {nzfetch.error_text(exc)}")
+        fail(args, exc, "blocked")
         raise SystemExit(4) from exc
     except nzfetch.FetchError as exc:
-        note(f"network error: {nzfetch.error_text(exc)}")
+        fail(args, exc, "source_unavailable")
         raise SystemExit(5) from exc
 
 

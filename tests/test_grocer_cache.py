@@ -1,5 +1,8 @@
 """grocer-nz must not pass off an old cached price file as current."""
+import contextlib
 import importlib.util
+import io
+import json
 import os
 import sys
 import tempfile
@@ -100,6 +103,34 @@ class GrocerCacheTests(unittest.TestCase):
             self.cli.price_date_label({"price_date": "2026-12-08", "price_age_days": 14}),
             "price date 2026-12-08 (14 days old)",
         )
+
+    def test_json_names_the_stores_that_were_not_checked(self):
+        """Regression: a store with no price file was only named on stderr, so [] read as "no price anywhere"."""
+        cli = self.cli
+        hit = {"id": 5461, "name": "Milk", "stores": [230, 307]}
+        for argv in (["prices", "5461"], ["search", "milk"]):
+            out = io.StringIO()
+            with mock.patch.object(cli, "con"), mock.patch.object(cli, "rows_to_dicts", return_value=[]), \
+                 mock.patch.object(cli, "resolve_store_ids", return_value=[230, 307]), \
+                 mock.patch.object(cli, "price_file", side_effect=lambda sid, force=False: self.path if sid == 230 else None), \
+                 mock.patch.object(cli, "read_parquet_sql", return_value="x"), mock.patch.object(cli, "decorate_barcodes"), \
+                 mock.patch.object(cli, "meili_search", return_value={"estimatedTotalHits": 1, "hits": [dict(hit)]}), \
+                 mock.patch.object(sys, "stderr"), contextlib.redirect_stdout(out):
+                cli.main([*argv, "--store-id", "230", "--store-id", "307", "--json"])
+            found = json.loads(out.getvalue())
+            self.assertEqual((found["stores_checked"], found["stores_not_checked"]), ([230], [307]), argv)
+            self.assertEqual(found.get("prices", []), [])
+
+    def test_a_block_that_asks_for_a_wait_is_not_a_missing_file(self):
+        cli = self.cli
+        for wait, missing in ((None, True), ("120", False)):
+            error = cli.nzfetch.Blocked("blocked after 1 attempt(s) (HTTP 403)")
+            error.retry_after = wait
+            self.assertEqual(cli._is_missing(error), missing)
+        out = io.StringIO()
+        with mock.patch.object(cli, "con", side_effect=error), contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
+            cli.main(["stores", "--json"])
+        self.assertEqual((caught.exception.code, json.loads(out.getvalue())["retry_after"]), (4, "120"))
 
     def test_network_failure_is_a_message_not_a_traceback(self):
         cli = self.cli

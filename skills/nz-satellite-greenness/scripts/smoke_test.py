@@ -16,7 +16,7 @@ import urllib.error
 import zlib
 from datetime import date
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import boundary
 import cli
@@ -176,6 +176,15 @@ def fixture_checks():
                 check(False, f"image host reply {status} is an error")
             except sentinel.SourceError as exc:
                 check((exc.code, exc.retry_after) == (code, wait) and sentinel.IMAGE_HOST in str(exc), f"image host reply {status} keeps its cause and address")
+    # Regression: a 429 followed by a proxy's 403 came back as a plain block, so the scan went on asking.
+    for kind in (sentinel.nzfetch.Blocked, sentinel.nzfetch.FetchError):
+        for wait in ("120", None):
+            failure = kind("HTTP 403")
+            failure.retry_after = wait
+            try:
+                sentinel._fetch(Mock(side_effect=failure), "https://example.test/a.tif")
+            except sentinel.SourceError as exc:
+                check(exc.limited == bool(wait), "any reply that asks for a wait stops the scan, and no other does")
     def unread(name, code, wait=None):
         url = f"https://example.test/{name}"
         return sentinel.Unreadable({"image": name}, sentinel.SourceError(f"network error: {name} failed", code, wait, url=url))

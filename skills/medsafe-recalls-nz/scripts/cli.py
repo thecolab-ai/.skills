@@ -293,7 +293,7 @@ def main() -> int:
     except nzfetch.RateLimited as exc:
         print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}), file=sys.stderr); return 4
     except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr); return 4
+        print(json.dumps({"error": "blocked", **({"retry_after": exc.retry_after} if exc.retry_after else {}), "message": str(exc)}), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:
         print(json.dumps({"error": "source_unavailable", **({"retry_after": exc.retry_after} if exc.retry_after else {}), "message": str(exc)}), file=sys.stderr); return 5
     except ValueError as exc:

@@ -108,7 +108,7 @@ def _query(layer: str, fields: str, **extra: Any) -> tuple[list[dict[str, Any]],
     except nzfetch.RateLimited as exc:
         raise SkillError(4, f"network error: rate_limited: {exc}", exc.retry_after) from exc
     except nzfetch.Blocked as exc:
-        raise SkillError(4, f"network error: {exc}") from exc
+        raise SkillError(4, f"network error: {exc}", exc.retry_after) from exc
     except nzfetch.FetchError as exc:
         raise SkillError(5, f"network error: FENZ source unavailable: {exc}", exc.retry_after) from exc
     if isinstance(data, dict) and data.get("error"):
@@ -322,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = provenance(exc.layer or ZONES_LAYER, PUBLISHER, licence=BAN_LICENCE if exc.layer == BAN_LAYER else LICENCE)
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-fire-season: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
+            print(f"nz-fire-season: {nzfetch.error_text(exc)}", file=sys.stderr)
         return exc.code
     meta = provenance(details.pop("source_url"), PUBLISHER, licence=details.pop("licence", LICENCE), latest_data=details.pop("latest_data"))
     meta.update(details)

@@ -159,6 +159,8 @@ python3 $GROCER prices 5461 --store-query Papakura
 python3 $GROCER prices 5461 --store-id 230 --store-id 307 --json
 ```
 
+With `--json` the answer is an object: `prices` holds the rows, cheapest first. `stores_checked` and `stores_not_checked` list store ids. A store in `stores_not_checked` had no price file, so its price is unknown: never say the cheapest price covers it. `truncated` is true when `--limit` cut the list. `search --json` with stores gives the same two store lists.
+
 `--all-stores` is supported but can be slow because it downloads many per-store parquet files:
 
 ```bash
@@ -202,7 +204,7 @@ Always-available relations: `products`, `barcodes`, `stores`, `vendors`. Load ex
 flags: `--store-id`/`--store-query`/`--all-stores` populate a `prices` table;
 `--product` populates a `history` table (with a `product_id` column added). Both
 tables have a `retrieved_at` column, and `price_dates` in the JSON result gives the
-newest price date for each loaded store.
+newest price date for each loaded store. `stores_not_checked` lists stores you asked for that had no price file.
 
 ```bash
 # cheapest blue-top milk (product 5452) across Papakura stores

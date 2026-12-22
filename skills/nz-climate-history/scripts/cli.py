@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from climate import DAILY_ELEMENTS, STATION_ID, distance_km, parse_daily, parse_hourly, parse_stations
 from provenance import error_envelope, provenance, result_envelope
-from support import Parser, SkillError, fetch
+from support import Parser, SkillError, fetch, nzfetch
 
 HOST = "www.ncei.noaa.gov"
 PUBLISHER = "NOAA National Centers for Environmental Information"
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = provenance(exc.url or DAILY_URL, PUBLISHER)
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-climate-history: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
+            print(f"nz-climate-history: {nzfetch.error_text(exc)}", file=sys.stderr)
         return exc.code
     if args.json:
         print(json.dumps(result_envelope(results, meta), indent=2, ensure_ascii=False))

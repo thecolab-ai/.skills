@@ -66,6 +66,8 @@ import urllib.parse
 import urllib.request
 import zlib
 from collections.abc import Iterable
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 # Keep the UA version and the sec-ch-ua brand list in sync — a real Chrome sends a
 # UA and Client-Hints that agree, and a mismatch is itself a bot signal. Bump this
@@ -143,6 +145,33 @@ def error_text(exc: FetchError) -> str:
     """The message with any wait the source asked for, for errors shown as plain text."""
     wait = f"(retry after: {exc.retry_after})" if exc.retry_after else ""
     return str(exc) if wait in str(exc) else f"{exc} {wait}"
+
+
+def retry_seconds(value: str, now: datetime | None = None) -> float | None:
+    """Seconds asked for by a Retry-After value: a number, or an HTTP date."""
+    try:
+        return float(int(value))
+    except ValueError:
+        pass
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (when - (now or datetime.now(timezone.utc))).total_seconds()
+
+
+def _longer_wait(held: str | None, asked: str | None) -> str | None:
+    """The wait that ends last: a shorter one on a later attempt does not cancel it."""
+    if held is None or asked is None:
+        return asked if held is None else held
+
+    def seconds(value: str) -> float:
+        found = retry_seconds(value)
+        return float("-inf") if found is None else found
+
+    return held if seconds(held) > seconds(asked) else asked
 
 
 class ResponseTooLarge(FetchError):
@@ -737,12 +766,12 @@ def fetch_bytes(
                 last_was_block = True
                 # A wait the source asked for still stands when a later attempt is blocked.
                 asked = e.headers.get("Retry-After") if e.headers is not None else None
-                last_retry_after = asked if asked is not None else last_retry_after
+                last_retry_after = _longer_wait(last_retry_after, asked)
                 continue
             failure = FetchError(f"HTTP {e.code} from {url}")
             failure.status = e.code
             asked = e.headers.get("Retry-After") if e.headers is not None else None
-            failure.retry_after = asked if asked is not None else last_retry_after
+            failure.retry_after = _longer_wait(last_retry_after, asked)
             raise failure from e
         except urllib.error.URLError as e:
             if answered:

@@ -72,8 +72,12 @@ FIELD_ALIASES = {
 }
 
 
-def die(message: str, code: int = 1) -> None:
-    print(f"class4-grants-nz: {message}", file=sys.stderr)
+def die(message: str, code: int = 1, retry_after: str | None = None) -> None:
+    if retry_after and "--json" in sys.argv:
+        kind = "blocked" if code == 4 else "source_unavailable"
+        print(json.dumps({"error": kind, "retry_after": retry_after, "message": message}, ensure_ascii=False), file=sys.stderr)
+    else:
+        print(f"class4-grants-nz: {message}", file=sys.stderr)
     raise SystemExit(code)
 
 
@@ -81,18 +85,18 @@ def fetch_json(url: str, timeout: int = 30) -> dict[str, Any]:
     try:
         return nzfetch.fetch_json(url, timeout=timeout, accept="*/*", allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=4)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=4, retry_after=e.retry_after)
     except nzfetch.FetchError as e:
-        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=5)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=5, retry_after=e.retry_after)
 
 
 def fetch_text(url: str, timeout: int = 30) -> str:
     try:
         return nzfetch.fetch_text(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=4)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=4, retry_after=e.retry_after)
     except nzfetch.FetchError as e:
-        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=5)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=5, retry_after=e.retry_after)
 
 
 def ckan(action: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -216,9 +220,9 @@ def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        die(f"network error downloading grants CSV: {nzfetch.error_text(e)}", code=4)
+        die(f"network error downloading grants CSV: {nzfetch.error_text(e)}", code=4, retry_after=e.retry_after)
     except nzfetch.FetchError as e:
-        die(f"network error downloading grants CSV: {nzfetch.error_text(e)}", code=5)
+        die(f"network error downloading grants CSV: {nzfetch.error_text(e)}", code=5, retry_after=e.retry_after)
     text = body.decode("utf-8-sig", errors="replace")
     head = text.lstrip()[:512].lower()
     if "html" in (content_type or "").lower() or head.startswith("<!doctype html") or head.startswith("<html") or "incapsula" in head:

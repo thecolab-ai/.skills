@@ -1,4 +1,5 @@
 """A source that is down can say how long to wait. No skill may drop that, in either output form."""
+import json
 import os
 import pathlib
 import subprocess
@@ -40,6 +41,15 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
 
+def waits(value):
+    """Every retry_after in a JSON answer, however deep."""
+    if isinstance(value, dict):
+        yield from (v for k, v in value.items() if k == "retry_after")
+        value = list(value.values())
+    for item in value if isinstance(value, list) else ():
+        yield from waits(item)
+
+
 class RetryTime(unittest.TestCase):
     def test_the_wait_is_shown_as_text_and_as_json(self):
         def ask(case):
@@ -58,6 +68,9 @@ class RetryTime(unittest.TestCase):
                 with self.subTest(case=case):
                     self.assertEqual(done.returncode, 5 if case[1] == 503 else 4, done.stdout + done.stderr)
                     self.assertIn("417", done.stdout + done.stderr)
+                    self.assertNotIn("(retry after: 417) (retry", done.stderr)
+                    if case[2]:  # a program reads the wait from its own field, not out of the message
+                        self.assertIn("417", waits(json.loads(done.stdout or done.stderr)))
 
 
 if __name__ == "__main__":

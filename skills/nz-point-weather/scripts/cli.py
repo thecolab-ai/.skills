@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from provenance import error_envelope, provenance, result_envelope
-from support import Parser, SkillError, fetch
+from support import Parser, SkillError, fetch, nzfetch
 from weather import HISTORY_FIELDS, check_point, parse_forecast, parse_history
 
 MET_HOST = "api.met.no"
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = provenance(exc.url or fallback[0], fallback[1])
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-point-weather: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
+            print(f"nz-point-weather: {nzfetch.error_text(exc)}", file=sys.stderr)
         return exc.code
     if args.json:
         print(json.dumps(result_envelope([record], meta), indent=2, ensure_ascii=False))

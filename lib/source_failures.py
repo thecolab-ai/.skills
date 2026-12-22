@@ -5,28 +5,13 @@ must not depend on which was asked first, and none of the failures may be droppe
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from email.utils import parsedate_to_datetime
 from typing import Any
+
+from nzfetch import retry_seconds
 
 # A changed source needs a fix, so it outranks an outage that may clear by itself.
 # "Blocked or rate-limited" outranks "down" because the caller has to back off.
 CODE_ORDER = (6, 7, 4, 5)
-
-
-def retry_seconds(value: str, now: datetime | None = None) -> float | None:
-    """Seconds asked for by a Retry-After value: a number, or an HTTP date."""
-    try:
-        return float(int(value))
-    except ValueError:
-        pass
-    try:
-        when = parsedate_to_datetime(value)
-    except (TypeError, ValueError):
-        return None
-    if when.tzinfo is None:
-        when = when.replace(tzinfo=timezone.utc)
-    return (when - (now or datetime.now(timezone.utc))).total_seconds()
 
 
 def describe(exc: Any) -> dict[str, Any]:

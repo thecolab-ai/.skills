@@ -739,6 +739,9 @@ def main(argv: list[str] | None = None) -> int:
         payload = {"error": exc.error, "message": str(exc)}
         if exc.exit_code == 4:
             payload["blocked"] = True
+        wait = getattr(exc.__cause__, "retry_after", None)
+        if wait:
+            payload["retry_after"] = wait
         if getattr(args, "json", False):
             print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), file=sys.stderr)
         else:

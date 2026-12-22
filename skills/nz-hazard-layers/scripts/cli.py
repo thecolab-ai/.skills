@@ -79,7 +79,7 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     except nzfetch.RateLimited as exc:
         raise SkillError(4, f"network error: rate_limited: {exc}", exc.retry_after) from exc
     except nzfetch.Blocked as exc:
-        raise SkillError(4, f"network error: {exc}") from exc
+        raise SkillError(4, f"network error: {exc}", exc.retry_after) from exc
     except nzfetch.FetchError as exc:
         if exc.no_answer:  # an error or an unusable reply is about one layer; the server's other maps may still work
             _unanswered[host] += 1
@@ -430,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = {**provenance(registry.TSUNAMI, PUBLISHER, licence=LICENCE), **exc.meta}
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-hazard-layers: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
+            print(f"nz-hazard-layers: {nzfetch.error_text(exc)}", file=sys.stderr)
         return exc.code
     meta = {**provenance(details.pop("source_url"), PUBLISHER, licence=LICENCE), **details}
     if args.json:

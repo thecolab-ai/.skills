@@ -45,7 +45,7 @@ class SourceError(Exception):
     def __init__(self, message, code=6, retry_after=None, *, url=None, limited=False, meta=None):
         super().__init__(message)
         self.code, self.retry_after = code, retry_after
-        self.limited = limited  # the source asked us to slow down, so stop asking
+        self.limited = limited  # the source asked us to slow down or wait, so stop asking
         self.meta = {**({"source_url": url} if url else {}), **(meta or {})}
 
 
@@ -55,12 +55,12 @@ def _fetch(call, url, **options):
     except nzfetch.RateLimited as exc:
         raise SourceError(f"network error: rate limited by {url}", 4, exc.retry_after, url=url, limited=True) from exc
     except nzfetch.Blocked as exc:
-        raise SourceError(f"network error: blocked by {url}", 4, exc.retry_after, url=url) from exc
+        raise SourceError(f"network error: blocked by {url}", 4, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
     except nzfetch.ResponseTooLarge as exc:
         raise SourceError(f"Source returned more data than asked for: {url}", url=url) from exc
     except nzfetch.FetchError as exc:
         code = 6 if "invalid JSON" in str(exc) else 5
-        raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code, exc.retry_after, url=url) from exc
+        raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
 
 
 def fetch_range(url, start, length):

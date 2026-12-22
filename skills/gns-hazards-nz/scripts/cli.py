@@ -106,7 +106,7 @@ MEASURE_FILES = {
 }
 
 
-def die(message: str, code: int = 1, *, category: str | None = None) -> None:
+def die(message: str, code: int = 1, *, category: str | None = None, retry_after: str | None = None) -> None:
     default_categories = {
         1: "error",
         2: "invalid_input",
@@ -123,6 +123,7 @@ def die(message: str, code: int = 1, *, category: str | None = None) -> None:
                     "code": code,
                     "category": category or default_categories.get(code, "error"),
                     "message": message,
+                    **({"retry_after": retry_after} if retry_after else {}),
                 },
             },
             ensure_ascii=False,
@@ -145,11 +146,11 @@ def fetch_arcgis_json(url: str) -> tuple[Any, str]:
     try:
         data = nzfetch.fetch_json(url, timeout=45, allowed_hosts=[HOST, LANDSLIDE_HOST])
     except nzfetch.RateLimited as exc:
-        die(f"network error: rate_limited: retry_after={exc.retry_after}: {exc}", 4)
+        die(f"network error: rate_limited: {nzfetch.error_text(exc)}", 4, retry_after=exc.retry_after)
     except nzfetch.Blocked as exc:
-        die(f"network error: {exc}", 4)
+        die(f"network error: {exc}", 4, retry_after=exc.retry_after)
     except nzfetch.FetchError as exc:
-        die(f"upstream unavailable: {nzfetch.error_text(exc)}", 5)
+        die(f"upstream unavailable: {nzfetch.error_text(exc)}", 5, retry_after=exc.retry_after)
     if isinstance(data, dict) and data.get("error"):
         error = data["error"]
         detail = (
@@ -209,9 +210,9 @@ def fetch_archive_json(url: str) -> tuple[Any, str]:
             allowed_hosts=[SHAKINGLAYERS_HOST],
         )
     except nzfetch.RateLimited as exc:
-        die(f"network error: rate_limited: retry_after={exc.retry_after}: {exc}", 4)
+        die(f"network error: rate_limited: {nzfetch.error_text(exc)}", 4, retry_after=exc.retry_after)
     except nzfetch.Blocked as exc:
-        die(f"network error: {exc}", 4)
+        die(f"network error: {exc}", 4, retry_after=exc.retry_after)
     except nzfetch.FetchError as exc:
         if _fetch_error_http_status(exc) == 404:
             label = _archive_resource_label(url)
@@ -220,7 +221,7 @@ def fetch_archive_json(url: str) -> tuple[Any, str]:
                 5,
                 category="not_found",
             )
-        die(f"GeoNet ShakingLayers upstream unavailable: {nzfetch.error_text(exc)}", 5)
+        die(f"GeoNet ShakingLayers upstream unavailable: {nzfetch.error_text(exc)}", 5, retry_after=exc.retry_after)
     validate_archive_final_url(url, final_url)
     raw = body.decode("utf-8", "replace")
     try:

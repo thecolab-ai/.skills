@@ -23,7 +23,11 @@ EXIT_BLOCKED=4
 EXIT_UPSTREAM_UNAVAILABLE=5
 EXIT_SCHEMA_FAILURE=6
 EXIT_UNSAFE_OPERATION=7
-def die(m,c=EXIT_UPSTREAM_UNAVAILABLE): print(f'geonet-nz: {m}',file=sys.stderr); raise SystemExit(c)
+def die(m,c=EXIT_UPSTREAM_UNAVAILABLE,wait=None):
+    if wait and '--json' in sys.argv:
+        print(json.dumps({'error':'blocked' if c==EXIT_BLOCKED else 'source_unavailable','retry_after':wait,'message':m},ensure_ascii=False),file=sys.stderr)
+    else: print(f'geonet-nz: {m}',file=sys.stderr)
+    raise SystemExit(c)
 def _is_finite_number(v: Any) -> bool:
     return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
 def _assert_finite(value: Any) -> None:
@@ -64,16 +68,16 @@ def _fetch_json(url: str, *, accept: str, allowed_hosts: tuple[str,...]):
     try:
         data=nzfetch.fetch_json(url,timeout=30,accept=accept,allowed_hosts=allowed_hosts)
     except nzfetch.RateLimited as e:
-        die(f'network error: rate_limited: {nzfetch.error_text(e)}',EXIT_BLOCKED)
+        die(f'network error: rate_limited: {nzfetch.error_text(e)}',EXIT_BLOCKED,e.retry_after)
     except nzfetch.Blocked as e:
-        die(f'network error: {e}',EXIT_BLOCKED)
+        die(f'network error: {e}',EXIT_BLOCKED,e.retry_after)
     except nzfetch.FetchError as e:
         msg=str(e); low=msg.lower()
         if any(k in low for k in ('not in the declared allowlist','redirect downgrade','cross-origin redirect','invalid outbound url')):
             die(f'unsafe outbound URL: {msg}',EXIT_UNSAFE_OPERATION)
         if 'invalid json from' in low:
             die(f'schema error: {msg}',EXIT_SCHEMA_FAILURE)
-        die(f'upstream unavailable: {nzfetch.error_text(e)}',EXIT_UPSTREAM_UNAVAILABLE)
+        die(f'upstream unavailable: {nzfetch.error_text(e)}',EXIT_UPSTREAM_UNAVAILABLE,e.retry_after)
     _assert_finite(data)
     return data, url
 def get(path, params=None):

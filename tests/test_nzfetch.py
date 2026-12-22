@@ -285,6 +285,21 @@ class NzfetchTests(unittest.TestCase):
             self.assertEqual(caught.exception.retry_after, "417")
             self.assertEqual(nzfetch.error_text(caught.exception).count("retry after: 417"), 1)
 
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_the_wait_that_ends_last_is_kept(self, urlopen, build_opener):
+        """Regression: 429 asking for 120 seconds, then a 403 asking for 5, said to retry after 5."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        date = "Fri, 31 Dec 2100 00:00:00 GMT"
+        for first, second, kept in (("120", "5", "120"), ("5", "120", "120"), (date, "5", date), ("5", date, date), ("soon", "5", "5"), ("5", "soon", "5")):
+            for status in (403, 429, 503):
+                urlopen.side_effect = [http_error(429, first)]
+                build_opener.return_value.open.side_effect = [http_error(status, second)]
+                with self.subTest(first=first, second=second, status=status), self.assertRaises(nzfetch.FetchError) as caught:
+                    nzfetch.fetch_bytes("https://example.test/data")
+                self.assertEqual(caught.exception.retry_after, kept)
+
     def test_a_stalled_body_still_counts_as_an_answer(self):
         """Regression: headers arrived and the body stalled, but the source was called unreachable."""
         with local_server([("Content-Length", "20")], b"partial", stall=1.5) as url:
