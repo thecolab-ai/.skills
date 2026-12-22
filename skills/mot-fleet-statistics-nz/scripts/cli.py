@@ -182,6 +182,7 @@ def blocked_payload(exc: UpstreamBlocked, *, kind: str) -> dict[str, Any]:
         "source_url": exc.source_url,
         "message": str(exc),
         "note": "The source is public but blocked this HTTP client; use the source_url in a browser or pass --url file:///path/to/NZVehicleFleet_2024.xlsx.",
+        "current_fleet": "For current counts by fuel, make, year or council, use the nz-vehicle-register skill.",
     }
 
 
@@ -393,6 +394,7 @@ def print_payload(payload: dict[str, Any], as_json: bool) -> None:
     if payload.get("status") == "blocked":
         print(payload.get("message", "Source blocked."))
         print(payload.get("note", ""))
+        print(payload.get("current_fleet", ""))
         return
     print(f"{payload.get('kind', 'result')}: {payload.get('status', 'ok')}")
     if payload.get("source_url"):

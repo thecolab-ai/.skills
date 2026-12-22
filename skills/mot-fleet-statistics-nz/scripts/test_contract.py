@@ -78,6 +78,14 @@ def test_blocked_responses_exit_4() -> None:
         with mock.patch.object(cli, "discover_workbook", side_effect=blocked), contextlib.redirect_stdout(buf):
             rc = cli.main(argv)
         assert rc == 4, f"expected exit 4 when blocked for {argv}, got {rc}"
+        payload = json.loads(buf.getvalue())
+        blocked_part = payload.get("workbook_discovery", payload)
+        assert "nz-vehicle-register" in blocked_part["current_fleet"], f"{argv} gave no route to current fleet counts"
+
+
+def test_catalogue_label_matches_blocked_source() -> None:
+    skill = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
+    assert 'thecolab.health: "gated"' in skill, "a blocked source must not be labelled healthy"
 
 
 if __name__ == "__main__":
@@ -88,5 +96,6 @@ if __name__ == "__main__":
     test_missing_file_and_corrupt_xlsx_return_clean_errors()
     test_human_output_renders_tables_rows_and_datasets()
     test_blocked_responses_exit_4()
+    test_catalogue_label_matches_blocked_source()
     print("[PASS] contract mot-fleet-statistics-nz parse_year, XLSX errors, human output, and blocked exits")
     raise SystemExit(0)

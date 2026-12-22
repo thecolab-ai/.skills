@@ -1,6 +1,6 @@
 ---
 name: nz-airports
-description: "Query live public New Zealand airport arrivals and departures data for supported airports through a lightweight read-only CLI. Use when the task involves current flight board data for Auckland, Christchurch, Queenstown, or Wellington airports, or live ADS-B aircraft positions near Auckland Airport."
+description: "Look up today's flight arrivals and departures at Christchurch, Wellington and Queenstown airports with no key: is a flight on time, delayed, landed or cancelled, and which gate. Auckland's scheduled board needs airport API credentials you supply; without them only live aircraft positions near Auckland are available. No fares, bookings, past flights or other airports."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://h2g.aucklandairport.co.nz/api/"
   thecolab.allowed_domains: "api.adsb.lol,h2g.aucklandairport.co.nz,www.christchurchairport.nz,www.queenstownairport.co.nz,www.wellingtonairport.co.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "gated"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -31,6 +31,17 @@ metadata:
 Query live arrivals and departures data for supported New Zealand airports through a small deterministic CLI with human-readable and JSON output, without browser automation or account login.
 
 AKL, CHC, ZQN, and WLG use airport/airline-published FIDS-style boards with scheduled and estimated times. AKL also keeps an optional adsb.lol live ADS-B aircraft-position view via `--source adsb`.
+
+## Which airports need credentials
+
+| Airport | Needs |
+|---|---|
+| Christchurch (CHC), Wellington (WLG), Queenstown (ZQN) | Nothing |
+| Auckland (AKL), scheduled board | `AKL_API_USERNAME` and `AKL_API_PASSWORD`, supplied by you |
+| Auckland (AKL), `--source adsb` | Nothing; shows aircraft nearby now, not scheduled flights |
+
+Without the Auckland credentials, `--airport AKL` exits 3. A command with no `--airport`
+still returns the other three boards and lists Auckland as unavailable: say so in the answer.
 
 ## Use this when
 
