@@ -301,6 +301,21 @@ def test_kotui_opener_allowlist_bounded_read_and_status_codes() -> None:
         except cli.SkillError as exc:
             assert exc.code == expected_code, f"HTTP {status}: expected {expected_code}, got {exc.code}"
 
+    # Regression: an error page that stalled partway ended in a traceback.
+    class Stalls(io.BytesIO):
+        def read(self, *_args):
+            raise TimeoutError("The read operation timed out")
+
+    class StallOpener:
+        def open(self, req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 503, "Err", Message(), Stalls())
+
+    try:
+        cli.request_text("https://ent.kotui.org.nz/client/en_AU/hamilton/", opener=StallOpener())
+        raise AssertionError("expected SkillError for a stalled error page")
+    except cli.SkillError as exc:
+        assert exc.code == 5 and "HTTP 503" in str(exc), exc
+
     for err_obj in [urllib.error.URLError("dns failure"), TimeoutError("timed out")]:
         class NetErrOpener:
             def open(self, req, timeout=None, err=err_obj):

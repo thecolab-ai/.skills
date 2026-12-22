@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import http.client
 import io
 import json
 import math
@@ -1994,12 +1995,20 @@ def resolve_outage_company(raw: str) -> str:
     return OUTAGE_COMPANY_ALIASES.get(key, key)
 
 
+def error_body(exc: urllib.error.HTTPError, size: int) -> str:
+    """The start of an HTTP error's page, or nothing if the server stops partway through it."""
+    try:
+        return exc.read(size).decode("utf-8", "replace")
+    except (OSError, http.client.HTTPException):
+        return ""
+
+
 def fetch_company_outages(company_key: str, include_all: bool) -> tuple[list[dict[str, Any]], str | None]:
     label, fetcher = OUTAGE_FETCHERS[company_key]
     try:
         return fetcher(include_all), None
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:180]
+        detail = error_body(e, 6000)[:180]
         return [], f"{label}: HTTP {e.code} {detail}".strip()
     except urllib.error.URLError as e:
         return [], f"{label}: network error {e.reason}"
@@ -2105,7 +2114,7 @@ def http_probe(
             content_type = response.headers.get("Content-Type", "")
             final_url = response.geturl()
     except urllib.error.HTTPError as e:
-        body = e.read(6000)
+        body = error_body(e, 6000).encode()
         status = e.code
         content_type = e.headers.get("Content-Type", "")
         final_url = e.geturl()

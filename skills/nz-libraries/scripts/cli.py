@@ -386,7 +386,10 @@ def request_text(
         except SkillError:
             raise
         except urllib.error.HTTPError as exc:
-            body = exc.read(800).decode("utf-8", "replace")
+            try:
+                body = exc.read(800).decode("utf-8", "replace")
+            except (OSError, http.client.HTTPException):  # the server stopped partway through its error page
+                body = "no readable reply"
             code = EXIT_BLOCKED if exc.code in (403, 406, 429, 451) else EXIT_UPSTREAM_UNAVAILABLE
             raise SkillError(
                 f"{url} returned HTTP {exc.code}: {clean_text(body)[:240]}",

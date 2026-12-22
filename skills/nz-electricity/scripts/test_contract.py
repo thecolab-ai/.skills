@@ -612,6 +612,22 @@ def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
         assert (rc, json.loads(out)["errors"], json.loads(out)["count"]) == (0, [], 0), (company, rc, out[:300])
 
 
+def test_an_error_page_that_stalls_is_still_an_error() -> None:
+    """Regression: reading the body of an HTTP error could time out, which ended in a traceback."""
+    import urllib.error
+
+    class Stalls(io.BytesIO):
+        def read(self, *_args):
+            raise TimeoutError("The read operation timed out")
+
+    def refuse(*_args, **_kwargs):
+        raise urllib.error.HTTPError("https://example.invalid", 503, "x", {}, Stalls())
+
+    key = next(iter(cli.OUTAGE_FETCHERS))
+    with mock.patch.dict(cli.OUTAGE_FETCHERS, {key: ("Some network", refuse)}):
+        assert cli.fetch_company_outages(key, False) == ([], "Some network: HTTP 503")
+
+
 def test_rate_limited_outage_feed_exits_4() -> None:
     def limited(url):
         raise cli.nzfetch.RateLimited(f"HTTP 429 from {url}", retry_after="30")
@@ -643,6 +659,7 @@ def main() -> int:
     test_carbon_says_which_figures_are_missing()
     test_demand_says_which_periods_are_missing()
     test_outage_reply_without_a_list_is_not_zero_outages()
+    test_an_error_page_that_stalls_is_still_an_error()
     test_rate_limited_outage_feed_exits_4()
     print("[PASS] nz-electricity prices, market share, margins, demand, NZ date, Powerco/Unison filters, and fail-closed contract tests")
     return 0
