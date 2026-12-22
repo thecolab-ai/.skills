@@ -22,6 +22,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 HOST = "gis.gns.cri.nz"
@@ -1251,7 +1252,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     parser = build_parser()
-    args = parser.parse_args(normalise_coordinate_options(sys.argv[1:]))
+    args = cli_args.parse(parser, normalise_coordinate_options(sys.argv[1:]))
     args.func(args)
 
 

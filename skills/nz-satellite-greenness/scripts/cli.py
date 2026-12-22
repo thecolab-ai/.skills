@@ -11,6 +11,7 @@ from datetime import date, datetime, time, timedelta, timezone
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import boundary  # noqa: E402
 import sentinel  # noqa: E402
+import cli_args  # noqa: E402
 from source_failures import combine, describe, ranked, with_wait  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
@@ -287,7 +288,7 @@ def show(result, command):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
-        args = parser().parse_args(argv)
+        args = cli_args.parse(parser(), argv)
         result = {"latest": latest, "history": history, "compare-years": compare_years}[args.command](args)
     except (InputError, boundary.BoundaryError) as exc:
         return fail(argv, 2, str(exc))

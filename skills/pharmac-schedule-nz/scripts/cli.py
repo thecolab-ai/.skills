@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 from pharmac_schedule import diff_records, parse_schedule  # noqa: E402
 from result_contract import result_envelope, utc_now  # noqa: E402
@@ -97,7 +98,7 @@ def main():
     p = subs.add_parser("schedule-version")
     p.add_argument("--limit", type=int, default=20)
     p.add_argument("--json", action="store_true")
-    args = parser.parse_args()
+    args = cli_args.parse(parser)
     try:
         if not 1 <= args.limit <= 100:
             raise LookupError("--limit must be between 1 and 100")

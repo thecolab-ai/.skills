@@ -265,6 +265,14 @@ def check_cache():
         support.fetch("https://api.met.no/x", "api.met.no", max_age=1800, timeout=10)
         assert len(calls) == 2  # an expired copy is refetched, never served
 
+    # Regression: at 00:15 in the Chathams, today was refused as the future because Auckland was still on yesterday.
+    clock = datetime(2026, 12, 22, 10, 30, tzinfo=timezone.utc)
+    for spot, day, code in ((["--lat", "-43.95", "--lon", "-176.55"], "2026-12-23", 5), (["--lat", "-41.29", "--lon", "174.77"], "2026-12-23", 2),
+                            (["--lat", "-43.95", "--lon", "-176.55"], "2026-12-24", 2)):
+        with mock.patch.object(cli, "datetime", mock.Mock(now=clock.astimezone)), contextlib.redirect_stdout(io.StringIO()) as said, \
+                mock.patch.object(cli, "fetch", side_effect=support.SkillError(5, "reached the source")):
+            assert cli.main(["history", *spot, "--from", "2026-12-20", "--to", day, "--json"]) == code, (spot, day, said.getvalue())
+
     # Regression: a broken reply was kept, so the next hours of runs failed after the source had recovered.
     point = ["--lat", "-41.29", "--lon", "174.77", "--json"]
     for argv, broken in ((["forecast", *point], b"<html>busy</html>"), (["history", *point, "--from", "2026-12-01", "--to", "2026-12-02"], b'{"cut":')):

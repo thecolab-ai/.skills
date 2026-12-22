@@ -16,6 +16,7 @@ from typing import Any, Iterator
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 PUBLISHER = "Fire and Emergency New Zealand"
@@ -316,7 +317,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     try:
-        args = build_parser().parse_args(argv)
+        args = cli_args.parse(build_parser(), argv)
         results, details, lines = args.func(args)
     except SkillError as exc:
         if "--json" in argv:

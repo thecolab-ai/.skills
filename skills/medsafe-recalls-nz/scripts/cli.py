@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 from medsafe_recalls import (  # noqa: E402
     match_brand,
@@ -256,7 +257,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = _parser().parse_args()
+    args = cli_args.parse(_parser())
     try:
         if not 1 <= args.limit <= 100:
             raise LookupError("--limit must be between 1 and 100")

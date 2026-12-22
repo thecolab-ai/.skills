@@ -1,4 +1,5 @@
 """Offline checks on small trimmed NOAA responses captured on 22 December 2026."""
+import argparse
 import contextlib
 import io
 import json
@@ -46,7 +47,7 @@ def run(argv, answer):
     out = io.StringIO()
     with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
             mock.patch.object(support.nzfetch, "fetch_bytes", fake), \
-            mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(out):
+            mock.patch.object(cli, "nz_today", lambda *_: date(2026, 12, 22)), contextlib.redirect_stdout(out):
         code = cli.main([*argv, "--json"])
     return code, json.loads(out.getvalue()), urls
 
@@ -261,6 +262,10 @@ def check_cli():
         code, payload, _ = run(argv, answer)
         assert code == 2 and payload["error"]["type"] == "invalid_input" and payload["results"] == [], argv
 
+    # The Chathams reach a new day 45 minutes before Auckland, so their today is not the future.
+    with mock.patch.object(cli, "datetime", mock.Mock(now=datetime(2026, 12, 22, 10, 30, tzinfo=timezone.utc).astimezone)):
+        cli.check_range(argparse.Namespace(station=DUNEDIN, start=date(2026, 12, 20), end=date(2026, 12, 23)))
+
     def blocked(url):
         raise support.nzfetch.RateLimited("busy", retry_after="120")
 
@@ -276,7 +281,7 @@ def check_cli():
             return (empty if "-180" in url else SEARCH.replace(b"NZM00093110", DUNEDIN.encode())) if good else bad, "", url
 
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), mock.patch.object(support.nzfetch, "fetch_bytes", broken), \
-                mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(io.StringIO()):
+                mock.patch.object(cli, "nz_today", lambda *_: date(2026, 12, 22)), contextlib.redirect_stdout(io.StringIO()):
             codes = [cli.main(argv), cli.main(argv)]
         assert codes == [6, 6] and asked.count(asked[-1]) == 2, (argv, codes, asked)
 
@@ -308,7 +313,7 @@ def check_years_one_by_one():
     out = io.StringIO()
     with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
             mock.patch.object(support.nzfetch, "fetch_bytes", lambda url, **_: (answer(url), "", url)), \
-            mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(out):
+            mock.patch.object(cli, "nz_today", lambda *_: date(2026, 12, 22)), contextlib.redirect_stdout(out):
         code = cli.main([*argv, "--json"])
         left = list(Path(folder).glob("*.json"))
     assert code == 6 and "_2025.psv" in out.getvalue() and not left, (code, out.getvalue(), left)
@@ -323,7 +328,7 @@ def check_a_saved_reply_has_no_wait():
     argv, out = ["hourly", "--station", DUNEDIN, "--from", "2026-01-01", "--to", "2026-10-09", "--json"], io.StringIO()
     with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
             mock.patch.object(support.nzfetch, "fetch_bytes", answer), \
-            mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(out):
+            mock.patch.object(cli, "nz_today", lambda *_: date(2026, 12, 22)), contextlib.redirect_stdout(out):
         url = f"{cli.HOURLY_URL}/2026/psv/GHCNh_{DUNEDIN}_2026.psv"
         support._save(support._saved_at(url), url, b"<html>busy</html>", datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"))
         code = cli.main(argv)

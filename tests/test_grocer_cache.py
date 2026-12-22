@@ -128,6 +128,19 @@ class GrocerCacheTests(unittest.TestCase):
              contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
             cli.main(["stores", "--json"])
         self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"], self.path.exists()), (6, "query_failed", True))
+        # Regression: a full disk or an unwritable spill folder also deleted good copies. DuckDB spills beside the database, so it can name that file.
+        kinds["OutOfMemoryException"] = type("OutOfMemoryException", (kinds["Error"],), {})
+        for kind, words in (("IOException", 'Failed to create directory "/x/spill": File exists'), ("OutOfMemoryException", "failed to allocate"),
+                            ("IOException", f'Could not write file "{self.path}.tmp/duckdb_temp_storage-0.tmp": No space left on device')):
+            for argv in (["stores", "--json"], ["query", "select 1", "--json"]):
+                out = io.StringIO()
+                broken.execute.side_effect = lambda sql, *_: (_ for _ in ()).throw(kinds[kind](f"{kind}: {words}")) if argv[0] == "stores" or sql == "select 1" else mock.DEFAULT
+                with self.subTest(words=words, argv=argv), mock.patch.object(cli, "duckdb", mock.Mock(**kinds)), mock.patch.object(cli, "con", return_value=broken), \
+                     mock.patch.object(cli, "resolve_store_ids", return_value=[]), contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
+                    cli.main(argv)
+                self.assertTrue(self.path.exists())
+                if kind == "IOException" or argv[0] == "stores":
+                    self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (1, "local_failure"))
         # Only the file DuckDB names is dropped.
         other = self.path.with_name("base.duckdb")
         for path in (self.path, other):

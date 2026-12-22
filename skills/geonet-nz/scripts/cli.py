@@ -5,6 +5,7 @@ import pathlib
 from datetime import datetime,timezone
 from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 BASE='https://api.geonet.org.nz/'
 TILDE='https://tilde.geonet.org.nz/v4/'
@@ -294,5 +295,5 @@ def main():
     s=sub.add_parser('tilde-domains'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_tilde_domains)
     s=sub.add_parser('tilde-stations'); s.add_argument('domain'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_tilde_stations)
     s=sub.add_parser('tilde-latest'); s.add_argument('domain'); s.add_argument('station'); s.add_argument('--name'); s.add_argument('--window',default='6h'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_tilde_latest)
-    a=p.parse_args(); a.func(a)
+    a=cli_args.parse(p, ); a.func(a)
 if __name__=='__main__': main()

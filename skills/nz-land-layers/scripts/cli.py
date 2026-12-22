@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 from source_failures import combine, describe, ranked, with_wait  # noqa: E402
@@ -406,7 +407,7 @@ def show(record):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
-        args = parser().parse_args(argv)
+        args = cli_args.parse(parser(), argv)
         result = point(args) if args.command == "point" else result_envelope([base(n) for n in LAYERS], source_meta())
     except InputError as exc:
         return fail(argv, 2, str(exc))

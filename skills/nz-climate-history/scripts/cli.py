@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from climate import DAILY_ELEMENTS, STATION_ID, distance_km, join_hourly, parse_daily, parse_stations, read_hourly
 from provenance import error_envelope, provenance, result_envelope
-from support import Parser, SkillError, fetch, nzfetch, unusable
+from support import Parser, SkillError, cli_args, fetch, nzfetch, unusable
 
 HOST = "www.ncei.noaa.gov"
 PUBLISHER = "NOAA National Centers for Environmental Information"
@@ -39,8 +39,8 @@ HOURLY_NOTES = [
 ]
 
 
-def nz_today() -> date:
-    return datetime.now(ZoneInfo("Pacific/Auckland")).date()
+def nz_today(zone: str = "Pacific/Auckland") -> date:
+    return datetime.now(ZoneInfo(zone)).date()
 
 
 def day(text: str) -> date:
@@ -111,8 +111,9 @@ def check_range(args: argparse.Namespace) -> None:
         raise SkillError(2, f"{args.station!r} is not a NOAA station ID for New Zealand, such as NZM00093110; run the stations command")
     if args.start > args.end:
         raise SkillError(2, "--from must be on or before --to")
-    if args.end > nz_today():
-        raise SkillError(2, f"--to is in the future; today is {nz_today()}")
+    today = nz_today("Pacific/Chatham")  # the first part of the country to reach a new day
+    if args.end > today:
+        raise SkillError(2, f"--to is in the future; today is {today}")
     if args.start.year < 1900:
         raise SkillError(2, "--from must be 1900 or later")
 
@@ -278,7 +279,7 @@ def build_parser() -> Parser:
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     try:
-        args = build_parser().parse_args(argv)
+        args = cli_args.parse(build_parser(), argv)
         results, meta = {"stations": stations, "daily": daily, "hourly": hourly}[args.command](args)
     except SkillError as exc:
         if "--json" in argv:

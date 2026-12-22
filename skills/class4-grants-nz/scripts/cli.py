@@ -21,6 +21,7 @@ from datetime import date, datetime, timezone
 from typing import Any, Callable, Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
@@ -550,7 +551,7 @@ def main() -> None:
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_society_websites)
 
-    args = parser.parse_args()
+    args = cli_args.parse(parser)
     if hasattr(args, "limit") and args.limit < 1:
         die("--limit must be >= 1")
     args.func(args)

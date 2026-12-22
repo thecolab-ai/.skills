@@ -20,6 +20,7 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 duckdb = None
@@ -108,9 +109,18 @@ def is_unreadable(exc: Exception) -> bool:
     return type(exc) is duckdb.Error or isinstance(exc, (duckdb.IOException, duckdb.SerializationException, duckdb.FatalException))
 
 
-# DuckDB errors about the request or the data's columns, or the computer. The saved file is not damaged, so it is kept.
+# DuckDB errors about the request or the data's columns. The saved file is not damaged, so it is kept.
 NOT_THE_FILE = {"BinderException", "CatalogException", "ParserException", "SyntaxException", "ConversionException", "OutOfRangeException",
-                "TypeMismatchException", "OutOfMemoryException", "InterruptException", "PermissionException"}
+                "TypeMismatchException"}
+# What DuckDB says about a damaged file. Its other I/O errors are this computer's: a full disk, or a folder it can't write to.
+DAMAGE_RE = re.compile(r"corrupt|checksum|not a valid|magic bytes|end of file|read (?:all|enough) bytes|deserializ", re.IGNORECASE)
+
+
+def is_local(exc: Exception) -> bool:
+    """True when this computer stopped DuckDB, so the saved files are probably sound."""
+    if type(exc).__name__ in {"OutOfMemoryException", "InterruptException", "PermissionException"}:
+        return True
+    return isinstance(exc, (duckdb.IOException, duckdb.FatalException)) and not DAMAGE_RE.search(str(exc))
 
 
 def file_retrieved_at(path: pathlib.Path) -> str:
@@ -892,7 +902,7 @@ def main(argv=None):
     sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
     sp.add_argument("--category", default="")
-    sp.add_argument("--limit", type=row_limit, default=10)
+    sp.add_argument("--limit", type=row_limit, default=10, help=f"max products (at most {MAX_LIMIT}; use --offset for more)")
     sp.add_argument("--offset", type=row_offset, default=0)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_search)
@@ -946,7 +956,7 @@ def main(argv=None):
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_query)
 
-    args = p.parse_args(argv)
+    args = cli_args.parse(p, argv)
     try:
         args.func(args)
     except nzfetch.Blocked as exc:
@@ -966,6 +976,14 @@ def main(argv=None):
             else:
                 note(message)
             raise SystemExit(6) from exc
+        if is_local(exc):
+            message = ("DuckDB could not finish on this computer (disk space, memory or permissions); the saved files were kept: "
+                       f"{str(exc).splitlines()[0]}. If this repeats, use --refresh to download them again.")
+            if getattr(args, "json", False):
+                print(json.dumps({"error": "local_failure", "message": message}), file=sys.stderr)
+            else:
+                note(message)
+            raise SystemExit(1) from exc
         # Do not keep the damaged copy, or every run would fail until it expires.
         # DuckDB names a bad Parquet file, but not always a bad database.
         for path in [path for path in USED if path.name in str(exc)] or USED:

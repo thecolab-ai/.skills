@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from provenance import error_envelope, provenance, result_envelope
-from support import Parser, SkillError, fetch, nzfetch, unusable
+from support import Parser, SkillError, cli_args, fetch, nzfetch, unusable
 from weather import HISTORY_FIELDS, POWER_START, SOLAR_START, check_point, parse_forecast, parse_history
 
 MET_HOST = "api.met.no"
@@ -38,8 +38,9 @@ GDD_METHOD = "Calculated here, not supplied by NASA: (daily max + min) / 2 - bas
 ET0_METHOD = "Calculated here, not supplied by NASA: FAO-56 Penman-Monteith reference evapotranspiration for short grass, from POWER inputs."
 
 
-def nz_today() -> date:
-    return datetime.now(ZoneInfo("Pacific/Auckland")).date()
+def local_today(zone: str) -> date:
+    """Today at the point: the Chathams reach a new day 45 minutes before the mainland."""
+    return datetime.now(ZoneInfo(zone)).date()
 
 
 def day(text: str) -> date:
@@ -74,7 +75,7 @@ def forecast(args: argparse.Namespace) -> tuple[dict, dict]:
 
 def history(args: argparse.Namespace) -> tuple[dict, dict]:
     zone = check_point(args.lat, args.lon)
-    today = nz_today()
+    today = local_today(zone)
     end = args.end or today
     if args.start > end:
         raise SkillError(2, "--from must be on or before --to")
@@ -185,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     fallback = (POWER_URL, POWER_PUBLISHER) if "history" in argv else (MET_URL, MET_PUBLISHER)
     try:
-        args = build_parser().parse_args(argv)
+        args = cli_args.parse(build_parser(), argv)
         record, meta = (forecast if args.command == "forecast" else history)(args)
     except SkillError as exc:
         if "--json" in argv:

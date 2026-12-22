@@ -169,6 +169,8 @@ def collection_summary(doc, url):
 
 
 def list_collections(kind, region=None, limit=100, offset=0):
+    if region is not None and not region.strip():
+        raise SourceError("--region was given an empty value: give a region or leave it out", 2)
     root = ROOTS[kind]
     doc = fetch_json(root)
     if doc.get("type") != "Catalog":

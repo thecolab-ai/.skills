@@ -183,7 +183,7 @@ Every price has two dates. Quote the price date, not just the price:
 - `price_date` (NZ date) and `price_age_days` come from the source's `updated_at`: when Grocer last recorded that price. Retailers differ. On 22 Dec 2026 PAK'nSAVE Papakura was same-day while Woolworths Papakura was 14 days old. Prices more than 3 days old are flagged in the text output and by a warning on stderr.
 - `retrieved_at` (UTC) is when this skill downloaded the file.
 
-Downloads are reused for 8 hours, the source's own cache period, then fetched again. If that fetch fails the command stops with an error (exit 4 blocked, 5 unavailable) and does not fall back to the old file. To download again sooner, put `--refresh` before the command:
+Downloads are reused for 8 hours, the source's own cache period, then fetched again. If that fetch fails the command stops with an error (exit 4 blocked, 5 unavailable) and does not fall back to the old file. A damaged file is dropped, but a failure on this computer, such as a full disk, keeps the files and exits 1. To download again sooner, put `--refresh` before the command:
 
 ```bash
 python3 $GROCER --refresh prices 5461 --store-query Papakura

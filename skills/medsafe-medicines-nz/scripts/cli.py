@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 from medsafe_products import LEAFLET_TYPES, parse_leaflets, parse_product_detail, parse_products  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
@@ -212,7 +213,7 @@ def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     as_json = "--json" in argv
     try:
-        args = _parser().parse_args(argv)
+        args = cli_args.parse(_parser(), argv)
         if not 1 <= getattr(args, "limit", 1) <= 1000:
             raise InputError("--limit must be between 1 and 1000")
         results, url, coverage, notes = args.run(args)

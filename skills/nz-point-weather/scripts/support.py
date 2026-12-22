@@ -11,6 +11,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402,F401
 import nzfetch  # noqa: E402
 
 # A public project link, never a person's contact details.

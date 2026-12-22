@@ -24,6 +24,7 @@ from html.parser import HTMLParser
 from typing import Any, Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
@@ -736,7 +737,7 @@ def main(argv: list[str] | None = None) -> int:
     get.add_argument("--json", action="store_true", help="print machine-readable JSON")
     get.set_defaults(func=command_fund_get, human=print_fund)
 
-    args = parser.parse_args(argv)
+    args = cli_args.parse(parser, argv)
     if getattr(args, "limit", 1) < 1:
         die("--limit must be >= 1")
     if getattr(args, "limit", 1) > MAX_LIMIT:
