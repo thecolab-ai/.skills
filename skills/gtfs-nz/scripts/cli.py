@@ -640,11 +640,15 @@ def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, calenda
     timed = {trip_id: [] for trip_id, _ in blanks}
     for row in feed.rows('stop_times.txt'):
         if row['trip_id'] in timed and (row['departure_time'] or row.get('arrival_time')):
-            timed[row['trip_id']].append((int(row['stop_sequence']), seconds(row['departure_time'] or row['arrival_time'])))
+            arrives, leaves = row.get('arrival_time') or row['departure_time'], row['departure_time'] or row['arrival_time']
+            timed[row['trip_id']].append((int(row['stop_sequence']), seconds(arrives), seconds(leaves)))
     here = other = 0
     for trip_id, sequence in blanks:
-        low = max((when for at, when in timed[trip_id] if at <= sequence), default=0)
-        high = min((when for at, when in timed[trip_id] if at >= sequence), default=None)
+        # After it leaves the timed stop before, and before it arrives at the next one, where it may wait.
+        low = max((leaves for at, _, leaves in timed[trip_id] if at <= sequence), default=0)
+        high = min((arrives for at, arrives, _ in timed[trip_id] if at > sequence), default=None)
+        if high is None:  # the last stop, where only the arrival is published
+            high = next((arrives for at, arrives, _ in timed[trip_id] if at == sequence), None)
         for service_day, ids in active.items():
             if trip_index[trip_id]['service_id'] not in ids:
                 continue
@@ -686,7 +690,11 @@ def departures(feed, args):
         active[following] = active_services(feed, following) if following <= end else set()
     # The first time the clock shows the threshold. When daylight saving ends, 02:00 to 03:00 happens
     # twice, and a trip in the second pass is later even though its clock reading can be earlier.
-    from_instant = (datetime(day.year, day.month, day.day, tzinfo=NZ) + timedelta(seconds=threshold)).timestamp()
+    # When it starts, the clock goes from 02:00 to 03:00, so a time in between means 03:00.
+    starts = datetime(day.year, day.month, day.day, tzinfo=NZ) + timedelta(seconds=threshold)
+    if starts.astimezone(timezone.utc).astimezone(NZ).replace(tzinfo=None) != starts.replace(tzinfo=None):
+        starts = starts.replace(hour=3, minute=0, second=0)
+    from_instant = starts.timestamp()
     services = active[day]
     calendar_day = args.calendar_day
     route_index = {r['route_id']: r for r in route_rows(feed)}
@@ -725,9 +733,7 @@ def departures(feed, args):
                 if trip['service_id'] not in ids:
                     continue
                 local = local_clock(service_day, when)
-                in_calendar_day = local.date() == day and (
-                    local.hour * 3600 + local.minute * 60 + local.second >= threshold or
-                    local.timestamp() >= from_instant)
+                in_calendar_day = local.date() == day and local.timestamp() >= from_instant
                 if service_day == previous and in_calendar_day and not calendar_day:
                     after_midnight += 1
                 if service_day == following and in_calendar_day and not calendar_day:

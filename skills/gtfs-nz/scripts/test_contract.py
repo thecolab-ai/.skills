@@ -193,14 +193,15 @@ def regional_checks(source, check):
 
 def untimed_checks(source, check, tmp, weekday, trips):
     """A blank departure time on the previous night's trip is disclosed on the calendar day it can fall on."""
-    def ask(before, after, *flags):
+    def ask(before, after, *flags, leaves=None, runs='20261006', starts=None, arrives=''):
         base = dict(trip_id=trips[0]['trip_id'], pickup_type='0', drop_off_type='0')
-        times = [dict(base, stop_sequence=n, stop_id=stop, arrival_time=when, departure_time=when)
-                 for n, stop, when in ((1, 'before', before), (2, source['stop_id'], ''), (3, 'after', after))]
+        times = [dict(base, stop_sequence=n, stop_id=stop, arrival_time=arrival, departure_time=departure) for n, stop, arrival, departure in (
+            (1, 'before', before, before), (2, source['stop_id'], arrives, ''), (3, 'after', after, leaves or after)) if departure or n == 2]
         changed = tmp / 'untimed.zip'
-        modified_zip(changed, {'trips.txt': trips[:1], 'stop_times.txt': times, 'calendar.txt': [dict(weekday, **{d: '0' for d in (
+        dates = {'start_date': starts} if starts else {}
+        modified_zip(changed, {'feed_info.txt': None, 'trips.txt': trips[:1], 'stop_times.txt': times, 'calendar.txt': [dict(weekday, **dates, **{d: '0' for d in (
             'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')})],
-            'calendar_dates.txt': [dict(service_id=weekday['service_id'], date='20261006', exception_type='1')]})
+            'calendar_dates.txt': [dict(service_id=weekday['service_id'], date=runs, exception_type='1')]})
         feed = cli.Feed(changed, 'at', source['retrieved_at'])
         try:
             out = cli.departures(feed, args('departures', '--stop', source['stop_id'], *flags))
@@ -219,6 +220,16 @@ def untimed_checks(source, check, tmp, weekday, trips):
           ask(*late, '--date', '2026-10-07', '--calendar-day', '--time', '02:00')[0] == 0 and
           ask(*morning, '--date', '2026-10-07', '--calendar-day')[0] == 0 and
           'may fall on' not in ask(*morning, '--date', '2026-10-07')[1], 'untimed pick-ups that cannot be in the window are not counted')
+    # Regression: a bus that reaches the next timed stop at 23:55 and waits there until 00:05 was counted for the next day.
+    check([ask('23:30:00', '23:55:00', '--date', f'2026-10-0{on}', '--calendar-day', leaves='24:05:00')[0] for on in (6, 7)] == [1, 0],
+          'an untimed pick-up is over before the bus arrives at the next timed stop, not before it leaves')
+    check([ask('23:30:00', '24:10:00', '--date', f'2026-10-0{on}', '--calendar-day', arrives='23:50:00')[0] for on in (6, 7)] == [1, 1] and
+          [ask('07:30:00', '', '--date', f'2026-10-0{on}', '--calendar-day', arrives='08:00:00')[0] for on in (6, 7)] == [1, 0],
+          'a published arrival at the stop itself is used')
+    # Regression: 02:30 does not exist on 27 September 2026, and was read as 03:30, so a pick-up just after 03:00 was not mentioned.
+    spring = ('03:05:00', '03:20:00', '--date', '2026-09-27', '--calendar-day', '--time')
+    check([ask(*spring, when, runs='20260927', starts='20260920')[0] for when in ('02:30', '03:00', '03:30')] == [1, 1, 0],
+          'a time the clock skips means the first time after it')
 
 
 def daylight_saving_checks(source, check, tmp):

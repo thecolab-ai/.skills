@@ -350,11 +350,14 @@ def test_a_neighbours_record_is_not_this_address() -> None:
         ("1", ("1 Example Street Dunedin", "2A George Street Dunedin"), {"Monday"}),
         ("3/1", ("2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin", "1 Example Street Dunedin"), {"Tuesday"}),
         ("3/1", ("2 - 1 Example Street Dunedin", "1 Example Street Dunedin"), {"Tuesday"}),
-        ("1", ("2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin"), {"Monday", "Tuesday"}),
+        ("1", ("1 Example Street Dunedin", "3 - 1 Example Street Dunedin"), {"Monday"}),
         ("1", (None,), set()),  # a day on a record with no address could be a neighbour's
     ):
         got = ask(number, *texts)
         assert {c["regular_day"] for c in got.get("collections", [])} == days, (number, texts, got)
+    # Regression: the only record was for flat 2, and its Monday was given as the day for the whole of number 1.
+    flats = ask("1", "2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin")
+    assert flats["status"] == "address_not_confirmed" and "2 - 1 Example Street Dunedin" in flats["message"], flats
     # Real council wording: several numbers in one record, a short "Nth", and a suburb that starts with a direction.
     west = {**cli.address_record(example("West Melton", "")), "number": "329", "road": "West Coast Road"}
     for text, fine in (("1/349 & 329 West Coast Road West Melton", True), ("329 West Coast Road West", False), ("349 West Coast Road West Melton", False), ("329 Old West Coast Road West Melton", False)):

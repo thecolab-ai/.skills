@@ -265,13 +265,7 @@ def same_street_number(record: dict[str, Any], text: str) -> bool:
 
 
 def names_this_address(record: dict[str, Any], text: str) -> bool:
-    """Whether a council record is for this address. A record for the whole number covers its units, but two units differ."""
-    ours = record["number"].lower()
-    return any(n == ours or n.split("/")[-1] == ours.split("/")[-1] and not ("/" in n and "/" in ours) for n in council_numbers(record, text))
-
-
-def map_shows(record: dict[str, Any], text: str) -> bool:
-    """Whether the council's map shows this address, or its whole street number. A flat does not stand for the whole."""
+    """Whether a council record is for this address, or its whole street number. A flat does not stand for the whole."""
     ours = record["number"].lower()
     return bool({ours, ours.split("/")[-1]} & set(council_numbers(record, text)))
 
@@ -434,7 +428,7 @@ def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], f
     for row in rows:
         text, legal = tokens(row[field]), tokens(row.get("legal_description"))
         if known_text and "legal_description" not in row:
-            if any(map_shows(record, p["PropertyAddress"]) and describes(place_words(record, clean(p["PropertyAddress"])), record) for p in here):
+            if any(names_this_address(record, p["PropertyAddress"]) and describes(place_words(record, clean(p["PropertyAddress"])), record) for p in here):
                 found.append(row)
         elif legal and any(tokens(p["LegalDescription"]) == legal and (tokens(p["PropertyAddress"]) == text or known_text and same_street_number(record, p["PropertyAddress"])) for p in here):
             found.append(row)
