@@ -1,200 +1,180 @@
 #!/usr/bin/env python3
-"""Deterministic repository and parser contract test for nz-select-committees."""
+"""Deterministic repository, feed and privacy tests for nz-select-committees."""
 from __future__ import annotations
 
 import io
 import json
 import sys
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = SKILL_DIR.parents[1]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(SKILL_DIR / "scripts"))
 
-from contract_test import audit_skill  # noqa: E402
+from contract_test import run_contract_test  # noqa: E402
 import cli  # noqa: E402
 import select_committees as sc  # noqa: E402
 
+FEED = json.loads((SKILL_DIR / "tests/fixtures/feed.json").read_text(encoding="utf-8"))
+OPEN, DETAIL, REPORT = FEED["open"], FEED["open_detail"], FEED["report"]
+HEALTH = "565aaaa0-4bde-4af2-80b4-98cb1a9c9ca6"
+ITEM = "11111111-2222-3333-4444-555555555555"
+BRIEFING = {**REPORT, "id": ITEM, "title": "Briefing on example matters", "documentType": "Briefing", "itemType": None, "selectCommittee": "Health"}
+BRIEFING_DETAIL = {"Id": ITEM, "DocumentType": "Briefing", "Title": "Briefing on example matters", "ParliamentNumber": 54, "Location": "Health", "BeforeCommittee": True,
+                   "PublicSubmissionCalledDeadline": "2099-01-01T00:00:00+13:00", "DocumentDate": "2026-07-22T00:00:00+12:00",
+                   "Reports": [{"Id": REPORT["id"], "Title": "Petition of Alex Example", "PresentedDate": "2026-09-15T00:00:00+12:00", "AttachmentId": ITEM}]}
+EVIDENCE = {"id": ITEM, "title": "Alex Example", "subtitle": "Briefing on example matters", "documentType": "Evidence", "parliamentNumber": 54, "dateReleased": "2026-07-21T00:00:00Z"}
+RANGES = {"indexLookupsBusiness": {"parliamentCommitteeRanges": {"54": [{"id": HEALTH, "name": "Health Committee"}, {"id": "a", "name": "Foreign Affairs, Defence and Trade Committee"}, {"id": "b", "name": "Māori Affairs Committee"}]}}}
 
-def require(condition: bool, message: str) -> None:
-    if not condition:
-        raise AssertionError(message)
+
+def feed(ignored=(), totals=None, **rows):
+    """Stand-in feed. ``rows`` maps a kind to its records; ``ignored`` filters are silently dropped."""
+    kinds = {number: kind for kind, number in cli.PRESETS.items()}
+
+    def answer(url, payload):
+        if url == cli.CURRENT:
+            return 55
+        if url == cli.COMMITTEES:
+            return [{"id": HEALTH, "name": "Health Committee", "parliamentNumber": 55, "contactEmail": "Health@parliament.govt.nz"}]
+        if url == cli.FILTERS:
+            return RANGES
+        if url.startswith(cli.CALL):
+            return DETAIL
+        if payload is None:
+            return BRIEFING_DETAIL
+        if any(payload.get(name) == value and name not in ignored for name, value in cli.IMPOSSIBLE.items()):
+            return {"results": [], "totalResults": 0}
+        kind = kinds[payload["documentPreset"]]
+        found = [row for row in rows.get(kind, []) if "parliament" in ignored or payload.get("parliament") in {None, str(row["parliamentNumber"])}]
+        total = (totals or {}).get(kind, len(found))
+        start = (payload["page"] - 1) * payload["pageSize"]
+        return {"results": found[start: start + payload["pageSize"]], "totalResults": total}
+    return answer
 
 
-def run_parser_tests() -> None:
-    # 1. Existing fixture coverage wired into deterministic contract test.
-    rows = sc.parse_listing(
-        (SKILL_DIR / "tests/fixtures/open.html").read_text(encoding="utf-8"),
-        "https://www3.parliament.nz/en/pb/sc/make-a-submission/open/",
-        "2026-07-19T00:00:00Z",
-    )
-    require(len(rows) == 2 and rows[0]["closing_at"].startswith("2026-07-19T23:59:00+"), f"bad open fixture: {rows}")
-    detail = sc.parse_detail(
-        (SKILL_DIR / "tests/fixtures/detail.html").read_text(encoding="utf-8"),
-        rows[0]["source_url"],
-        "2026-07-19T00:00:00Z",
-    )
-    require(detail["membership"][0]["role"] == "Chairperson", f"bad detail fixture: {detail}")
+def run(argv: list[str], source) -> tuple[int, dict, dict]:
+    def fetch(url, *, data=None, **_kw):
+        if isinstance(source, BaseException):
+            raise source
+        return source if isinstance(source, str) else json.dumps(source(url, json.loads(data) if data else None))
 
-    # 2. Radware/WAF challenge HTML must exit 4 (blocked), not 6 (source_schema_failure).
-    radware_html = "<html><head><title>Radware Bot Manager Captcha</title></head><body>radware</body></html>"
-    stderr_buf = io.StringIO()
-    with mock.patch.object(cli.nzfetch, "fetch_text", return_value=radware_html):
-        with mock.patch.object(sys, "argv", ["cli.py", "open-submissions", "--limit", "2", "--json"]):
-            with redirect_stderr(stderr_buf):
-                rc = cli.main()
-    err = json.loads(stderr_buf.getvalue())
-    require(rc == 4 and err.get("error") == "blocked", f"Radware misclassified as rc={rc}, err={err}")
+    out, err = io.StringIO(), io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=fetch), mock.patch.object(sys, "argv", ["cli.py", *argv, "--json"]), \
+            redirect_stdout(out), redirect_stderr(err):
+        code = cli.main()
+    assert "Traceback" not in err.getvalue(), err.getvalue()
+    return code, json.loads(out.getvalue() or "{}"), json.loads(err.getvalue() or "{}")
 
-    # 3. Nav links containing 'Members' must NOT leak into membership; Deputy Chairperson must keep its role & clean name.
-    nav_and_deputy_html = (
-        "<html><body>"
-        "<nav><ul><li>Members of Parliament</li><li>Bills</li><li>Hansard</li></ul></nav>"
-        "<h1>Health Committee</h1>"
-        "<h2>Committee membership</h2>"
-        "<ul>"
-        "<li>Aroha Example — Chairperson</li>"
-        "<li>Jane Doe — Deputy Chairperson</li>"
-        "<li>Tane Example — Member</li>"
-        "</ul>"
-        "</body></html>"
-    )
-    parsed = sc.parse_detail(
-        nav_and_deputy_html,
-        "https://www3.parliament.nz/en/pb/sc/scl/health/",
-        "2026-12-14T00:00:00Z",
-    )
-    roles = [(m["name"], m["role"]) for m in parsed["membership"]]
-    require(
-        roles == [
-            ("Aroha Example", "Chairperson"),
-            ("Jane Doe", "Deputy Chairperson"),
-            ("Tane Example", "Member"),
-        ],
-        f"membership leaked nav or misclassified Deputy Chairperson: {roles}",
-    )
 
-    # 4. Membership headings with inline markup must still be matched without leaking nav.
-    for heading_html in (
-        '<h2><span>Members</span></h2>',
-        '<h2><a id="members">Committee <em>membership</em></a></h2>',
-        '<h3><span class="title">Membership</span></h3>',
+def test_placeholder_closing_date_is_never_printed() -> None:
+    source = feed(submissions=[OPEN])
+    for argv in (["open-submissions"], ["item", f"CallForSubmissions/{DETAIL['id']}"], ["item", f"Briefing/{ITEM}"], ["closing-soon", "--days", "366"]):
+        code, payload, err = run(argv, source)
+        assert code == 0 and "2099" not in json.dumps(payload), (argv, err, payload)
+    code, payload, _ = run(["open-submissions"], source)
+    call = payload["data"][0]
+    assert call["closing_date"] is None and call["closing_at"] is None and call["closing_date_note"] == "no closing date has been set" and call["status"] == "open"
+    code, payload, _ = run(["closing-soon", "--days", "30"], source)
+    assert payload["data"] == [] and any("1 open call(s) have no closing date" in note for note in payload["warnings"]), payload["warnings"]
+
+
+def test_real_closing_times_are_new_zealand_time() -> None:
+    soon = (datetime.now(sc.NZ) + timedelta(days=5)).date().isoformat()
+    rows = [{**OPEN, "closingDateNz": f"{soon}T23:59:00Z"}, {**OPEN, "id": ITEM}]
+    code, payload, _ = run(["closing-soon", "--days", "10"], feed(submissions=rows))
+    assert code == 0 and [item["closing_date"] for item in payload["data"]] == [soon]
+    assert payload["data"][0]["closing_at"].startswith(f"{soon}T23:59:00+1"), payload["data"][0]
+    assert run(["closing-soon", "--days", "1"], feed(submissions=rows))[1]["data"] == []
+    assert sc.parse_closing("2024-09-25T00:00:00+12:00") == ("2024-09-25", None, None)
+    bad = {key: value for key, value in OPEN.items() if key != "closingDateNz"}
+    assert run(["open-submissions"], feed(submissions=[bad]))[0] == 6
+
+
+def test_private_names_are_left_out() -> None:
+    for title, expected in (
+        ("Petition of Alex Example: End bottom trawling", "Petition: End bottom trawling"),
+        ("Petition of Sam Example on behalf of Friends: Fix it: now", "Petition: Fix it: now"),
+        ("Petition 1999/0022 of Jo Example and 32 others", "Petition 1999/0022 (petitioner's name left out)"),
+        ("Petition of Jo Example: Petition 1999/0022 of Jo Example", "Petition: Petition 1999/0022"),
+        ("Petitions of Alex Example and Sam Example ", "Petitions (petitioner's name left out)"),
+        ("Briefing on endometriosis and Petition of Alex Example", "Briefing on endometriosis and Petition (petitioner's name left out)"),
+        ("Three petitions about curriculum subjects", "Three petitions about curriculum subjects"),
+        ("Special report on the Commerce (Promoting Competition) Bill", "Special report on the Commerce (Promoting Competition) Bill"),
     ):
-        inline_heading_html = (
-            "<html><body>"
-            "<nav><ul><li>Members of Parliament</li></ul></nav>"
-            "<h1>Environment Committee</h1>"
-            f"{heading_html}"
-            "<ul>"
-            "<li>Aroha Example — Chairperson</li>"
-            "<li>Tane Example — Member</li>"
-            "</ul>"
-            "<h2>Evidence</h2>"
-            "<ul><li>Not a member</li></ul>"
-            "</body></html>"
-        )
-        parsed_inline = sc.parse_detail(
-            inline_heading_html,
-            "https://www3.parliament.nz/en/pb/sc/scl/environment/",
-            "2026-12-14T00:00:00Z",
-        )
-        inline_roles = [(m["name"], m["role"]) for m in parsed_inline["membership"]]
-        require(
-            inline_roles == [("Aroha Example", "Chairperson"), ("Tane Example", "Member")],
-            f"inline-markup membership heading {heading_html!r} dropped members: {inline_roles}",
-        )
-
-    # 5. A preceding "Membership eligibility" heading must not hide the real Committee membership roster.
-    eligibility_then_roster_html = (
-        "<html><body>"
-        "<h1>Finance and Expenditure Committee</h1>"
-        "<h2>Membership eligibility</h2>"
-        "<ul><li>Must be a sitting Member of Parliament</li></ul>"
-        "<h2>Committee membership</h2>"
-        "<ul>"
-        "<li>Aroha Example — Chairperson</li>"
-        "<li>Tane Example — Member</li>"
-        "</ul>"
-        "<h2>Evidence</h2>"
-        "<ul><li>Not a member</li></ul>"
-        "</body></html>"
-    )
-    parsed_elig = sc.parse_detail(
-        eligibility_then_roster_html,
-        "https://www3.parliament.nz/en/pb/sc/scl/finance-and-expenditure/",
-        "2026-12-14T00:00:00Z",
-    )
-    elig_roles = [(m["name"], m["role"]) for m in parsed_elig["membership"]]
-    require(
-        elig_roles == [("Aroha Example", "Chairperson"), ("Tane Example", "Member")],
-        f"Membership eligibility heading captured instead of real roster: {elig_roles}",
-    )
-
-    test_membership_heading_and_roster_fixtures()
-    test_membership_regression_table()
-
-    # 6. Malformed clock time in deadline must not crash with uncaught ValueError.
-    d_val, ts_val, tz_val = sc.parse_deadline("Submissions close 19 July 2026 at 13:75pm.")
-    require(d_val == "2026-07-19" and ts_val is None and tz_val is None, f"unexpected bad-time parse: {(d_val, ts_val, tz_val)}")
+        assert sc.public_title(title) == expected, (title, sc.public_title(title))
+    code, payload, err = run(["evidence", f"Briefing/{ITEM}"], feed(evidence=[EVIDENCE, {**EVIDENCE, "subtitle": "Another item"}]))
+    assert code == 0, err
+    item = payload["data"][0]
+    assert item["evidence_total"] == 1 and item["evidence"][0]["date_released"] == "2026-07-21" and item["evidence_complete"] is True
+    assert "Alex" not in json.dumps(payload) and "Example" not in json.dumps(payload), payload
+    # A title search cannot be used to look up a petitioner or a submitter.
+    petition = {**BRIEFING, "title": "Petition of Alex Example: End bottom trawling", "documentType": "Petition"}
+    assert run(["item", "Alex Example"], feed(business=[petition]))[1]["data"] == []
+    assert run(["evidence", "Alex Example"], feed(business=[petition], evidence=[EVIDENCE]))[0] == 2
 
 
-def test_membership_heading_and_roster_fixtures() -> None:
-    roster = "<ul><li>Aroha Example — Chairperson</li></ul>"
-    eligibility = "<h2>Membership eligibility</h2><ul><li>Must be a sitting Member of Parliament</li></ul>"
-    for name, body, expected in (
-        ("inline heading", "<h2><span>Members</span></h2>" + roster, [("Aroha Example", "Chairperson")]),
-        ("preceding eligibility list", eligibility + "<h2>Committee membership</h2>" + roster,
-         [("Aroha Example", "Chairperson")]),
-        ("current select committee members", "<h2>Current Select Committee <em>Members</em>:</h2>" + roster,
-         [("Aroha Example", "Chairperson")]),
-        ("members of the committee", "<h2>Members of the committee</h2>" + roster,
-         [("Aroha Example", "Chairperson")]),
-        ("named committee membership", "<h2>Finance and Expenditure Committee membership</h2>" + roster,
-         [("Aroha Example", "Chairperson")]),
-        ("role-bearing list after a links list",
-         "<h2>Members</h2><ul><li>Download biographies</li></ul><section>" + roster + "</section>",
-         [("Aroha Example", "Chairperson")]),
-        ("named committee members with an ordered roster and criteria section",
-         "<h2>Members of the <em>Health Committee</em></h2>"
-         "<ol><li><a>Hana Example</a> &ndash; <strong>Deputy Chairperson</strong></li></ol>"
-         "<h3>Committee membership criteria</h3><ul><li>Sam Example — Member</li></ul>",
-         [("Hana Example", "Deputy Chairperson")]),
-        ("names-only roster", "<h2>Committee membership</h2><ul><li>Tane Example</li></ul>",
-         [("Tane Example", "Member")]),
+def test_business_and_reports() -> None:
+    code, payload, err = run(["business", "--committee", "health"], feed(business=[BRIEFING]))
+    assert code == 0, err
+    assert payload["data"][0]["committee"] == "Health Committee" and payload["data"][0]["id"] == f"Briefing/{ITEM}"
+    assert any("in Parliament 55 yet, so this is Parliament 54" in note for note in payload["warnings"])
+    assert any("earlier Parliament" in note and "reinstated was not checked" in note for note in payload["warnings"])
+    for name, message in (("affairs", "matches 2 committees"), ("Nonsense", "no select committee")):
+        code, _, err = run(["business", "--committee", name], feed(business=[BRIEFING]))
+        assert code == 2 and message in err["message"], err
+    code, payload, _ = run(["reports", "--since", "2026-07-01", "--limit", "1"], feed(reports=[REPORT, REPORT]))
+    assert code == 0 and payload["total"] == 2 and payload["complete"] is False and payload["data"][0]["date"] == REPORT["publicationDate"][:10]
+    assert run(["reports", "--since", "2026-12-01"], feed(reports=[REPORT]))[0] == 6  # row from before the date
+    assert run(["reports", "--since", "2026-07-01", "--page", "9"], feed(reports=[REPORT]))[0] == 2
+
+
+def test_ignored_filters_and_short_pages_stop_the_command() -> None:
+    for argv, name in ((["reports", "--since", "2026-07-01"], "dateFrom"), (["reports", "--since", "2026-07-01", "--parliament", "54"], "parliament"),
+                       (["business", "--committee", "Health"], "selectCommittee"), (["item", "example matters"], "keyword")):
+        code, _, err = run(argv, feed(ignored=(name,), reports=[REPORT], business=[BRIEFING], submissions=[OPEN]))
+        assert code == 6 and name in err["message"], (argv, code, err)
+    assert run(["reports", "--since", "2026-07-01"], feed(reports=[REPORT], totals={"reports": 7}))[0] == 6
+
+
+def test_committees_say_membership_is_unavailable() -> None:
+    code, payload, _ = run(["committees"], feed())
+    row = payload["data"][0]
+    assert code == 0 and row["parliament"] == 55 and row["membership"] is None and "unavailable" in row["membership_note"]
+
+
+def test_exit_codes() -> None:
+    fetch = cli.nzfetch
+    for argv, source, code, name in (
+        (["committees"], "<html><h1>Back soon</h1></html>", 6, "source_schema_failure"),
+        (["committees"], "<html><body>Radware captcha page</body></html>", 4, "blocked"),
+        (["committees"], fetch.FetchError("timed out"), 5, "source_unavailable"),
+        (["committees"], fetch.Blocked("HTTP 403"), 4, "blocked"),
+        (["committees"], fetch.FetchError("outbound URL host is not in the declared allowlist: validate.perfdrive.com"), 4, "blocked"),
+        (["committees"], fetch.RateLimited("HTTP 429", retry_after="30"), 4, "rate_limited"),
+        (["open-submissions"], lambda url, _p: 55 if url == cli.CURRENT else {"items": []}, 6, "source_schema_failure"),
+        (["reports", "--since", "not-a-date"], AssertionError("must not fetch"), 2, "invalid_input"),
+        (["reports", "--since", "2026-02-30"], AssertionError("must not fetch"), 2, "invalid_input"),
+        (["closing-soon", "--days", "400"], AssertionError("must not fetch"), 2, "invalid_input"),
+        (["item", ITEM], feed(), 2, "invalid_input"),
+        (["item", "Briefing/00000000-1111-1111-1111-111111111111"], feed(), 6, "source_schema_failure"),  # wrong item came back
     ):
-        result = sc.parse_detail(
-            "<main><h1>Committee detail</h1>" + body + "</main>",
-            "https://www3.parliament.nz/en/pb/sc/scl/finance-and-expenditure/",
-            "2026-12-14T00:00:00Z",
-        )
-        actual = [(row["name"], row["role"]) for row in result["membership"]]
-        require(actual == expected, f"{name}: expected {expected}, got {actual}")
-
-
-
-def test_membership_regression_table() -> None:
-    import unittest
-    import test_regressions
-
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(test_regressions.MembershipRegressionTable)
-    outcome = unittest.TestResult()
-    suite.run(outcome)
-    failures = [str(test) + ": " + trace.strip().splitlines()[-1] for test, trace in outcome.failures + outcome.errors]
-    require(not failures, f"membership regression table failed: {failures}")
+        got, _, err = run(argv, source)
+        assert got == code and err["error"] == name, (argv, got, err)
 
 
 def main() -> int:
-    result = audit_skill(SKILL_DIR)
-    try:
-        run_parser_tests()
-    except (AssertionError, Exception) as exc:
-        result["ok"] = False
-        result["errors"].append(f"parser contract failed: {type(exc).__name__}: {exc}")
-    print(json.dumps(result, indent=2, ensure_ascii=False))
-    return 0 if result["ok"] else 1
+    code = run_contract_test(SKILL_DIR)
+    if code:
+        return code
+    for name, test in list(globals().items()):
+        if name.startswith("test_"):
+            test()
+            print(f"[PASS] {name}")
+    return 0
 
 
 if __name__ == "__main__":
