@@ -1,0 +1,242 @@
+"""Pack sizes, barcodes and same-product matching. Pure functions, no network."""
+from __future__ import annotations
+
+import html
+import re
+from typing import Any
+
+MEASURES = {"kg": ("g", 1000.0), "g": ("g", 1.0), "l": ("ml", 1000.0), "ml": ("ml", 1.0)}
+UNIT_PRICE = {"g": ("kg", 1000.0), "ml": ("L", 1000.0), "each": ("item", 1.0)}
+NUMBER = r"(\d+(?:\.\d+)?)"
+MEASURE = r"(kg|g|ml|l)\b"
+PIECES = r"(?:packs?|pk|pcs?|pieces?|count|ct|sheets|wipes|nappies|nappy pants|pants|pads|pouches|cans|tins|sachets|rolls|chews|tablets|capsules)\b"
+# "4-8kg", "up to 10kg" and "15kg+" describe the child or animal, not the pack.
+BODY_WEIGHT = re.compile(
+    rf"{NUMBER}\s*(?:kg)?\s*(?:-|to)\s*{NUMBER}\s*kgs?\b\+?|(?:up to|over|under|from)\s*{NUMBER}\s*kgs?\b|{NUMBER}\s*\+\s*kgs?\b|{NUMBER}\s*kgs?\s*(?:\+|and over|and up|plus\b)"
+)
+LABEL_NUMBER = re.compile(r"\b(size|stage|step)\s*(\d+)\b")
+MULTI = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*{NUMBER}\s*{MEASURE}")
+MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)\b(?!\s*(?:kg|g|ml|l)\b)")
+MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*{PIECES}")
+SINGLE = re.compile(rf"(?<![\d.,]){NUMBER}\s*{MEASURE}")
+COUNT = re.compile(rf"(?<![\d.,])(\d+)\s*-?\s*{PIECES}|\b(?:pack|box|case|bag) of (\d+)\b")
+LOOSE_MULTIPLIER = re.compile(r"\b\d+\s*x\b|\bx\s*\d+\b|\bbundle\b")
+
+FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
+SAME_WORD = {"canine": "dog", "feline": "cat", "kibble": "dry", "nappie": "nappy", "diaper": "nappy"}
+KIND_GROUPS = ({"dog", "cat"}, {"dry", "wet"})
+KIND_WORDS = set().union(*KIND_GROUPS)
+NO_VARIANT = {"", "default title", "one size", "default", "tba", "."}
+# "260 ml bottle" and "100 ml breast pump" state what a thing holds, not what is in the pack,
+# so a price per litre is given only for products that are themselves liquid.
+LIQUIDS = {"shampoo", "conditioner", "wash", "lotion", "oil", "milk", "gel", "spray", "liquid", "gravy", "broth", "cleaner", "cleanser", "detergent", "sanitiser", "drops", "drop", "supplement"}
+CONTAINERS = {"bottle", "bin", "cup", "bowl", "dispenser", "pump", "storage", "container", "warmer"}
+
+
+def clean(value: Any) -> str:
+    text = html.unescape(str(value or "")).replace("×", "x")
+    return re.sub(r"\s+", " ", re.sub(r"[®™©]", " ", text)).strip()
+
+
+def _normal(value: Any) -> str:
+    text = clean(value).lower().replace("–", "-").replace("—", "-").replace("'", "").replace("’", "")
+    text = re.sub(r"(?<=\d)\s*(?:kilograms?|kilos?|kgs)\b", "kg", text)
+    text = re.sub(r"(?<=\d)\s*(?:grams?|gms?)\b", "g", text)
+    text = re.sub(r"(?<=\d)\s*(?:millilitres?|mls)\b", "ml", text)
+    return re.sub(r"(?<=\d)\s*(?:litres?|liters?|ltrs?)\b", "l", text)
+
+
+def _number(value: float) -> str:
+    return f"{value:g}"
+
+
+def _size(count: int, amount: float, unit: str, *, clear: bool = True, note: str | None = None) -> dict[str, Any]:
+    if unit == "each":
+        text = f"{count} x {_number(amount)} pack" if count > 1 else f"{_number(amount)} pack"
+    else:
+        shown, label = (amount / 1000, "kg" if unit == "g" else "L") if amount >= 1000 else (amount, unit)
+        text = f"{count} x {_number(shown)} {label}" if count > 1 else f"{_number(shown)} {label}"
+    return {"text": text, "count": count, "amount": amount, "unit": unit, "total": round(count * amount, 3) if clear else None, "clear": clear, "note": note}
+
+
+def parse_size(*texts: Any) -> dict[str, Any] | None:
+    """Read the pack size stated in a title and variant name.
+
+    None means no size is stated. ``clear`` is False when the words could mean
+    more than one thing; an unclear size is never matched and has no unit price.
+    """
+    text = _normal(" | ".join(clean(t) for t in texts if t))
+    text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
+
+    multis = {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for c, a, u in MULTI.findall(text)}
+    multis |= {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u, c in MULTI_REVERSED.findall(text)}
+    multis |= {(int(c), float(a), "each") for c, a in MULTI_PIECES.findall(text)}
+    rest = MULTI_PIECES.sub(" ", MULTI_REVERSED.sub(" ", MULTI.sub(" ", text)))
+    singles = {(float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u in SINGLE.findall(rest)}
+    counts = {int(a or b) for a, b in COUNT.findall(rest)}
+
+    if multis:
+        count, amount, unit = sorted(multis)[0]
+        explained = {(amount, unit), (count * amount, unit)}
+        conflict = len(multis) > 1 or singles - explained or counts - {count}
+        return _size(count, amount, unit, clear=not conflict and count > 0 and amount > 0, note="more than one size is stated" if conflict else None)
+    if singles:
+        amount, unit = sorted(singles)[0]
+        if len(singles) > 1:
+            return _size(1, amount, unit, clear=False, note="more than one size is stated")
+        if counts:
+            return _size(sorted(counts)[0], amount, unit, clear=False, note="does not say whether the weight or volume is for each item or the whole pack")
+        if LOOSE_MULTIPLIER.search(rest):
+            return _size(1, amount, unit, clear=False, note="sold as a bundle; the number of items is not clear")
+        return _size(1, amount, unit, clear=amount > 0)
+    if counts:
+        clear = len(counts) == 1 and not LOOSE_MULTIPLIER.search(rest) and min(counts) > 0
+        return _size(1, float(sorted(counts)[0]), "each", clear=clear, note=None if clear else "more than one pack count is stated")
+    return None
+
+
+def size_key(size: dict[str, Any] | None) -> tuple[int, float, str] | None:
+    if not size or not size["clear"]:
+        return None
+    return size["count"], round(size["amount"], 3), size["unit"]
+
+
+def unit_price(price: float | None, size: dict[str, Any] | None, *titles: Any) -> dict[str, Any] | None:
+    if price is None or not size or not size["clear"] or not size["total"]:
+        return None
+    if size["unit"] == "ml" and (not words(*titles) & LIQUIDS or words(*titles) & CONTAINERS):
+        return None
+    per, scale = UNIT_PRICE[size["unit"]]
+    return {"nzd": round(price / size["total"] * scale, 2), "per": per}
+
+
+def valid_gtin(value: Any) -> str | None:
+    """Return a 14-digit GTIN when the check digit is right and it is not a shop's own code."""
+    text = str(value or "").strip()
+    if not re.fullmatch(r"\d{8}|\d{12,14}", text):
+        return None
+    digits = text.zfill(14)
+    total = sum(int(d) * (3 if i % 2 == 0 else 1) for i, d in enumerate(digits[:13]))
+    if (10 - total % 10) % 10 != int(digits[13]) or not int(text):
+        return None
+    if len(text) != 8 and (digits[1] == "2" or digits[1:3] in {"02", "04"}):
+        return None  # GS1 prefixes reserved for a shop's internal use
+    return digits
+
+
+def show_gtin(gtin: str | None) -> str | None:
+    if not gtin:
+        return None
+    short = gtin.lstrip("0")
+    return short.zfill(next(n for n in (8, 12, 13, 14) if len(short) <= n))
+
+
+def words(*texts: Any) -> set[str]:
+    """Identity words: size text, filler and plurals removed; "Size 2" kept as "size2"."""
+    text = _normal(" ".join(clean(t) for t in texts if t))
+    labels = {f"{name}{number}" for name, number in LABEL_NUMBER.findall(text)}
+    weights = {re.sub(r"\s+", "", m.group(0)) for m in BODY_WEIGHT.finditer(text)}
+    text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
+    for pattern in (MULTI, MULTI_REVERSED, MULTI_PIECES, SINGLE):
+        text = pattern.sub(" ", text)
+    # Drop the pack count but keep the word counted: "24 nappies" is still nappies.
+    text = COUNT.sub(lambda m: re.sub(r"\d+", " ", m.group(0)), text)
+    found = set()
+    for word in re.findall(r"\w+\+?", text):
+        if len(word) > 3 and word.endswith("ies"):
+            word = word[:-3] + "y"
+        elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]
+        word = SAME_WORD.get(word, word)
+        if word not in FILLER:
+            found.add(word)
+    # A nappy's size number is its identity; the weight range beside it is a gloss.
+    return found | labels | (set() if labels else weights)
+
+
+def variant_text(value: Any) -> str:
+    text = clean(value)
+    return "" if text.lower() in NO_VARIANT else text
+
+
+def identity(offer: dict[str, Any]) -> set[str]:
+    found = words(offer.get("brand"), offer["title"], offer.get("variant"))
+    hints = words(*(offer.get("categories") or []))
+    # A puppy food is dog food whether or not the shop says so.
+    found |= {animal for young, animal in (("puppy", "dog"), ("kitten", "cat")) if young in found}
+    for group in KIND_GROUPS:
+        if not found & group and len(hints & group) == 1:
+            found |= hints & group
+    return found
+
+
+def _brand(offer: dict[str, Any]) -> list[str]:
+    return re.findall(r"\w+", _normal(offer.get("brand")))
+
+
+def fill_brands(offers: list[dict[str, Any]]) -> None:
+    """Give an unbranded offer a brand another shop states, when its title starts with it."""
+    known = sorted({clean(o["brand"]) for o in offers if o.get("brand")}, key=len, reverse=True)
+    for offer in offers:
+        if offer.get("brand"):
+            continue
+        title = _normal(offer["title"])
+        for brand in known:
+            if re.match(re.escape(_normal(brand)) + r"\b", title):
+                offer["brand"], offer["brand_source"] = brand, "title"
+                break
+
+
+def drop_shared_barcodes(offers: list[dict[str, Any]]) -> list[str]:
+    """A shop that puts one barcode on different products or sizes cannot be matched by it."""
+    seen: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for offer in offers:
+        if offer.get("gtin"):
+            seen.setdefault((offer["shop"], offer["gtin"]), []).append(offer)
+    notes = []
+    for (shop, gtin), group in seen.items():
+        if len({(frozenset(identity(o)), size_key(o["pack_size"])) for o in group}) > 1:
+            notes.append(f"{shop} lists barcode {show_gtin(gtin)} on more than one product or size, so it was not used for matching.")
+            for offer in group:
+                offer["gtin"] = None
+    return notes
+
+
+def match_basis(a: dict[str, Any], b: dict[str, Any]) -> str | None:
+    """"barcode", "brand_size_name" or None. Any doubt is None."""
+    size_a, size_b = size_key(a["pack_size"]), size_key(b["pack_size"])
+    if size_a and size_b and size_a != size_b:
+        return None
+    if a.get("gtin") and b.get("gtin"):
+        return "barcode" if a["gtin"] == b["gtin"] else None
+    brand_a, brand_b = _brand(a), _brand(b)
+    if not size_a or size_a != size_b or not brand_a or not brand_b or brand_a[0] != brand_b[0]:
+        return None
+    words_a, words_b = identity(a), identity(b)
+    # Something beyond the brand and "dry dog food" must name the product.
+    if words_a != words_b or not words_a - set(brand_a) - set(brand_b) - KIND_WORDS:
+        return None
+    return "brand_size_name"
+
+
+def group_offers(offers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Group offers for the same product. Every pair in a group must match."""
+    groups: list[dict[str, Any]] = []
+    for offer in offers:
+        for group in groups:
+            bases = [match_basis(offer, other) for other in group["offers"]]
+            if all(bases):
+                group["offers"].append(offer)
+                group["bases"].update(bases)
+                break
+        else:
+            groups.append({"offers": [offer], "bases": set()})
+    output = []
+    for group in groups:
+        members = sorted(group["offers"], key=lambda o: (o["price_nzd"], o["shop"]))
+        shops = {o["shop"] for o in members}
+        basis = None
+        if len(shops) > 1:
+            basis = "barcode" if group["bases"] == {"barcode"} else "brand_size_name"
+        output.append({"matched_by": basis, "shop_count": len(shops), "offers": members})
+    return sorted(output, key=lambda g: -g["shop_count"])
