@@ -9,7 +9,7 @@ import io
 import re
 import urllib.parse
 import zlib
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Any, Iterator
 
 from support import ArgumentParser, SkillError, day, decode, fetch, fold, number, one_of, page, positive, run
@@ -336,6 +336,61 @@ def place(raw: str) -> str | None:
     return None if raw in ("", "NA") else re.sub(r"^\s*\d+[A-Za-z]?(?:[/-]\d+[A-Za-z]?)?\s*,?\s+(?=[A-Za-z' ]+\b(?:road|rd|street|st|avenue|ave|drive|dr|lane|ln|place|pl|terrace|tce|highway|crescent|cres|way)\b)", "", raw, flags=re.I)
 
 
+def number_events(rows: list[dict[str, str]]) -> dict[int, list[dict[str, str]]]:
+    """Group one company's records into interruptions, and note each record's group under "event".
+
+    One interruption can have a record for every feeder it reached, or for every group of customers switched back on.
+    A few companies use an identifier again days or months later: a gap of more than a day starts another interruption.
+    """
+    same: dict[str, list[dict[str, str]]] = {}
+    for position, row in enumerate(rows):
+        name = row["interruption_identifier"]
+        same.setdefault(f"#{position}" if name in ("", "NA") else f"={name}", []).append(row)
+    events: dict[int, list[dict[str, str]]] = {}
+    for members in same.values():
+        timed = [(stamp(row["start_datetime"], "start time"), stamp(row["end_datetime"], "end time"), row) for row in members]
+        timed.sort(key=lambda item: item[0] or datetime.max)
+        until = None
+        for begin, finish, row in timed:
+            if until is None or (begin and begin - until > timedelta(days=1)):
+                events[len(events)] = []
+            until = max(moment for moment in (until, begin, finish, datetime.min) if moment)
+            row["event"] = len(events) - 1
+            events[len(events) - 1].append(row)
+    return events
+
+
+def together(values: list[str]) -> str | None:
+    return "; ".join(dict.fromkeys(text for text in values if text not in ("", "NA"))) or None
+
+
+def total(rows: list[dict[str, str]], column: str, what: str) -> float | None:
+    """The sum over an interruption's records, or None when any of them is blank."""
+    parts = [value(row[column], what) for row in rows]
+    return None if None in parts else sum(parts)
+
+
+def interruption(company: str, rows: list[dict[str, str]], whole: list[dict[str, str]]) -> dict[str, Any]:
+    begins = [stamp(row["start_datetime"], "start time") for row in rows]
+    ends = [stamp(row["end_datetime"], "end time") for row in rows]
+    return {
+        "company": company,
+        "interruption_id": together([rows[0]["interruption_identifier"]]),
+        "start": None if None in begins else min(begins).isoformat(sep=" ", timespec="minutes"),
+        "end": None if None in ends else max(ends).isoformat(sep=" ", timespec="minutes"),
+        "feeder": together([row["feeder"] for row in rows]),
+        "location": together([place(row["circuit_location"]) or "" for row in rows]),
+        "type": together([row["planned_or_unplanned"] for row in rows]),
+        "cause": together([row["cause"] for row in rows]),
+        "customers_affected": tidy(total(rows, "number_of_icps_interrupted", "customers"), 0),
+        "customer_minutes_lost": tidy(total(rows, "icp_interruption_minutes", "minutes"), 0),
+        "minutes_added_to_company_average": tidy(total(rows, "saidi_value", "SAIDI"), 3),
+        "records": len(rows),
+        "records_in_whole_interruption": len(whole),
+        "whole_interruption_customer_minutes": tidy(total(whole, "icp_interruption_minutes", "minutes"), 0),
+    }
+
+
 def cmd_interruptions(args):
     if args.start and args.end and args.start > args.end:
         raise SkillError(2, "--from must be on or before --to")
@@ -349,6 +404,7 @@ def cmd_interruptions(args):
     oldest, newest = min(known), max(known)
     company = one_of(args.company, found, "lines company")
     mine = found[company]
+    events = number_events(mine)
     disclosed = sorted({int(number(row["disc_yr"], "year")) for row in mine})
     if args.feeder:
         if not any(fold(args.feeder) in fold(row["feeder"]) for row in mine):
@@ -360,7 +416,7 @@ def cmd_interruptions(args):
         mine = [row for row in mine if row["cause"] == cause]
     if args.location:
         mine = [row for row in mine if fold(args.location) in fold(row["circuit_location"])]
-    rows = []
+    matching: dict[int, list[dict[str, str]]] = {}
     undated = 0
     for row in mine:
         begin, finish = stamp(row["start_datetime"], "start time"), stamp(row["end_datetime"], "end time")
@@ -372,27 +428,22 @@ def cmd_interruptions(args):
             # Without a start time it cannot be placed in the range, unless it was over before the range began.
             undated += not (args.start and finish and finish.date().isoformat() < args.start)
             continue
-        hit, lost = value(row["number_of_icps_interrupted"], "customers"), value(row["icp_interruption_minutes"], "minutes")
-        rows.append({
-            "company": company,
-            "start": begin.isoformat(sep=" ", timespec="minutes") if begin else None,
-            "end": finish.isoformat(sep=" ", timespec="minutes") if finish else None,
-            "feeder": None if row["feeder"] == "NA" else row["feeder"],
-            "location": place(row["circuit_location"]),
-            "type": row["planned_or_unplanned"],
-            "cause": row["cause"],
-            "customers_affected": tidy(hit, 0),
-            "customer_minutes_lost": tidy(lost, 0),
-            "minutes_added_to_company_average": tidy(value(row["saidi_value"], "SAIDI"), 3),
-        })
+        matching.setdefault(row["event"], []).append(row)
+    rows = [interruption(company, members, events[event]) for event, members in matching.items()]
     order = (lambda r: r["start"] or "") if args.sort == "newest" else (lambda r: -1 if r["customer_minutes_lost"] is None else r["customer_minutes_lost"])
     rows.sort(key=order, reverse=True)
     shown, counts = page(rows, args.limit)
     extra.update(
         latest_data=f"{newest}-03-31",
         units="customers are connections; times are New Zealand local time as published",
-        note=f"High-voltage interruptions the company disclosed for the years to 31 March {oldest} to {newest}. A fault on the low-voltage line to a few houses is not listed.",
+        note=f"High-voltage interruptions the company disclosed for the years to 31 March {oldest} to {newest}. A fault on the low-voltage line to a few houses is not listed. "
+             "One interruption can have several records, for its feeders or for customers switched back on at different times; its figures are the sum of them, "
+             "so a customer cut off twice counts twice.",
     )
+    partial = sum(row["records"] < row["records_in_whole_interruption"] for row in rows)
+    if partial:
+        extra["partly_matching"] = (f"{partial} of the {len(rows)} interruptions also have records that do not match the filters. Their figures and order here cover "
+                                    "the matching records only; whole_interruption_customer_minutes covers them all.")
     causes: dict[str, int] = {}
     for row in rows:
         causes[row["cause"]] = causes.get(row["cause"], 0) + 1
@@ -423,7 +474,7 @@ def cmd_interruptions(args):
     extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
     if not rows:
         extra["empty_note"] = f"No disclosed {company} interruption matches. This does not prove there was no power cut."
-    return shown, flagged(extra, counts, warnings), ("start", "end", "feeder", "location", "type", "cause", "customers_affected")
+    return shown, flagged(extra, counts, warnings), ("interruption_id", "start", "end", "feeder", "location", "type", "cause", "customers_affected", "customer_minutes_lost")
 
 
 FEEDER_MEASURES = {"minutes": "SAIDI", "cuts": "SAIFI", "customer-impact": "Customer impact"}

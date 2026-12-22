@@ -32,6 +32,13 @@ holds the same headline figures.
   for all 348 company-years.
 - Rows whose source is not `ID` are forecasts from asset management plans and are skipped.
 - A few raw interruptions start after the March year end; the latest is 15 May 2026.
+- `interruption_identifier` names the interruption, not the row: 79,000 rows are about 67,000
+  interruptions. Records are grouped by company and identifier. 28 identifiers are used
+  again more than a day after the power was back, some months later: each use is kept apart.
+- Rows that look identical are separate groups of customers, not repeats. Waipa Networks has
+  1,902 of them, and its rows add up to its published yearly minutes only when all are counted.
+- A blank start, end, customer count or customer minutes makes the answer incomplete, with a
+  count in `meta.warnings`. Ranking by size adds a second warning, as an unknown cannot be ranked.
 - `NA` means not disclosed and becomes null.
 - Company changes come from the Commission's data dictionary (`EDB_ID_Data_Dictionary.json`).
 - Terms: <https://www.comcom.govt.nz/using-our-website/copyright/>, CC BY 4.0 by

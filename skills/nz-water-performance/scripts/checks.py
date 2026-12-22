@@ -118,6 +118,36 @@ def run() -> None:
     assert call(live, "rank", "--metric", "advisory-days")[1]["results"][0]["value"] == 113
     print("[PASS] rankings count what was not reported and refuse totals that make no sense")
 
+    # Regression: of two networks sharing an ID only the last was shown, and one listed twice was counted twice.
+    def more(line: str):
+        return source(lambda n, t: t + line if n.startswith("DW_") else t)
+
+    shared = more("Queenstown Lakes District Council,QUE001,Frankton Zone,310181,,137788,,8.47,4 - Reliable,0,,4 - Reliable\n")
+    data = call(shared, "council", "Queenstown Lakes")[1]
+    assert [(r["supply"], r["water_lost_m3"], "unsafe_water_notices" in r) for r in data["results"]] == [
+        ("Queenstown", 2383018, True), ("Frankton Zone", 137788, False), ("Lake Hayes", 123308, True)], data
+    assert data["meta"]["total"] == 3 and "same supply ID as Queenstown" in data["results"][1]["safety_data"], data
+    row = call(shared, "supply", "QUE001")[1]["results"][0]
+    assert row["network"]["water_lost_m3"] == 2383018 and [n["supply"] for n in row["other_networks_with_this_id"]] == ["Frankton Zone"], row
+    renamed = source(lambda n, t: (t + "Queenstown Lakes District Council,QUE001,Frankton Zone,1,,2,,3,4 - Reliable,0,,4 - Reliable\n").replace(",Queenstown,", ",Queenstown Hill,")
+                     if n.startswith("DW_") else t)
+    row = call(renamed, "supply", "QUE001")[1]["results"][0]
+    assert row["network"] is None and len(row["other_networks_with_this_id"]) == 2, row
+    twice = more("Southland District Council,TEA002,Te Anau,1134954,,238162,,62,5 - Highly Reliable,764,,5 - Highly Reliable\n")
+    data = call(twice, "rank", "--metric", "water-loss")[1]
+    assert [r["supply_id"] for r in data["results"]].count("TEA002") == 1, data
+    data = call(twice, "rank", "--metric", "water-loss", "--by", "council")[1]
+    assert [(r["value"], r["networks_reported"]) for r in data["results"] if r["council"].startswith("Southland")] == [(238162, 1)], data
+    clash = more("Southland District Council,TEA002,Te Anau,1134954,,999,,62,5 - Highly Reliable,764,,5 - Highly Reliable\n")
+    net = call(clash, "supply", "TEA002")[1]["results"][0]["network"]
+    assert net["water_lost_m3"] is None and net["leakage_index"] == 62 and "different water_lost_m3" in net["not_available_reason"], net
+    data = call(clash, "rank", "--metric", "water-loss")[1]
+    assert "TEA002" not in [r["supply_id"] for r in data["results"]] and data["meta"]["complete"] is False, data
+    print("[PASS] networks sharing an ID are all shown, and one listed twice counts once")
+
+    # Regression: a consent with no network ID was given the name of some plant that has none either.
+    nameless = source(lambda n, t: t + ",Tutukaka\n" if n.startswith("WW_Network") else t.replace("WWN-00359", "") if n.startswith("WW_Consent") else t)
+    assert [r["plant"] for r in call(nameless, "wastewater", "--council", "Waipa")[1]["results"]] == ["Te Awamutu", None]
     code, data = call(live, "wastewater", "--council", "Carterton", "--status", "expired")
     assert [(r["plant"], r["expiry_date"], r["in_use"]) for r in data["results"]] == [("Carterton", "2023-01-17", "No")]
     assert call(live, "wastewater", "--council", "Waipa")[1]["results"][1]["plant"] is None, "an unmatched plant stays unnamed"

@@ -45,7 +45,8 @@ python3 skills/nz-lines-companies/scripts/cli.py worst-feeders --company Northpo
 - **Years end on 31 March.** 2026 means April 2025 to March 2026. Results run
   from 2015; individual interruptions and worst feeders cover 2025 and 2026.
 - A null is a figure the source leaves blank, not zero. `meta.warnings` counts them for
-  interruptions and feeders. `--sort largest` lists interruptions of unknown size last.
+  interruptions and feeders, and `meta.complete` is then false. `--sort largest` lists
+  interruptions of unknown size last and warns that any of them could be the largest.
   For yearly results it names each one and says
   whether the other causes add up to the published total without it.
 - `minutes_without_power` (SAIDI) and `power_cuts_per_customer` (SAIFI) are
@@ -58,6 +59,12 @@ python3 skills/nz-lines-companies/scripts/cli.py worst-feeders --company Northpo
 - `interruptions` lists high-voltage events only. A fault that took out a few
   houses on a low-voltage line is not there. An empty answer does not prove there
   was no power cut.
+- Each `interruptions` result is one interruption, `interruption_id` in the source. Many
+  have a record for each feeder, or for each group of customers switched back on, and the
+  figures are the sum of `records`. A customer cut off twice counts twice.
+- With `--feeder` or another filter, the figures cover the matching records only.
+  `meta.partly_matching` says when that leaves some out, and
+  `whole_interruption_customer_minutes` is the total for all of them.
 - For "my street", try `--location` with the road, suburb or substation, then
   `--feeder`. Each company names feeders its own way.
 - `return_on_investment_percent` is the disclosed post-tax return, including

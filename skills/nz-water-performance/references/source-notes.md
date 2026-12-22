@@ -26,7 +26,12 @@ The CLI picks the newest year of each and one zip of CSVs from it.
 - Network files are padded with blank rows, which are dropped.
 - Missing numbers are blank with a separate "Reason not available" column, or `NULL`.
 - Watercare has a different provider name in each report, so tables join on supply ID.
+- A supply ID is not unique: `OTO001` is both Otorohanga and Waipa, a zone it feeds. They are
+  told apart by name, and left unjoined if no name matches.
+- Riverton (`RIV001`) has a row for its river and one for its bores, both with the figures of the
+  whole network, so rows with the same council, ID and name count once. A figure that differs
+  between them is null, with the reason.
 - Column names carry the year ("active in 2025"). A change is a schema error.
 - Consent expiry can be text such as `Unlimited`; it is kept in `expiry_text`.
-- 234 consent rows use a network ID that is not in the network table, so `plant` is null.
+- 239 consent rows have no network ID, or one that is not in the network table, so `plant` is null.
 - Free-text comment columns are not returned.

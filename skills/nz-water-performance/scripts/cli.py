@@ -160,7 +160,36 @@ def load_networks(items: list[dict[str, Any]]) -> tuple[Report, list[dict[str, A
         if reasons:
             item["not_available_reason"] = "; ".join(sorted(reasons))
         rows.append(item)
-    return report, rows
+    return report, one_per_network(rows)
+
+
+def one_per_network(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A network drawing on two kinds of source has a row for each, both carrying the figures of the whole network."""
+    merged: dict[tuple[str, str, str], dict[str, Any]] = {}
+    for row in rows:
+        first = merged.setdefault((row["council"], row["supply_id"].upper(), fold(row["supply"])), row)
+        differ = [name for name in row if name not in ("supply_id", "supply", "council", "not_available_reason") and row[name] != first.get(name)]
+        for name in differ:
+            first[name] = None
+        if differ:
+            said = [first.get("not_available_reason"), row.get("not_available_reason"), f"the report gives this network more than once, with different {', '.join(differ)}"]
+            first["not_available_reason"] = "; ".join(dict.fromkeys(text for text in said if text))
+    return list(merged.values())
+
+
+def by_supply_id(networks: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    found: dict[str, list[dict[str, Any]]] = {}
+    for row in networks:
+        if row["supply_id"]:
+            found.setdefault(row["supply_id"].upper(), []).append(row)
+    return found
+
+
+def own_network(supply: dict[str, Any], sharing: list[dict[str, Any]]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    """The supply's own network, then any others reported under its ID. Several can share one ID: only the name tells them apart."""
+    named = sharing if len(sharing) == 1 else [row for row in sharing if fold(row["supply"]) == fold(supply["supply"])]
+    own = named[0] if len(named) == 1 else None
+    return own, [row for row in sharing if row is not own]
 
 
 def describe(*reports: Report) -> dict[str, Any]:
@@ -201,7 +230,7 @@ def cmd_supply(args):
     if not chosen:
         raise SkillError(2, f"no registered supply matches {args.name!r}. Supplies are often named after a scheme, not the town; try council NAME")
     network, networks = load_networks(items)
-    by_id = {row["supply_id"].upper(): row for row in networks}
+    by_id = by_supply_id(networks)
     rule_columns = tuple(f"{name} Performance" for name in RULES)
     results = {row["Supply ID"].upper(): row for row in safety.rows("DWQAR release data.csv", ("Supply ID", *rule_columns))}
     chosen.sort(key=lambda s: -(s["population"] or 0))
@@ -209,9 +238,10 @@ def cmd_supply(args):
     rows = []
     for supply in shown:
         key = supply["supply_id"].upper()
-        joined = {k: v for k, v in by_id.get(key, {}).items() if k not in ("supply_id", "supply", "council")} or None
+        own, others = own_network(supply, by_id.get(key, []))
+        joined = {k: v for k, v in own.items() if k not in ("supply_id", "supply", "council")} if own else None
         rules = {fold(name).replace(" ", "_"): results[key][column] for name, column in zip(RULES, rule_columns)} if key in results else None
-        rows.append({**supply, "rule_results": rules, "network": joined})
+        rows.append({**supply, "rule_results": rules, "network": joined, **({"other_networks_with_this_id": others} if others else {})})
     extra = describe(safety, network)
     extra["note"] = SAFETY_NOTE + " rule_results are published for council and government supplies only."
     return rows, {**extra, **counts}, (
@@ -236,16 +266,19 @@ def cmd_council(args):
     network, networks = load_networks(items)
     public = [s for s in supplies.values() if s["supplier_category"] != PRIVATE]
     name = pick_council(args.name, {s["supplier"] for s in public} | {n["council"] for n in networks})
-    by_id = {row["supply_id"].upper(): row for row in networks}
+    by_id = by_supply_id(networks)
     # The two reports name some providers differently (Watercare), so also join on the supply ID.
     own = {row["supply_id"].upper() for row in networks if row["council"] == name}
     chosen = [s for s in public if s["supplier"] == name or s["supply_id"].upper() in own]
     listed = {s["supply_id"].upper() for s in chosen}
     rows = []
     for supply in sorted(chosen, key=lambda s: -(s["population"] or 0)):
-        net = by_id.get(supply["supply_id"].upper(), {})
+        own, others = own_network(supply, by_id.get(supply["supply_id"].upper(), []))
+        net = own or {}
         rows.append({"provider": name, **supply, "leakage_index": net.get("leakage_index"), "water_lost_m3": net.get("water_lost_m3"),
                      "household_use_litres_per_day": net.get("household_use_litres_per_day"), "leakage_confidence": net.get("leakage_confidence")})
+        rows += [{"provider": name, **other, "safety_data": f"reported under the same supply ID as {supply['supply']}, whose row has the drinking water figures"}
+                 for other in others]
     # A few networks use an ID that is not in the safety report.
     for net in networks:
         if net["council"] == name and net["supply_id"].upper() not in listed:
@@ -328,7 +361,7 @@ def cmd_wastewater(args):
     items = catalogue()
     report = Report(items, NETWORK, "network environmental performance report")
     plants = {row["Wastewater network ID"]: row["Wastewater network/plant name"]
-              for row in report.rows("WW_Network.csv", ("Wastewater network ID", "Wastewater network/plant name"))}
+              for row in report.rows("WW_Network.csv", ("Wastewater network ID", "Wastewater network/plant name")) if row["Wastewater network ID"]}
     raw = report.rows("WW_Consent.csv", CONSENT_COLUMNS)
     name = pick_council(args.council, {row["Org Name"] for row in raw}) if args.council else None
     if STATUSES["active"] not in {fold(row["W-EH8 Consent status"]) for row in raw}:

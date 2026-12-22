@@ -58,6 +58,9 @@ python3 skills/nz-water-performance/scripts/cli.py wastewater --council Carterto
 - `leakage_index` compares real losses with the least loss achievable; higher is
   worse. Councils report these figures themselves. Quote the confidence rating,
   and doubt extreme values: the top entry is rated "Very Uncertain".
+- Two networks can share a supply ID. The one with the supply's name gives its figures;
+  `council` lists the other as its own row, and `supply` puts it in
+  `other_networks_with_this_id`. Do not add its safety figures twice.
 - A null figure was not reported. `meta.not_reported` counts networks left out of
   a ranking. A council missing from it is not proof of low leakage.
 - In `--by council`, a council that left out a network has `partial_value`, not

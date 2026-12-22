@@ -199,6 +199,34 @@ def run() -> None:
         assert "no customer_minutes_lost for 1; no minutes_added_to_company_average for 1" in meta["warnings"][0], meta
         assert any("cannot be ranked" in text for text in meta["warnings"]) is ranked and (results[-1]["customer_minutes_lost"] is None or not ranked), meta
     assert call(unknown, "interruptions", *year, "--cause", "vegetation")[1]["meta"].get("warnings") is None
+    # Regression: each feeder of one interruption was ranked and counted as an interruption of its own.
+    def also(*records: tuple[str, ...]):
+        lines = "".join(f"Northpower,2026,900,NA,{name},{where},{feeder},{start},{end},0.5,0.01,{hit},{lost},Unplanned,Human error,removed,10a(i): Raw interruption data,10.11,Year end,S\n"
+                        for name, where, feeder, start, end, hit, lost in records)
+        return source(lambda t: t.rstrip("\n") + "\n" + lines if "interruption_identifier" in t else t)
+
+    storm = also(("F-1-A", "Kamo", "Kamo CB1", "2025/06/01 10:00:00", "2025/06/01 12:00:00", "1000", "120000"),
+                 ("F-1-A", "Tikipunga", "Tikipunga CB2", "2025/06/01 10:00:00", "2025/06/01 13:00:00", "1000", "150000"),
+                 ("F-1-A", "Tikipunga", "Tikipunga CB2", "2025/06/01 10:00:00", "2025/06/01 13:00:00", "10", "1800"),
+                 ("F-1-A", "Tikipunga", "Tikipunga CB2", "2025/06/01 10:00:00", "2025/06/01 13:00:00", "10", "1800"),
+                 ("F-1-A", "Onerahi", "Onerahi CB3", "2025/09/01 10:00:00", "2025/09/01 11:00:00", "5", "300"),
+                 ("NA", "Kamo", "Kamo CB1", "2025/06/02 10:00:00", "2025/06/02 11:00:00", "5", "300"),
+                 ("NA", "Kamo", "Kamo CB1", "2025/06/02 10:00:00", "2025/06/02 11:00:00", "5", "300"))
+    data = call(storm, "interruptions", "--company", "Northpower", "--sort", "largest")[1]
+    top = data["results"][0]
+    assert (top["interruption_id"], top["feeder"], top["location"], top["customers_affected"], top["customer_minutes_lost"], top["records"]) == (
+        "F-1-A", "Kamo CB1; Tikipunga CB2", "Kamo; Tikipunga", 2020, 273600, 4), top
+    assert (top["start"], top["end"], top["minutes_added_to_company_average"]) == ("2025-06-01 10:00", "2025-06-01 13:00", 2.0), top
+    # The identifier used again in September is another interruption, and records without one stand alone.
+    assert data["meta"]["total"] == 15 and data["meta"]["count_by_cause"]["Human error"] == 5 and "partly_matching" not in data["meta"], data["meta"]
+    data = call(storm, "interruptions", "--company", "Northpower", "--feeder", "tikipunga")[1]
+    row = data["results"][0]
+    assert (row["customer_minutes_lost"], row["records"], row["records_in_whole_interruption"], row["whole_interruption_customer_minutes"]) == (153600, 3, 4, 273600), row
+    assert data["meta"]["partly_matching"].startswith("1 of the 1 interruptions"), data["meta"]
+    blank = also(("F-1-A", "Kamo", "Kamo CB1", "2025/06/01 10:00:00", "2025/06/01 12:00:00", "1000", "120000"), ("F-1-A", "Kamo", "Kamo CB1", "2025/06/01 10:00:00", "NA", "NA", "NA"))
+    data = call(blank, "interruptions", "--company", "Northpower", "--sort", "largest")[1]
+    row = data["results"][-1]
+    assert (row["interruption_id"], row["end"], row["customers_affected"], row["customer_minutes_lost"]) == ("F-1-A", None, None, None) and not data["meta"]["complete"], row
     for bad in (["--feeder", "zzz"], ["--cause", "aliens"], ["--from", "2026-02-01", "--to", "2026-01-01"]):
         assert call(live, "interruptions", "--company", "Northpower", *bad)[0] == 2, bad
     print("[PASS] interruption filters, totals, empty answers and withheld details")
