@@ -1,0 +1,8 @@
+Org Name,Supply ID,Supply name,D-EH4 Total volume of water supplied to network (m3/year),D-EH4 Reason not available,D-RE1 Total drinking water loss across network (m3/year),D-RE1 Reason not available,D-RE3 Infrastructure leakage index - ILI,D-RE1 to D-RE3 Data confidence,D-RE4 Median residential water consumption (L/connection/day),D-RE4 Reason not available,D-RE4 Data confidence
+Greater Wellington Regional Council,kai040,Kaitoke,1566,,,Data Not Available,,4 - Reliable,420,,4 - Reliable
+Queenstown Lakes District Council,LAK003,Lake Hayes,435445,,123308,,100,1 - Very Uncertain,650,,3 - Less Reliable
+Queenstown Lakes District Council,QUE001,Queenstown,6190238,,2383018,,6.4,4 - Reliable,750,,3 - Less Reliable
+Southland District Council,TEA002,Te Anau,1134954,,238162,,62,5 - Highly Reliable,764,,5 - Highly Reliable
+Waimate District Council,HOO001,Hook/Waituna Rural,328606,,,Data Not Available,,1 - Very Uncertain,,Data Not Available,1 - Very Uncertain
+Watercare,AUC003,Auckland,160493058,,31320631,,2.3,5 - Highly Reliable,490,,5 - Highly Reliable
+,,,,,,,,,,,

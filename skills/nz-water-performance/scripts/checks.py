@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Offline checks: the real CLI run against small trimmed source files."""
+from __future__ import annotations
+
+import io
+import json
+import pathlib
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+import cli
+import support
+
+FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+
+
+def call(route, *argv: str) -> tuple[int, dict]:
+    """Run a command with route(url) -> bytes in place of the network."""
+    out = io.StringIO()
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (route(url), "", url)), redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    data = json.loads(out.getvalue())
+    assert data["meta"]["source_url"].startswith("https://") and data["meta"]["retrieved_at"].endswith("Z")
+    assert (code == 0) == ("error" not in data) and (code == 0 or data["results"] == []), data
+    # The plain-text form must work, or fail, the same way.
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (route(url), "", url)), \
+            redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        assert cli.main(list(argv)) == code
+    return code, data
+
+
+def raises(error):
+    def route(_url):
+        raise error
+    return route
+
+
+def check_source_failures(*argv: str) -> None:
+    """Blocked, missing, timed-out and web-page answers are errors, never an empty result."""
+    fetch = support.nzfetch
+    assert call(raises(fetch.Blocked("HTTP 403")), *argv)[0] == 4
+    code, data = call(raises(fetch.RateLimited("HTTP 429", retry_after="60")), *argv)
+    assert code == 4 and data["error"]["retry_after"] == "60"
+    assert call(raises(fetch.FetchError("HTTP 404 from x")), *argv)[0] == 5
+    assert call(raises(fetch.FetchError("network error: timed out")), *argv)[0] == 5
+    assert call(lambda _: b"<html>maintenance</html>", *argv)[0] == 6
+    assert call(lambda _: b"", *argv)[0] == 6
+
+
+LIVE_PROBES = [(["supply", "QUE001"], 1), (["rank", "--metric", "leakage"], 10), (["wastewater", "--status", "expired"], 1)]
+
+
+def zipped(folder: str, names, edit=None) -> bytes:
+    import zipfile
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as book:
+        for name in names:
+            text = (FIXTURES / name).read_text(encoding="utf-8")
+            book.writestr(f"{folder}/Release {name}", edit(name, text) if edit else text)
+    return buffer.getvalue()
+
+
+def source(edit=None, count: int | None = None):
+    def dataset(name: str, file: str) -> dict:
+        url = f"https://catalogue.data.govt.nz/dataset/x/{file}"
+        return {"name": name, "license_title": "CC", "resources": [{"name": "CSV files", "url": url, "last_modified": "2026-09-20T00:00:00"}]}
+
+    def route(url: str) -> bytes:
+        if "package_search" in url:
+            sets = [dataset("drinking-water-regulation-report-2024", "old-csv.zip"), dataset("drinking-water-regulation-report-2025", "safety-csv.zip"),
+                    dataset("national-environmental-performance-report-23-24", "old-csv.zip"),
+                    dataset("network-environmental-performance-report-24-25", "network-csv.zip"),
+                    dataset("national-environment-performance-report-provisional-data-release-24-25", "old-csv.zip")]
+            return json.dumps({"success": True, "result": {"count": count or len(sets), "results": sets}}).encode()
+        assert "old" not in url, "must read the newest final report"
+        if "safety" in url:
+            return zipped("a", ("supply release data.csv", "DWQAR release data.csv"), edit)
+        return zipped("b", ("DW_Network.csv", "WW_Consent.csv", "WW_Network.csv"), edit)
+    return route
+
+
+def run() -> None:
+    live = source()
+    code, data = call(live, "supply", "queenstown")
+    row = data["results"][0]
+    assert code == 0 and (row["unsafe_water_notices"], row["network"]["leakage_index"], row["network"]["household_use_litres_per_day"]) == (3, 6.4, 750), row
+    assert row["rule_results"]["distribution_safety_assurance"] == "Partially met"
+    assert "calendar year 2025" in data["meta"]["latest_data"] and "not show whether the water is safe today" in data["meta"]["note"]
+    code, data = call(live, "supply", "HOO001")
+    net = data["results"][0]["network"]
+    assert data["results"][0]["advisory_days"] == 113 and net["water_lost_m3"] is None and net["not_available_reason"] == "Data Not Available"
+    assert call(live, "supply", "Atlantis")[0] == 2 and call(live, "supply", "Queenstown", "--region", "Narnia")[0] == 2
+    print("[PASS] one supply joins safety notices, rule results and leakage, and keeps gaps as null")
+
+    code, data = call(live, "council", "Watercare")
+    assert [(r["supply_id"], r["lab_bacteria_exceedances"], r["leakage_index"]) for r in data["results"]] == [("AUC003", 3, 2.3)], data
+    code, data = call(live, "council", "Queenstown Lakes", "--limit", "1")
+    assert (data["meta"]["total"], data["meta"]["returned"], data["meta"]["complete"]) == (2, 1, False)
+    code, data = call(live, "council", "Greater Wellington")
+    assert "not in the drinking water report" in data["results"][0]["safety_data"]
+    assert call(live, "council", "council")[0] == 2 and call(live, "council", "Gotham")[0] == 2
+    print("[PASS] council answers join on supply ID across differently named providers")
+
+    code, data = call(live, "rank", "--metric", "leakage")
+    assert [r["value"] for r in data["results"]] == [100, 62, 6.4, 2.3] and data["results"][0]["confidence"] == "1 - Very Uncertain"
+    assert data["meta"]["not_reported"] == 2, "unreported networks are counted, not ranked as zero"
+    code, data = call(live, "rank", "--metric", "water-loss", "--by", "council")
+    assert (data["results"][1]["council"], data["results"][1]["value"]) == ("Queenstown Lakes District Council", 2506326), data
+    assert call(live, "rank", "--metric", "leakage", "--by", "council")[0] == 2
+    assert call(live, "rank", "--metric", "advisory-days")[1]["results"][0]["value"] == 113
+    print("[PASS] rankings count what was not reported and refuse totals that make no sense")
+
+    code, data = call(live, "wastewater", "--council", "Carterton", "--status", "expired")
+    assert [(r["plant"], r["expiry_date"], r["in_use"]) for r in data["results"]] == [("Carterton", "2023-01-17", "No")]
+    assert call(live, "wastewater", "--council", "Waipa")[1]["results"][1]["plant"] is None, "an unmatched plant stays unnamed"
+    assert call(source(lambda n, t: t.replace("2023-01-17 00:00:00", "Unlimited")), "wastewater", "--council", "Carterton")[1]["results"][-1]["expiry_text"] == "Unlimited"
+    print("[PASS] wastewater consents keep the reported status, date and text")
+
+    def private(name: str, text: str) -> str:
+        return text.replace("Queenstown,Networked supply,Queenstown Lakes District Council,Council", "J & M Example Water Supply,Networked supply,J Example,Private and Community") if name.startswith("supply") else text
+
+    code, data = call(source(private), "supply", "QUE001")
+    assert code == 0 and "Example" not in json.dumps(data) and data["results"][0]["supplier"] is None
+    print("[PASS] private suppliers are never named")
+
+    assert call(source(count=500), "supply", "QUE001")[0] == 6, "a cut-off catalogue answer"
+    assert call(source(lambda n, t: t.replace("Infrastructure leakage index", "Leak index")), "rank", "--metric", "leakage")[0] == 6
+    assert call(source(lambda n, t: t.replace("6.4", "six")), "rank", "--metric", "leakage")[0] == 6
+    assert call(source(lambda n, t: t.replace("active in 2025", "active in 2024")), "supply", "QUE001")[0] == 6
+    assert call(source(lambda n, t: t.replace("Expired", "Lapsed").replace("Active", "Live")), "wastewater")[0] == 6
+    check_source_failures("rank", "--metric", "leakage")
+    print("[PASS] changed columns, values and catalogue answers are errors")
+
+
+if __name__ == "__main__":
+    run()
