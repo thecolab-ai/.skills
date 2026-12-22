@@ -260,6 +260,25 @@ def test_status_is_for_the_size_asked_for() -> None:
     assert (shop["status"], shop["offers"]) == ("no_match", 0) and "offer(s) -" not in text, (shop, text)
     shop, text = ask((24, "18.00"), (24, None), (48, "30.00"))
     assert (shop["status"], shop["offers"]) == ("ok", 1) and "1 more in this size without a price" in text, (shop, text)
+    # Regression: when a later page failed, a 2 kg result without a price was counted under 8 kg, and a readable 8 kg one was lost.
+    def half_read(size: str) -> dict[str, Any]:
+        def read(s: Any) -> None:
+            s.add(title=f"Royal Canin Mini Adult {size}", price=None, url="https://x/1")
+            raise shops.nzfetch.FetchError("HTTP 503 from x")
+
+        original = cli.choose_shops
+        cli.choose_shops = lambda *_: [shops.Shop("petdirect", "Petdirect", {"pet"}, "https://petdirect.co.nz", read)]
+        try:
+            data = cli.compare("royal canin mini adult 8kg")
+        finally:
+            cli.choose_shops = original
+        assert cli.failure(data) is None and not data["all_shops_checked"], data
+        return data["shops"][0]
+
+    for size, count in (("2kg", 0), ("8kg", 1)):
+        shop = half_read(size)
+        assert (shop["status"], shop["offers"], shop["results_without_price"]) == ("partial", 0, count), shop
+        assert "could not be reached" in shop["message"] and "no priced 8 kg pack" in shop["message"], shop
     print("[PASS] fixture shop status is about the pack size asked for")
 
 

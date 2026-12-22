@@ -417,6 +417,21 @@ class ProvidersAndSeriesTests(unittest.TestCase):
         self.assertFalse(data["complete"])
         self.assertIn("starts at 2022/23", data["range_note"])
 
+    def test_series_units(self) -> None:
+        # Regression: shares, speeds and revenue were all labelled as counts.
+        for name, definition, values, unit in (
+            ("Percentage of female staff (OECD question)", "Percentage of full time staff", [0.38], "share, 0 to 1"),
+            ("Subscribers with download speeds less than 10Mbps", "Percent of connections with download speeds", [0.0026], "share, 0 to 1"),
+            ("Residential connections with no data cap", "Total percentage of residential connections", [90], "percent"),
+            ("Average inbound International (internet) data traffic (in Mbps)", "Inbound data traffic", [387000], "megabits per second"),
+            ("Amount of residential unmetered and uncharged data (GB)", "Total amount", [], "gigabytes"),
+            ("Fixed network line rental", "Gross retail revenue (excluding GST) from fixed line rental", [732411000], "NZD"),
+            ("From domestic customers when roaming in Australia", "Revenue from domestic customers", [14379000], "NZD"),
+            ("Residential Fibre100 lines", "Number of residential lines with speeds of 100Mbps", [162000], "count"),
+            ("Business connections with a data allowance", "Total number of business connections", [0.017], "not stated"),
+        ):
+            self.assertTrue(self.cli.series_unit(name, definition, values).startswith(unit), name)
+
     def test_series_fails_closed(self) -> None:
         self.assertEqual(self.run_main("series", "--code", "nope")[0], 2)
         self.assertEqual(self.run_main("series", "--search", "nope")[0], 2)

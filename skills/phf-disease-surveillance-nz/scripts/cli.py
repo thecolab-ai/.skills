@@ -153,6 +153,9 @@ def cmd_wastewater(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[
     span = (shown[-1]["week_ending"] - shown[0]["week_ending"]) // timedelta(days=7) + 1
     if span != len(shown):
         warnings.append(f"PARTIAL: {span - len(shown)} week(s) in this period have no result.")
+    unknown = sum(row["sites"] is None for row in shown) if args.region else 0
+    if unknown:
+        warnings.append(f"The source doesn't say how many sites were tested in {unknown} of these weeks.")
     meta["warnings"] = [warning for warning in warnings if warning]
     if not meta["warnings"]:
         del meta["warnings"]

@@ -77,6 +77,9 @@ def changed_files_fail() -> None:
     fails(6, "columns are", ["wastewater"], {"ww_national.csv": ("copies_per_day_per_person", "copies_per_person_per_day")})
     fails(6, "has no rows", ["cases", "measles"], {"National_Total.csv": 'Disease,Report Year,Case Count,"Case rate per 100,000"\n'})
     fails(6, "columns are", ["cases", "measles"], {"National_Total.csv": "<html>Not found</html>"})
+    _, payload = ask(["wastewater", "--region", "waikato", "--weeks", "2"], {"ww_regional.csv": ("Waikato,758614,23000,1", "Waikato,758614,23000,")})
+    assert payload["results"][-1]["sites"] is None and any("how many sites" in w for w in payload["meta"]["warnings"]), payload["meta"]
+    fails(6, "number of sites", ["wastewater", "--region", "waikato"], {"ww_regional.csv": ("Waikato,758614,23000,1", "Waikato,758614,23000,n/a")})
     fails(6, "cut off", ["wastewater"], {"ww_national.csv": "week_end_date,national_pop,copies_per_day_per_person\n2026-12-13,2292000,58"})
     fails(6, "repeats", ["cases", "measles"], {"National_Total.csv": ("Measles,2024,1,suppressed\n", "Measles,2024,1,suppressed\n" * 2)})
     fails(4, "blocked", ["cases", "measles"], {"National_Total.csv": SkillError(4, "network error: blocked")})

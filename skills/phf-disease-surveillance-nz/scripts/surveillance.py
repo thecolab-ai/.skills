@@ -106,6 +106,9 @@ def read_wastewater(regional: bool) -> tuple[str, list[dict[str, Any]]]:
             raise SkillError(6, f"source file changed: week {raw['week_end_date']!r}") from exc
         if not area or (area, week) in seen or not NUMBER.fullmatch(population) or not NUMBER.fullmatch(raw[level]):
             raise SkillError(6, f"source file changed: missing, repeated or unreadable values for {area} {week}")
+        sites = raw["n_sites"] if regional else ""
+        if sites and not NUMBER.fullmatch(sites):
+            raise SkillError(6, f"source file changed: number of sites {sites!r} for {area} {week}")
         seen.add((area, week))
         rows.append(
             {
@@ -113,7 +116,7 @@ def read_wastewater(regional: bool) -> tuple[str, list[dict[str, Any]]]:
                 "week_ending": week,
                 "level": float(raw[level]),
                 "population_covered": int(float(population)),
-                "sites": int(float(raw["n_sites"])) if regional else None,
+                "sites": int(float(sites)) if sites else None,
             }
         )
     return url, sorted(rows, key=lambda row: (row["area"], row["week_ending"]))

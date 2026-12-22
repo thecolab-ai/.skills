@@ -102,7 +102,8 @@ python3 skills/comcom-connectivity-map/scripts/cli.py series --search eSIM
 - `series` years end 30 June and counts are as at 30 June. A null `value` always
   has a `missing_reason`, either the source's own word (`Confidential`) or not
   published. Definitions change between years, so pass on `notes`.
-- Coverage shares are 0 to 1, not percentages.
+- Coverage, speed and data-cap shares are 0 to 1, not percentages. Always read `unit`: the workbook has no unit
+  column, so it comes from the name and definition, and says `not stated` when they don't agree with the figures.
 - Licence: CC BY 4.0 unless ComCom says otherwise on an item
   (<https://www.comcom.govt.nz/using-our-website/copyright/>). Attribute to the
   Commerce Commission.

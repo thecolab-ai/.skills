@@ -426,6 +426,8 @@ def em6_age_warning(newest: Any) -> str | None:
         when = dt.datetime.fromisoformat(str(newest).replace("Z", "+00:00"))
     except ValueError:
         return f"EM6 gives a time that can't be read, so the reading may be old: {newest}"
+    if not re.search(r"\d[T ]\d{2}:?\d{2}", str(newest)):
+        return f"EM6 gives a date but no time of day, so the reading may be hours old: {newest}"
     if when.tzinfo is None:
         when = when.replace(tzinfo=dt.timezone.utc)
     hours = (dt.datetime.now(dt.timezone.utc) - when).total_seconds() / 3600

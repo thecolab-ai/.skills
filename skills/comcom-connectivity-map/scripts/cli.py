@@ -665,19 +665,29 @@ def series_value(raw: str) -> tuple[float | int | None, str | None]:
     return (int(number) if number.is_integer() else number), None
 
 
-def series_unit(statistic: str) -> str:
-    low = statistic.lower()
+def series_unit(statistic: str, definition: str, values: list[float | int]) -> str:
+    """The sheet has no unit column, so read it from the name and definition, and say so when neither tells."""
+    low, meaning = statistic.lower(), definition.lower()
     if "coverage by population" in low:
         return "share of population, 0 to 1"
     if "coverage by land" in low:
         return "share of land area, 0 to 1"
+    if "percentage" in low or re.match(r"(?:total )?percent", meaning):
+        return "share, 0 to 1 (0.38 is 38%)" if all(0 <= v <= 1 for v in values) else "percent"
+    if "(in mbps)" in low:
+        return "megabits per second (Mbps)"
+    if "(gb)" in low:
+        return "gigabytes in the year"
     if re.search(r"\(in tb\)|\btb\b|\(tb\)", low):
         return "terabytes in the year"
     if "minutes" in low:
         return "minutes in the year"
-    if re.search(r"revenue|investment|payments", low):
+    if re.search(r"revenue|investment|payments", low) or re.match(r"(?:[a-z]+ ){0,4}(?:revenue|capital expenditure)\b", meaning):
         return "NZD in the year; see definition for GST"
-    return "count as the source defines it"
+    counted = r"\b(?:number|quantity|subscribers?|connections?|lines|sim cards?|staff|messages)\b"
+    if re.search(counted, f"{low} {meaning}") and all(isinstance(v, int) for v in values):
+        return "count as the source defines it"
+    return "not stated by the source; see definition"
 
 
 def parse_series(rows: list[list[str]], source_url: str) -> list[dict[str, Any]]:
@@ -706,7 +716,7 @@ def parse_series(rows: list[list[str]], source_url: str) -> list[dict[str, Any]]
             {
                 "code": cell(0),
                 "statistic": cell(name_col),
-                "unit": series_unit(cell(name_col)),
+                "unit": series_unit(cell(name_col), cell(def_col), [v["value"] for v in values if v["value"] is not None]),
                 "definition": cell(def_col),
                 "notes": cell(notes_col) or None,
                 "values": values,

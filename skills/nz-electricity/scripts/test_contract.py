@@ -511,7 +511,7 @@ def test_a_frozen_em6_feed_is_not_current() -> None:
         for when in (at(0.6), at(1.4), at(0.6, "")):
             data, text = ask(command, when)
             assert data["complete"] is True and data["warnings"] == [] and "WARNING" not in text, (command, when, data)
-        for when, words in ((at(24), "24 hours old"), (at(24, ""), "24 hours old"), (at(120), "5 days old"), ("soon", "can't be read"), (None, "no time")):
+        for when, words in ((at(24), "24 hours old"), (at(24, ""), "24 hours old"), (at(120), "5 days old"), ("soon", "can't be read"), (at(0.6)[:10], "no time of day"), (None, "no time")):
             data, text = ask(command, when)
             assert data["complete"] is False and words in data["warnings"][0] and "WARNING" in text and words in text, (command, when, data)
 

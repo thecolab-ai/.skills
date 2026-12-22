@@ -66,7 +66,7 @@ def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | 
     if error is not None:
         status = "changed" if isinstance(error, shop_readers.PageChanged) else "blocked" if shop_readers.is_block(error) else "unavailable"
         reason = {"changed": f"the page format may have changed: {error}", "blocked": f"the shop refused this connection ({shop_readers.why(error)})", "unavailable": f"the shop could not be reached ({shop_readers.why(error)})"}[status]
-        if search.offers:
+        if search.offers or search.unpriced:  # a match without a price was still read
             record.update(status="partial", message=f"some products could not be read; {reason}")
         else:
             record.update(status=status, message=reason)
