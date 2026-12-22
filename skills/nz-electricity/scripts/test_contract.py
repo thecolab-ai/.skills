@@ -573,10 +573,11 @@ def test_demand_says_which_periods_are_missing() -> None:
         return _run(["demand", "--from", "2026-11-03", *extra], lambda u: body)[:2]
 
     head = _demand_csv().decode().split("Demand ($)\n")[0]
-    whole = "".join(f"03/11/2026 {n // 2:02d}:{n % 2 * 30:02d}:00,x,NZ,New Zealand,1.5,100\n" for n in range(48))
+    END = "04/11/2026 00:00:00"
+    whole = "".join(f"03/11/2026 {n // 2:02d}:{n % 2 * 30:02d}:00,{END},NZ,New Zealand,1.5,100\n" for n in range(48))
     data = json.loads(ask((head + "Demand ($)\n" + whole).encode(), "--json")[1])
     assert data["complete"] is True and data["count"] == 48 and data["summary"]["total_gwh"] == 72, data["warnings"]
-    blank = whole.replace("12:00:00,x,NZ,New Zealand,1.5", "12:00:00,x,NZ,New Zealand,")
+    blank = whole.replace(f"12:00:00,{END},NZ,New Zealand,1.5", f"12:00:00,{END},NZ,New Zealand,")
     data = json.loads(ask((head + "Demand ($)\n" + blank).encode(), "--json")[1])
     assert data["complete"] is False and data["count"] == 47 and "2026-11-03T12:00:00" in data["warnings"][0], data["warnings"]
     code, text = ask((head + "Demand ($)\n" + "".join(whole.splitlines(True)[:40])).encode())
@@ -614,6 +615,84 @@ def test_demand_labels_of_the_repeated_hour_are_not_clock_times() -> None:
     normal = json.loads(_run(["demand", "--from", "2026-11-03", "--json"], lambda u: rows("03/11/2026", halves).encode())[1])
     assert normal["warnings"] == [] and not ends(normal), normal["warnings"]
     assert _run(["demand", "--from", "2026-04-05"], lambda u: body.encode())[1].count("EMI label, not a clock time") == 2
+
+
+def test_demand_times_that_cannot_be_read_are_a_changed_report() -> None:
+    """Regression: a blank period start ended in a traceback, and a blank end was given as one of EMI's labels."""
+    for day in ("05/04/2026", "03/11/2026"):
+        iso = "-".join(reversed(day.split("/")))
+        for begin, end in (("", f"{day} 00:30:00"), (f"{day} 00:00:00", ""), ("2026/04/05", f"{day} 00:30:00"), (f"{day} 00:00:00", "soon")):
+            body = (_demand_csv().decode() + f"{begin},{end},NZ,New Zealand,1.5,100\n").encode()
+            rc, out, err, _ = _run(["demand", "--from", iso, "--json"], lambda u: body)
+            assert (rc, out) == (6, "") and "is not a time" in err, (day, begin, end, rc, out, err)
+
+
+def test_prices_say_what_is_missing() -> None:
+    """Regression: half hours without a price were dropped and the average read as the whole day's."""
+    def ask(rows: list[tuple[str, str, str, str]], *extra: str) -> tuple:
+        return _run(["prices", "--node", "OTA2201", "--from", "2026-11-03", *extra], lambda u: _price_csv(*rows))[:3]
+
+    whole = [("2026-11-03", str(n), "OTA2201", "100") for n in range(1, 49)]
+    data = json.loads(ask(whole, "--json")[1])
+    assert data["complete"] is True and data["warnings"] == [] and data["count"] == 48, data["warnings"]
+    for rows in (whole[:-1], [*whole[:-1], ("2026-11-03", "48", "OTA2201", "")], [*whole[:-1], whole[0]]):
+        data = json.loads(ask(rows, "--json")[1])
+        assert data["complete"] is False and data["count"] == 47 and "2026-11-03 has 47 of 48" in data["warnings"][0], data["warnings"]
+    assert "WARNING: The average" in ask(whole[:-1])[1]
+    data = json.loads(ask(whole, "--to", "2026-11-04", "--json")[1])
+    assert data["complete"] is False and "2026-11-04 has 0 of 48" in data["warnings"][0], data["warnings"]
+    data = json.loads(ask([("2026-11-03", "1", "BEN2201", "100")], "--json")[1])
+    assert data["complete"] is False and "no prices for OTA2201" in data["warnings"][0], data["warnings"]
+    for bad in (("", "1", "OTA2201", "100"), ("soon", "1", "OTA2201", "100"), ("2026-11-03", "", "OTA2201", "100"), ("2026-11-03", "1", "OTA2201", "7")):
+        rc, out, err = ask([*whole, bad], "--json")
+        assert (rc, out) == (6, "") and "schema failure" in err, (bad, rc, out, err)
+
+    def daily(url: str) -> bytes:  # no month file yet, and only the first day's file is out
+        if "20261103" not in url:
+            _fail_503(url)
+        return _price_csv(*whole)
+    data = json.loads(_run(["prices", "--node", "OTA2201", "--from", "2026-11-03", "--to", "2026-11-04", "--json"], daily)[1])
+    assert data["complete"] is False and data["missing_dates"] == ["2026-11-04"] and data["warnings"] == ["No price file could be read for: 2026-11-04"], data["warnings"]
+
+
+def test_generation_counts_every_plant_of_a_fuel() -> None:
+    """Regression: EMI writes geothermal as Geo and GEO and wind as Wind and WIN; one was left out, and --type geothermal and cogen found nothing."""
+    head = "Site_Code,POC_Code,Nwk_Code,Gen_Code,Fuel_Code,Tech_Code,Trading_Date," + ",".join(f"TP{n}" for n in range(1, 51))
+    plants = [("ohaaki", "Geo", "Geo"), ("te_huka_3", "GEO", "GEO"), ("twf_3", "Wind", "Wind"), ("kaiwera", "WIN", "ONW"), ("whareroa", "Gas", "Cogen"),
+              ("huntly", "Gas", "Thrml"), ("rotohiko", "ELE", "BAT"), ("lodestone", "SOL", "PV"), ("lauriston", "Solar", "Solar")]
+    def month(first: str, count: int, change=lambda cells: cells) -> bytes:
+        lines = [head]
+        for offset in range(count):
+            day = dt.date.fromisoformat(first) + dt.timedelta(days=offset)
+            for name, fuel, tech in plants:
+                figures = ["1000"] * cli.trading_periods(day)
+                lines.append(",".join(change(["S", "P", "N", name, fuel, tech, day.isoformat(), *figures, *[""] * (50 - len(figures))])))
+        return ("\n".join(lines) + "\n").encode()
+    def ask(body: bytes, *extra: str, when: str = "2026-11") -> tuple:
+        rc, out, err, _ = _run(["generation", "--month", when, *extra], lambda u: body)
+        return rc, out, err
+    body = month("2026-11-01", 30)
+    data = json.loads(ask(body, "--json")[1])
+    assert data["complete"] is True and data["warnings"] == [], data["warnings"]
+    each = 30 * 48 / 1000
+    assert {f["fuel_type"]: f["gwh"] for f in data["fuel_totals"]} == {"Geothermal": 2 * each, "Wind": 2 * each, "Gas": 2 * each, "Solar": 2 * each, "Battery": each}, data["fuel_totals"]
+    for kind, count in (("geothermal", 2), ("wind", 2), ("solar", 2), ("cogen", 1), ("co-generation", 1), ("gas", 2), ("battery", 1)):
+        data = json.loads(ask(body, "--type", kind, "--json")[1])
+        assert data["total_plants"] == count and data["total_gwh"] == round(count * each, 3), (kind, data)
+    data = json.loads(ask(body, "--type", "coal", "--json")[1])
+    assert data["total_gwh"] is None and data["complete"] is False and "no Coal" in data["warnings"][0], data["warnings"]
+    assert "Total: not known" in ask(body, "--type", "coal")[1]
+    # The clock-change months are whole with 50 and 46 half hours on one day.
+    for when, count in (("2026-04", 30), ("2026-09", 30)):
+        data = json.loads(ask(month(f"{when}-01", count), "--json", when=when)[1])
+        assert data["complete"] is True, data["warnings"]
+    data = json.loads(ask(month("2026-11-01", 12), "--json")[1])
+    assert data["complete"] is False and "12 of the month's 30 days" in data["warnings"][0], data["warnings"]
+    blank = month("2026-11-01", 30, lambda c: [*c[:10], "", *c[11:]] if c[3] == "ohaaki" and c[6] == "2026-11-05" else c)
+    text = ask(blank)[1]
+    assert "WARNING" in text and "ohaaki (1)" in text, text
+    rc, out, err = ask(month("2026-11-01", 1, lambda c: [*c[:6], "", *c[7:]]), "--json")
+    assert (rc, out) == (6, "") and "schema failure" in err, (rc, out, err)
 
 
 def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
@@ -683,6 +762,9 @@ def main() -> int:
     test_carbon_says_which_figures_are_missing()
     test_demand_says_which_periods_are_missing()
     test_demand_labels_of_the_repeated_hour_are_not_clock_times()
+    test_demand_times_that_cannot_be_read_are_a_changed_report()
+    test_prices_say_what_is_missing()
+    test_generation_counts_every_plant_of_a_fuel()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_an_error_page_that_stalls_is_still_an_error()
     test_rate_limited_outage_feed_exits_4()

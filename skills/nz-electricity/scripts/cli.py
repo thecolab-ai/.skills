@@ -20,7 +20,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any, Callable, Iterable
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -224,8 +224,24 @@ FUEL_ALIASES = {
     "coal": "Coal",
     "diesel": "Diesel",
     "biogas": "Biogas",
-    "cogen": "Co-generation",
-    "co-generation": "Co-generation",
+    "solar": "Solar",
+    "wood": "Wood",
+    "battery": "Battery",
+    "cogen": "Cogen",
+    "co-generation": "Cogen",
+}
+
+# EMI's generation files name the same fuel or technology differently from one plant to the next.
+GENERATION_CODES = {
+    "geo": "Geothermal",
+    "hyd": "Hydro",
+    "win": "Wind",
+    "onw": "Wind",
+    "sol": "Solar",
+    "pv": "Solar",
+    "ele": "Battery",
+    "bat": "Battery",
+    "thrml": "Thermal",
 }
 
 DEMAND_REGION_ALIASES = {
@@ -615,6 +631,14 @@ def iso_date_from_emi(raw: str) -> str:
     return raw
 
 
+def emi_date(raw: str | None, what: str) -> dt.date:
+    """A date in an EMI file. One that cannot be read means the file has changed, not that the input was bad."""
+    try:
+        return dt.date.fromisoformat(iso_date_from_emi(raw or ""))
+    except ValueError:
+        die(f"schema failure: EMI's {what} is not a date: {raw!r}", 6)
+
+
 def as_float(raw: Any) -> float | None:
     """Parse an upstream numeric cell. Blank or non-numeric text gives None;
     a non-finite value (NaN, inf, or an overflowing literal such as 1e999) is
@@ -760,13 +784,12 @@ def cmd_carbon(args: argparse.Namespace) -> None:
     emit(data, args.json, render_carbon)
 
 
-def nz_datetime(raw: str) -> str:
-    raw = raw.strip()
+def nz_datetime(raw: str | None, what: str) -> str:
+    text = (raw or "").strip()
     try:
-        parsed = dt.datetime.strptime(raw, "%d/%m/%Y %H:%M:%S")
-        return parsed.isoformat()
+        return dt.datetime.strptime(text, "%d/%m/%Y %H:%M:%S").isoformat()
     except ValueError:
-        return raw
+        die(f"schema failure: EMI's {what} is not a time: {text!r}", 6)
 
 
 def resolve_demand_region(raw: str | None) -> tuple[str, str | None, str]:
@@ -830,7 +853,8 @@ def cmd_demand(args: argparse.Namespace) -> None:
         if region_id and row.get("Region ID") != region_id:
             continue
         # EMI gives every period its own start, also in the hour repeated when the clocks go back.
-        period = (row.get("Region ID"), nz_datetime(row.get("Period start", "")))
+        period = (row.get("Region ID"), nz_datetime(row.get("Period start"), "period start"))
+        until = nz_datetime(row.get("Period end"), "period end")
         if period in seen:
             if seen[period] != row:
                 die(f"schema failure: EMI gives two different figures for {period[0]} at {period[1]}", 6)
@@ -842,19 +866,19 @@ def cmd_demand(args: argparse.Namespace) -> None:
         value = as_float(row.get("Demand (GWh)"))
         cost = as_float(row.get("Demand ($)"))
         if value is None:
-            blank.append(nz_datetime(row.get("Period start", "")))
+            blank.append(period[1])
             continue
         demand.append(
             {
-                "period_start": nz_datetime(row.get("Period start", "")),
-                "period_end": nz_datetime(row.get("Period end", "")),
+                "period_start": period[1],
+                "period_end": until,
                 "region_id": row.get("Region ID"),
                 "region": row.get("Region"),
                 "demand_gwh": value,
                 "average_mw": round(value * 2000, 1),
                 "demand_dollars": cost,
                 **({} if period[1][14:19] in ("00:00", "30:00") else {"time_is_label": True}),
-                **({"end_is_label": True} if end_is_label(period[1], nz_datetime(row.get("Period end", ""))) else {}),
+                **({"end_is_label": True} if end_is_label(period[1], until) else {}),
             }
         )
 
@@ -880,7 +904,7 @@ def cmd_demand(args: argparse.Namespace) -> None:
     labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
     ends = sorted({f"{row['period_end']} (for the period from {row['period_start'][11:16]})" for row in demand if "end_is_label" in row})
     if ends:
-        warnings.append("The clocks change in these dates, and these period ends are EMI's labels, not the time a clock showed: " + ", ".join(ends[:6])
+        warnings.append("The clocks change in these dates, and these period ends are EMI's labels, not the clock time when the period ended: " + ", ".join(ends[:6])
                         + (f" and {len(ends) - 6} more" if len(ends) > 6 else "") + ". Every period is half an hour long")
     if labels:
         warnings.append("These period starts are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
@@ -980,7 +1004,7 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
         for row in reader:
             if None in row or None in row.values() or not row.get("Month end"):
                 die(f"GUEHMT CSV from {source_url} has a broken row, so part of it may be missing", 6)
-            month_end = iso_date_from_emi(row.get("Month end", ""))
+            month_end = emi_date(row.get("Month end"), "month end").isoformat()
             rows.append(
                 {
                     "month_end": month_end,
@@ -1231,17 +1255,14 @@ def monthly_price_source_urls(yyyymm: str) -> list[str]:
 
 def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) -> tuple[list[dict[str, str]], str | None]:
     def keep(row: dict[str, str]) -> bool:
-        row_date = parse_date(iso_date_from_emi(row.get("TradingDate", "")))
-        return start <= row_date <= end and row.get("PointOfConnection", "").upper() == node
+        return row.get("PointOfConnection", "").upper() == node and start <= emi_date(row.get("TradingDate"), "trading date") <= end
 
     return try_csv_rows(monthly_price_source_urls(yyyymm), keep)
 
 
 def price_rows_from_day(node: str, day: dt.date) -> tuple[list[dict[str, str]], str | None]:
-    day_iso = day.isoformat()
-
     def keep(row: dict[str, str]) -> bool:
-        return iso_date_from_emi(row.get("TradingDate", "")) == day_iso and row.get("PointOfConnection", "").upper() == node
+        return row.get("PointOfConnection", "").upper() == node and emi_date(row.get("TradingDate"), "trading date") == day
 
     return try_csv_rows(price_source_urls(day), keep)
 
@@ -1292,14 +1313,24 @@ def cmd_prices(args: argparse.Namespace) -> None:
         )
 
     prices = []
+    found: dict[tuple[str, int], float | None] = {}
     for row in rows:
         value = as_float(row.get("DollarsPerMegawattHour"))
+        period = as_int(row.get("TradingPeriod"))
+        if not period:
+            die(f"schema failure: EMI's trading period is not a number: {row.get('TradingPeriod')!r}", 6)
+        key = (iso_date_from_emi(row.get("TradingDate", "")), period)
+        if key in found:
+            if found[key] != value:
+                die(f"schema failure: EMI gives two different prices for {node} on {key[0]}, trading period {period}", 6)
+            continue
+        found[key] = value
         if value is None:
             continue
         prices.append(
             {
-                "trading_date": iso_date_from_emi(row.get("TradingDate", "")),
-                "trading_period": as_int(row.get("TradingPeriod")) or 0,
+                "trading_date": key[0],
+                "trading_period": period,
                 "point_of_connection": row.get("PointOfConnection"),
                 "dollars_per_mwh": value,
             }
@@ -1311,6 +1342,19 @@ def cmd_prices(args: argparse.Namespace) -> None:
         "max": round2(max(values) if values else None),
         "average": round2(statistics.fmean(values) if values else None),
     }
+    warnings = []
+    if missing_sources:
+        warnings.append("No price file could be read for: " + ", ".join(missing_sources[:10])
+                        + (f" and {len(missing_sources) - 10} more days" if len(missing_sources) > 10 else ""))
+    if not found:
+        warnings.append(f"The files that were read have no prices for {node}. Check the point of connection code")
+    else:
+        priced = Counter(row["trading_date"] for row in prices)
+        short = [f"{day} has {priced[day.isoformat()]} of {trading_periods(day)}" for day in dates_between(start, end)
+                 if day.isoformat() not in missing_sources and priced[day.isoformat()] < trading_periods(day)]
+        if short:
+            warnings.append("The average, minimum and maximum cover only the trading periods with a price: " + "; ".join(short[:5])
+                            + (f"; and {len(short) - 5} more days" if len(short) > 5 else ""))
     data = {
         "source": "EMI Final and Interim Energy Prices CSV datasets",
         "source_url": EMI_FINAL_PRICES,
@@ -1322,6 +1366,8 @@ def cmd_prices(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "sources": sorted(set(sources)),
         "missing_dates": sorted(set(missing_sources)),
+        "complete": not warnings,
+        "warnings": warnings,
         "prices": prices,
     }
     emit(data, args.json, render_prices)
@@ -1338,15 +1384,16 @@ def normalise_fuel(raw: str | None) -> str | None:
     return FUEL_ALIASES.get(key, raw.strip())
 
 
-def row_kwh(row: dict[str, str]) -> float:
-    total = 0.0
-    for key, value in row.items():
-        if not key.startswith("TP"):
-            continue
-        parsed = as_float(value)
-        if parsed is not None:
-            total += parsed
-    return total
+def generation_code(raw: str | None) -> str:
+    code = (raw or "").strip()
+    return GENERATION_CODES.get(code.lower(), code) or "Unknown"
+
+
+def row_kwh(row: dict[str, str], periods: int) -> tuple[float, int]:
+    """A plant's output for one day, and how many of the day's trading periods have no figure."""
+    figures = {key: as_float(value) for key, value in row.items() if key.startswith("TP")}
+    known = [value for value in figures.values() if value is not None]
+    return sum(known), sum(figures.get(f"TP{n}") is None for n in range(1, periods + 1))
 
 
 def cmd_generation(args: argparse.Namespace) -> None:
@@ -1366,19 +1413,28 @@ def cmd_generation(args: argparse.Namespace) -> None:
     plant_totals: dict[tuple[str, str, str, str], float] = defaultdict(float)
     input_rows = 0
     matched_rows = 0
+    days: set[dt.date] = set()
+    kinds: set[str] = set()
+    gaps: dict[str, int] = defaultdict(int)
     for row in rows:
         input_rows += 1
-        fuel = row.get("Fuel_Code") or "Unknown"
-        if fuel_filter and fuel.lower() != fuel_filter.lower():
+        day = emi_date(row.get("Trading_Date"), "trading date")
+        days.add(day)
+        fuel, tech = generation_code(row.get("Fuel_Code")), generation_code(row.get("Tech_Code"))
+        kinds.add(fuel)
+        # Co-generation is how a plant runs, not what it burns, so EMI gives it as a technology.
+        if fuel_filter and fuel_filter != (tech if fuel_filter == "Cogen" else fuel):
             continue
         matched_rows += 1
-        kwh = row_kwh(row)
+        kwh, absent = row_kwh(row, trading_periods(day))
+        if absent:
+            gaps[row.get("Gen_Code") or "unknown"] += absent
         fuel_totals[fuel] += kwh
-        tech_totals[row.get("Tech_Code") or "Unknown"] += kwh
+        tech_totals[tech] += kwh
         key = (
             row.get("Gen_Code") or "unknown",
-            row.get("Fuel_Code") or "Unknown",
-            row.get("Tech_Code") or "Unknown",
+            fuel,
+            tech,
             row.get("Site_Code") or "",
         )
         plant_totals[key] += kwh
@@ -1411,6 +1467,20 @@ def cmd_generation(args: argparse.Namespace) -> None:
         for key, kwh in sorted(plant_totals.items(), key=lambda item: item[1], reverse=True)
     ]
     limit = args.limit if args.limit is not None else 20
+    warnings = []
+    first = dt.date(int(yyyymm[:4]), int(yyyymm[4:]), 1)
+    month_days = list(dates_between(first, (first + dt.timedelta(days=31)).replace(day=1) - dt.timedelta(days=1)))
+    lacking = [day.isoformat() for day in month_days if day not in days]
+    if lacking:
+        warnings.append(f"EMI's file has {len(month_days) - len(lacking)} of the month's {len(month_days)} days, so the totals are not for a whole month. Missing: "
+                        + ", ".join(lacking[:5]) + (f" and {len(lacking) - 5} more" if len(lacking) > 5 else ""))
+    if gaps:
+        named = [f"{plant} ({count})" for plant, count in sorted(gaps.items())]
+        warnings.append("Some plants have half hours without a figure, left out of the totals: " + ", ".join(named[:5])
+                        + (f" and {len(named) - 5} more" if len(named) > 5 else ""))
+    if not matched_rows:
+        warnings.append(f"EMI's file lists no {fuel_filter or 'plant'} output for this month, which does not show there was none. It lists: "
+                        + (", ".join(sorted(kinds)) or "nothing"))
     data = {
         "source": "EMI Generation output by plant CSV dataset",
         "source_url": source_url,
@@ -1418,8 +1488,10 @@ def cmd_generation(args: argparse.Namespace) -> None:
         "fuel_filter": fuel_filter,
         "input_rows": input_rows,
         "matched_rows": matched_rows,
-        "total_gwh": round(total_kwh / 1_000_000, 3),
+        "total_gwh": round(total_kwh / 1_000_000, 3) if matched_rows else None,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
+        "complete": not warnings,
+        "warnings": warnings,
         "fuel_totals": fuel_items,
         "technology_totals": tech_items,
         "returned_plants": min(len(plant_items), limit),
@@ -2344,8 +2416,7 @@ def render_prices(data: dict[str, Any]) -> str:
             f"Average {money(summary.get('average'))}/MWh  "
             f"min {money(summary.get('min'))}  max {money(summary.get('max'))}"
         )
-    if data.get("missing_dates"):
-        lines.append(f"Missing source files: {', '.join(data['missing_dates'])}")
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
     lines.append("")
     for item in prices[:24]:
         lines.append(
@@ -2360,8 +2431,9 @@ def render_prices(data: dict[str, Any]) -> str:
 def render_generation(data: dict[str, Any]) -> str:
     lines = [
         f"EMI generation output by plant: {data.get('month')} ({data.get('elapsed_ms')} ms)",
-        f"Total: {data.get('total_gwh')} GWh",
+        f"Total: {data.get('total_gwh')} GWh" if data.get("total_gwh") is not None else "Total: not known",
     ]
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
     if data.get("fuel_filter"):
         lines.append(f"Fuel filter: {data.get('fuel_filter')}")
     lines.append("")

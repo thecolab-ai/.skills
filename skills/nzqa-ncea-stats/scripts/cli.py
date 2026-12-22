@@ -396,7 +396,7 @@ def cmd_standard(args: argparse.Namespace) -> dict[str, Any]:
         for row in rows
     ]
     records.sort(key=lambda r: (r["academic_year"], r["version"]))
-    return envelope(records, about, args, None, [*gaps, "A standard can have two versions in one year; add their counts, not their percentages"])
+    return envelope(records, about, args, None, [*gaps, "A standard can have more than one version in a year. Add results_assessed across versions, not percentages; students_entered may count a student once per version"])
 
 
 def cmd_files(args: argparse.Namespace) -> dict[str, Any]:
