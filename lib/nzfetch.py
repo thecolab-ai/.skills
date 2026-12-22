@@ -126,7 +126,15 @@ SAFE_CALLER_REDIRECT_HEADERS = frozenset(
 
 
 class FetchError(Exception):
-    """A non-recoverable fetch failure (a real HTTP error, bad URL, bad body)."""
+    """A non-recoverable fetch failure (a real HTTP error, bad URL, bad body).
+
+    ``status`` is the HTTP status when the source answered with an error, and
+    ``retry_after`` its raw Retry-After header, which a 503 can carry too.
+    Both are None when the source did not answer.
+    """
+
+    status: int | None = None
+    retry_after: str | None = None
 
 
 class ResponseTooLarge(FetchError):
@@ -718,7 +726,10 @@ def fetch_bytes(
                 elif retry_after is not None:
                     last_retry_after = retry_after
                 continue
-            raise FetchError(f"HTTP {e.code} from {url}") from e
+            failure = FetchError(f"HTTP {e.code} from {url}")
+            failure.status = e.code
+            failure.retry_after = e.headers.get("Retry-After") if e.headers is not None else None
+            raise failure from e
         except urllib.error.URLError as e:
             last = f"network error: {e.reason}"
             last_status = None

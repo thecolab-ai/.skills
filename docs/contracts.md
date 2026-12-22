@@ -129,7 +129,7 @@ and exit with the numeric `error.code` from the exit-code table below. Error
 types are `invalid_input`, `missing_configuration`, `blocked`,
 `upstream_unavailable`, `schema_failure`, and `unsupported_operation` for codes
 2 through 7 respectively. Preserve an upstream `Retry-After` value in optional
-`error.retry_after` when rate-limited. Do not report access, network, or parser
+`error.retry_after` when rate-limited or unavailable. Do not report access, network, or parser
 failures as successful empty results.
 
 Spatial data commands accept `--bbox minLon,minLat,maxLon,maxLat` where spatial

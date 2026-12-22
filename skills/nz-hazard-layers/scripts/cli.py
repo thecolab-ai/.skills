@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import math
 import pathlib
@@ -17,7 +18,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_failures import combine, describe  # noqa: E402
+from source_failures import combine, describe, ranked  # noqa: E402
 
 MAPPED = "mapped here"
 NOT_MAPPED = "not mapped here"
@@ -38,7 +39,7 @@ EVACUATION_ZONES = {"Red", "Orange", "Yellow", "Purple", "Blue Inundation", "Bet
 OUTSIDE_ZONES = {"Inland", "Outside Inland", "Safe"}
 
 
-_down: set[str] = set()  # hosts that failed during this run, so one dead server costs one timeout
+_down: set[str] = set()  # hosts that did not answer during this run, so one dead server costs one timeout
 
 
 class SkillError(Exception):
@@ -53,11 +54,23 @@ class ArgumentParser(argparse.ArgumentParser):
         raise SkillError(2, message)
 
 
+def cites_url(read):
+    """Make any failure name the layer that was really asked for: the function's first argument."""
+    @functools.wraps(read)
+    def wrapped(url: str, *args: Any, **kwargs: Any):
+        try:
+            return read(url, *args, **kwargs)
+        except SkillError as exc:
+            exc.meta.setdefault("source_url", url)
+            raise
+    return wrapped
+
+
 def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     full = f"{url}?{urllib.parse.urlencode({**params, 'f': 'json'})}"
     host = urllib.parse.urlparse(url).hostname or ""
     if host in _down:
-        raise SkillError(5, f"network error: skipped, {host} already failed during this check")
+        raise SkillError(5, f"network error: skipped, {host} did not answer earlier in this check", meta={"requested": False})
     try:
         data = nzfetch.fetch_json(full, timeout=25, allowed_hosts=SOURCE_HOSTS)
     except nzfetch.RateLimited as exc:
@@ -65,8 +78,9 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     except nzfetch.Blocked as exc:
         raise SkillError(4, f"network error: {exc}") from exc
     except nzfetch.FetchError as exc:
-        _down.add(host)
-        raise SkillError(5, f"network error: {exc}") from exc
+        if exc.status is None:  # an HTTP error is about one layer; the server's other maps may still work
+            _down.add(host)
+        raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
     if not isinstance(data, dict):
         raise SkillError(6, "map service did not return an object")
     if data.get("error"):
@@ -74,6 +88,7 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     return data, full
 
 
+@cites_url
 def at_point(url: str, point: tuple[float, float], fields: list[str], metres: int = 0) -> tuple[list[dict[str, Any]], str]:
     """Attributes of every feature at the point, limited to the named fields."""
     params: dict[str, Any] = {"where": "1=1", "geometry": f"{point[1]},{point[0]}", "geometryType": "esriGeometryPoint", "inSR": 4326,
@@ -92,6 +107,7 @@ def at_point(url: str, point: tuple[float, float], fields: list[str], metres: in
     return rows, full
 
 
+@cites_url
 def layer_date(url: str, expect: str) -> str | None:
     """Confirm the layer is still the one we checked, and return its last data edit."""
     data, _ = fetch(url)
@@ -145,6 +161,7 @@ def check_council_layer(row: dict[str, Any], point: tuple[float, float]) -> dict
                   **({"caveat": row["caveat"]} if row["caveat"] else {}))
 
 
+@cites_url
 def coverage_hit(url: str, point: tuple[float, float]) -> bool:
     data, _ = fetch(f"{url}/query", where="1=1", geometry=f"{point[1]},{point[0]}", geometryType="esriGeometryPoint", inSR=4326,
                     spatialRel="esriSpatialRelIntersects", returnCountOnly="true")
@@ -201,7 +218,7 @@ def check_faults(point: tuple[float, float], which: str) -> dict[str, Any]:
     # Coverage polygons: "High-res available", "No high-res data yet" (land) or "No data coming" (sea).
     labels = {row["label"] for row in at_point(registry.FAULT_COVERAGE, point, ["label"])[0]}
     if labels - {"High-res available", "No high-res data yet", "No data coming"}:
-        raise SkillError(6, f"unrecognised fault coverage label {sorted(labels)}")
+        raise SkillError(6, f"unrecognised fault coverage label {sorted(labels)}", meta={"source_url": registry.FAULT_COVERAGE})
     base = {"publisher": "GNS Science (Earth Sciences New Zealand)", "date": f"{NOT_STATED}; updated from time to time without notice",
             "licence": registry.GNS_LICENCE}
     if which == "traces":
@@ -263,7 +280,7 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
         region, district = locate(point)
     except SkillError as exc:
         raise SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after,
-                         meta={"source_url": registry.REGIONS}) from exc
+                         meta={"source_url": registry.REGIONS, **exc.meta}) from exc
     checks: list[tuple[str, str, str, Any]] = []
     if "tsunami" in hazards:
         checks.append(("tsunami", "Tsunami evacuation zones (national)", registry.TSUNAMI, lambda: check_tsunami(point)))
@@ -274,16 +291,18 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
     for row in registry.LAYERS:
         if row["hazard"] in hazards and row["region"] == region and (not row["districts"] or district in row["districts"]):
             checks.append((row["hazard"], row["layer"], row["url"], lambda row=row: check_council_layer(row, point)))
-    results, failed, failures = [], [], []
+    results, failures, details = [], [], {}
     for hazard, name, url, check in checks:
         try:
             results.append(check())
         except SkillError as exc:
             failures.append((name, exc))
-            failed.append({"hazard": hazard, "layer": name, "layer_url": url, **describe(exc)})
+            # layer_url is the map; source_url is the request that failed, which can be a coverage layer.
+            details[exc] = {"hazard": hazard, "layer": name, "layer_url": url, "source_url": url, **exc.meta, **describe(exc)}
+    failed = [details[exc] for _, exc in ranked(failures)]
     if failed and not results:
         code, message, retry_after = combine(failures)
-        url = next(gap["layer_url"] for gap in failed if gap["code"] == code)
+        url = next(gap["source_url"] for gap in failed if gap.get("requested", True))  # a skipped map always follows one that was asked
         raise SkillError(code, f"every map failed: {message}", retry_after, meta={"source_url": url, "could_not_check": failed})
     place = " / ".join(filter(None, [district, region])) or "outside every council area"
     for hazard in hazards:
@@ -371,7 +390,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = {**provenance(registry.TSUNAMI, PUBLISHER, licence=LICENCE), **exc.meta}
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-hazard-layers: {exc}", file=sys.stderr)
+            print(f"nz-hazard-layers: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
         return exc.code
     meta = {**provenance(details.pop("source_url"), PUBLISHER, licence=LICENCE), **details}
     if args.json:

@@ -37,6 +37,15 @@ def describe(exc: Any) -> dict[str, Any]:
     return entry
 
 
+def ranked(failures: list[tuple[str, Any]]) -> list[tuple[str, Any]]:
+    """The failures in the order they are reported, whatever order the sources were asked in."""
+    def rank(failure: tuple[str, Any]) -> tuple[int, str]:
+        code = failure[1].code
+        return (CODE_ORDER.index(code) if code in CODE_ORDER else len(CODE_ORDER), failure[0])
+
+    return sorted(failures, key=rank)
+
+
 def combine(failures: list[tuple[str, Any]]) -> tuple[int, str, str | None]:
     """Return one (code, message, retry_after) for sources that all failed.
 
@@ -44,11 +53,7 @@ def combine(failures: list[tuple[str, Any]]) -> tuple[int, str, str | None]:
     names every source, starting with one that has the returned code. The retry time is
     the longest any source asked for.
     """
-    def rank(failure: tuple[str, Any]) -> tuple[int, str]:
-        code = failure[1].code
-        return (CODE_ORDER.index(code) if code in CODE_ORDER else len(CODE_ORDER), failure[0])
-
-    ordered = sorted(failures, key=rank)
+    ordered = ranked(failures)
     waits = [exc.retry_after for _, exc in ordered if exc.retry_after is not None]
     longest = max(waits, key=lambda value: (seconds if (seconds := retry_seconds(value)) is not None else -1.0), default=None)
     return ordered[0][1].code, "; ".join(f"{name}: {exc}" for name, exc in ordered), longest

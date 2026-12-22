@@ -169,6 +169,32 @@ class HazardLayers(unittest.TestCase):
         payload = self.at("fault", at={registry.FAULT_TRACES: limited})
         self.assertEqual([gap.get("retry_after") for gap in payload["meta"]["could_not_check"]], ["120"])
 
+    def test_a_missing_layer_does_not_hide_another_map_on_the_same_server(self):
+        """Regression: a 404 on one fault layer stopped the other fault map being asked, so a mapped zone was lost."""
+        missing = cli.nzfetch.FetchError("HTTP 404")
+        missing.status = 404
+        zone = [{"fault_name": "Wellington Fault", "fault_complexity": "Well defined", "ri_class": "I", "report": None, "councilsitelink": None}]
+        payload = self.at("fault", at={registry.FAULT_TRACES: missing, registry.FAULT_AVOIDANCE: zone})
+        self.assertEqual([row["result"] for row in payload["results"]], ["mapped here"])
+        self.assertEqual([gap["source_url"] for gap in payload["meta"]["could_not_check"]], [registry.FAULT_TRACES])
+
+    def test_errors_cite_the_layer_that_was_asked_for(self):
+        """Regression: a coverage layer's outage was blamed on two maps that were never requested."""
+        limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="120")
+        payload = self.at("fault", at={registry.FAULT_COVERAGE: limited})
+        self.assertEqual(payload["meta"]["source_url"], registry.FAULT_COVERAGE)
+        self.assertEqual({gap["source_url"] for gap in payload["meta"]["could_not_check"]}, {registry.FAULT_COVERAGE})
+        payload = self.at("fault", at={registry.FAULT_AWARENESS: limited})
+        self.assertEqual(payload["meta"]["could_not_check"][0]["source_url"], registry.FAULT_AWARENESS)
+        payload = self.at("fault", at={registry.FAULT_COVERAGE: [{"label": "New label"}]})
+        self.assertEqual((payload["error"]["code"], payload["meta"]["source_url"]), (6, registry.FAULT_COVERAGE))
+        payload = self.at("fault", at={registry.DISTRICTS: limited})
+        self.assertEqual(payload["meta"]["source_url"], registry.DISTRICTS)
+        # The second check is skipped after a timeout, and says it was not requested.
+        payload = self.at("fault", at={registry.FAULT_COVERAGE: cli.nzfetch.FetchError("timed out")})
+        self.assertEqual([gap.get("requested", True) for gap in payload["meta"]["could_not_check"]].count(False), 1)
+        self.assertEqual(payload["meta"]["source_url"], registry.FAULT_COVERAGE)
+
     def test_renamed_layer_missing_field_or_partial_answer_is_refused(self):
         renamed = {**NAMES, registry.TSUNAMI: "Something else"}
         self.assertEqual(self.at("tsunami", names=renamed)["error"]["code"], 6)

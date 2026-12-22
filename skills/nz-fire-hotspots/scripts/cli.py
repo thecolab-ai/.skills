@@ -16,7 +16,7 @@ from provenance import error_envelope, geojson_envelope, parse_bbox, provenance,
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_failures import combine, describe  # noqa: E402
+from source_failures import combine, describe, ranked  # noqa: E402
 
 HOST = "firms.modaps.eosdis.nasa.gov"
 BASE = f"https://{HOST}/data/active_fire"
@@ -108,7 +108,7 @@ def load(satellite: str, window: str, now: datetime) -> tuple[list[dict[str, Any
     except nzfetch.Blocked as exc:
         raise SkillError(4, f"network error: {exc}") from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(5, f"network error: {exc}") from exc
+        raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
     rows = parse(text, satellite)
     if not rows:
         raise SkillError(5, "the file is empty for all of Australia and New Zealand, so this satellite's feed is probably down")
@@ -161,11 +161,11 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
             continue
         rows += found
         files.append(info)
-    failed = [{"satellite": satellite, "source_url": source_url(satellite, args.window), **describe(exc)} for satellite, exc in failures]
+    failed = [{"satellite": satellite, "source_url": source_url(satellite, args.window), **describe(exc)}
+              for satellite, exc in ranked(failures)]
     if not files:
         code, message, retry_after = combine(failures)
-        url = next(gap["source_url"] for gap in failed if gap["code"] == code)
-        raise SkillError(code, f"no usable satellite file: {message}", retry_after, meta={"source_url": url, "satellites_not_checked": failed})
+        raise SkillError(code, f"no usable satellite file: {message}", retry_after, meta={"source_url": failed[0]["source_url"], "satellites_not_checked": failed})
     if near:
         # The file covers Australia and New Zealand, so only the circle limits a point
         # search: a detection just past the national box is still within the radius.
@@ -244,7 +244,7 @@ def main(argv: list[str] | None = None) -> int:
             meta = {**provenance(source_url("noaa-20", "24h"), PUBLISHER, licence=LICENCE), **exc.meta}
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
-            print(f"nz-fire-hotspots: {exc}", file=sys.stderr)
+            print(f"nz-fire-hotspots: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), file=sys.stderr)
         return exc.code
     meta = provenance(details.pop("source_url"), PUBLISHER, licence=LICENCE, latest_data=details.pop("latest_data"))
     meta.update(details)

@@ -150,7 +150,7 @@ class FireHotspots(unittest.TestCase):
                 self.assertEqual(payload["meta"]["satellites_not_checked"], [
                     {"satellite": satellite, "source_url": cli.source_url(satellite, "24h"),
                      **({"code": 6, "error": schema_error} if satellite == broken_feed else {"code": 5, "error": "network error: down"})}
-                    for satellite in cli.DEFAULT_SATELLITES
+                    for satellite in sorted(cli.DEFAULT_SATELLITES, key=lambda name: name != broken_feed)
                 ])
                 self.assert_schema_fails_smoke(result, broken_feed)
 
@@ -262,6 +262,15 @@ class FireHotspots(unittest.TestCase):
         self.assertEqual(answers[0], answers[1])
         self.assertIn("429", answers[0]["message"])
         self.assertIn("noaa-21: the feed is out of date", answers[0]["message"])
+
+    def test_the_longest_wait_wins_even_from_an_outage(self):
+        """Regression: a 503 asking for 15 minutes was lost, so callers were told 2."""
+        down = cli.nzfetch.FetchError("HTTP 503")
+        down.status, down.retry_after = 503, "900"
+        limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="120")
+        payload = self.data(noaa_20_viirs=down, noaa_21_viirs=limited)
+        self.assertEqual((payload["error"]["code"], payload["error"]["retry_after"]), (4, "900"))
+        self.assertIn("retry after: 900", self.run_cli(noaa_20_viirs=down, noaa_21_viirs=limited)[2])
 
     def test_error_cites_the_file_that_was_asked_for(self):
         payload = self.data("--satellite", "noaa-21", "--window", "48h", noaa_21_viirs=cli.nzfetch.FetchError("down"))

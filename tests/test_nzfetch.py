@@ -215,6 +215,18 @@ class NzfetchTests(unittest.TestCase):
         with local_server_closing_early(13, b"PAR1 partial!") as url:
             self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], b"PAR1 partial!")
 
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_http_error_keeps_its_status_and_retry_time(self, urlopen):
+        for headers, wait in (({"Retry-After": "900"}, "900"), ({}, None), (None, None)):
+            urlopen.side_effect = urllib.error.HTTPError("https://example.test/data", 503, "down", headers, None)
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual((caught.exception.status, caught.exception.retry_after), (503, wait))
+        urlopen.side_effect = TimeoutError("timed out")
+        with self.assertRaises(nzfetch.FetchError) as caught:
+            nzfetch.fetch_bytes("https://example.test/data")
+        self.assertEqual((caught.exception.status, caught.exception.retry_after), (None, None))
+
     @mock.patch("nzfetch.urllib.request.build_opener")
     @mock.patch("nzfetch.urllib.request.urlopen")
     def test_truncated_body_is_retried_through_the_proxy(self, urlopen, build_opener):

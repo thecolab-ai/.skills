@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-from source_failures import combine, describe, retry_seconds  # noqa: E402
+from source_failures import combine, describe, ranked, retry_seconds  # noqa: E402
 
 
 class Failure(Exception):
@@ -19,6 +19,11 @@ class SourceFailuresTests(unittest.TestCase):
         failures = [("a", Failure(5, "down")), ("b", Failure(4, "slow down", "120")), ("c", Failure(4, "slow down too", "30"))]
         answers = {combine(list(order)) for order in itertools.permutations(failures)}
         self.assertEqual(answers, {(4, "b: slow down; c: slow down too; a: down", "120")})
+
+    def test_ranked_order_matches_the_message(self):
+        failures = [("b", Failure(5, "x")), ("c", Failure(4, "x")), ("a", Failure(5, "x"))]
+        for order in itertools.permutations(failures):
+            self.assertEqual([name for name, _ in ranked(list(order))], ["c", "a", "b"])
 
     def test_changed_source_outranks_outages_but_keeps_the_retry_time(self):
         failures = [("a", Failure(4, "slow down", "120")), ("b", Failure(6, "columns missing")), ("c", Failure(5, "down"))]

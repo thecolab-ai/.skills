@@ -18,7 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
-from source_failures import combine, describe  # noqa: E402
+from source_failures import combine, describe, ranked  # noqa: E402
 
 CC_BY = "CC BY 4.0"
 DRAINAGE_ZIP = ("https://datastore.landcareresearch.co.nz/dataset/486076fc-878a-42af-b245-889e4dc3ad1e/resource/"
@@ -85,7 +85,7 @@ def fetch(call, url, **options):
         raise SourceError("Source ignored the size limit or byte range") from exc
     except nzfetch.FetchError as exc:
         code = 6 if "invalid JSON" in str(exc) else 5
-        raise SourceError(f"{'network error: ' if code == 5 else ''}{exc}", code) from exc
+        raise SourceError(f"{'network error: ' if code == 5 else ''}{exc}", code, exc.retry_after) from exc
 
 
 def nztm(lon, lat):
@@ -300,8 +300,9 @@ def river(lon, lat, radius):
         except (KeyError, TypeError, ValueError, IndexError) as exc:
             raise SourceError("Source schema error: unexpected river line") from exc
         if metres <= radius:  # corners of the search box reach further than the radius
-            lines.append({"distance_m": round(metres), "name": (feature["attributes"]["name"] or "").strip() or None, "type": kind})
+            lines.append({"distance_m": metres, "name": (feature["attributes"]["name"] or "").strip() or None, "type": kind})
     lines.sort(key=lambda r: (r["distance_m"], r["name"] or ""))
+    lines = [{**r, "distance_m": round(r["distance_m"])} for r in lines]  # rounded only after ranking
     first = lambda test: next((r for r in lines if test(r)), None)
     result = {"search_radius_m": radius, "nearest_river": first(lambda r: r["type"] == "river"),
               "nearest_named": first(lambda r: r["name"]),
@@ -346,9 +347,8 @@ def point(args):
         records.append(record)
     if len(failures) == len(names):
         code, message, retry_after = combine(failures)
-        failed = [{"layer": name, "source_url": LAYERS[name]["source_url"], **describe(exc)} for name, exc in failures]
-        url = next(gap["source_url"] for gap in failed if gap["code"] == code)
-        raise SourceError(message, code, retry_after, meta={"source_url": url, "layers_not_read": failed})
+        failed = [{"layer": name, "source_url": LAYERS[name]["source_url"], **describe(exc)} for name, exc in ranked(failures)]
+        raise SourceError(message, code, retry_after, meta={"source_url": failed[0]["source_url"], "layers_not_read": failed})
     meta = {**source_meta(), "longitude": lon, "latitude": lat, "complete": not failures}
     if failures:
         meta["warning"] = "Partial answer: at least one layer could not be read. Its value is unknown."
@@ -424,7 +424,7 @@ def fail(argv, code, message, retry_after=None, meta=None):
     if "--json" in argv:
         print(json.dumps(error_envelope(code, message, {**source_meta(), **(meta or {})}, retry_after=retry_after), indent=2, ensure_ascii=False))
     else:
-        print(f"nz-land-layers: {message}", file=sys.stderr)
+        print(f"nz-land-layers: {message}" + (f" (retry after: {retry_after})" if retry_after else ""), file=sys.stderr)
     return code
 
 
