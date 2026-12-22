@@ -186,7 +186,7 @@ def test_units_are_normalised_beside_the_published_value() -> None:
 
 def test_landowner_names_and_consents_never_leave() -> None:
     now = server_time(FIXTURE_NOW, 5)
-    private = "Example A and B 1 Sample Road GPF999"
+    private = "Example/Sample A and B 1 Sample Road GPF999"
     answer = hilltop(series(private, "Static Water Level (masl/RL)", "metres", [(now, 4.5)]), series("Example Farm", "Static Water Level (masl/RL)", "m", [(now, 1)]))
     code, payload, text, _ = run(["groundwater", "--council", "gisborne", "--json"], answer, FIXTURE_NOW)
     assert code == 0 and [r["site"] for r in payload["readings"]] == ["Bore GPF999"] and payload["withheld_sites"] == 1, text
