@@ -1,0 +1,328 @@
+"""Read Sentinel-2 surface reflectance for one paddock straight from the open image files. Stdlib only."""
+from __future__ import annotations
+
+import json
+import math
+import pathlib
+import struct
+import sys
+import zlib
+from collections import Counter
+from datetime import datetime
+from itertools import accumulate
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
+import boundary  # noqa: E402
+
+SEARCH_URL = "https://earth-search.aws.element84.com/v1/search"
+ITEM_URL = "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/"
+SEARCH_HOST = "earth-search.aws.element84.com"
+IMAGE_HOST = "sentinel-cogs.s3.us-west-2.amazonaws.com"
+NZ = ZoneInfo("Pacific/Auckland")
+HEADER_BYTES = 65536
+PAGE = 100
+MAX_PAGES = 5
+MIN_PIXELS = 10
+CLEAR = (4, 5)  # scene classes: vegetation, bare ground
+GROUPS = {0: "outside_image", 3: "cloud_or_shadow", 8: "cloud_or_shadow", 9: "cloud_or_shadow",
+          10: "cloud_or_shadow", 6: "water", 11: "snow_or_ice"}  # 1, 2 and 7 are "unclassified"
+NEAR_ZERO = 10  # digital number, i.e. reflectance 0.001; real ground is well above this
+MAX_NEAR_ZERO_SHARE = .05
+MAX_PLAUSIBLE = .95
+UNREADABLE = "image_file_unreadable"
+NOT_A_VIEW_PROBLEM = ("clamped_to_zero", "implausibly_high", "missing_pixels", "offset_unknown")
+
+
+class SourceError(Exception):
+    def __init__(self, message, code=6, retry_after=None):
+        super().__init__(message)
+        self.code, self.retry_after = code, retry_after
+
+
+def _fetch(call, url, **options):
+    try:
+        return call(url, timeout=20, browser_headers=False, **options)
+    except nzfetch.RateLimited as exc:
+        raise SourceError(f"network error: rate limited by {url}", 4, exc.retry_after) from exc
+    except nzfetch.Blocked as exc:
+        raise SourceError(f"network error: blocked by {url}", 4) from exc
+    except nzfetch.ResponseTooLarge as exc:
+        raise SourceError(f"Source returned more data than asked for: {url}") from exc
+    except nzfetch.FetchError as exc:
+        code = 6 if "invalid JSON" in str(exc) else 5
+        raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code) from exc
+
+
+def fetch_range(url, start, length):
+    return _fetch(nzfetch.fetch_bytes, url, headers={"Range": f"bytes={start}-{start + length - 1}"},
+                  expect_json=False, allowed_hosts={IMAGE_HOST}, max_bytes=length)[0]
+
+
+def exact_range(url, start, length):
+    body = fetch_range(url, start, length)
+    if len(body) != length:
+        raise SourceError(f"network error: truncated range from {url}", 5)
+    return body
+
+
+def search(lon, lat, start, end):
+    """Every catalogue image touching a point between two UTC times, newest first."""
+    body = {"collections": ["sentinel-2-l2a"], "intersects": {"type": "Point", "coordinates": [lon, lat]},
+            "datetime": f"{start}/{end}", "limit": PAGE,
+            "sortby": [{"field": "properties.datetime", "direction": "desc"}]}
+    items, matched = [], None
+    for _ in range(MAX_PAGES):
+        page = _fetch(nzfetch.fetch_json, SEARCH_URL, data=json.dumps(body).encode(),
+                      headers={"Content-Type": "application/json"}, allowed_hosts={SEARCH_HOST})
+        try:
+            features = page["features"]
+            matched = page["numberMatched"] if matched is None else matched
+            items += features
+            step = next((link["body"] for link in page["links"] if link["rel"] == "next"), None)
+        except (KeyError, TypeError) as exc:
+            raise SourceError("Source schema error: unexpected image search response") from exc
+        if not step or not features or len(items) >= matched:
+            break
+        body = step
+    if len(items) != matched:
+        raise SourceError(f"Image search returned {len(items)} of {matched} images; use a shorter period", 6)
+    return items
+
+
+def describe(item):
+    """The catalogue facts this skill relies on, checked."""
+    try:
+        props = item["properties"]
+        code = str(props.get("proj:epsg") or props.get("proj:code")).removeprefix("EPSG:")
+        zone = int(code[3:]) if code[:3] in ("326", "327") and len(code) == 5 else 0
+        if not 1 <= zone <= 60:
+            raise ValueError("projection")
+        taken = datetime.fromisoformat(props["datetime"].replace("Z", "+00:00"))
+        if taken.tzinfo is None:
+            raise ValueError("time zone")
+        links = {}
+        for key in ("scl", "red", "nir"):
+            links[key] = item["assets"][key]["href"]
+            if not links[key].startswith(f"https://{IMAGE_HOST}/"):
+                raise ValueError("image address")
+        return {"id": item["id"], "taken": taken, "acquired_at": props["datetime"],
+                "nz_date": taken.astimezone(NZ).date(), "zone": zone, "south": code[:3] == "327",
+                "links": links, "tile": props.get("grid:code") or item["id"].split("_")[1],
+                "platform": props.get("platform"), "baseline": props.get("s2:processing_baseline"),
+                "flag": props.get("earthsearch:boa_offset_applied"), "cloud": props.get("eo:cloud_cover")}
+    except (KeyError, TypeError, ValueError, AttributeError, IndexError) as exc:
+        raise SourceError(f"Source schema error: unexpected image record ({exc})") from exc
+
+
+def passes(items):
+    """Group images into satellite passes, newest first. Within a pass each map tile appears once,
+    in its newest processing version, so an old version cannot overrule a newer cloud mask."""
+    groups = {}
+    for scene in map(describe, items):
+        tiles = groups.setdefault((scene["nz_date"], scene["platform"]), {})
+        kept = tiles.get(scene["tile"])
+        if kept is None or (_baseline(scene) or 0, scene["id"]) > (_baseline(kept) or 0, kept["id"]):
+            tiles[scene["tile"]] = scene
+    return [sorted(tiles.values(), key=lambda s: s["id"]) for _, tiles in
+            sorted(groups.items(), key=lambda g: (g[0][0], str(g[0][1])), reverse=True)]
+
+
+def _baseline(scene):
+    try:
+        return float(scene["baseline"])
+    except (TypeError, ValueError):
+        return None
+
+
+def offset(scene):
+    """Digital-number correction still to add, or None when the record does not settle it.
+
+    From processing version 04.00 raw values carry +1000. The per-image flag says whether the
+    host already removed it; the file metadata advertises -0.1 either way and is not used.
+    "Not removed" held up in pixel checks for version 04.00 (early 2022). It was wrong for
+    05.x images from January to March 2025, where subtracting again drives red to zero or, on dry
+    ground, gives a believable but false high reading. Those images are refused."""
+    baseline = _baseline(scene)
+    if scene["flag"] is True:
+        return 0
+    if baseline is None:
+        return None
+    if baseline < 4:
+        return 0
+    return -1000 if scene["flag"] is False and baseline < 5 else None
+
+
+def utm(lon, lat, zone, south=True):
+    a, f, k = 6378137.0, 1 / 298.257223563, .9996
+    e2 = f * (2 - f)
+    ep = e2 / (1 - e2)
+    phi, delta = math.radians(lat), math.radians((lon - (zone * 6 - 183) + 180) % 360 - 180)
+    n = a / math.sqrt(1 - e2 * math.sin(phi) ** 2)
+    t, c, aa = math.tan(phi) ** 2, ep * math.cos(phi) ** 2, delta * math.cos(phi)
+    m = a * ((1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256) * phi
+             - (3 * e2 / 8 + 3 * e2**2 / 32 + 45 * e2**3 / 1024) * math.sin(2 * phi)
+             + (15 * e2**2 / 256 + 45 * e2**3 / 1024) * math.sin(4 * phi) - 35 * e2**3 / 3072 * math.sin(6 * phi))
+    x = k * n * (aa + (1 - t + c) * aa**3 / 6 + (5 - 18 * t + t * t + 72 * c - 58 * ep) * aa**5 / 120) + 500000
+    y = k * (m + n * math.tan(phi) * (aa * aa / 2 + (5 - t + 9 * c + 4 * c * c) * aa**4 / 24
+                                      + (61 - 58 * t + t * t + 600 * c - 330 * ep) * aa**6 / 720))
+    return x, y + (1e7 if south else 0)
+
+
+class Cog:
+    """Full-resolution band of a deflate-compressed Sentinel-2 COG."""
+
+    def __init__(self, url):
+        self.url = url
+        head = self.head = fetch_range(url, 0, HEADER_BYTES)
+        if head[:4] != b"II*\0":
+            raise SourceError("Source schema error: image is not a little-endian TIFF")
+        try:
+            at = struct.unpack_from("<I", head, 4)[0]
+            self.tags = {}
+            for i in range(struct.unpack_from("<H", head, at)[0]):
+                tag, kind, count = struct.unpack_from("<HHI", head, at + 2 + 12 * i)
+                self.tags[tag] = (kind, count, at + 10 + 12 * i)
+            self.width, self.height, self.across, self.down = (self._tag(t)[0] for t in (256, 257, 322, 323))
+            self.bits, compression = self._tag(258)[0], self._tag(259)[0]
+            self.predictor = self._tag(317)[0] if 317 in self.tags else 1
+            if self.bits not in (8, 16) or compression != 8 or self.predictor not in (1, 2):
+                raise SourceError("Source schema error: image uses an unsupported layout")
+            scale, tie = self._tag(33550), self._tag(33922)
+            self.pixel, self.west, self.north = scale[0], tie[3], tie[4]
+            if scale[0] != scale[1] or self.pixel not in (10, 20) or tie[:2] != (0, 0) or self.west % 10 or self.north % 10:
+                raise SourceError("Source schema error: image is not on the expected 10 m or 20 m grid")
+            self.offsets, self.lengths = self._tag(324), self._tag(325)
+        except (struct.error, KeyError, IndexError) as exc:
+            raise SourceError("Source schema error: unreadable image header") from exc
+        self.cache = {}
+
+    def _tag(self, tag):
+        kind, count, slot = self.tags[tag]
+        code = {1: "B", 3: "H", 4: "I", 12: "d"}[kind]
+        size = struct.calcsize(code) * count
+        at = slot if size <= 4 else struct.unpack_from("<I", self.head, slot)[0]
+        data = self.head[at:at + size] if at + size <= len(self.head) else exact_range(self.url, at, size)
+        return struct.unpack(f"<{count}{code}", data)
+
+    def _row(self, tile, row):
+        if (tile, row) in self.cache:
+            return self.cache[tile, row]
+        if tile not in self.cache:
+            length = self.lengths[tile]
+            try:
+                raw = zlib.decompress(exact_range(self.url, self.offsets[tile], length)) if length else None
+            except zlib.error as exc:
+                raise SourceError("Source schema error: corrupt image tile") from exc
+            if raw is not None and len(raw) != self.across * self.down * self.bits // 8:
+                raise SourceError("Source schema error: image tile has the wrong size")
+            self.cache[tile] = raw
+        raw = self.cache[tile]
+        if raw is None:
+            return None
+        code, width = ("B", 1) if self.bits == 8 else ("H", 2)
+        values = struct.unpack_from(f"<{self.across}{code}", raw, row * self.across * width)
+        if self.predictor == 2:
+            mask = (1 << self.bits) - 1
+            values = tuple(accumulate(values, lambda a, b: a + b & mask))
+        self.cache[tile, row] = values
+        return values
+
+    def values(self, cells):
+        """Value at each 10 m cell (column, row counted from the grid origin); 0 where there is no image."""
+        out = []
+        factor = int(self.pixel // 10)
+        west, north = int(self.west // 10), int(self.north // 10)
+        tiles = math.ceil(self.width / self.across)
+        for col, row in cells:
+            c, r = (col - west) // factor, (north - 1 - row) // factor
+            if not (0 <= c < self.width and 0 <= r < self.height):
+                out.append(0)
+                continue
+            line = self._row(r // self.down * tiles + c // self.across, r % self.down)
+            out.append(line[c % self.across] if line else 0)
+        return out
+
+
+def median(ordered):
+    n = len(ordered)
+    return (ordered[n // 2] + ordered[(n - 1) // 2]) / 2
+
+
+def greenness(red, nir, correction):
+    """NDVI figures for clear pixels, or the reason the image is refused."""
+    pairs = [(r + correction, n + correction) for r, n in zip(red, nir) if r and n]
+    if len(pairs) < .95 * len(red):
+        return "missing_pixels", {}
+    share = sum(r <= NEAR_ZERO or n <= NEAR_ZERO for r, n in pairs) / len(pairs)
+    detail = {"near_zero_share": round(share, 4)}
+    if share > MAX_NEAR_ZERO_SHARE:
+        return "clamped_to_zero", detail
+    index = sorted((n - r) / (n + r) for r, n in pairs if r > 0 and n > 0)
+    middle = median(index)
+    if middle > MAX_PLAUSIBLE:
+        return "implausibly_high", detail
+    at = lambda share: round(index[min(len(index) - 1, int(share * len(index)))], 3)
+    return None, {"ndvi_median": round(middle, 3), "ndvi_p10": at(.1), "ndvi_p90": at(.9), **detail}
+
+
+def assess(scene, project_area, min_clear):
+    """Judge one image over the paddock. Returns (reason or None, record)."""
+    polygons = project_area(scene["zone"], scene["south"])
+    cells = [(col, row) for row, first, end in boundary.cells(polygons, 10) for col in range(first, end)]
+    if len(cells) < MIN_PIXELS:
+        raise SourceError(f"Area holds {len(cells)} image pixels of 10 m; at least {MIN_PIXELS} are needed", 2)
+    record = {"nz_date": scene["nz_date"].isoformat(), "acquired_at": scene["acquired_at"], "image": scene["id"],
+              "satellite": scene["platform"], "source_url": ITEM_URL + scene["id"], "pixels": len(cells)}
+    try:
+        classes = Cog(scene["links"]["scl"]).values(cells)
+        shares = Counter("clear" if c in CLEAR else GROUPS.get(c, "unclassified") for c in classes)
+        record["ground_shares"] = {k: round(v / len(cells), 4) for k, v in sorted(shares.items())}
+        clear = shares["clear"] / len(cells)
+        record["clear_share"] = round(clear, 4)
+        if shares["clear"] < MIN_PIXELS or clear < min_clear:
+            others = {k: v for k, v in shares.items() if k != "clear"}
+            return max(others, key=others.get) if others else "unclassified", record
+        correction = offset(scene)
+        record.update(processing_baseline=scene["baseline"], offset_applied_by_host=scene["flag"],
+                      offset_added_here=correction)
+        if correction is None:
+            return "offset_unknown", record
+        cells = [cell for cell, c in zip(cells, classes) if c in CLEAR]
+        reason, found = greenness(Cog(scene["links"]["red"]).values(cells),
+                                  Cog(scene["links"]["nir"]).values(cells), correction)
+    except SourceError as exc:
+        if exc.code not in (4, 5) or exc.retry_after or "rate limited" in str(exc):
+            raise
+        return UNREADABLE, {**record, "detail": str(exc)}
+    return reason, {**record, "clear_pixels": len(cells), **found, "whole_image_cloud_percent":
+                    round(scene["cloud"], 1) if isinstance(scene["cloud"], (int, float)) else None}
+
+
+def scan(groups, project_area, min_clear, readings, max_images):
+    """Check passes in order until enough clear readings are found or the image cap is reached."""
+    found, refused, checked, left = [], [], 0, len(groups)
+    for group in groups:
+        if len(found) >= readings or checked >= max_images:
+            break
+        left -= 1
+        verdict = None
+        for scene in group:
+            reason, record = assess(scene, project_area, min_clear)
+            checked += 1
+            verdict = (reason, record)
+            if reason not in ("outside_image", UNREADABLE):
+                break  # a neighbouring tile is only worth trying when this one could not show the paddock
+        if verdict[0] is None:
+            found.append(verdict[1])
+        else:
+            refused.append({"reason": verdict[0], **verdict[1]})
+    unreadable = sum(r["reason"] == UNREADABLE for r in refused)
+    if refused and not found and unreadable == len(refused):
+        raise SourceError("network error: none of the image files could be read", 5)
+    return {"readings": found, "refused": refused, "images_checked": checked, "passes_unchecked": left,
+            "passes_unreadable": unreadable, "status": "clear" if found else "no_images" if not groups
+            else "partial" if left or unreadable
+            else "no_usable_image" if any(r["reason"] in NOT_A_VIEW_PROBLEM for r in refused) else "no_clear_image"}
