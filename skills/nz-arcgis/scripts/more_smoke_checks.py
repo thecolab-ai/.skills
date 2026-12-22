@@ -18,6 +18,44 @@ FLOODED_FIELDS = {'objectid', 'obs_date', 'impact', 'impact_items', 'obs_depth',
 TILED = 'https://tiledimageservices1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/Synthetic_DEM/ImageServer'
 
 
+ECAN = 'https://gis.ecan.govt.nz/arcgis/rest/services/Public/'
+CLIMATE = 'https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted/MfE_CMIP6_NZ_Climate_Projections/ImageServer'
+
+
+def lookups():
+    """One live point, consent, statistics and image read; a blocked source is skipped, not passed."""
+    consents = ECAN + 'Resource_Consents_Active/MapServer/14'
+    point = ['--lat', '-43.9', '--lon', '171.75']
+    def zone(d): assert d['results'][0]['point_status'] == 'feature_found' and d['results'][0]['features'][0]['attributes']['ZONE_NAME']
+    def outside(d): assert d['point_status'] == 'outside_coverage' and d['results'][0]['count'] == 0
+    def consent(d): assert d['feature_count'] == 1 and not {'HolderName', 'ConsentNo', 'Location', 'LINK'} & set(d['results'][0]['attributes'])
+    def groups(d): assert d['group_count'] > 1 and sum(r['count'] for r in d['results']) == d['matched_count']
+    def climate(d): assert d['point_status'] == 'value_found' and all(isinstance(r['value'], float) for r in d['results'])
+    failures = 0
+    for name, args, check in [
+        ('Canterbury nutrient zone', ['at', ECAN + 'LWRP/MapServer/17', *point], zone),
+        ('Canterbury zone asked in Otago', ['count', ECAN + 'LWRP/MapServer/17', '--lat', '-46.1', '--lon', '169.9'], outside),
+        ('Canterbury consent without names', ['query', consents, '--limit', '1'], consent),
+        ('Canterbury consents by zone', ['stats', consents, '--group-by', 'GIS_CWMSZone'], groups),
+        ('Climate projection at a point', ['identify', CLIMATE, *point, '--where', "variable_name='FD' AND scenario='ssp245' AND future_period='fp2041-2060' AND annual_or_season='ANN' AND data_type='change_data'"], climate),
+    ]:
+        try:
+            response = subprocess.run([sys.executable, str(CLI), *args, '--json'], capture_output=True, text=True, timeout=60, check=False)
+            data = json.loads(response.stdout)
+            if response.returncode in {4, 5}:
+                print(f"[SKIP] live {name}: {data['error']['message']}")
+                continue
+            assert response.returncode == 0, response.stdout[:300]
+            check(data)
+            print(f'[PASS] live {name}')
+        except subprocess.TimeoutExpired:
+            print(f'[SKIP] live {name}: bounded probe timed out')
+        except Exception as exc:
+            print(f'[FAIL] live {name}: {exc!r}')
+            failures += 1
+    return failures
+
+
 def run():
     probes = [
         ('Christchurch fences', ['query', CCC, '--bbox', '172.635,-43.535,172.64,-43.53', '--fields', 'FenceID,Height', '--limit', '2', '--format', 'geojson']),
@@ -97,7 +135,7 @@ def run():
         for failed, message in pool.map(probe, probes):
             failures += failed
             print(message)
-    return failures
+    return failures + lookups()
 
 
 if __name__ == '__main__':
