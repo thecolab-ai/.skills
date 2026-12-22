@@ -218,11 +218,17 @@ class FireHotspots(unittest.TestCase):
                 self.assertIn(f"HTTP {status}", detail)
 
     def test_smoke_fails_on_an_empty_or_frozen_feed(self):
-        for dead in (HEADER, VIIRS.replace("2026-12-2", "2026-11-2")):
+        for dead, diagnostic in (
+            (HEADER, "the file is empty"),
+            (VIIRS.replace("2026-12-2", "2026-11-2"), "the feed is out of date"),
+        ):
             for feed in cli.DEFAULT_SATELLITES:
-                code, out = self.run_smoke(**{feed: dead})
-                self.assertEqual(code, 1, out)
-                self.assertIn(f"[FAIL] live FIRMS files: {feed}: the ", out)
+                with self.subTest(feed=feed, diagnostic=diagnostic):
+                    code, out = self.run_smoke(**{feed: dead})
+                    self.assertEqual(code, 1, out)
+                    self.assertIn(f"[FAIL] live FIRMS files: {feed}: {diagnostic}", out)
+                    self.assertNotIn("[SKIP]", out)
+                    self.assertNotIn("[PASS]", out)
 
     def test_smoke_passes_when_both_feeds_are_healthy(self):
         self.assertEqual(self.run_smoke(), (0, "[PASS] live FIRMS files\n"))
