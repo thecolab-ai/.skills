@@ -180,6 +180,19 @@ def check_hour_counts():
     # One missing report leaves one hour without data, wherever the clocks stand.
     gappy = climate.parse_hourly([hourly_file(*chatham, times[:5] + times[6:])], chatham[0], day, day)
     assert gappy["summary"]["temperature_c"]["hours_without_data"] == 1 and gappy["coverage"]["status"] == "partial"
+    # Regression: a day was "complete" when every hour had a temperature, though wind speed was missing for two.
+    lines = hourly_file(*chatham, times).decode().splitlines()
+    names = lines[0].split("|")
+    for number in (7, 8):
+        row = lines[number].split("|")
+        row[names.index("wind_speed")] = ""
+        lines[number] = "|".join(row)
+    windless = climate.parse_hourly([("\n".join(lines) + "\n").encode()], chatham[0], day, day)
+    assert windless["coverage"]["status"] == "partial" and windless["coverage"]["fields_with_hours_missing"] == ["wind_speed_ms"], windless["coverage"]
+    shown = io.StringIO()
+    with contextlib.redirect_stdout(shown):
+        cli.print_hourly({"station": chatham[0], "from": day, "to": day, "years_without_a_file": [], **windless})
+    assert "Hours missing for: wind_speed_ms" in shown.getvalue() and "wind_speed_ms: 22 of 24 hours" in shown.getvalue(), shown.getvalue()
     # Daylight saving starts on 27 September 2026 (23 hours) and ends on 5 April 2026 (25 hours).
     for station, lat, lon, zone in ((DUNEDIN, "-45.9167", "170.1833", "Pacific/Auckland"), (*chatham, "Pacific/Chatham")):
         for change, length in ((date(2026, 9, 27), 23), (date(2026, 4, 5), 25)):

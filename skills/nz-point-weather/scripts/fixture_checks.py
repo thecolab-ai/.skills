@@ -250,6 +250,16 @@ def check_cache():
                 mock.patch.object(support.nzfetch, "fetch_bytes", lambda url, **_: (asked.append(url) or broken, "", url)):
             assert [cli.main(argv), cli.main(argv)] == [6, 6] and len(asked) == 2 and not list(Path(folder).glob("*.json")), (argv, asked)
 
+    # Regression: a forecast that was out of date was kept too, so the new one was not fetched.
+    asked, now = [], datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
+    old = (FIXTURES / "met-forecast.json").read_bytes()
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), contextlib.redirect_stdout(io.StringIO()) as said, \
+            mock.patch.object(support.nzfetch, "earlier_wait", lambda: "417"), \
+            mock.patch.object(cli, "datetime", mock.Mock(now=lambda _: now)), \
+            mock.patch.object(support.nzfetch, "fetch_bytes", lambda url, **_: (asked.append(url) or old, "", url)):
+        assert [cli.main(["forecast", *point]), cli.main(["forecast", *point])] == [5, 5] and len(asked) == 2, asked
+    assert "stale" in said.getvalue() and said.getvalue().count('"retry_after": "417"') == 2, said.getvalue()
+
 
 CHECKS = (check_forecast, check_history, check_formulas, check_errors, check_cache)
 

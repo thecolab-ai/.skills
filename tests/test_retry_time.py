@@ -69,6 +69,12 @@ def reply(self, request, *args, **kwargs):
     if "LATER" == "cut-json":
         headers["Content-Type"] = "application/json"
         return urllib.response.addinfourl(io.BytesIO(b'{"features":'), headers, url, 200)
+    if "LATER" == "odd-json":
+        headers["Content-Type"] = "application/json"
+        return urllib.response.addinfourl(io.BytesIO(b'{"unexpected": true}'), headers, url, 200)
+    if "LATER" == "empty-csv":  # the lookup before the file answers as usual
+        body = b"latitude,longitude,acq_date,acq_time,satellite,confidence,frp,daynight,bright_ti4\\n" if ".csv" in url else b'{"success": true, "result": {}}'
+        return urllib.response.addinfourl(io.BytesIO(body), headers, url, 200)
     headers["Content-Encoding"] = "gzip"
     return urllib.response.addinfourl(io.BytesIO(bytes.fromhex("1f8b0800000000000003ab")), headers, url, 200)
 urllib.request.OpenerDirector.open = reply
@@ -161,6 +167,28 @@ class RetryTime(unittest.TestCase):
                 said = done.stdout + done.stderr
                 self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), said)
                 self.assertNotIn('"not_found"', said)
+
+    def test_a_well_formed_reply_of_the_wrong_kind_keeps_the_wait(self):
+        """Regression: only a few of the checks on a reply's contents passed the wait on."""
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda skill: (skill, self.mixed(skill, "odd-json")), COMMANDS))
+        for skill, done in answers:
+            with self.subTest(skill=skill):
+                self.assertNotEqual(done.returncode, 0, done.stdout)
+                self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), done.stdout + done.stderr)
+
+    def test_a_table_that_cannot_be_used_keeps_the_wait(self):
+        """Regression: the grants files and the fire feeds dropped it when the file was cut off, empty or out of date."""
+        with mock.patch.dict(COMMANDS, {"class4-grants-nz": ("preview", "--limit", "1")}):
+            for skill in ("class4-grants-nz", "nz-fire-hotspots", "nz-grants"):
+                with self.subTest(skill=skill):
+                    done = self.mixed(skill, "empty-csv")
+                    said = done.stdout + done.stderr
+                    self.assertIn(done.returncode, (5, 6), said)
+                    answer = json.loads(done.stdout or done.stderr)
+                    self.assertIn("417", waits(answer), said)
+                    for gap in answer.get("meta", {}).get("satellites_not_checked", []):
+                        self.assertEqual(gap["retry_after"], "417", said)
 
     def test_a_waiting_page_sent_as_a_success_keeps_its_wait(self):
         """Regression: only error replies were asked for a wait, so the 404 after a waiting page read as a missing file."""

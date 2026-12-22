@@ -294,12 +294,16 @@ def parse_hourly(bodies: list[bytes], station: str, start: date, end: date) -> d
                 row = pick(present, key=lambda item: item[output])
                 entry[label] = {"value": row[output], "time_local": row["time_local"]}
         summary[output] = entry
+    # A calm hour has no direction and a quiet one no gust, so those two never make a record partial.
+    short = [output for output, entry in summary.items()
+             if entry["hours_without_data"] and output not in ("wind_from_direction_deg", "wind_gust_ms")]
     days = [(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)]
     return {
         "name": name,
         "time_zone": zone_name,
         "coverage": {
-            "status": "complete" if summary["temperature_c"]["hours_without_data"] == 0 else "partial",
+            "status": "partial" if short else "complete",
+            "fields_with_hours_missing": short,
             "hours_in_range": hours_in_range,
             "hours_with_an_observation": len({hour_of[row["time_utc"]] for row in rows}),
             "days_without_any_observation": spans(days, {row["time_local"][:10] for row in rows}),

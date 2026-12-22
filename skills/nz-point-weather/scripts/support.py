@@ -26,7 +26,7 @@ class SkillError(Exception):
         super().__init__(message)
         self.code = code
         self.url = url
-        self.retry_after = retry_after
+        self.retry_after = nzfetch.wait_with(code, retry_after)
 
 
 class Parser(argparse.ArgumentParser):
@@ -51,15 +51,13 @@ def _saved_at(url: str) -> Path:
 
 
 def unusable(exc: SkillError, *urls: str) -> SkillError:
-    """Complete a failure to read these replies. One that made no sense is not kept, so the next run asks again."""
+    """Complete a failure to use these replies. Broken, empty or out of date, they are not kept, so the next run asks again."""
     exc.url = exc.url or urls[0]
-    if exc.code == 6:
-        for url in urls:
-            try:
-                _saved_at(url).unlink(missing_ok=True)
-            except OSError:
-                pass
-        exc.retry_after = exc.retry_after or nzfetch.earlier_wait()
+    for url in urls:
+        try:
+            _saved_at(url).unlink(missing_ok=True)
+        except OSError:
+            pass
     return exc
 
 

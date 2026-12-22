@@ -227,12 +227,14 @@ def print_hourly(record: dict) -> None:
     print(f"{record['name']} ({record['station']}), {record['from']} to {record['to']}, {record['time_zone']}: {coverage['status']}")
     print(f"  {coverage['hours_with_an_observation']} of {coverage['hours_in_range']} hours have an observation, "
           f"{coverage['first_observation_local']} to {coverage['last_observation_local']}")
+    if coverage["fields_with_hours_missing"]:
+        print(f"  Hours missing for: {', '.join(coverage['fields_with_hours_missing'])}. A lowest or highest there covers only the hours with data")
     if coverage["days_without_any_observation"]:
         print(f"  Days without any: {', '.join(coverage['days_without_any_observation'][:8])}")
     if record["years_without_a_file"]:
         print(f"  NOAA has no file for: {', '.join(map(str, record['years_without_a_file']))}")
     for name, entry in record["summary"].items():
-        parts = [f"{entry['hours_with_data']} hours"]
+        parts = [f"{entry['hours_with_data']} of {coverage['hours_in_range']} hours"]
         parts += [f"{label} {entry[label]['value']} at {entry[label]['time_local']}" for label in ("lowest", "highest") if label in entry]
         if entry["values_not_used"]:
             parts.append(f"{entry['values_not_used']} suspect values not used")

@@ -66,7 +66,7 @@ class InputError(ValueError):
 class SourceError(Exception):
     def __init__(self, message, code=6, retry_after=None, *, meta=None):
         super().__init__(message)
-        self.code, self.retry_after, self.meta = code, retry_after, meta or {}
+        self.code, self.retry_after, self.meta = code, nzfetch.wait_with(code, retry_after), meta or {}
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -242,7 +242,7 @@ def query(url, fields, **parameters):
                  allowed_hosts={urllib.parse.urlparse(url).hostname}, browser_headers=False)
     if not isinstance(page, dict) or "error" in page or not isinstance(page.get("features"), list):
         detail = page.get("error", {}).get("message") if isinstance(page, dict) and isinstance(page.get("error"), dict) else None
-        raise SourceError(f"Source schema error: unexpected map service answer{f' ({detail})' if detail else ''}", retry_after=nzfetch.earlier_wait())
+        raise SourceError(f"Source schema error: unexpected map service answer{f' ({detail})' if detail else ''}")
     if page.get("exceededTransferLimit"):
         raise SourceError("The map service cut its answer short; use a smaller radius", 7)
     try:

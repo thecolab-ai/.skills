@@ -69,6 +69,15 @@ class UpstreamUnavailable(RuntimeError):
     exit_code = 5
     error = "upstream_unavailable"
 
+    @property
+    def retry_after(self) -> str | None:
+        """What the source asked for on this fetch, also when its later reply was no use."""
+        return getattr(self.__cause__, "retry_after", None) or self.earlier
+
+    def __init__(self, *args: object) -> None:
+        super().__init__(*args)
+        self.earlier = nzfetch.earlier_wait()
+
 
 class UpstreamBlocked(UpstreamUnavailable):
     """The source answered with a block, challenge or rate limit (exit 4)."""
@@ -148,7 +157,7 @@ def class4_csv_url(timeout: int = DEFAULT_TIMEOUT) -> tuple[str, list[dict[str, 
             return str(csv_resources[0].get("url") or CLASS4_FALLBACK_CSV), resources, package_url
     except UpstreamUnavailable as exc:
         # The fallback file is on the same host, so a wait it asked for applies to that too.
-        if getattr(exc.__cause__, "retry_after", None):
+        if exc.retry_after:
             raise
     return CLASS4_FALLBACK_CSV, resources, package_url
 
@@ -745,14 +754,14 @@ def main(argv: list[str] | None = None) -> int:
         payload = {"error": exc.error, "message": str(exc)}
         if exc.exit_code == 4:
             payload["blocked"] = True
-        wait = getattr(exc.__cause__, "retry_after", None)
+        wait = exc.retry_after
         if wait:
             payload["retry_after"] = wait
         if getattr(args, "json", False):
             print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), file=sys.stderr)
         else:
             label = {4: "Blocked", 6: "Source schema changed"}.get(exc.exit_code, "Upstream unavailable")
-            print(f"{label}: {exc}", file=sys.stderr)
+            print(f"{label}: {nzfetch.error_text(exc)}", file=sys.stderr)
         return exc.exit_code
 
 

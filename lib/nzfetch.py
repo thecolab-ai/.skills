@@ -225,6 +225,11 @@ def earlier_wait() -> str | None:
     return wait.left() if wait else None
 
 
+def wait_with(code: int, stated: str | None = None) -> str | None:
+    """The wait to report with a failure: the one stated, or for an unusable reply (exit 5 or 6) the earlier one."""
+    return stated or (earlier_wait() if code in (5, 6) else None)
+
+
 class ResponseTooLarge(FetchError):
     """The upstream response exceeded a documented in-memory safety ceiling."""
 

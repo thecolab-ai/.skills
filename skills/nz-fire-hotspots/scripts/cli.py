@@ -46,7 +46,7 @@ WINDOWS = {"24h": timedelta(hours=24), "48h": timedelta(hours=48), "7d": timedel
 class SkillError(Exception):
     def __init__(self, code: int, message: str, retry_after: str | None = None, *, meta: dict[str, Any] | None = None):
         super().__init__(message)
-        self.code, self.retry_after = code, retry_after
+        self.code, self.retry_after = code, nzfetch.wait_with(code, retry_after)
         self.meta = meta or {}
 
 
@@ -109,11 +109,7 @@ def load(satellite: str, window: str, now: datetime) -> tuple[list[dict[str, Any
         raise SkillError(4, f"network error: {exc}", exc.retry_after) from exc
     except nzfetch.FetchError as exc:
         raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
-    try:
-        rows = parse(text, satellite)
-    except SkillError as exc:
-        exc.retry_after = nzfetch.earlier_wait()
-        raise
+    rows = parse(text, satellite)
     if not rows:
         raise SkillError(5, "the file is empty for all of Australia and New Zealand, so this satellite's feed is probably down")
     newest = max(row["detected_at"] for row in rows)

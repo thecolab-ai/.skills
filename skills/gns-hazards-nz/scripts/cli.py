@@ -107,6 +107,9 @@ MEASURE_FILES = {
 
 
 def die(message: str, code: int = 1, *, category: str | None = None, retry_after: str | None = None) -> None:
+    retry_after = nzfetch.wait_with(code, retry_after)
+    if retry_after and "(retry after:" not in message:
+        message += f" (retry after: {retry_after})"
     default_categories = {
         1: "error",
         2: "invalid_input",

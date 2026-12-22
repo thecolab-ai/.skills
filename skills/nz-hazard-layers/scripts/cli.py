@@ -48,7 +48,7 @@ DEAD_AFTER = 2
 class SkillError(Exception):
     def __init__(self, code: int, message: str, retry_after: str | None = None, *, meta: dict[str, Any] | None = None):
         super().__init__(message)
-        self.code, self.retry_after = code, retry_after
+        self.code, self.retry_after = code, nzfetch.wait_with(code, retry_after)
         self.meta = meta or {}
 
 
@@ -85,9 +85,9 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
             _unanswered[host] += 1
         raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
     if not isinstance(data, dict):
-        raise SkillError(6, "map service did not return an object", nzfetch.earlier_wait())
+        raise SkillError(6, "map service did not return an object")
     if data.get("error"):
-        raise SkillError(5, f"map service error: {str(data['error'])[:200]}", nzfetch.earlier_wait())
+        raise SkillError(5, f"map service error: {str(data['error'])[:200]}")
     return data, full
 
 

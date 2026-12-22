@@ -24,6 +24,8 @@ EXIT_UPSTREAM_UNAVAILABLE=5
 EXIT_SCHEMA_FAILURE=6
 EXIT_UNSAFE_OPERATION=7
 def die(m,c=EXIT_UPSTREAM_UNAVAILABLE,wait=None):
+    wait=nzfetch.wait_with(c,wait)
+    if wait and '(retry after:' not in m: m+=f' (retry after: {wait})'
     if wait and '--json' in sys.argv:
         print(json.dumps({'error':'blocked' if c==EXIT_BLOCKED else 'schema_failure' if c==EXIT_SCHEMA_FAILURE else 'source_unavailable','retry_after':wait,'message':m},ensure_ascii=False),file=sys.stderr)
     else: print(f'geonet-nz: {m}',file=sys.stderr)

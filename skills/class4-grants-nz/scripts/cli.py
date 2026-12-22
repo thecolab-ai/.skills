@@ -73,8 +73,11 @@ FIELD_ALIASES = {
 
 
 def die(message: str, code: int = 1, retry_after: str | None = None) -> None:
+    retry_after = nzfetch.wait_with(code, retry_after)
+    if retry_after and "(retry after:" not in message:
+        message += f" (retry after: {retry_after})"
     if retry_after and "--json" in sys.argv:
-        kind = "blocked" if code == 4 else "source_unavailable"
+        kind = {4: "blocked", 6: "source_schema_changed"}.get(code, "source_unavailable")
         print(json.dumps({"error": kind, "retry_after": retry_after, "message": message}, ensure_ascii=False), file=sys.stderr)
     else:
         print(f"class4-grants-nz: {message}", file=sys.stderr)
@@ -482,7 +485,7 @@ def cmd_society_websites(args: argparse.Namespace) -> None:
             seen.add(key)
             unique.append(item)
     if not unique:
-        die(f"unexpected DIA society-websites page markup at {DIA_SOCIETIES_URL}: no society links found", code=6, retry_after=nzfetch.earlier_wait())
+        die(f"unexpected DIA society-websites page markup at {DIA_SOCIETIES_URL}: no society links found", code=6)
     payload = {"kind": "society-websites", "source_url": DIA_SOCIETIES_URL, "count": len(unique[: args.limit]), "records": unique[: args.limit]}
     emit(payload, args.json, render_society_websites)
 

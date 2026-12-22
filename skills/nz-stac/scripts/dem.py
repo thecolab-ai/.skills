@@ -28,7 +28,7 @@ METHOD = ("LINZ 1 m elevation cells averaged into square blocks of 1, 5 and 10 m
 class RasterError(Exception):
     def __init__(self, message, code=6, retry_after=None, url=None):
         super().__init__(message)
-        self.code, self.retry_after, self.url = code, retry_after, url
+        self.code, self.retry_after, self.url = code, nzfetch.wait_with(code, retry_after), url
 
 
 @contextmanager

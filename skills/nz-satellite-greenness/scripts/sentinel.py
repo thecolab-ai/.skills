@@ -44,7 +44,7 @@ NOT_A_VIEW_PROBLEM = ("clamped_to_zero", "implausibly_high", "missing_pixels", "
 class SourceError(Exception):
     def __init__(self, message, code=6, retry_after=None, *, url=None, limited=False, meta=None):
         super().__init__(message)
-        self.code, self.retry_after = code, retry_after
+        self.code, self.retry_after = code, nzfetch.wait_with(code, retry_after)
         self.limited = limited  # the source asked us to slow down or wait, so stop asking
         self.meta = {**({"source_url": url} if url else {}), **(meta or {})}
 
