@@ -104,12 +104,15 @@ def load(stem: str, group: str | None, columns: tuple[str, ...]) -> tuple[list[d
     if len(found) != 1:
         raise SkillError(6, f"expected one {stem} file{f' by {group}' if group else ''} for {year}, found {len(found)}")
     published, url = found[0]
-    reader = csv.DictReader(io.StringIO(decode(fetch(url, "text/csv,*/*"))))
+    reader = csv.DictReader(io.StringIO(decode(fetch(url, "text/csv,*/*"))), strict=True)
     needed = {*columns, "Academic Year", "Cohort Warning"} | ({group_column} if group_column else set())
     missing = needed - set(reader.fieldnames or [])
     if missing:
         raise SkillError(6, f"NZQA changed the {stem} file; missing columns: {', '.join(sorted(missing))}")
-    rows = list(reader)
+    try:
+        rows = list(reader)
+    except csv.Error as exc:
+        raise SkillError(6, f"NZQA's {stem} file is damaged: {exc}") from exc
     if not rows or any(None in row or None in row.values() for row in rows):
         raise SkillError(6, f"NZQA's {stem} file is empty or cut short")
     newest = max(int(row["Academic Year"]) for row in rows)

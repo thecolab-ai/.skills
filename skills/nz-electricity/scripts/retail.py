@@ -100,7 +100,7 @@ def fetch(url: str, timeout: int = 60) -> bytes:
 def read_csv(url: str, columns: Iterable[str]) -> list[dict[str, str]]:
     try:
         text = fetch(url).decode("utf-8-sig")
-        reader = csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text), strict=True)
         missing = [name for name in columns if name not in (reader.fieldnames or [])]
         if missing:
             raise RetailError(6, f"schema failure: {url} no longer has column(s): {', '.join(missing)}")

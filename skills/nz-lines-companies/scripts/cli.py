@@ -56,7 +56,7 @@ def stream(body: bytes, name: str, columns: tuple[str, ...]) -> Iterator[dict[st
     """Rows of a gzipped CSV, read as a stream because the file is large once unpacked."""
     try:
         with gzip.open(io.BytesIO(body), "rt", encoding="utf-8-sig", newline="") as handle:
-            reader = csv.reader(handle)
+            reader = csv.reader(handle, strict=True)
             header = next(reader, [])
             missing = [column for column in columns if column not in header]
             if missing:

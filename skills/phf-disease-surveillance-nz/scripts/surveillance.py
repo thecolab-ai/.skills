@@ -30,14 +30,16 @@ def read_csv(url: str, header: list[str]) -> list[dict[str, str]]:
     text = fetch(url, HOST).decode("utf-8-sig", "replace")
     if "�" in text:
         raise SkillError(6, f"source file is not valid UTF-8: {url}")
-    reader = csv.reader(io.StringIO(text))
-    found = next(reader, [])
+    try:
+        found, *lines = list(csv.reader(io.StringIO(text), strict=True)) or [[]]
+    except csv.Error as exc:
+        raise SkillError(6, f"source file is damaged: {exc} ({url})") from exc
     if found != header:
         raise SkillError(6, f"source file changed: columns are {found[:12]}, expected {header}")
     rows = []
-    for cells in reader:
+    for number, cells in enumerate(lines, 2):
         if len(cells) != len(header):
-            raise SkillError(6, f"source file is damaged near line {reader.line_num}: {len(cells)} cells, expected {len(header)}")
+            raise SkillError(6, f"source file is damaged near line {number}: {len(cells)} cells, expected {len(header)}")
         rows.append(dict(zip(header, cells)))
     if not rows:
         raise SkillError(6, f"source file has no rows: {url}")

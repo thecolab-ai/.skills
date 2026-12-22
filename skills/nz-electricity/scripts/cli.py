@@ -475,7 +475,7 @@ def fetch_csv_rows(
     body, final_url = request(url, timeout=timeout)
     text = body.decode("utf-8-sig", "replace")
     try:
-        reader = csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text), strict=True)
         rows = []
         for row in reader:
             if None in row or None in row.values():
@@ -483,7 +483,7 @@ def fetch_csv_rows(
             if keep(row):
                 rows.append(row)
     except csv.Error as e:
-        die(f"invalid CSV from {url}: {e}")
+        die(f"invalid CSV from {url}: {e}", 6)
     return rows, final_url
 
 
@@ -508,8 +508,10 @@ def fetch_report_csv_rows(url: str, timeout: int = 60) -> tuple[list[dict[str, s
     lines = text.splitlines()
     for idx, line in enumerate(lines):
         if line.startswith("Period start,"):
-            reader = csv.DictReader(lines[idx:])
-            return [row for row in reader], final_url
+            try:
+                return list(csv.DictReader(lines[idx:], strict=True)), final_url
+            except csv.Error as e:
+                die(f"invalid report CSV from {url}: {e}", 6)
     die(f"could not find report CSV header in response from {url}")
 
 
@@ -823,7 +825,7 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
         die(f"could not find GUEHMT CSV header in response from {source_url}")
 
     try:
-        reader = csv.DictReader(lines[header_idx:])
+        reader = csv.DictReader(lines[header_idx:], strict=True)
         rows = []
         for row in reader:
             if not row or not row.get("Month end"):
@@ -2551,7 +2553,7 @@ def parse_solar_row(raw: dict[str, str | None], columns: tuple[str, ...], line_n
 def iter_solar_rows(text: str, columns: tuple[str, ...], max_rows: int) -> Iterable[dict[str, Any]]:
     if not text.strip():
         raise SolarCommandError(6, "schema failure: solar CSV was empty")
-    reader = csv.DictReader(io.StringIO(text))
+    reader = csv.DictReader(io.StringIO(text), strict=True)
     header = list(reader.fieldnames or [])
     if header != list(columns):
         raise SolarCommandError(
@@ -2559,14 +2561,17 @@ def iter_solar_rows(text: str, columns: tuple[str, ...], max_rows: int) -> Itera
             f"schema failure: solar CSV header {header} did not match {list(columns)}",
         )
     count = 0
-    for raw in reader:
-        count += 1
-        if count > max_rows:
-            raise SolarCommandError(
-                7,
-                f"refusing solar CSV above the {max_rows}-row bound",
-            )
-        yield parse_solar_row(raw, columns, count + 1)
+    try:
+        for raw in reader:
+            count += 1
+            if count > max_rows:
+                raise SolarCommandError(
+                    7,
+                    f"refusing solar CSV above the {max_rows}-row bound",
+                )
+            yield parse_solar_row(raw, columns, count + 1)
+    except csv.Error as exc:
+        raise SolarCommandError(6, f"schema failure: solar CSV is damaged: {exc}") from exc
 
 
 def parse_solar_csv(text: str, columns: tuple[str, ...], max_rows: int) -> list[dict[str, Any]]:

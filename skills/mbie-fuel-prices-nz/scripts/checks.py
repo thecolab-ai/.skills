@@ -73,6 +73,8 @@ def run() -> None:
     assert call(lambda _: table.replace(b"77.254", b"7.254"), "latest", "--fuel", "petrol")[0] == 6
     assert call(lambda _: table.replace(b"291.62028546568", b""), "latest", "--fuel", "petrol")[0] == 6
     assert call(lambda _: table.rstrip()[: table.rstrip().rindex(b",")], "latest", "--fuel", "petrol")[0] == 6, "a file cut off part-way"
+    end = table.rstrip().rindex(b",") + 1
+    assert call(lambda _: table[:end] + b'"' + table[end:].strip().strip(b'"'), "latest", "--fuel", "petrol")[0] == 6, "a quote that is never closed"
     check_source_failures("latest")
     print("[PASS] unknown values, changed columns and failed downloads are errors")
 

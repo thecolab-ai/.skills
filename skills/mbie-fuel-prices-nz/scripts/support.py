@@ -60,7 +60,7 @@ def decode(body: bytes, name: str) -> str:
 def read_csv(text: str, name: str, columns: Iterable[str]) -> list[dict[str, str]]:
     """Rows of a CSV that must have these columns and at least one row."""
     try:
-        reader = csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text), strict=True)
         missing = [column for column in columns if column not in (reader.fieldnames or [])]
         if missing:
             raise SkillError(6, f"schema failure: {name} no longer has column(s): {', '.join(missing)}")
