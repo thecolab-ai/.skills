@@ -306,9 +306,135 @@ class ComComConnectivityContractTests(unittest.TestCase):
         self.assertEqual(hardcoded, [], f"smoke_test.py hardcodes 2025 outside fixture test: {hardcoded}")
 
 
+def make_book(sheets: dict[str, list[list[str]]]) -> bytes:
+    """Several named sheets of inline strings; blank cells are left out, as in the real files."""
+    out = io.BytesIO()
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    with zipfile.ZipFile(out, "w") as zf:
+        tags = "".join(f'<sheet name="{n}" sheetId="{i}" r:id="r{i}"/>' for i, n in enumerate(sheets, 1))
+        zf.writestr("xl/workbook.xml", f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>{tags}</sheets></workbook>')
+        rels = "".join(f'<Relationship Id="r{i}" Target="worksheets/sheet{i}.xml"/>' for i in range(1, len(sheets) + 1))
+        zf.writestr("xl/_rels/workbook.xml.rels", f"<Relationships>{rels}</Relationships>")
+        for i, rows in enumerate(sheets.values(), 1):
+            xml = ""
+            for r, row in enumerate(rows, 1):
+                cells = "".join(
+                    f'<c r="{chr(65 + c)}{r}" t="inlineStr"><is><t>{v}</t></is></c>' for c, v in enumerate(row) if v
+                )
+                xml += f'<row r="{r}">{cells}</row>'
+            zf.writestr(f"xl/worksheets/sheet{i}.xml", f'<worksheet xmlns="{main}"><sheetData>{xml}</sheetData></worksheet>')
+    return out.getvalue()
+
+
+ANNUAL_PAGE = """
+<a href="/assets/2024-Telecommunications-Industry-Questionnaire-30-June-2025.xlsx">old</a>
+<a href="/assets/2025-Telecommunication-Industry-Questionnaire-17-March-2026.xlsx">new</a>
+<a href="/assets/Time-series-of-telecommunications-industry-questionnaire-results-2006-2024-30-June-2025.xlsx">old</a>
+<a href="/assets/Time-series-of-telecommunications-industry-questionnaire-results-2006-2025-17-March-2026.xlsx">new</a>
+"""
+QUESTIONNAIRE = {
+    "Cover Sheet ": [["", "Telecommunications Industry Questionnaire"]],
+    "A - Fixed Network Retail": [
+        ["A-S16", "Copper broadband subscribers", "", "65000"],
+        ["", "Sheet A respondents include"],
+        ["", "2degrees"],
+        ["", "Spark"],
+        ["", "Cells highlighted blue contain additional connections from the Commission's annual data request."],
+        ["", "Not a company"],
+    ],
+    "B - Mobile Network Operators": [["", "Sheet B respondents"], ["", "2Degrees"], ["", "One NZ"]],
+}
+SERIES = {
+    "Time Series": [
+        ["Telecommunications Industry Questionnaire"],
+        ["Ref", "Statistic ", "Definition", "2022/23", "2023/24", "2024/25", "Notes"],
+        ["", "", "", "Total", "Total", "Total"],
+        ["A-S14", "Satellite broadband internet subscribers", "def", "37000", "58000", "85000", "a note"],
+        ["B-S9", "Subscribers using an eSIM", "def", "", "", "Confidential"],
+        ["B-NC5.1", "Total 5G network coverage by land mass covered", "def", "", "0.0116", "0.035"],
+        ["B-NC5.2", "Total 5G network coverage by population", "def", "0.27", "0.40", "0.51"],
+    ]
+}
+
+
+class ProvidersAndSeriesTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cli = load_cli()
+        self.meta = {
+            "coverage_date": "2025-06-30",
+            "map_data_year": 2025,
+            "provider_list": {"url": "https://www.comcom.govt.nz/assets/Provider-List.xlsx", "format": "xlsx"},
+        }
+        self.series_book = make_book(SERIES)
+
+    def fetch(self, url, timeout=10):
+        if "Provider-List" in url:
+            raise self.cli.SkillError("HTTP 404", code="dead_link", source_url=url)
+        if url == self.cli.ANNUAL_REPORT_URL:
+            return ANNUAL_PAGE.encode(), url, "text/html"
+        if "17-March-2026" not in url:
+            raise AssertionError(f"picked an old workbook: {url}")
+        return (self.series_book if "Time-series" in url else make_book(QUESTIONNAIRE)), url, "application/xlsx"
+
+    def run_main(self, *argv: str):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(self.cli, "connectivity_metadata", return_value=dict(self.meta)), \
+             mock.patch.object(self.cli, "fetch_bytes", side_effect=self.fetch), \
+             mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            code = self.cli.main([*argv, "--json"])
+        return code, json.loads(out.getvalue() or err.getvalue())
+
+    def test_providers_uses_named_respondents_when_the_linked_file_is_gone(self) -> None:
+        code, data = self.run_main("providers", "--year", "2025")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(data["status"], "partial")
+        self.assertEqual(data["provider_fetch_status"], "missing_at_source")
+        self.assertEqual(data["provider_source"], "questionnaire_respondents")
+        self.assertEqual([p["Provider"] for p in data["providers"]], ["2degrees", "One NZ", "Spark"])
+        self.assertIn("B - Mobile", data["providers"][0]["Questionnaire sections"])
+
+    def test_series_values_gaps_and_confidential(self) -> None:
+        code, data = self.run_main("series", "--topic", "satellite")
+        self.assertEqual((code, data["latest_data"], data["published"]), (0, "2024/25", "2026-03-17"))
+        self.assertEqual(data["series"][0]["values"][-1], {"year": "2024/25", "value": 85000})
+        self.assertEqual(data["series"][0]["notes"], "a note")
+        code, data = self.run_main("series", "--code", "b-s9")
+        values = data["series"][0]["values"]
+        self.assertEqual([v["value"] for v in values], [None, None, None])
+        self.assertEqual(values[-1]["missing_reason"], "Confidential")
+        code, data = self.run_main("series", "--topic", "5g", "--from", "2024")
+        self.assertEqual([len(s["values"]) for s in data["series"]], [1, 1])
+        self.assertIn("share of population", data["series"][1]["unit"])
+
+    def test_series_fails_closed(self) -> None:
+        self.assertEqual(self.run_main("series", "--code", "nope")[0], 2)
+        self.assertEqual(self.run_main("series", "--search", "nope")[0], 2)
+        self.assertEqual(self.run_main("series", "--topic", "satellite", "--from", "2030")[0], 2)
+        self.assertEqual(self.run_main("series", "--topic", "fibre")[0], 6, "missing codes must not be dropped")
+        renamed = [row[:] for row in SERIES["Time Series"]]
+        renamed[1][1] = "Measure"
+        self.series_book = make_book({"Time Series": renamed})
+        self.assertEqual(self.run_main("series", "--topic", "satellite")[0], 6)
+        self.series_book = make_book({"Other": SERIES["Time Series"]})
+        self.assertEqual(self.run_main("series", "--topic", "satellite")[0], 6)
+
+    def test_nzfetch_errors_keep_their_meaning(self) -> None:
+        for error, expected in (
+            (self.cli.nzfetch.Blocked("HTTP 403"), "blocked_by_upstream"),
+            (self.cli.nzfetch.FetchError("HTTP 404 from x"), "dead_link"),
+            (self.cli.nzfetch.FetchError("HTTP 503 from x"), "network_error"),
+            (self.cli.nzfetch.FetchError("network error: timed out"), "network_timeout"),
+        ):
+            with mock.patch.object(self.cli.nzfetch, "fetch_bytes", side_effect=error):
+                with self.assertRaises(self.cli.SkillError) as ctx:
+                    self.cli.fetch_bytes(self.cli.CONNECTIVITY_URL)
+            self.assertEqual(ctx.exception.code, expected)
+
+
 if __name__ == "__main__":
     outcome = unittest.TextTestRunner(verbosity=2).run(
-        unittest.defaultTestLoader.loadTestsFromTestCase(ComComConnectivityContractTests)
+        unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     )
     if not outcome.wasSuccessful():
         raise SystemExit(1)
