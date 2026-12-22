@@ -125,7 +125,7 @@ def print_status(item: dict) -> None:
         print(f"    Why unknown: {reason}")
     published = item["council_published"]
     if published:
-        shown = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in published.items() if v is not None)
+        shown = "; ".join(f"{k.replace('_l_s', ' (l/s)').replace('_', ' ')}: {v}" for k, v in published.items() if v is not None)
         print(f"  Council published: {shown}")
     trigger = item["trigger"]
     if isinstance(trigger, list):
