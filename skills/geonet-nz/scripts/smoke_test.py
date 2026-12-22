@@ -12,7 +12,7 @@ def fixture_quake():
  import importlib.util
  spec=importlib.util.spec_from_file_location('geonet_nz_cli',CLI); assert spec and spec.loader
  module=importlib.util.module_from_spec(spec); sys.modules[spec.name]=module; spec.loader.exec_module(module)
- row=module.norm_feature({'properties':{'publicID':'synthetic-1','magnitude':4.2,'depth':12.5,'mmi':3,'locality':'Example locality'},'geometry':{'coordinates':[174.76,-36.85]}})
+ row=module.norm_feature({'properties':{'publicID':'synthetic-1','quality':'best','magnitude':4.2,'depth':12.5,'mmi':3,'locality':'Example locality'},'geometry':{'coordinates':[174.76,-36.85]}})
  assert row['public_id']=='synthetic-1'; assert row['longitude']==174.76; assert row['latitude']==-36.85; assert row['depth_km']==12.5
  print('[PASS] fixture GeoNet GeoJSON feature normalisation')
 ok.append(check('fixture quake feature parser',fixture_quake))
@@ -30,8 +30,14 @@ def fixture_tilde():
  print('[PASS] fixture Tilde summary parsing and freshest-series pick')
 ok.append(check('fixture tilde parsers',fixture_tilde))
 def quakes():
- d=json.loads(run(['quakes','--mmi','3','--limit','3','--json'])); assert isinstance(d['quakes'], list)
+ d=json.loads(run(['quakes','--mmi','3','--limit','3','--json'])); assert isinstance(d['quakes'], list); assert not any(q['withdrawn'] for q in d['quakes'])
 ok.append(check('quakes', quakes))
+def withdrawn():
+ d=json.loads(run(['quake','2026p946277','--json'])); assert d['withdrawn'] is True and d['notice']
+ok.append(check('live withdrawn quake lookup', withdrawn))
+def felt():
+ d=json.loads(run(['felt','2026p866048','--limit','2','--json'])); assert d['total_reports']>1000 and len(d['locations'])==2
+ok.append(check('live felt reports', felt))
 def volcanoes():
  d=json.loads(run(['volcanoes','--json'])); assert d['volcanoes']
 ok.append(check('volcanoes', volcanoes))

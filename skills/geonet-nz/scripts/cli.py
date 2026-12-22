@@ -2,6 +2,7 @@
 from __future__ import annotations
 import argparse,json,math,re,sys,urllib.parse
 import pathlib
+from datetime import datetime,timezone
 from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -11,6 +12,12 @@ ALLOWED_GEONET_HOSTS=('api.geonet.org.nz',)
 ALLOWED_TILDE_HOSTS=('tilde.geonet.org.nz',)
 TILDE_WINDOWS=('30m','6h','1d','2d','7d','30d')
 UA='Mozilla/5.0'
+# Every value the GeoNet API documents for `quality`. `deleted` means GeoNet has withdrawn the event.
+QUALITIES=('best','preliminary','automatic','deleted')
+WITHDRAWN_NOTICE='GeoNet has withdrawn this event (quality "deleted"). Do not treat it as an earthquake that happened.'
+FELT_NOTICE=('Reports come from the public, in a time window around the quake, so some may describe something else. '
+             'Each location shows the strongest report in the area around that point.')
+LICENCE='CC BY 3.0 New Zealand, attribute GeoNet (www.geonet.org.nz/policy)'
 EXIT_INVALID_INPUT=2
 EXIT_BLOCKED=4
 EXIT_UPSTREAM_UNAVAILABLE=5
@@ -84,18 +91,32 @@ def norm_feature(f):
         coords=geom.get('coordinates')
         if coords is None: coords=[]
         elif not isinstance(coords,list): die('schema error: expected GeoJSON coordinates list',EXIT_SCHEMA_FAILURE)
-    return {'public_id':p.get('publicID'),'time':p.get('time'),'magnitude':p.get('magnitude'),'depth_km':p.get('depth'),'mmi':p.get('mmi'),'locality':p.get('locality'),'quality':p.get('quality'),'longitude':coords[0] if len(coords)>0 else None,'latitude':coords[1] if len(coords)>1 else None}
+    quality=p.get('quality')
+    if quality not in QUALITIES: die(f'schema error: cannot tell whether {p.get("publicID")} was withdrawn: unrecognised quality {quality!r}',EXIT_SCHEMA_FAILURE)
+    return {'public_id':p.get('publicID'),'time':p.get('time'),'magnitude':p.get('magnitude'),'depth_km':p.get('depth'),'mmi':p.get('mmi'),'locality':p.get('locality'),'quality':quality,'withdrawn':quality=='deleted','longitude':coords[0] if len(coords)>0 else None,'latitude':coords[1] if len(coords)>1 else None}
+def _withdrawn_mark(q): return ' WITHDRAWN by GeoNet, not a real quake' if q.get('withdrawn') else ''
 def out(d,j):
+    d.setdefault('retrieved_at',datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')); d.setdefault('licence',LICENCE)
     if j:
         try: print(json.dumps(d,indent=2,ensure_ascii=False,allow_nan=False))
         except ValueError as e: die(f'schema error: non-finite JSON output: {e}',EXIT_SCHEMA_FAILURE)
         return
     if d['kind']=='quakes':
         print(f"GeoNet earthquakes: {len(d['quakes'])} shown")
-        for q in d['quakes']: print(f"- {q.get('public_id')} {_fmt_mag(q.get('magnitude'))} MMI {q.get('mmi')} {q.get('locality')} {q.get('time')}")
+        for q in d['quakes']: print(f"- {q.get('public_id')} {_fmt_mag(q.get('magnitude'))} MMI {q.get('mmi')} {q.get('locality')} {q.get('time')} [{q.get('quality')}]{_withdrawn_mark(q)}")
+        if d.get('withdrawn_left_out'): print(f"Left out: {d['withdrawn_left_out']} withdrawn by GeoNet (--include-withdrawn shows them)")
+        if d.get('feed_oldest'): print(f"The feed holds {d['feed_events']} events back to {d['feed_oldest']}; it is not a full history. Times are UTC.")
     elif d['kind']=='quake':
         qs=d['quakes']; print(f"GeoNet quake {d['public_id']}: {len(qs)} result(s)")
-        for q in qs: print(f"- {_fmt_mag(q.get('magnitude'))} depth {_fmt_depth(q.get('depth_km'))} {q.get('locality')} {q.get('time')}")
+        if d.get('withdrawn'): print(f"WITHDRAWN: {d['notice']}")
+        for q in qs: print(f"- {_fmt_mag(q.get('magnitude'))} depth {_fmt_depth(q.get('depth_km'))} {q.get('locality')} {q.get('time')} [{q.get('quality')}]")
+    elif d['kind']=='felt':
+        q=d['quake']; print(f"GeoNet felt reports for {d['public_id']} ({_fmt_mag(q.get('magnitude'))} {q.get('locality')} {q.get('time')}): {d['total_reports']} felt reports")
+        if d['withdrawn']: print(f"WITHDRAWN: {WITHDRAWN_NOTICE}")
+        for r in d['reports_by_mmi']: print(f"- MMI {r['mmi']}: {r['reports']} reports")
+        print(f"Strongest {len(d['locations'])} of {d['locations_total']} report locations:")
+        for r in d['locations']: print(f"- MMI {r['strongest_mmi']} at {r['latitude']:.3f}, {r['longitude']:.3f} ({r['reports']} reports)")
+        print(FELT_NOTICE)
     elif d['kind']=='volcanoes':
         print(f"GeoNet volcano alert levels: {len(d['volcanoes'])}")
         for v in d['volcanoes']: print(f"- {v.get('title')}: level {v.get('level')} {v.get('acc')} — {v.get('activity')}")
@@ -118,13 +139,41 @@ def _require_features(data: Any) -> list[dict[str,Any]]:
 def cmd_quakes(a):
     data,url=get('quake',{'MMI':a.mmi})
     qs=[norm_feature(f) for f in _require_features(data)]
+    feed_events=len(qs); feed_oldest=min((q['time'] for q in qs if q.get('time')),default=None)
     if a.min_mag is not None: qs=[q for q in qs if _is_finite_number(q.get('magnitude')) and q['magnitude']>=a.min_mag]
-    out({'kind':'quakes','source':'geonet-nz','source_url':url,'mmi':a.mmi,'min_mag':a.min_mag,'quakes':qs[:a.limit]},a.json)
-def cmd_quake(a):
-    pid=_validate_id(a.public_id,'public_id')
+    kept=qs if a.include_withdrawn else [q for q in qs if not q['withdrawn']]
+    out({'kind':'quakes','source':'geonet-nz','source_url':url,'mmi':a.mmi,'min_mag':a.min_mag,'feed_events':feed_events,'feed_oldest':feed_oldest,
+         'matching':len(kept),'withdrawn_left_out':len(qs)-len(kept),'quakes':kept[:a.limit]},a.json)
+def fetch_quake(pid):
     data,url=get('quake/'+urllib.parse.quote(pid,safe=''))
     qs=[norm_feature(f) for f in _require_features(data)]
-    out({'kind':'quake','source':'geonet-nz','source_url':url,'public_id':pid,'quakes':qs},a.json)
+    if not qs: die(f'GeoNet has no event with ID {pid!r}',EXIT_UPSTREAM_UNAVAILABLE)
+    return qs,url
+def cmd_quake(a):
+    pid=_validate_id(a.public_id,'public_id')
+    qs,url=fetch_quake(pid); withdrawn=any(q['withdrawn'] for q in qs)
+    out({'kind':'quake','source':'geonet-nz','source_url':url,'public_id':pid,'withdrawn':withdrawn,**({'notice':WITHDRAWN_NOTICE} if withdrawn else {}),'quakes':qs},a.json)
+def _count(v: Any) -> int:
+    if not isinstance(v,int) or isinstance(v,bool) or v<0: die(f'schema error: expected a felt report count, got {v!r}',EXIT_SCHEMA_FAILURE)
+    return v
+def cmd_felt(a):
+    pid=_validate_id(a.public_id,'public_id')
+    qs,_=fetch_quake(pid)
+    data,url=get('intensity',{'type':'reported','publicID':pid})
+    features=_require_features(data)
+    if not isinstance(data.get('count_mmi'),dict): die('schema error: expected felt report counts by MMI',EXIT_SCHEMA_FAILURE)
+    total=_count(data.get('count'))
+    try: by_mmi=[{'mmi':m,'reports':_count(n)} for m,n in sorted(((int(k),v) for k,v in data['count_mmi'].items()),reverse=True)]
+    except ValueError: die('schema error: felt report MMI is not a number',EXIT_SCHEMA_FAILURE)
+    rows=[]
+    for f in features:
+        p=f.get('properties') if isinstance(f,dict) else None; c=(f.get('geometry') or {}).get('coordinates') if p else None
+        if not isinstance(p,dict) or not isinstance(c,list) or len(c)<2 or not all(_is_finite_number(v) for v in (*c[:2],p.get('mmi'))): die('schema error: malformed felt report location',EXIT_SCHEMA_FAILURE)
+        rows.append({'latitude':c[1],'longitude':c[0],'strongest_mmi':p['mmi'],'reports':_count(p.get('count'))})
+    if not total==sum(r['reports'] for r in by_mmi)==sum(r['reports'] for r in rows): die('schema error: GeoNet felt report totals do not add up',EXIT_SCHEMA_FAILURE)
+    rows.sort(key=lambda r:(-r['strongest_mmi'],-r['reports']))
+    out({'kind':'felt','source':'geonet-nz','source_url':url,'public_id':pid,'withdrawn':qs[0]['withdrawn'],'notice':(WITHDRAWN_NOTICE+' ' if qs[0]['withdrawn'] else '')+FELT_NOTICE,
+         'quake':qs[0],'total_reports':total,'reports_by_mmi':by_mmi,'locations_total':len(rows),'locations':rows[:a.limit]},a.json)
 def cmd_volcanoes(a):
     data,url=get('volcano/val')
     rows=[]
@@ -231,8 +280,9 @@ def cmd_tilde_latest(a):
 def main():
     p=argparse.ArgumentParser(description='Query GeoNet public feeds')
     sub=p.add_subparsers(dest='cmd',required=True)
-    s=sub.add_parser('quakes'); s.add_argument('--mmi',type=int,default=3); s.add_argument('--min-mag',type=finite_float); s.add_argument('--limit',type=positive_int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_quakes)
+    s=sub.add_parser('quakes'); s.add_argument('--mmi',type=int,default=3); s.add_argument('--min-mag',type=finite_float); s.add_argument('--limit',type=positive_int,default=10); s.add_argument('--include-withdrawn',action='store_true',help='also list events GeoNet has withdrawn, labelled as such'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_quakes)
     s=sub.add_parser('quake'); s.add_argument('public_id'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_quake)
+    s=sub.add_parser('felt'); s.add_argument('public_id'); s.add_argument('--limit',type=positive_int,default=10,help='report locations to list, strongest first'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_felt)
     s=sub.add_parser('volcanoes'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_volcanoes)
     s=sub.add_parser('news'); s.add_argument('--limit',type=positive_int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_news)
     s=sub.add_parser('tilde-domains'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_tilde_domains)
