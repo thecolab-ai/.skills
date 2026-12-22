@@ -446,6 +446,17 @@ class ProvidersAndSeriesTests(unittest.TestCase):
         self.assertEqual((data["complete"], data["latest_data"], len(data["warnings"])), (False, "2024/25", 1))
         self.assertIn("Confidential", data["warnings"][0])
         self.assertIn("B-S9", data["code_note"])
+        # Regression: a search that matched only one of two series sharing a code didn't say the code was shared.
+        self.series_book = make_book({"Time Series": [*rows, ["B-S9", "Handsets locked to network", "Number", "9", "8", "7"]]})
+        data = self.run_main("series", "--search", "locked")[1]
+        self.assertEqual((data["total"], data["complete"]), (1, True))
+        self.assertIn("Handsets locked to network", data["code_note"])
+        self.assertIn("eSIM", data["code_note"])
+        # Every series shown is named, and none that is cut off by the limit.
+        self.series_book = make_book({"Time Series": [*rows, *([f"Z-{n}", f"Old line {n}", "Number", "9", "8", ""] for n in range(30))]})
+        for limit in (30, 3):
+            data = self.run_main("series", "--search", "old line", "--limit", str(limit))[1]
+            self.assertEqual((data["complete"], len(data["warnings"]), data["total"]), (False, limit, 30))
 
     def test_series_units(self) -> None:
         # Regression: shares, speeds and revenue were all labelled as counts.

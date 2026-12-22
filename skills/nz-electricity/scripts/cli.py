@@ -714,9 +714,11 @@ def cmd_carbon(args: argparse.Namespace) -> None:
     absent = [label for key, label in wanted.items() if as_float(items[0].get(key)) is None]
     if absent:
         warnings.append("EM6 gives no figure in the newest reading for: " + ", ".join(absent))
-    gaps = [str(item.get("timestamp") or "no time") for item in items[1:] if any(as_float(item.get(key)) is None for key in ("nz_carbon_gkwh", "nz_renewable"))]
-    if gaps:
-        warnings.append("EM6 gives no carbon or renewable figure in the earlier readings at: " + ", ".join(gaps))
+    wanted = {"nz_carbon_gkwh": "carbon intensity", **wanted}
+    for item in items[1:]:
+        absent = [label for key, label in wanted.items() if as_float(item.get(key)) is None]
+        if absent:
+            warnings.append(f"EM6 gives no figure in the earlier reading at {item.get('timestamp') or 'no time'} for: " + ", ".join(absent))
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",

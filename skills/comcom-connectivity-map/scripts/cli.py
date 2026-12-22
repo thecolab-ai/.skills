@@ -793,8 +793,9 @@ def cmd_series(args: argparse.Namespace) -> int:
         if not chosen[0]["values"]:
             raise SkillError(f"The latest year published is {latest}.", code="invalid_input")
     total = len(chosen)
+    shown = chosen[: args.limit]
     warnings = []
-    for record in chosen:
+    for record in shown:
         dated = [v["year"] for v in record["values"] if v["value"] is not None]
         record["latest_data"] = dated[-1] if dated else None
         name = f"{record['code']} {record['statistic']}"
@@ -802,9 +803,8 @@ def cmd_series(args: argparse.Namespace) -> int:
             warnings.append(f"{name}: no figure in the years asked for ({record['values'][-1]['missing_reason']})")
         elif dated[-1] != latest:
             warnings.append(f"{name}: no figure after {dated[-1]} ({record['values'][-1]['missing_reason']})")
-    shown = chosen[: args.limit]
-    warnings = warnings[:20] + ([f"and {len(warnings) - 20} more series: see each one's latest_data"] if len(warnings) > 20 else [])
-    repeated = sorted({r["code"] for r in chosen if sum(o["code"] == r["code"] for o in chosen) > 1})
+    # Looked for in the whole workbook: a search by name can show only one of the series that share a code.
+    repeated = {code: names for code in sorted({r["code"] for r in shown}) if len(names := [r["statistic"] for r in records if r["code"] == code]) > 1}
     early = args.from_year is not None and args.from_year < int(first[:4]) + 1
     payload = {
         "status": "ok",
@@ -823,7 +823,8 @@ def cmd_series(args: argparse.Namespace) -> int:
         "returned": min(total, args.limit),
         "complete": total <= args.limit and not early and not warnings,
         "warnings": warnings,
-        **({"code_note": f"The source uses the same code for different series: {', '.join(repeated)}. Go by the name."} if repeated else {}),
+        **({"code_note": "The source uses the same code for different series, so go by the name: "
+                          + "; ".join(f"{code} is {' and '.join(repr(name) for name in names)}" for code, names in repeated.items())} if repeated else {}),
         **({"range_note": f"INCOMPLETE: the workbook starts at {first}, so earlier years asked for are not in the answer."} if early else {}),
         "series": shown,
     }

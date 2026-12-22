@@ -534,7 +534,10 @@ def test_carbon_says_which_figures_are_missing() -> None:
         assert "Renewable generation: not given" in text and "WARNING" in text and "21.5" in text and "None" not in text, text
     data, text = ask({"timestamp": when, "nz_carbon_gkwh": 21.5})
     assert "24-hour low" in data["warnings"][0] and "None" not in text, (data, text)
-    assert "earlier readings" in ask(whole, {**whole, "nz_renewable": None})[0]["warnings"][0]
+    # Regression: a gap in an earlier reading's 24-hour range was returned as complete.
+    for key, words in (("nz_renewable", "renewable percentage"), ("min_24hrs_gkwh", "24-hour low"), ("nz_carbon_gkwh", "carbon intensity")):
+        data = ask(whole, {**whole, "timestamp": "2026-12-01T00:00:00Z", key: None}, whole)[0]
+        assert data["complete"] is False and data["warnings"] == [f"EM6 gives no figure in the earlier reading at 2026-12-01T00:00:00Z for: {words}"], data
 
 
 def test_demand_says_which_periods_are_missing() -> None:
