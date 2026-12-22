@@ -30,7 +30,9 @@ SEARCH_FIELDS = (
     "year",
 )
 BRAND_FIELDS = ("title", "product_information", "package_and_batch", "contact", "distribution")
-WARNINGS = ["Do not infer coverage outside the listed batch/date scope.", "Preserve exact allergen names and official consumer actions."]
+WARNINGS = ["This reports what MPI publishes. It is not medical advice.", "Do not infer coverage outside the listed batch/date scope.", "Preserve exact allergen names and official consumer actions."]
+EMPTY_WARNING = f"No match is not proof that no recall exists. Check MPI's official list: {BASE}"
+BLOCKED_HELP = f"MPI's website often blocks automated access. This says nothing about whether a recall exists. Open the official list in a browser: {BASE}"
 
 
 def _matches_term(row: dict[str, object], command: str, term: str) -> bool:
@@ -45,7 +47,7 @@ def _matches_term(row: dict[str, object], command: str, term: str) -> bool:
 
 def _format_human(rows: list[dict[str, object]]) -> str:
     if not rows:
-        return "No matching MPI food recalls found."
+        return f"No matching notice found in what was checked. {EMPTY_WARNING}"
     lines: list[str] = [f"MPI food recalls: {len(rows)} notice(s)"]
     for row in rows:
         year = f" ({row['year']})" if row.get("year") else ""
@@ -109,6 +111,10 @@ def main() -> int:
                     raise LookupError("search term must not be empty")
                 detailed = [row for row in detailed if _matches_term(row, args.command, term.strip())]
             data = detailed[: args.limit]
+            if not data:
+                warnings.append(EMPTY_WARNING)
+                if "coverage" in query:
+                    query["coverage"]["complete"] = False
         envelope = result_envelope(ok=True, source_name="MPI recalled food products", source_url=BASE, retrieved_at=retrieved_at, freshness="source-managed", query=query, data=data, warnings=warnings, blocked=False)
         if args.json:
             print(json.dumps(envelope, indent=2, ensure_ascii=False, allow_nan=False))
@@ -120,9 +126,9 @@ def main() -> int:
     except RuntimeError as exc:
         print(json.dumps({"error": "unsupported_source_surface", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 7
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}, allow_nan=False), file=sys.stderr); return 4
+        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": f"{exc}. {BLOCKED_HELP}"}, allow_nan=False), file=sys.stderr); return 4
     except nzfetch.Blocked as exc:
-        print(json.dumps({"error": "blocked", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 4
+        print(json.dumps({"error": "blocked", "message": f"{exc}. {BLOCKED_HELP}"}, allow_nan=False), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:
         print(json.dumps({"error": "source_unavailable", "message": str(exc)}, allow_nan=False), file=sys.stderr); return 5
     except ValueError as exc:

@@ -94,6 +94,26 @@ def test_recall_rejects_dotdot_and_traversal() -> None:
         assert rc == 2, (bad, rc, err.getvalue())
 
 
+def test_empty_and_blocked_never_read_as_no_recall() -> None:
+    list_html = (FIXTURES / "mpi-recalls.html").read_text(encoding="utf-8")
+    detail_html = (FIXTURES / "mpi-recall-detail.html").read_text(encoding="utf-8")
+    pages = lambda url, **kwargs: list_html if url == cli.BASE else detail_html  # noqa: E731
+    for argv in (["search", "zzqq", "--json"], ["search", "zzqq"]):
+        out = io.StringIO()
+        with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=pages), \
+                mock.patch.object(sys, "argv", ["cli.py", *argv]), redirect_stdout(out):
+            assert cli.main() == 0
+        assert "not proof that no recall exists" in out.getvalue() and cli.BASE in out.getvalue(), out.getvalue()
+        if "--json" in argv:
+            assert json.loads(out.getvalue())["query"]["coverage"]["complete"] is False
+    for error in (cli.nzfetch.Blocked("challenge"), cli.nzfetch.RateLimited("slow", retry_after="60")):
+        err = io.StringIO()
+        with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=error), \
+                mock.patch.object(sys, "argv", ["cli.py", "search", "milk", "--json"]), redirect_stderr(err):
+            assert cli.main() == 4
+        assert "says nothing about whether a recall exists" in err.getvalue() and cli.BASE in err.getvalue()
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -102,6 +122,7 @@ def main() -> int:
     test_sections_and_parse_list_do_not_leak_footer_or_related()
     test_search_and_brand_do_not_match_json_keys_and_human_default()
     test_recall_rejects_dotdot_and_traversal()
+    test_empty_and_blocked_never_read_as_no_recall()
     print("[PASS] nz-food-recalls parser, scoping, search, traversal, and human output contract tests")
     return 0
 
