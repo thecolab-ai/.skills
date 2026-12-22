@@ -3,7 +3,7 @@
 - Primary owner: European Commission Joint Research Centre
 - Primary source: https://re.jrc.ec.europa.eu/pvg_tools/en/
 - Data licence: free with no restriction on use; acknowledge PVGIS © European Union, Joint Research Centre
-- Declared outbound hosts: re.jrc.ec.europa.eu
+- Declared outbound hosts: re.jrc.ec.europa.eu, joint-research-centre.ec.europa.eu (licence link only)
 - Access mode: public-api
 - Authentication: none
 - Last verified: 2026-12-22
