@@ -7,6 +7,9 @@ stock, social housing (IRRS + market rent) tenancies, accommodation supplement
 recipients and spend, and the Local Housing Statistics dashboard (which
 includes the year-on-year change in the public/social housing register).
 
+The housing register itself and emergency housing come from workbooks the
+Ministry of Social Development publishes (see msd_housing.py).
+
 No login, API key, browser automation, cache, or data mutation. Standard
 library only (urllib, csv, json, argparse, re).
 """
@@ -24,8 +27,11 @@ import urllib.parse
 from collections import defaultdict
 from typing import Any, Callable
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import msd_housing  # noqa: E402
 import nzfetch  # noqa: E402
+from msd_workbook import WorkbookError  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
 ALLOWED_HOSTS = frozenset({"catalogue.data.govt.nz"})
@@ -685,9 +691,81 @@ def cmd_query(args: argparse.Namespace) -> None:
     output(payload, args.json, render)
 
 
+# ---------------------------------------------------------------------------
+# register / emergency-housing - MSD workbooks
+# ---------------------------------------------------------------------------
+
+ERROR_TYPES = {
+    2: "invalid_input", 4: "blocked", 5: "upstream_unavailable", 6: "schema_failure", 7: "unsupported_operation",
+}
+
+
+def msd_result(args: argparse.Namespace, build: Callable[[], dict[str, Any]]) -> dict[str, Any]:
+    try:
+        return build()
+    except msd_housing.HousingError as exc:
+        message, code = str(exc), exc.code
+    except WorkbookError as exc:
+        message, code = f"schema error: MSD's workbook layout was not recognised: {exc}", 6
+    if args.json:
+        emit_json({
+            "meta": {
+                "source_url": msd_housing.PAGES,
+                "publisher": msd_housing.PUBLISHER,
+                "retrieved_at": msd_housing.utc_now(),
+            },
+            "results": [],
+            "error": {"code": code, "type": ERROR_TYPES.get(code, "error"), "message": message},
+        })
+    die(message, code=code)
+    raise AssertionError("unreachable")
+
+
+def fmt_msd(item: dict[str, Any], name: str = "count") -> str:
+    if item[name] is None:
+        return str(item["status"]).replace("_", " ")
+    return ("$" if item.get("unit") == "NZD" else "") + fmt_number(item[name])
+
+
+def print_msd(p: dict[str, Any], heading: str, name: str) -> None:
+    print(f"{heading}, as at the end of {p['as_at']}")
+    if p.get("total") and p["records"] and "area" not in p["records"][0]:
+        print(f"Total: {fmt_msd(p['total'])}")
+    section = None
+    for rec in p["records"]:
+        if rec.get("section") != section:
+            section = rec["section"]
+            print(f"[{section}]")
+        title = next(rec[k] for k in ("population", "area", "priority", "bedrooms", "measure") if k in rec)
+        print(f"- {title}: {fmt_msd(rec, name)}")
+        if rec.get("definition"):
+            print(f"    {rec['definition']}")
+        for point in rec.get("series", []):
+            print(f"    {point['as_at']}: {fmt_msd({**rec, **point}, name)}")
+    for point in p.get("series", []):
+        print(f"  {point['as_at']}: {fmt_msd(point)}")
+    for text in [*p["warnings"], p["note"]]:
+        print(f"Note: {text}")
+    print(f"Source: {p['source']}, {p['dataset']}")
+    print(p["url"])
+
+
+def cmd_register(args: argparse.Namespace) -> None:
+    payload = msd_result(args, lambda: msd_housing.register(args.area, args.type, args.by, args.trend))
+    where = f" - {payload['area']}" if payload.get("area") else ""
+    title = "MSD housing registers" if payload["breakdown"] == "register" else "MSD Housing Register (excludes transfers)"
+    output(payload, args.json, lambda p: print_msd(p, title + where, "count"))
+
+
+def cmd_emergency_housing(args: argparse.Namespace) -> None:
+    payload = msd_result(args, lambda: msd_housing.emergency(args.area, args.trend))
+    where = f" - {payload['area']}" if payload["area"] else " - New Zealand"
+    output(payload, args.json, lambda p: print_msd(p, "MSD emergency housing" + where, "value"))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Read-only CLI for NZ public/social housing open data (HUD via data.govt.nz)."
+        description="Read-only CLI for NZ public/social housing open data (HUD via data.govt.nz, and MSD)."
     )
     sub = parser.add_subparsers(dest="command")
 
@@ -737,6 +815,20 @@ def build_parser() -> argparse.ArgumentParser:
     query.add_argument("--limit", type=int, default=20, help="Maximum records to return")
     query.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     query.set_defaults(func=cmd_query)
+
+    reg = sub.add_parser("register", help="Housing register: how many are waiting, by area, priority or bedrooms (MSD)")
+    reg.add_argument("--area", help="Area name, e.g. 'Far North District'")
+    reg.add_argument("--type", choices=("ta", "auckland-board"), default="ta", help="Kind of area (default ta: district or city council)")
+    reg.add_argument("--by", choices=("priority", "bedrooms", "area"), help="Break the Housing Register down")
+    reg.add_argument("--trend", action="store_true", help="Include every period in the file")
+    reg.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    reg.set_defaults(func=cmd_register)
+
+    emergency = sub.add_parser("emergency-housing", help="Emergency housing grants and households (MSD)")
+    emergency.add_argument("--area", help="District or city council area (newest quarter); default is national, newest month")
+    emergency.add_argument("--trend", action="store_true", help="Include every month in the national file")
+    emergency.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    emergency.set_defaults(func=cmd_emergency_housing)
 
     return parser
 
