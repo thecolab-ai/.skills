@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import sys
+import unittest
 from pathlib import Path
 from unittest.mock import patch
 
@@ -60,12 +61,12 @@ def run_regression_tests() -> None:
 
     # 3. cmd_rates fails closed on empty {} response in both --json and plain modes
     with patch.object(mod, "fetch_rates", return_value={}):
-        code, out, err = _run_cli(mod, ["rates", "12343300679", "--json"])
+        code, out, err = _run_cli(mod, ["rates", "12344153300", "--json"])
         assert code != 0, (code, out, err)
         assert out == "", out
         assert "no valuation data" in json.loads(err)["error"].lower()
 
-        code, out, err = _run_cli(mod, ["rates", "12343300679"])
+        code, out, err = _run_cli(mod, ["rates", "12344153300"])
         assert code != 0, (code, out, err)
         assert "no valuation data" in err.lower()
 
@@ -76,18 +77,18 @@ def run_regression_tests() -> None:
         "valueOfImprovements": "500000",
         "totalRates": "3450.20",
         "valuationNumber": "12345-67890",
-        "rateAccountKey": "12343300679",
+        "rateAccountKey": "12344153300",
         "area": "600",
         "localBoard": "Waitematā",
     }
     with patch.object(mod, "fetch_rates", return_value=valid_raw):
-        code, out, err = _run_cli(mod, ["rates", "12343300679", "--json"])
+        code, out, err = _run_cli(mod, ["rates", "12344153300", "--json"])
         assert code == 0 and err == ""
         data = json.loads(out)
         assert data["property"]["capital_value"] == 1_500_000
         assert data["property"]["annual_rates"] == 3450
 
-        code, out, err = _run_cli(mod, ["rates", "12343300679"])
+        code, out, err = _run_cli(mod, ["rates", "12344153300"])
         assert code == 0 and "$1.50M" in out and "$3,450" in out, out
 
     # 5. fetch_text passes allowed_hosts and expect_json
@@ -115,4 +116,7 @@ def run_regression_tests() -> None:
 
 if __name__ == "__main__":
     run_regression_tests()
+    tests = unittest.TestLoader().discover(str(SKILL_DIR / "tests"))
+    if not unittest.TextTestRunner(stream=sys.stderr).run(tests).wasSuccessful():
+        raise SystemExit(1)
     raise SystemExit(run_contract_test(SKILL_DIR))
