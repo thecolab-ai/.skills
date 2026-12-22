@@ -167,7 +167,7 @@ def test_workbook_commands() -> None:
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--samples", "2", "--json"])
     site = data["results"][0]
     assert code == 0 and site["region"] == "Canterbury" and site["last_sample"] == "2016-01-03", site
-    assert site["by_year"][0] == {"indicator": "PM10", "year": 2016, "days_measured": 3, "days_without_a_figure": 0, "average": 14.3, "highest_day": 16.071, "highest_day_date": "2016-01-01", "units": "µg/m³"}, site["by_year"]
+    assert site["by_year"][0] == {"indicator": "PM10", "year": 2016, "days_measured": 3, "days_without_a_figure": 0, "days_with_conflicting_readings": 0, "average": 14.3, "highest_day": 16.071, "highest_day_date": "2016-01-01", "units": "µg/m³"}, site["by_year"]
     assert site["samples_truncated"] is True and site["trends"][0]["to_year"] == 2025, site
     assert "do not represent the whole town" in data["meta"]["warnings"][0]
 
@@ -238,6 +238,81 @@ def test_a_sample_without_a_figure_is_not_a_measurement() -> None:
     db.row_factory = sqlite3.Row
     shown = [reading(db.execute("SELECT ? AS value, ? AS censor", pair).fetchone()) for pair in (("<ALD", ""), ("*", ""), ("NA", ""), ("", ""))]
     assert [(r["value"], r["limit"]) for r in shown] == [("<ALD", "below"), ("no figure (*)", None), ("no figure (NA)", None), ("not stated", None)], shown
+
+
+def test_a_day_with_two_readings_is_one_day() -> None:
+    cli = _load_cli()
+    argv = ["air", "--site", "timaru", "--indicator", "PM10", "--to", "2016-12-31"]
+
+    def second(value):
+        def change(data):
+            sheet = data["air"]["Monitoring dataset"]
+            sheet.insert(2, [*sheet[1][:-1], value])  # 2016-01-01 again; the first reading is 16.071
+        return change
+
+    # The same reading twice is one day.
+    before = _run(cli, [*argv, "--json"])[1]["results"][0]
+    code, data, _ = _run(cli, [*argv, "--json"], second("16.071"))
+    assert code == 0 and data["results"][0]["by_year"] == before["by_year"], data
+    assert not any("different readings" in w for w in data["meta"]["warnings"]), data
+    # A blank beside a reading does not undo the reading.
+    assert _run(cli, [*argv, "--json"], second("NA"))[1]["results"][0]["by_year"] == before["by_year"]
+    # Two different readings: not two days, not in the average, and said.
+    code, data, _ = _run(cli, [*argv, "--json"], second("32.7"))
+    site = data["results"][0]
+    year = site["by_year"][0]
+    assert (year["days_measured"], year["days_with_conflicting_readings"]) == (2, 1), year
+    assert year["highest_day"] == 14.908 and year["average"] == 13.4, year
+    assert site["conflicting_readings"] == ["PM10 on 2016-01-01 (16.071 and 32.7)"], site
+    assert any("PM10 on 2016-01-01 (16.071 and 32.7)" in w and w.startswith("INCOMPLETE") for w in data["meta"]["warnings"]), data
+    # When that day is all there is, both readings are given and there is no average.
+    day = [*argv[:-2], "--from", "2016-01-01", "--to", "2016-01-01"]
+    code, data, _ = _run(cli, [*day, "--json"], second("32.7"))
+    assert sorted(item["number"] for item in data["results"][0]["latest"]) == [16.071, 32.7], data
+    _, _, text = _run(cli, day, second("32.7"))
+    assert "2016 PM10: no average, 1 left out for conflicting readings" in text and "32.7" in text and "16.071" in text, text
+
+
+def test_every_result_on_the_latest_day_is_given() -> None:
+    cli = _load_cli()
+    header = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "workbooks.json").read_text())["swim-history"]["MonitoringData 2020-26"]
+    value, result, kind = (header[0].index(name) for name in ("Value", "SwimmingIconResult", "SampleType"))
+    column = header[0].index("SampleDate")
+    newest = max((row for row in header[1:] if row[3] == "EBOP-10040"), key=lambda row: float(row[column]))
+
+    def change(data):
+        row = list(newest)
+        row[value], row[result], row[kind] = "1904", "red", "Follow-up"
+        data["swim-history"]["MonitoringData 2020-26"].append(row)
+
+    code, data, _ = _run(cli, ["swim-history", "--site", "EBOP-10040", "--json"], change)
+    assert code == 0 and {"green", "red"} <= {item["result"] for item in data["results"][0]["latest"]}, data["results"][0]["latest"]
+    assert any("more than one latest result" in w and "1904" in w for w in data["meta"]["warnings"]), data["meta"]
+    # A failed follow-up test is not in the season counts, so the text must say it was left out.
+    _, _, text = _run(cli, ["swim-history", "--site", "EBOP-10040"], change)
+    assert "(Follow-up test)" in text and "non-routine tests are not in the season counts" in text, text
+
+
+def test_samples_stay_under_the_estuary_they_are_filed_under() -> None:
+    cli = _load_cli()
+
+    def change(data):
+        sheet = data["estuaries"]["Data"]
+        for row in sheet[1:]:
+            if row[2] == "LAWA-103224" and row[8] == "Copper":
+                row[4] = "Example Harbour (Upper)"
+
+    code, data, _ = _run(cli, ["estuaries", "--site", "LAWA-103224", "--samples", "50", "--json"], change)
+    sites = {site["estuary"]: site for site in data["results"]}
+    assert code == 0 and set(sites) == {"Tāmaki Estuary", "Example Harbour (Upper)"}, data
+    assert {s["indicator"] for s in sites["Example Harbour (Upper)"]["samples"]} == {"Copper"}, sites
+    assert "Copper" not in {s["indicator"] for s in sites["Tāmaki Estuary"]["samples"]}, sites
+    # Either name finds its own samples, and says where the rest are.
+    for wanted, copper in (("example harbour", True), ("tamaki benghazi", False)):
+        code, data, _ = _run(cli, ["estuaries", "--site", wanted, "--samples", "50", "--json"], change)
+        assert code == 0 and len(data["results"]) == 1, data
+        assert ({s["indicator"] for s in data["results"][0]["samples"]} == {"Copper"}) is copper, data
+        assert any("also lists this site id as" in w for w in data["meta"]["warnings"]), data["meta"]
 
 
 def test_workbook_cache_is_published_safely() -> None:
@@ -466,6 +541,9 @@ if __name__ == "__main__":
     test_commands_fail_closed_on_unexpected_json_shapes()
     test_workbook_commands()
     test_a_sample_without_a_figure_is_not_a_measurement()
+    test_a_day_with_two_readings_is_one_day()
+    test_every_result_on_the_latest_day_is_given()
+    test_samples_stay_under_the_estuary_they_are_filed_under()
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
     test_an_edition_kept_for_months_survives_another_run()

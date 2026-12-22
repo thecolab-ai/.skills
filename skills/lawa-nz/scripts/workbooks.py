@@ -355,16 +355,34 @@ def _region(db: sqlite3.Connection, dataset: str, wanted: str) -> set[str]:
     return found
 
 
+def _named(dataset: str) -> list[str]:
+    return [c for c in ("site", "town", "estuary", "zone") if c in DATASETS[dataset]["sheets"]["samples"][1]]
+
+
+def _name(site: dict[str, Any]) -> str:
+    return " / ".join(str(site[c]) for c in ("estuary", "town", "site", "zone") if site.get(c)) or site["site_id"]
+
+
 def _sites(db: sqlite3.Connection, dataset: str, args: Any) -> list[dict[str, Any]]:
-    named = [c for c in ("site", "town", "estuary", "zone") if c in DATASETS[dataset]["sheets"]["samples"][1]]
+    """One entry for each name a site id has in the file: LAWA files some ids under two estuaries or towns."""
+    named = _named(dataset)
     extra = [c for c in ("site_type", "water") if c in DATASETS[dataset]["sheets"]["samples"][1]]
     fields = ["site_id", "region", "agency", *named, "latitude", "longitude", *extra]
-    sites: dict[str, dict[str, Any]] = {}
-    for row in db.execute(f"SELECT DISTINCT {', '.join(fields)} FROM samples"):
+    sites: dict[tuple[Any, ...], dict[str, Any]] = {}
+    # Newest first, so a site whose position or type was changed shows the current one.
+    for row in db.execute(f"SELECT {', '.join(fields)} FROM samples GROUP BY {', '.join(fields)} ORDER BY MAX(CAST(sampled AS REAL)) DESC"):
         if not row["site_id"]:
             raise WorkbookError(f"LAWA's {dataset} file has rows without a site id", 6)
-        sites.setdefault(row["site_id"], dict(row))
+        sites.setdefault((row["site_id"], row["region"], *(row[c] for c in named)), dict(row))
+    names: dict[str, list[str]] = {}
+    for site in sites.values():
+        names.setdefault(site["site_id"], []).append(f"{_name(site)}, {site['region']}")
     chosen = list(sites.values())
+    for site in chosen:
+        own = f"{_name(site)}, {site['region']}"
+        others = sorted(name for name in names[site["site_id"]] if name != own)
+        if others:
+            site["also_listed_as"] = others
     if args.region:
         regions = _region(db, dataset, args.region)
         chosen = [site for site in chosen if site["region"] in regions]
@@ -416,6 +434,37 @@ def _season(day: str) -> str:
     return f"{year}/{(year + 1) % 100:02d}"
 
 
+def _years(in_range: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Yearly figures from one reading a day. A day LAWA lists with different readings has no single
+    figure, so it is counted apart and never averaged as if it were two days."""
+    years: dict[tuple[str, str], dict[str, list[dict[str, Any]]]] = {}
+    for item in in_range:
+        years.setdefault((item["indicator"], item["sampled"][:4]), {}).setdefault(item["sampled"], []).append(item)
+    out = []
+    for (indicator, year), days in sorted(years.items()):
+        readings = [{s["value"]: s for s in day if s["number"] is not None} for day in days.values()]
+        values = [next(iter(day.values())) for day in readings if len(day) == 1]
+        peak = max(values, key=lambda s: s["number"], default={"number": None, "sampled": None})
+        out.append({
+            "indicator": indicator, "year": int(year), "days_measured": len(values),
+            "days_without_a_figure": sum(not day for day in readings),
+            "days_with_conflicting_readings": sum(len(day) > 1 for day in readings),
+            "average": round(sum(s["number"] for s in values) / len(values), 1) if values else None,
+            "highest_day": peak["number"], "highest_day_date": peak["sampled"], "units": "µg/m³",
+        })
+    return out
+
+
+def _repeats(samples: list[dict[str, Any]]) -> list[str]:
+    """'PM10 on 2024-05-30 (18.7 and 32.7)' for each time that has different readings of one indicator."""
+    found: dict[tuple[str, str], list[str]] = {}
+    for item in samples:
+        values = found.setdefault((item["sampled"], item["indicator"]), [])
+        if not no_figure(item) and item["value"] not in values:
+            values.append(item["value"])
+    return [f"{indicator} on {day.replace('T', ' at ')} ({' and '.join(values)})" for (day, indicator), values in sorted(found.items()) if len(values) > 1]
+
+
 def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: list[sqlite3.Row], args: Any) -> dict[str, Any]:
     samples = [sample(row, dataset) for row in rows]
     samples.sort(key=lambda s: s["sampled"], reverse=True)
@@ -427,23 +476,16 @@ def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: 
     record["samples_without_a_figure"] = sum(map(no_figure, in_range))
     record["first_sample"] = in_range[-1]["sampled"] if in_range else None
     record["last_sample"] = in_range[0]["sampled"] if in_range else None
-    latest: dict[str, dict[str, Any]] = {}
+    # A site can have several different results for its newest date: give them all, never just one.
+    latest: dict[str, list[dict[str, Any]]] = {}
     for item in in_range:
-        latest.setdefault(item["indicator"], item)
-    record["latest"] = [latest[name] for name in sorted(latest)]
+        newest = latest.setdefault(item["indicator"], [item])
+        if item["sampled"] == newest[0]["sampled"] and item not in newest:
+            newest.append(item)
+    record["latest"] = [item for name in sorted(latest) for item in latest[name]]
     if dataset == "air":
-        years: dict[tuple[str, str], list[dict[str, Any]]] = {}
-        for item in in_range:
-            years.setdefault((item["indicator"], item["sampled"][:4]), []).append(item)
-        record["by_year"] = []
-        for (indicator, year), group in sorted(years.items()):
-            values = [s for s in group if s["number"] is not None]
-            peak = max(values, key=lambda s: s["number"], default={"number": None, "sampled": None})
-            record["by_year"].append({
-                "indicator": indicator, "year": int(year), "days_measured": len(values), "days_without_a_figure": len(group) - len(values),
-                "average": round(sum(s["number"] for s in values) / len(values), 1) if values else None,
-                "highest_day": peak["number"], "highest_day_date": peak["sampled"], "units": "µg/m³",
-            })
+        record["by_year"] = _years(in_range)
+        record["conflicting_readings"] = _repeats(in_range)
     if dataset == "swim-history":
         counted = [s for s in in_range if args.include_non_routine or s["sample_type"] == "Routine"]
         record["non_routine_left_out"] = len(in_range) - len(counted)
@@ -522,8 +564,9 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
     if age > 730:
         warnings.append(f"STALE: no sample in this file is newer than {newest}")
     results = []
+    label = ["site_id", "region", *_named(dataset)]
     for site in sites[: args.limit]:
-        rows = db.execute("SELECT * FROM samples WHERE site_id = ?", (site["site_id"],)).fetchall()
+        rows = db.execute(f"SELECT * FROM samples WHERE {' AND '.join(c + ' IS ?' for c in label)}", [site[c] for c in label]).fetchall()
         rows = [row for row in rows if indicators is None or row["indicator"] in indicators]
         record = _describe(db, dataset, site, rows, args)
         if indicators:
@@ -534,6 +577,18 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
             lost = record["samples_without_a_figure"]
             warnings.append(f"INCOMPLETE: {site['site_id']}: {lost} of {record['samples_in_range']} samples in range have no figure in LAWA's file. "
                             "They are not zero" + (", and the yearly averages and highest days leave them out" if dataset == "air" else ""))
+        if site.get("also_listed_as"):
+            warnings.append(f"{site['site_id']}: LAWA's file also lists this site id as {'; '.join(site['also_listed_as'])}. "
+                            f"The samples here are only those filed under {_name(site)}"
+                            + ("" if fold(args.site) == fold(site["site_id"]) else f"; use --site {site['site_id']} for all of them")
+                            + (". The trends are for the site id as a whole" if record.get("trends") else ""))
+        repeats = record.get("conflicting_readings") or []
+        if repeats:
+            warnings.append(f"INCOMPLETE: {site['site_id']}: LAWA's file has different readings for the same day: {', '.join(repeats[:10])}"
+                            + (f" and {len(repeats) - 10} more" if len(repeats) > 10 else "")
+                            + ". The yearly averages, highest days and day counts leave those days out")
+        elif dataset != "air" and _repeats(record["latest"]):
+            warnings.append(f"{site['site_id']}: LAWA's file has more than one latest result: {', '.join(_repeats(record['latest']))}. All are listed")
         if not record["samples_in_range"]:
             warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
         results.append(record)
@@ -558,19 +613,22 @@ def show(dataset: str, data: dict[str, Any]) -> None:
     meta = data["meta"]
     print(f"LAWA {dataset}: {meta['returned']} of {meta['total_matches']} sites")
     for r in data["results"]:
-        name = " / ".join(str(r[c]) for c in ("estuary", "town", "site", "zone") if r.get(c)) or r["site_id"]
-        print(f"\n{name}, {r['region']} [{r['site_id']}] {r['first_sample']} to {r['last_sample']}")
+        print(f"\n{_name(r)}, {r['region']} [{r['site_id']}] {r['first_sample']} to {r['last_sample']}")
         for item in r["latest"]:
             result = f" -> {item['result']}: {item['result_text']}" if item.get("result") else ""
+            result += f" ({item['sample_type']} test)" if item.get("sample_type") not in (None, "Routine") else ""
             print(f"  {item['sampled']}  {item['indicator']}: {item['value']} {item['units'] or ''}{result}")
         for item in r.get("by_year", []):
             lost = f", {item['days_without_a_figure']} without a figure" if item["days_without_a_figure"] else ""
+            lost += f", {item['days_with_conflicting_readings']} left out for conflicting readings" if item["days_with_conflicting_readings"] else ""
             if item["days_measured"]:
                 print(f"  {item['year']} {item['indicator']}: average {item['average']}, highest day {item['highest_day']} on {item['highest_day_date']} ({item['days_measured']} days{lost})")
             else:
                 print(f"  {item['year']} {item['indicator']}: no average{lost}")
         for item in r.get("by_season", []):
             print(f"  {item['season']} {item['indicator']}: {item['tests']} tests, {item['green']} suitable, {item['amber']} caution, {item['red']} unsuitable")
+        if r.get("non_routine_left_out"):
+            print(f"  {r['non_routine_left_out']} non-routine tests are not in the season counts; add --include-non-routine to count them")
         for item in r.get("state", []):
             grade = f"band {item['band'].strip()}, " if item.get("band") else ""
             median = item.get("median_text") if item["median"] is None else plain(item["median"])
