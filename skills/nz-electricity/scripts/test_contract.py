@@ -643,7 +643,8 @@ def test_prices_say_what_is_missing() -> None:
     assert data["complete"] is False and "2026-11-04 has 0 of 48" in data["warnings"][0], data["warnings"]
     data = json.loads(ask([("2026-11-03", "1", "BEN2201", "100")], "--json")[1])
     assert data["complete"] is False and "no prices for OTA2201" in data["warnings"][0], data["warnings"]
-    for bad in (("", "1", "OTA2201", "100"), ("soon", "1", "OTA2201", "100"), ("2026-11-03", "", "OTA2201", "100"), ("2026-11-03", "1", "OTA2201", "7")):
+    for bad in (("", "1", "OTA2201", "100"), ("soon", "1", "OTA2201", "100"), ("2026-11-03", "", "OTA2201", "100"), ("2026-11-03", "1", "OTA2201", "7"),
+                ("2026-11-03", "49", "OTA2201", "100"), ("2026-11-03", "4.5", "OTA2201", "100")):
         rc, out, err = ask([*whole, bad], "--json")
         assert (rc, out) == (6, "") and "schema failure" in err, (bad, rc, out, err)
 
@@ -653,6 +654,36 @@ def test_prices_say_what_is_missing() -> None:
         return _price_csv(*whole)
     data = json.loads(_run(["prices", "--node", "OTA2201", "--from", "2026-11-03", "--to", "2026-11-04", "--json"], daily)[1])
     assert data["complete"] is False and data["missing_dates"] == ["2026-11-04"] and data["warnings"] == ["No price file could be read for: 2026-11-04"], data["warnings"]
+
+
+def test_prices_use_a_day_file_when_the_month_file_lacks_the_day() -> None:
+    """Regression: EMI's file for December 2025 lacks the 31st, so a valid node was said to have no prices that day."""
+    def day(date: str, node: str = "OTA2201", count: int = 48) -> list[tuple[str, str, str, str]]:
+        return [(date, str(n), node, "100") for n in range(1, count + 1)]
+    asked = []
+    def ask(month: list, daily: list | None, *args: str) -> dict:
+        def route(url: str) -> bytes:
+            asked.append(url)
+            if "ByMonth" in url and url.endswith("_incomplete.csv"):
+                return _price_csv(*month)
+            if "ByMonth" not in url and "20251231" in url and daily is not None:
+                return _price_csv(*daily)
+            _fail_503(url)
+        return json.loads(_run(["prices", "--node", "OTA2201", *args, "--json"], route)[1])
+    both = ("--from", "2025-12-30", "--to", "2025-12-31")
+    data = ask(day("2025-12-30"), day("2025-12-31"), "--from", "2025-12-31")
+    assert data["complete"] is True and data["count"] == 48, data["warnings"]
+    for month in (day("2025-12-30"), day("2025-12-30") + day("2025-12-31", count=20)):
+        data = ask(month, day("2025-12-31"), *both)
+        assert data["complete"] is True and data["count"] == 96 and len(data["sources"]) == 2, data["warnings"]
+    data = ask(day("2025-12-30") + day("2025-12-31", count=20), None, *both)
+    assert data["count"] == 68 and data["missing_dates"] == [] and "2025-12-31 has 20 of 48" in data["warnings"][0], data["warnings"]
+    data = ask(day("2025-12-30"), None, "--from", "2025-12-31")
+    assert data["warnings"] == ["No price file could be read for: 2025-12-31"], data["warnings"]
+    # A node the file does not list is not looked for again in a file for every day.
+    asked.clear()
+    data = ask(day("2025-12-30", "BEN2201"), None, "--from", "2025-12-30")
+    assert "no prices for OTA2201" in data["warnings"][0] and all("ByMonth" in url for url in asked), (data["warnings"], asked)
 
 
 def test_generation_counts_every_plant_of_a_fuel() -> None:
@@ -682,6 +713,11 @@ def test_generation_counts_every_plant_of_a_fuel() -> None:
     data = json.loads(ask(body, "--type", "coal", "--json")[1])
     assert data["total_gwh"] is None and data["complete"] is False and "no Coal" in data["warnings"][0], data["warnings"]
     assert "Total: not known" in ask(body, "--type", "coal")[1]
+    # Regression: coal listed on 7 of 30 days was given as complete, since other plants were there every day.
+    part = b"\n".join(line for line in body.splitlines() if b",huntly," not in line or b"2026-11-0" in line) + b"\n"
+    data = json.loads(ask(part, "--type", "gas", "--json")[1])
+    assert data["complete"] is False and "huntly Gas (9 of 30 days)" in data["warnings"][0], data["warnings"]
+    assert json.loads(ask(part, "--type", "wind", "--json")[1])["complete"] is True
     # The clock-change months are whole with 50 and 46 half hours on one day.
     for when, count in (("2026-04", 30), ("2026-09", 30)):
         data = json.loads(ask(month(f"{when}-01", count), "--json", when=when)[1])
@@ -764,6 +800,7 @@ def main() -> int:
     test_demand_labels_of_the_repeated_hour_are_not_clock_times()
     test_demand_times_that_cannot_be_read_are_a_changed_report()
     test_prices_say_what_is_missing()
+    test_prices_use_a_day_file_when_the_month_file_lacks_the_day()
     test_generation_counts_every_plant_of_a_fuel()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_an_error_page_that_stalls_is_still_an_error()

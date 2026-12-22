@@ -1253,11 +1253,17 @@ def monthly_price_source_urls(yyyymm: str) -> list[str]:
     ]
 
 
-def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) -> tuple[list[dict[str, str]], str | None]:
+def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) -> tuple[list[dict[str, str]], str | None, set[dt.date]]:
+    """The node's rows, their source, and the days the file has in full for any node."""
+    held: dict[str | None, set[str | None]] = defaultdict(set)
+
     def keep(row: dict[str, str]) -> bool:
+        held[row.get("TradingDate")].add(row.get("TradingPeriod"))
         return row.get("PointOfConnection", "").upper() == node and start <= emi_date(row.get("TradingDate"), "trading date") <= end
 
-    return try_csv_rows(monthly_price_source_urls(yyyymm), keep)
+    rows, source = try_csv_rows(monthly_price_source_urls(yyyymm), keep)
+    days = {emi_date(raw, "trading date"): periods for raw, periods in held.items()}
+    return rows, source, {day for day, periods in days.items() if len(periods) >= trading_periods(day)}
 
 
 def price_rows_from_day(node: str, day: dt.date) -> tuple[list[dict[str, str]], str | None]:
@@ -1283,26 +1289,30 @@ def cmd_prices(args: argparse.Namespace) -> None:
     rows: list[dict[str, str]] = []
     sources: list[str] = []
     missing_sources: list[str] = []
-    covered_dates: set[str] = set()
 
     for yyyymm in months_between(start, end):
-        month_rows, source_url = price_rows_from_month(node, start, end, yyyymm)
+        month_rows, source_url, whole_days = price_rows_from_month(node, start, end, yyyymm)
+        by_day: dict[dt.date, list[dict[str, str]]] = defaultdict(list)
+        for row in month_rows:
+            by_day[emi_date(row["TradingDate"], "trading date")].append(row)
         if source_url:
-            rows.extend(month_rows)
             sources.append(source_url)
-            covered_dates.update(iso_date_from_emi(row["TradingDate"]) for row in month_rows)
-            continue
 
         year = int(yyyymm[:4])
         month = int(yyyymm[4:])
         for day in dates_between(max(start, dt.date(year, month, 1)), end):
             if day.year != year or day.month != month:
                 continue
+            if day in whole_days:
+                rows.extend(by_day[day])
+                continue
+            # EMI's month files can lack a day that has a file of its own.
             day_rows, day_source = price_rows_from_day(node, day)
             if day_source:
                 rows.extend(day_rows)
                 sources.append(day_source)
-                covered_dates.add(day.isoformat())
+            elif by_day[day]:
+                rows.extend(by_day[day])
             else:
                 missing_sources.append(day.isoformat())
 
@@ -1316,10 +1326,12 @@ def cmd_prices(args: argparse.Namespace) -> None:
     found: dict[tuple[str, int], float | None] = {}
     for row in rows:
         value = as_float(row.get("DollarsPerMegawattHour"))
-        period = as_int(row.get("TradingPeriod"))
-        if not period:
-            die(f"schema failure: EMI's trading period is not a number: {row.get('TradingPeriod')!r}", 6)
-        key = (iso_date_from_emi(row.get("TradingDate", "")), period)
+        day = emi_date(row.get("TradingDate"), "trading date")
+        number_in_day = as_float(row.get("TradingPeriod"))
+        if number_in_day not in range(1, trading_periods(day) + 1):
+            die(f"schema failure: {day} has no trading period {row.get('TradingPeriod')!r}", 6)
+        period = int(number_in_day)
+        key = (day.isoformat(), period)
         if key in found:
             if found[key] != value:
                 die(f"schema failure: EMI gives two different prices for {node} on {key[0]}, trading period {period}", 6)
@@ -1346,9 +1358,9 @@ def cmd_prices(args: argparse.Namespace) -> None:
     if missing_sources:
         warnings.append("No price file could be read for: " + ", ".join(missing_sources[:10])
                         + (f" and {len(missing_sources) - 10} more days" if len(missing_sources) > 10 else ""))
-    if not found:
+    if not found and len(missing_sources) < (end - start).days + 1:
         warnings.append(f"The files that were read have no prices for {node}. Check the point of connection code")
-    else:
+    elif found:
         priced = Counter(row["trading_date"] for row in prices)
         short = [f"{day} has {priced[day.isoformat()]} of {trading_periods(day)}" for day in dates_between(start, end)
                  if day.isoformat() not in missing_sources and priced[day.isoformat()] < trading_periods(day)]
@@ -1416,6 +1428,7 @@ def cmd_generation(args: argparse.Namespace) -> None:
     days: set[dt.date] = set()
     kinds: set[str] = set()
     gaps: dict[str, int] = defaultdict(int)
+    listed: dict[tuple[str, ...], set[dt.date]] = defaultdict(set)
     for row in rows:
         input_rows += 1
         day = emi_date(row.get("Trading_Date"), "trading date")
@@ -1429,6 +1442,7 @@ def cmd_generation(args: argparse.Namespace) -> None:
         kwh, absent = row_kwh(row, trading_periods(day))
         if absent:
             gaps[row.get("Gen_Code") or "unknown"] += absent
+        listed[(row.get("Gen_Code") or "unknown", fuel, row.get("POC_Code") or "", row.get("Nwk_Code") or "")].add(day)
         fuel_totals[fuel] += kwh
         tech_totals[tech] += kwh
         key = (
@@ -1478,6 +1492,11 @@ def cmd_generation(args: argparse.Namespace) -> None:
         named = [f"{plant} ({count})" for plant, count in sorted(gaps.items())]
         warnings.append("Some plants have half hours without a figure, left out of the totals: " + ", ".join(named[:5])
                         + (f" and {len(named) - 5} more" if len(named) > 5 else ""))
+    part = sorted((len(held), plant[0], plant[1]) for plant, held in listed.items() if len(held) < len(days))
+    if part:
+        named = [f"{plant} {fuel} ({count} of {len(days)} days)" for count, plant, fuel in part]
+        warnings.append("EMI's file has no row for some plants on some days. They may not have run, but the file does not say so: " + ", ".join(named[:8])
+                        + (f" and {len(named) - 8} more" if len(named) > 8 else ""))
     if not matched_rows:
         warnings.append(f"EMI's file lists no {fuel_filter or 'plant'} output for this month, which does not show there was none. It lists: "
                         + (", ".join(sorted(kinds)) or "nothing"))
