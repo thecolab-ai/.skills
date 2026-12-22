@@ -60,7 +60,7 @@ Tested 22 December 2026 from New Zealand and from overseas:
 
 A blocked library is never reported as "not held". `search` lists it under `networks_not_searched`, sets `complete: false` and gives a `search_link` to open in a browser. Tell the user which libraries were not searched.
 
-`complete` is only about which libraries answered. `all_matches_shown: false` means they found more titles than are listed; `matches` gives the number shown and the total for each library. Never read the listed titles as everything a library holds.
+`complete` is only about which libraries answered. `all_matches_shown: false` means they found more titles than are listed; `null` means that is not known, because a library did not answer or did not say. `matches` gives the number shown and the total for each library. Never read the listed titles as everything a library holds.
 
 ## Preferred workflow
 

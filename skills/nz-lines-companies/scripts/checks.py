@@ -2,6 +2,7 @@
 """Offline checks: the real CLI run against small trimmed source files."""
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import pathlib
@@ -53,7 +54,6 @@ NAMES = {"EDB_PAT": "performance.csv", "10a_interruptions": "interruptions.csv",
 
 
 def source(edit=None, page=None, squash=True):
-    import gzip
 
     links = "".join(f'<a href="/assets/{name}">x</a>' for name in (
         "EDB_PAT_amp_2026-12-1-csv.gz", "EDB_PAT_2026.12.1.xlsx", "Uploads/EDB_ID_10a_interruptions_2026.09.1.csv.gz",
@@ -139,6 +139,28 @@ def run() -> None:
     code, data = call(live, "worst-feeders", "--company", "Northpower", "--measure", "cuts")
     assert [(r["rank"], r["feeder"]) for r in data["results"]] == [(1, "Ngunguru CB1032"), (2, "Maungaturoto CB2")]
     assert call(live, "worst-feeders", "--company", "Northpower", "--year", "2020")[0] == 2
+    # Regression: a company with no list at all for the year was said to have disclosed no worst feeders.
+    def no_list(url: str) -> bytes:
+        body = live(url)
+        if "10vi_worst" not in url:
+            return body
+        text = gzip.decompress(body).decode()
+        return gzip.compress("".join(line for line in text.splitlines(True) if not line.startswith("Northpower,2026,")).encode())
+
+    code, data = call(no_list, "worst-feeders", "--company", "Northpower")
+    assert code == 0 and data["results"] == [] and data["meta"]["complete"] is False and "empty_note" not in data["meta"], data
+    assert "no worst-feeder list from Northpower for 2026" in data["meta"]["warnings"][0] and "It has 2025" in data["meta"]["warnings"][0], data
+    # A disclosure year that is missing only matters to a question about that year.
+    def gap(url: str) -> bytes:
+        body = live(url)
+        if "10a_interruptions" not in url:
+            return body
+        text = gzip.decompress(body).decode()
+        return gzip.compress("".join(line for line in text.splitlines(True) if not line.startswith("Top Energy,2026,")).encode())
+
+    for bounds, whole in ((("--to", "2025-03-31"), True), ((), False)):
+        code, data = call(gap, "interruptions", "--company", "Top Energy", *bounds)
+        assert code == 0 and data["meta"]["complete"] is whole, (bounds, data["meta"])
     print("[PASS] worst feeders keep the published rank")
 
     assert call(source(page="<html>EDB moved</html>"), "reliability")[0] == 6, "no link on the page"

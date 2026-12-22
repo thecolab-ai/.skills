@@ -100,6 +100,22 @@ def run() -> None:
     for bounds, short in (((), False), (("--from", "2026-12-08"), False), (("--from", "1990-01-01"), True), (("--to", "2027-12-31"), True), (("--from", "2026-12-08", "--to", "2026-12-14"), False)):
         meta = call(lambda _: table, "history", "--fuel", "petrol", *bounds)[1]["meta"]
         assert ("warnings" in meta, meta["complete"]) == (short, not short), (bounds, meta)
+    # Regression: a fuel without a midweek figure, which only some weeks have, was called a week short.
+    def midweek(url: str) -> bytes:
+        return stock(url) if "petrol" in url else stock(url) + b"".join(
+            line.replace(b"2026-12-13", b"2026-12-09") for line in stock(url).splitlines(True) if line.startswith(b"2026-12-13"))
+
+    data = call(midweek, "stocks", "--from", "2026-12-06")[1]
+    assert len(data["results"]) == 8 and data["meta"]["complete"] is True and "warnings" not in data["meta"], data
+    # When the midweek figure is the newest, the older petrol row is pointed out but nothing is missing.
+    def newer(url: str) -> bytes:
+        return midweek(url).replace(b"2026-12-09", b"2026-12-16")
+
+    data = call(newer, "stocks")[1]
+    assert data["meta"]["complete"] is True and "newest petrol figures are for 2026-12-13" in data["meta"]["warnings"][0], data
+    data = call(newer, "stocks", "--from", "2026-12-15")[1]
+    assert data["meta"]["complete"] is False and "petrol is not in the answer" in data["meta"]["warnings"][0], data
+    assert cli.weeks_after("2026-12-06", "2026-12-20") == ["2026-12-13", "2026-12-20"] and cli.weeks_after("2026-12-13", "2026-12-16") == []
     # Regression: a week the source skipped was left out without a word.
     def skipped(url: str) -> bytes:
         return stock(url).replace(b"2026-12-13", b"2026-12-20")

@@ -352,7 +352,8 @@ def cmd_interruptions(args):
     if (args.start and args.start < first) or (args.end and args.end > last):
         warnings.append(f"INCOMPLETE: {company}'s disclosed interruptions cover {first} to {last}, so part of the range asked for "
                         f"({args.start or first} to {args.end or last}) is not in these rows or counts.")
-    absent = [str(year) for year in range(disclosed[0], int(newest) + 1) if year not in disclosed]
+    absent = [str(year) for year in range(disclosed[0], int(newest) + 1) if year not in disclosed
+              and (not args.end or args.end >= f"{year - 1}-04-01") and (not args.start or args.start <= f"{year}-03-31")]
     if absent:
         warnings.append(f"INCOMPLETE: the source has no {company} interruptions for the year(s) to 31 March {', '.join(absent)}.")
     extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
@@ -398,9 +399,13 @@ def cmd_worst_feeders(args):
     extra["units"] = {"minutes": "minutes the feeder added to the company's average customer (SAIDI)",
                       "cuts": "power cuts the feeder added to the company's average customer (SAIFI)",
                       "customer-impact": "customer impact as each company's disclosure defines it"}[args.measure]
-    if not rows:
+    warnings = []
+    own = sorted({int(row["disc_yr"]) for row in raw if row["edb"] == company})
+    if year not in own:
+        warnings.append(f"INCOMPLETE: the source has no worst-feeder list from {company} for {year}, so this does not say it had none. It has {', '.join(map(str, own))}.")
+    elif not rows:
         extra["empty_note"] = f"{company} disclosed no worst feeders for {year} on this measure."
-    return shown, {**notes(extra, [company], "Unplanned interruptions only. Companies with several areas rank each one separately."), **counts}, (
+    return shown, flagged(notes(extra, [company], "Unplanned interruptions only. Companies with several areas rank each one separately."), counts, warnings), (
         "area", "rank", "feeder", "value", "unplanned_interruptions", "most_common_cause", "customers", "length_km")
 
 

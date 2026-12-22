@@ -118,6 +118,12 @@ def skipped_weeks(held, start: str | None = None, end: str | None = None) -> lis
     return [text for text in missing if (not start or text >= start) and (not end or text <= end)]
 
 
+def weeks_after(last: str, newest: str) -> list[str]:
+    """Weekly dates due after a file's last one, up to the newest date another file has."""
+    due, end = datetime.fromisoformat(last).date() + timedelta(days=7), datetime.fromisoformat(newest).date()
+    return [(due + timedelta(days=7 * n)).isoformat() for n in range((end - due).days // 7 + 1)]
+
+
 def cmd_breakdown(args):
     table, extra = load_prices()
     dates = sorted({date for date, _ in table})
@@ -206,24 +212,25 @@ def cmd_stocks(args):
                          "on_water_further_away_days": cells[wanted[2]], "total_days": round(sum(cells.values()), 1)})
     if not rows:
         raise SkillError(2, f"no stock figures from {args.start}; the newest are for {max(max(dates) for dates in held.values())}")
-    # Each fuel is its own file, so one can be behind the others or miss a week.
+    # Each fuel is its own file, so one can be behind the others or miss a week. The source also adds
+    # midweek figures for some weeks; a fuel without one of those has not missed a week.
     warnings = []
-    every = set().union(*held.values())
-    oldest, newest = min(every), max(every)
+    newest = max(max(dates) for dates in held.values())
     for fuel, dates in held.items():
-        absent = sorted(d for d in every - dates if (d >= args.start if args.start else d == newest))
+        first, last = min(dates), max(dates)
+        behind = weeks_after(last, newest)
+        absent = [d for d in [*skipped_weeks(dates), *behind] if d >= args.start] if args.start else behind
         if absent:
-            use = "" if args.start else f" The {fuel} row here is for {max(dates)}."
-            warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s) it has for other fuels, first {absent[0]}, last {absent[-1]}.{use}")
-    if args.start:
-        for fuel, dates in held.items():
-            absent = [d for d in skipped_weeks(dates, args.start) if d not in every]
-            if absent:
-                warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s) in this range, about {absent[0]}{f' to {absent[-1]}' if len(absent) > 1 else ''}.")
-    if args.start and args.start < oldest:
-        warnings.append(f"INCOMPLETE: stock figures start on {oldest}, so the time from {args.start} is not in the answer.")
+            use = "" if args.start else f" The {fuel} row here is for {last}."
+            warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s), about {absent[0]}{f' to {absent[-1]}' if len(absent) > 1 else ''}.{use}")
+        elif args.start and last < args.start:
+            warnings.append(f"INCOMPLETE: the newest {fuel} figures are for {last}, before {args.start}, so {fuel} is not in the answer.")
+        elif last != newest:
+            warnings.append(f"The newest {fuel} figures are for {last}; another fuel has figures for {newest}.")
+        if args.start and args.start < first:
+            warnings.append(f"INCOMPLETE: {fuel} stock figures start on {first}, so the time from {args.start} is not in the answer.")
     extra = aged(min(max(r["date"] for r in rows if r["fuel"] == fuel) for fuel in {r["fuel"] for r in rows}))
-    extra["complete"] = not warnings
+    extra["complete"] = not any(text.startswith("INCOMPLETE") for text in warnings)
     if warnings:
         extra["warnings"] = warnings
     extra.update(

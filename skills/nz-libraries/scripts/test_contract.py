@@ -920,6 +920,21 @@ def test_search_says_when_matches_are_left_out() -> None:
             assert ("1 of 678" in out.getvalue(), "did not say" in out.getvalue()) == (total == 678, total is None), out.getvalue()
 
 
+def test_a_library_that_did_not_answer_leaves_the_matches_unknown() -> None:
+    """Regression: with every library blocked, the reply said all matches were shown."""
+    def search(name, *_):
+        if name == "wellington":
+            raise cli.SkillError("blocked", code=4)
+        return {"network": name, "total_results": 1, "results": [{"id": f"{name}:1", "title": "Kiwi"}]}
+
+    for argv in (["--network", "wellington"], []):
+        out = io.StringIO()
+        with mock.patch.object(cli, "search_network", search), contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):
+            cli.main(["search", "kiwi", *argv, "--json"])
+        payload = json.loads(out.getvalue())
+        assert payload["all_matches_shown"] is None and payload["complete"] is False, payload
+
+
 def test_a_real_answer_of_none_still_counts() -> None:
     def search(page: str, network: str = "wellington"):
         return _run_transport(["search", "zzz", "--network", network, "--json"], lambda url, method: page.encode())
@@ -1005,6 +1020,7 @@ def main() -> int:
     test_blank_or_maintenance_pages_are_not_answers_of_none()
     test_a_real_answer_of_none_still_counts()
     test_search_says_when_matches_are_left_out()
+    test_a_library_that_did_not_answer_leaves_the_matches_unknown()
     test_wellington_pages_must_be_about_the_record()
     print("[PASS] nz-libraries fail-closed outage, allowlist/bounds, JSON challenge, and parser boundary tests")
     return 0

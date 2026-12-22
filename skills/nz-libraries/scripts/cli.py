@@ -1130,7 +1130,7 @@ def wellington_search(query: str, limit: int):
             raise SkillError("the Wellington catalogue found nothing to search for in that text", code=EXIT_INVALID_INPUT)
         if (total and int(total.group(1))) or not re.search(r"did not find any records", text, re.I):
             raise unreadable_page(url, text, "search results")
-    return {"network": "wellington", "total_results": int(total.group(1)) if total else len(results), "results": results}
+    return {"network": "wellington", "total_results": int(total.group(1)) if total else None if results else 0, "results": results}
 
 
 def parse_spydus_id(raw_id: str):
@@ -1538,7 +1538,8 @@ def print_search(payload):
         if total is None:
             print(f"{name}: showing {item['shown']}; the catalogue did not say how many match.")
         elif total > item["shown"]:
-            print(f"{name}: showing {item['shown']} of {total} matches. Raise --limit or narrow the search.")
+            print(f"{name}: showing {item['shown']} of {total} matches. "
+                  + ("Raise --limit or narrow the search." if item["shown"] >= payload["limit"] else "The catalogue gives no more at once, so narrow the search."))
     print_search_failures(payload["errors"], sys.stdout)
 
 
@@ -1558,16 +1559,18 @@ def cmd_search(args):
             errors.append(search_failure(key, exc, args.query))
             error_codes.append(exc.code)
     failed = {item["network"] for item in errors}
-    unknown = any(item["total_matches"] is None for item in matches)
+    unknown = bool(errors) or any(item["total_matches"] is None for item in matches)
     cut = any((item["total_matches"] or 0) > item["shown"] for item in matches)
     payload = {
         "query": args.query,
         "network": network,
         "count": len(results),
-        # complete: every library answered. all_matches_shown: nothing they found was left out (null: not known).
+        # complete: every library answered. all_matches_shown: nothing was left out
+        # (null: not known, because a library did not answer or did not say how many titles match).
         "complete": not errors,
         "all_matches_shown": False if cut else None if unknown else True,
         "matches": matches,
+        "limit": args.limit,
         "networks_searched": [key for key in networks if key not in failed],
         "networks_not_searched": [key for key in networks if key in failed],
         "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
