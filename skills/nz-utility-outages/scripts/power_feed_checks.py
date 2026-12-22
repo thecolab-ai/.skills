@@ -158,6 +158,19 @@ def run():
     assert {row['id']: row['status'] for row in parsed('mainpower', late['mainpower'])} == {'J1': 'current', 'J2': 'resolved', 'J3': 'unknown', 'J4': 'current'}
     assert {row['id']: (row['status'], 'status_note' in row) for row in parsed('eanetworks', late['eanetworks'])} == {'E1': ('current', False), 'E2': ('planned', False), 'E3': ('unknown', True)}
 
+    # Regression: work the operator says is in progress left the current list once its estimated end passed.
+    over = copy.deepcopy(PAYLOADS)
+    base = over['mainpower']['planned_jobs']['J1']
+    over['mainpower']['planned_jobs'] = {'J5': {**base, 'JobId': 'J5', 'Status': 'In Progress', 'PlannedEndTime': '22/12/2026 12:00'},
+                                         'J6': {**base, 'JobId': 'J6', 'PlannedEndTime': '22/12/2026 12:00'}}
+    job = over['eanetworks']['planned']['outages'][0]
+    past = {'alternate_start_date': '2026-12-21T20:30:00', 'alternate_end_date': '2026-12-22T01:30:00'}
+    over['eanetworks']['planned']['outages'] = [{**job, 'incident_id': 'E4', 'status': 'IN PROGRESS', 'postponed': False, 'estimated_end_time': '2026-12-22T01:00:00'}, job]
+    over['eanetworks']['current']['outages'] += [{**job, 'incident_id': 'E5', 'status': 'IN PROGRESS', **past}, {**job, 'incident_id': 'E6'}]
+    shown = {row['id']: (row['status'], row.get('expected_end_passed', False)) for name in ('mainpower', 'eanetworks') for row in parsed(name, over[name])}
+    assert shown == {'J1': ('current', False), 'J5': ('current', True), 'J6': ('unknown', False), 'E1': ('current', False), 'E2': ('planned', False),
+                     'E4': ('current', True), 'E5': ('current', True), 'E6': ('planned', False)}, shown
+
     class Clock(datetime):
         @classmethod
         def now(cls, tz=None):

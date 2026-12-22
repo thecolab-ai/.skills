@@ -285,10 +285,10 @@ def parse_eanetworks(utility, payload, meta, now):
                 status = 'cancelled'
             elif item.get('end_time') or state in ('COMPLETED', 'COMPLETE', 'RESTORED', 'CLOSED'):
                 status = 'resolved'
-            elif tab == 'current' and not moved:
-                status = 'current'
             else:
                 status = window(start, end, now)
+            if tab == 'current' and status in ('current', 'unknown', 'planned') and not (moved and status == 'planned'):
+                status = 'current'  # On the list of what is off now, even past its estimate; a job moved to a later day is not.
             found = {'status': status} if tab == 'current' or 'PROGRESS' in state else unlisted(status)
             rows.append(make(utility, meta, item['incident_id'], **found, start=start, end=end,
                              area=item.get('streets_affected') or item.get('name'),
@@ -463,6 +463,8 @@ def parse(utility, payload, meta, now):
     # Every row carries the feed's provenance; the parser may add latest_data to it first.
     rows = PARSERS[utility](utility, payload, meta, now)
     for row in rows:
+        if 'progress' in str(row['source_status']).lower() and (row['status'] == 'unknown' or row['status'] == 'planned' and not row.get('alternate_date_used')):
+            row['status'] = 'current'  # The operator says work is under way; its published times are only estimates.
         if row['status'] == 'current' and row['end'] and datetime.fromisoformat(row['end'].replace('Z', '+00:00')) < now:
             row['expected_end_passed'] = True  # Still listed by the operator after its own estimate.
     return rows

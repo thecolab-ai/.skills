@@ -75,6 +75,16 @@ class SpeciesTests(unittest.TestCase):
         code, data = run(["status", "kea"], lambda url: newer if "/rest/reports/" in url else fake_fetch(url))
         self.assertEqual((code, data["results"][0]["checked"]), (0, "live"))
         self.assertIn("OUT OF DATE", data["meta"]["warnings"][0])
+        # One assessment that can't be read does not hide that the list of matches may be short.
+        failed = []
+        def one_down(url):
+            if "/rest/all-assessments/" in url and not failed:
+                failed.append(url)
+                raise cli.SkillError(5, "source unavailable")
+            return newer if "/rest/reports/" in url else fake_fetch(url)
+        code, data = run(["status", "Petroica macrocephala"], one_down)
+        self.assertEqual((code, [r["checked"] == "live" for r in data["results"]].count(False)), (0, 1))
+        self.assertTrue(any("OUT OF DATE" in w for w in data["meta"]["warnings"]), data["meta"])
 
     def test_live_failure_is_labelled(self):
         def down(url):

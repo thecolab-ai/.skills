@@ -239,8 +239,7 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
             record |= {"checked": f"copy taken {copied}", "history": None}
             warnings.append(f"{taxon['name']}: live check failed ({exc}); status is from the copy taken {copied} and history is missing")
         results.append(record)
-    if all(record["checked"] == "live" for record in results):
-        freshness(warnings)  # a subspecies added since the copy was taken would not be among these
+    freshness(warnings)  # a subspecies added since the copy was taken would not be among these
     if len(best) > 1:
         warnings.append(f"{len(best)} taxa match. NZTCS often assesses subspecies separately, so their statuses can differ")
     if len(best) > len(results):

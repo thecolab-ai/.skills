@@ -96,6 +96,15 @@ def run():
     assert all(row['geometry'] is None and not row['passenger_closure_confirmed'] and row['kind'] == 'rail_work' for row in work)
     print('[PASS] fixture KiwiRail project cards, status filters, single/absent dates and absence of invented locations/closures')
 
+    # Still in progress according to KiwiRail or Wellington Electricity after the published end.
+    over = copy.deepcopy(data)
+    late = datetime.fromisoformat('2099-02-01T00:00:00+00:00')
+    assert cli.parse_works(over['kiwirail'], cli.source_meta('kiwirail'), late)[0]['status'] == 'current'
+    over['wellington']['plannedOutages'][0].update(timeBasedStatus='current', status='Ordered', useAlternateDate=0)
+    assert cli.parse_wellington(over['wellington'], cli.source_meta('wellington'), late)[0]['status'] == 'current'
+    over['wellington']['plannedOutages'][0].update(timeBasedStatus='recent')
+    assert cli.parse_wellington(over['wellington'], cli.source_meta('wellington'), late)[0]['status'] == 'unknown'
+
     for instant, expected_status in (
         ('2026-12-23T10:59:59Z', 'planned'),
         ('2026-12-23T11:00:00Z', 'current'),

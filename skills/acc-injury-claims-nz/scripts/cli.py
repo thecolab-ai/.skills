@@ -81,15 +81,18 @@ def pick_years(table: source.Table, wanted: str | None, default_all: bool) -> li
 
 
 def yearly_totals(tables: list[source.Table], topic: str, measure: str, year: str | None) -> list[dict[str, Any]]:
-    """Add up a yearly table whose rows count each claim once: gender, or age if gender has hidden cells."""
+    """Add up a yearly table whose rows count each claim once: gender, or age for a year where gender has hidden cells."""
     options = [t for by in ("gender", "age") for t in tables if (t.measure, t.by, t.across) == (measure, by, "year")]
 
-    def gaps(table: source.Table) -> int:
-        return sum(not isinstance(values.get(column), (int, float)) for _, values in table.rows for column in table.columns)
+    def gaps(choice: tuple[source.Table, int]) -> int:
+        table, column = choice
+        return sum(not isinstance(values.get(column), (int, float)) for _, values in table.rows)
 
-    table = min(options, key=gaps)
+    # ACC can hide a cell in one table one year and in the other table the next, so choose for each year.
+    longest = max(options, key=lambda table: max(table.columns.values()))
     records = []
-    for column in pick_years(table, year, True):
+    for name in [longest.columns[column] for column in pick_years(longest, year, True)]:
+        table, column = min(((t, c) for t in options for c, label in t.columns.items() if label == name), key=gaps)
         values = [values.get(column) for _, values in table.rows]
         numbers = [value for value in values if isinstance(value, (int, float))]
         record = cell_record(table, topic, "all", column, sum(numbers))

@@ -25,7 +25,7 @@ headings, markers or title wording are error 6. So is a workbook without yearly 
 
 ## Yearly totals
 
-ACC publishes no total row. The skill adds up the yearly table by gender, or by age if the gender table has hidden
+ACC publishes no total row. The skill adds up the yearly table by gender, or by age for a year where the gender table has hidden
 cells. Each claim appears once in either. If both have hidden cells the total is `null` and `at_least` gives the sum of
 what is shown. This affects new road claims in 2019/20 and 2020/21.
 

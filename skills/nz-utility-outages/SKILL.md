@@ -65,9 +65,9 @@ or street in the notices. Name one company to go faster: `wellington`,
   lists it as under way. `published_time` means only that planned work is inside
   its published time: say it is scheduled for now, not that the power is off.
   MainPower and EA Networks list what is off now, so their planned work is
-  `unknown`, with a `status_note`, until it is on that list. `expected_end_passed: true` means it
-  is still listed after its own estimate. Planned work past its end time is
-  `unknown`; `--status` leaves those out and counts them in
+  `unknown`, with a `status_note`, until it is on that list. `expected_end_passed: true` means the
+  operator still lists it as under way after its own estimate. Other planned work
+  past its end time is `unknown`; `--status` leaves those out and counts them in
   `meta.unknown_status_excluded`, within the area asked for.
   `meta.expected_end_passed_excluded` is how many of those had published an end
   that has gone; do not call the rest overdue.

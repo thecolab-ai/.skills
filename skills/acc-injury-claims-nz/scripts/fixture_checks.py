@@ -92,6 +92,30 @@ def suppressed_and_blank_cells() -> None:
     assert row["value"] is None and row["at_least"] > 0 and row["status"].startswith("unknown")
 
 
+def each_year_uses_the_table_that_is_whole() -> None:
+    """Regression: the table with fewest hidden cells over all years was used even for a year it had a hidden cell in."""
+    book = copy.deepcopy(SPORT)
+    _, whole = ask(["claims", "--topic", "sport"])
+    tables = {t.by: t for t in accdata.read_tables(Workbook(build(book)), "sport") if (t.measure, t.across) == ("new claims", "year") and t.by in ("gender", "age")}
+
+    def hide(by: str, financial_year: str, count: int) -> None:
+        table = tables[by]
+        column = next(c for c, label in table.columns.items() if label == financial_year)
+        for label, values in table.rows[:count]:
+            values[column] = ".."
+
+    # The trimmed fixture keeps two age rows; make them add up to the year's total, as ACC's full table does.
+    ages, column = dict(tables["age"].rows), next(c for c, label in tables["age"].columns.items() if label == "2024/25")
+    ages["75 Years or older"][column] = whole["results"][0]["value"] - ages["Unknown"][column]
+    hide("gender", "2024/25", 2)
+    hide("age", "2025/26", 1)
+    rows = cli.yearly_totals(list(tables.values()), "sport", "new claims", None)
+    assert [(r["financial_year"], r["value"]) for r in rows] == [(r["financial_year"], r["value"]) for r in whole["results"]], rows
+    assert ["by age" in r["worked_out_from"] for r in rows] == [True, False], rows
+    latest = cli.yearly_totals(list(tables.values()), "sport", "new claims", "latest")
+    assert latest == rows[-1:], latest
+
+
 def region_cost_table_is_refused() -> None:
     for extra in (["--by", "gender", "--across", "region"], ["--by", "sport", "--across", "region"], ["--table", "80"]):
         fails(7, "wrong region", ["costs", "--topic", "sport", *extra])
@@ -135,4 +159,4 @@ def bad_input() -> None:
     assert payload["meta"]["truncated"] and len(payload["results"]) == 5
 
 
-CHECKS = (counts_and_costs, suppressed_and_blank_cells, region_cost_table_is_refused, changed_files_fail, stale_and_blocked, bad_input)
+CHECKS = (counts_and_costs, suppressed_and_blank_cells, each_year_uses_the_table_that_is_whole, region_cost_table_is_refused, changed_files_fail, stale_and_blocked, bad_input)

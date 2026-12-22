@@ -264,6 +264,8 @@ def parse_wellington(payload, meta, now):
                 affected = count(row['customersAffected'])
                 description = row.get('reasonForOutage')
                 status = window_status(start, end, now)
+                if status == 'unknown' and str(row['timeBasedStatus']).lower() in ('current', 'active'):
+                    status = 'current'  # Still listed as under way after its own estimate.
             else:
                 require_row(row, ('timeOfFault', 'lastUpdatedEta', 'lastUpdatedCustomersAffected', 'lastUpdatedTime'))
                 start, end = iso_time(row['timeOfFault'], local=True), iso_time(row['lastUpdatedEta'], local=True)
@@ -384,6 +386,8 @@ def parse_works(pages, meta, now=None):
             if start and end:
                 row_status = window_status(iso_time(start + 'T00:00:00', local=True),
                                            iso_time(end + 'T23:59:59.999999', local=True), now)
+                if row_status == 'unknown' and status == 'in-progress':
+                    row_status = 'current'  # KiwiRail still lists it as in progress after its published end.
             rows.append(record('kiwirail', meta, identifier=identifier, kind='rail_work', status=row_status,
                                start=start, end=end, area=card['title'], description=card['title'],
                                date_precision='day' if start else None, date_text=card['date_text'],
@@ -436,6 +440,8 @@ def load(utility):
     for row in rows:
         if row['status'] == 'current':
             row['current_basis'] = current_basis(row)
+            if end_passed(row):
+                row['expected_end_passed'] = True
     return rows, meta
 
 
