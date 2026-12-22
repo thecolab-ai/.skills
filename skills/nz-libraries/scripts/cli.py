@@ -17,12 +17,12 @@ import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
 from http.cookiejar import CookieJar
-from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
+import nztime  # noqa: E402
 
 
 USER_AGENT = (
@@ -878,7 +878,7 @@ def bibliocommons_hours(location: dict) -> dict[str, str]:
 
 
 def parse_christchurch_branches(today: datetime.date | None = None):
-    today = (today or datetime.datetime.now(ZoneInfo("Pacific/Auckland")).date()).isoformat()
+    today = (today or datetime.datetime.now(nztime.NZ).date()).isoformat()
     payload = bibliocommons_json("christchurch", "locations?limit=100&locale=en-NZ")
     listing = payload.get("locations") if isinstance(payload.get("locations"), dict) else {}
     entities = payload["entities"]

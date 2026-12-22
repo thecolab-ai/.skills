@@ -70,6 +70,9 @@ include HTTP 403/429/451 **and 406** (Akamai's bot "Not Acceptable", seen on `au
 plus Incapsula/Cloudflare **and AWS-WAF (`goku`) challenge shells served at HTTP 200** — nzfetch
 detects those by body fingerprint so they never slip through as an empty "success".
 
+For New Zealand time, use `nztime.NZ` from the same folder instead of `ZoneInfo("Pacific/Auckland")`,
+which fails on Windows unless the `tzdata` package is installed.
+
 `nzfetch.RateLimited` subclasses `Blocked`, so existing callers remain compatible. It is raised
 when the final bounded attempt ends in HTTP 429 and exposes the raw upstream `Retry-After` value as
 `retry_after` (`None` when absent). Preserve that value in structured output so a caller can decide

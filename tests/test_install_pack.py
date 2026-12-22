@@ -88,12 +88,12 @@ class InstallPackTests(unittest.TestCase):
                 self.assertEqual(installed.returncode, 0, installed.stderr)
                 installed_skills.extend(manifest["skills"])
 
-            # Current CLIs deliberately support the repository's common HTTP/result
+            # Current CLIs deliberately support the repository's common HTTP/time/result
             # runtime. Do not copy any source-specific parser from top-level lib/:
             # those must resolve from each independently installed skill folder.
             common_runtime = temporary_root / "lib"
             common_runtime.mkdir()
-            for module in ("nzfetch.py", "result_contract.py"):
+            for module in ("nzfetch.py", "nztime.py", "result_contract.py"):
                 shutil.copy2(ROOT / "lib" / module, common_runtime / module)
 
             environment = os.environ.copy()

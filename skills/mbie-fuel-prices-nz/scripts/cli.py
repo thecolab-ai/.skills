@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from support import ArgumentParser, SkillError, day, decode, fetch, fold, iso_date, number, page, positive, read_csv, run
+
+import nztime  # support adds lib to the path
 
 PRICES = "https://www.mbie.govt.nz/assets/Data-Files/Energy/Weekly-fuel-price-monitoring/weekly-table.csv"
 STOCK_BASE = "https://catalogue.data.govt.nz/dataset/536383ca-3907-491e-89d7-ca307cb74db7/resource/"
@@ -43,7 +44,7 @@ NOTE = (
 
 
 def today_nz():
-    return datetime.now(ZoneInfo("Pacific/Auckland")).date()
+    return datetime.now(nztime.NZ).date()
 
 
 def aged(latest: str) -> dict[str, Any]:

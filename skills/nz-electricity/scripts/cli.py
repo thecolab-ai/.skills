@@ -22,7 +22,6 @@ import urllib.parse
 import urllib.request
 from collections import Counter, defaultdict
 from typing import Any, Callable, Iterable
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pathlib
 
@@ -32,6 +31,7 @@ from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
+import nztime  # noqa: E402
 import retail  # noqa: E402
 
 EM6_BASE = "https://api.em6.co.nz/ords/em6/data_api"
@@ -402,11 +402,7 @@ def loads_finite_json(raw: str) -> Any:
 
 
 def nz_today() -> dt.date:
-    try:
-        tz = ZoneInfo("Pacific/Auckland")
-    except ZoneInfoNotFoundError:
-        tz = dt.timezone(dt.timedelta(hours=12))
-    return dt.datetime.now(tz).date()
+    return dt.datetime.now(nztime.NZ).date()
 
 
 def request_json(path: str, params: dict[str, Any] | None = None, timeout: int = 20) -> Any:
@@ -816,11 +812,7 @@ def demand_report_url(start: dt.date, end: dt.date, region_type: str) -> str:
 
 def trading_periods(day: dt.date) -> int:
     """Half hours in a New Zealand day: 48, but 46 or 50 when the clocks change."""
-    try:
-        zone = ZoneInfo("Pacific/Auckland")
-    except ZoneInfoNotFoundError:
-        return 48
-    first, last = (dt.datetime.combine(d, dt.time(), zone).timestamp() for d in (day, day + dt.timedelta(days=1)))
+    first, last = (dt.datetime.combine(d, dt.time(), nztime.NZ).timestamp() for d in (day, day + dt.timedelta(days=1)))
     return round((last - first) / 1800)
 
 
@@ -829,8 +821,7 @@ def end_is_label(start: str, end: str) -> bool:
     begin = dt.datetime.fromisoformat(start)
     if trading_periods(begin.date()) == 48:
         return False
-    zone = ZoneInfo("Pacific/Auckland")
-    later = dt.datetime.fromtimestamp(begin.replace(tzinfo=zone).timestamp() + 1800, zone)
+    later = dt.datetime.fromtimestamp(begin.replace(tzinfo=nztime.NZ).timestamp() + 1800, nztime.NZ)
     return begin.minute % 30 != 0 or later.strftime("%Y-%m-%dT%H:%M:%S") != end
 
 
@@ -1428,7 +1419,7 @@ def cmd_generation(args: argparse.Namespace) -> None:
     days: set[dt.date] = set()
     kinds: set[str] = set()
     gaps: dict[str, int] = defaultdict(int)
-    listed: dict[tuple[str, ...], set[dt.date]] = defaultdict(set)
+    listed: dict[tuple[str, str, str, str], set[dt.date]] = defaultdict(set)
     for row in rows:
         input_rows += 1
         day = emi_date(row.get("Trading_Date"), "trading date")
@@ -1442,7 +1433,6 @@ def cmd_generation(args: argparse.Namespace) -> None:
         kwh, absent = row_kwh(row, trading_periods(day))
         if absent:
             gaps[row.get("Gen_Code") or "unknown"] += absent
-        listed[(row.get("Gen_Code") or "unknown", fuel, row.get("POC_Code") or "", row.get("Nwk_Code") or "")].add(day)
         fuel_totals[fuel] += kwh
         tech_totals[tech] += kwh
         key = (
@@ -1452,6 +1442,7 @@ def cmd_generation(args: argparse.Namespace) -> None:
             row.get("Site_Code") or "",
         )
         plant_totals[key] += kwh
+        listed[key].add(day)  # a plant can have a row for each network it feeds
 
     total_kwh = sum(fuel_totals.values())
     fuel_items = [

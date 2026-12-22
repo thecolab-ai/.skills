@@ -14,7 +14,6 @@ import unicodedata
 import urllib.parse
 import zlib
 from datetime import date, datetime, timezone
-from zoneinfo import ZoneInfo
 
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 from rail_calendar import parse_pdf
@@ -22,6 +21,7 @@ from rail_calendar import parse_pdf
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / 'lib'))
 import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
+import nztime  # noqa: E402
 import power_feeds  # noqa: E402
 
 SOURCES = {
@@ -170,7 +170,7 @@ def iso_time(value, *, local=False):
     if result.tzinfo is None:
         if not local:
             raise ValueError('source UTC timestamp has no timezone')
-        result = result.replace(tzinfo=ZoneInfo('Pacific/Auckland'))
+        result = result.replace(tzinfo=nztime.NZ)
     return result.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z')
 
 
@@ -535,7 +535,7 @@ def end_passed(row):
         return False
     now = datetime.now(timezone.utc)
     if len(row['end']) == 10:  # a date with no time
-        return row['end'] < now.astimezone(ZoneInfo('Pacific/Auckland')).date().isoformat()
+        return row['end'] < now.astimezone(nztime.NZ).date().isoformat()
     return datetime.fromisoformat(row['end'].replace('Z', '+00:00')) < now
 
 

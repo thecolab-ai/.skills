@@ -656,6 +656,16 @@ def test_prices_say_what_is_missing() -> None:
     assert data["complete"] is False and data["missing_dates"] == ["2026-11-04"] and data["warnings"] == ["No price file could be read for: 2026-11-04"], data["warnings"]
 
 
+def test_clock_changes_without_a_time_zone_database() -> None:
+    """Regression: where Python has no time zones, as on Windows, every day had 48 half hours and valid prices were refused."""
+    with mock.patch.object(cli.nztime, "NZ", cli.nztime.NewZealandTime()):
+        test_demand_labels_of_the_repeated_hour_are_not_clock_times()
+        for day, count in (("2026-04-05", 50), ("2026-09-27", 46)):
+            rows = [(day, str(n), "OTA2201", "100") for n in range(1, count + 1)]
+            data = json.loads(_run(["prices", "--node", "OTA2201", "--from", day, "--json"], lambda u: _price_csv(*rows))[1])
+            assert data["complete"] is True and data["count"] == count, data["warnings"]
+
+
 def test_prices_use_a_day_file_when_the_month_file_lacks_the_day() -> None:
     """Regression: EMI's file for December 2025 lacks the 31st, so a valid node was said to have no prices that day."""
     def day(date: str, node: str = "OTA2201", count: int = 48) -> list[tuple[str, str, str, str]]:
@@ -718,6 +728,10 @@ def test_generation_counts_every_plant_of_a_fuel() -> None:
     data = json.loads(ask(part, "--type", "gas", "--json")[1])
     assert data["complete"] is False and "huntly Gas (9 of 30 days)" in data["warnings"][0], data["warnings"]
     assert json.loads(ask(part, "--type", "wind", "--json")[1])["complete"] is True
+    # Regression: a plant listed every day under one network, and on some days under a second one too, was called part-month.
+    second = body + b"".join(line.replace(b"S,P,N,lodestone", b"S,P,N2,lodestone") + b"\n" for line in body.splitlines() if b",lodestone," in line and b"2026-11-0" in line)
+    data = json.loads(ask(second, "--type", "solar", "--json")[1])
+    assert data["complete"] is True and data["total_plants"] == 2, data["warnings"]
     # The clock-change months are whole with 50 and 46 half hours on one day.
     for when, count in (("2026-04", 30), ("2026-09", 30)):
         data = json.loads(ask(month(f"{when}-01", count), "--json", when=when)[1])
@@ -800,6 +814,7 @@ def main() -> int:
     test_demand_labels_of_the_repeated_hour_are_not_clock_times()
     test_demand_times_that_cannot_be_read_are_a_changed_report()
     test_prices_say_what_is_missing()
+    test_clock_changes_without_a_time_zone_database()
     test_prices_use_a_day_file_when_the_month_file_lacks_the_day()
     test_generation_counts_every_plant_of_a_fuel()
     test_outage_reply_without_a_list_is_not_zero_outages()

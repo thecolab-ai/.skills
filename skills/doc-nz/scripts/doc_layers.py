@@ -12,10 +12,10 @@ import re
 import unicodedata
 import urllib.parse
 from typing import Any, Callable
-from zoneinfo import ZoneInfo
 
 import json_reply
 import nzfetch
+import nztime
 
 LAYER_ROOT = "https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services/"
 PUBLISHER = "Department of Conservation"
@@ -23,7 +23,6 @@ LICENCE = "CC BY 4.0; attribute the Department of Conservation"
 PESTICIDE_PAGE = "https://www.doc.govt.nz/nature/pests-and-threats/pesticide-summaries/"
 HUNTING_PAGE = "https://www.doc.govt.nz/parks-and-recreation/things-to-do/hunting/"
 ALERTS_PAGE = "https://www.doc.govt.nz/parks-and-recreation/know-before-you-go/alerts/"
-NZ_TIME = ZoneInfo("Pacific/Auckland")
 MAX_PAGES = 20
 # Longest gap DOC's own refresh promise allows before we call a layer stale.
 PLACES_MAX_AGE_DAYS = 21  # "refreshed weekly"
@@ -96,7 +95,7 @@ def nz_date(value: Any) -> str | None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise LayerError(f"DOC layer date is not a number: {value!r}", 6)
-    return dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc).astimezone(NZ_TIME).date().isoformat()
+    return dt.datetime.fromtimestamp(value / 1000, dt.timezone.utc).astimezone(nztime.NZ).date().isoformat()
 
 
 def parse_near(value: str) -> tuple[float, float]:

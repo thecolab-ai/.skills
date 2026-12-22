@@ -9,12 +9,11 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
 
 import json_reply
 import nzfetch
+from nztime import NZ
 
-NZ = ZoneInfo('Pacific/Auckland')
 NO_LICENCE = 'No open licence stated; link to the operator and do not republish the data'
 ATOM, CAP = '{http://www.w3.org/2005/Atom}', '{urn:oasis:names:tc:emergency:cap:1.2}'
 CAP_DETAIL_LIMIT = 25

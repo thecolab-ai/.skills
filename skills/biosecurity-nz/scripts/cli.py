@@ -12,12 +12,12 @@ import sys
 import urllib.parse
 from html.parser import HTMLParser
 from typing import Any
-from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
+import nztime  # noqa: E402
 
 TIMEOUT = 10
 
@@ -736,7 +736,7 @@ def layer_date(value: Any, label: str) -> dt.date | None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise SkillError(f"MPI's map layer has an unreadable {label}: {value!r}", 6)
-    return dt.datetime.fromtimestamp(value / 1000, ZoneInfo("Pacific/Auckland")).date()
+    return dt.datetime.fromtimestamp(value / 1000, nztime.NZ).date()
 
 
 def parse_point(value: str) -> tuple[float, float]:
