@@ -1,12 +1,14 @@
 # nz-ministers — API & source notes
 
-All data comes from **beehive.govt.nz**, the official NZ Government website (Drupal).
+Data comes from **beehive.govt.nz**, the official NZ Government website (Drupal), and the
+Ministerial List on **dpmc.govt.nz**.
 Read-only; no login, account, or API key.
 
 ## Sources
 
 | Data | URL | Access |
 |------|-----|--------|
+| Ministerial List (`list`, `portfolio`) | `https://www.dpmc.govt.nz/our-business-units/cabinet-office/ministers-and-their-portfolios/ministerial-list` | HTML tables, one per party and rank. No key; refuses some networks outside NZ. Allowed by robots.txt. |
 | Latest releases/speeches (site-wide) | `https://www.beehive.govt.nz/rss.xml` | **Keyless.** Allowlisted by Incapsula; returns the latest ~30 items as RSS 2.0. |
 | Minister profile + their articles | `https://www.beehive.govt.nz/minister/<slug>` | Behind Incapsula bot protection — needs browser clearance (see below). |
 | Article / release page | `https://www.beehive.govt.nz/release/<slug>` etc. | Behind Incapsula. |
@@ -14,6 +16,15 @@ Read-only; no login, account, or API key.
 `<slug>` for a minister is `hon-firstname-lastname`, e.g. `hon-simeon-brown`. The CLI
 accepts either the slug or a plain name (`"Simeon Brown"`) and tries sensible
 candidates (`simeon-brown`, `hon-simeon-brown`).
+
+## Ministerial List layout
+
+Each `<table>` caption gives party and rank ("National Party Ministers outside Cabinet"). A row has
+the minister's name and warranted portfolios in the first cell, and other responsibilities in the
+second, separated by `<br />`. One long title is wrapped with a `<br />` of its own, so a fragment
+without a role word joins the role before it. The parser fails if the date, a known caption, the
+Prime Minister or a role is missing. On 9 December 2026 the Environment and Women portfolios each had
+a minister outside Cabinet and an acting minister in Cabinet.
 
 ## Bot protection & the `--browser` clearance bootstrap
 
