@@ -1,5 +1,5 @@
 {
-  "description": "Official anonymised New Zealand Police statistics and definition discovery",
+  "description": "Official New Zealand Police statistics by district, year and offence, plus report and definition discovery",
   "source_name": "New Zealand Police Data NZ",
   "source_url": "https://www.police.govt.nz/about-us/publications-statistics/data-and-statistics/policedatanz",
   "allowed_hosts": [
@@ -29,26 +29,53 @@
       "help": "discover offender proceeding statistics"
     },
     "trend": {
-      "help": "report unsupported row-level offence filtering",
+      "help": "one offence over time, national or in a police district",
       "options": [
         {
           "flags": [
             "--offence"
           ],
           "required": true
+        },
+        {
+          "flags": [
+            "--area"
+          ]
+        },
+        {
+          "flags": [
+            "--measure"
+          ]
         }
       ]
     },
     "area": {
-      "help": "report unsupported row-level area filtering",
+      "help": "statistics for a police district or New Zealand",
       "positionals": [
         {
           "name": "name"
         }
+      ],
+      "options": [
+        {
+          "flags": [
+            "--measure"
+          ]
+        },
+        {
+          "flags": [
+            "--breakdown"
+          ]
+        },
+        {
+          "flags": [
+            "--year"
+          ]
+        }
       ]
     },
     "demographics": {
-      "help": "report unsupported row-level demographic filtering",
+      "help": "report that no tested export has demographic rows",
       "options": [
         {
           "flags": [
@@ -65,7 +92,7 @@
       "help": "list official datasets and workbooks"
     }
   },
-  "discovery_only": true,
+  "discovery_only": false,
   "discovery_commands": [
     "victimisations",
     "proceedings",
