@@ -399,6 +399,13 @@ def test_bad_id():
 results.append(ok("entity 0000001 (invalid) fails gracefully", test_bad_id))
 
 
+def test_stats():
+    r = run(["stats", "--from", "2025-11", "--to", "2025-11", "--json"])
+    return r.returncode == 0 and json.loads(r.stdout)["results"][0]["month"] == "2025-11"
+
+results.append(ok("stats returns the month asked for", test_stats))
+
+
 if all(results):
     print("[PASS] live smoke assertions completed")
     sys.exit(0)

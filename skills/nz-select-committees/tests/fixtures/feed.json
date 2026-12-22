@@ -1,0 +1,72 @@
+{
+ "open": {
+  "id": "bc42fd6d-4723-4200-5ec8-08df3ac33330",
+  "title": "Taxation (Annual Rates for 2026-27, FBT Simplification, Foreign Investment Funds, and Remedial Measures) Bill",
+  "subtitle": null,
+  "status": null,
+  "documentType": "CallForSubmissions",
+  "itemType": null,
+  "selectCommittee": "Finance and Expenditure Committee",
+  "parliamentNumber": 55,
+  "attachmentId": null,
+  "attachmentName": null,
+  "publicationDate": "2099-01-01T23:59:00Z",
+  "lastModified": "2026-11-24T10:32:24.316Z",
+  "closingDateNz": "2099-01-01T23:59:00Z",
+  "dateReleased": null
+ },
+ "open_detail": {
+  "id": "bc42fd6d-4723-4200-5ec8-08df3ac33330",
+  "correlationId": "a1b25d36-e37a-4c47-ae56-ebbf0692f0ab",
+  "title": "Taxation (Annual Rates for 2026-27, FBT Simplification, Foreign Investment Funds, and Remedial Measures) Bill",
+  "parliamentNumber": 55,
+  "committeeId": "a0f103be-0902-4480-9778-93a5229dca71",
+  "committeeName": "Finance and Expenditure Committee",
+  "publishDateNz": "2026-11-24T10:32:24.3168804",
+  "publishDateUtc": "2026-11-23T21:32:24.3168804",
+  "openingDateNz": "2026-09-16T00:00:00",
+  "closingDateNz": "2099-01-01T23:59:00",
+  "isExpired": false,
+  "contactAddress": "Committee Secretariat\nFinance and Expenditure Committee\nParliament Buildings\nWellington",
+  "contactNumber": "04 817 9520",
+  "contactEmail": "fe@parliament.govt.nz",
+  "descriptionHtml": {
+   "header": "Have your say on the Taxation (Annual Rates for 2026-27, FBT Simplification, Foreign Investment Funds, and Remedial Measures) Bill",
+   "body": "<p>The Finance and Expenditure Committee is calling for submissions on the Taxation (Annual Rates for 2026-27, FBT Simplification, Foreign Investment Funds, and Remedial Measures) Bill.</p><p>At this stage, no closing date has been set for submissions, but the public is encouraged to share their views by 4 November 2026, so that submissions can be processed and ready for the next Parliament as soon as one is formed.</p>"
+  },
+  "informationToSubmitterHtml": null,
+  "guidanceForSubmissionHtml": null,
+  "relatedLinks": [
+   {
+    "displayName": "Get more details about the bill",
+    "uri": "https://www.taxpolicy.ird.govt.nz/bills/2026-fbt-simplification-tax-bill"
+   }
+  ],
+  "resourceLinks": [
+   {
+    "displayName": "How to make a submission",
+    "uri": "https://www3.parliament.nz/en/pb/sc/how-to-make-a-submission"
+   }
+  ],
+  "businessItemId": "ae9d3517-66d6-4a30-c155-08df0eed0d02",
+  "businessItemTitle": "Taxation (Annual Rates for 2026-27, FBT Simplification, Foreign Investment Funds, and Remedial Measures) Bill",
+  "businessItemType": "Bill",
+  "dateTimeNowNz": "2026-12-22T13:26:47.255207"
+ },
+ "report": {
+  "id": "e4051f3a-f38c-4375-aa2a-08deee8c4a0b",
+  "title": "Ōtautahi Community Housing Trust (Trust Variation) Bill",
+  "subtitle": "Final Report",
+  "status": null,
+  "documentType": "SelectCommitteeReport",
+  "itemType": "Bill",
+  "selectCommittee": "Social Services and Community",
+  "parliamentNumber": 54,
+  "attachmentId": "1c3a368e-e4ad-4e38-69d3-08deee8c4a14",
+  "attachmentName": null,
+  "publicationDate": "2026-07-31T00:00:00Z",
+  "lastModified": "2026-09-14T11:31:28.476Z",
+  "closingDateNz": null,
+  "dateReleased": null
+ }
+}

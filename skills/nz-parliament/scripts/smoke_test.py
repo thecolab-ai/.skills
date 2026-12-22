@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live read-only smoke tests for the nz-parliament skill (bills.parliament.nz).
+"""Live read-only smoke tests for the nz-parliament skill (bills, questions and petitions feeds).
 
 Keyless; no browser. Network/upstream errors are treated as SKIP, not failures.
 """
@@ -161,6 +161,34 @@ def test_bill_detail():
 
 
 results.append(test("bill <number> returns detail + stages", test_bill_detail))
+
+def live_check(argv, check):
+    global live_passed
+    try:
+        r = run([*argv, "--json"], timeout=90)
+    except subprocess.TimeoutExpired:
+        print("  [SKIP] upstream timed out")
+        return True
+    if r.returncode != 0:
+        if is_transient(r.stderr, r.returncode):
+            print(f"  [SKIP] upstream unavailable: {r.stderr.strip()[:140]}")
+            return True
+        print(f"  stderr: {r.stderr[:200]}")
+        return False
+    if not check(json.loads(r.stdout)):
+        print(f"  stdout: {r.stdout[:200]}")
+        return False
+    live_passed += 1
+    print(f"[PASS] live {argv[0]}")
+    return True
+
+
+results.append(test("written questions search applies its filters", lambda: live_check(
+    ["questions", "housing", "--from", "2026-09-01", "--to", "2026-09-30", "--limit", "2"],
+    lambda d: d["results"] and d["filters_verified"] == ["dateFrom", "dateTo", "keyword"] and d["total"] < d["feed_total"])))
+results.append(test("open petitions list", lambda: live_check(
+    ["petitions", "--status", "open", "--sort", "signatures", "--limit", "2"],
+    lambda d: d["results"] and all("Petition of" not in p["subject"] for p in d["results"]))))
 
 if all(results):
     if live_passed > 0:

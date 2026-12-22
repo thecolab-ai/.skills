@@ -1,21 +1,23 @@
 # Source notes
 
-- Owner: New Zealand Parliament
-- Directory: https://www3.parliament.nz/en/mps-and-electorates/members-of-parliament/
-- Access: server-rendered, read-only HTML
+- Owner: Electoral Commission
+- Source: https://www.electionresults.govt.nz/electionresults_2026/successful-candidates.html
+- Access: server-rendered, read-only HTML; `/robots.txt` answers 404
 - Authentication: none
-- Last verified: 2026-07-19
+- Last verified: 2026-12-22, from a New Zealand connection
+- Reuse terms: unconfirmed; the page carries an Electoral Commission copyright line and no licence
 
-The current directory publishes one table row per MP with name, party, electorate or List status,
-and a canonical profile. Profiles publish current and historical role tables plus official contact
-details. The parser limits contact output to `@parliament.govt.nz` addresses and never enriches
-private contact data. Current-role records retain their table kind, subject, role, start and end.
+This replaces Parliament's member directory on `www3.parliament.nz`, which is behind a bot wall from
+every network tried. The page has one table: a party heading, then one row per member with the name
+and either "NAME Electorate" or "List Seat". On 22 December 2026 it held 130 members, 71 of them for
+electorates, and said its numbers were updated on 8 December after two recounts.
 
-The directory is currently protected by a Radware challenge from this test network. The shared
-HTTP layer reports that as `blocked` and the live smoke test skips; it does not turn the challenge
-page into an empty or successful directory. Fixture assertions cover the source table and profile
-schema deterministically.
+The page records the election result. It does not change when a member resigns or is replaced, so
+records are labelled "as elected".
 
-Cross-member portfolio/committee search follows the directory's official profiles and inspects only
-their labelled `Current Roles` tables. Results are marked current at retrieval. Absence is not
-evidence that a person was never an MP, and former roles are not inferred from current pages.
+The site refused this repository's build host with HTTP 403. A refusal or challenge is reported as
+`blocked`. Ordinary pages also contain a `challenge-platform` script, so a page counts as a challenge
+only when the member table is missing.
+
+No open source was found for member email addresses, or for committee membership: the select-committee
+feed's member lists are empty.

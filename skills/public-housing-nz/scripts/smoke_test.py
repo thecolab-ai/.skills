@@ -318,6 +318,22 @@ def test_query():
 results.append(test("query passthrough returns records", test_query, live=True))
 
 
+def test_msd_register_and_emergency():
+    for args in (["register"], ["register", "--area", "Far North", "--by", "bedrooms"], ["emergency-housing"]):
+        result = run([*args, "--json"])
+        if result.returncode != 0:
+            print(f"  {args}: {result.stderr[:200]}")
+            return False
+        data = json.loads(result.stdout)
+        if not data["records"] or data["warnings"] or not data["as_at"]:
+            print(f"  {args}: {data['as_at']} {data['warnings']}")
+            return False
+    return True
+
+
+results.append(test("MSD register and emergency housing are current", test_msd_register_and_emergency, live=True))
+
+
 if all(results):
     sys.exit(0)
 else:

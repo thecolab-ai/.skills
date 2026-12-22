@@ -13,10 +13,16 @@ sys.path.insert(0, str(ROOT / "lib"))
 
 import nzfetch  # noqa: E402
 from court_judgments import (  # noqa: E402
+    count_judgment_cards,
+    identifier_key,
+    identifiers,
     judge_match_evidence,
+    next_page_url,
     parse_case_page,
     parse_judgments,
     parse_search_results,
+    parse_search_total,
+    record_text,
     text_matches_query,
 )
 from result_contract import result_envelope, utc_now  # noqa: E402
@@ -29,9 +35,11 @@ PAGES = {
     "NZHC": "https://www.courtsofnz.govt.nz/judgments/high-court",
     "OTHER": "https://www.courtsofnz.govt.nz/judgments/other-courts",
 }
+MAX_PAGES = 10
 WARNINGS = [
     "Retrieval only; this is not legal advice and results are not exhaustive.",
     "Comply with suppression, publication and re-publication restrictions shown by the source.",
+    "Courts of New Zealand terms allow copying for personal or in-house use; any other use, such as commercial use, needs their permission.",
     "Coverage varies by court and page; High Court and Court of Appeal public-interest pages generally cover only recent judgments.",
 ]
 
@@ -72,6 +80,8 @@ def main() -> int:
     schema_failures = []
     upstream_failures = []
     blocked_failure = None
+    notes = []
+    coverage = {"complete": False}
     search_commands = {"search", "citation", "judge", "judgment"}
     if args.command in search_commands:
         query = (getattr(args, "query", None) or getattr(args, "citation", None) or getattr(args, "name", None) or getattr(args, "id", None) or "").strip()
@@ -82,45 +92,50 @@ def main() -> int:
         try:
             document = nzfetch.fetch_text(url, timeout=30, allowed_hosts=ALLOWED)
             rows = parse_search_results(document, url, stamp, query)
+            total = parse_search_total(document)
+            if total is None:
+                raise ValueError("Courts search page did not state how many items it found")
+            read = len(re.findall(r"<article\b[^>]*class=\"[^\"]*\bresult\b", document, re.I))
+            if total and not read:
+                raise ValueError(f"Courts search reported {total} items but none could be read")
             urls.append(url)
-            if args.command == "citation":
-                rows = [row for row in rows if args.citation.casefold() == row["citation"].casefold()]
-            elif args.command == "judgment":
-                rows = [
-                    row for row in rows
-                    if text_matches_query(
-                        f"{row['citation']} {row['case_name']} {row['case_page_url']}",
-                        args.id,
-                    )
-                ]
-            enriched = []
+            coverage = {"site_total": total, "site_results_read": read, "case_records_read": len(rows), "complete": read >= total}
+            enriched, unread = [], []
             candidate_cap = min(max(args.limit * 3, 20), 50)
             for idx, row in enumerate(rows[:candidate_cap]):
                 try:
                     detail_document = nzfetch.fetch_text(row["case_page_url"], timeout=20, allowed_hosts=ALLOWED)
                     detail = parse_case_page(detail_document, row["case_page_url"], stamp)
                     detail.update({key: row[key] for key in ("search_source_url", "search_query", "search_match_basis", "search_excerpt")})
+                    detail["court"] = detail["court"] or row["court"]
                     enriched.append(detail)
                 except nzfetch.RateLimited as exc:
-                    failures.append(f"{row['citation']}: detail rate limited (retry_after={exc.retry_after})")
+                    failures.append(f"{row['id']}: detail rate limited (retry_after={exc.retry_after})")
                     enriched.extend(rows[idx:candidate_cap])
+                    unread.extend(rows[idx:candidate_cap])
                     break
                 except nzfetch.Blocked as exc:
-                    failures.append(f"{row['citation']}: detail blocked: {exc}")
+                    failures.append(f"{row['id']}: detail blocked: {exc}")
                     enriched.extend(rows[idx:candidate_cap])
+                    unread.extend(rows[idx:candidate_cap])
                     break
                 except (nzfetch.FetchError, ValueError) as exc:
-                    failures.append(f"{row['citation']}: detail unavailable: {exc}")
+                    failures.append(f"{row['id']}: detail unavailable: {exc}")
                     enriched.append(row)
+                    unread.append(row)
             rows = enriched
-            if args.command == "search":
-                rows = [
-                    row for row in rows
-                    if text_matches_query(
-                        f"{row.get('case_name') or ''} {row.get('citation') or ''} {row.get('summary') or ''} {row.get('search_excerpt') or ''}",
-                        args.query,
-                    )
-                ]
+            if len(rows) < coverage["case_records_read"]:
+                failures.append(f"{coverage['case_records_read'] - len(rows)} more case(s) on the results page were not opened")
+            if args.command != "judge":
+                wanted = identifier_key(query)
+                rows = [row for row in rows if wanted in identifiers(row)
+                        or (args.command != "citation" and text_matches_query(record_text(row), query))]
+                dropped = [row for row in enriched if row not in rows]
+                unseen = sum(row in unread for row in dropped)
+                if len(dropped) > unseen:
+                    notes.append(f"{len(dropped) - unseen} case(s) the site returned do not show {'that citation' if args.command == 'citation' else 'all your search words'} on their page and were left out.")
+                if unseen:
+                    notes.append(f"{unseen} case(s) the site returned were left out because their page could not be read; they may match.")
             elif args.command == "judge":
                 matched = []
                 for row in rows:
@@ -150,10 +165,39 @@ def main() -> int:
 
     for code in ([] if args.command in search_commands else codes):
         url = PAGES[code]
+        duplicates = 0
         try:
-            document = nzfetch.fetch_text(url, timeout=30, allowed_hosts=ALLOWED)
-            rows.extend(parse_judgments(document, url, stamp, code, allow_empty=args.command in {"search", "citation", "judge", "judgment"}))
-            urls.append(url)
+            page_url = url
+            coverage = {"pages_read": 0, "complete": False}
+            older = True
+            skipped_total = 0
+            seen_citations: set[str] = set()
+            seen_urls: set[str] = set()
+            for _ in range(MAX_PAGES):
+                document = nzfetch.fetch_text(page_url, timeout=30, allowed_hosts=ALLOWED)
+                page_rows = parse_judgments(document, page_url, stamp, code)
+                skipped = count_judgment_cards(document) - len(page_rows)
+                skipped_total += skipped
+                if skipped:
+                    notes.append(f"{skipped} judgment card(s) on {page_url} could not be read and are missing here.")
+                for row in page_rows:
+                    citation = identifier_key(row["citation"])
+                    document_url = row["document_url"]
+                    if citation in seen_citations or document_url in seen_urls:
+                        duplicates += 1
+                    else:
+                        rows.append(row)
+                    if citation:
+                        seen_citations.add(citation)
+                    seen_urls.add(document_url)
+                urls = urls or [url]
+                coverage["pages_read"] += 1
+                following = next_page_url(document, page_url)
+                if not following or len(rows) >= args.limit:
+                    older = bool(following) or len(rows) > args.limit
+                    coverage["complete"] = not following and not skipped_total and not duplicates and len(rows) <= args.limit
+                    break
+                page_url = following
         except nzfetch.RateLimited as exc:
             blocked_failure = ("rate_limited", str(exc), exc.retry_after)
             failures.append(f"{code}: rate limited")
@@ -166,6 +210,8 @@ def main() -> int:
         except ValueError as exc:
             failures.append(f"{code}: {exc}")
             schema_failures.append(f"{code}: {exc}")
+        if duplicates:
+            notes.append(f"{duplicates} repeated judgment card(s) were omitted. The listing may be incomplete.")
 
     if not urls:
         if blocked_failure:
@@ -178,6 +224,21 @@ def main() -> int:
 
     source_url = urls[0] if len(urls) == 1 else "https://www.courtsofnz.govt.nz/judgments"
     warnings = list(WARNINGS)
+    if args.command in search_commands:
+        if coverage["site_results_read"] < coverage["site_total"]:
+            notes.append(
+                f"The site reports {coverage['site_total']} matching items; only its first page ({coverage['site_results_read']}) was read, "
+                "so other matching cases are not shown. Put a phrase in double quotes, or search a party name, to narrow it."
+            )
+        if not rows and coverage["site_total"]:
+            notes.append("None of the items read is a case record that shows your search words. This does not mean no case exists.")
+        if len(rows) > args.limit:
+            notes.append(f"Showing {args.limit} of {len(rows)} matching cases; raise --limit for the rest.")
+        coverage["complete"] = coverage["complete"] and len(rows) <= args.limit and not failures
+    elif older:
+        notes.append(f"Only the newest {min(len(rows), args.limit)} judgments are shown; older ones exist.")
+    warnings.extend(notes)
+    coverage["returned"] = min(len(rows), args.limit)
     if failures:
         warnings.append("Some court sources failed independently: " + "; ".join(failures))
     if args.command == "judge":
@@ -193,7 +254,11 @@ def main() -> int:
         warnings=warnings,
         blocked=False,
     )
+    envelope["coverage"] = coverage
     print(json.dumps(envelope if args.json else rows[: args.limit], indent=2, ensure_ascii=False))
+    if not args.json:
+        for note in [*notes, *(f"not read: {failure}" for failure in failures)]:
+            print(f"note: {note}", file=sys.stderr)
     return 0
 
 

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Track New Zealand Parliament bills and their legislative progress.
+"""Look up New Zealand Parliament bills, written questions to ministers, and petitions.
 
-Data source: the public bills.parliament.nz JSON API (keyless, no login):
-- search/list bills:  POST /api/data/search
-- single bill detail: GET  /api/data/Bill/{id}
+Data sources: Parliament's public JSON feeds (keyless, no login) on
+bills.parliament.nz, questions.parliament.nz and petitions.parliament.nz, plus
+the current Parliament number from selectcommittees.parliament.nz.
 
-`bills`  searches/lists bills (current or all, optional keyword).
-`bill`   shows one bill's full detail and its stage timeline.
+`bills`      searches/lists bills and says which Parliament each belongs to.
+`bill`       shows one bill's full detail and its stage timeline.
+`questions`  searches written questions and ministers' replies.
+`question`   shows one written question by number and year.
+`petitions`  searches/lists petitions (petitioners' names are left out).
+`petition`   shows one petition's request, status history and responses.
 """
 from __future__ import annotations
 
@@ -21,36 +25,16 @@ from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+import parliament_feeds as feeds  # noqa: E402
+from parliament_feeds import ApiError, BlockedError, InputError, SchemaError  # noqa: E402
 
 BASE = "https://bills.parliament.nz"
 SEARCH_URL = f"{BASE}/api/data/search"
 BILL_URL = f"{BASE}/api/data/Bill"
-ALLOWED_HOSTS = frozenset({"bills.parliament.nz"})
+ALLOWED_HOSTS = frozenset({
+    "bills.parliament.nz", "petitions.parliament.nz", "questions.parliament.nz", "selectcommittees.parliament.nz",
+})
 GUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
-
-
-class ApiError(RuntimeError):
-    """Classified CLI error with a stable repository exit code."""
-
-    def __init__(self, message: str, *, code: int = 5, error_type: str = "upstream_error") -> None:
-        super().__init__(message)
-        self.code = code
-        self.error_type = error_type
-
-
-class InputError(ApiError):
-    def __init__(self, message: str) -> None:
-        super().__init__(message, code=2, error_type="invalid_input")
-
-
-class BlockedError(ApiError):
-    def __init__(self, message: str) -> None:
-        super().__init__(message, code=4, error_type="blocked")
-
-
-class SchemaError(ApiError):
-    def __init__(self, message: str) -> None:
-        super().__init__(message, code=6, error_type="schema_failure")
 
 
 def _reject_non_finite(token: str) -> Any:
@@ -59,10 +43,11 @@ def _reject_non_finite(token: str) -> Any:
 
 def _request(url: str, *, payload: dict[str, Any] | None = None, timeout: int = 15) -> Any:
     data = json.dumps(payload, allow_nan=False).encode("utf-8") if payload is not None else None
+    host = urllib.parse.urlsplit(url).hostname
     headers = {
         "Accept": "application/json",
-        "Origin": BASE,
-        "Referer": BASE + "/",
+        "Origin": f"https://{host}",
+        "Referer": f"https://{host}/",
     }
     if data is not None:
         headers["Content-Type"] = "application/json; charset=utf-8"
@@ -74,10 +59,10 @@ def _request(url: str, *, payload: dict[str, Any] | None = None, timeout: int = 
             allowed_hosts=ALLOWED_HOSTS, expect_json=True,
         )
     except nzfetch.Blocked as e:
-        raise BlockedError(f"network error contacting bills.parliament.nz: {e}") from e
+        raise BlockedError(f"network error contacting {host}: {e}") from e
     except nzfetch.FetchError as e:
         if re.search(r"validate\.perfdrive\.com|perfdrive\.com|radware", str(e), re.I):
-            raise BlockedError(f"network error contacting bills.parliament.nz: {e}") from e
+            raise BlockedError(f"network error contacting {host}: {e}") from e
         raise ApiError(str(e), code=5, error_type="upstream_error") from e
     if not body.strip():
         raise SchemaError(f"empty response from {url}")
@@ -125,6 +110,50 @@ def _search_payload(keyword: str | None, scope: str, limit: int, page: int) -> d
     }
 
 
+REINSTATEMENT_NOTE = (
+    "Whether a bill from an earlier Parliament has been reinstated in the current one was not checked."
+)
+
+
+def parliament_context() -> tuple[int | None, list[str]]:
+    """Current Parliament number, or None with a warning when it cannot be confirmed."""
+    try:
+        return feeds.current_parliament(_request), []
+    except ApiError as e:
+        return None, [f"The current Parliament number could not be confirmed ({e}), so bills are not marked as from it or not."]
+
+
+def mark_parliament(bill: dict[str, Any], current: int | None) -> dict[str, Any]:
+    value = bill.get("parliament")
+    known = current is not None and isinstance(value, (int, str)) and not isinstance(value, bool) and str(value).strip().isdigit()
+    return {
+        **bill,
+        "current_parliament": current,
+        "from_current_parliament": _parliament_matches(value, current) if known else None,
+        "reinstatement_checked": False,
+    }
+
+
+def with_parliament(data: dict[str, Any]) -> dict[str, Any]:
+    """Say which Parliament the listed bills belong to: the site's 'Current' tab keeps old ones."""
+    current, warnings = parliament_context()
+    rows = [mark_parliament(b, current) for b in data["results"]]
+    old = sum(b["from_current_parliament"] is False for b in rows)
+    unknown = sum(b["from_current_parliament"] is None for b in rows)
+    if old:
+        warnings.append(f"{old} of the {len(rows)} bills shown are from an earlier Parliament, not the current one ({current}).")
+    if unknown and current is not None:
+        warnings.append(f"{unknown} of the {len(rows)} bills shown have no Parliament number.")
+    if data["scope"] == "current":
+        warnings.append("'current' is the bills website's own label; it does not mean the bill is before the current Parliament.")
+    if old or unknown:
+        warnings.append(REINSTATEMENT_NOTE)
+    return {
+        "meta": feeds.meta(SEARCH_URL), **data, "current_parliament": current, "reinstatement_checked": False,
+        "from_earlier_parliament": old, "results": rows, "warnings": warnings + [feeds.REUSE_NOTE],
+    }
+
+
 def search_bills(keyword: str | None, scope: str, limit: int, page: int) -> dict[str, Any]:
     if not 1 <= limit <= 50:
         raise InputError("--limit must be between 1 and 50")
@@ -136,6 +165,8 @@ def search_bills(keyword: str | None, scope: str, limit: int, page: int) -> dict
     raw_results = data["results"]
     if any(not isinstance(item, dict) for item in raw_results):
         raise SchemaError("unexpected bills search response: expected objects in 'results'")
+    if not raw_results and page > 1 and data.get("totalResults"):
+        raise InputError(f"--page {page} is past the last page of {data['totalResults']} bills")
     results = [normalise_summary(b) for b in raw_results]
     return {
         "scope": scope,
@@ -306,21 +337,43 @@ def normalise_detail(d: dict[str, Any]) -> dict[str, Any]:
 # Commands
 # ---------------------------------------------------------------------------
 
+def _emit(data: dict[str, Any]) -> int:
+    print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+    return 0
+
+
+def _print_warnings(data: dict[str, Any]) -> None:
+    for warning in data["warnings"]:
+        print(f"  Note: {warning}")
+
+
+def _parliament_label(b: dict[str, Any]) -> str:
+    number = b.get("parliament") if b.get("parliament") is not None else "not stated"
+    if b["from_current_parliament"] is False:
+        return f"Parliament: {number} (earlier than the current one, {b['current_parliament']}; reinstatement not checked)"
+    if b["from_current_parliament"] is None:
+        return f"Parliament: {number} (not compared with the current one)"
+    return f"Parliament: {number} (current)"
+
+
 def cmd_bills(args: argparse.Namespace) -> int:
     scope = "all" if args.all else "current"
-    data = search_bills(args.keyword, scope, args.limit, args.page)
+    data = with_parliament(search_bills(args.keyword, scope, args.limit, args.page))
     if args.json:
         print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
-    label = "all" if scope == "all" else "current"
     kw = f" matching {args.keyword!r}" if args.keyword else ""
     total = data["total"]
-    print(f"{total if total is not None else '?'} {label} bills{kw} (showing {data['count']}, page {data['page']})")
+    label = "bills" if scope == "all" else "bills the site lists as 'current'"
+    print(f"{total if total is not None else '?'} {label}{kw} (showing {data['count']}, page {data['page']})")
+    print(f"Current Parliament: {data['current_parliament'] or 'not confirmed'}")
+    _print_warnings(data)
     for b in data["results"]:
         sponsor = f" — {b['member']} ({b['party']})" if b.get("member") else ""
         num = b.get("bill_number") or "—"
         print(f"\n  [{b.get('type') or '?'}] {num}  {b.get('title')}")
         print(f"    {b.get('current_stage') or b.get('status') or ''}{sponsor}")
+        print(f"    {_parliament_label(b)}")
         if b.get("last_activity"):
             print(f"    last activity: {_date(b['last_activity'])}")
         if b.get("url"):
@@ -329,12 +382,18 @@ def cmd_bills(args: argparse.Namespace) -> int:
 
 
 def cmd_bill(args: argparse.Namespace) -> int:
-    bill = resolve_bill(args.bill, args.parliament)
+    found = resolve_bill(args.bill, args.parliament)
+    current, warnings = parliament_context()
+    bill = mark_parliament(found, current)
+    if bill["from_current_parliament"] is not True:
+        warnings.append(REINSTATEMENT_NOTE)
+    bill = {"meta": feeds.meta(f"{BILL_URL}/{bill['id']}"), **bill, "warnings": warnings + [feeds.REUSE_NOTE]}
     if args.json:
         print(json.dumps(bill, indent=2, ensure_ascii=False, allow_nan=False))
         return 0
     print(f"{bill.get('bill_number') or ''}  {bill.get('title')}")
-    print(f"  Type: {bill.get('type')}  |  Status: {bill.get('status')}  |  Parliament: {bill.get('parliament')}")
+    print(f"  Type: {bill.get('type')}  |  Status: {bill.get('status')}")
+    print(f"  {_parliament_label(bill)}")
     if bill.get("members"):
         names = [f"{m['name']} ({m['party']})" if m.get("party") else m["name"] for m in bill["members"]]
         print("  Member(s): " + ", ".join(names))
@@ -357,15 +416,85 @@ def cmd_bill(args: argparse.Namespace) -> int:
     return 0
 
 
+def _print_page(data: dict[str, Any], noun: str) -> None:
+    print(f"{data['total']} {noun} (showing {data['count']}, page {data['page']} of {data['pages']})")
+    _print_warnings(data)
+
+
+def _print_question(q: dict[str, Any]) -> None:
+    print(f"\n  {q['title']}")
+    print(f"    released {q['released']}  |  Parliament {q['parliament']}  |  {q['status']}")
+    print(f"    Q: {q['question'] or '(no text)'}")
+    print(f"    A{' (' + q['minister'] + ')' if q['minister'] else ''}: {q['reply'] or '(no reply in the feed)'}")
+    print(f"    {q['url']}")
+
+
+def cmd_questions(args: argparse.Namespace) -> int:
+    data = feeds.search_questions(
+        _request, query=args.query, minister=args.minister, member=args.member, date_from=args.date_from,
+        date_to=args.date_to, parliament=args.parliament, limit=args.limit, page=args.page,
+    )
+    if args.json:
+        return _emit(data)
+    _print_page(data, "written questions")
+    for q in data["results"]:
+        _print_question(q)
+    return 0
+
+
+def cmd_question(args: argparse.Namespace) -> int:
+    data = feeds.get_question(_request, args.number, args.year)
+    if args.json:
+        return _emit(data)
+    _print_question(data)
+    _print_warnings(data)
+    return 0
+
+
+def cmd_petitions(args: argparse.Namespace) -> int:
+    data = feeds.search_petitions(
+        _request, query=args.query, status=args.status, parliament=args.parliament,
+        sort=args.sort, limit=args.limit, page=args.page,
+    )
+    if args.json:
+        return _emit(data)
+    _print_page(data, "petitions")
+    for p in data["results"]:
+        print(f"\n  {p['subject']}")
+        print(f"    {p['status']}  |  {p['signatures']} signatures  |  closing date {p['closing_date'] or 'not stated'}")
+        print(f"    {p['url']}")
+    return 0
+
+
+def cmd_petition(args: argparse.Namespace) -> int:
+    data = feeds.get_petition(_request, args.id)
+    if args.json:
+        return _emit(data)
+    print(data["subject"])
+    print(f"  {data['status']}  |  {data['signatures']} signatures  |  closing date {data['closing_date'] or 'not stated'}")
+    print(f"  Request: {data['request'] or 'not stated'}")
+    for step in data["status_history"]:
+        print(f"    {step['date'] or 'no date'}  {step['status']}")
+    for label, key in (("Select committee", "select_committee"), ("Response due", "response_due"),
+                       ("Minister's response", "minister_response_url"), ("Government response", "government_response_url")):
+        if data[key]:
+            print(f"  {label}: {data[key]}")
+    for report in data["reports"]:
+        print(f"  Report ({report['status']}, {report['presented_date']}): {report['url']}")
+    print(f"  {data['url']}")
+    _print_warnings(data)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
-        description="Track New Zealand Parliament bills and their legislative progress (bills.parliament.nz)."
+        description="Look up New Zealand Parliament bills, written questions to ministers, and petitions."
     )
     sub = ap.add_subparsers(dest="command", required=True)
 
-    p_bills = sub.add_parser("bills", help="search / list bills (current by default)")
+    p_bills = sub.add_parser("bills", help="search / list bills with the Parliament each belongs to")
     p_bills.add_argument("-k", "--keyword", help="full-text keyword to search bill titles/content")
-    p_bills.add_argument("--all", action="store_true", help="include all bills (default: current only)")
+    p_bills.add_argument("--all", action="store_true", help="include all bills (default: only those the site lists as 'current')")
     p_bills.add_argument("--limit", type=int, default=20, help="max bills to return (1-50, default 20)")
     p_bills.add_argument("--page", type=int, default=1, help="results page (default 1)")
     p_bills.add_argument("--json", action="store_true", help="emit JSON")
@@ -376,6 +505,39 @@ def build_parser() -> argparse.ArgumentParser:
     p_bill.add_argument("--parliament", type=int, help="Parliament number (e.g. 54) when a bill number or title repeats across Parliaments")
     p_bill.add_argument("--json", action="store_true", help="emit JSON")
     p_bill.set_defaults(func=cmd_bill)
+
+    p_qs = sub.add_parser("questions", help="search written questions to ministers, with replies")
+    p_qs.add_argument("query", nargs="?", help="words to search for; quote a phrase, e.g. '\"emergency housing\"'")
+    p_qs.add_argument("--minister", help="minister's name as the feed lists it (not a portfolio)")
+    p_qs.add_argument("--member", help="name of the MP who asked")
+    p_qs.add_argument("--from", dest="date_from", help="released on or after YYYY-MM-DD")
+    p_qs.add_argument("--to", dest="date_to", help="released on or before YYYY-MM-DD")
+    p_qs.add_argument("--parliament", type=int, help="Parliament number (47 or later)")
+    p_qs.add_argument("--limit", type=int, default=10, help="questions per page (1-50, default 10)")
+    p_qs.add_argument("--page", type=int, default=1, help="results page (default 1)")
+    p_qs.add_argument("--json", action="store_true", help="emit JSON")
+    p_qs.set_defaults(func=cmd_questions)
+
+    p_q = sub.add_parser("question", help="show one written question and its reply")
+    p_q.add_argument("number", type=int, help="question number, e.g. 41385")
+    p_q.add_argument("year", type=int, help="question year, e.g. 2026")
+    p_q.add_argument("--json", action="store_true", help="emit JSON")
+    p_q.set_defaults(func=cmd_question)
+
+    p_ps = sub.add_parser("petitions", help="search / list petitions (no search by petitioner)")
+    p_ps.add_argument("query", nargs="?", help="topic words to search for")
+    p_ps.add_argument("--status", choices=sorted(feeds.PETITION_STATUSES), help="petition status")
+    p_ps.add_argument("--parliament", type=int, help="Parliament number (44 or later)")
+    p_ps.add_argument("--sort", choices=("date", "signatures"), default="date", help="latest date first (default) or most signatures first")
+    p_ps.add_argument("--limit", type=int, default=20, help="petitions per page (1-50, default 20)")
+    p_ps.add_argument("--page", type=int, default=1, help="results page (default 1)")
+    p_ps.add_argument("--json", action="store_true", help="emit JSON")
+    p_ps.set_defaults(func=cmd_petitions)
+
+    p_p = sub.add_parser("petition", help="show one petition's request, status history and responses")
+    p_p.add_argument("id", help="petition id from 'petitions' (a GUID)")
+    p_p.add_argument("--json", action="store_true", help="emit JSON")
+    p_p.set_defaults(func=cmd_petition)
 
     return ap
 
