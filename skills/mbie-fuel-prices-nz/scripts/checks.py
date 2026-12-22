@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""Offline checks: the real CLI run against small trimmed source files."""
+from __future__ import annotations
+
+import io
+import json
+import pathlib
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+import cli
+import support
+
+FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+
+
+def call(route, *argv: str) -> tuple[int, dict]:
+    """Run a command with route(url) -> bytes in place of the network."""
+    out = io.StringIO()
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (route(url), "", url)), redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    data = json.loads(out.getvalue())
+    assert data["meta"]["source_url"].startswith("https://") and data["meta"]["retrieved_at"].endswith("Z")
+    assert (code == 0) == ("error" not in data) and (code == 0 or data["results"] == []), data
+    # The plain-text form must work, or fail, the same way.
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (route(url), "", url)), \
+            redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        assert cli.main(list(argv)) == code
+    return code, data
+
+
+def raises(error):
+    def route(_url):
+        raise error
+    return route
+
+
+def check_source_failures(*argv: str) -> None:
+    """Blocked, missing, timed-out and web-page answers are errors, never an empty result."""
+    fetch = support.nzfetch
+    assert call(raises(fetch.Blocked("HTTP 403")), *argv)[0] == 4
+    code, data = call(raises(fetch.RateLimited("HTTP 429", retry_after="60")), *argv)
+    assert code == 4 and data["error"]["retry_after"] == "60"
+    assert call(raises(fetch.FetchError("HTTP 404 from x")), *argv)[0] == 5
+    assert call(raises(fetch.FetchError("network error: timed out")), *argv)[0] == 5
+    assert call(lambda _: b"<html>maintenance</html>", *argv)[0] == 6
+    assert call(lambda _: b"", *argv)[0] == 6
+
+
+LIVE_PROBES = [(["latest"], 3), (["breakdown", "--date", "2008-07-20", "--fuel", "diesel"], 1), (["stocks"], 3)]
+STOCK = "DATE,{},STOCK CATEGORY\n2026-12-06,30,In-country\n2026-12-06,1,On water within EEZ\n2026-12-06,2,On water outside EEZ\n" \
+        "2026-12-13,26.5,In-country\n2026-12-13,0.7,On water within EEZ\n2026-12-13,22.4,On water outside EEZ\n"
+
+
+def run() -> None:
+    table = (FIXTURES / "weekly-table.csv").read_bytes()
+    code, data = call(lambda _: table, "latest", "--fuel", "petrol")
+    row = data["results"][0]
+    assert code == 0 and (row["price"], row["importer_margin"], row["taxes_ets_gst_total"], row["taxes_ets_gst_percent"]) == (291.6, 34.8, 127.0, 43.5), row
+    assert row["difference"] == 0 and row["status"] == "Provisional" and data["meta"]["latest_data"] == "2026-12-11"
+    code, data = call(lambda _: table, "breakdown", "--date", "2008-07-20", "--fuel", "diesel")
+    assert data["results"][0]["difference"] == 6.5 and "parts_note" in data["meta"], data
+    assert "2008-07-18" in data["meta"]["date_note"]
+    print("[PASS] price parts, tax share, and the gap in pre-2010 margins")
+
+    assert call(lambda _: table, "breakdown", "--date", "1999-01-01")[0] == 2
+    assert call(lambda _: table, "latest", "--fuel", "kerosene")[0] == 2
+    assert call(lambda _: table, "history", "--fuel", "petrol", "--from", "2030-01-01")[0] == 2
+    assert call(lambda _: table, "latest", "--fuel", "premium")[0] == 6, "a fuel with missing parts is not a zero"
+    assert call(lambda _: table.replace(b'"Unit"', b'"Units"'), "latest")[0] == 6
+    assert call(lambda _: table.replace(b"NZD c/L", b"NZD $/L"), "latest")[0] == 6
+    assert call(lambda _: table.replace(b"77.254", b"7.254"), "latest", "--fuel", "petrol")[0] == 6
+    assert call(lambda _: table.replace(b"291.62028546568", b""), "latest", "--fuel", "petrol")[0] == 6
+    check_source_failures("latest")
+    print("[PASS] unknown values, changed columns and failed downloads are errors")
+
+    code, data = call(lambda _: table, "history", "--fuel", "diesel", "--by", "year")
+    assert code == 0 and data["results"][0]["weeks"] == 1 and data["meta"]["complete"] is True
+
+    def stock(url: str) -> bytes:
+        return STOCK.format("PETROL" if "petrol" in url else "DIESEL" if "diesel" in url else "JET FUEL").encode()
+
+    code, data = call(stock, "stocks")
+    assert code == 0 and [r["total_days"] for r in data["results"]] == [49.6] * 3 and data["meta"]["latest_data"] == "2026-12-13", data
+    assert len(call(stock, "stocks", "--fuel", "jet", "--from", "2026-12-01")[1]["results"]) == 2
+    assert call(lambda u: stock(u).replace(b"In-country", b"Onshore"), "stocks")[0] == 6
+    assert call(lambda u: stock(u).replace(b"2026-12-13,0.7,On water within EEZ\n", b""), "stocks")[0] == 6, "a missing part must not shrink the total"
+    check_source_failures("stocks", "--fuel", "petrol")
+    print("[PASS] stock totals need all three published parts")
+
+
+if __name__ == "__main__":
+    run()
