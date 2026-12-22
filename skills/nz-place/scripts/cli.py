@@ -413,7 +413,7 @@ def finish(args: argparse.Namespace, kind: str, query: str, layer: str, matches:
     if status == "several_matches":
         notes.append("More than one match. Ask which is meant, then run point with its lat and lon. Don't pick one for the user.")
     meta = provenance(layer, LINZ_NAME, licence=LICENCE, latest_data=data_date(layer, LINZ_NAME))
-    return {**result_envelope(shown, meta), "kind": kind, "query": query, "status": status,
+    return {**result_envelope(shown, meta), "kind": kind, "query": query, "match_status": status,
             "total_matches": len(matches), "truncated": len(shown) < len(matches),
             "similar": similar[:SIMILAR_LIMIT], "total_similar": len(similar), "notes": notes}
 

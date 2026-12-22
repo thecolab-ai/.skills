@@ -21,9 +21,9 @@ def main() -> int:
     failed = False
     checks = (
         ("address", ("address", "40 Gillies Avenue, Epsom", "--no-areas"),
-         lambda d: d["status"] == "one_match" and abs(d["results"][0]["lat"] + 36.8716) < 0.01),
+         lambda d: d["match_status"] == "one_match" and abs(d["results"][0]["lat"] + 36.8716) < 0.01),
         ("ambiguous address", ("address", "2 Queen Street", "--no-areas"), lambda d: d["total_matches"] > 20),
-        ("place", ("place", "Whakapapa Village", "--no-areas"), lambda d: d["status"] == "one_match"),
+        ("place", ("place", "Whakapapa Village", "--no-areas"), lambda d: d["match_status"] == "one_match"),
         ("point", ("point", "--lat", "-41.2907", "--lon", "174.7817"),
          lambda d: "Wellington City" in json.dumps(d, ensure_ascii=False) and d["results"][0]["areas_status"] in ("complete", "partial")),
     )
