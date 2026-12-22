@@ -175,16 +175,19 @@ discovered_map_year = (summary_data or {}).get("map_data_year")
 map_year = discovered_map_year if isinstance(discovered_map_year, int) else report_year
 
 providers_status, _ = json_command(
-    "providers returns provider workbook rows or fails closed on upstream error",
+    "providers returns named providers and says which source they came from",
     ["providers", "--year", str(map_year), "--json"],
     lambda data: (
-        data.get("status") == "ok"
+        (
+            data.get("status") == "ok"
+            or (data.get("status") == "partial" and data.get("provider_source") == "questionnaire_respondents")
+        )
         and data.get("provider_list", {}).get("url", "").endswith(".xlsx")
         and isinstance(data.get("count"), int)
         and data["count"] > 0,
-        "expected provider_list XLSX URL and non-empty provider rows",
+        "expected non-empty provider rows from the list or the questionnaire",
     ),
-    skip_error_statuses={"dead_link", "blocked_by_upstream", "network_error", "network_timeout"},
+    skip_error_statuses={"blocked_by_upstream", "network_error", "network_timeout"},
 )
 results.append(providers_status)
 
@@ -213,6 +216,18 @@ layers_status, _ = json_command(
     ),
 )
 results.append(layers_status)
+
+series_status, _ = json_command(
+    "series returns fibre, copper and satellite counts",
+    ["series", "--json"],
+    lambda data: (
+        data.get("status") == "ok"
+        and data.get("complete") is True
+        and all(isinstance(item["values"][-1]["value"], int) for item in data.get("series", [{"values": [{"value": None}]}])),
+        "expected a number for the latest year of every headline series",
+    ),
+)
+results.append(series_status)
 
 failures = results.count("FAIL")
 skips = results.count("SKIP")
