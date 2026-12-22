@@ -300,9 +300,13 @@ def number(value: Any) -> float | None:
 
 
 def whole(value: Any) -> int | None:
-    """A year or a number of years, or None when the file leaves it blank."""
+    """A year or a number of years, or None when the file leaves it blank. Anything else is an error, not a blank."""
+    if stated(value) is None:
+        return None
     figure = number(value)
-    return int(figure) if figure is not None and figure == int(figure) else None
+    if figure is None or figure != int(figure):
+        raise WorkbookError(f"LAWA's file has a year or period this tool cannot read: {value!r}", 6)
+    return int(figure)
 
 
 def stated(value: Any) -> Any:
@@ -483,15 +487,17 @@ def _repeats(samples: list[dict[str, Any]]) -> list[str]:
     return [f"{indicator} on {day.replace('T', ' at ')} ({' and '.join(values)})" for (day, indicator), values in sorted(found.items()) if len(values) > 1]
 
 
-def _order_unsure(samples: list[dict[str, Any]]) -> list[str]:
-    """Indicators with two neighbouring samples, one marked NZST and one UTC, too close to tell which came first."""
+def _order_unsure(samples: list[dict[str, Any]], shown: list[dict[str, Any]]) -> list[str]:
+    """Indicators with two neighbouring samples, one marked NZST and one UTC, too close to tell which came first.
+    Takes every sample, because the neighbour of a shown one can be just outside the dates asked for."""
+    listed = {id(item) for item in shown}
     previous: dict[str, dict[str, Any]] = {}
     unsure = set()
     for item in samples:
         before = previous.get(item["indicator"])
         if before and str(before["time_zone"])[:3] != str(item["time_zone"])[:3]:
             gap = dt.datetime.fromisoformat(before["sampled"]) - dt.datetime.fromisoformat(item["sampled"])
-            if gap <= dt.timedelta(hours=13):
+            if gap <= dt.timedelta(hours=13) and listed & {id(before), id(item)}:
                 unsure.add(item["indicator"])
         previous[item["indicator"]] = item
     return sorted(unsure)
@@ -511,7 +517,7 @@ def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: 
     if dataset == "lakes":
         record["first_sample_time_zone"] = in_range[-1]["time_zone"] if in_range else None
         record["last_sample_time_zone"] = in_range[0]["time_zone"] if in_range else None
-        record["order_uncertain_for"] = _order_unsure(in_range)
+        record["order_uncertain_for"] = _order_unsure(samples, in_range)
     # A site can have several results for its newest day. Give every row LAWA lists, even two that read the
     # same, so this agrees with the samples and the counts.
     latest: dict[str, list[dict[str, Any]]] = {}
@@ -631,7 +637,7 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
                             + (". The trends are for the site id as a whole" if record.get("trends") else ""))
         if record.get("order_uncertain_for"):
             warnings.append(f"ORDER UNCERTAIN: {site['site_id']}: some {', '.join(record['order_uncertain_for'])} samples a few hours apart are marked NZST and UTC, "
-                            "so which came first is not certain. They are listed by the time LAWA prints")
+                            "so which came first is not certain. One may be just outside the dates asked for. They are listed by the time LAWA prints")
         repeats = record.get("conflicting_readings") or []
         if repeats:
             warnings.append(f"INCOMPLETE: {site['site_id']}: LAWA's file has different readings for the same day: {', '.join(repeats[:10])}"
@@ -705,7 +711,7 @@ def show(dataset: str, data: dict[str, Any]) -> None:
             print(f"  state {item['indicator']}{period}: {grade}median {median or 'not stated'} {item['units'] if median and item['median'] is not None or str(median)[:1] in '<>' else ''}".rstrip())
         for item in r.get("trends", []):
             if item["trend"] != "Not assessed":
-                print(f"  trend {item['indicator']}, {item['period_years'] or 'unstated number of'} years{' to ' + str(item['to_year']) if item.get('to_year') else ''}: {item['trend']}")
+                print(f"  trend {item['indicator']}, {item['period_years'] or 'unstated number of'} years{' to ' + str(item['to_year']) if item.get('to_year') else ', end year not given' if 'to_year' in item else ''}: {item['trend']}")
         unassessed = [f"{item['indicator']} ({item['period_years'] or 'unstated number of'} years)" for item in r.get("trends", []) if item["trend"] == "Not assessed"]
         if unassessed:
             print("  trends LAWA did not assess: " + ", ".join(unassessed))

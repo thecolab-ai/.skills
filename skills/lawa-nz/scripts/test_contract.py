@@ -362,6 +362,29 @@ def test_blank_periods_and_mixed_time_zones() -> None:
     code, _, text = _run(cli, argv, blank)
     assert code == 0 and "state Chl-a, period not given in the file: band" in text and "year not given:" in text, text
 
+    # Something unreadable is not a blank: say the file changed.
+    for name, column in (("State", "hYear"), ("Trend", "TrendPeriod_years"), ("TLI", "TLI_hYear")):
+        for bad in ("Pending", "#N/A", "2024.5"):
+            def broken(data, name=name, column=column, bad=bad):
+                rows = data["lakes"][name]
+                for row in rows[1:]:
+                    row[rows[0].index(column)] = bad
+
+            code, data, _ = _run(cli, [*argv, "--json"], broken)
+            assert code == 6 and bad in data["error"]["message"], (name, bad, data)
+
+    def across(data):
+        for offset, mark, figure in ((19 / 24, "UTC - derived", "3.1"), (1 + 7 / 24, "NZST", "7.5")):
+            row = list(newest)
+            row[sampled], row[zone], row[value] = str(int(float(newest[sampled])) + 1 + offset), mark, figure
+            data["lakes"][sheet].append(row)
+
+    # The date filter leaves one of the pair out; the doubt about the other stays.
+    last = _run(cli, [*argv, "--json"], across)[1]["results"][0]["last_sample"][:10]
+    for dates in (["--from", last], []):
+        site = _run(cli, [*argv, *dates, "--samples", "1", "--json"], across)[1]["results"][0]
+        assert site["samples"][0]["value"] == "7.5" and site["order_uncertain_for"] == ["Chl-a"], (dates, site)
+
     def mixed(data):
         for hour, mark, figure in ((9, "UTC", "3.1"), (16, "NZST", "7.5")):
             row = list(newest)
