@@ -210,6 +210,7 @@ def test_workbook_cache_is_published_safely() -> None:
         old, other = folder / "air__old.v2.sqlite", folder / "lakes__x.v2.sqlite"
         for path in (old, other):
             path.touch()
+            os.utime(path, (0, 0))
         published, removed = [], []
         unlink = Path.unlink
 
@@ -230,6 +231,31 @@ def test_workbook_cache_is_published_safely() -> None:
         assert db.execute("SELECT COUNT(*) FROM samples").fetchone()[0] > 0
         db.close()
         assert removed == [old.name] and other.exists(), removed
+
+
+def test_overlapping_editions_do_not_remove_each_other() -> None:
+    """Regression: a run holding an old link deleted the newer edition another run was about to open."""
+    cli = _load_cli()
+    sheets = json.loads((FIXTURES / "workbooks.json").read_text(encoding="utf-8"))["air"]
+    edition, connect, inner = ["new"], cli.workbooks.sqlite3.connect, []
+
+    def fetch(url, _accept):
+        if url.endswith("/download-data"):
+            return f'<a href="/media/{edition[0]}/{FILES["air"]}">Download</a>'.encode()
+        return _xlsx(sheets)
+
+    def pause(target, **options):
+        if options.get("uri") and "new" in target and not inner:  # published but not open yet: the older run now finishes
+            inner.append(True)
+            edition[0] = "old"
+            cli.workbooks.open_dataset("air").close()
+        return connect(target, **options)
+
+    with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}), \
+            mock.patch.object(cli.workbooks, "_fetch", side_effect=fetch), mock.patch.object(cli.workbooks.sqlite3, "connect", pause):
+        db = cli.workbooks.open_dataset("air")
+        assert inner and "/media/new/" in db.execute("SELECT url FROM about").fetchone()[0]
+        db.close()
 
 
 def test_workbook_commands_fail_closed() -> None:
@@ -290,6 +316,7 @@ if __name__ == "__main__":
     test_commands_fail_closed_on_unexpected_json_shapes()
     test_workbook_commands()
     test_workbook_cache_is_published_safely()
+    test_overlapping_editions_do_not_remove_each_other()
     test_workbook_commands_fail_closed()
     print("[PASS] contract lawa-nz CardParser state reset and schema fail-closed")
     raise SystemExit(0)

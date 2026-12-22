@@ -14,6 +14,7 @@ import pathlib
 import re
 import sqlite3
 import tempfile
+import time
 import unicodedata
 import zipfile
 from typing import Any, Iterator
@@ -23,6 +24,7 @@ import nzfetch
 SITE = "https://www.lawa.org.nz"
 DOWNLOAD_PAGE = SITE + "/download-data"
 HOSTS = ("www.lawa.org.nz",)
+KEEP_SECONDS = 30 * 86400  # how long a replaced edition stays in the cache
 PUBLISHER = "Land, Air, Water Aotearoa (LAWA) and its partner councils"
 LICENCE = "CC BY 4.0 except where a row says otherwise; credit LAWA and the council named in 'agency'"
 MAX_SHEET_BYTES = 600 * 1024 * 1024
@@ -239,6 +241,13 @@ def build(dataset: str, workbook: pathlib.Path, target: pathlib.Path, url: str, 
     db.close()
 
 
+def _modified(path: pathlib.Path) -> float:
+    try:
+        return path.stat().st_mtime
+    except OSError:  # another run has already cleared it
+        return time.time()
+
+
 def open_dataset(dataset: str) -> sqlite3.Connection:
     url = current_file(dataset, _fetch(DOWNLOAD_PAGE, "text/html").decode("utf-8", "replace"))
     folder = cache_dir()
@@ -258,12 +267,15 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
                 build(dataset, workbook, partial, url, now)
             except (zipfile.BadZipFile, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
                 raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
-            # Publish first and never remove the file just published: another run may be about to open it.
             partial.replace(target)
+            # Another run may be about to open an edition it has just published, so only long-kept ones are cleared.
             for old in folder.glob(f"{dataset}__*.sqlite"):
-                if old != target:
+                if old != target and time.time() - _modified(old) > KEEP_SECONDS:
                     old.unlink(missing_ok=True)
-    db = sqlite3.connect(f"{target.absolute().as_uri()}?mode=ro", uri=True)  # never creates an empty file
+    try:
+        db = sqlite3.connect(f"{target.absolute().as_uri()}?mode=ro", uri=True)  # never creates an empty file
+    except sqlite3.OperationalError as exc:
+        raise WorkbookError(f"the saved copy of LAWA's {dataset} file could not be opened; run the command again: {exc}", 5) from exc
     db.row_factory = sqlite3.Row
     return db
 

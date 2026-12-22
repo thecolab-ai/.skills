@@ -957,6 +957,7 @@ def test_wellington_pages_must_be_about_the_record() -> None:
     assert ask("availability", comma, stale)[0] == 2
     # Another record's page is not this record, however well it reads.
     assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25"))[0] == 6
+    assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25") + "<!-- /XHLD/OPAC/BIBENQ/1/2 -->")[0] == 6
     assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/3") + stale)[0] == 2
     # A table of something else is not a list of copies.
     hours = "<table><tr><th>Library</th><th>Mon</th><th>Tue</th><th>Wed</th></tr><tr><td>Karori</td><td>9</td><td>9</td><td>9</td></tr></table>"

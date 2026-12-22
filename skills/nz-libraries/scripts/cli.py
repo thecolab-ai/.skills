@@ -1173,7 +1173,7 @@ def wellington_book(raw_id: str):
             break
     # Every real record page links to its own copies. Without that link the page is about something else,
     # even if its details can be read. (The details of many real records are broken JSON.)
-    if not re.search(rf"/XHLD/OPAC/BIBENQ/{set_id}/{record_id}\b", text):
+    if not re.search(rf"""<a\b[^>]*\bhref=["'][^"']*/XHLD/OPAC/BIBENQ/{set_id}/{record_id}\b""", text, re.I):
         check_wellington_session(text)
         raise unreadable_page(url, text, "catalogue record")
     title = clean_text(data.get("name") or data.get("title") or "")
