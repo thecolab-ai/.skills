@@ -258,17 +258,36 @@ class Feed:
 
     def problem(self):
         """Why some command could not read part of this feed, or None. Reads every row, so only for a new download."""
-        numbers = {'stop_times.txt': 'stop_sequence', 'shapes.txt': 'shape_pt_sequence'}
+        route_ids = set()
+
+        def read(name, row):
+            """Every conversion the commands make, and the link departures follows from a trip to its route."""
+            if name == 'stops.txt' and row['stop_lon'] and row['stop_lat']:  # blank is allowed
+                coords(row['stop_lon'], row['stop_lat'])
+            elif name == 'routes.txt':
+                mode(row['route_type'])
+                route_ids.add(row['route_id'])
+            elif name == 'trips.txt' and row['route_id'] not in route_ids:
+                raise ValueError(f"trip {row['trip_id']!r} has an unknown route_id")
+            elif name == 'stop_times.txt':
+                int(row['stop_sequence'])
+                for field in ('departure_time', 'arrival_time'):
+                    if row.get(field):  # blank between timing points
+                        seconds(row[field])
+            elif name == 'shapes.txt':
+                int(row['shape_pt_sequence'])
+                coords(row['shape_pt_lon'], row['shape_pt_lat'])
+            elif name == 'calendar_dates.txt' and gtfs_date(row['date']) and row['exception_type'] not in ('1', '2'):
+                raise ValueError('invalid exception_type')
+
         try:
             self.validity()
-            for name in FIELDS:
+            for name in FIELDS:  # routes.txt comes before trips.txt
                 for row in self.rows(name, optional=True):
-                    if name in numbers:
-                        int(row[numbers[name]])
-                    if row.get('departure_time'):  # blank between timing points
-                        seconds(row['departure_time'])
-                    if name == 'calendar_dates.txt' and gtfs_date(row['date']) and row['exception_type'] not in ('1', '2'):
-                        raise ValueError('calendar_dates.txt has an invalid exception_type')
+                    try:
+                        read(name, row)
+                    except ValueError as exc:
+                        raise GTFSFailure(f'{name}: {exc}') from exc
         except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             return str(exc)
         return None
@@ -852,6 +871,8 @@ def feed_status(args):
             feed = get_feed(key, args.cache_dir, args.max_age, refresh=args.refresh)
             try:
                 meta.update(feed.provenance())
+                if feed.not_cached:  # kept for a feed that is refused below, e.g. expired and damaged
+                    meta['warnings'] = [feed.not_cached]
                 feed.require_current()
                 if feed.unreadable:
                     raise GTFSFailure(f'Part of this feed cannot be read: {feed.unreadable}. Commands that need that part fail; others may still answer')

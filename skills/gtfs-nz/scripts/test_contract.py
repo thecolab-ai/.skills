@@ -628,11 +628,16 @@ def fixture_checks():
             spoiled = [(n, good_tables[n].rstrip() + b'\n' + last(n).encode() + b',extra\n') for n in cli.FIELDS if n in good_tables]
             spoiled += [(n, good_tables[n].replace(cli.FIELDS[n][0].encode(), b'renamed', 1)) for n in cli.FIELDS
                         if n in good_tables and n not in ('agency.txt', 'stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt', 'feed_info.txt')]
-            header = good_tables['stop_times.txt'].decode('utf-8-sig').splitlines()[0].split(',')
-            for field, value in [('departure_time', 'soon'), ('stop_sequence', 'x')]:
-                cells = next(csv.reader([last('stop_times.txt')]))
-                cells[header.index(field)] = value
-                spoiled.append(('stop_times.txt', good_tables['stop_times.txt'].rstrip() + b'\n' + ','.join(cells).encode() + b'\n'))
+            # Regression: a stop with an unreadable latitude was cached and listed as available, and then stops failed.
+            for table, field, value in [('stop_times.txt', 'departure_time', 'soon'), ('stop_times.txt', 'arrival_time', 'soon'), ('stop_times.txt', 'stop_sequence', 'x'),
+                                        ('stops.txt', 'stop_lat', 'north'), ('stops.txt', 'stop_lon', '999'), ('routes.txt', 'route_type', 'bus'),
+                                        ('trips.txt', 'route_id', 'no-such-route'), ('shapes.txt', 'shape_pt_lat', 'nan'), ('shapes.txt', 'shape_pt_sequence', '')]:
+                lines = list(csv.reader(io.StringIO(good_tables[table].decode('utf-8-sig'))))
+                lines.append(list(lines[-1]))
+                lines[-1][lines[0].index(field)] = value
+                text = io.StringIO()
+                csv.writer(text).writerows(lines)
+                spoiled.append((table, text.getvalue().encode()))
             for table, content in spoiled:
                 body = io.BytesIO()
                 with zipfile.ZipFile(body, 'w') as z:
@@ -644,7 +649,7 @@ def fixture_checks():
                     except cli.GTFSFailure:
                         pass  # already refused before the cache is touched
                     else:
-                        check('cannot be read' in (feed.not_cached or ''), f'unreadable {table} is reported')
+                        check('cannot be read' in (feed.not_cached or '') and table in feed.not_cached, f'unreadable {table} is reported')
                         feed.close()
                 check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'unreadable {table} never replaces a good copy')
             # The same through a real refresh, whichever file is replaced and however it is written.
