@@ -2,11 +2,11 @@
 
 Authentication: none
 
-Last verified: 2026-10-08
+Last verified: 2026-12-22 (Marlborough and Bluff); 2026-10-08 (Auckland and Tauranga)
 
 Verified directly on 8 October 2026, without authentication. The source registry
 was selected using the nz-data-catalogue searches `port`, `vessel`, and `truck turn`.
-All four implemented public surfaces returned HTTP 200. No captured datasets are
+The four Auckland and Tauranga surfaces returned HTTP 200. No captured datasets are
 bundled: parser fixtures contain entirely made-up values in the observed shapes.
 
 ## Auckland arrivals (S0540)
@@ -70,6 +70,32 @@ time. Three trucks were displayed during verification. This page describes
 turn-time targets and shows cameras but does not expose a numeric turn-time series.
 The CLI returns `metric: road_queue`, `queue_trucks` and `window_minutes`; do not
 convert this count into a duration or fetch camera images.
+
+## Marlborough arrivals
+
+Page: https://portmarlborough.co.nz/shipping-schedules/
+
+Server-rendered HTML with Expected Arrivals, In Port and Departed sections. Only
+`#show-arrivals` is read. Each ship has a visible row and a hidden one holding its own
+detail tables (IMO, agent, passengers, last and next port); the parser keeps them apart.
+`latest_data` is the page's "Last updated" time, read as NZ time. There were 33 expected
+rows on 22 December 2026, out to April 2027. One had a date without a time, and one a
+departure before its arrival. Free-text notes are not returned.
+
+## Bluff arrivals (South Port)
+
+Page: https://southport.co.nz/shipping-and-marine/shipping-movements
+
+Four server-rendered tables share one set of columns. The CLI reads "Ships for arrival"
+and "Cruise ships for arrival" (empty when checked; cruise ships were in the first table)
+and drops repeats. `latest_data` is "Last modified at 03:16pm 22 Dec". The page gives no
+year, so the CLI uses the latest year that is not in the future. The port says vessels
+competing for a berth are berthed first come, first served.
+
+robots.txt on both hosts allows these pages. Neither page states a reuse licence, and no
+website terms were found; Port Marlborough's
+[conditions of business](https://portmarlborough.co.nz/port-information/conditions-of-business/)
+cover port services. Check with the port before republishing. Test fixtures are invented.
 
 ## Other catalogue sources and access policy
 

@@ -16,7 +16,8 @@ def main():
         print('[FAIL] fixture assertions failed')
         return 1
     for command, port in [('arrivals', 'auckland'), ('truck-turns', 'auckland'),
-                          ('arrivals', 'tauranga'), ('truck-turns', 'tauranga')]:
+                          ('arrivals', 'tauranga'), ('truck-turns', 'tauranga'),
+                          ('arrivals', 'marlborough'), ('arrivals', 'bluff')]:
         try:
             result = subprocess.run([sys.executable, str(CLI), command, '--port', port, '--json', '--max-age', '0'],
                                     capture_output=True, text=True, timeout=45)

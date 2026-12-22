@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bounded, keyless Port of Auckland and Tauranga freight snapshots."""
+"""Bounded, keyless ship arrivals for four NZ ports, and truck snapshots for two."""
 from __future__ import annotations
 
 import argparse
@@ -25,17 +25,24 @@ from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 NZ = ZoneInfo('Pacific/Auckland')
 CACHE_DIR = Path(__file__).resolve().parents[1] / '.cache'
 REGISTRY = Path(__file__).resolve().parents[1] / 'references' / 'sources.json'
-ALLOWED_HOSTS = {'poal.co.nz', 'www.poal.co.nz', 'www.port-tauranga.co.nz'}
+ALLOWED_HOSTS = {'poal.co.nz', 'www.poal.co.nz', 'www.port-tauranga.co.nz', 'portmarlborough.co.nz',
+                 'southport.co.nz'}
+PORTS = ('auckland', 'tauranga', 'marlborough', 'bluff')
+STALE_DAYS = 7
 USER_AGENT = 'TheColab-port-of-auckland/1.0'
 FEEDS = {
     ('auckland', 'arrivals'): ('https://poal.co.nz/operations/schedules/arrivals/download', 'Port of Auckland Ltd'),
     ('auckland', 'truck-turns'): ('https://www.poal.co.nz/customer-centre/truck-turn-times', 'Port of Auckland Ltd'),
     ('tauranga', 'arrivals'): ('https://www.port-tauranga.co.nz/operations/shipping-schedules/', 'Port of Tauranga Limited'),
     ('tauranga', 'truck-turns'): ('https://www.port-tauranga.co.nz/truck-turn-time/', 'Port of Tauranga Limited'),
+    ('marlborough', 'arrivals'): ('https://portmarlborough.co.nz/shipping-schedules/', 'Port Marlborough New Zealand Limited'),
+    ('bluff', 'arrivals'): ('https://southport.co.nz/shipping-and-marine/shipping-movements', 'South Port New Zealand Limited'),
 }
 CSV_FIELDS = ['Vessel', 'Agent', 'Wharf', 'Vessel Ref', "Lloyd's No", 'Voyage In', 'Voyage Out',
               'Receivals start', 'Receivals stop', 'Arrival', 'Departs', 'Previous Port', 'Next Port']
 TAURANGA_FIELDS = ['Vessel Name', 'IMO', 'Arrives', 'Departs', 'Berth', 'Agent', 'Cargo', 'Last Port', 'Next Port']
+MARLBOROUGH_FIELDS = ['Vessel', 'Arrival ETA', 'Pilot Boarding', 'ETD', 'Cargo', 'Berth', 'GRT', 'LOA', '']
+BLUFF_FIELDS = ['Arrival date', 'Arrival time', "Ship's name", 'Berth', 'Cargo/Pax', 'Agent', 'Departing', 'Time Etd', 'Comments']
 
 
 class SkillError(Exception):
@@ -193,8 +200,127 @@ def parse_tauranga_queue(text):
              'caveat': 'Page exposes a queue count, not a numeric truck turn time series.'}], latest
 
 
+class Rows(HTMLParser):
+    """Table rows with their CSS class and the last h2 above them. A table inside a row is
+    recorded as rows of its own, so a nested detail table cannot leak into its parent's cells."""
+    def __init__(self, text):
+        super().__init__(convert_charrefs=True)
+        self.rows, self.open, self.heading, self.in_heading = [], [], '', False
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'h2':
+            self.heading, self.in_heading = '', True
+        elif tag == 'tr':
+            row = {'class': dict(attrs).get('class') or '', 'heading': ' '.join(self.heading.split()), 'cells': []}
+            self.rows.append(row)
+            self.open.append(row)
+        elif tag in ('td', 'th') and self.open:
+            self.open[-1]['cells'].append('')
+
+    def handle_data(self, text):
+        if self.in_heading:
+            self.heading += text
+        if self.open and self.open[-1]['cells']:
+            self.open[-1]['cells'][-1] += text
+
+    def handle_endtag(self, tag):
+        if tag == 'h2':
+            self.in_heading = False
+        elif tag == 'tr' and self.open:
+            row = self.open.pop()
+            row['cells'] = [' '.join(cell.split()) for cell in row['cells']]
+
+
+def schedule_time(raw, date_format, clock_format=' %H:%M'):
+    """NZ time, or only the date when the port has not given a clock time."""
+    if not raw:
+        return None
+    try:
+        return datetime.strptime(raw, date_format).date().isoformat()
+    except ValueError:
+        return local_time(raw, date_format + clock_format)
+
+
+def check_order(record):
+    if record['arrival'] and record['departs'] and record['departs'][:len(record['arrival'])] < record['arrival'][:len(record['departs'])]:
+        record['caveat'] = 'The port lists this departure before the arrival; check with the port.'
+    return record
+
+
+def parse_marlborough_arrivals(text):
+    start, end = text.find('id="show-arrivals"'), text.find('id="show-in-port"')
+    updated = re.search(r'Last updated:\s*([A-Z][a-z]+ \d{1,2}, \d{4} at \d{2}:\d{2})', text)
+    if not 0 <= start < end or not updated:
+        raise SkillError('Source schema error: Marlborough arrivals section or update time missing')
+    section = text[start:end]
+    latest = local_time(updated[1], '%B %d, %Y at %H:%M')
+    records, details, header = [], {}, None
+    for row in Rows(section).rows:
+        cells = row['cells']
+        if 'preview-row' in row['class']:
+            if header != MARLBOROUGH_FIELDS or len(cells) != len(header) or not cells[0]:
+                raise SkillError('Source schema error: Marlborough arrivals columns changed')
+            details = {}
+            records.append((dict(zip(header, cells)), details))
+        elif header is None:
+            header = cells
+        elif len(cells) == 2 and records:
+            details[cells[0]] = cells[1]  # The row's own detail table: agent, IMO, passengers and ports.
+    if len(records) != section.count('class="preview-row'):
+        raise SkillError('Source schema error: some Marlborough arrivals could not be read')
+    if not records and not re.search(r'No vessels', section):
+        raise SkillError('Source schema error: no Marlborough arrivals and no notice saying so')
+    results = []
+    for row, extra in records:
+        pax = extra.get('Pax', '').replace(',', '')
+        results.append(check_order({
+            'vessel': row['Vessel'], 'imo': extra.get('IMO No.', ''), 'wharf': row['Berth'], 'agent': extra.get('Agent', ''),
+            'cargo': row['Cargo'], 'passengers': int(pax) if pax.isdigit() else None,
+            'previous_port': extra.get('Last Port', ''), 'next_port': extra.get('Next Port', ''),
+            'port': 'marlborough', 'status': 'expected',
+            'arrival': schedule_time(row['Arrival ETA'], '%a, %d %b %Y', ', %H:%M'),
+            'departs': schedule_time(row['ETD'], '%a, %d %b %Y', ', %H:%M')}))
+    return results, latest
+
+
+def parse_bluff_arrivals(text):
+    rows = Rows(text).rows
+    stamp = re.search(r'Last modified at (?:<!-- -->)?\s*(\d{2}:\d{2}[ap]m) (\d{1,2} [A-Z][a-z]{2})<', text)
+    headers = [row['heading'] for row in rows if row['cells'] == BLUFF_FIELDS]
+    if not stamp or not {'Ships for arrival', 'Cruise ships for arrival'} <= set(headers):
+        raise SkillError('Source schema error: South Port arrivals tables or update time missing')
+    # The page gives no year. Take the latest year that does not put the update in the future.
+    now = datetime.now(NZ)
+    latest = None
+    for year in (now.year, now.year - 1):
+        value = local_time(f'{stamp[2]} {year} {stamp[1].upper()}', '%d %b %Y %I:%M%p')
+        if datetime.fromisoformat(value) <= now + timedelta(hours=1):
+            latest = value
+            break
+    if latest is None:
+        raise SkillError('Source schema error: South Port update time is in the future')
+    results = []
+    for row in rows:
+        if row['heading'] not in ('Ships for arrival', 'Cruise ships for arrival') or row['cells'] == BLUFF_FIELDS:
+            continue
+        if len(row['cells']) != len(BLUFF_FIELDS) or not row['cells'][2]:
+            raise SkillError('Source schema error: malformed South Port vessel row')
+        cell = dict(zip(BLUFF_FIELDS, row['cells']))
+        record = check_order({
+            'vessel': cell["Ship's name"], 'wharf': cell['Berth'], 'agent': cell['Agent'], 'cargo': cell['Cargo/Pax'],
+            'comments': cell['Comments'], 'port': 'bluff', 'status': 'expected',
+            'arrival': schedule_time(f"{cell['Arrival date']} {cell['Arrival time']}".strip(), '%d %b %y'),
+            'departs': schedule_time(f"{cell['Departing']} {cell['Time Etd']}".strip(), '%d %b %y')})
+        # A cruise ship may be listed in both tables.
+        if not any((r['vessel'], r['arrival']) == (record['vessel'], record['arrival']) for r in results):
+            results.append(record)
+    return results, latest
+
+
 PARSERS = {('auckland', 'arrivals'): parse_arrivals, ('auckland', 'truck-turns'): parse_trucks,
-           ('tauranga', 'arrivals'): parse_tauranga_arrivals, ('tauranga', 'truck-turns'): parse_tauranga_queue}
+           ('tauranga', 'arrivals'): parse_tauranga_arrivals, ('tauranga', 'truck-turns'): parse_tauranga_queue,
+           ('marlborough', 'arrivals'): parse_marlborough_arrivals, ('bluff', 'arrivals'): parse_bluff_arrivals}
 
 
 def fetch_text(url, *, allow_missing=False):
@@ -303,7 +429,9 @@ def filter_records(records, args, field):
             if not record.get(field):
                 continue
             try:
-                day = datetime.fromisoformat(record[field]).astimezone(NZ).date()
+                # A date without a clock time is already an NZ date.
+                day = (date.fromisoformat(record[field]) if len(record[field]) == 10 else
+                       datetime.fromisoformat(record[field]).astimezone(NZ).date())
             except ValueError as exc:
                 raise SkillError(f'Cache schema error: unrecognised {field} date {record[field]!r}') from exc
             if (args.start and day < args.start) or (args.end and day > args.end):
@@ -319,7 +447,7 @@ def build_parser():
         p = sub.add_parser(command)
         p.add_argument('--json', action='store_true', help='emit the provenance/results envelope')
         if command != 'sources':
-            p.add_argument('--port', choices=('auckland', 'tauranga'), default='auckland')
+            p.add_argument('--port', choices=PORTS, default='auckland', help='default auckland; marlborough is Picton, bluff is South Port')
             p.add_argument('--max-age', type=max_age_arg, default=300, help='maximum cache age in seconds (0 refreshes; default 300; maximum 3600)')
         if command in ('arrivals', 'truck-turns'):
             p.add_argument('--from', dest='start', type=date_arg, help='inclusive NZ calendar date YYYY-MM-DD')
@@ -332,6 +460,8 @@ def build_parser():
 def execute(args):
     if getattr(args, 'start', None) and getattr(args, 'end', None) and args.start > args.end:
         raise SkillError('--from must be on or before --to', 2)
+    if args.command == 'truck-turns' and (args.port, args.command) not in FEEDS:
+        raise SkillError(f'No truck data is published for {args.port}; use auckland or tauranga', 7)
     if args.command == 'sources':
         records = json.loads(REGISTRY.read_text(encoding='utf-8'))
         for record in records:
@@ -340,18 +470,24 @@ def execute(args):
     if args.command in ('arrivals', 'truck-turns'):
         payload = load_feed(args.port, args.command, args.max_age)
         field = 'arrival' if args.command == 'arrivals' else 'observed_at'
-        return result_envelope(filter_records(payload['results'], args, field), payload['meta'])
+        meta = payload['meta']
+        if args.port in ('marlborough', 'bluff'):
+            age = (datetime.now(timezone.utc) - datetime.fromisoformat(meta['latest_data'])).days
+            if age > STALE_DAYS:
+                meta = {**meta, 'warnings': [f'stale: the port last updated this schedule {age} days ago']}
+        return result_envelope(filter_records(payload['results'], args, field), meta)
     arrivals = load_feed(args.port, 'arrivals', args.max_age)
-    trucks = load_feed(args.port, 'truck-turns', args.max_age)
     counts = Counter(r['arrival'][:10] for r in arrivals['results'] if r.get('arrival'))
     vessel_count = len({r['vessel'] for r in arrivals['results']})
-    return result_envelope([
+    records = [
         {'kind': 'expected_arrivals', 'port': args.port, 'vessel_calls': len(arrivals['results']),
          'distinct_vessels': vessel_count, 'calls_by_nz_date': dict(sorted(counts.items())),
          'caveat': 'Vessel calls are schedule entries, including berth shifts; they do not measure truck demand.',
-         **arrivals['meta']},
-        {'kind': 'truck_snapshot', 'port': args.port, 'observations': trucks['results'], **trucks['meta']},
-    ], arrivals['meta'])
+         **arrivals['meta']}]
+    if (args.port, 'truck-turns') in FEEDS:
+        trucks = load_feed(args.port, 'truck-turns', args.max_age)
+        records.append({'kind': 'truck_snapshot', 'port': args.port, 'observations': trucks['results'], **trucks['meta']})
+    return result_envelope(records, arrivals['meta'])
 
 
 def print_record(record):
@@ -359,7 +495,8 @@ def print_record(record):
         command = record['fetch_command'] or 'discovery link only'
         print(f"{record['id']} {record['name']} ({command})\n  {record['source_url']}")
     elif 'vessel' in record:
-        print(f"{record['vessel']}: arrives {record['arrival'] or 'unknown'}; wharf {record['wharf']}; departs {record['departs'] or 'unknown'}")
+        print(f"{record['vessel']}: arrives {record['arrival'] or 'unknown'}; wharf {record['wharf']}; departs {record['departs'] or 'unknown'}"
+              + (f"; {record['cargo']}" if record.get('cargo') else '') + (f" ({record['caveat']})" if record.get('caveat') else ''))
     elif record.get('metric') == 'truck_turnaround':
         minutes, seconds = divmod(record['turn_seconds'], 60)
         print(f"{record['location']}: {minutes} min {seconds} sec for the last {record['window_minutes']} min; observed {record['observed_at']}")
@@ -395,6 +532,8 @@ def main(argv=None):
         print(f"{len(payload['results'])} result(s); retrieved {payload['meta']['retrieved_at']}")
         for record in payload['results']:
             print_record(record)
+        for warning in payload['meta'].get('warnings', []):
+            print('Warning: ' + warning)
     return 0
 
 

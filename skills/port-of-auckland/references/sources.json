@@ -78,5 +78,25 @@
     "access": "keyless",
     "verification": "catalogue discovery only; not fetched by this skill",
     "licence_note": "No verified reuse licence; public access does not establish permission to redistribute."
+  },
+  {
+    "id": "marlborough-arrivals",
+    "name": "Port Marlborough shipping schedules",
+    "publisher": "Port Marlborough New Zealand Limited",
+    "source_url": "https://portmarlborough.co.nz/shipping-schedules/",
+    "fetch_command": "arrivals --port marlborough",
+    "access": "keyless",
+    "verification": "live HTTP 200 on 2026-12-22",
+    "licence_note": "No verified reuse licence; public access does not establish permission to redistribute."
+  },
+  {
+    "id": "bluff-arrivals",
+    "name": "South Port (Bluff) shipping movements",
+    "publisher": "South Port New Zealand Limited",
+    "source_url": "https://southport.co.nz/shipping-and-marine/shipping-movements",
+    "fetch_command": "arrivals --port bluff",
+    "access": "keyless",
+    "verification": "live HTTP 200 on 2026-12-22",
+    "licence_note": "No verified reuse licence; public access does not establish permission to redistribute."
   }
 ]
