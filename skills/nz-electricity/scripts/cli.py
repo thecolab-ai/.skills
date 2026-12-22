@@ -801,6 +801,16 @@ def trading_periods(day: dt.date) -> int:
     return round((last - first) / 1800)
 
 
+def end_is_label(start: str, end: str) -> bool:
+    """On a clock-change day, whether EMI's period end is not the time a clock would show half an hour after the start."""
+    begin = dt.datetime.fromisoformat(start)
+    if trading_periods(begin.date()) == 48:
+        return False
+    zone = ZoneInfo("Pacific/Auckland")
+    later = dt.datetime.fromtimestamp(begin.replace(tzinfo=zone).timestamp() + 1800, zone)
+    return begin.minute % 30 != 0 or later.strftime("%Y-%m-%dT%H:%M:%S") != end
+
+
 def cmd_demand(args: argparse.Namespace) -> None:
     today = nz_today()
     start = parse_date(args.from_date) if args.from_date else today
@@ -844,6 +854,7 @@ def cmd_demand(args: argparse.Namespace) -> None:
                 "average_mw": round(value * 2000, 1),
                 "demand_dollars": cost,
                 **({} if period[1][14:19] in ("00:00", "30:00") else {"time_is_label": True}),
+                **({"end_is_label": True} if end_is_label(period[1], nz_datetime(row.get("Period end", ""))) else {}),
             }
         )
 
@@ -867,8 +878,12 @@ def cmd_demand(args: argparse.Namespace) -> None:
     complete = not warnings
     # On the day the clocks go back, EMI names the repeated half hours 02:40 and 02:50.
     labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
+    ends = sorted({f"{row['period_end']} (for the period from {row['period_start'][11:16]})" for row in demand if "end_is_label" in row})
+    if ends:
+        warnings.append("The clocks change in these dates, and these period ends are EMI's labels, not the time a clock showed: " + ", ".join(ends[:6])
+                        + (f" and {len(ends) - 6} more" if len(ends) > 6 else "") + ". Every period is half an hour long")
     if labels:
-        warnings.append("These starts, and the ends beside them, are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
+        warnings.append("These period starts are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
                         + ". Trading periods start on the hour or half hour, and EMI uses such labels when the clocks go back and 2 am to 3 am happens twice. Match them to prices by their order in the day, not by time")
     values = [row["demand_gwh"] for row in demand]
     peak = max(demand, key=lambda row: row["demand_gwh"]) if demand else None

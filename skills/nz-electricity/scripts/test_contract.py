@@ -594,12 +594,25 @@ def test_demand_says_which_periods_are_missing() -> None:
 
 def test_demand_labels_of_the_repeated_hour_are_not_clock_times() -> None:
     """Regression: 02:40 and 02:50, EMI's names for the second 02:00 and 02:30, were given as local times."""
-    times = sorted([f"{n // 2:02d}:{n % 2 * 30:02d}" for n in range(48)] + ["02:40", "02:50"])
-    body = _demand_csv().decode() + "".join(f"05/04/2026 {t}:00,x,NZ,New Zealand,1.5,100\n" for t in times)
+    def rows(day: str, times: list[str]) -> str:  # EMI's end is always its start label plus 30 minutes, as in its reports for both days
+        first = dt.datetime.strptime(day, "%d/%m/%Y")
+        ends = [first + dt.timedelta(hours=int(t[:2]), minutes=int(t[3:]) + 30) for t in times]
+        return _demand_csv().decode() + "".join(f"{day} {t}:00,{e:%d/%m/%Y %H:%M:%S},NZ,New Zealand,1.5,100\n" for t, e in zip(times, ends))
+    halves = [f"{n // 2:02d}:{n % 2 * 30:02d}" for n in range(48)]
+    body = rows("05/04/2026", sorted(halves + ["02:40", "02:50"]))
     data = json.loads(_run(["demand", "--from", "2026-04-05", "--json"], lambda u: body.encode())[1])
     assert data["complete"] is True and data["count"] == 50 and data["summary"]["total_gwh"] == 75, data
     assert [r["period_start"][11:16] for r in data["demand"] if r.get("time_is_label")] == ["02:40", "02:50"], data["demand"][:9]
-    assert len(data["warnings"]) == 1 and "not clock times" in data["warnings"][0], data["warnings"]
+    assert len(data["warnings"]) == 2 and "not clock times" in data["warnings"][1], data["warnings"]
+    ends = lambda d: [(r["period_start"][11:16], r["period_end"][11:16]) for r in d["demand"] if r.get("end_is_label")]
+    assert ends(data) == [("02:30", "03:00"), ("02:40", "03:10"), ("02:50", "03:20")], ends(data)
+    # Regression: in spring a period ended at 02:00, a time that did not exist, with no warning.
+    spring = rows("27/09/2026", [t for t in halves if t[:2] != "02"])
+    data = json.loads(_run(["demand", "--from", "2026-09-27", "--json"], lambda u: spring.encode())[1])
+    assert data["complete"] is True and ends(data) == [("01:30", "02:00")], ends(data)
+    assert len(data["warnings"]) == 1 and "2026-09-27T02:00:00" in data["warnings"][0], data["warnings"]
+    normal = json.loads(_run(["demand", "--from", "2026-11-03", "--json"], lambda u: rows("03/11/2026", halves).encode())[1])
+    assert normal["warnings"] == [] and not ends(normal), normal["warnings"]
     assert _run(["demand", "--from", "2026-04-05"], lambda u: body.encode())[1].count("EMI label, not a clock time") == 2
 
 

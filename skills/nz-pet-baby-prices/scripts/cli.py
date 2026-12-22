@@ -162,7 +162,7 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
         warnings.append(f"Not checked: {', '.join(skipped)}.")
     more = [r["shop"] for r in records if r["more_results"]]
     if more:
-        warnings.append(f"More results exist than were read at: {', '.join(more)}. Use a fuller product name or a higher --limit.")
+        warnings.append(f"Some products or results were not read at: {', '.join(more)}. Use a fuller product name or a higher --limit.")
     warnings.extend(r["search_note"] for r in records if r.get("search_note"))
     if any(o["price_type"] == "member" for o in offers):
         warnings.append("Prices marked member need the shop's membership.")
