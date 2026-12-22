@@ -331,6 +331,17 @@ class Document:
         return found
 
 
+    def hidden_layers(self) -> set:
+        """Object numbers of layers that a PDF viewer leaves out by default."""
+        settings = self.map(self.map(self.map(self.root).get("OCProperties")).get("D"))
+        if self.get(settings.get("BaseState")) == "OFF":
+            raise PdfError("the PDF hides its layers by default")
+        return {ref[0] for ref in self.list(settings.get("OFF")) if isinstance(ref, Ref)}
+
+
+MARKUP = {"FreeText", "Line", "Square", "Circle", "Polygon", "PolyLine", "Highlight", "Underline", "Squiggly", "StrikeOut", "Stamp", "Caret", "Ink", "Redact"}
+
+
 class Font:
     def __init__(self, doc: Document, spec: dict):
         self.wide = doc.get(spec.get("Subtype")) == "Type0"
@@ -449,6 +460,8 @@ class PageReader:
         self.glyphs: list[tuple] = []  # direction, x, y, width, size, text
         self.images = 0
         self.invisible = False
+        self.layers = doc.hidden_layers()
+        self.markup = any(doc.get(doc.map(a).get("Subtype")) in MARKUP for a in doc.list(page.get("Annots")))
         self.fonts: dict[int, Font] = {}
         contents = [doc.get(x) for x in doc.list(page.get("Contents"))]
         body = b"\n".join(doc.decode(x) for x in contents if isinstance(x, Stream))
@@ -468,19 +481,33 @@ class PageReader:
         if depth > 12:
             raise PdfError("PDF forms are nested too deeply")
         lexer, stack, saved = Lexer(body), [], []
+        marked: list = []  # one entry per open marked section: is its layer hidden?
+
+        def hidden(target: Any) -> bool:
+            """True if a layer, or every layer in a group, is switched off."""
+            if isinstance(target, Ref) and target[0] in self.layers:
+                return True
+            members = self.doc.map(target).get("OCGs")
+            group = [members] if isinstance(members, Ref) and not isinstance(self.doc.get(members), list) else self.doc.list(members)
+            return bool(group) and all(isinstance(m, Ref) and m[0] in self.layers for m in group)
         state = {"ctm": ctm, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0}
         tm = line = IDENTITY
 
         def show(raw: bytes) -> None:
             nonlocal tm
+            unseen = any(marked)
             font, size = state["font"], state["size"]
+            if font is None and unseen:
+                return
             if font is None:
                 self.glyphs.append((0, 0.0, 0.0, 0.0, 1.0, UNMAPPED))
                 return
             for char, width, is_space in font.read(raw):
                 full = _times((size * state["Tz"], 0, 0, size, 0, state["Ts"]), _times(tm, state["ctm"]))
                 advance = (width * size + state["Tc"] + (state["Tw"] if is_space else 0)) * state["Tz"]
-                if state["Tr"] in (3, 7):
+                if unseen:
+                    pass
+                elif state["Tr"] in (3, 7):
                     self.invisible = self.invisible or bool(char.strip())
                 else:
                     a, b, height = full[0], full[1], (full[2] ** 2 + full[3] ** 2) ** 0.5
@@ -499,7 +526,13 @@ class PageReader:
                 continue
             args, stack = stack, []
             try:
-                if token == "q":
+                if token in ("BMC", "BDC"):
+                    layer = args[-1] if token == "BDC" and args[0] == "OC" else None
+                    marked.append(hidden(self.doc.map(resources.get("Properties")).get(layer)) if layer is not None else False)
+                elif token == "EMC":
+                    if marked:
+                        marked.pop()
+                elif token == "q":
                     saved.append(dict(state))
                 elif token == "Q":
                     state = saved.pop() if saved else state
@@ -539,7 +572,7 @@ class PageReader:
                         raise PdfError("unsupported PDF font state")
                 elif token == "Do":
                     form = self.doc.get(self.doc.map(resources.get("XObject")).get(args[-1]))
-                    if isinstance(form, Stream):
+                    if isinstance(form, Stream) and not any(marked) and not hidden(form.meta.get("OC")):
                         if self.doc.get(form.meta.get("Subtype")) == "Form":
                             matrix = tuple(self.doc.get(x) for x in self.doc.list(form.meta.get("Matrix"))) or IDENTITY
                             inner = self.doc.map(form.meta.get("Resources")) or resources
@@ -597,10 +630,10 @@ def read_pdf(data: bytes) -> list[dict]:
         raise PdfError(str(exc) if isinstance(exc, PdfError) else "the PDF structure is damaged") from exc
     out = []
     for number, page in enumerate(pages, 1):
-        record: dict[str, Any] = {"page": number, "rows": [], "unreadable": None}
+        record: dict[str, Any] = {"page": number, "rows": [], "unreadable": None, "markup": False}
         try:
             reader = PageReader(doc, page)
-            record["rows"] = reader.rows()
+            record["rows"], record["markup"] = reader.rows(), reader.markup
             letters = sum(len(g[5]) for g in reader.glyphs if g[5].strip())
             if reader.invisible:
                 record["rows"] = []

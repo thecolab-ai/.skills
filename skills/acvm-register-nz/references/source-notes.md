@@ -1,6 +1,11 @@
 # Source notes
 
-Checked live on 22 December 2026.
+- Primary owner: Ministry for Primary Industries
+- Primary source: https://eatsafe.nzfsa.govt.nz/web/public/acvm-register
+- Declared outbound hosts: eatsafe.nzfsa.govt.nz
+- Access mode: public-download
+- Authentication: none
+- Last verified: 2026-12-22
 
 - **Owner:** Ministry for Primary Industries (MPI), New Zealand Food Safety.
 - **Register page:** https://eatsafe.nzfsa.govt.nz/web/public/acvm-register. It states "Updated DD-MM-YYYY at HH:MM" and links two CSV files: the entire register and registrations cancelled in the last year. The document IDs are read from the page on every run.
@@ -18,4 +23,6 @@ The file repeats a product for every product type, condition and ingredient: abo
 
 `scripts/pdf_text.py` reads text positions with the Python standard library only. It reports a page as unreadable when it is a scan, outlined artwork, a hidden OCR layer, encrypted or damaged. A passage with characters that have no published Unicode mapping is refused, apart from bullets and the degree sign.
 
-It cannot see words inside pictures on a page that also has normal text, and it does not know which annotations or layers a viewer would hide.
+Text on layers that a viewer hides by default is left out. A page with lines, boxes or comments drawn over it is marked as only partly read, because the mark-up may cross out text. It cannot see words inside pictures on a page that also has normal text.
+
+On 22 December 2026 the reader was compared with Poppler's `pdftotext` on 64 labels, nearly all picked at random. It never produced a number of days, weeks or milkings that the other tool did not find.

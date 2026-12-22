@@ -166,6 +166,20 @@ class LabelTests(unittest.TestCase):
         data += f"\n11 0 obj <</Length {len(update)}>>\nstream\n{update}\nendstream endobj\n".encode()
         self.assertEqual(self.quote(data)["passages"][0]["quote"], ["Withholding 63 days"])
 
+    def test_hidden_layer_is_left_out(self):
+        text = at(50, 700, "Withholding 7 days").replace("BT", "/OC /Old BDC BT").replace("ET", "ET EMC") + at(50, 680, "Withholding 63 days")
+        data = pdf(text).replace(b"/Pages 2 0 R", b"/Pages 2 0 R /OCProperties<</OCGs[5 0 R]/D<</OFF[5 0 R]>>>>").replace(
+            b"/Resources<<", b"/Resources<</Properties<</Old 5 0 R>>") + b"\n5 0 obj <</Type/OCG/Name(Old)>> endobj"
+        self.assertEqual(self.quote(data)["passages"][0]["quote"], ["Withholding 63 days"])
+        shown = self.quote(data.replace(b"/OFF[5 0 R]", b"/ON[5 0 R]"))
+        self.assertEqual(shown["passages"][0]["quote"], ["Withholding 7 days", "Withholding 63 days"])
+
+    def test_marked_up_page_is_only_partly_trusted(self):
+        data = pdf(at(50, 700, "Withholding 7 days")).replace(b"/Type/Page/Parent", b"/Annots[<</Subtype/StrikeOut>>]/Type/Page/Parent")
+        got = self.quote(data)
+        self.assertEqual(got["result"], "quoted from part of the label")
+        self.assertIn("cross out", got["unreadable_pages"][0]["why"])
+
     def test_not_a_pdf(self):
         with self.assertRaises(PdfError):
             read_pdf(b"hello")

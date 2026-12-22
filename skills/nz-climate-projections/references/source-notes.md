@@ -1,6 +1,11 @@
 # Source notes
 
-Checked live on 22 December 2026.
+- Primary owner: Ministry for the Environment
+- Primary source: https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted/MfE_CMIP6_NZ_Climate_Projections/ImageServer
+- Declared outbound hosts: arcgis.mfe.govt.nz
+- Access mode: public-api
+- Authentication: none
+- Last verified: 2026-12-22
 
 - **Service:** https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted/MfE_CMIP6_NZ_Climate_Projections/ImageServer, run by the Ministry for the Environment. The host has no robots.txt (404).
 - **Data:** six global climate models (CMIP6), scaled down to a 5 km grid by NIWA, now part of Earth Sciences New Zealand. Layers marked "MMM" are the average across models. The service does not publish the spread between models.

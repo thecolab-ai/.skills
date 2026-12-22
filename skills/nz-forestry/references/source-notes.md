@@ -1,6 +1,11 @@
 # Source notes
 
-Checked live on 22 December 2026.
+- Primary owner: Ministry for Primary Industries
+- Primary source: https://www.canopy.govt.nz/resources-and-insights/
+- Declared outbound hosts: www.canopy.govt.nz, www.legislation.govt.nz
+- Access mode: public-download
+- Authentication: none
+- Last verified: 2026-12-22
 
 ## Area, harvest and exports
 

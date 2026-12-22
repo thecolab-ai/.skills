@@ -1,6 +1,11 @@
 # Source notes
 
-Checked live on 22 December 2026.
+- Primary owner: Ministry for Primary Industries
+- Primary source: https://fs.fish.govt.nz/Page.aspx
+- Declared outbound hosts: fs.fish.govt.nz, geospatial.mpi.govt.nz
+- Access mode: html-readonly
+- Authentication: none
+- Last verified: 2026-12-22
 
 - **Catch and limits:** Ministry for Primary Industries (MPI) Fisheries Infosite, https://fs.fish.govt.nz. `Page.aspx?pk=6&tk=97` lists 170 species. `Page.aspx?pk=7&sc=SNA&ey=2025` gives one species for the fishing year ending in 2025. The host has no robots.txt (404).
 - **Areas and rules:** MPI map services at https://geospatial.mpi.govt.nz, folder `MARINE`. `Quota_Management_Areas` layer 99 holds 677 quota areas. `CommercialFishing` layer 0 holds 735 commercial rules, including closures. Its robots.txt returned HTTP 502, so it states no rules.

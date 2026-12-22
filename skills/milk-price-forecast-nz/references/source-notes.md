@@ -1,6 +1,11 @@
 # Source notes
 
-Checked live on 22 December 2026.
+- Primary owner: Fonterra Co-operative Group Limited
+- Primary source: `https://www.fonterra.com/nz/en/our-stories/media.html`
+- Declared outbound hosts: www.fonterra.com
+- Access mode: html-readonly
+- Authentication: none
+- Last verified: 2026-12-22
 
 - **Owner:** Fonterra Co-operative Group Limited.
 - **Source:** media releases under `www.fonterra.com/nz/en/our-stories/media/`. robots.txt does not block them.
