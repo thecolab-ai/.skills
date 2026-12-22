@@ -730,7 +730,7 @@ class RunSkillIntegrationTests(unittest.TestCase):
         self.assertEqual(error["type"], "unsupported_operation")
 
     def test_new_skill_legacy_structured_failure_is_normalised(self) -> None:
-        completed = self.run_skill("nz-police-data", "area", "Atlantis")
+        completed = self.run_skill("nz-police-data", "demographics", "--measure", "victims")
         self.assertEqual(completed.returncode, 7, completed.stderr)
         payload = json.loads(completed.stdout)
         self.assertFalse(payload["ok"])
@@ -738,7 +738,7 @@ class RunSkillIntegrationTests(unittest.TestCase):
         self.assertEqual(payload["error"]["type"], "unsupported_operation")
         self.assertEqual(
             payload["error"]["message"],
-            "The official Tableau surface has no stable documented row-query API, so this requested statistical filter cannot be applied honestly. Use `datasets` to open the official report.",
+            "The Police export has no tested table of victims or offenders by age, sex or ethnicity, so this cannot be answered honestly. Use `datasets` to open the official report.",
         )
 
     def test_missing_credentials_use_exit_three_without_leaking_values(self) -> None:
