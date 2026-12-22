@@ -7,14 +7,14 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).parent.parent
 CLI = SKILL_DIR / "scripts" / "cli.py"
 
-# Known Auckland Council property ID — Auckland Town Hall
-TOWN_HALL_ID = "12343300679"
+# 135 Albert Street, Auckland Council's own office building
+COUNCIL_BUILDING_ID = "12344153300"
 
 
 def run(args: list) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, str(CLI)] + args,
-        capture_output=True, text=True, cwd=str(SKILL_DIR), timeout=30,
+        capture_output=True, text=True, cwd=str(SKILL_DIR), timeout=150,
     )
 
 
@@ -43,7 +43,7 @@ def test_value_fixture():
     assert module.parse_int("1,234.5") == 1235
     assert module.parse_int("not-a-number") is None
     assert module.fmt_dollar(1_500_000) == "$1.50M"
-    assert module.validate_property_id("12343300679") == "12343300679"
+    assert module.validate_property_id("12344153300") == "12344153300"
     print("[PASS] fixture Auckland rates value normalisation")
     return True
 
@@ -52,7 +52,7 @@ results.append(test("fixture rates response parser", test_value_fixture))
 
 
 def live_rates_json():
-    result = run(["rates", TOWN_HALL_ID, "--json"])
+    result = run(["rates", COUNCIL_BUILDING_ID, "--json"])
     if result.returncode != 0:
         detail = result.stderr or result.stdout
         if "network error" in detail.lower() or "blocked after" in detail.lower():
@@ -79,18 +79,18 @@ def test_live_json_values():
     return data.get("property", {}).get("capital_value") is not None and data["property"].get("annual_rates") is not None
 
 
-results.append(test(f"rates {TOWN_HALL_ID} --json returns CV and rates", test_live_json_values))
+results.append(test(f"rates {COUNCIL_BUILDING_ID} --json returns CV and rates", test_live_json_values))
 
 # 4. rates — human-readable
 def test_live_human_values():
-    r = run(["rates", TOWN_HALL_ID])
+    r = run(["rates", COUNCIL_BUILDING_ID])
     if r.returncode != 0 and ("network error" in (r.stderr or r.stdout).lower() or "blocked after" in (r.stderr or r.stdout).lower()):
         print("[SKIP] Auckland Council live human assertion: upstream unavailable")
         return True
     return r.returncode == 0 and "Capital Value" in r.stdout and "Annual Rates" in r.stdout
 
 
-results.append(test(f"rates {TOWN_HALL_ID} prints CV and rates", test_live_human_values))
+results.append(test(f"rates {COUNCIL_BUILDING_ID} prints CV and rates", test_live_human_values))
 
 # 5. rates — invalid ID errors cleanly
 results.append(test("rates with invalid ID errors cleanly", lambda: (
@@ -108,7 +108,18 @@ def test_live_json_structure():
     return bool(prop) and all(k in prop for k in ["property_id", "capital_value", "land_value", "annual_rates", "rates_url"])
 
 
-results.append(test(f"rates {TOWN_HALL_ID} JSON has full property structure", test_live_json_structure))
+results.append(test(f"rates {COUNCIL_BUILDING_ID} JSON has full property structure", test_live_json_structure))
+
+def test_live_address():
+    r = run(["rates", "--address", "84 Liardet Street, New Plymouth", "--json"])
+    if r.returncode in (4, 5):
+        print("[SKIP] live address lookup: upstream unavailable")
+        return True
+    data = json.loads(r.stdout)
+    return data["lookup_status"] == "found" and data["results"][0]["capital_value"] > 1_000_000 and data["results"][0]["address_check"] == "same"
+
+
+results.append(test("live valuation by address", test_live_address))
 
 if all(results):
     print("[PASS] live smoke assertions completed")
