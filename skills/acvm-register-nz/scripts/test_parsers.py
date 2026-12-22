@@ -218,6 +218,7 @@ class LabelTests(unittest.TestCase):
             ("struck out", f"{seven} 40 703 m 400 703 l S {sixty}", bytes),
             ("struck out with a thin box", f"{seven} 40 703 300 1 re f {sixty}", bytes),
             ("white on the bare page", f"1 g {seven} 0 g {sixty}", bytes),
+            ("light grey on the bare page", f".85 g {seven} 0 g {sixty}", bytes),
             ("white in another colour model", f"0 0 0 0 k {seven} 0 g {sixty}", bytes),
             ("same colour as its box", f"1 0 0 rg 40 690 400 30 re f {seven} 0 g {sixty}", bytes),
             ("white outline only", f"1 G 1 Tr {seven} 0 Tr {sixty}", bytes),
@@ -387,6 +388,38 @@ class CommandTests(unittest.TestCase):
         self.assertEqual((code, got["meta"]["labels_attempted"], got["meta"]["labels_read"], got["meta"]["complete"]), (0, 2, 1, False))
         code, got = label(pdf(page, "q Q"))
         self.assertEqual((code, got["meta"]["labels_read"], got["meta"]["complete"]), (0, 1, False))
+
+    def test_light_text_requires_a_confirmed_background(self):
+        rule = "0 G 30 w 40 501 m 300 501 l S\n"
+        fill = "0 g 40 490 260 30 re f\n"
+        warning = "Withholding period: 0 days"
+        instructions = "Keep out of reach of children"
+        text = "1 g\n" + at(50, 500, warning) + "0 g\n" + at(50, 100, instructions)
+        for name, background, settings, complete in (
+            ("dash gap", "[1 500] 0 d " + rule, b"", False),
+            ("dash gap from graphics state", "/G gs " + rule, b"/D [[1 500] 0]", False),
+            ("transparent fill", f"q /G gs {fill} Q", b"/ca .01", False),
+            ("transparent stroke", f"q /G gs {rule} Q", b"/CA .01", False),
+            ("masked fill", f"q /G gs {fill} Q", b"/SMask <</S /Alpha>>", False),
+            ("unknown fill opacity", f"q /G gs {fill} Q", b"/ca 5 0 R", False),
+            ("solid stroke", rule, b"", True),
+            ("dash reset and independent stroke alpha", "/G gs [] 0 d " + rule + " /Opaque gs ", b"/D [[1 500] 0] /ca .01", True),
+            ("opaque fill", fill, b"", True),
+        ):
+            with self.subTest(name):
+                data = pdf(background + "\n" + text).replace(b"/Resources<<", b"/Resources<</ExtGState<</Opaque <</ca 1>> /G <<" + settings + b">>>>")
+
+                def fetch(url, **kwargs):
+                    return Page(data, NOW) if "70069" in url else self.fake(url, **kwargs)
+
+                with mock.patch.object(cli, "fetch", fetch), mock.patch.object(cli, "remember"):
+                    code, got = self.run_cli("label", "p7250")
+                self.assertEqual(code, 0)
+                self.assertIs(got["meta"]["complete"], complete)
+                label = got["results"][0]
+                self.assertEqual([p["quote"] for p in label["passages"]], [[warning, instructions]] if complete else [])
+                if not complete:
+                    self.assertIn("may not be visible", label["unreadable_pages"][0]["why"])
 
     def test_small_register_is_treated_as_incomplete(self):
         with mock.patch.object(cli, "fetch", self.fake), mock.patch.object(cli, "remember") as saved:

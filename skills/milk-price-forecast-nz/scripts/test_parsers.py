@@ -126,9 +126,30 @@ class CommandTests(unittest.TestCase):
             self.assertEqual((got["results"][0]["midpoint"], got["meta"]["complete"]), (9.25, False), lines)
             self.assertIn("PARTIAL: the 2026-08-21 release", " ".join(got["meta"]["notes"]))
         named = forecast.replace("The forecast", "The 2026/27 forecast")
-        for lines in ((named, final), (final, named), (named, final, forecast)):
+        this_season = forecast.replace("is $9.90", "for this season is $9.90")
+        for lines in ((named, final), (final, named), (named, final, this_season)):
             got = self.run_cli("current", extra=beside, pages={"milk-price-lift": release("2026-08-21", "Farmgate Milk Price update", *lines)})[1]
             self.assertEqual((got["results"][0]["midpoint"], got["meta"]["complete"]), (9.9, True), lines)
+
+    def test_unnamed_forecast_is_not_resolved_by_another_seasons_final(self):
+        beside = (("milk-price-lift", "21 August 2026"),)
+        forecast = "The forecast Farmgate Milk Price midpoint is $9.90 per kgMS."
+        for headline in ("Farmgate Milk Price update", "2025/26 final Farmgate Milk Price"):
+            for amount in ("9.90", "10.00"):
+                final = f"The final 2025/26 Farmgate Milk Price is ${amount} per kgMS."
+                for lines in ((forecast, final), (final, forecast)):
+                    with self.subTest(headline=headline, lines=lines):
+                        august = release("2026-08-21", headline, *lines)
+                        code, got = self.run_cli("current", extra=beside, pages={"milk-price-lift": august})
+                        self.assertEqual(code, 0)
+                        self.assertEqual((got["results"][0]["midpoint"], got["results"][0]["published"]), (9.25, "2026-07-13"))
+                        self.assertFalse(got["meta"]["complete"])
+                        self.assertIn("PARTIAL: the 2026-08-21 release", " ".join(got["meta"]["notes"]))
+
+    def test_equal_prices_with_named_seasons_are_kept_separately(self):
+        got = figures("2026-08-21", "Farmgate Milk Price update", "The 2026/27 forecast Farmgate Milk Price midpoint is $9.90 per kgMS.",
+                      "The final 2025/26 Farmgate Milk Price is $9.90 per kgMS.")
+        self.assertEqual(got, {(2026, "forecast"): (9.9, None, None), (2025, "final"): (9.9, None, None)})
 
     def test_failures(self):
         self.assertEqual(self.run_cli("current", listed=0)[0], 6)

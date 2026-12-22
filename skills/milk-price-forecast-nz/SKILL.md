@@ -41,7 +41,7 @@ python3 scripts/cli.py history --season 2024/25     # a finished season, ending 
 - It is **not a price paid**, and not what another processor will pay. Never multiply it into a farmer's income.
 - Check the `quotes` before repeating a figure. They are the sentences the numbers came from. A null means the wording did not settle it: read the quote.
 - `kind: final` is the price Fonterra announced after the season ended.
-- `CHECK` or `PARTIAL` in the notes means a release may be missing from the history.
+- `CHECK` or `PARTIAL` in the notes means a release or figure may be missing. During the season changeover, an unnamed forecast can leave `current` showing an older confirmed figure with `meta.complete` set to false.
 - `season_basis: worked out from the release date` means the release did not name the season beside that figure.
 
 ## Terms

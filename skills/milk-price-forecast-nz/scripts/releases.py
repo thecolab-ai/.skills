@@ -112,10 +112,12 @@ def read_all(release: dict) -> tuple:
     """The figures by season, and the new sentences whose figure could belong to either open season."""
     allowed = r"Milk Price|\bmid-?point\b|forecast range|\brange\b|(?:revised|new) forecast"
     everything = sentences(release["lines"])
+    title_seasons = seasons_in(release["title"])
     mentioned = set().union(*(seasons_in(s) for s in [release["title"], *everything] if re.search("Milk Price|forecast", s, re.I)))
     found: dict = {}
     loose: list = []
     last = None
+    current = current_season(release["published"])
     changeover = 6 <= int(release["published"][5:7]) <= 9  # last season's final price and this season's forecast overlap
     for sentence in everything:
         if "$" not in sentence or not re.search(allowed, sentence, re.I):
@@ -125,29 +127,31 @@ def read_all(release: dict) -> tuple:
         if re.search(r"organic|decade|billion|US\$|started with|started the season|advance (?:payment )?rate (?!of)|share backed|cash payout|total pay-?out|manufacturing cost|highest|above \$", sentence, re.I):
             continue
         named, basis = seasons_in(sentence), "named in the release"
+        kind = "final" if re.search(r"\bfinal\b", sentence, re.I) else "forecast"
+        # During changeover, a season named for a final price cannot establish the season of an unnamed forecast.
+        open_forecast = changeover and kind == "forecast"
         if len(named) > 1:
             continue
         if named:
             season = named.pop()
         elif re.search(r"\bopening forecast\b", sentence, re.I) and release["published"][5:7] == "05":
-            season, basis = current_season(release["published"]) + 1, "worked out from the release date"
+            season, basis = current + 1, "worked out from the release date"
         elif re.search(r"\b(?:current|this) season\b", sentence, re.I):
-            season = current_season(release["published"])
+            season = current
         elif re.search(r"\bnext season\b", sentence, re.I):
-            season = current_season(release["published"]) + 1
-        elif last is not None and not (changeover and (last, "final") in found and not re.search(r"\bfinal\b", sentence, re.I)):
+            season = current + 1
+        elif last is not None and (not open_forecast or (last == current and (last, "final") not in found)):
             season = last
-        elif len(mentioned) == 1 and (mentioned <= seasons_in(release["title"]) or mentioned == {current_season(release["published"])}):
+        elif mentioned == {current} or (not open_forecast and len(mentioned) == 1 and mentioned <= title_seasons):
             season = next(iter(mentioned))
         elif not changeover:
             # From October to May only one season's forecast is open, apart from the opening forecast, which is always named.
-            season, basis = current_season(release["published"]), "worked out from the release date"
+            season, basis = current, "worked out from the release date"
         else:
             loose.append(sentence)
             continue
         last = season
         text, removed = newest(re.sub(rf"advance (?:payment )?rate of {MONEY}", "", sentence))
-        kind = "final" if re.search(r"\bfinal\b", sentence, re.I) else "forecast"
         ranges, singles = figures(text)
         if not ranges and not singles:
             continue
@@ -170,6 +174,4 @@ def read_all(release: dict) -> tuple:
         out.setdefault(season, []).append({"kind": kind, "midpoint": middle, "low": low, "high": high, "season_basis": entry["basis"], "quotes": entry["quotes"],
                                            "moved_from": sorted(entry["previous"], key=str),
                                            "settled": middle is not None and len(entry["ranges"]) < 2})
-    # A sentence that only repeats figures already read adds nothing.
-    known = {v for entry in found.values() for v in entry["singles"] | entry["ranges"] | entry["previous"]}
-    return out, [s for s in loose if set().union(*figures(newest(s)[0])) - known]
+    return out, [s for s in loose if any(figures(newest(s)[0]))]

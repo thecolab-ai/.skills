@@ -566,7 +566,7 @@ class PageReader:
         self.inks: list[Any] = []  # the colour of each glyph
         self.unseen: dict[int, str] = {}  # glyphs a reader may not see as text, and why
         self.nearby: dict[tuple, list[int]] = {}  # glyph numbers by page square
-        self.paint: list[tuple] = []  # what has been painted so far: shape, clips, colour, half the line width or None
+        self.paint: list[tuple] = []  # shape, clips, colour, stroke radius or None, solid opaque paint
         self.images = 0
         self.invisible = False
         self.layers = doc.hidden_layers()
@@ -584,7 +584,7 @@ class PageReader:
         self.run(body, doc.map(page.get("Resources")), {
             "ctm": IDENTITY, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0,
             "clips": clips, "w": 1.0, "fill": (0.0, 0.0, 0.0), "stroke": (0.0, 0.0, 0.0), "fill space": None, "stroke space": None,
-            "ca": 1.0, "CA": 1.0, "mask": False}, 0)
+            "ca": 1.0, "CA": 1.0, "mask": False, "solid stroke": True}, 0)
 
     @staticmethod
     def clip(clips: tuple, shape: Shape) -> tuple:
@@ -640,7 +640,7 @@ class PageReader:
         return clear
 
     def cover(self, shape: Shape, clips: tuple, colour: Any, margin: float = 0.0, outline: bool = False,
-              clear: Callable[[tuple], bool] | None = None) -> None:
+              clear: Callable[[tuple], bool] | None = None, *, opaque: bool) -> None:
         """Something is painted: glyphs already under it may no longer be readable."""
         area = shape.box
         for other in clips:
@@ -663,7 +663,7 @@ class PageReader:
             hit = self.touches(shape, box, margin) if outline else shape.holds(box) != OUTSIDE
             if hit and all(c.holds(box) != OUTSIDE for c in clips) and not (clear and clear(box)):
                 self.unseen[number] = "painted over"
-        self.paint.append((shape, clips, colour, margin if outline else None))
+        self.paint.append((shape, clips, colour, margin if outline else None, opaque))
 
     @staticmethod
     def touches(shape: Shape, box: tuple, margin: float) -> bool:
@@ -682,7 +682,8 @@ class PageReader:
             old, same = self.glyphs[other], alike(self.inks[number], self.inks[other])
             if same and (way, char) == (old[0], old[5]) and abs(x - old[1]) < 0.15 * size and abs(y - old[2]) < 0.15 * size:
                 continue  # the same letter drawn twice for bold
-            if state["ca" if state["Tr"] % 4 != 1 else "CA"] < 0.3 or any(c.holds(box) == OUTSIDE for c in state["clips"]):
+            alpha = state["ca" if state["Tr"] % 4 != 1 else "CA"]
+            if (alpha is not None and alpha < 0.3) or any(c.holds(box) == OUTSIDE for c in state["clips"]):
                 return  # this glyph leaves next to nothing on the page
             limit = CROWDED if same else OVERPRINT
             if share(under, box) > limit:
@@ -691,31 +692,36 @@ class PageReader:
                 self.unseen.setdefault(number, "overprinted")
 
     def backdrop(self, box: tuple, colour: Any) -> bool:
-        """Is this colour the same as anything that shows behind the box?"""
+        """Could this ink blend into the background behind the box?"""
         def near(shape: Shape, margin: float) -> bool:
             edge = shape.box
             return bool(edge) and not apart(box, (edge[0] - margin, edge[1] - margin, edge[2] + margin, edge[3] + margin))
 
-        if not alike(colour, WHITE) and not any(alike(colour, c) and near(s, m or 0) for s, _, c, m in self.paint):
+        # Light ink needs a known contrasting backdrop. Use RGB luma to include pale colours.
+        light = isinstance(colour, tuple) and sum(c * w for c, w in zip(colour, (0.2126, 0.7152, 0.0722))) >= 0.75
+        if not light and not any(alike(colour, c) and near(s, m or 0) for s, _, c, m, _ in self.paint):
             return False
-        for shape, clips, behind, margin in reversed(self.paint):
+        for shape, clips, behind, margin, opaque in reversed(self.paint):
             if not near(shape, margin or 0) or any(c.holds(box) == OUTSIDE for c in clips):
                 continue
             if not self.touches(shape, box, margin) if margin is not None else shape.holds(box) == OUTSIDE:
                 continue
-            if alike(colour, behind):
+            if alike(colour, behind) or (light and not isinstance(behind, tuple)):
                 return True
-            # Only paint that surely fills the whole box hides what is further back.
-            if (ruled(shape, margin, box) if margin is not None else shape.holds(box) == INSIDE) and all(c.holds(box) == INSIDE for c in clips):
+            # Only opaque, known paint that fills the whole box hides what is further back.
+            if opaque and behind is not None and (
+                ruled(shape, margin, box) if margin is not None else shape.holds(box) == INSIDE
+            ) and all(c.holds(box) == INSIDE for c in clips):
                 return False
-        return alike(colour, WHITE)
+        return light
 
     def judge(self, box: tuple, height: float, state: dict) -> str | None:
         """Why a glyph may not be visible, or None when it is."""
         if not all(c.holds(box) == INSIDE for c in state["clips"]):
             return "clipped"
         ink = {0: ["fill"], 1: ["stroke"], 2: ["fill", "stroke"]}.get(state["Tr"] % 4, [])
-        if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or all(state["ca" if i == "fill" else "CA"] < 0.3 for i in ink):
+        ink = [i for i in ink if (state["ca" if i == "fill" else "CA"] or 0) >= 0.3]
+        if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or not ink:
             return "too faint"
         return "same colour" if all(self.backdrop(box, state[i]) for i in ink) else None
 
@@ -750,9 +756,11 @@ class PageReader:
         clipping: str | None = None  # W or W*, waiting for the operator that ends the path
         text_clip = False
 
-        def paint(shape: Shape, colour: Any, alpha: float, **options: Any) -> None:
-            if not any(marked) and alpha > 0:
-                self.cover(shape, state["clips"], colour, **options)
+        def paint(shape: Shape, colour: Any, alpha: float | None, **options: Any) -> None:
+            if not any(marked) and alpha != 0:
+                # This reader does not establish coverage within individual dashes.
+                solid = not options.get("outline") or state["solid stroke"]
+                self.cover(shape, state["clips"], colour, opaque=solid and alpha == 1 and not state["mask"], **options)
 
         def picture(image: Any = None) -> None:
             self.images += 1
@@ -854,6 +862,8 @@ class PageReader:
                         paint(state["clips"][-1], None, state["ca"])
                 elif token == "w":
                     state["w"] = args[-1]
+                elif token == "d":
+                    state["solid stroke"] = args[-2] == []
                 elif token in ("g", "rg", "k", "G", "RG", "K"):
                     kind = Name({"g": "DeviceGray", "rg": "DeviceRGB", "k": "DeviceCMYK"}[token.lower()])
                     name = "fill" if token.islower() else "stroke"
@@ -902,9 +912,15 @@ class PageReader:
                     entry = self.doc.map(self.doc.map(resources.get("ExtGState")).get(args[-1]))
                     if "Font" in entry:
                         raise PdfError("unsupported PDF font state")
-                    for key, name in (("ca", "ca"), ("CA", "CA"), ("LW", "w")):
+                    for key in ("ca", "CA"):
                         if key in entry:
-                            state[name] = float(self.doc.get(entry[key]))
+                            alpha = self.doc.get(entry[key])
+                            state[key] = alpha if type(alpha) in (int, float) and 0 <= alpha <= 1 else None
+                    if "LW" in entry:
+                        state["w"] = float(self.doc.get(entry["LW"]))
+                    if "D" in entry:
+                        dash = self.doc.list(entry["D"])
+                        state["solid stroke"] = len(dash) == 2 and self.doc.get(dash[0]) == []
                     if "SMask" in entry:
                         state["mask"] = self.doc.get(entry["SMask"]) != "None"
                 elif token == "Do":
