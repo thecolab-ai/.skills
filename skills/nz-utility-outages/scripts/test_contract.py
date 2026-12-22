@@ -108,9 +108,11 @@ def main() -> int:
         check_provenance_contract()
         result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract"))
         from fixture_checks import run
+        from power_feed_checks import run as run_power
         output = io.StringIO()
         with redirect_stdout(output):
             run()
+            run_power()
         result["fixture_assertions"] += len(output.getvalue().splitlines())
         result["checks"].append("source_parser_fixtures")
     print(json.dumps(result, indent=2, ensure_ascii=False))
