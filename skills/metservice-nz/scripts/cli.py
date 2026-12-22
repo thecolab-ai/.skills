@@ -55,6 +55,7 @@ AIRPORTS: dict[str, tuple[str, float, float]] = {
     "NZDN": ("Dunedin Airport", -45.928, 170.198),
 }
 STALE_AFTER_HOURS = 2
+FARTHEST_KM = 400  # Cape Reinga is about 345 km from Auckland Airport; the Chathams and Norfolk Island are far beyond
 CLOCK_SLACK_MINUTES = 15
 
 WEATHER_VARS = [
@@ -1190,10 +1191,11 @@ def cmd_observed(args: argparse.Namespace) -> None:
         wanted = [place.upper()]
     elif place or args.location:
         loc = get_location(args, place)
-        if not (-54 <= loc["lat"] <= -28 and (loc["lon"] >= 160 or loc["lon"] <= -174)):
-            die(f"{loc['lat']:g},{loc['lon']:g} is not in or near New Zealand, so no airport here can answer for it. Latitude is negative and comes first, e.g. -41.29,174.78")
         near = {s: distance_km(loc["lat"], loc["lon"], lat, lon) for s, (_, lat, lon) in AIRPORTS.items()}
         wanted = sorted(near, key=near.get)[:1]
+        if not near[wanted[0]] <= FARTHEST_KM:
+            die(f"{loc['lat']:g},{loc['lon']:g} is {near[wanted[0]]:g} km from the nearest airport here ({AIRPORTS[wanted[0]][0]}), too far for its report to apply. "
+                "Latitude is negative and comes first, e.g. -41.29,174.78")
     else:
         wanted = list(AIRPORTS)
     data, url = fetch_observations()

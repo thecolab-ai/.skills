@@ -234,6 +234,10 @@ class TradeTests(unittest.TestCase):
         self.bodies[YEARLY] = zipped(x="\n".join(line for line in text.splitlines() if not line.startswith("202511,0405")))
         code, data = self.run_cli("trade", "--product", "butter", "--from", "2025-11", "--to", "2025-12")
         self.assertEqual((code, data["results"][0]["value_nzd"], data["meta"]["months_without_records"]), (0, None, ["2025-11"]))
+        self.assertIs(data["meta"]["complete"], False, "no record can mean confidential")
+        data = self.run_cli("farm", "--product", "butter")[1]
+        self.assertEqual((data["meta"]["products_without_records"], data["meta"]["complete"]), (["butter"], False), "a year-earlier gap counts")
+        self.assertIs(self.run_cli("farm", "--product", "lamb")[1]["meta"]["complete"], True)
 
     def test_changed_files_fail(self):
         text = fixture("month-exports.csv")

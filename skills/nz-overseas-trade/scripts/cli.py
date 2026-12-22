@@ -482,7 +482,7 @@ def build_meta(flow: str, months: list[str], available: list[str], found: Slice,
     if withheld:
         meta["complete"] = False
         meta["withheld_note"] = f"Stats NZ withholds the value of {withheld} confidential records in this selection, so totals are too low."
-    if meta.get("months_not_published"):
+    if meta.get("months_not_published") or meta.get("months_without_records") or meta.get("products_without_records"):
         meta["complete"] = False
     today = date.today()
     age = (today.year - int(available[-1][:4])) * 12 + today.month - int(available[-1][5:])
@@ -555,7 +555,8 @@ def cmd_farm(args: argparse.Namespace) -> dict[str, Any]:
     if month not in available or before not in available:
         raise SourceError(2, f"month must have a year-earlier month too; files cover {available[0]} to {available[-1]}", PAGE_URL)
     found = collect(files, flow, [before, month], products)
-    empty = [name for name in names if not found.codes[name]]
+    recorded = {(key[0], key[1]) for key in found.cells}
+    empty = [name for name in names if not {(name, before), (name, month)} <= recorded]
     rows = []
     for name in names:
         now, then = (
