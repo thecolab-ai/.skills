@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Offline checks on trimmed Health NZ rows. Real counts of 1 to 4 were replaced with 3."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import json
+from datetime import date
+from pathlib import Path
+from typing import Any
+
+import cli
+import waitlists
+from fixture_workbook import build
+from support import SkillError
+
+FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+Q1 = json.loads((FIXTURES / "extract-q1.json").read_text(encoding="utf-8"))
+Q4 = json.loads((FIXTURES / "extract-q4.json").read_text(encoding="utf-8"))
+Q1_URL = waitlists.file_url((2026, 1))
+Q4_URL = waitlists.file_url((2025, 4))
+TODAY = date(2026, 12, 22)
+
+
+def ask(argv: list[str], files: dict[str, Any] | None = None, today: date = TODAY) -> tuple[int, dict[str, Any]]:
+    """Run the real CLI with the network replaced by fixture files or errors."""
+    files = {Q1_URL: Q1} if files is None else files
+
+    def fake_fetch(url: str, host: str, *, max_bytes: int | None = None) -> bytes:
+        found = files.get(url, SkillError(4, "network error: blocked: HTTP 403"))
+        if isinstance(found, SkillError):
+            raise found
+        return found if isinstance(found, bytes) else build(found)
+
+    saved = waitlists.fetch, cli.current_date
+    waitlists.fetch, cli.current_date = fake_fetch, lambda: today
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out):
+            code = cli.main([*argv, "--json"])
+    finally:
+        waitlists.fetch, cli.current_date = saved
+    return code, json.loads(out.getvalue())
+
+
+def fails(code: int, text: str, argv: list[str], files: dict[str, Any] | None = None, today: date = TODAY) -> None:
+    got, payload = ask(argv, files, today)
+    assert got == code and payload["results"] == [], (got, payload)
+    assert text in payload["error"]["message"], payload["error"]
+
+
+def edited(sheet: str, change: Any) -> dict[str, Any]:
+    book = copy.deepcopy(Q1)
+    change(book[sheet])
+    return {Q1_URL: book}
+
+
+def totals_and_labels() -> None:
+    code, payload = ask(["waits", "--type", "fsa", "--specialty", "cardiology"])
+    row = payload["results"][0]
+    assert code == 0 and row["total_waiting"] == 1282 + 56 and row["waiting_under_120_days"] == 1127 + 53
+    assert row["percent_under_120_days"] == 88.2 and row["as_at"] == "2026-09-30" and row["threshold"] == "120 days"
+    assert "First specialist" in row["waitlist"] and "people" in row["unit"] and "specialist" in payload["meta"]["population"]
+    code, payload = ask(["summary"])
+    assert ["FSA" in r["waitlist"] for r in payload["results"]] == [True, False]
+    code, payload = ask(["waits", "--type", "fsa", "--by", "district", "--specialty", "cardiology"])
+    assert [r["district"] for r in payload["results"]] == ["Canterbury", "West Coast"]
+    assert payload["meta"]["no_row_in_source_for"] == ["Wairarapa"]
+    code, payload = ask(["trend", "--type", "elective", "--district", "canterbury", "--months", "3"])
+    assert [r["as_at"] for r in payload["results"]] == ["2026-07-31", "2026-08-31", "2026-09-30"]
+
+
+def small_and_hidden_counts() -> None:
+    _, payload = ask(["waits", "--type", "elective", "--district", "wairarapa", "--by", "ethnicity"])
+    pacific = next(r for r in payload["results"] if r["ethnicity"] == "Pacific")
+    assert pacific["waiting_under_120_days"] == "<5" and pacific["percent_under_120_days"] is None
+    # The older file hides them itself: a total over hidden cells is a range, never a number.
+    _, payload = ask(["waits", "--type", "elective", "--district", "wairarapa"], {Q4_URL: Q4})
+    row = payload["results"][0]
+    assert row["total_waiting"] is None and row["total_waiting_range"] == [111, 114] and row["status"].startswith("partly unknown")
+    assert "waitlist-detail-extract-q1-2026-27.xlsx" in payload["meta"]["warnings"][0]
+    _, payload = ask(["waits", "--type", "elective", "--district", "wairarapa", "--ethnicity", "pacific"], {Q4_URL: Q4})
+    assert payload["results"][0]["total_waiting"] == "<5"
+
+
+def impossible_and_absent_rows() -> None:
+    _, payload = ask(["waits", "--type", "fsa", "--district", "west coast", "--month", "2024-02"])
+    row = payload["results"][0]
+    assert row["total_waiting"] == 12 and row["waiting_under_120_days"] is None and "impossible negative" in row["status"]
+    _, payload = ask(["waits", "--type", "fsa", "--district", "wairarapa", "--specialty", "cardiology"])
+    row = payload["results"][0]
+    assert row["total_waiting"] is None and "not a zero" in row["status"]
+    files = edited("FSA Waitlist", lambda rows: rows.__setitem__(slice(None), [r for r in rows if not (r[1] == 46295 and r[3] == "Canterbury")]))
+    _, payload = ask(["waits", "--type", "fsa"], files)
+    assert any("PARTIAL" in w and "Canterbury" in w for w in payload["meta"]["warnings"])
+
+
+def changed_files_fail() -> None:
+    argv = ["waits", "--type", "fsa"]
+    fails(6, "columns are", argv, edited("FSA Waitlist", lambda rows: rows[0].__setitem__(5, "Waiting under 4 months")))
+    fails(6, "missing or extra cell", argv, edited("FSA Waitlist", lambda rows: rows[3].__setitem__(6, None)))
+    fails(6, "unexpected count", argv, edited("FSA Waitlist", lambda rows: rows[3].__setitem__(6, "n/a")))
+    fails(6, "exceeds the total", argv, edited("FSA Waitlist", lambda rows: rows[3].__setitem__(5, 99999)))
+    fails(6, "repeats a row", argv, edited("FSA Waitlist", lambda rows: rows.append(rows[3])))
+    fails(6, "has no rows", argv, edited("FSA Waitlist", lambda rows: rows.__delitem__(slice(1, None))))
+    fails(6, "missing worksheet", argv, {Q1_URL: {k: v for k, v in Q1.items() if k != "Elective Waitlist"}})
+    fails(6, "not an .xlsx", argv, {Q1_URL: b"<html>Sorry</html>"})
+    fails(6, "not what its name says", argv, {Q1_URL: Q4})
+
+
+def stale_and_blocked() -> None:
+    _, payload = ask(["waits", "--type", "fsa"])
+    assert "warnings" not in payload["meta"] and payload["meta"]["latest_data"] == "2026-09-30"
+    _, payload = ask(["waits", "--type", "fsa"], today=date(2027, 7, 1))
+    assert any(w.startswith("STALE") for w in payload["meta"]["warnings"])
+    fails(4, "refused every expected name", ["summary"], {})
+    fails(5, "timed out", ["summary"], {Q1_URL: SkillError(5, "network error: timed out"), Q4_URL: Q4})
+
+
+def bad_input() -> None:
+    fails(2, "unknown district", ["waits", "--type", "fsa", "--district", "atlantis"])
+    fails(2, "matches more than one", ["waits", "--type", "fsa", "--district", "w"])
+    fails(2, "ethnicity", ["waits", "--type", "fsa", "--ethnicity", "pacific"])
+    fails(2, "no data for 2030-01", ["waits", "--type", "fsa", "--month", "2030-01"])
+    fails(2, "must look like", ["waits", "--type", "fsa", "--month", "September"])
+    _, payload = ask(["waits", "--type", "fsa", "--by", "district", "--limit", "1"])
+    assert payload["meta"]["truncated"] and payload["meta"]["rows_matched"] == 3 and "PARTIAL" in payload["meta"]["warnings"][0]
+
+
+def quarter_names() -> None:
+    assert waitlists.quarter_of(date(2026, 12, 31)) == (2026, 1) and waitlists.quarter_of(date(2027, 1, 1)) == (2026, 2)
+    assert waitlists.quarter_of(date(2026, 4, 1)) == (2025, 3) and waitlists.quarter_of(date(2026, 7, 1)) == (2025, 4)
+    assert waitlists.previous_quarter((2026, 1)) == (2025, 4) and Q4_URL.endswith("q4-2025-26.xlsx")
+
+
+CHECKS = (totals_and_labels, small_and_hidden_counts, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, quarter_names)
