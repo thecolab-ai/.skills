@@ -446,6 +446,25 @@ def test_christchurch_parsers() -> None:
     with mock.patch.object(cli, "request_json", side_effect=[search, availability]):
         copies = cli.bibliocommons_availability("christchurch", "S37C1160")
     assert copies["available_copies"] == 0 and copies["locations"][0]["branch"] == "Fendalton Library", copies
+    # Regression: an e-book with every loan out was also shown as available at the Digital Library.
+    ebook = copy.deepcopy(availability)
+    ebook["entities"]["availabilities"]["S37C1160"].update(bibType="DIGITAL", totalCopies=3, heldCopies=5)
+    link = {"collection": "eResource", "branch": {"name": "Digital Library"}, "availability": {
+        "status": "AVAILABLE", "circulationType": "NON_CIRCULATING", "libraryUseOnly": False, "libraryStatus": "AVAILABLE_NOT_HOLDABLE", "statusType": "AVAILABLE"}}
+    ebook["entities"]["bibItems"] = {"1": link}
+    with mock.patch.object(cli, "request_json", side_effect=[search, ebook]):
+        out = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert (out["locations"][0]["available"], out["locations"][0]["status"]) == (False, "UNAVAILABLE") and "digital title" in out["note"], out
+    ebook["entities"]["availabilities"]["S37C1160"].update(status="AVAILABLE", statusType="AVAILABLE", availableCopies=1)
+    with mock.patch.object(cli, "request_json", side_effect=[search, ebook]):
+        out = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert out["locations"][0]["available"] is True and out["note"] is None, out
+    reference = copy.deepcopy(availability)
+    first_copy = next(iter(reference["entities"]["bibItems"].values()))
+    first_copy["availability"].update(status="LIBRARY_USE_ONLY", libraryStatus="LIBRARY_USE_ONLY", libraryUseOnly=True, statusType="AVAILABLE", circulationType="NON_CIRCULATING")
+    with mock.patch.object(cli, "request_json", side_effect=[search, reference]):
+        out = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert out["locations"][0]["library_use_only"] is True and "not borrowed" in out["note"], out
     # Copies counted but not listed, or a copy with no status, must not read as "none on the shelf".
     unlisted, unstated = copy.deepcopy(availability), copy.deepcopy(availability)
     unlisted["entities"]["bibItems"] = {}

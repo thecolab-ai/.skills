@@ -86,7 +86,7 @@ Endpoint shapes (public JSON, no key; the web pages above are behind a bot check
   - `catalogSearch.results[]` with `representative` and `manifestations`; `catalogSearch.pagination.count` is the full total
   - `entities.bibs.{bibId}.briefInfo` and `.availability`
 - Record: `GET .../bibs?metadataIds={bibId}&locale=en-NZ`; an unknown id returns an empty `entities.bibs`
-- Copies: `GET .../bibs/{bibId}/availability?locale=en-NZ`; `entities.bibItems` has branch, status and due date
+- Copies: `GET .../bibs/{bibId}/availability?locale=en-NZ`; `entities.bibItems` has branch, status and due date. For digital titles the item is only the catalogue link: it can say `AVAILABLE` while `entities.availabilities` says every loan is out, so the CLI follows the latter
 - Branches: `GET .../locations?limit=100&locale=en-NZ`; `sortedHours` by day, and `specialHours` for holidays and early closing
 
 ## Hamilton, Dunedin, and Tauranga

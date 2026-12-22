@@ -110,6 +110,7 @@ python3 skills/nz-libraries/scripts/cli.py availability auckland:3b4b3224-44e2-5
 - Supported networks: Auckland Libraries (`aucklandlibraries.govt.nz`, `discover.aucklandlibraries.govt.nz`), Wellington City Libraries (`wcl.govt.nz`, `catalogue.wcl.govt.nz`), Christchurch City Libraries (`christchurchcitylibraries.com`, `christchurch.bibliocommons.com`), Hamilton City Libraries (`hamiltonlibraries.co.nz`, `ent.kotui.org.nz/client/en_AU/hamilton`), Dunedin Public Libraries (`dunedinlibraries.govt.nz`, `ent.kotui.org.nz/client/en_AU/dunedin`), and Tauranga City Libraries (`library.tauranga.govt.nz`, `ent.kotui.org.nz/client/en_AU/tauranga`)
 - Auckland catalogue search, detail, and physical branch availability use public Vega endpoints; Auckland branch hours come from the public locations-and-services page
 - Wellington catalogue search and availability use public Spydus HTML/XHLD pages; Wellington branch hours come from public WCL branch pages
+- Christchurch e-books follow the loan count: when every loan is out, the Digital Library entry is not available. Copies with `library_use_only: true` cannot be borrowed, and `available_copies` can include them
 - Christchurch search, detail, copies and branch hours use the public BiblioCommons JSON that its web pages load
 - Hamilton, Dunedin, and Tauranga catalogue search is written for public Kotui/SirsiDynix Enterprise search pages; branch-hours pages are not wired in this lightweight version
 - No API key, username, password, account cookie, browser session, or write action is required

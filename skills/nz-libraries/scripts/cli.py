@@ -814,6 +814,8 @@ def bibliocommons_availability(network: str, raw_id: str):
         raise SkillError(f"{NETWORKS[network]['name']} returned an unexpected availability shape", code=EXIT_SCHEMA_FAILURE)
     if not items and (availability.get("totalCopies") or availability.get("availableCopies")):
         raise SkillError(f"{NETWORKS[network]['name']} counted copies but listed none of them", code=EXIT_SCHEMA_FAILURE)
+    digital = availability.get("bibType") == "DIGITAL"
+    on_loan = digital and availability.get("statusType") != "AVAILABLE"
     locations = [
         {
             "branch": (item.get("branch") or {}).get("name") or item.get("branchName"),
@@ -821,10 +823,20 @@ def bibliocommons_availability(network: str, raw_id: str):
             "call_number": item.get("callNumber"),
             "status": (item.get("availability") or {}).get("libraryStatus") or (item.get("availability") or {}).get("status"),
             "available": status_type == "AVAILABLE" if (status_type := (item.get("availability") or {}).get("statusType")) else None,
+            "library_use_only": (item.get("availability") or {}).get("libraryUseOnly"),
             "due_date": item.get("dueDate"),
         }
         for item in items.values()
     ]
+    note = None
+    if on_loan and any(item["available"] for item in locations):
+        # The item is only the catalogue's link to the e-book. It says "available" even when every loan is out.
+        for item in locations:
+            if item["available"]:
+                item.update(status=availability.get("status"), available=False)
+        note = "This is a digital title. The catalogue lists its link as available, but the loan count says no copy is free now, so it is shown as not available"
+    elif any(item["library_use_only"] for item in locations):
+        note = "Copies marked library_use_only can be used in the library but not borrowed. available_copies can include them"
     return {
         "network": network,
         "id": scoped_id(network, raw_id),
@@ -838,6 +850,7 @@ def bibliocommons_availability(network: str, raw_id: str):
         "on_order_copies": availability.get("onOrderCopies"),
         "single_branch": availability.get("singleBranch"),
         "locations": sorted(locations, key=lambda item: (not item["available"], item["branch"] or "")),
+        "note": note,
         "source": "BiblioCommons public catalogue JSON",
     }
 
@@ -1633,12 +1646,15 @@ def print_availability(payload):
     if payload.get("summary"):
         print(payload["summary"])
     if payload.get("status"):
-        print(f"Status: {payload['status']}")
+        counts = [f"{payload[key]} {label}" for key, label in (("available_copies", "available"), ("total_copies", "total"), ("held_copies", "holds")) if payload.get(key) is not None]
+        print(f"Status: {payload['status']}" + (f" ({', '.join(counts)})" if counts else ""))
     for loc in payload.get("locations") or []:
         name = loc.get("branch") or loc.get("branch_or_collection") or loc.get("collection") or loc.get("item_location") or "(unknown)"
         status = loc.get("status") or loc.get("item_type") or ""
         call = loc.get("call_number") or ""
         suffix = " | ".join([p for p in [status, call] if p])
+        if loc.get("library_use_only"):
+            suffix += " | use in the library only"
         print(f"- {name}" + (f" ({suffix})" if suffix else ""))
     for held in payload.get("holdings") or []:
         print(f"- Issues held at {held['branch']}: {held['issues_held']} ({held['call_number']})")

@@ -117,7 +117,7 @@ Checked 22 December 2026. All answer without a key.
 |---|---|---|
 | Waipā Networks | <https://outages.waipanetworks.co.nz/cap/feed.xml> | Atom list of CAP 1.2 alerts, one request each, at most 25. `expires` can be later than the restoration time in the text. |
 | Alpine Energy | <https://outages.alpineenergy.co.nz/cap/feed.xml> | Same system. No notices when checked. |
-| MainPower | <https://outages.mainpower.co.nz/jobs?source=pcc&view=external> | JSON sent as text/html. Times are NZ local `dd/mm/yyyy hh:mm`, or `TBA`. Work under way is in both lists. |
+| MainPower | <https://outages.mainpower.co.nz/jobs?source=pcc&view=external> | JSON sent as text/html. Times are NZ local `dd/mm/yyyy hh:mm`, or `TBA`. Work under way is in both lists, so a planned job missing from `current_outages` is not reported as current. |
 | EA Networks | <https://outages-eanetworks-co-nz.vercel.app/api/get-outages?tab=current> and `planned` | Times are UTC with no zone. `outagesCount` does not match the list, so it is ignored. |
 | Northpower | <https://outages.northpower.nz/> | JSON in the page's `home` Livewire snapshot. Fault counts must match the list. The page also carries a map key, which the skill does not use. |
 | Firstlight Network | <https://firstlightnetwork.co.nz/tell-me-about/outages> | HTML table with one blank row dated 1970. The three region totals must match the rows. |

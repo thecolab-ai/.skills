@@ -150,6 +150,31 @@ def run():
             assert code == 0 and [row['id'] for row in data['results']] == found and all(row.get('distance_km', 0) == 0 for row in data['results']), text
         code, text = invoke(['near', '--near', '173.286,-42.835', '--radius', '1', '--utility', 'power', '--format', 'geojson'])
         assert json.loads(text)['features'][0]['geometry']['type'] == 'MultiPoint', text
+    # Regression: planned work counted as current by the clock alone, though the operator's own list of current outages lacked it.
+    late = copy.deepcopy(PAYLOADS)
+    late['mainpower']['planned_jobs']['J3'] = {**late['mainpower']['planned_jobs']['J1'], 'JobId': 'J3'}
+    late['mainpower']['planned_jobs']['J4'] = {**late['mainpower']['planned_jobs']['J1'], 'JobId': 'J4', 'Status': 'In Progress'}
+    late['eanetworks']['planned']['outages'].append({**late['eanetworks']['planned']['outages'][0], 'incident_id': 'E3', 'postponed': False})
+    assert {row['id']: row['status'] for row in parsed('mainpower', late['mainpower'])} == {'J1': 'current', 'J2': 'resolved', 'J3': 'unknown', 'J4': 'current'}
+    assert {row['id']: (row['status'], 'status_note' in row) for row in parsed('eanetworks', late['eanetworks'])} == {'E1': ('current', False), 'E2': ('planned', False), 'E3': ('unknown', True)}
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW
+    with patch.dict(PAYLOADS, late), patch.object(cli, 'datetime', Clock):
+        for utility, listed, omitted in (('mainpower', ['J1', 'J4'], 1), ('eanetworks', ['E1'], 1)):
+            code, text = invoke(['outages', '--utility', utility, '--status', 'current', '--json'])
+            data = json.loads(text)
+            assert code == 0 and [row['id'] for row in data['results']] == listed, text
+            assert (data['meta']['unknown_status_excluded'], data['meta']['expected_end_passed_excluded']) == (omitted, 0), text
+            assert {row['current_basis'] for row in data['results']} == {'operator'}, text
+        # Waipā has no such list, so its planned work stays current, marked as resting on the published time.
+        data = json.loads(invoke(['outages', '--utility', 'waipa', '--status', 'current', '--json'])[1])
+        assert [row['current_basis'] for row in data['results']] == ['published_time'], data
+        assert 'has not said it started' in invoke(['outages', '--utility', 'waipa'])[1]
+        assert 'does not list it as under way' in invoke(['outages', '--utility', 'mainpower'])[1]
+    print('[PASS] fixture planned work is current only when listed, or says it rests on the published time')
     everything = json.dumps([parsed(name) for name in feeds.FEEDS])
     assert 'SECRET-ICP' not in everything, 'customer connection numbers must never be returned'
     print('[PASS] fixture times, ranges, points and withheld connection numbers')

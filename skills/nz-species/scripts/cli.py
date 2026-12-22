@@ -125,7 +125,7 @@ def freshness(warnings: list[str]) -> bool:
     if new or gone:
         warnings.append(
             f"OUT OF DATE: since the copy taken {copied}, NZTCS added {sorted(new) or 'nothing'} and withdrew {sorted(gone) or 'nothing'}. "
-            "Use `status` for a live answer on those species"
+            "Use `status` for a live answer on species already in the copy. Names added since are not in it: look those up at https://nztcs.org.nz"
         )
         return False
     return True
@@ -157,7 +157,12 @@ def resolve(text: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     if not best:
         pool = sorted({n for t in taxa for n in names_of(t)})
         close = difflib.get_close_matches(query, pool, n=5, cutoff=0.8)
-        raise SkillError(2, f"no New Zealand taxon in NZTCS is named {text!r}" + (f"; did you mean: {', '.join(close)}?" if close else ". It may be introduced, not assessed, or listed under another name"))
+        # NZTCS has no name search this tool may use, so say what was searched and whether it is still current.
+        notes: list[str] = []
+        current = freshness(notes)
+        raise SkillError(2, f"no taxon is named {text!r} in this skill's copy of NZTCS, taken {snapshot()['exported_at'][:10]}. "
+                         + (f"Did you mean: {', '.join(close)}? " if close else "It may be introduced, not assessed, or listed under another name. ")
+                         + ("NZTCS still lists the same reports" if current else notes[0]) + ". A name added since can be checked at https://nztcs.org.nz")
     return list(best.values()), [t for t in loose if t["species_id"] not in best]
 
 
@@ -234,6 +239,8 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
             record |= {"checked": f"copy taken {copied}", "history": None}
             warnings.append(f"{taxon['name']}: live check failed ({exc}); status is from the copy taken {copied} and history is missing")
         results.append(record)
+    if all(record["checked"] == "live" for record in results):
+        freshness(warnings)  # a subspecies added since the copy was taken would not be among these
     if len(best) > 1:
         warnings.append(f"{len(best)} taxa match. NZTCS often assesses subspecies separately, so their statuses can differ")
     if len(best) > len(results):

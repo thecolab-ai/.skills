@@ -61,12 +61,16 @@ or street in the notices. Name one company to go faster: `wellington`,
   (`networks_failed`) and which are not covered (`networks_not_covered`).
 - One failed network does not stop a `power` answer; `meta.complete` is then
   false. If none answers, the command fails.
-- `current` means the operator lists it now. `expected_end_passed: true` means it
+- Each `current` notice says why in `current_basis`. `operator` means the operator
+  lists it as under way. `published_time` means only that planned work is inside
+  its published time: say it is scheduled for now, not that the power is off.
+  MainPower and EA Networks list what is off now, so their planned work is
+  `unknown`, with a `status_note`, until it is on that list. `expected_end_passed: true` means it
   is still listed after its own estimate. Planned work past its end time is
   `unknown`; `--status` leaves those out and counts them in
   `meta.unknown_status_excluded`, within the area asked for.
   `meta.expected_end_passed_excluded` is how many of those had published an end
-  that has gone; the rest published none, so do not call them overdue.
+  that has gone; do not call the rest overdue.
 - `affected_text` holds a published range such as `1-10`; the count stays `null`.
 - Network Waitaki publishes almost only planned work. Electra and Network Tasman
   refuse some overseas networks.

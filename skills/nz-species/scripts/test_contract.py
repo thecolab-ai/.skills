@@ -60,6 +60,22 @@ class SpeciesTests(unittest.TestCase):
         self.assertEqual(run(["status", "zzzz"])[0], 2)
         self.assertIn("kea", run(["status", "keaa"])[1]["error"]["message"])
 
+    def test_a_miss_is_only_a_miss_in_the_copy(self):
+        """Regression: a name NZTCS added after the copy was taken was reported as not in NZTCS."""
+        newer = [*REPORTS, "Example group 2027 (Example et al. 2027)"]
+        def down(url):
+            raise cli.SkillError(5, "source unavailable")
+        for fetch, said in ((fake_fetch, "same reports"), (lambda url: newer, "OUT OF DATE"), (down, "Could not check")):
+            code, data = run(["status", "Exemplum novum"], fetch)
+            message = data["error"]["message"]
+            self.assertEqual(code, 2)
+            self.assertIn(f"copy of NZTCS, taken {cli.snapshot()['exported_at'][:10]}", message)
+            self.assertIn(said, message)
+        # A species that is in the copy also says when a newer report may add subspecies.
+        code, data = run(["status", "kea"], lambda url: newer if "/rest/reports/" in url else fake_fetch(url))
+        self.assertEqual((code, data["results"][0]["checked"]), (0, "live"))
+        self.assertIn("OUT OF DATE", data["meta"]["warnings"][0])
+
     def test_live_failure_is_labelled(self):
         def down(url):
             raise cli.SkillError(5, "source unavailable")

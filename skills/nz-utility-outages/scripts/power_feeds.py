@@ -164,6 +164,13 @@ def window(start, end, now):
     return 'unknown'  # The planned time has passed; that does not prove power is back.
 
 
+def unlisted(status):
+    """For an operator that also lists what is off now: a published time alone does not show the work has started."""
+    if status != 'current':
+        return {'status': status}
+    return {'status': 'unknown', 'status_note': 'Its published time has started, but the operator does not list it as under way. It may be late or not posted yet.'}
+
+
 def make(utility, meta, identifier, status, *, kind='power_outage', start=None, end=None, area=None, geometry=None,
          customers=None, description=None, planned=False, source_status=None, updated=None, **extras):
     if identifier is None or str(identifier).strip() == '':
@@ -250,8 +257,9 @@ def parse_mainpower(utility, payload, meta, now):
         start, end = when(job['PlannedStartTime'], form=clock), when(job['PlannedEndTime'], form=clock)
         state = str(job['Status']).lower()
         status = 'resolved' if state == 'complete' else 'cancelled' if 'cancel' in state else window(start, end, now)
+        found = {'status': status} if 'progress' in state else unlisted(status)
         plans = [plan.get('properties', {}) for plan in (job.get('plans') or {}).values()]
-        rows.append(make(utility, meta, job['JobId'], status, start=start, end=end, area=job['Area'],
+        rows.append(make(utility, meta, job['JobId'], **found, start=start, end=end, area=job['Area'],
                          geometry=spots((p.get('Lon'), p.get('Lat')) for p in plans), customers=job['CustomersOff'],
                          description=job.get('Reason'), planned=True, source_status=job['Status'],
                          alternate_start=when(job.get('AlternateStartTime'), form=clock),
@@ -281,7 +289,8 @@ def parse_eanetworks(utility, payload, meta, now):
                 status = 'current'
             else:
                 status = window(start, end, now)
-            rows.append(make(utility, meta, item['incident_id'], status, start=start, end=end,
+            found = {'status': status} if tab == 'current' or 'PROGRESS' in state else unlisted(status)
+            rows.append(make(utility, meta, item['incident_id'], **found, start=start, end=end,
                              area=item.get('streets_affected') or item.get('name'),
                              geometry=spot(item.get('longitude'), item.get('latitude')),
                              customers=item['total_affected_customers'], description=item.get('reason'), planned=planned,

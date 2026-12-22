@@ -401,6 +401,20 @@ def parse_calendar(body, meta):
                    date_precision='day', source_status='published_schedule') for item in calendar_data['closures']]
 
 
+def current_basis(row):
+    """Whether the operator says it is under way, or only the published time says it should be."""
+    label = str(row.get('source_status') or '').lower()
+    if row['utility'] == 'watercare':
+        listed = label == 'unplanned'
+    elif row['utility'] == 'wellington':
+        listed = str(row['source_time_status']).lower() in ('current', 'active')
+    elif row['utility'] == 'kiwirail':
+        listed = label == 'in-progress'
+    else:  # MainPower and EA Networks list what is off now, so their planned work is current only when listed.
+        listed = not row['planned_work'] or row['utility'] in ('mainpower', 'eanetworks') or 'progress' in label
+    return 'operator' if listed else 'published_time'
+
+
 def load(utility):
     source = SOURCES[utility]
     if source['access'] not in ('supported', 'withdrawn'):
@@ -419,6 +433,9 @@ def load(utility):
         rows = parse_works(payload, meta, now)
     else:
         rows = parse_calendar(payload, meta)
+    for row in rows:
+        if row['status'] == 'current':
+            row['current_basis'] = current_basis(row)
     return rows, meta
 
 
@@ -623,7 +640,7 @@ def main(argv=None):
                 if args.command == 'sources':
                     print(f'{row["utility"]}: {row["access"]} — {row["note"]}')
                 else:
-                    print(f'{row["utility"]} {row["id"]}: {row["status"]} {row["kind"]}; {row["start"] or "time unknown"} to {row["end"] or "unknown"}; {row["area"] or "area unknown"}{" (listed, but its expected end has passed)" if row.get("expected_end_passed") else ""}')
+                    print(f'{row["utility"]} {row["id"]}: {row["status"]} {row["kind"]}; {row["start"] or "time unknown"} to {row["end"] or "unknown"}; {row["area"] or "area unknown"}{" (listed, but its expected end has passed)" if row.get("expected_end_passed") else " (by its published time; the operator has not said it started)" if row.get("current_basis") == "published_time" else ""}{" (" + row["status_note"] + ")" if row.get("status_note") else ""}')
             if meta.get('empty_note'):
                 print(meta['empty_note'])
             if meta.get('unknown_status_excluded'):
