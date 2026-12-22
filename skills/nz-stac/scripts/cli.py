@@ -352,12 +352,19 @@ def find_tiles(value, bbox, limit=20):
     summary = collection_summary(doc, url)
     candidates = candidate_links(doc, url, bbox)
     records, inspected = [], 0
+    # A sheet is a rectangle in NZTM. Its longitude and latitude outline cuts straight across the slightly curved
+    # edges, so a point a metre or two inside a seam can fall outside it. One centimetre allows for rounding.
+    spot = nztm(*bbox[:2]) if tuple(bbox[:2]) == tuple(bbox[2:]) else None
+    if spot:
+        candidates = [link for link in candidates if intersects(
+            grid_bounds(urlparse(link).path.rsplit("/", 1)[-1].removesuffix(".json")),
+            [spot[0] - .01, spot[1] - .01, spot[0] + .01, spot[1] + .01])]
     # Stop after one extra match so truncated is accurate without downloading all metadata.
     for item_url in candidates:
         item = fetch_json(item_url)
         inspected += 1
         record = tile_record(item, item_url, summary)
-        if intersects(record["bbox"], bbox) and geometry_hits_bbox(record["geometry"], bbox):
+        if spot or (intersects(record["bbox"], bbox) and geometry_hits_bbox(record["geometry"], bbox)):
             records.append(record)
             if len(records) > limit:
                 break

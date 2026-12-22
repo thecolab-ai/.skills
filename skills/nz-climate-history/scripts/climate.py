@@ -25,6 +25,7 @@ HOURLY_ELEMENTS = {
     "sea_level_pressure_hpa": "sea_level_pressure",
 }
 RAIN_PERIODS = {"precipitation": None} | {f"precipitation_{hours}_hour": hours for hours in (3, 6, 9, 12, 15, 18, 21, 24)}
+LONGEST_RAIN_PERIOD = timedelta(hours=max(filter(None, RAIN_PERIODS.values())))
 # GHCN-Daily readme.txt: quality flags and the measurement flags that change what a rain value means.
 DAILY_QUALITY = {
     "D": "failed duplicate check", "G": "failed gap check", "I": "failed internal consistency check",
@@ -217,6 +218,8 @@ def parse_hourly(bodies: list[bytes], station: str, start: date, end: date) -> d
 def read_hourly(body: bytes, station: str, start: date, end: date) -> dict[str, Any]:
     """Check one year's whole file. start and end are inclusive local dates; the source files are in UTC."""
     observations: dict[datetime, dict[str, Any]] = {}
+    # Reports timed at or after the last midnight whose period reaches back into the range.
+    later: dict[datetime, list[dict[str, Any]]] = {}
     name = zone_name = None
     zone = first = last = None
     reader = csv.DictReader(io.StringIO(body.decode("utf-8", "replace")), delimiter="|")
@@ -240,7 +243,7 @@ def read_hourly(body: bytes, station: str, start: date, end: date) -> dict[str, 
             time = datetime.fromisoformat(source["DATE"]).replace(tzinfo=timezone.utc)
         except (TypeError, ValueError) as exc:
             raise SkillError(6, f"NOAA hourly time format changed: {source['DATE']!r}") from exc
-        if not first <= time < last:
+        if not first <= time < last + LONGEST_RAIN_PERIOD:
             continue
         row: dict[str, Any] = {
             "time_utc": time.isoformat().replace("+00:00", "Z"),
@@ -272,17 +275,26 @@ def read_hourly(body: bytes, station: str, start: date, end: date) -> dict[str, 
                 if measured:
                     report["measurement_code"] = measured
                 row["rain_reports"].append(report)
+        if time >= last:
+            later[time] = [{"time_local": row["time_local"], **report} for report in row["rain_reports"]
+                           if report["period_hours"] and time - timedelta(hours=report["period_hours"]) < last]
+            continue
         if unused:
             row["reported_but_not_used"] = unused
         observations[time] = row
-    return {"name": name, "zone_name": zone_name, "first": first, "last": last, "observations": observations}
+    return {"name": name, "zone_name": zone_name, "first": first, "last": last, "observations": observations, "later": later}
 
 
-def rain_coverage(observations: dict[datetime, dict[str, Any]], first: datetime, last: datetime) -> dict[str, Any]:
-    """How much of the range the rain reports speak for. Each covers the hours up to its own time, and they overlap."""
+def rain_coverage(observations: dict[datetime, dict[str, Any]], later: dict[datetime, list[dict[str, Any]]],
+                  first: datetime, last: datetime) -> dict[str, Any]:
+    """How much of the range the rain reports speak for. Each covers the hours up to its own time, and they overlap.
+
+    The rain of a day's last hours is in a report timed at or after midnight, so those count too.
+    """
     reports = [(time, report["period_hours"]) for time in sorted(observations) for report in observations[time]["rain_reports"]]
+    after = [(time, report["period_hours"]) for time in sorted(later) for report in later[time]]
     covered, reached = timedelta(0), first
-    for begin, end in sorted((time - timedelta(hours=hours), time) for time, hours in reports if hours):
+    for begin, end in sorted((time - timedelta(hours=hours), min(time, last)) for time, hours in reports + after if hours):
         covered += max(end - max(begin, reached), timedelta(0))
         reached = max(reached, end)
     missing = round((last - first - covered).total_seconds() / 3600, 1)
@@ -292,11 +304,12 @@ def rain_coverage(observations: dict[datetime, dict[str, Any]], first: datetime,
         "hours_covered": round(covered.total_seconds() / 3600, 1),
         "hours_not_covered": missing,
         "values_not_used": sum(item["field"] in RAIN_PERIODS for row in observations.values() for item in row.get("reported_but_not_used", [])),
+        "reports_after_the_range": [report for time in sorted(later) for report in later[time]],
     }
-    if not reports:
+    if not reports and not after:
         entry["warning"] = "No usable rain report in this range. That means unknown, not dry"
     elif missing:
-        entry["warning"] = (f"The rain reports timed in this range state periods covering {entry['hours_covered']} of its "
+        entry["warning"] = (f"The rain reports for this range state periods covering {entry['hours_covered']} of its "
                             f"{round((last - first).total_seconds() / 3600, 1)} hours. Rain in the other {missing} is unknown, not zero")
     return entry
 
@@ -304,6 +317,7 @@ def rain_coverage(observations: dict[datetime, dict[str, Any]], first: datetime,
 def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: date) -> dict[str, Any]:
     """The years' files as one record."""
     observations = {time: row for file in files for time, row in file["observations"].items()}
+    later = {time: reports for file in files for time, reports in file["later"].items() if reports}
     name, zone_name, first, last = next(([file[key] for key in ("name", "zone_name", "first", "last")] for file in files if file["name"] is not None), [None] * 4)
     rows = [observations[time] for time in sorted(observations)]
     if not rows:
@@ -329,7 +343,7 @@ def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: dat
     # A calm hour has no direction and a quiet one no gust, so those two never make a record partial.
     short = [output for output, entry in summary.items()
              if entry["hours_without_data"] and output not in ("wind_from_direction_deg", "wind_gust_ms")]
-    summary["rain_reports"] = rain = rain_coverage(observations, first, last)
+    summary["rain_reports"] = rain = rain_coverage(observations, later, first, last)
     if rain["hours_not_covered"]:
         short.append("rain_reports")
     days = [(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)]

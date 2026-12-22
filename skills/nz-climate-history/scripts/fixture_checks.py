@@ -194,6 +194,19 @@ def check_rain_coverage(place, day, times):
     _, rain, _ = rained([(8, "precipitation", "1"), (14, "precipitation_6_hour", "3")])
     assert (rain["reports"], rain["reports_without_a_stated_period"], rain["hours_covered"], rain["values_not_used"]) == (1, 1, 0.0, 1), rain
     assert "not dry" in rained([])[1]["warning"]
+    # Regression: the report that closes the day is timed at or after midnight. It was dropped, so no day was ever fully covered.
+    midnight = datetime(day.year, day.month, day.day, tzinfo=ZoneInfo("Pacific/Chatham")).astimezone(timezone.utc) + timedelta(days=1)
+    times = [*times[:25], midnight, midnight + timedelta(hours=6), midnight + timedelta(hours=24)]
+    at = lambda hours: (midnight + timedelta(hours=hours)).astimezone(ZoneInfo("Pacific/Chatham")).isoformat(timespec="minutes")
+    coverage, rain, text = rained([(26, "precipitation_24_hour", "1")])
+    assert (rain["hours_covered"], rain["hours_not_covered"], rain["reports"]) == (24.0, 0.0, 0) and "warning" not in rain, rain
+    assert rain["reports_after_the_range"] == [{"time_local": at(0), "mm": 1.5, "period_hours": 24, "source_field": "precipitation_24_hour"}], rain
+    assert coverage["status"] == "complete" and "24.0 hours covered, 0.0 not" in text and "also 1.5 mm in the 24 hours to" in text, text
+    # Six hours past midnight, a 12-hour report covers this day's last six, and a 6-hour one none of it. A day later, none does.
+    _, rain, _ = rained([(27, "precipitation_12_hour", "1"), (27, "precipitation_6_hour", "1"), (28, "precipitation_24_hour", "1")])
+    assert (rain["hours_covered"], [r["period_hours"] for r in rain["reports_after_the_range"]]) == (6.0, [12]), rain
+    assert rained([(26, "precipitation_6_hour", "3")])[1]["hours_covered"] == 0.0, "a suspect value covers nothing"
+    assert len(climate.parse_hourly([hourly_file(*place, times)], place[0], day, day)["hours"]) == 25, "no row from after the range"
 
 
 def check_hour_counts():

@@ -62,7 +62,9 @@ python3 skills/nz-climate-history/scripts/cli.py hourly --station NZM00093831 --
 - **Say how much of the time hourly rain covers.** `summary.rain_reports` counts the
   reports and the hours their stated periods cover. Many stations report rain only
   every six hours, so `status` is often `partial` for rain alone; see
-  `fields_with_hours_missing`. Hours not covered are unknown, not dry.
+  `fields_with_hours_missing`. Hours not covered are unknown, not dry. The rain of a
+  day's last hours is in a report timed at or after midnight. `reports_after_the_range`
+  gives those, and a long one can include rain from the next day.
 - Units: mm, °C, metres per second, hPa. Hourly rows have UTC and local time.
 
 These records come from reports NZ stations share internationally. The official

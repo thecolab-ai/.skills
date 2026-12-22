@@ -243,7 +243,10 @@ def print_hourly(record: dict) -> None:
     for name, entry in record["summary"].items():
         if name == "rain_reports":
             print(f"  rain: {entry['reports']} reports, {entry['reports_without_a_stated_period']} without a stated period"
-                  + (f", {entry['values_not_used']} suspect values not used" if entry["values_not_used"] else ""))
+                  + (f", {entry['values_not_used']} suspect values not used" if entry["values_not_used"] else "")
+                  + f"; {entry['hours_covered']} hours covered, {entry['hours_not_covered']} not")
+            for report in entry["reports_after_the_range"]:
+                print(f"    also {report['mm']} mm in the {report['period_hours']} hours to {report['time_local']}, partly or wholly for this range")
             if entry.get("warning"):
                 print(f"    {entry['warning']}")
             continue

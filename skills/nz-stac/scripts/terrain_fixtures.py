@@ -321,6 +321,28 @@ def checks(auckland_dem, offline):
     fails(lambda: beside(["BA31"], {"BA31": 5.0, "BA32": None}), 5, "the tile that holds the cell must be dated")
     fails(lambda: beside(["BA32"], {"BA31": None, "BA32": None}), 5, "with no height anywhere every tile must be dated")
 
+    # Regression: 1.5 m inside BA31 is outside its longitude and latitude outline, so only BB31 was asked and the point had no height.
+    outlines = {"BA31": [[174.4762296, -36.6224014], [174.4824669, -36.9468242], [174.7519006, -36.9431544], [174.744531, -36.6187744], [174.4762296, -36.6224014]],
+                "BB31": [[174.4824669, -36.9468242], [174.4888049, -37.2712283], [174.7593892, -37.2675153], [174.7519006, -36.9431544], [174.4824669, -36.9468242]]}
+    seam = {"links": [{"rel": "item", "href": f"./{name}.json"} for name in outlines]}
+
+    def seam_item(url):
+        name = url.rsplit("/", 1)[-1][:4]
+        ring = outlines.get(name)
+        return seam if ring is None else {
+            "type": "Feature", "id": name, "properties": new, "links": [], "geometry": {"type": "Polygon", "coordinates": [ring]},
+            "bbox": [min(p[0] for p in ring), min(p[1] for p in ring), max(p[0] for p in ring), max(p[1] for p in ring)],
+            "assets": {"visual": {"href": f"./{name}.tiff", "type": "image/tiff; application=geotiff; profile=cloud-optimized"}}}
+
+    lon, lat = 174.549829586, -36.945950466
+    with patch.object(cli, "fetch_json", side_effect=seam_item), patch.object(cli, "collection_url", return_value=base + "a/own/dem_1m/2193/collection.json"), \
+            patch.object(cli, "collection_summary", return_value={**summary, "collection": region, "licence": "CC-BY-4.0", "latest_data": newest}):
+        check(not cli.geometry_hits_bbox(seam_item("BA31")["geometry"], [lon, lat, lon, lat]), "the outline misses the point")
+        names = lambda bbox: [tile["id"] for tile in cli.find_tiles(region, bbox)["tiles"]]
+        check(names([lon, lat, lon, lat]) == ["BA31"], "a point beside a seam gets the sheet that holds it")
+        check(names([lon, lat - .0001, lon, lat - .0001]) == ["BB31"], "a point past the seam gets the next sheet")
+        check(names([lon, lat - .001, lon + .001, lat + .001]) == ["BA31", "BB31"], "a box across the seam gets both")
+
     # Point elevation: read, missing, unsupported and unreachable are four different answers.
     class Fake:
         answer = 47.287
