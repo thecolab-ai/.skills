@@ -83,24 +83,25 @@ def _first(sections: dict[str, str], *names: str) -> str | None:
     return None
 
 
-# A notice says who recalled something: "7 June 2016: X is recalling ...",
-# "Recalled on 9 June 2026 by X", "18 February 2020: This recall has been extended ...".
+# The introduction of a notice declares a recall or an official warning. These are the
+# wordings of all 675 notices on the list on 22 December 2026, the oldest from 2016.
 _RECALL_STATEMENT_RE = re.compile(
-    r"\b(?:is|are) recalling \w|^recalled on \d{1,2} \w+ 20\d{2} by \w"
-    r"|\bthis recall has been (?:updated|extended|expanded)\b",
+    r"\brecalling \w|\bbeing recalled\b"
+    r"|^recalled on \d{1,2} \w+ 20\d{2} by \w"
+    r"|\bthis recall (?:has been (?:updated|extended|expanded)|to include)\b"
+    r"|\bunder section 289 of the food act 2014,? warning consumers\b",
     re.I,
 )
-_DATE_RE = re.compile(r"\b\d{1,2} ?[A-Z][a-z]{2,8} 20\d{2}\b")
 
 
-def _require_notice(text: str, scoped: str, sections: dict[str, str], source: str) -> None:
+def _require_notice(text: str, scoped: str, source: str) -> None:
     """Raise unless the page proves it is the recall notice at *source*.
 
     A maintenance, error or other page can arrive with HTTP 200 and any heading,
     so ask for what only a notice has, never for the absence of maintenance
-    words: its own address, a dated sentence saying who recalled something, and
-    consumer advice. How a notice lists its products varies too much to test,
-    and refusing a real recall is as harmful as inventing one.
+    words: its own address, and an introduction that declares a recall. Dates,
+    product lists and advice vary too much to require, and refusing a real
+    recall is as harmful as inventing one.
     """
     canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
     parts = [unquote(part).casefold() for part in urlsplit(canonical.group(1)).path.split("/")] if canonical else []
@@ -110,10 +111,8 @@ def _require_notice(text: str, scoped: str, sections: dict[str, str], source: st
         raise ValueError(f"MPI page {named}, not the recall notice asked for ({wanted})")
     intro = re.search(r'(?is)<div\b[^>]*\bclass="[^"]*\bstrapline-intro\b[^"]*"[^>]*>(.*?)</div>', scoped)
     statement = clean(intro.group(1)) if intro else ""
-    if not (_DATE_RE.search(statement) and _RECALL_STATEMENT_RE.search(statement)):
-        raise ValueError("MPI page has no dated recall statement, so it is not a recall notice")
-    if not _first(sections, "consumer advice", "what to do if you bought"):
-        raise ValueError("MPI page has no consumer advice, so it is not a recall notice")
+    if not _RECALL_STATEMENT_RE.search(statement):
+        raise ValueError("MPI page has no recall statement, so it is not a recall notice")
 
 
 def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]:
@@ -122,7 +121,7 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
     if not heading:
         raise ValueError("MPI recall detail missing title")
     sections = _sections(scoped)
-    _require_notice(text, scoped, sections, source)
+    _require_notice(text, scoped, source)
     plain = clean(scoped)
     reviewed = re.search(r"Last reviewed:\s*(\d{1,2}[./ -](?:\d{1,2}|[A-Za-z]+)[./ -]\d{4})", plain, re.I)
     if re.search(r"(?:recall|notice) (?:is |has been )?(?:closed|ended|withdrawn|no longer active)", plain, re.I):

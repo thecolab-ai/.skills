@@ -161,7 +161,6 @@ def test_generic_headings_do_not_make_a_recall() -> None:
         "same address": f"{canonical}<h1>Food recalls</h1>{sections}",
         "undated intro": f"{canonical}<h1>Food recalls</h1>{intro.format('Food recalls are unavailable.')}{sections}",
         "no product": f"{canonical}<h1>Food recalls</h1>{dated}{sections}",
-        "no advice": detail.replace("What to do if you bought the product", "More"),
         "another notice": detail.replace("/example-brand-product", "/other-product"),
         "the list page": detail.replace("/example-brand-product", ""),
         "no canonical address": detail[detail.index("<h1>"):],
@@ -181,6 +180,11 @@ def test_every_wording_of_a_real_notice_parses() -> None:
         "Recalled on 9 June 2026 by X Limited.",
         "Updated on 28 October 2020: This recall has been extended to include an additional product.",
         "Update on 10 June 2025: This recall has been updated to include X.",
+        "X Seafoods is recalling a specific batch of its oysters because of E. coli.",
+        "24 July 2020: Specific cheese products from the X and Y brands are being recalled due to Listeria.",
+        "13 June 2025: X recalling all batches and all dates of its X brand garlic.",
+        "Update 12 March 2019: X Ltd is expanding this recall to include all batches of additional products.",
+        "4 April 2024: MPI has issued a Chief Executive Privileged Statement under Section 289 of the Food Act 2014, warning consumers about X.",
     ):
         for product in (table, affected):
             page = (
