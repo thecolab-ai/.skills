@@ -57,13 +57,29 @@
       ]
     },
     "zone": {
-      "help": "discover official enrolment-zone resources",
+      "help": "mapped enrolment zones at a point, or for one school",
       "options": [
         {
           "flags": [
-            "--address"
+            "--lat"
           ],
-          "required": true
+          "type": "float"
+        },
+        {
+          "flags": [
+            "--lon"
+          ],
+          "type": "float"
+        },
+        {
+          "flags": [
+            "--school"
+          ]
+        },
+        {
+          "flags": [
+            "--address"
+          ]
         }
       ]
     },

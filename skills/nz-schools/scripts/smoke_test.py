@@ -80,3 +80,17 @@ elif completed.returncode in {4, 5}:
 else:
     print(completed.stderr, file=sys.stderr)
     raise SystemExit(1)
+
+completed = subprocess.run(
+    [sys.executable, str(SKILL / "scripts" / "cli.py"), "zone", "--lat", "-36.895", "--lon", "174.7", "--json"],
+    capture_output=True, text=True, timeout=240, check=False,
+)
+if completed.returncode == 0:
+    payload = json.loads(completed.stdout)
+    assert "78" in {row["school_id"] for row in payload["data"]}, payload["data"]
+    print(f"[PASS] live enrolment zones at a point, file dated {payload['source']['latest_data']}")
+elif completed.returncode in {4, 5}:
+    print(f"[SKIP] enrolment zone file unavailable: {completed.stderr.strip()}")
+else:
+    print(completed.stderr, file=sys.stderr)
+    raise SystemExit(1)
