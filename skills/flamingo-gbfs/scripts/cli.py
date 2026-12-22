@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read Flamingo's public Auckland GBFS 3.0 discovery, system, and current vehicles."""
+"""Read Flamingo's public GBFS 3.x discovery, system, and current vehicles for eight NZ cities."""
 from __future__ import annotations
 
 import argparse
@@ -27,9 +27,29 @@ from provenance import (  # noqa: E402
 
 HOST = "data.rideflamingo.com"
 ORIGIN = f"https://{HOST}"
-GBFS_URL = f"{ORIGIN}/gbfs/3/auckland/gbfs.json"
-SYSTEM_URL = f"{ORIGIN}/gbfs/3/auckland/system_information.json"
-VEHICLE_URL = f"{ORIGIN}/gbfs/3/auckland/vehicle_status.json"
+# Fixed list, each checked live. City names go into a URL path, so nothing else is accepted.
+CITIES = {
+    "auckland": "Auckland",
+    "christchurch": "Christchurch",
+    "dunedin": "Dunedin",
+    "palmerston-north": "Palmerston North",
+    "porirua": "Porirua",
+    "tauranga": "Tauranga",
+    "waimakariri": "Waimakariri",
+    "wellington": "Wellington",
+}
+DEFAULT_CITY = "auckland"
+COMMAND_FILES = {"discovery": "gbfs", "system": "system_information", "vehicles": "vehicle_status"}
+STALE_SECONDS = 3600
+
+
+def feed_url(command: str, city: str = DEFAULT_CITY) -> str:
+    return f"{ORIGIN}/gbfs/3/{city}/{COMMAND_FILES[command]}.json"
+
+
+GBFS_URL = feed_url("discovery")
+SYSTEM_URL = feed_url("system")
+VEHICLE_URL = feed_url("vehicles")
 PUBLISHER = "Flamingo"
 USER_AGENT = "TheColabSkills/1.0 (+https://github.com/thecolab-ai/.skills)"
 ALLOWED_HOSTS = frozenset({HOST})
@@ -41,7 +61,6 @@ MAX_VEHICLES = 5000
 MAX_LIMIT = 100
 DEFAULT_LIMIT = 20
 MAX_RANGE_METERS = 1_000_000
-AUCKLAND_PREFIX = "/gbfs/3/auckland/"
 CACHE_DIR = pathlib.Path(tempfile.gettempdir()) / "thecolab-flamingo-gbfs-cache"
 FIXTURE_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,48}")
 GBFS_V3_RE = re.compile(r"^3\.\d+$")
@@ -126,11 +145,11 @@ def machine_readable(argv: list[str]) -> bool:
 
 
 def assert_allowed_url(url: str) -> None:
-    if not auckland_feed_url(url):
-        raise UnsafeError("refusing a request outside https://data.rideflamingo.com/gbfs/3/auckland/")
+    if not any(city_feed_url(url, city) for city in CITIES):
+        raise UnsafeError("refusing a request outside https://data.rideflamingo.com/gbfs/3/<listed city>/")
 
 
-def auckland_feed_url(url: str) -> bool:
+def city_feed_url(url: str, city: str) -> bool:
     parsed = urllib.parse.urlparse(url)
     host = (parsed.hostname or "").lower().rstrip(".")
     path = parsed.path or ""
@@ -142,7 +161,7 @@ def auckland_feed_url(url: str) -> bool:
         and parsed.port in {None, 443}
         and not parsed.query
         and not parsed.fragment
-        and path.startswith(AUCKLAND_PREFIX)
+        and path.startswith(f"/gbfs/3/{city}/")
         and ".." not in path
         and path.endswith(".json")
     )
@@ -447,7 +466,7 @@ def localized_name(value: Any) -> str:
 
 
 def parse_feeds(
-    data: dict[str, Any], ttl: int, latest: str | None, *, version: str = "3.0"
+    data: dict[str, Any], ttl: int, latest: str | None, *, version: str = "3.0", city: str = DEFAULT_CITY
 ) -> tuple[list[dict[str, Any]], list[str]]:
     feeds = data.get("feeds")
     if not isinstance(feeds, list):
@@ -464,8 +483,8 @@ def parse_feeds(
         if not isinstance(name, str) or not FEED_NAME_RE.fullmatch(name):
             warnings.append("suppressed a feed whose name was not a GBFS token")
             continue
-        if not isinstance(url, str) or not auckland_feed_url(url):
-            warnings.append(f"refused feed {name}: off-host or outside the Auckland GBFS path")
+        if not isinstance(url, str) or not city_feed_url(url, city):
+            warnings.append(f"refused feed {name}: off-host or outside the {CITIES[city]} GBFS path")
             continue
         record: dict[str, Any] = {
             "name": name,
@@ -708,6 +727,20 @@ def finish(
     return retrieved
 
 
+def city_meta(meta: dict[str, str], city: str) -> dict[str, str]:
+    return {**meta, "city": city, "city_name": CITIES[city]}
+
+
+def snapshot_age_warning(latest: str | None) -> list[str]:
+    """A frozen feed still returns HTTP 200, so compare its own time with the clock."""
+    if latest is None:
+        return ["vehicle file states no last_updated; the age of these positions is unknown"]
+    age = (datetime.now(timezone.utc) - datetime.fromisoformat(latest.replace("Z", "+00:00"))).total_seconds()
+    if age > STALE_SECONDS:
+        return [f"stale: the source last updated these positions at {latest}, {int(age // 60)} minutes ago; they are not current"]
+    return []
+
+
 def with_fixture(warnings: list[str], fixture: str | None, cached_at: str | None) -> list[str]:
     notes = list(warnings)
     if fixture:
@@ -718,17 +751,17 @@ def with_fixture(warnings: list[str], fixture: str | None, cached_at: str | None
 
 
 def run_discovery(args: argparse.Namespace) -> int:
-    url = GBFS_URL
+    url = feed_url("discovery", args.city)
     status, body, cached_at = response_for(url, args.fixture)
     payload = guarded_payload(status, body)
     data, ttl, latest = gbfs_document(payload)
     version = str(payload["version"])
-    records, warnings = parse_feeds(data, ttl, latest, version=version)
+    records, warnings = parse_feeds(data, ttl, latest, version=version, city=args.city)
     retrieved = finish(url, args.fixture, body, cached_at, ttl)
     warnings = with_fixture([*warnings, ttl_note(ttl), f"gbfs version: {version}"], args.fixture, cached_at)
-    lines = [f"Flamingo Auckland GBFS discovery ({len(records)} feeds)"]
+    lines = [f"Flamingo {CITIES[args.city]} GBFS discovery ({len(records)} feeds)"]
     if not records:
-        lines.append("No Auckland feeds were listed.")
+        lines.append(f"No {CITIES[args.city]} feeds were listed.")
     for record in records:
         lines.append(f"- {record['name']} {record['url']}")
     for warning in warnings:
@@ -741,7 +774,7 @@ def run_discovery(args: argparse.Namespace) -> int:
     lines.append(f"Publisher: {PUBLISHER}")
     return emit_success(
         records,
-        source_meta(url, latest_data=latest, retrieved_at=retrieved),
+        city_meta(source_meta(url, latest_data=latest, retrieved_at=retrieved), args.city),
         lines,
         as_json=args.json,
         as_geojson=False,
@@ -750,11 +783,13 @@ def run_discovery(args: argparse.Namespace) -> int:
 
 
 def run_system(args: argparse.Namespace) -> int:
-    url = SYSTEM_URL
+    url = feed_url("system", args.city)
     status, body, cached_at = response_for(url, args.fixture)
     payload = guarded_payload(status, body)
     data, ttl, latest = gbfs_document(payload)
     record, warnings, licence = parse_system(data, ttl)
+    if record["system_id"] != f"flamingo_{args.city.replace('-', '_')}":
+        raise SchemaError(f"system_id {record['system_id']} does not match the requested city {args.city}")
     retrieved = finish(url, args.fixture, body, cached_at, ttl)
     warnings = with_fixture([*warnings, ttl_note(ttl)], args.fixture, cached_at)
     lines = [
@@ -774,7 +809,7 @@ def run_system(args: argparse.Namespace) -> int:
     lines.append(f"Publisher: {PUBLISHER}")
     return emit_success(
         [record],
-        source_meta(url, licence=licence, latest_data=latest, retrieved_at=retrieved),
+        city_meta(source_meta(url, licence=licence, latest_data=latest, retrieved_at=retrieved), args.city),
         lines,
         as_json=args.json,
         as_geojson=False,
@@ -784,7 +819,7 @@ def run_system(args: argparse.Namespace) -> int:
 
 def run_vehicles(args: argparse.Namespace) -> int:
     vehicle_id = parse_vehicle_id(args.vehicle_id) if args.vehicle_id else None
-    url = VEHICLE_URL
+    url = feed_url("vehicles", args.city)
     status, body, cached_at = response_for(url, args.fixture)
     payload = guarded_payload(status, body)
     data, ttl, latest = gbfs_document(payload)
@@ -796,8 +831,8 @@ def run_vehicles(args: argparse.Namespace) -> int:
         vehicle_id=vehicle_id,
     )
     retrieved = finish(url, args.fixture, body, cached_at, ttl)
-    warnings = with_fixture(warnings, args.fixture, cached_at)
-    lines = [f"Flamingo current vehicles: showing {len(records)}"]
+    warnings = with_fixture([*snapshot_age_warning(latest), *warnings], args.fixture, cached_at)
+    lines = [f"Flamingo current vehicles in {CITIES[args.city]}: showing {len(records)}"]
     lines.append("Snapshot only. Not a trajectory. Positions are WGS84. Range is metres.")
     if not records:
         lines.append("No current vehicles matched.")
@@ -809,7 +844,9 @@ def run_vehicles(args: argparse.Namespace) -> int:
         )
         lines.append(f"- {record['vehicle_id']} {record['lat']}, {record['lon']} {range_text}")
     for warning in warnings:
-        if warning.startswith("suppressed") or warning.startswith("fixture") or warning.startswith("feed ttl"):
+        if warning.startswith("suppressed") or warning.startswith(
+            ("fixture", "feed ttl", "matched", "stale", "vehicle file states")
+        ):
             lines.append(warning)
     if latest:
         lines.append(f"Vehicle file last_updated: {latest}")
@@ -818,7 +855,7 @@ def run_vehicles(args: argparse.Namespace) -> int:
     lines.append("Reuse terms are license_id on system_information; this file does not repeat them.")
     return emit_success(
         records,
-        source_meta(url, latest_data=latest, retrieved_at=retrieved),
+        city_meta(source_meta(url, latest_data=latest, retrieved_at=retrieved), args.city),
         lines,
         as_json=args.json and args.format != "geojson",
         as_geojson=args.format == "geojson",
@@ -827,9 +864,9 @@ def run_vehicles(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> ArgumentParser:
-    parser = ArgumentParser(description="Read Flamingo Auckland GBFS current public data")
+    parser = ArgumentParser(description="Read Flamingo GBFS current public data for eight NZ cities")
     sub = parser.add_subparsers(dest="command", required=True)
-    discovery = sub.add_parser("discovery", help="list Auckland GBFS 3.0 feeds from gbfs.json")
+    discovery = sub.add_parser("discovery", help="list a city's GBFS feeds from gbfs.json")
     discovery.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     discovery.add_argument("--fixture", help="named fixture under tests/fixtures; not a live read")
     system = sub.add_parser("system", help="read system_information including license_id")
@@ -841,18 +878,20 @@ def build_parser() -> ArgumentParser:
     add_spatial_arguments(vehicles)
     vehicles.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     vehicles.add_argument("--fixture", help="named fixture under tests/fixtures; not a live read")
+    for command in (discovery, system, vehicles):
+        command.add_argument("--city", choices=tuple(CITIES), default=DEFAULT_CITY, help="city to read (default auckland)")
     return parser
 
 
 def error_source_url(argv: list[str]) -> str:
-    for token in argv:
-        if token == "system":
-            return SYSTEM_URL
-        if token == "vehicles":
-            return VEHICLE_URL
-        if token == "discovery":
-            return GBFS_URL
-    return GBFS_URL
+    city = DEFAULT_CITY
+    for index, token in enumerate(argv):
+        value = token.split("=", 1)[1] if token.startswith("--city=") else (
+            argv[index + 1] if token == "--city" and index + 1 < len(argv) else "")
+        if value in CITIES:
+            city = value
+    command = next((token for token in argv if token in COMMAND_FILES), "discovery")
+    return feed_url(command, city)
 
 
 def main(argv: list[str] | None = None) -> int:

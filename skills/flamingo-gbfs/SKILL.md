@@ -1,6 +1,6 @@
 ---
 name: flamingo-gbfs
-description: "Read Flamingo public Auckland GBFS 3.0 feeds for the feed list, system licence, and current vehicle positions. Use for keyless scooter locations and range in metres. Do not use for trip histories, trajectories, Ride Report aggregates, or GTFS timetables."
+description: "Find Flamingo e-scooters available now in Auckland, Christchurch, Wellington, Porirua, Tauranga, Dunedin, Palmerston North and Waimakariri: how many there are, where they are and their range in metres. Use for scooters near a place or a city's current scooter count. Flamingo only, not Lime or other operators. Do not use for trip histories, trajectories, Ride Report aggregates, or GTFS timetables."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,14 +19,14 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://data.rideflamingo.com/gbfs/3/auckland/gbfs.json"
   thecolab.allowed_domains: "data.rideflamingo.com"
-  thecolab.last_verified: "2026-10-11"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
-# Flamingo Auckland GBFS
+# Flamingo e-scooters (GBFS)
 
-Read the public Auckland GBFS 3.0 files on `data.rideflamingo.com`. Use
+Read the public GBFS 3.x files for eight NZ cities on `data.rideflamingo.com`. Use
 `scripts/cli.py`. Every data command accepts `--json`. Human text is the default.
 
 `vehicles` returns the current `vehicle_status` snapshot only. It does not
@@ -40,13 +40,23 @@ verified licence, timestamps, and bounds.
 python3 scripts/cli.py discovery --json
 python3 scripts/cli.py system --json
 python3 scripts/cli.py vehicles --limit 20 --json
+python3 scripts/cli.py vehicles --city christchurch --limit 20 --json
 python3 scripts/cli.py vehicles --bbox 174.6,-37.0,174.9,-36.7 --limit 5 --format geojson
 ```
 
-`discovery` lists feeds whose URLs stay on the Auckland GBFS path. `system`
+Every command takes `--city`: `auckland` (the default), `christchurch`,
+`dunedin`, `palmerston-north`, `porirua`, `tauranga`, `waimakariri` or
+`wellington`. Any other city is an error. Say which city an answer is for
+(`meta.city`).
+
+`discovery` lists feeds whose URLs stay on that city's GBFS path. `system`
 reads `license_id` from `system_information`. `vehicles` reads current
 positions. `--bbox` keeps points inside the box after that single download.
 `--limit` is 1 to 100. `--format geojson` emits a WGS84 FeatureCollection.
+
+The city's total is the `source vehicle_count` line in `warnings`; it includes
+reserved and disabled scooters (`is_reserved`, `is_disabled`). A `stale:` warning
+means the source has not updated for over an hour: do not call those positions current.
 
 ## Boundaries
 
