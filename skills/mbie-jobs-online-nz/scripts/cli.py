@@ -5,9 +5,9 @@ from datetime import date
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3];sys.path.insert(0,str(ROOT/"lib"))
 import nzfetch  # noqa: E402
-from jobs_online import parse_jobs_csv  # noqa: E402
+from jobs_online import discover_latest_csv,parse_jobs_csv,quarters_behind  # noqa: E402
 from result_contract import result_envelope,utc_now  # noqa: E402
-URL="https://www.mbie.govt.nz/assets/Data-Files/Business-employment/Employment-skills/Labour-market-reports/Jobs-online-quarterly/jobs-online-all-unadjusted-quarterly-data-consolidated-march-2026.csv";ALLOWED={"mbie.govt.nz","www.mbie.govt.nz"};WARN=["Advertised-vacancy indices are not employment, hiring or unique job-opening counts.","Quarterly series are unadjusted; prefer annual comparisons.","Do not combine with listing counts unless definitions and deduplication are explicit."]
+INDEX="https://www.mbie.govt.nz/business-and-employment/employment-and-skills/labour-market-reports-data-and-analysis/jobs-online";ALLOWED={"mbie.govt.nz","www.mbie.govt.nz"};WARN=["Advertised-vacancy indices are not employment, hiring or unique job-opening counts.","Quarterly series are unadjusted; prefer annual comparisons.","Do not combine with listing counts unless definitions and deduplication are explicit."]
 def parser():
  r=argparse.ArgumentParser(description=__doc__);c=r.add_subparsers(dest="command",required=True)
  x=c.add_parser("latest");x.add_argument("--limit",type=int,default=50);x.add_argument("--json",action="store_true")
@@ -22,8 +22,13 @@ def parse_input_date(value,option):
  except ValueError as exc:raise LookupError(f"{option} must be a valid YYYY-MM-DD date") from exc
  if parsed.isoformat()!=value:raise LookupError(f"{option} must be a valid YYYY-MM-DD date")
  return parsed
+def select(rows,column,term,what):
+ """Rows whose label contains the term; an unknown label is an error, not an empty success."""
+ found=[r for r in rows if term.casefold() in r[column].casefold()]
+ if not found:raise LookupError(f"no {what} matches {term!r}; published values: {', '.join(sorted({r[column] for r in rows}))}")
+ return found
 def main():
- a=parser().parse_args();stamp=utc_now()
+ a=parser().parse_args();stamp=utc_now();warnings=list(WARN);source=INDEX;meta={"publisher":"Ministry of Business, Innovation and Employment","retrieved_at":stamp};freshness="quarterly"
  try:
   if not 1<=a.limit<=100:raise LookupError("--limit must be between 1 and 100")
   start=end=None
@@ -35,22 +40,36 @@ def main():
    term=(a.query if a.command=="occupation" else a.name).strip()
    if not term:raise LookupError(f"{a.command} filter must not be empty")
   if a.command=="definitions":
-   data={"AVI":"All Vacancies Index based on raw unweighted advertisements from four job boards","unit":"index, not a vacancy count","seasonal_adjustment":"quarterly series are unadjusted","deduplication":"duplicates within and across job boards and months are removed","source_url":URL,"retrieved_at":stamp}
+   data={"AVI":"All Vacancies Index based on raw unweighted advertisements from four job boards","unit":"index, not a vacancy count","seasonal_adjustment":"quarterly series are unadjusted","deduplication":"duplicates within and across job boards and months are removed","source_url":INDEX,"retrieved_at":stamp}
   else:
-   body,_,_=nzfetch.fetch_bytes(URL,timeout=45,allowed_hosts=ALLOWED);rows=parse_jobs_csv(body.decode("utf-8-sig"),URL,stamp)
+   body,source,quarter,how=discover_latest_csv(nzfetch,INDEX,ALLOWED,date.fromisoformat(stamp[:10]))
+   rows=parse_jobs_csv(body.decode("utf-8-sig"),source,stamp);newest=max(r["period"] for r in rows)
+   if newest[:7]!=quarter:raise ValueError(f"file named for {quarter} holds data to {newest}; refusing to label it")
+   freshness=f"data to the {quarter} quarter";meta.update(latest_data=newest,data_quarter=quarter,first_period=min(r["period"] for r in rows),file_found_by=how)
+   behind=quarters_behind(quarter,date.fromisoformat(stamp[:10]))
+   if behind>2:warnings.append(f"STALE: the newest file found is {quarter}, {behind} quarters old. A newer release may exist under another name; check {INDEX}")
+   if how!="index page":warnings.append("MBIE's index page could not be read, so the newest file was found by its published quarterly file name. A renamed newer file would be missed.")
    if a.command=="latest":
-    latest=max(r["period"] for r in rows);rows=[r for r in rows if r["period"]==latest]
-   elif a.command in {"occupation","industry"}:needle=term.casefold();rows=[r for r in rows if r["dimension"]==a.command and needle in r["series"].casefold()]
-   elif a.command=="region":rows=[r for r in rows if term.casefold() in r["geography"].casefold()]
+    rows=[r for r in rows if r["period"]==newest]
+   elif a.command in {"occupation","industry"}:rows=select([r for r in rows if r["dimension"]==a.command],"series",term,a.command)
+   elif a.command=="region":rows=select(rows,"geography",term,"region")
    elif a.command=="skill-level":
     labels={1:"Highly-Skilled",2:"Skilled",3:"Semi-Skilled",4:"Low-Skilled",5:"Unskilled"}
     rows=[r for r in rows if r["dimension"]=="skill_level" and r["series"]==labels[a.number]]
    else:
-    rows=[r for r in rows if start<=date.fromisoformat(r["period"])<=end]
-   data=rows[:a.limit]
-  env=result_envelope(ok=True,source_name="MBIE Jobs Online",source_url=URL,retrieved_at=stamp,freshness="quarterly consolidated file; page updated 15 July 2026",query=vars(a),data=data,warnings=WARN,blocked=False)
+    first=meta["first_period"];rows=[r for r in rows if start<=date.fromisoformat(r["period"])<=end]
+    if not rows:raise LookupError(f"no published quarter between {start} and {end}; data runs {first} to {newest}")
+    if str(end)>newest:warnings.append(f"The range runs past the newest published quarter ({newest}).")
+    if str(start)<first:warnings.append(f"The range starts before the first published quarter ({first}).")
+   # The file runs oldest first; without this a bounded lookup returns only 2010 figures.
+   if a.command in {"occupation","industry","region","skill-level"}:rows=sorted(rows,key=lambda r:r["period"],reverse=True)
+   data=rows[:a.limit];meta.update(matched=len(rows),returned=len(data),complete=len(data)==len(rows))
+   if len(data)<len(rows):warnings.append(f"Partial: showing {len(data)} of {len(rows)} matching rows. Raise --limit (maximum 100) or narrow the query.")
+  env=result_envelope(ok=True,source_name="MBIE Jobs Online",source_url=source,retrieved_at=stamp,freshness=freshness,query=vars(a),data=data,warnings=warnings,blocked=False);env["meta"]={"source_url":source,**meta}
   if a.json:print(json.dumps(env,indent=2,ensure_ascii=False))
-  else:print(json.dumps(data,indent=2,ensure_ascii=False))
+  else:
+   print(json.dumps(data,indent=2,ensure_ascii=False))
+   for line in (f"{freshness}; source {source}; retrieved {stamp}",*warnings):print(line,file=sys.stderr)
   return 0
  except LookupError as e:print(json.dumps({"error":"invalid_input","message":str(e)}),file=sys.stderr);return 2
  except ValueError as e:print(json.dumps({"error":"source_schema_failure","message":str(e)}),file=sys.stderr);return 6
