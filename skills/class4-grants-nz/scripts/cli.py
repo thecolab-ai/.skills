@@ -228,13 +228,15 @@ def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
     if "html" in (content_type or "").lower() or head.startswith("<!doctype html") or head.startswith("<html") or "incapsula" in head:
         die(f"network error downloading grants CSV: blocked HTML response from {GRANTS_CSV_URL}", code=4)
     try:
-        reader = csv.DictReader(io.StringIO(text, newline=""))
+        reader = csv.DictReader(io.StringIO(text, newline=""), strict=True)
         fieldnames = [name.strip() for name in reader.fieldnames or ()]
         reader.fieldnames = fieldnames
         missing = [col for col in REQUIRED_CSV_COLUMNS if col not in fieldnames]
         if missing:
             die(f"unexpected grants CSV schema: missing required column(s): {', '.join(missing)}", code=6)
         amounts = amount_columns(fieldnames)
+        if not text.endswith("\n"):
+            die("unexpected grants CSV schema: the file stops part-way through a line, so part of it is missing", code=6)
         empty = True
         for row in reader:
             empty = False
@@ -244,8 +246,6 @@ def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
             yield {**row, **{name: row[header] for name, header in amounts.items()}}
         if empty:
             die("unexpected grants CSV schema: header but no rows", code=6)
-        if not text.endswith("\n"):
-            die("unexpected grants CSV schema: the file stops part-way through a line, so part of it is missing", code=6)
     except csv.Error as e:
         die(f"invalid grants CSV: {e}", code=6)
 
@@ -330,10 +330,10 @@ def render_datasets(payload: dict[str, Any]) -> None:
 def cmd_preview(args: argparse.Namespace) -> None:
     rows = []
     retrieved_at = utc_now()
+    # Every row is read, even for a few, because that is what shows the file is whole.
     for row in csv_rows():
-        rows.append(clean_row(row))
-        if len(rows) >= args.limit:
-            break
+        if len(rows) < args.limit:
+            rows.append(clean_row(row))
     payload = {"kind": "preview", "source_url": GRANTS_CSV_URL, "retrieved_at": retrieved_at, "count": len(rows), "records": rows}
     emit(payload, args.json, render_records)
 

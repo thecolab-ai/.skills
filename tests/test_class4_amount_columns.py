@@ -110,6 +110,21 @@ class Class4AmountColumnTests(unittest.TestCase):
                     self.assertEqual((code, out), (6, ""))
                     self.assertIn("part of", err)
 
+    def test_a_few_rows_are_not_shown_from_a_file_cut_off_part_way(self):
+        """Regression: preview stopped at its limit, so it never saw that the rest was missing."""
+        lines = (HEADER.format(*NEW) + ROWS).splitlines(True)
+        body = lines[0] + lines[1] + lines[2]
+        code, out, _ = run("class4-grants-nz", body, "preview", "--limit", "1", "--json")
+        self.assertEqual((code, json.loads(out)["count"]), (0, 1))
+        first = len(lines[0] + lines[1])
+        for cut in (first - 1, first - 3, first + 12, len(body) - 1):
+            code, out, err = run("class4-grants-nz", body[:cut], "preview", "--limit", "1", "--json")
+            self.assertEqual((code, out), (6, ""), body[:cut][-12:])
+        # A quote that is never closed takes in the rest of the file.
+        for skill, command in (*COMMANDS, ("class4-grants-nz", "preview")):
+            cells = lines[2].rstrip("\n").rsplit(",", 1)
+            self.assertEqual(run(skill, lines[0] + lines[1] + cells[0] + ',"' + cells[1] + "\n", command, "--json")[:2], (6, ""), skill)
+
     def test_unreadable_amounts_are_counted(self):
         body = HEADER.format(*NEW) + ROWS.replace("6670.04,6670.04", "6670.04,NZD6670.04")
         for skill, command in COMMANDS:

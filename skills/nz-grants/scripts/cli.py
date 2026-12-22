@@ -212,7 +212,7 @@ def csv_rows(url: str | None = None, timeout: int = 90, filters: Iterable[str] =
     if not content or content.startswith(("<", "{", "[")):
         raise SourceSchemaError("source schema: expected Class 4 CSV data")
     try:
-        reader = csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text), strict=True)
         fieldnames = [name.strip() for name in reader.fieldnames or ()]
         reader.fieldnames = fieldnames
         amounts = amount_columns(fieldnames)
