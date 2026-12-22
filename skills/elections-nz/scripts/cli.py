@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 import nzfetch  # noqa: E402
 from election_results import (  # noqa: E402
     candidate_matches,
+    normalise_name,
     parse_document_links,
     parse_overall_results,
     parse_turnout,
@@ -26,6 +27,7 @@ from political_finance import (  # noqa: E402
     parse_expense_aggregates,
     parse_reporting_rules,
 )
+import results_pages as pages  # noqa: E402
 from result_contract import result_envelope, utc_now  # noqa: E402
 
 ALLOWED = {"elections.nz", "www.elections.nz", "electionresults.govt.nz", "www.electionresults.govt.nz", "archive.electionresults.govt.nz"}
@@ -39,6 +41,27 @@ RESULT_HOSTS = ("https://archive.electionresults.govt.nz", "https://electionresu
 # party-votes-and-turnout-by-electorate,winning-electorate-candidates}.csv.
 # Earlier 2005-2014 archives use the legacy e9 layout and answer HTTP 404 here.
 SUPPORTED_RESULT_YEARS = {2017, 2020, 2023}
+
+
+# 2026 results are HTML pages. The detailed CSV files, including turnout, are due
+# "by Friday 29 January" (2027) according to the results site.
+PAGE_RESULT_YEARS = {2026}
+MAX_ELECTORATES = 5
+
+
+class ResultsBlocked(Exception):
+    """The 2026 results site refused or challenged the request; it is not bypassed."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__(
+            f"the Electoral Commission's 2026 results site blocked this request, so no results were read. This tool does not get around "
+            f"the site's access check. Open {url} in a browser, or try again later from a New Zealand connection."
+        )
+        self.url = url
+
+
+class NotPublished(Exception):
+    """The figure is not part of the 2026 results published so far."""
 
 
 class ExportNotFound(Exception):
@@ -62,6 +85,69 @@ def fetch_results_export(year: int, filename: str) -> tuple[str, str]:
                 raise
             tried.append(url)
     raise ExportNotFound(tried)
+
+
+def fetch_page(url: str) -> str:
+    try:
+        return nzfetch.fetch_text(url, timeout=30, allowed_hosts=ALLOWED)
+    except nzfetch.RateLimited:
+        raise
+    except nzfetch.Blocked as exc:
+        raise ResultsBlocked(url) from exc
+
+
+def results_2026(args: argparse.Namespace, retrieved_at: str) -> tuple[list[dict[str, object]], str, dict[str, object], list[str]]:
+    """Answer a results command from the 2026 pages: (rows, source URL, page status, notes)."""
+    url = {"candidate": pages.CANDIDATES_URL, "electorate": pages.STATUS_URL}.get(args.command, pages.OVERALL_URL)
+    notes = ["The Commission declares the official count by notice in the NZ Gazette; these are the figures on its results site."]
+    try:
+        if args.command == "turnout":
+            raise NotPublished("2026 turnout is not published yet. The Electoral Commission expects its detailed files by 29 January 2027.")
+        html = fetch_page(url)
+        if args.command in {"results", "party-vote"}:
+            return pages.parse_overall(html, url, retrieved_at), url, pages.page_status(html), notes
+        if args.command == "candidate":
+            found = [row for row in pages.parse_successful_candidates(html, url, retrieved_at) if candidate_matches(str(row["candidate"]), args.name)]
+            notes.append("Only successful candidates are listed. Use 'electorate NAME' for every candidate's votes there.")
+            return found, url, pages.page_status(html), notes
+        links = pages.parse_electorate_links(html)
+        wanted = normalise_name(args.name)
+        if not wanted:
+            raise UsageError("give an electorate name")
+        names = [name for name in links if normalise_name(name) == wanted] or [name for name in links if wanted in normalise_name(name)]
+        if len(names) > MAX_ELECTORATES:
+            raise UsageError(f"{args.name!r} matches {len(names)} electorates; give a fuller name: {', '.join(names)}")
+        found = []
+        if names:
+            winners = {row["electorate"]: row for row in pages.parse_successful_candidates(fetch_page(pages.CANDIDATES_URL), pages.CANDIDATES_URL, retrieved_at)}
+            if len(names) > args.limit:
+                notes.append(f"Showing {args.limit} of {len(names)} matching electorates; raise --limit for the rest.")
+            for name in names[: args.limit]:
+                record = pages.parse_electorate(fetch_page(links[name]), name, links[name], retrieved_at)
+                winner = winners.get(name)
+                if winner is None or winner["candidate"] != record["winning_candidate"]["candidate"]:
+                    raise ValueError(f"2026 pages disagree about who won {name}")
+                record["winning_candidate"]["party"] = winner["party"]
+                found.append(record)
+            notes.append("The results pages do not give losing candidates' parties or turnout.")
+        return found, url, pages.page_status(html), notes
+    except pages.ChallengePage as exc:
+        raise ResultsBlocked(url) from exc
+
+
+def print_2026(command: str, data: list[dict[str, object]], notes: list[str]) -> None:
+    for row in data:
+        if command == "electorate":
+            winner = row["winning_candidate"]
+            print(f"{row['electorate']}: {winner['candidate']} ({winner['party']}), {winner['valid_votes']:,} votes, majority {winner['majority']:,}")
+            for title, key, name in (("Candidate votes", "candidates", "candidate"), ("Party votes", "party_votes", "party")):
+                print(f"  {title}: " + "; ".join(f"{item[name]} {item['votes']:,}" for item in row[key]))
+        elif command == "candidate":
+            print(f"{row['candidate']} | {row['party']} | {row['seat']}")
+        else:
+            print(f"{row['party']}: {row['party_votes']:,} party votes ({row['party_vote_percentage']}%), {row['electorate_seats']} electorate + {row['list_seats']} list = {row['total_seats']} seats")
+    if not data: print("No matching records in this official publication.")
+    for note in notes: print(f"Note: {note}")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -89,7 +175,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = build_parser().parse_args(); retrieved_at = utc_now()
+    args = build_parser().parse_args(); retrieved_at = utc_now(); warnings = WARNINGS
     try:
         if not 1 <= args.limit <= 100: raise UsageError("--limit must be between 1 and 100")
         if args.command in {"finance-aggregates", "finance-rules"}:
@@ -105,8 +191,15 @@ def main() -> int:
                 parser = parse_annual_aggregates if args.kind == "annual" else parse_expense_aggregates
                 data = filter_party(parser(html, source_url, retrieved_at, args.year), args.party)[:args.limit]
             freshness = "official Commission-published finance page observed at retrieval time"
+        elif getattr(args, "year", None) in PAGE_RESULT_YEARS:
+            rows, source_url, status, notes = results_2026(args, retrieved_at)
+            warnings = notes + ([status["update_note"]] if status["update_note"] else []) + WARNINGS
+            if status["result_status"] != "official": warnings.insert(0, "PRELIMINARY: this is not the official count.")
+            if len(rows) > args.limit: warnings.insert(0, f"Showing {args.limit} of {len(rows)} records; raise --limit for the rest.")
+            data = [{key: value for key, value in row.items() if value is not None or key in {"turnout", "category", "electorate"}} for row in rows[:args.limit]]
+            freshness = f"{status['result_status']} 2026 general-election result. {status['update_note'] or 'The page gives no update date.'}"
         elif hasattr(args, "year"):
-            if args.year not in SUPPORTED_RESULT_YEARS: raise UsageError("unsupported general-election year; supported CSV export years are 2017, 2020, 2023 (2005-2014 use legacy e9 archive exports)")
+            if args.year not in SUPPORTED_RESULT_YEARS: raise UsageError("unsupported general-election year; supported years are 2017, 2020, 2023 and 2026 (2005-2014 use legacy e9 archive exports)")
             filename = "overall-results-summary.csv" if args.command in {"results", "party-vote"} else "party-votes-and-turnout-by-electorate.csv"
             if args.command == "candidate": filename = "winning-electorate-candidates.csv"
             source_url, text = fetch_results_export(args.year, filename)
@@ -142,12 +235,18 @@ def main() -> int:
             html = nzfetch.fetch_text(source_url, timeout=30, allowed_hosts=ALLOWED)
             data = parse_document_links(html, source_url, retrieved_at, query)[:args.limit]
             freshness = "official finance publication; reporting period varies by document"
-        envelope = result_envelope(ok=True, source_name="New Zealand Electoral Commission", source_url=source_url, retrieved_at=retrieved_at, freshness=freshness, query=vars(args), data=data, warnings=WARNINGS, blocked=False)
+        envelope = result_envelope(ok=True, source_name="New Zealand Electoral Commission", source_url=source_url, retrieved_at=retrieved_at, freshness=freshness, query=vars(args), data=data, warnings=warnings, blocked=False)
         if args.json: print(json.dumps(envelope, ensure_ascii=False, indent=2, allow_nan=False))
+        elif getattr(args, "year", None) in PAGE_RESULT_YEARS and not args.command.startswith("finance"):
+            print_2026(args.command, data, warnings)
         else:
             for row in data: print(" | ".join(str(value) for key, value in row.items() if key not in {"retrieved_at", "context"})[:1000])
             if not data: print("No matching records in this official publication.")
         return 0
+    except ResultsBlocked as exc:
+        print(json.dumps({"error":"blocked","url":exc.url,"message":str(exc)}, allow_nan=False), file=sys.stderr); return 4
+    except NotPublished as exc:
+        print(json.dumps({"error":"not_published_yet","message":str(exc)}, allow_nan=False), file=sys.stderr); return 7
     except ExportNotFound as exc:
         # Permanent source drift, not an outage: exit 6 so callers and smokes cannot read it as transient.
         print(json.dumps({"error":"export_not_found","http_status":404,"tried_urls":exc.urls,"message":str(exc)}, allow_nan=False), file=sys.stderr); return 6
