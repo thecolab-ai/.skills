@@ -67,7 +67,7 @@ def _format_human(rows: list[dict[str, object]], notes: list[str]) -> str:
 
 def _detail(row: dict[str, object], retrieved_at: str) -> dict[str, object]:
     url = str(row["source_url"])
-    return {**row, **parse_detail(nzfetch.fetch_text(url, timeout=20, allowed_hosts=HOSTS), url, retrieved_at)}
+    return {**row, **parse_detail(nzfetch.fetch_text(url, timeout=20, browser_headers=False, allowed_hosts=HOSTS), url, retrieved_at)}
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -96,9 +96,9 @@ def main() -> int:
             if not ident or ident in {".", ".."} or ".." in ident or not RECALL_ID_RE.fullmatch(ident):
                 raise LookupError("invalid MPI recall identifier")
             url = BASE + "/" + urllib.parse.quote(ident)
-            data = [parse_detail(nzfetch.fetch_text(url, timeout=20, allowed_hosts=HOSTS), url, retrieved_at)]
+            data = [parse_detail(nzfetch.fetch_text(url, timeout=20, browser_headers=False, allowed_hosts=HOSTS), url, retrieved_at)]
         else:
-            rows = parse_list(nzfetch.fetch_text(BASE, timeout=20, allowed_hosts=HOSTS), BASE, retrieved_at)
+            rows = parse_list(nzfetch.fetch_text(BASE, timeout=20, browser_headers=False, allowed_hosts=HOSTS), BASE, retrieved_at)
             scan_limit = args.limit if args.command == "latest" else min(100, max(20, args.limit * 4))
             scan_limit = min(len(rows), scan_limit)
             if args.command != "latest":
