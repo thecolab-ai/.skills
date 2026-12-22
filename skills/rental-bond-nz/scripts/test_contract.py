@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Deterministic repository contract test plus offline monthly bond CSV checks."""
+"""Deterministic repository contract test plus offline checks against trimmed real responses."""
 import io
 import json
+import subprocess
 import sys
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
@@ -14,54 +15,142 @@ import cli  # noqa: E402
 from contract_test import run_contract_test  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
-# Excerpts (header + Aug-Oct 2026 rows) of the real Tenancy Services releases,
-# captured 2026-12-15. The previous "-v2.csv" monthly links returned HTTP 404.
+# Trimmed real responses. Monthly CSVs captured 2026-12-15; the index page,
+# quarterly CSV and market-rent pages captured 2026-12-22.
+ASSETS = "https://www.tenancy.govt.nz/assets/Uploads/Tenancy/Rental-bond-data/"
+DATA_PAGE = "https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/"
+RENT_PAGE = "https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/?location="
 CAPTURED = {
-    cli.TENANCY_BOND_DATASETS["tla"]["url"]: "detailed-monthly-tla-tenancy-december-2026-excerpt.csv",
-    cli.TENANCY_BOND_DATASETS["region"]["url"]: "detailed-monthly-region-tenancy-december-2026-excerpt.csv",
+    DATA_PAGE: "rental-bond-data-page-excerpt.html",
+    ASSETS + "detailed-monthly-tla-tenancy-december-2026.csv": "detailed-monthly-tla-tenancy-december-2026-excerpt.csv",
+    ASSETS + "detailed-monthly-region-tenancy-december-2026.csv": "detailed-monthly-region-tenancy-december-2026-excerpt.csv",
+    ASSETS + "detailed-quarterly-tenancy-q1-2020q3-november-2026.csv": "detailed-quarterly-tenancy-november-2026-excerpt.csv",
+    RENT_PAGE + "Auckland+-+Avondale&action_doSearchValues=Find+Rent": "market-rent-auckland-avondale.html",
+    # The live site ignores a wrong city and answers for the suburb it knows.
+    RENT_PAGE + "Dunedin+-+Avondale&action_doSearchValues=Find+Rent": "market-rent-auckland-avondale.html",
+    RENT_PAGE + "Avondale&action_doSearchValues=Find+Rent": "market-rent-multiple-avond.html",
+    RENT_PAGE + "Nowhereville&action_doSearchValues=Find+Rent": "market-rent-no-results.html",
 }
 
 
-def run_cli(argv):
-    fetched = []
+def run_cli(argv, overrides=None, error=None):
+    """Run the real CLI with only the network replaced. Unknown URLs are 404s."""
+    overrides = overrides or {}
 
     def fake_fetch_bytes(url, **_kw):
-        fetched.append(url)
-        if url not in CAPTURED:
+        if error:
+            raise error
+        key = url.split("?m=")[0]
+        if key in overrides:
+            return overrides[key], "text/plain", url
+        if key not in CAPTURED:
             raise cli.nzfetch.FetchError(f"HTTP 404 from {url}")
-        return (FIXTURES / CAPTURED[url]).read_bytes(), "text/csv", url
+        return (FIXTURES / CAPTURED[key]).read_bytes(), "text/plain", url
 
     out, err = io.StringIO(), io.StringIO()
     with patch.object(cli.nzfetch, "fetch_bytes", fake_fetch_bytes), redirect_stdout(out), redirect_stderr(err):
-        code = cli.main(argv)
-    return code, out.getvalue(), fetched
+        code = cli.main([*argv, "--json"])
+    return code, json.loads(out.getvalue())
 
 
-def monthly_csv_checks():
+def quarterly_checks():
+    code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", "2026-07"])
+    assert code == 0, data
+    rows = [r for r in data["records"] if r["dwelling_type"] == "ALL" and r["bedrooms"] == "ALL"]
+    assert [(r["location_id"], r["location"], r["median_rent"]) for r in rows] == [
+        ("133100", "Avondale Central (Auckland)", 615),
+        ("327500", "Avondale (Christchurch City)", 590),
+    ], rows
+    assert data["latest_data"] == "2026-07" and "one-bedroom" in " ".join(data["warnings"]), data
+    assert "q1-2020q3-november-2026.csv" in data["source_url"]
+    print("[PASS] fixture quarterly suburb search finds the current file and joins SA2 names")
+
+    code, data = run_cli(["bonds", "--scope", "quarter", "--area", "170802"])
+    assert code == 0 and data["records"][0]["location"] == "170802" and not data["records"][0]["location_named"]
+    code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Atlantis"])
+    assert code == 2 and "unknown area" in data["message"], data
+    code, data = run_cli(["bonds", "--scope", "quarter", "--from", "2027-01"])
+    assert code == 2 and "covers 2026-04 to 2026-07" in data["message"], data
+    code, data = run_cli(["bonds", "--scope", "quarter", "--from", "2019-01", "--limit", "1"])
+    assert code == 0 and data["truncated"] and any(w.startswith("Partial") for w in data["warnings"]), data
+    print("[PASS] fixture unknown codes, unknown areas and periods outside the file are explicit")
+
+
+def monthly_checks():
     for scope in ("tla", "region"):
-        assert "-v2.csv" not in cli.TENANCY_BOND_DATASETS[scope]["url"]
-        code, out, fetched = run_cli(["bonds", "--scope", scope, "--from", "2026-08", "--json"])
-        assert code == 0 and fetched == [cli.TENANCY_BOND_DATASETS[scope]["url"]], (scope, code, fetched)
-        payload = json.loads(out)
-        rows = [(r["time_frame"], r["location"], r["lodged_bonds"], r["median_rent"]) for r in payload["records"]]
-        assert rows == [
+        code, data = run_cli(["bonds", "--scope", scope, "--from", "2026-08"])
+        rows = [(r["time_frame"], r["location"], r["lodged_bonds"], r["median_rent"]) for r in data["records"]]
+        assert code == 0 and rows == [
             ("2026-08", "ALL", 13605, 595),
             ("2026-09", "ALL", 13164, 595),
             ("2026-10", "ALL", 13503, 600),
         ], (scope, rows)
-        assert payload["records"][-1]["active_bonds"] == 525453
+        assert data["records"][-1]["active_bonds"] == 525453 and data["latest_data"] == "2026-10"
+    code, data = run_cli(["bonds", "--scope", "tla", "--area", "Taupō", "--from", "2026-10"])
+    assert code == 0 and [r["location"] for r in data["records"]] == ["Taupo District"], data
     print("[PASS] fixture monthly TLA and region bond CSVs (real excerpts)")
 
-    code, out, _ = run_cli(["bonds", "--scope", "tla", "--area", "Auckland", "--json"])
-    rows = [(r["time_frame"], r["location"], r["median_rent"]) for r in json.loads(out)["records"]]
-    assert code == 0 and rows == [
-        ("2026-08", "Auckland", 650),
-        ("2026-09", "Auckland", 640),
-        ("2026-10", "Auckland", 650),
-    ], rows
-    print("[PASS] fixture monthly TLA area filter (real excerpt)")
+
+def file_discovery_checks():
+    page = (FIXTURES / CAPTURED[DATA_PAGE]).read_text(encoding="utf-8")
+    newer = page.replace("tla-tenancy-december-2026", "tla-tenancy-january-2027").replace("to October 2026", "to November 2026")
+    monthly = (FIXTURES / "detailed-monthly-tla-tenancy-december-2026-excerpt.csv").read_bytes()
+    both = {
+        DATA_PAGE: (page + newer).encode(),
+        ASSETS + "detailed-monthly-tla-tenancy-january-2027.csv": monthly,
+    }
+    code, data = run_cli(["bonds", "--limit", "1"], both)
+    assert code == 0 and "january-2027" in data["source_url"], data
+    assert any("runs to 2026-11" in w for w in data["warnings"]), data["warnings"]
+    code, data = run_cli(["bonds"], {DATA_PAGE: b"<html>redesigned</html>"})
+    assert code == 6 and data["error"] == "schema_failure", data
+    renamed = monthly.replace(b'"Median Rent"', b'"Typical Rent"')
+    code, data = run_cli(["bonds"], {ASSETS + "detailed-monthly-tla-tenancy-december-2026.csv": renamed})
+    assert code == 6 and "Median Rent" in data["message"], data
+    print("[PASS] fixture newest file is chosen; stale, missing and changed files are reported")
+
+
+def market_rent_checks():
+    code, data = run_cli(["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--property-type", "house"])
+    assert code == 0, data
+    assert [r["median_rent"] for r in data["records"]] == [620, 580, 650, 770, 850], data["records"]
+    assert {r["property_type"] for r in data["records"]} == {"House"}
+    assert data["finder"]["period"] == "2026-05" and data["all_dwellings"]["median_rent"] == 600
+    assert any("one-bedroom" in w for w in data["warnings"])
+    print("[PASS] fixture market rent is read from the public results page")
+
+    for argv, text in (
+        (["--area", "Dunedin - Avondale"], "answered with 'Auckland - Avondale'"),
+        (["--area", "Avondale"], "Christchurch - Avondale"),
+        (["--area", "Nowhereville"], "no market-rent results"),
+        (["--area", "Auckland - Avondale", "--period", "2025-10"], "01 May 2026 - 31 Oct 2026"),
+        (["--area", "Auckland - Avondale", "--property-type", "castle"], "unknown property type"),
+    ):
+        code, data = run_cli(["market-rent", *argv])
+        assert code == 2 and data["error"] == "invalid_input" and text in data["message"], (argv, data)
+    code, data = run_cli(["market-rent", "--area", "Auckland - Avondale", "--bedrooms", "9"])
+    assert code == 0 and data["records"] == [] and "no figure for that combination" in data["warnings"][0], data
+    code, data = run_cli(["areas", "--query", "Avondale"])
+    assert code == 0 and [a["value"] for a in data["areas"]] == ["Auckland - Avondale", "Christchurch - Avondale"], data
+    print("[PASS] fixture wrong city, ambiguous, unknown and unpublished market-rent requests are explicit")
+
+
+def outage_checks():
+    import smoke_test
+
+    code, data = run_cli(["bonds"], error=cli.nzfetch.Blocked("HTTP 403 by Incapsula"))
+    assert code == 4 and data["error"] == "blocked" and "Incapsula" in data["message"], data
+    process = subprocess.CompletedProcess([], code, stdout=json.dumps(data), stderr="")
+    assert "HTTP 403 by Incapsula" in smoke_test.skip_reason(process)
+    code, data = run_cli(["market-rent", "--area", "Auckland - Karori"])
+    assert code == 5 and "HTTP 404" in data["message"], data
+    print("[PASS] fixture blocks and outages keep the real error, and smoke skips repeat it")
 
 
 if __name__ == "__main__":
-    monthly_csv_checks()
+    quarterly_checks()
+    monthly_checks()
+    file_discovery_checks()
+    market_rent_checks()
+    outage_checks()
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))
