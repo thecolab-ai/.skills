@@ -32,3 +32,9 @@ r=subprocess.run([sys.executable,str(S/"scripts"/"cli.py"),"latest","--limit","2
 if r.returncode==0: assert json.loads(r.stdout)["data"]; print("[PASS] live Medsafe recall results")
 elif r.returncode in {4,5}: print(f"[SKIP] network Medsafe unavailable: {r.stderr.strip()}")
 else: print(r.stderr,file=sys.stderr); raise SystemExit(1)
+r=subprocess.run([sys.executable,str(S/"scripts"/"cli.py"),"medicine","olanzapine","--json"],capture_output=True,text=True,timeout=70)
+if r.returncode==0:
+    payload=json.loads(r.stdout); assert "Zypine" in payload["query"]["coverage"]["ingredient_lookup"]["brands_checked"]
+    assert any(row["id"]=="33362" for row in payload["data"]); print("[PASS] live Medsafe ingredient-to-brand recall lookup")
+elif r.returncode in {4,5}: print(f"[SKIP] network Medsafe unavailable: {r.stderr.strip()}")
+else: print(r.stderr,file=sys.stderr); raise SystemExit(1)
