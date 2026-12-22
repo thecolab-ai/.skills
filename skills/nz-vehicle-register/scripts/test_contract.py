@@ -83,7 +83,8 @@ class Server:
                 return data["service"]
             if url.startswith(base + "/") and url.endswith("/query"):
                 self.queries.append((key, params))
-                return self.broken.get("query") or self.query(ROWS[key], params)
+                reply = self.broken.get("query") or self.query(ROWS[key], params)
+                return self.broken["alter"](params, reply) if "alter" in self.broken else reply
             if url.startswith(base + "/"):
                 dropped = self.broken.get("drop")
                 return {**data["layer"], "fields": [f for f in data["layer"]["fields"] if f["name"] != dropped]}
@@ -271,6 +272,60 @@ def check_failures() -> None:
         check(expected != 4 or error is not limited or payload["error"]["retry_after"] == "30", "Retry-After was lost")
 
 
+def check_missing_totals() -> None:
+    """A total the source left out is an error. A zero is reported only when the source says zero."""
+    commands = {"fleet": [["fleet"], ["fleet", "--make", "nissan", "--model", "leaf"], ["registrations", "--year", "2025", "--month", "6"]],
+                "ruc": [["ruc"], ["ruc", "--by", "region"]],
+                "licences": [["licences", "--stage", "full"]],
+                "pass-rates": [["pass-rates", "--test", "restricted"]]}
+
+    def change(edit, *, grouped: bool | None = False):
+        """Edit the answers' attributes, leaving the period and value lookups (grouped) alone by default."""
+        def alter(params: dict[str, str], reply: dict) -> dict:
+            if grouped in (None, "groupByFieldsForStatistics" in params):
+                return {"features": [{"attributes": edit(dict(f["attributes"]))} for f in reply["features"]]}
+            return reply
+        return alter
+
+    def without(name: str):
+        return lambda attributes: {k: v for k, v in attributes.items() if k != name}
+
+    def null(name: str):
+        return lambda attributes: {k: None if k == name else v for k, v in attributes.items()}
+
+    cases = [(argv, edit) for argvs in commands.values() for argv in argvs
+             for edit in (lambda _a: {}, without("total_0"), null("total_0"))]
+    cases += [(argv, edit(f"total_{i}")) for argv in (["ruc"], ["pass-rates", "--test", "restricted"])
+              for i in (1, 2) for edit in (without, null)]
+    for argv, edit in cases:
+        code, payload, _text, _server = invoke(*argv, server=Server(alter=change(edit)))
+        check(code == 6 and payload["results"] == [], f"{argv} accepted a missing total: {payload}")
+    code, payload, _text, _server = invoke("pass-rates", server=Server(alter=lambda p, r: change(without("total_1"), grouped=True)(p, r)
+                                           if "testType" in p.get("groupByFieldsForStatistics", "") else r))
+    check(code == 6, f"a group without its pass count was accepted: {payload}")
+
+    # No row at all, or no groups although records match, is not a zero either.
+    def empty(when):
+        return lambda params, reply: {"features": []} if when(params) else reply
+    for argv in (["fleet"], ["ruc"], ["licences"], ["pass-rates", "--test", "restricted"]):
+        code, payload, _text, _server = invoke(*argv, server=Server(alter=empty(lambda p: "groupByFieldsForStatistics" not in p)))
+        check(code == 6 and payload["results"] == [], f"{argv} accepted an empty reply: {payload}")
+    for argv, column in ((["fleet", "--by", "fuel"], "MOTIVE_POWER"), (["ruc", "--by", "region"], "region"),
+                         (["licences", "--by", "region"], "region"), (["pass-rates"], "testType")):
+        code, payload, _text, _server = invoke(*argv, server=Server(alter=empty(lambda p: p.get("groupByFieldsForStatistics") == column)))
+        check(code == 6 and "records match" in payload["error"]["message"], f"{argv} accepted missing groups: {payload}")
+
+    # Real zeros stay zero: a count of 0, a SUM of 0, and the null SUM that SQL gives when nothing matches.
+    nothing = ["ruc", "--year", "2026", "--fuel", "electric", "--type", "TRAILER/CARAVAN"]
+    code, payload, _text, server = invoke(*nothing)
+    check(code == 0 and payload["results"] == [{"km_purchased": 0, "licences_purchased": 0, "amount_purchased_nzd": 0}], payload)
+    check(json.loads(server.queries[-1][1]["outStatistics"])[0]["statisticType"] == "count", "a null sum was not checked against a count")
+    code, payload, _text, _server = invoke("ruc", server=Server(alter=change(lambda a: {k: 0 for k in a})))
+    check(code == 0 and payload["results"][0]["km_purchased"] == 0, payload)
+    code, payload, _text, _server = invoke("fleet", "--make", "nissan", "--council", "auckland", "--by", "model")
+    check(code == 0 and payload["results"] == [] and payload["meta"]["total_vehicles"] == 0, payload)
+
+
 def main() -> int:
     result = audit_skill(SKILL)
     if result["ok"]:
@@ -278,7 +333,8 @@ def main() -> int:
         check_register()
         check_other_tables()
         check_failures()
-        result["checks"].extend(("no_individual_records", "register", "other_tables", "failures"))
+        check_missing_totals()
+        result["checks"].extend(("no_individual_records", "register", "other_tables", "failures", "missing_totals"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1
 

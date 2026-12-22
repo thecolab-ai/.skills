@@ -53,7 +53,9 @@ is complementary to this ZIP reader. `nz-buses` and `nz-trains` read Metlink rea
 Fresh downloads are streamed to unique temporary files in the chosen cache directory,
 validated as GTFS, and atomically replaced. A sidecar stores original UTC retrieval time, source URL, ZIP size and SHA-256.
 Cache reads verify that identity against the opened ZIP, preventing concurrent
-replacements or interrupted writes from attaching unrelated provenance. Stale or invalid cache entries trigger a download; stale files are never
+replacements or interrupted writes from attaching unrelated provenance. Stale or invalid cache entries trigger a download.
+A new download replaces `<feed>.zip` and `<feed>.json` only when the sidecar's source URL, size and hash prove this
+skill wrote them. Otherwise the answer comes from the download, both files stay as they are, and a warning says so; stale files are never
 returned as a successful refresh. `feeds` reuses fresh cache files unless `--refresh` is given and reports `cached`
 on each available record.
 The default maximum age is 24 h, configurable in seconds. ZIPs are never extracted.
@@ -75,6 +77,9 @@ Calendar exceptions override weekday service. Calendar-dates-only feeds are supp
 All verified agencies use Pacific/Auckland. Other timezones fail explicitly.
 Departure times keep GTFS elapsed service-day seconds. `local_departure` converts them
 from noon minus 12 hours, as GTFS defines, so daylight saving nights stay correct.
+On the spring change that origin is 23:00 the night before, so `--calendar-day` also scans the next service date.
+When a clock hour repeats in autumn, `--time` means its first pass, so the second pass is included.
+`--calendar-day` looks back one service date only: a departure time of 48:00 or later is not found on its clock day.
 A feed is expired once the earlier of its feed_info end and its last calendar date has
 passed (Pacific/Auckland). Blank departure times are reported
 as untimed; arrival times are not silently substituted. All published shape variants

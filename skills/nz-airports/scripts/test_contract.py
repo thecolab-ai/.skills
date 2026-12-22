@@ -21,6 +21,10 @@ def check_only_auckland_needs_credentials() -> None:
     assert gated == ["AKL"], f"airports that need credentials: {gated}"
     text = (Path(__file__).resolve().parents[1] / "SKILL.md").read_text(encoding="utf-8")
     assert 'thecolab.health: "healthy"' in text, "three of four airports are keyless, so the skill is not gated"
+    source_step = next(line for line in text.splitlines() if "Mention the source type" in line)
+    public, auckland = source_step.split(";")[:2]
+    assert "public" in public and "AKL" not in public, "the Auckland board was called public"
+    assert "AKL" in auckland and "credentials you supply" in auckland, "the workflow must say Auckland needs credentials"
     assert "Auckland's scheduled board needs" in text.split("license:")[0], "the description must name the one gated airport"
 
 

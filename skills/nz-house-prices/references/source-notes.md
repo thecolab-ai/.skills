@@ -13,6 +13,10 @@
 
 The page links one XLSX whose name holds the edition and whose `?m=` token changes with the content. The CLI reads the page on every run and stops if it finds no link or more than one.
 
+## Cache
+
+Each edition is an `edition-*` folder holding `workbook.xlsx` and a `record.json` with the writer, folder name, source URL, retrieval time and SHA-256. After a new edition is checked and saved, older folders are removed only if their record and hash still match. Anything else in the cache directory is left alone, including edited or half-written editions.
+
 ## Workbook layout (September 2026 edition)
 
 | Sheet | Used | Series | Columns read |

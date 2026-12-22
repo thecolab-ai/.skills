@@ -182,6 +182,10 @@ class Layer:
         features = payload.get("features")
         if not isinstance(features, list):
             raise CLIError("NZTA open data returned no totals; its layout may have changed", 6)
+        if not by and len(features) != 1:
+            raise CLIError("NZTA open data returned no overall total", 6)
+        if not features and self.count(filters):
+            raise CLIError("NZTA open data returned no groups although records match", 6)
         rows = []
         for feature in features:
             attributes = feature.get("attributes") if isinstance(feature, dict) else None
@@ -194,9 +198,12 @@ class Layer:
                 value = attributes[self.fields[name]]
                 row[name] = NOT_RECORDED if value in (None, "") else value
             for i, name in enumerate(measures):
-                value = attributes.get(f"total_{i}")
-                if value is None and not by:
-                    value = 0  # SQL SUM over no rows is null; the caller decides what no rows means.
+                if f"total_{i}" not in attributes:
+                    raise CLIError(f"NZTA open data left out the {name} total", 6)
+                value = attributes[f"total_{i}"]
+                # SQL SUM over no rows is null, which is a real zero. A null for any other reason is not.
+                if value is None and statistic == "sum" and not by and self.count(filters) == 0:
+                    value = 0
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
                     raise CLIError(f"NZTA open data returned a bad {name} total", 6)
                 row[name] = round(value, 2) if name.endswith("_nzd") else int(value)
@@ -204,6 +211,20 @@ class Layer:
         first = next(iter(measures))
         rows.sort(key=lambda row: -row[first])
         return rows, bool(payload.get("exceededTransferLimit"))
+
+    def count(self, filters: dict[str, list[Any]]) -> int:
+        """Matching records, asked only to prove that an empty or null reply really means none."""
+        stats = [{"statisticType": "count", "onStatisticField": "OBJECTID", "outStatisticFieldName": "matching"}]
+        payload = get_json(self.url + "/query", {"where": self.where(filters), "outStatistics": json.dumps(stats),
+                                                 "returnGeometry": "false"})
+        try:
+            [feature] = payload["features"]
+            value = feature["attributes"]["matching"]
+        except (KeyError, TypeError, ValueError) as exc:
+            raise CLIError("NZTA open data did not say how many records match", 6) from exc
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise CLIError("NZTA open data returned a bad record count", 6)
+        return value
 
     def distinct(self, name: str) -> list[Any]:
         if name not in self._distinct:
@@ -351,10 +372,7 @@ def register_answer(layer: Layer, filters: dict[str, list[Any]], by: list[str], 
         if not more:
             total = sum(row["vehicles"] for row in rows)
     if total is None:
-        total_rows, _more = layer.totals(filters, [])
-        if len(total_rows) != 1:
-            raise CLIError("NZTA open data returned no overall total", 6)
-        total = total_rows[0]["vehicles"]
+        total = layer.totals(filters, [])[0][0]["vehicles"]
         if by and total:
             rows, more = layer.totals(filters, by, limit=top + 1)
     if not total:

@@ -184,6 +184,76 @@ def regional_checks(source, check):
         check(cli.local_clock(day(2026, 9, 26), 95400).isoformat() == '2026-09-27T03:30:00+13:00' and
               cli.local_clock(day(2026, 9, 27), 28800).isoformat() == '2026-09-27T08:00:00+13:00',
               'daylight saving nights keep GTFS elapsed time')
+        daylight_saving_checks(source, check, tmp)
+
+
+def daylight_saving_checks(source, check, tmp):
+    """Calendar-day departures on both changeover weekends, through the candidate scan itself."""
+    with zipfile.ZipFile(FIXTURES / 'at-sample.zip') as z:
+        read = lambda n: list(csv.DictReader(io.StringIO(z.read(n).decode('utf-8-sig'))))
+        trips, times = read('trips.txt'), read('stop_times.txt')
+        base = next(r for r in read('calendar.txt') if r['service_id'] == trips[0]['service_id'])
+    names = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+    here = [r for r in times if r['stop_id'] == source['stop_id']]
+
+    def ask(clocks, start, end, *flags, only=None):
+        """Departures with these GTFS times running daily, or only on one service date."""
+        for row, when in zip(here, clocks):
+            row['departure_time'] = when
+        changed = tmp / 'dst.zip'
+        for trip in trips:
+            trip['service_id'] = base['service_id']
+        weekly = dict(base, start_date=start, end_date=end, **{d: '0' if only else '1' for d in names})
+        added = [dict(service_id=base['service_id'], date=only, exception_type='1')] if only else []
+        modified_zip(changed, {'feed_info.txt': None, 'trips.txt': trips, 'stop_times.txt': times,
+                               'calendar.txt': [weekly], 'calendar_dates.txt': added})
+        feed = cli.Feed(changed, 'at', source['retrieved_at'])
+        try:
+            out = cli.departures(feed, args('departures', '--stop', source['stop_id'], *flags))
+            return [r['local_departure'] for r in out['results']], ' '.join(out['meta']['warnings'])
+        finally:
+            feed.close()
+
+    # Spring 2026-09-27: that service date's clock starts at 23:00 on the 26th.
+    spring = ('00:30:00', '01:30:00', '24:10:00')
+    found, _ = ask(spring, '20260925', '20260927', '--date', '2026-09-26', '--time', '23:00', '--calendar-day', only='20260927')
+    check(found == ['2026-09-26T23:30:00+12:00'], 'spring: a trip of the next service date leaves the night before')
+    found, warnings = ask(spring, '20260920', '20261004', '--date', '2026-09-26', '--calendar-day')
+    check(found == ['2026-09-26T00:10:00+12:00', '2026-09-26T00:30:00+12:00', '2026-09-26T01:30:00+12:00',
+                    '2026-09-26T23:30:00+12:00'], 'spring: the day before the change is complete, each trip once')
+    found, _ = ask(spring, '20260920', '20261004', '--date', '2026-09-27', '--calendar-day')
+    check(found == ['2026-09-27T00:10:00+12:00', '2026-09-27T00:30:00+12:00'],
+          'spring: the change day does not repeat the trip that left the night before')
+    found, warnings = ask(spring, '20260920', '20261004', '--date', '2026-09-26')
+    check('2026-09-26T23:30:00+12:00' not in found and '1 departure(s) late on 2026-09-26' in warnings,
+          'spring: a service-date answer warns about the trip it leaves out')
+    found, warnings = ask(spring, '20260920', '20260926', '--date', '2026-09-26', '--calendar-day')
+    check('after 23:00 on 2026-09-26' in warnings and 'are unknown' in warnings,
+          'spring: a timetable that ends on the eve says the last hour is unknown')
+    found, _ = ask(('03:10:00', '03:40:00', '04:00:00'), '20260920', '20261004', '--date', '2026-09-27', '--calendar-day', '--time', '02:30')
+    check(found == ['2026-09-27T03:10:00+13:00', '2026-09-27T03:40:00+13:00', '2026-09-27T04:00:00+13:00'],
+          'spring: a --time inside the missing hour starts at the next real clock time')
+
+    # Autumn 2027-04-04: 02:00 to 03:00 happens twice, and the service date's clock starts at 01:00.
+    found, _ = ask(('00:30:00', '24:30:00', '26:15:00'), '20270401', '20270410', '--date', '2027-04-04', '--calendar-day')
+    check(found == ['2027-04-04T00:30:00+13:00', '2027-04-04T01:30:00+13:00', '2027-04-04T02:15:00+13:00'],
+          'autumn: both service dates fill the start of the 25-hour day')
+    found, _ = ask(('02:15:00', '01:40:00', '02:45:00'), '20270401', '20270410', '--date', '2027-04-04', '--calendar-day', '--time', '02:30')
+    check(found == ['2027-04-04T02:40:00+13:00', '2027-04-04T02:15:00+12:00', '2027-04-04T02:45:00+12:00'],
+          'autumn: --time keeps the second pass of the repeated hour')
+    found, _ = ask(('23:30:00', '24:10:00', '00:10:00'), '20270401', '20270410', '--date', '2027-04-03', '--calendar-day')
+    check(found == ['2027-04-03T00:10:00+13:00', '2027-04-03T00:10:00+13:00', '2027-04-03T23:30:00+13:00'],
+          'autumn: the day before the change is complete')
+    # Every service date in the feed, by brute force, on and around both changes.
+    clocks = ('00:20:00', '02:30:00', '25:40:00')
+    for start, end in (('20260920', '20261004'), ('20270329', '20270411')):
+        first, last = cli.gtfs_date(start), cli.gtfs_date(end)
+        days = [first + cli.timedelta(days=n) for n in range((last - first).days + 1)]
+        every = sorted((cli.local_clock(d, cli.seconds(c)) for d in days for c in clocks), key=lambda t: t.timestamp())
+        for civil in days[2:-2]:
+            found, _ = ask(clocks, start, end, '--date', civil.isoformat(), '--calendar-day')
+            assert found == [t.isoformat(timespec='seconds') for t in every if t.date() == civil], (civil, found)
+    check(True, 'calendar days around both changes match a scan of every service date')
 
 
 def fixture_checks():
@@ -522,6 +592,27 @@ def fixture_checks():
                     check(not test.cached and transport.called, 'cache identity mismatch forces a new validated download')
                 finally:
                     test.close()
+            # --cache-dir can be any folder, so only files a sidecar proves this skill wrote are replaced.
+            sidecar = json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved,
+                                  **cli.fingerprint(io.BytesIO(current_bytes()))})
+            for number, files in enumerate(({'at.zip': b'my own zip'}, {'at.json': b'{"mine": 1}'},
+                                            {'at.zip': b'my own zip', 'at.json': b'[]'},
+                                            {'at.zip': b'my own zip', 'at.json': sidecar.encode()})):
+                own = tmp / f'own{number}'; own.mkdir()
+                for name, content in files.items():
+                    (own / name).write_bytes(content)
+                with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **k: io.BytesIO(current_bytes())):
+                    code, out = run_main('stops', '--feed', 'at', '--limit', '1', '--refresh', '--cache-dir', str(own))
+                check(code == 0 and len(out['results']) == 1 and any('was not cached' in w for w in out['meta']['warnings']) and
+                      {p.name: p.read_bytes() for p in own.iterdir()} == files,
+                      'a download never replaces files the skill did not write: ' + ', '.join(files))
+            for name in ('at.zip', 'at.json'):
+                (cached / name).unlink()
+            with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **k: io.BytesIO(current_bytes())):
+                for _ in range(2):
+                    code, out = run_main('stops', '--feed', 'at', '--limit', '1', '--refresh', '--cache-dir', str(cached))
+                    check(code == 0 and not any('was not cached' in w for w in out['meta']['warnings']),
+                          'an empty cache, and the skill\'s own files, are written normally')
             with mock.patch.object(cli.OPENER, 'open', side_effect=AssertionError('fresh registry cache must not request')):
                 out = cli.feed_status(cli.parser(['feeds', '--feed', 'at', '--cache-dir', str(cached)]).parse_args(
                     ['feeds', '--feed', 'at', '--cache-dir', str(cached)]))

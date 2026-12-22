@@ -12,7 +12,7 @@ import struct
 import sys
 import tempfile
 import zipfile
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -195,6 +195,49 @@ def _run_zone_contracts() -> tuple[int, list[str]]:
                 except SystemExit as exc:
                     code = int(exc.code or 0)
         return code, json.loads(out.getvalue()) if out.getvalue() else {}, err.getvalue()
+
+    # "In effect" turns over at New Zealand midnight, in daylight time and in standard time.
+    import enrolment_zones as ez
+
+    def nz_today_at(instant: str) -> date:
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime.fromisoformat(instant).astimezone(tz)
+
+        with patch.object(ez, "datetime", Clock):
+            return ez.nz_today()
+
+    for instant, expected in (
+        ("2026-12-22T10:59:59+00:00", date(2026, 12, 22)), ("2026-12-22T11:00:00+00:00", date(2026, 12, 23)),
+        ("2026-12-22T11:30:00+00:00", date(2026, 12, 23)), ("2026-12-22T12:30:00+00:00", date(2026, 12, 23)),
+        ("2027-06-30T11:30:00+00:00", date(2027, 6, 30)), ("2027-06-30T12:00:00+00:00", date(2027, 7, 1)),
+        ("2026-09-26T11:30:00+00:00", date(2026, 9, 26)), ("2026-09-27T11:30:00+00:00", date(2026, 9, 28)),
+        ("2027-04-03T11:30:00+00:00", date(2027, 4, 4)), ("2027-04-04T11:30:00+00:00", date(2027, 4, 4)),
+    ):
+        today = nz_today_at(instant)
+        check(today == expected, f"NZ date at {instant}: {today}")
+    code, data, _ = zone("--lat", "-38.140129", "--lon", "176.225567", today=nz_today_at("2026-12-31T11:30:00+00:00"))
+    check(data["data"][0]["effective_date"] == "2027-01-01" and data["data"][0]["in_effect"] is True, "a zone was late to start in daylight time")
+
+    # The cache reuses and replaces its own file, and never replaces one it can't prove it wrote.
+    with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {"XDG_CACHE_HOME": folder}):
+        calls: list[str] = []
+        fetch = lambda url, **_kw: (calls.append(url), (ZONE_ZIP, "application/zip", url))[1]  # noqa: E731
+        path = Path(folder) / "nz-schools" / "enrolment-zones.cache"
+        with patch.multiple(cli.nzfetch, fetch_text=lambda url, **_kw: ZONE_PAGE, fetch_bytes=fetch):
+            first, again = ez.fetch_zip(), ez.fetch_zip()
+            check(first == again and len(calls) == 1, "a fresh download was not reused")
+            with patch.object(ez, "CACHE_SECONDS", 0):
+                before = path.stat().st_ino
+                ez.fetch_zip()
+            check(len(calls) == 2 and path.stat().st_ino != before, "the skill's own old cache was not replaced")
+            written = path.read_bytes()
+            for mine in (b"my file", b"", written + b"x", written[:-1], b"\n[]\n" + ZONE_ZIP):
+                path.write_bytes(mine)
+                body = ez.fetch_zip()[0]
+                check(body == ZONE_ZIP and path.read_bytes() == mine, "a file the skill didn't write was replaced")
+        check([p.name for p in path.parent.iterdir()] == [path.name], "temporary cache files were left behind")
 
     # Overlapping zones, checked against the same point in a published GIS copy.
     code, data, err = zone("--lat", "-36.895", "--lon", "174.7")

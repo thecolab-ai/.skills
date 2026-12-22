@@ -149,7 +149,57 @@ def outage_checks():
     print("[PASS] fixture blocks and outages keep the real error, and smoke skips repeat it")
 
 
+def smoke_label_checks():
+    """The shared runner must count live lookups, and must not count skips."""
+    import smoke_test
+
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    import run_smoke_tests
+
+    def lines(reply):
+        """Labels printed when every CLI call gives this (exit code, output)."""
+        out = io.StringIO()
+        with patch.object(smoke_test, "run", lambda args, timeout=0: subprocess.CompletedProcess(args, *reply(args), "")), redirect_stdout(out):
+            code = smoke_test.main()
+        return code, out.getvalue().splitlines()
+
+    def good(args):
+        rent = {"kind": "tenancy_market_rent", "records": [{"median_rent": 680}]}
+        quarter = {"scope": "quarter", "returned": 3, "records": [{"time_frame": "2026-07", "location": "Avondale"}] * 3}
+        return 0, "market-rent" if args == ["--help"] else json.dumps({
+            "datasets": {"kind": "tenancy_bond_datasets", "tenancy_asset_datasets": [1, 2, 3]},
+            "areas": {"kind": "tenancy_market_rent_areas", "areas": [1] * 5},
+            "bonds": quarter if "quarter" in args else {"kind": "tenancy_bond_series", "records": [1] * 6},
+            "market-rent": rent}[args[0]])
+
+    def blocked(args):
+        return good(args) if args == ["--help"] else (4, json.dumps({"error": "blocked", "message": "HTTP 403"}))
+
+    kinds = lambda rows: [kind for row in rows if (kind := run_smoke_tests.assertion_kind(row))]  # noqa: E731
+    code, rows = lines(good)
+    assert code == 0 and kinds(rows).count("live") == 5, rows
+    code, rows = lines(blocked)
+    assert code == 0 and "live" not in kinds(rows) and sum(bool(run_smoke_tests.SKIP_LINE.search(r)) for r in rows) == 5, rows
+    assert not any("PASS" in r for r in rows if "live" in r) and "All smoke tests passed" not in rows, rows
+    code, rows = lines(lambda args: good(args) if args == ["--help"] else (0, "{}"))
+    assert code == 1 and sum(run_smoke_tests.failure_kind(r) == "live" for r in rows) == 5, rows
+    print("[PASS] fixture smoke labels count live lookups and never count a skip as a pass")
+
+
+def dataset_checks():
+    ckan = cli.CKAN_ACTION + "package_search?q=rental+bond+data&rows=5"
+    for reply in ({"success": True}, {"success": True, "result": {}}, {"success": True, "result": {"count": 3}}):
+        code, data = run_cli(["datasets", "--limit", "5"], {ckan: json.dumps(reply).encode()})
+        assert code == 0 and data["ckan_count"] is None and data["complete"] is False, data
+        assert data["ckan_error"]["error"] == "schema_failure", data
+    code, data = run_cli(["datasets", "--limit", "5"], {ckan: b'{"success": true, "result": {"results": []}}'})
+    assert code == 0 and data["ckan_count"] == 0 and data["complete"] is True, data
+    print("[PASS] fixture a catalogue reply without results is unknown, not zero packages")
+
+
 if __name__ == "__main__":
+    smoke_label_checks()
+    dataset_checks()
     quarterly_checks()
     monthly_checks()
     file_discovery_checks()

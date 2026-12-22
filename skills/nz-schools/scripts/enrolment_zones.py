@@ -10,9 +10,10 @@ import tempfile
 import time
 import urllib.parse
 import zipfile
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import mapinfo
 import nzfetch
@@ -22,6 +23,7 @@ HOSTS = {"www.educationcounts.govt.nz"}
 PUBLISHER = "Ministry of Education (Education Counts), school enrolment scheme master"
 LICENCE = "CC BY 3.0 NZ"
 CACHE_SECONDS = 24 * 3600
+CACHE_MARKER = b"nz-schools enrolment zone cache 1"
 MAX_MEMBER_BYTES = 200 * 1024 * 1024
 COLUMNS = {"SchoolID", "PolyID", "PolyName", "ApprovalDate", "EffectiveDate", "INSTTYPE"}
 NEAR_BOUNDARY_M = 50
@@ -37,7 +39,7 @@ class ZoneFileError(ValueError):
 
 
 def nz_today() -> date:
-    return datetime.now(timezone(timedelta(hours=12))).date()
+    return datetime.now(ZoneInfo("Pacific/Auckland")).date()
 
 
 def find_file_url(page: str) -> str:
@@ -55,17 +57,46 @@ def cache_dir() -> Path:
     return Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / "nz-schools"
 
 
-def fetch_zip() -> tuple[bytes, str, str]:
-    """Return (zip bytes, source URL, retrieval time). A download is reused for 24 hours."""
-    folder = cache_dir()
-    stamp = folder / "enrolment-zones.json"
+def read_cache(path: Path) -> tuple[dict[str, Any], bytes] | None:
+    """(record, zip bytes) from a cache file this skill wrote, whatever its age, else None.
+
+    One file holds a marker, a JSON record and the ZIP, so it is replaced in one step
+    and its own hash shows whether it is whole and unchanged.
+    """
     try:
-        saved = json.loads(stamp.read_text(encoding="utf-8"))
-        body = (folder / "enrolment-zones.zip").read_bytes()
-        if 0 <= time.time() - saved["time"] < CACHE_SECONDS and hashlib.sha256(body).hexdigest() == saved["sha256"]:
-            return body, saved["url"], saved["retrieved_at"]
+        marker, record, body = path.read_bytes().split(b"\n", 2)
+        saved = json.loads(record)
+        if (
+            marker == CACHE_MARKER
+            and isinstance(saved["time"], (int, float))
+            and all(isinstance(saved[name], str) for name in ("url", "retrieved_at"))
+            and hashlib.sha256(body).hexdigest() == saved["sha256"]
+        ):
+            return saved, body
     except (OSError, ValueError, KeyError, TypeError):
         pass
+    return None
+
+
+def write_cache(path: Path, saved: dict[str, Any], body: bytes) -> None:
+    temporary = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        handle, temporary = tempfile.mkstemp(dir=path.parent)
+        with os.fdopen(handle, "wb") as out:
+            out.write(b"\n".join((CACHE_MARKER, json.dumps(saved).encode(), body)))
+        os.replace(temporary, path)
+    except OSError:  # the answer doesn't depend on the cache
+        if temporary:
+            Path(temporary).unlink(missing_ok=True)
+
+
+def fetch_zip() -> tuple[bytes, str, str]:
+    """Return (zip bytes, source URL, retrieval time). A download is reused for 24 hours."""
+    path = cache_dir() / "enrolment-zones.cache"
+    cached = read_cache(path)
+    if cached and 0 <= time.time() - cached[0]["time"] < CACHE_SECONDS:
+        return cached[1], cached[0]["url"], cached[0]["retrieved_at"]
     url = find_file_url(nzfetch.fetch_text(PAGE_URL, timeout=30, allowed_hosts=HOSTS))
     body, _content_type, _final = nzfetch.fetch_bytes(url, timeout=120, allowed_hosts=HOSTS)
     if not zipfile.is_zipfile(io.BytesIO(body)):
@@ -73,15 +104,8 @@ def fetch_zip() -> tuple[bytes, str, str]:
     now = time.time()
     retrieved_at = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     saved = {"time": now, "url": url, "retrieved_at": retrieved_at, "sha256": hashlib.sha256(body).hexdigest()}
-    try:
-        folder.mkdir(parents=True, exist_ok=True)
-        for name, content in (("enrolment-zones.zip", body), ("enrolment-zones.json", json.dumps(saved).encode())):
-            handle, temporary = tempfile.mkstemp(dir=folder)
-            with os.fdopen(handle, "wb") as out:
-                out.write(content)
-            os.replace(temporary, folder / name)
-    except OSError:
-        pass  # the answer doesn't depend on the cache
+    if cached or not os.path.lexists(path):  # never replace a file this skill can't prove it wrote
+        write_cache(path, saved, body)
     return body, url, retrieved_at
 
 

@@ -20,11 +20,18 @@ def run(args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
     )
 
 
-def test(name: str, fn) -> bool:
+class Skip(str):
+    """Why a live check could not run."""
+
+
+def test(name: str, fn) -> bool | None:
+    """True for a pass, False for a failure, None for a skip, which is never reported as a pass."""
     try:
         ok = fn()
-        status = "PASS" if ok else "FAIL"
-        print(f"[{status}] {name}")
+        if isinstance(ok, Skip):
+            print(f"[SKIP] {name}: {ok}")
+            return None
+        print(f"[{'PASS' if ok else 'FAIL'}] {name}")
         return bool(ok)
     except Exception as exc:
         print(f"[FAIL] {name}")
@@ -53,11 +60,10 @@ def test_help() -> bool:
     return result.returncode == 0 and "market-rent" in result.stdout
 
 
-def test_datasets() -> bool:
+def test_datasets() -> bool | Skip:
     result = run(["datasets", "--limit", "5", "--json"], timeout=120)
     if reason := skip_reason(result):
-        print(f"  [SKIP] {reason}")
-        return True
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
@@ -66,11 +72,10 @@ def test_datasets() -> bool:
     return data.get("kind") == "tenancy_bond_datasets" and len(data["tenancy_asset_datasets"]) >= 3
 
 
-def test_areas() -> bool:
+def test_areas() -> bool | Skip:
     result = run(["areas", "--query", "Auckland", "--limit", "5", "--json"], timeout=120)
     if reason := skip_reason(result):
-        print(f"  [SKIP] {reason}")
-        return True
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
@@ -79,11 +84,10 @@ def test_areas() -> bool:
     return data.get("kind") == "tenancy_market_rent_areas" and len(data["areas"]) == 5
 
 
-def test_bonds() -> bool:
+def test_bonds() -> bool | Skip:
     result = run(["bonds", "--from", "2026-01", "--to", "2026-06", "--json"], timeout=120)
     if reason := skip_reason(result):
-        print(f"  [SKIP] {reason}")
-        return True
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
@@ -92,11 +96,10 @@ def test_bonds() -> bool:
     return data.get("kind") == "tenancy_bond_series" and len(data["records"]) == 6
 
 
-def test_quarter_bonds() -> bool:
+def test_quarter_bonds() -> bool | Skip:
     result = run(["bonds", "--scope", "quarter", "--area", "Avondale", "--limit", "3", "--json"], timeout=120)
     if reason := skip_reason(result):
-        print(f"  [SKIP] {reason}")
-        return True
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
@@ -105,11 +108,10 @@ def test_quarter_bonds() -> bool:
     return data.get("scope") == "quarter" and data["returned"] == 3 and all(row["time_frame"] and "Avondale" in row["location"] for row in data["records"])
 
 
-def test_market_rent() -> bool:
+def test_market_rent() -> bool | Skip:
     result = run(["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--property-type", "house", "--bedrooms", "3", "--json"], timeout=120)
     if reason := skip_reason(result):
-        print(f"  [SKIP] {reason}")
-        return True
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
@@ -141,21 +143,20 @@ def main() -> int:
 
     tests = [
         ("--help includes market-rent", test_help),
-        ("datasets returns tenancy/CKAN data", test_datasets),
-        ("areas returns suggestion records", test_areas),
-        ("bonds returns monthly rows", test_bonds),
-        ("bonds returns quarterly rows", test_quarter_bonds),
-        ("market-rent returns a median", test_market_rent),
+        ("live datasets returns tenancy/CKAN data", test_datasets),
+        ("live areas returns suggestion records", test_areas),
+        ("live bonds returns monthly rows", test_bonds),
+        ("live bonds returns quarterly rows", test_quarter_bonds),
+        ("live market-rent returns a median", test_market_rent),
     ]
     results = [test(name, fn) for name, fn in tests]
 
-    if all(results):
-        print("All smoke tests passed")
-        return 0
-
-    failed = results.count(False)
-    print(f"{failed} smoke test(s) failed")
-    return 1
+    failed, skipped = results.count(False), results.count(None)
+    if failed:
+        print(f"{failed} smoke test(s) failed")
+        return 1
+    print(f"{skipped} live smoke test(s) skipped" if skipped else "All smoke tests passed")
+    return 0
 
 
 if __name__ == "__main__":

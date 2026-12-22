@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import zipfile
@@ -161,7 +162,69 @@ def cache_checks():
     print("[PASS] fixture a new edition replaces the cached one")
 
 
+def ownership_checks():
+    """A refresh may remove only what this skill can prove it wrote. Works in a temporary directory only."""
+    newer = PAGE.replace("752aeed", "newtoken")
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder) / "nz-house-prices"
+        run(["areas"], cache=folder)
+        [old] = root.iterdir()
+        record = json.loads((old / "record.json").read_text())
+
+        def edition(name, book=EXCERPT, **changes):
+            path = root / name
+            path.mkdir()
+            (path / "workbook.xlsx").write_bytes(book)
+            (path / "record.json").write_text(json.dumps({**record, "folder": name, **changes}))
+
+        # Files that only look like ours: by extension, by the earlier cache naming, and by folder name.
+        for name in ("my-notes.xlsx", "my-notes.json", "0123456789abcdef01234567.xlsx", "0123456789abcdef01234567.json", "edition-notes"):
+            (root / name).write_text("mine")
+        shutil.copytree(old, root / "edition-my-copy")
+        edition("edition-edited", book=EXCERPT + b"my edit")
+        edition("edition-extra", note="mine")
+        edition("edition-other-writer", writer="me")
+        edition("edition-list")
+        (root / "edition-list" / "record.json").write_text("[]")
+        (root / "edition-half").mkdir()
+        (root / "edition-half" / "workbook.xlsx").write_bytes(EXCERPT)
+        outside = Path(folder) / "elsewhere"
+        shutil.copytree(old, outside)
+        (outside / "record.json").write_text(json.dumps({**record, "folder": "edition-link"}))
+        (root / "edition-link").symlink_to(outside, target_is_directory=True)
+        kept = {path: path.read_bytes() for path in Path(folder).rglob("*") if path.is_file() and old not in path.parents}
+
+        def unchanged():
+            return all(path.is_file() and path.read_bytes() == body for path, body in kept.items())
+
+        # A bad download, or a disk that cannot take the new edition, costs nothing: not even our own old copy.
+        damaged = bytearray(EXCERPT)
+        damaged[len(damaged) // 3] ^= 0xFF
+        empty = io.BytesIO()
+        zipfile.ZipFile(empty, "w").close()
+        before = sorted(root.rglob("*"))
+        for body in (b"<html>maintenance</html>", EXCERPT[: len(EXCERPT) // 2], bytes(damaged), empty.getvalue()):
+            code, data = run(["areas"], body=body, page=newer, cache=folder)
+            assert code == 6 and "did not return an Excel workbook" in data["error"]["message"], data
+        with patch.object(Path, "write_text", side_effect=OSError("disk full")):
+            assert run(["areas"], page=newer, cache=folder)[0] == 5
+        assert sorted(root.rglob("*")) == before and unchanged()
+
+        # The good download removes the proven old edition, but not a note the user put inside it.
+        (old / "note.txt").write_text("mine")
+        assert run(["areas"], page=newer, cache=folder)[0] == 0
+        assert unchanged() and [path.name for path in old.iterdir()] == ["note.txt"]
+        ours = [path for path in root.glob("edition-*") if workbook._owned(path)]
+        assert len(ours) == 1 and workbook._owned(ours[0])["url"].endswith("newtoken")
+        # An edition someone changed is not used as a cache either.
+        (ours[0] / "workbook.xlsx").write_bytes(EXCERPT + b"x")
+        downloads = []
+        assert run(["areas"], page=newer, downloads=downloads, cache=folder)[0] == 0 and len(downloads) == 1
+    print("[PASS] fixture a refresh keeps every file the skill cannot prove it wrote")
+
+
 if __name__ == "__main__":
+    ownership_checks()
     price_checks()
     index_checks()
     failure_checks()

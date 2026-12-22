@@ -210,6 +210,7 @@ class Feed:
         self.retrieved_at = retrieved_at
         self.cached = cached
         self._validity = None
+        self.not_cached = None
         self.z = zipfile.ZipFile(path)
         try:
             names = self.z.namelist()
@@ -309,6 +310,8 @@ class Feed:
             warnings.append('Source has no feed_info.txt; latest_data is not stated.')
         if self.validity()[0] > nz_today():
             warnings.append(f'Timetable starts on {self.validity()[0].isoformat()}; it is not in force yet.')
+        if self.not_cached:
+            warnings.append(self.not_cached)
         source = FEEDS[self.key]
         if source.get('copy_host'):
             when = f'copy dated {self.last_modified}' if self.last_modified else 'copy date not stated'
@@ -371,6 +374,19 @@ def fingerprint(stream):
         return {'size': size, 'sha256': digest.hexdigest()}
     finally:
         stream.seek(position)
+
+
+def cache_is_ours(key, target, sidecar):
+    """Whether both cache files may be replaced: neither exists, or the sidecar proves this skill wrote the ZIP."""
+    if not any(os.path.lexists(path) for path in (target, sidecar)):
+        return True
+    try:
+        meta = json.loads(sidecar.read_text(encoding='utf-8'))
+        with target.open('rb') as stream:
+            identity = fingerprint(stream)
+        return meta['source_url'] == FEEDS[key]['source_url'] and all(meta[k] == v for k, v in identity.items())
+    except (OSError, ValueError, TypeError, KeyError):
+        return False
 
 
 def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
@@ -438,6 +454,13 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
         except (UnicodeError, csv.Error) as exc:
             raise GTFSFailure('Could not parse GTFS tables; expected UTF-8 CSV', 6) from exc
         identity = fingerprint(candidate.z.fp)
+        if not cache_is_ours(key, target, sidecar):
+            # Answer from the open download, which is then removed, and leave their files alone.
+            candidate.not_cached = (f'The download was not cached: {target} or {sidecar.name} was not written by this skill, '
+                                    'or changed since. Move it, or use another --cache-dir.')
+            result = candidate
+            candidate = None
+            return result
         os.replace(temporary, target)
         temporary = None
         # Keep this opened ZIP paired with its own provenance during concurrent downloads.
@@ -456,7 +479,10 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
             candidate.close()
         for path in (temporary, metadata_temp):
             if path is not None:
-                path.unlink(missing_ok=True)
+                try:
+                    path.unlink(missing_ok=True)
+                except PermissionError:  # Windows cannot remove the ZIP while it is open.
+                    pass
 
 
 def active_services(feed, day):
@@ -591,12 +617,21 @@ def departures(feed, args):
     previous = day - timedelta(days=1)
     has_previous = previous >= start
     active = {day: active_services(feed, day), previous: active_services(feed, previous) if has_previous else set()}
+    # When daylight saving starts, noon minus 12 h is 23:00 the night before, so the
+    # following service date's first hour of trips leaves on this calendar day.
+    following = day + timedelta(days=1)
+    reaches_back = local_clock(following, 0).date() == day
+    if reaches_back:
+        active[following] = active_services(feed, following) if following <= end else set()
+    # The first time the clock shows the threshold. When daylight saving ends, 02:00 to 03:00 happens
+    # twice, and a trip in the second pass is later even though its clock reading can be earlier.
+    from_instant = (datetime(day.year, day.month, day.day, tzinfo=NZ) + timedelta(seconds=threshold)).timestamp()
     services = active[day]
     calendar_day = args.calendar_day
     route_index = {r['route_id']: r for r in route_rows(feed)}
     trip_index = {r['trip_id']: {k: r.get(k, '') for k in
                   ('trip_id', 'route_id', 'service_id', 'trip_headsign', 'direction_id')}
-                  for r in feed.rows('trips.txt') if r['service_id'] in services | active[previous]}
+                  for r in feed.rows('trips.txt') if r['service_id'] in set().union(*active.values())}
     frequency_ids = {r['trip_id'] for r in feed.rows('frequencies.txt', optional=True)}
     last_sequence = {}
     for row in feed.rows('stop_times.txt'):
@@ -606,10 +641,10 @@ def departures(feed, args):
             raise GTFSFailure('Frequency-based departures at this stop are unsupported', 7)
         sequence = int(row['stop_sequence'])
         last_sequence[row['trip_id']] = max(sequence, last_sequence.get(row['trip_id'], sequence))
-    untimed = after_midnight = 0
+    untimed = after_midnight = night_before = 0
 
     def matching():
-        nonlocal untimed, after_midnight
+        nonlocal untimed, after_midnight, night_before
         for row in feed.rows('stop_times.txt'):
             if row['stop_id'] not in included or row['trip_id'] not in trip_index:
                 continue
@@ -627,10 +662,13 @@ def departures(feed, args):
                 if trip['service_id'] not in ids:
                     continue
                 local = local_clock(service_day, when)
-                in_calendar_day = (local.date() == day and
-                                   local.hour * 3600 + local.minute * 60 + local.second >= threshold)
+                in_calendar_day = local.date() == day and (
+                    local.hour * 3600 + local.minute * 60 + local.second >= threshold or
+                    local.timestamp() >= from_instant)
                 if service_day == previous and in_calendar_day and not calendar_day:
                     after_midnight += 1
+                if service_day == following and in_calendar_day and not calendar_day:
+                    night_before += 1
                 if not (in_calendar_day if calendar_day else service_day == day and when >= threshold):
                     continue
                 yield {**row, **trip, 'route_short_name': route.get('route_short_name', ''),
@@ -656,6 +694,12 @@ def departures(feed, args):
     if after_midnight:
         warnings.append(f'{after_midnight} departure(s) in the early hours of {day.isoformat()} belong to the previous '
                         'service date and are not listed; add --calendar-day to include them.')
+    if night_before:
+        warnings.append(f'{night_before} departure(s) late on {day.isoformat()} belong to the following service date, because '
+                        'daylight saving starts overnight, and are not listed; add --calendar-day to include them.')
+    if reaches_back and following > end:
+        warnings.append(f'Trips of service date {following.isoformat()} that leave after 23:00 on {day.isoformat()}, because '
+                        f'daylight saving starts overnight, are unknown: this timetable ends on {end.isoformat()}.')
     if not has_previous and (calendar_day or threshold < 6 * 3600):
         warnings.append(f'After-midnight trips from {previous.isoformat()} are unknown: this timetable starts on {start.isoformat()}.')
     if frequency_ids:
@@ -806,7 +850,7 @@ def parser(argv=None):
             s.add_argument('--date', help='GTFS service date YYYY-MM-DD (default today in NZ)')
             s.add_argument('--time', default='00:00', help='inclusive minimum GTFS time HH:MM[:SS]; supports 24+ hours')
             s.add_argument('--calendar-day', action='store_true',
-                           help="treat --date as a clock day, midnight to midnight, including the previous service date's after-midnight trips")
+                           help="treat --date as a clock day, midnight to midnight, including trips that belong to the service date before or after")
     return p
 
 

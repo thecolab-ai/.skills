@@ -269,10 +269,12 @@ def find_current_file(scope: str, timeout: int) -> dict[str, str]:
 
 def discover_ckan_packages(timeout: int, query: str, limit: int) -> list[dict[str, Any]]:
     payload, _ = ckan_request("package_search", {"q": query, "rows": min(limit, 50)}, timeout=timeout)
-    result = payload.get("result", {})
+    result = payload.get("result")
+    if not isinstance(result, dict) or not isinstance(result.get("results"), list):
+        raise SourceChanged("source schema changed: CKAN package_search returned no list of results")
     packages = []
 
-    for package in result.get("results", []):
+    for package in result["results"]:
         csv_resources = []
         for resource in package.get("resources", []):
             url = (resource.get("url") or "").strip()

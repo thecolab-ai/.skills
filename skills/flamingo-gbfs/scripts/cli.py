@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read Flamingo's public GBFS 3.x discovery, system, and current vehicles for eight NZ cities."""
+"""Read Flamingo's public GBFS 3.x discovery, system, and vehicle positions for eight NZ cities."""
 from __future__ import annotations
 
 import argparse
@@ -41,6 +41,7 @@ CITIES = {
 DEFAULT_CITY = "auckland"
 COMMAND_FILES = {"discovery": "gbfs", "system": "system_information", "vehicles": "vehicle_status"}
 STALE_SECONDS = 3600
+CLOCK_SKEW_SECONDS = 300
 
 
 def feed_url(command: str, city: str = DEFAULT_CITY) -> str:
@@ -625,7 +626,7 @@ def parse_vehicles(
     if duplicates:
         warnings.append(f"suppressed {duplicates} duplicate vehicle_id")
     if raw and not valid:
-        raise SchemaError("vehicle_status contained no usable current positions")
+        raise SchemaError("vehicle_status contained no usable positions")
     matched = valid
     if bbox is not None:
         min_lon, min_lat, max_lon, max_lat = bbox
@@ -650,7 +651,7 @@ def parse_vehicles(
         warnings.append(
             f"feed ttl_seconds: {ttl}; do not request this feed again until the ttl has elapsed"
         )
-    warnings.append("positions are the current vehicle_status snapshot; this command does not return trajectories")
+    warnings.append("positions are one vehicle_status snapshot; this command does not return trajectories")
     return shown, warnings
 
 
@@ -736,6 +737,8 @@ def snapshot_age_warning(latest: str | None) -> list[str]:
     if latest is None:
         return ["vehicle file states no last_updated; the age of these positions is unknown"]
     age = (datetime.now(timezone.utc) - datetime.fromisoformat(latest.replace("Z", "+00:00"))).total_seconds()
+    if age < -CLOCK_SKEW_SECONDS:
+        return [f"vehicle file states a last_updated in the future ({latest}); the age of these positions is unknown"]
     if age > STALE_SECONDS:
         return [f"stale: the source last updated these positions at {latest}, {int(age // 60)} minutes ago; they are not current"]
     return []
@@ -832,10 +835,10 @@ def run_vehicles(args: argparse.Namespace) -> int:
     )
     retrieved = finish(url, args.fixture, body, cached_at, ttl)
     warnings = with_fixture([*snapshot_age_warning(latest), *warnings], args.fixture, cached_at)
-    lines = [f"Flamingo current vehicles in {CITIES[args.city]}: showing {len(records)}"]
+    lines = [f"Flamingo vehicle snapshot for {CITIES[args.city]}: showing {len(records)}"]
     lines.append("Snapshot only. Not a trajectory. Positions are WGS84. Range is metres.")
     if not records:
-        lines.append("No current vehicles matched.")
+        lines.append("No vehicles in this snapshot matched.")
     for record in records:
         range_text = (
             f"{record['current_range_meters']} metres"
@@ -872,9 +875,9 @@ def build_parser() -> ArgumentParser:
     system = sub.add_parser("system", help="read system_information including license_id")
     system.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     system.add_argument("--fixture", help="named fixture under tests/fixtures; not a live read")
-    vehicles = sub.add_parser("vehicles", help="read current vehicle_status positions only")
+    vehicles = sub.add_parser("vehicles", help="read one vehicle_status position snapshot")
     vehicles.add_argument("--limit", type=parse_limit, default=DEFAULT_LIMIT, help=f"rows to show, 1 to {MAX_LIMIT}")
-    vehicles.add_argument("--vehicle-id", help="keep one vehicle id from the current snapshot")
+    vehicles.add_argument("--vehicle-id", help="keep one vehicle id from the snapshot")
     add_spatial_arguments(vehicles)
     vehicles.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     vehicles.add_argument("--fixture", help="named fixture under tests/fixtures; not a live read")

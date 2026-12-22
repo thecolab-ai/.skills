@@ -45,7 +45,7 @@ python3 skills/nz-house-prices/scripts/cli.py areas --query wai --area-type coun
 
 `price` and `index` return the latest period unless you give `--from` or `--to` (`YYYY-MM`). `--area-type` is `national`, `region`, `council` or `local-board`.
 
-The workbook is about 22 MB. The first run downloads it to `~/.cache/nz-house-prices`, and later runs reuse it until the source links a new edition. Reading it takes several seconds.
+The workbook is about 22 MB. The first run downloads it to `~/.cache/nz-house-prices`, and later runs reuse it until the source links a new edition. The old edition is then removed, but only the files this skill wrote. Reading it takes several seconds.
 
 ## Reading the answers
 

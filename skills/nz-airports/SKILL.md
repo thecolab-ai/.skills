@@ -64,7 +64,7 @@ still returns the other three boards and lists Auckland as unavailable: say so i
 3. Use `flight <flight-number>` when the user asks about a specific flight
 4. Use `airports` to confirm currently supported airport codes
 5. Use `--json` for agent chaining, comparisons, or structured reports
-6. Mention the source type: AKL/CHC/ZQN/WLG default to live public airport-board snapshots; AKL `--source adsb` is live aircraft-position data
+6. Mention the source type: CHC, WLG and ZQN are snapshots of public airport boards that need no credentials; the default AKL board is a snapshot of the airport's API read with the credentials you supply, so do not call it public; AKL `--source adsb` is keyless live aircraft-position data
 
 ## CLI
 

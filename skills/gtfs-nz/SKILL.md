@@ -110,6 +110,8 @@ python3 skills/gtfs-nz/scripts/cli.py shapes --feed at --route 101-202 --format 
 For "what leaves on this date" (above all between midnight and about 3 am) use
 `--calendar-day`: it adds the previous service date's after-midnight trips and
 applies `--time` to the clock. Without it, a warning counts the trips left out.
+It also handles both daylight saving changes: trips of the next service date that
+leave after 23:00 the night before it starts, and the repeated hour when it ends.
 
 **Expired timetables are refused** (exit 5, `feeds` status `expired`); say no
 current timetable is available. **Holidays:** `calendar_dates` exceptions are
@@ -147,7 +149,7 @@ warning. No journey planning, realtime conditions or frequency expansion is prov
 - `scripts/smoke_test.py`: bounded fixture and live feed/query checks.
 
 Default cache: `$XDG_CACHE_HOME/thecolab-gtfs-nz` (or `~/.cache/thecolab-gtfs-nz`).
-Set `GTFS_NZ_CACHE_DIR` or `--cache-dir` to override it. Downloads have a 10 s
+Set `GTFS_NZ_CACHE_DIR` or `--cache-dir` to override it. Cache files this skill can't prove it wrote are never replaced; a warning says so. Downloads have a 10 s
 socket timeout and a 50 s download deadline, a 128 MiB compressed cap and 1 GiB expanded-size cap; tables are
 streamed from the ZIP without extracting files. Errors have actionable messages
 and repository exit codes (2 input, 4 access, 5 network, 6 parser/cache, 7 unsupported).

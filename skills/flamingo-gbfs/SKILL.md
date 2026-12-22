@@ -29,7 +29,7 @@ metadata:
 Read the public GBFS 3.x files for eight NZ cities on `data.rideflamingo.com`. Use
 `scripts/cli.py`. Every data command accepts `--json`. Human text is the default.
 
-`vehicles` returns the current `vehicle_status` snapshot only. It does not
+`vehicles` returns one `vehicle_status` snapshot only. It does not
 return trips, routes, or rental deep links. Wait for the feed `ttl` before
 requesting that same file again. Read `references/source-notes.md` for the
 verified licence, timestamps, and bounds.
@@ -50,13 +50,14 @@ Every command takes `--city`: `auckland` (the default), `christchurch`,
 (`meta.city`).
 
 `discovery` lists feeds whose URLs stay on that city's GBFS path. `system`
-reads `license_id` from `system_information`. `vehicles` reads current
-positions. `--bbox` keeps points inside the box after that single download.
+reads `license_id` from `system_information`. `vehicles` reads that
+snapshot. `--bbox` keeps points inside the box after that single download.
 `--limit` is 1 to 100. `--format geojson` emits a WGS84 FeatureCollection.
 
 The city's total is the `source vehicle_count` line in `warnings`; it includes
 reserved and disabled scooters (`is_reserved`, `is_disabled`). A `stale:` warning
-means the source has not updated for over an hour: do not call those positions current.
+means the source has not updated for over an hour: do not call those positions current. The same goes for a warning that
+the age of the positions is unknown.
 
 ## Boundaries
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import os
 import re
@@ -11,6 +12,7 @@ import unicodedata
 import urllib.parse
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterator
@@ -24,6 +26,8 @@ HOSTS = {"www.hud.govt.nz"}
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 MAX_PART_BYTES = 400 * 1024 * 1024
+# Each cached edition is a folder: the workbook, and a record that proves who wrote it.
+WRITER, PREFIX, WORKBOOK, RECORD = "nz-house-prices", "edition-", "workbook.xlsx", "record.json"
 KEY_COLUMNS = ("stat_type", "area_type", "area", "period")
 SERIES = {1: "Monthly", 3: "3-Month rolling", 12: "12-Month rolling"}
 
@@ -55,6 +59,78 @@ def cache_dir() -> Path:
     return Path(root) / "nz-house-prices"
 
 
+def _digest(path: Path) -> str:
+    with path.open("rb") as handle:
+        digest = hashlib.sha256()
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def _owned(folder: Path) -> dict[str, str] | None:
+    """The record of an edition folder this skill provably wrote and nobody changed, else None.
+
+    Only such a folder may be used or removed. A copied, renamed, linked, edited or
+    half-written one fails a check here and is left alone.
+    """
+    book, stamp = folder / WORKBOOK, folder / RECORD
+    try:
+        if any(path.is_symlink() for path in (folder, book, stamp)):
+            return None
+        record = json.loads(stamp.read_text(encoding="utf-8"))
+        if (
+            set(record) == {"writer", "folder", "url", "retrieved_at", "sha256"}
+            and all(isinstance(value, str) for value in record.values())
+            and (record["writer"], record["folder"]) == (WRITER, folder.name)
+            and datetime.fromisoformat(record["retrieved_at"].replace("Z", "+00:00"))
+            and record["sha256"] == _digest(book)
+        ):
+            return record
+    except (OSError, ValueError, TypeError):
+        pass
+    return None
+
+
+def _remove_edition(folder: Path) -> None:
+    """Remove the two files written here, then the folder only if nothing else is in it."""
+    try:
+        (folder / WORKBOOK).unlink(missing_ok=True)
+        (folder / RECORD).unlink(missing_ok=True)
+        folder.rmdir()
+    except OSError:
+        pass
+
+
+def _check_workbook(body: bytes, url: str) -> None:
+    try:
+        with zipfile.ZipFile(io.BytesIO(body)) as book:
+            if any(info.file_size > MAX_PART_BYTES for info in book.infolist()):
+                raise SourceChanged(f"{url} holds a part larger than expected")
+            if "xl/workbook.xml" in book.namelist() and book.testzip() is None:
+                return
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError):
+        pass
+    raise SourceChanged(f"{url} did not return an Excel workbook")
+
+
+def _save_edition(root: Path, url: str, body: bytes, retrieved_at: str) -> Path:
+    """Write into a new folder of our own, so nothing that exists is ever overwritten."""
+    folder = Path(tempfile.mkdtemp(prefix=PREFIX, dir=root))
+    record = {
+        "writer": WRITER, "folder": folder.name, "url": url,
+        "retrieved_at": retrieved_at, "sha256": hashlib.sha256(body).hexdigest(),
+    }
+    try:
+        (folder / WORKBOOK).write_bytes(body)
+        (folder / RECORD).write_text(json.dumps(record), encoding="utf-8")
+        if _owned(folder) != record:
+            raise OSError("the saved workbook does not match the download")
+    except BaseException:
+        _remove_edition(folder)
+        raise
+    return folder
+
+
 def get_workbook() -> tuple[Path, str, str]:
     """Return (path, source URL, original retrieval time) for the edition linked today.
 
@@ -62,30 +138,22 @@ def get_workbook() -> tuple[Path, str, str]:
     link carries a content token, so a cached copy is only used for the same edition.
     """
     url = current_workbook_url(nzfetch.fetch_text(PAGE_URL, timeout=30, allowed_hosts=HOSTS))
-    folder = cache_dir()
-    path = folder / (hashlib.sha256(url.encode()).hexdigest()[:24] + ".xlsx")
-    stamp = path.with_suffix(".json")
-    try:
-        retrieved_at = json.loads(stamp.read_text(encoding="utf-8"))["retrieved_at"]
-        if zipfile.is_zipfile(path):
-            return path, url, retrieved_at
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
+    root = cache_dir()
+    for folder in sorted(root.glob(PREFIX + "*")):
+        record = _owned(folder)
+        if record and record["url"] == url:
+            return folder / WORKBOOK, url, record["retrieved_at"]
     body, _content_type, _final = nzfetch.fetch_bytes(url, timeout=120, allowed_hosts=HOSTS)
     retrieved_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    folder.mkdir(parents=True, exist_ok=True)
-    for old in folder.glob("*.xlsx"):
-        old.unlink(missing_ok=True)
-        old.with_suffix(".json").unlink(missing_ok=True)
-    for target, content in ((path, body), (stamp, json.dumps({"retrieved_at": retrieved_at}).encode())):
-        handle, temporary = tempfile.mkstemp(dir=folder)
-        with os.fdopen(handle, "wb") as out:
-            out.write(content)
-        os.replace(temporary, target)
-    if not zipfile.is_zipfile(path):
-        path.unlink(missing_ok=True)
-        raise SourceChanged(f"{url} did not return an Excel workbook")
-    return path, url, retrieved_at
+    _check_workbook(body, url)
+    root.mkdir(parents=True, exist_ok=True)
+    saved = _save_edition(root, url, body, retrieved_at)
+    # Older editions go only now that the new one is checked and on disk.
+    for folder in root.glob(PREFIX + "*"):
+        record = _owned(folder)
+        if record and record["url"] != url:
+            _remove_edition(folder)
+    return saved / WORKBOOK, url, retrieved_at
 
 
 def _part(book: zipfile.ZipFile, name: str):

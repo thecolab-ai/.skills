@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
@@ -310,6 +311,22 @@ def check_cities() -> None:
         require(len(requested) == 8, "one city answered from another city's cache")
         # The captured snapshot is months old, so it must not be presented as current.
         require(any(item.startswith("stale:") for item in payload["warnings"]), payload["warnings"])
+        # Human output is a snapshot, whatever its age, and an empty match is not a claim about the street.
+        undated = {key: value for key, value in vehicles.items() if key != "last_updated"}
+        for shape, sign in ((vehicles, "stale:"), (undated, "age of these positions is unknown"),
+                            ({**vehicles, "last_updated": "2099-01-01T00:00:00Z"}, "in the future")):
+            box["payload"] = shape
+            for extra in ([], ["--vehicle-id", "no-such-vehicle"], ["--bbox", "170,-46,171,-45"]):
+                cli.cache_path(cli.feed_url("vehicles", "porirua")).unlink(missing_ok=True)
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    code = cli.main(["vehicles", "--city", "porirua", *extra])
+                text = stdout.getvalue()
+                require(code == 0 and sign in text, text)
+                require("current" not in re.sub("they are not current|current_range_meters", "", text), "a snapshot was called current: " + text)
+                require(not extra or "No vehicles in this snapshot matched." in text, text)
+            code, payload, _stderr = invoke(["vehicles", "--city", "porirua", "--json"])
+            require(not any("current" in re.sub("they are not current|current_range_meters", "", w) for w in payload["warnings"]), payload["warnings"])
         fresh = {**vehicles, "last_updated": datetime.now().astimezone().isoformat(timespec="seconds")}
         box["payload"] = fresh
         code, payload, _stderr = invoke(["vehicles", "--city", "dunedin", "--json"])
