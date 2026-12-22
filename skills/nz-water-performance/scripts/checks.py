@@ -155,15 +155,41 @@ def run() -> None:
     assert [(r["supply"], r["water_lost_m3"], "unsafe_water_notices" in r) for r in rows] == [("Te Anau", 238162, True), ("Frankton Zone", 137788, False)], rows
     assert "is Queenstown, run by Queenstown Lakes" in rows[1]["safety_data"], rows
     assert call(border, "supply", "QUE001")[1]["results"][0]["other_networks_with_this_id"][0]["council"] == "Southland District Council"
+    # Regression: a sole network under the ID was taken as the supply's own, whoever ran it.
+    foreign = source(lambda n, t: t.replace("Queenstown Lakes District Council,QUE001,Queenstown,", "Southland District Council,QUE001,Frankton Zone,") if n.startswith("DW_") else t)
+    rows = call(foreign, "council", "Southland")[1]["results"]
+    assert [(r["supply"], "unsafe_water_notices" in r) for r in rows] == [("Te Anau", True), ("Frankton Zone", False)], rows
+    row = call(foreign, "council", "Queenstown Lakes")[1]["results"][0]
+    assert (row["supply"], row["unsafe_water_notices"], row["water_lost_m3"]) == ("Queenstown", 3, None) and "Frankton Zone, run by Southland" in row["not_available_reason"], row
+    row = call(foreign, "supply", "QUE001")[1]["results"][0]
+    assert row["network"] is None and "could not be shown" in row["network_note"] and len(row["other_networks_with_this_id"]) == 1, row
+    # The name or the supplier is enough: names are respelt, and some networks changed hands between the reports.
+    for old, new in ((",QUE001,Queenstown,", ",QUE001,Queenstown Town,"), ("Queenstown Lakes District Council,QUE001", "Lakes Water,QUE001")):
+        joined = source(lambda n, t, old=old, new=new: t.replace(old, new) if n.startswith("DW_") else t)
+        assert call(joined, "supply", "QUE001")[1]["results"][0]["network"]["water_lost_m3"] == 2383018, new
+    # Regression: a ranking showed no confidence rating, and no reason, when the repeated rows gave two.
+    rated = more("Southland District Council,TEA002,Te Anau,1134954,,238162,,62,4 - Reliable,764,,5 - Highly Reliable\n")
+    data = call(rated, "rank", "--metric", "leakage")[1]
+    row = next(r for r in data["results"] if r["supply_id"] == "TEA002")
+    assert (row["value"], row["confidence"]) == (62, None) and "Te Anau (TEA002" in data["meta"]["warnings"][0] and data["meta"]["complete"] is False, data
+    assert "warnings" not in call(rated, "rank", "--metric", "consumption")[1]["meta"]
+    assert "warnings" not in call(rated, "rank", "--metric", "water-loss", "--by", "council")[1]["meta"]
     print("[PASS] networks sharing an ID are all shown, and one listed twice counts once")
 
     # Regression: a consent with no network ID was given the name of some plant that has none either.
-    nameless = source(lambda n, t: t + ",Tutukaka\n" if n.startswith("WW_Network") else t.replace("WWN-00359", "") if n.startswith("WW_Consent") else t)
+    nameless = source(lambda n, t: t + "Waipa District Council,,Tutukaka\n" if n.startswith("WW_Network") else t.replace("WWN-00359", "") if n.startswith("WW_Consent") else t)
     assert [r["plant"] for r in call(nameless, "wastewater", "--council", "Waipa")[1]["results"]] == ["Te Awamutu", None]
     code, data = call(live, "wastewater", "--council", "Carterton", "--status", "expired")
     assert [(r["plant"], r["expiry_date"], r["in_use"]) for r in data["results"]] == [("Carterton", "2023-01-17", "No")]
     assert call(live, "wastewater", "--council", "Waipa")[1]["results"][1]["plant"] is None, "an unmatched plant stays unnamed"
     assert call(source(lambda n, t: t.replace("2023-01-17 00:00:00", "Unlimited")), "wastewater", "--council", "Carterton")[1]["results"][-1]["expiry_text"] == "Unlimited"
+    # Regression: Whanganui consents were given Whangarei's Ngunguru plant, because both councils use WWN-00418.
+    theirs = source(lambda n, t: t + "Whangarei District Council,WWN-00359,Ngunguru\n" if n.startswith("WW_Network") else t)
+    row = call(theirs, "wastewater", "--council", "Waipa")[1]["results"][1]
+    assert row["network_id"] == "WWN-00359" and row["plant"] is None and "Ngunguru, run by Whangarei" in row["plant_note"], row
+    both = source(lambda n, t: t + "Whangarei District Council,WWN-00360,Ngunguru\n" if n.startswith("WW_Network") else t.replace("WWN-00360", "wwn-00360") if n.startswith("WW_Consent") else t)
+    row = call(both, "wastewater", "--council", "Waipa")[1]["results"][0]
+    assert row["plant"] == "Te Awamutu" and "plant_note" not in row, row
     print("[PASS] wastewater consents keep the reported status, date and text")
 
     def private(name: str, text: str) -> str:

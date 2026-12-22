@@ -58,7 +58,8 @@ python3 skills/nz-water-performance/scripts/cli.py wastewater --council Carterto
 - `leakage_index` compares real losses with the least loss achievable; higher is
   worse. Councils report these figures themselves. Quote the confidence rating,
   and doubt extreme values: the top entry is rated "Very Uncertain".
-- Two networks can share a supply ID. The one with the supply's name gives its figures;
+- Two networks can share a supply ID, sometimes in different councils. The one with the supply's name or supplier
+  gives its figures. If none can be shown to match, the figures are null and `network_note` or `not_available_reason` says why;
   `council` lists the other as its own row, and `supply` puts it in
   `other_networks_with_this_id`. Do not add its safety figures twice.
 - A null figure was not reported, or was given twice with different values:
@@ -66,6 +67,8 @@ python3 skills/nz-water-performance/scripts/cli.py wastewater --council Carterto
   a ranking. A council missing from it is not proof of low leakage.
 - In `--by council`, a council that left out a network has `partial_value`, not
   `value`, and is listed after the ranked ones. Never call it the lowest.
+- A consent's `plant` is null when the network list does not have that ID for the same council.
+  `plant_note` says whose ID it is there. Do not use that name for the consent.
 - `s124` consents have run out but still apply while a new one is decided.
 - Supplies are often named after a scheme. If a town is not found, use `council`.
   Watercare runs Auckland's network; `council Auckland` lists only small sites.

@@ -114,7 +114,10 @@ def cmd_waits(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
         return [source.total_rows(args.type, month, place(fixed), chosen)]
     if args.by in fixed:
         raise SkillError(2, f"--by {args.by} and --{args.by} cannot be used together")
-    absent = sorted({str(getattr(row, args.by)) for row in rows if row.month == month} - {str(getattr(row, args.by)) for row in chosen})
+    # Only places inside the area asked for can be missing from it.
+    area = {key: value for key, value in fixed.items() if key in ("region", "district")} if args.by in ("region", "district") else {}
+    inside = [row for row in rows if row.month == month and all(getattr(row, key) == value for key, value in area.items())]
+    absent = sorted({str(getattr(row, args.by)) for row in inside} - {str(getattr(row, args.by)) for row in chosen})
     if absent:
         meta["no_row_in_source_for"] = absent
     return limit_rows(source.group(args.type, month, chosen, args.by, fixed), args.limit, meta)

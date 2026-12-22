@@ -67,6 +67,13 @@ def totals_and_labels() -> None:
     code, payload = ask(["waits", "--type", "fsa", "--by", "district", "--specialty", "cardiology"])
     assert [r["district"] for r in payload["results"]] == ["Canterbury", "West Coast"]
     assert payload["meta"]["no_row_in_source_for"] == ["Wairarapa"]
+    # Regression: districts outside the region asked for were listed as missing from the source.
+    argv = ["waits", "--type", "fsa", "--by", "district", "--region", "waipounamu"]
+    code, payload = ask(argv)
+    assert len(payload["results"]) == 2 and "no_row_in_source_for" not in payload["meta"], payload["meta"]
+    files = edited("FSA Waitlist", lambda rows: rows.__setitem__(slice(None), [r for r in rows if not (r[3] == "West Coast" and r[4] == "Cardiology")]))
+    _, payload = ask([*argv, "--specialty", "cardiology"], files)
+    assert payload["meta"]["no_row_in_source_for"] == ["West Coast"], payload["meta"]
     code, payload = ask(["trend", "--type", "elective", "--district", "canterbury", "--months", "3"])
     assert [r["as_at"] for r in payload["results"]] == ["2026-07-31", "2026-08-31", "2026-09-30"]
     # Regression: --months counted back from the newest month, so an earlier --to lost months or failed.
