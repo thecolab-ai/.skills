@@ -37,7 +37,7 @@ def run(argv: list[str], reply=None) -> tuple[int, dict, list[dict]]:
         return copy.deepcopy(SOURCE["papers"] if "facets" in query else SOURCE["search"])
 
     out = io.StringIO()
-    with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=fetch), contextlib.redirect_stdout(out):
+    with mock.patch.object(cli.json_reply, "fetch_json", side_effect=fetch), contextlib.redirect_stdout(out):
         code = cli.main([*argv, "--json"])
     return code, json.loads(out.getvalue()), sent
 

@@ -15,6 +15,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 
 TIMEOUT = 10
@@ -112,13 +114,15 @@ def fetch_text(url: str, *, data: dict[str, str] | None = None, expect_json: boo
             headers=headers,
             data=body,
             method=method,
-            expect_json=expect_json,
+            expect_json=False,
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
         # Transient Incapsula/IP-reputation wall — surface via the skill's own
         # graceful blocked_payload path (callers catch BlockedSource).
         raise BlockedSource(url) from exc
+    except nzfetch.InvalidCompressedBody as exc:  # includes an empty body labelled gzip
+        raise SkillError(f"unreadable reply from {url}: {exc}", 6) from exc
     except nzfetch.FetchError as exc:
         raise SkillError(str(exc)) from exc
     return raw.decode("utf-8", "replace"), final_url
@@ -129,7 +133,9 @@ def fetch_json(url: str, *, data: dict[str, str] | None = None) -> tuple[Any, st
     try:
         return json.loads(text), final_url
     except json.JSONDecodeError as exc:
-        raise SkillError(f"expected JSON from {final_url}: {exc}")
+        if json_reply.is_wall(text):
+            raise BlockedSource(url) from exc
+        raise SkillError(f"expected JSON from {final_url}: {exc}", 6) from exc
 
 
 def boolish(value: Any) -> bool | None:
@@ -717,7 +723,7 @@ def layer_json(params: dict[str, Any] | None) -> dict[str, Any]:
     except BlockedSource as exc:
         raise SkillError(f"network error: MPI's map layer refused the request: {exc.url}", 4) from exc
     except SkillError as exc:
-        raise SkillError(str(exc), 6 if "expected JSON" in str(exc) else 5) from exc
+        raise SkillError(str(exc), 6 if exc.code == 6 else 5) from exc
     if not isinstance(payload, dict):
         raise SkillError("MPI's map layer returned an unexpected JSON shape", 6)
     if "error" in payload:  # ArcGIS reports failures inside an HTTP 200
@@ -798,9 +804,10 @@ def cmd_restrictions(args: argparse.Namespace) -> dict[str, Any]:
         needle = SPECIES_ALIASES.get(wanted, wanted)
         everything = areas
         if args.point:
-            rows = layer_json({"where": "1=1", "outFields": "Species", "returnGeometry": "false", "f": "json"}).get("features")
-            if not isinstance(rows, list) or not rows:
-                raise SkillError("MPI's map layer did not list its species, so the name could not be checked", 6)
+            index = layer_json({"where": "1=1", "outFields": "Species", "returnGeometry": "false", "f": "json"})
+            rows = index.get("features")
+            if not isinstance(rows, list) or not rows or index.get("exceededTransferLimit"):
+                raise SkillError("MPI's map layer did not list all its species, so the name could not be checked", 6)
             everything = [{"species": f["attributes"]["Species"]} for f in rows]
         known = sorted({str(a["species"]) for a in everything})
         if not needle or not any(needle in name.lower() for name in known):

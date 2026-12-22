@@ -14,6 +14,7 @@ from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[2] / "lib")]
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
@@ -69,7 +70,7 @@ def fold(value: Any) -> str:
 def fetch(path: str, query: list[tuple[str, Any]]) -> tuple[dict[str, Any], str]:
     url = f"{API}/{path}" + (f"?{urllib.parse.urlencode(query)}" if query else "")
     try:
-        data = nzfetch.fetch_json(url, timeout=30, allowed_hosts=HOSTS)
+        data = json_reply.fetch_json(url, timeout=30, allowed_hosts=HOSTS)
     except nzfetch.RateLimited as exc:
         raise SkillError(4, "network error: DigitalNZ's daily limit (10,000 calls shared by everyone without a key) may be used up; try again tomorrow", exc.retry_after) from exc
     except nzfetch.Blocked as exc:

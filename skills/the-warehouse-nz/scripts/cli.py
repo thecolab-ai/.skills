@@ -24,6 +24,8 @@ from html.parser import HTMLParser
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 
 # This skill makes one direct request per call and never retries through
@@ -276,7 +278,6 @@ def request(
     *,
     accept: str = "text/html,application/xhtml+xml,application/json",
     timeout: int = 25,
-    expect_json: bool = False,
 ) -> tuple[str, str]:
     url = url_with_params(path, params)
     headers = {
@@ -292,7 +293,7 @@ def request(
             timeout=timeout,
             headers=headers,
             accept=accept,
-            expect_json=expect_json,
+            expect_json=False,
             browser_headers=False,
             allowed_hosts=ALLOWED_HOSTS,
         )
@@ -300,6 +301,8 @@ def request(
         raise BlockedError(f"network error: rate_limited: retry_after={e.retry_after}: {e}") from e
     except nzfetch.Blocked as e:
         raise BlockedError(f"network error: blocked calling {url}: {e}") from e
+    except nzfetch.InvalidCompressedBody as e:  # includes an empty body labelled gzip
+        die(f"schema error: unreadable reply from {url}: {e}", 6)
     except nzfetch.FetchError as e:
         if getattr(e.__cause__, "code", None) == 404:
             raise NotFoundError(url) from e
@@ -314,10 +317,12 @@ def request_json(path: str, params: dict[str, Any] | None = None, *, browser: bo
     if browser:
         raw, url = browser_request(path, params, accept="application/json, text/plain, */*")
     else:
-        raw, url = request(path, params, accept="application/json, text/plain, */*", expect_json=True)
+        raw, url = request(path, params, accept="application/json, text/plain, */*")
     try:
         return json.loads(raw)
     except json.JSONDecodeError as e:
+        if json_reply.is_wall(raw):
+            raise (BrowserBlockedError if browser else BlockedError)(f"network error: {url} answered with a block or bot-check page") from e
         die(f"schema error: invalid JSON from {url}: {e}", 6)
 
 

@@ -132,7 +132,8 @@ def test_request_json_vega_expect_json_allowlist_and_nan() -> None:
         with mock.patch.object(cli, "auckland_customer_domain", return_value="elgar.ap.iiivega.com"):
             res = cli.auckland_search("The Luminaries", 5)
 
-    assert captured.get("expect_json") is True, captured
+    # request_json tells a block page from an unreadable reply itself (tests/test_json_replies.py).
+    assert captured.get("expect_json") is False, captured
     assert set(captured.get("allowed_hosts") or ()) == set(cli.ALLOWED_HOSTS), captured
     assert res["total_results"] == 1
     assert len(res["results"]) == 1

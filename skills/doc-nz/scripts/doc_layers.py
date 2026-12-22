@@ -14,6 +14,7 @@ import urllib.parse
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
+import json_reply
 import nzfetch
 
 LAYER_ROOT = "https://services1.arcgis.com/3JjYDyG3oajxU6HO/arcgis/rest/services/"
@@ -163,7 +164,7 @@ def reference_point(geometry: dict[str, Any] | None) -> tuple[float, float] | No
 
 def _get(url: str) -> dict[str, Any]:
     try:
-        data = nzfetch.fetch_json(url, timeout=25)
+        data = json_reply.fetch_json(url, timeout=25)
     except nzfetch.Blocked as exc:
         raise LayerError(f"network error: DOC map layer blocked: {exc}", 4) from exc
     except nzfetch.FetchError as exc:

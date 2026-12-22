@@ -74,7 +74,9 @@ def totals_and_labels() -> None:
 def small_and_hidden_counts() -> None:
     _, payload = ask(["waits", "--type", "elective", "--district", "wairarapa", "--by", "ethnicity"])
     pacific = next(r for r in payload["results"] if r["ethnicity"] == "Pacific")
-    assert pacific["waiting_under_120_days"] == "<5" and pacific["percent_under_120_days"] is None
+    # This file publishes 3 of 6: small published counts are shown, with everything worked out from them.
+    shown = [pacific[key] for key in ("waiting_under_120_days", "total_waiting", "waiting_120_days_or_more", "percent_under_120_days", "status")]
+    assert shown == [3, 6, 3, 50.0, "published"], pacific
     # The older file hides them itself: a total over hidden cells is a range, never a number.
     _, payload = ask(["waits", "--type", "elective", "--district", "wairarapa"], {Q4_URL: Q4})
     row = payload["results"][0]
@@ -103,13 +105,20 @@ def each_count_is_hidden_on_its_own() -> None:
         (0, 61, (0, 61, 61)),
         (0, 0, (0, 0, 0)),
         (7, 7, (7, 7, 0)),
+        (4, 4, (4, 4, 0)),  # Capital and Coast cardiothoracic, January 2015, in the real Q1 2026-27 file
+        (1, 4, (1, 4, 3)),
+        (0, 1, (0, 1, 1)),
+        (60, 62, (60, 62, 2)),
+        (3, "<5", (3, "<5", None)),
+        ("<5", 6, ("<5", 6, None)),
+        (-2, 3, (None, 3, None)),
         (-2, "<5", (None, "<5", None)),
         (-2, 0, (None, 0, None)),
     ):
         row = one(under, total)
         got = (row["waiting_under_120_days"], row["total_waiting"], row["waiting_120_days_or_more"])
         assert got == want, (under, total, row)
-        assert row["percent_under_120_days"] == {(0, 61): 0.0, (7, 7): 100.0}.get((under, total)), row
+        assert row["percent_under_120_days"] == {(0, 61): 0.0, (7, 7): 100.0, (4, 4): 100.0, (1, 4): 25.0, (0, 1): 0.0, (60, 62): 96.8}.get((under, total)), row
         assert (row["status"] == "published") == (isinstance(total, int) and isinstance(under, int) and under >= 0), row
     assert one(0, "<5")["status"] == "the source shows the total count as <5"
     # Summed rows keep the same rule: the known side stays a number.
@@ -118,6 +127,13 @@ def each_count_is_hidden_on_its_own() -> None:
     _, payload = ask(["waits", "--type", "fsa", "--specialty", "ear nose throat"], {Q4_URL: book})
     row = payload["results"][0]
     assert row["waiting_under_120_days"] == 1129 + 67 and row["total_waiting"] is None and row["total_waiting_range"] == [1982, 1985], row
+    # Small published counts in several rows add up to a plain number.
+    book = copy.deepcopy(Q4)
+    for line in book["FSA Waitlist"][1:]:
+        line[5:] = [1, 1]
+    _, payload = ask(["waits", "--type", "fsa", "--specialty", "ear nose throat"], {Q4_URL: book})
+    row = payload["results"][0]
+    assert 1 <= row["total_waiting"] <= 4 and row["total_waiting"] == row["waiting_under_120_days"] and row["status"] == "published", row
     # Markers that contradict the published count beside them are a broken file.
     for under, total in ((90, "<5"), (5, "<5"), ("<5", 0)):
         book["FSA Waitlist"][1][5:] = [under, total]

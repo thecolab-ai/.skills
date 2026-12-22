@@ -26,7 +26,8 @@ Any other column names, a missing cell, a repeated row or an unknown marker is e
 ## Faults in the source
 
 - **Small counts.** The Q3 and Q4 2025-26 files show counts of 1 to 4 as `<5`. The Q1 2026-27 file shows the real
-  numbers. The skill keeps showing `<5` for any answer of 1 to 4.
+  numbers. The skill shows every number the file publishes, and anything worked out only from published numbers.
+  `<5` appears only where the file itself hid the count.
 - **Negative counts.** Fourteen FSA rows between January 2016 and January 2025 have a negative "under 120 days" figure,
   for example -204 for Hawke's Bay gynaecology in January 2025. For any total that includes one, the split at 120 days
   is given as unknown. The total waiting is still given.

@@ -29,6 +29,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 import retail  # noqa: E402
 
@@ -429,16 +430,16 @@ def request_url_json(
         data = json.dumps(body, allow_nan=False).encode("utf-8")
         req_headers.setdefault("Content-Type", "application/json")
     method_arg = method if method and method.upper() != "GET" else None
-    payload, _final = request(
+    # An empty reply raises too: it must not read as "no outages".
+    return json_reply.fetch_json(
         url,
+        loads=loads_finite_json,
         timeout=timeout,
         accept="application/json, */*",
         headers=req_headers or None,
         data=data,
         method=method_arg,
     )
-    raw = payload.decode("utf-8", "replace")
-    return loads_finite_json(raw) if raw else None
 
 
 def read_url_text(url: str, timeout: int = 30) -> str:

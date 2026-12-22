@@ -184,7 +184,7 @@ def regression_probe_checks() -> None:
     rc, _, _ = run_cli(["search", "fixture", "--json"], status=500, body="oops")
     assert rc == 5, rc
     rc, _, _ = run_cli(["stores", "--json"], body="<html><body>Down for maintenance</body></html>")
-    assert rc in (4, 6), rc
+    assert rc == 6, rc
     challenge = "<html><title>Just a moment...</title><body>Checking your browser</body></html>"
     for argv in (["search", "toys", "--json"], ["product", "R123", "--json"], ["stores", "--json"]):
         rc, out, _ = run_cli(argv, body=challenge)
@@ -317,10 +317,9 @@ def empty_reply_checks() -> None:
     for body in blanks:
         for argv in (["product", "R9999999"], ["search", "toys"], ["specials"], ["specials", "toys"], ["stores"], ["stores", "--region", "Otago"]):
             for flags in ([], ["--json"]):
-                rc, out, err = run_cli([*argv, *flags], body=body)
-                # The JSON store finder reads a page of HTML as a challenge, exit 4.
-                rc_ok = (4, 6) if argv[0] == "stores" else (6,)
-                assert rc in rc_ok and '"count"' not in out and "404" not in err, (argv, body, rc, out, err)
+                for content_type in ("text/html; charset=utf-8", "application/json", ""):
+                    rc, out, err = run_cli([*argv, *flags], body=body, content_type=content_type)
+                    assert rc == 6 and '"count"' not in out and "404" not in err and "block" not in out + err, (argv, body, content_type, rc, out, err)
     # A count that promises products, with none readable, is a changed page.
     rc, out, _ = run_cli(["search", "toys", "--json"], body="<p>1 &ndash; 32 of 73 products</p><div class='new-tile'></div>")
     assert rc == 6 and out == "", (rc, out)

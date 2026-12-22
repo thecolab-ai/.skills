@@ -18,6 +18,7 @@ from typing import Any
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[2] / "lib")]
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
@@ -85,13 +86,16 @@ def scientific(name: str) -> str | None:
 def fetch(url: str) -> Any:
     """Every request this skill makes. GET only: NZTCS mixes write calls into the same address family."""
     try:
-        return nzfetch.fetch_json(url, timeout=30, method="GET", allowed_hosts=HOSTS)
+        return json_reply.fetch_json(url, timeout=30, method="GET", allowed_hosts=HOSTS)
     except nzfetch.RateLimited as exc:
         raise SkillError(4, f"network error: rate limited: {exc}", exc.retry_after) from exc
     except nzfetch.Blocked as exc:
         raise SkillError(4, f"network error: blocked: {exc}") from exc
+    except (json_reply.UnreadableReply, nzfetch.ResponseTooLarge) as exc:
+        raise SkillError(6, f"the source answered, but its reply could not be read: {exc}") from exc
     except nzfetch.FetchError as exc:
-        raise SkillError(6 if "invalid json" in str(exc).lower() else 5, f"source unavailable: {exc}") from exc
+        # An encoding this client cannot decode is also an answer it could not read.
+        raise SkillError(6 if "Content-Encoding" in str(exc) else 5, f"source unavailable: {exc}") from exc
 
 
 # --- the bundled list of current assessments --------------------------------

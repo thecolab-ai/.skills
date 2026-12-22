@@ -35,7 +35,7 @@ def assert_raises(exc_type, fn, label: str) -> Exception:
 
 
 def fixture_checks() -> None:
-    # 1. fetch_json must pass expect_json=True and allowed_hosts to nzfetch
+    # 1. fetch_json must ask for JSON, pass allowed_hosts, and not let nzfetch call any web page a block
     seen: list[dict] = []
     original_fetch = nzfetch.fetch_bytes
 
@@ -50,7 +50,7 @@ def fixture_checks() -> None:
         nzfetch.fetch_bytes = original_fetch
 
     assert len(seen) == 1
-    assert seen[0].get("expect_json") is True, f"fetch_json must set expect_json=True, got {seen[0]}"
+    assert seen[0].get("expect_json") is False and seen[0]["accept"] == "application/json", seen[0]
     allowed = seen[0].get("allowed_hosts")
     assert allowed and "onzpr.mpi.govt.nz" in allowed and "piersearch.mpi.govt.nz" in allowed, f"missing allowed_hosts: {allowed!r}"
 
@@ -149,7 +149,7 @@ def restriction_checks() -> None:
     layer = json.loads((FIXTURES / "aquatic-restrictions.json").read_text(encoding="utf-8"))
     recent = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
 
-    def run(argv, features=None, edited=recent, error=None):
+    def run(argv, features=None, edited=recent, error=None, cut_index=False):
         features = layer["features"] if features is None else features
 
         def fake(url, **_kwargs):
@@ -158,7 +158,8 @@ def restriction_checks() -> None:
             if "/query?" not in url:
                 return json.dumps({"editingInfo": {"dataLastEditDate": edited}}).encode(), "application/json", url
             rows = [] if "geometry=174.79" in url else features
-            return json.dumps({"features": rows}).encode(), "application/json", url
+            extra = {"exceededTransferLimit": True} if cut_index and "outFields=Species" in url else {}
+            return json.dumps({"features": rows, **extra}).encode(), "application/json", url
 
         original, nzfetch.fetch_bytes = nzfetch.fetch_bytes, fake
         original_argv, sys.argv = sys.argv, ["cli.py", "restrictions", *argv, "--json"]
@@ -204,6 +205,9 @@ def restriction_checks() -> None:
         ([], {"features": []}, 6),
         # No species list came back, so "caulerpa" is unchecked, not unknown.
         (["--point", "-41.29,174.79", "--species", "caulerpa"], {"features": []}, 6),
+        # A species list cut short cannot show that a name is missing from it.
+        (["--point", "-41.29,174.79", "--species", "rats"], {"cut_index": True}, 6),
+        (["--point", "-41.29,174.79", "--species", "rats"], {}, 2),
         ([], {"features": renamed}, 6),
         ([], {"edited": None}, 6),
         ([], {"error": nzfetch.Blocked("403")}, 4),

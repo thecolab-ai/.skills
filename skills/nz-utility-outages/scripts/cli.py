@@ -20,6 +20,7 @@ from provenance import add_spatial_arguments, error_envelope, geojson_envelope, 
 from rail_calendar import parse_pdf
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / 'lib'))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 import power_feeds  # noqa: E402
 
@@ -116,13 +117,13 @@ def fetch(utility, *, binary=False):
             return json.loads(nzfetch.fetch_text(url, timeout=10, allowed_hosts=ALLOWED_HOSTS))
         if utility == 'kiwirail':
             return fetch_kiwirail(url)
-        body, _, _ = nzfetch.fetch_bytes(url, timeout=10, expect_json=True, accept='application/json,*/*',
-                                        allowed_hosts=ALLOWED_HOSTS)
-        return json.loads(body)
+        return fetch_json(url)
     except nzfetch.RateLimited as exc:
         raise SourceError(4, f'network error: rate limited by {utility}', exc.retry_after) from exc
     except nzfetch.Blocked as exc:
         raise SourceError(4, f'network error: {utility} blocked this request') from exc
+    except (json_reply.UnreadableReply, nzfetch.InvalidCompressedBody) as exc:
+        raise SourceError(6, f'source schema failure: {utility} answered, but the reply is empty or is not its data') from exc
     except nzfetch.FetchError as exc:
         # Keep messages bounded and avoid returning proxy/configuration details.
         status = re.match(r'HTTP \d{3}', str(exc))
@@ -133,9 +134,7 @@ def fetch(utility, *, binary=False):
 
 
 def fetch_json(url):
-    body, _, _ = nzfetch.fetch_bytes(url, timeout=10, expect_json=True, accept='application/json,*/*',
-                                    allowed_hosts=ALLOWED_HOSTS)
-    return json.loads(body)
+    return json_reply.fetch_json(url, timeout=10, allowed_hosts=ALLOWED_HOSTS)
 
 
 def fetch_kiwirail(url):

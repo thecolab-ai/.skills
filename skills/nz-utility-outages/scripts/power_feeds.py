@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+import json_reply
 import nzfetch
 
 NZ = ZoneInfo('Pacific/Auckland')
@@ -67,9 +68,9 @@ HOSTS = {urllib.parse.urlparse(item['source_url']).hostname for item in FEEDS.va
 
 
 def get(url, *, as_json=False):
-    body, _, _ = nzfetch.fetch_bytes(url, timeout=10, expect_json=as_json, allowed_hosts=HOSTS)
-    text = body.decode('utf-8-sig')
-    return json.loads(text) if as_json else text
+    if as_json:
+        return json_reply.fetch_json(url, timeout=10, accept='*/*', allowed_hosts=HOSTS)
+    return nzfetch.fetch_bytes(url, timeout=10, expect_json=False, allowed_hosts=HOSTS)[0].decode('utf-8-sig')
 
 
 def fetch(utility):

@@ -19,8 +19,8 @@ BASE_META = {
     ),
 }
 SMALL_NOTE = (
-    "Counts of 1 to 4 are shown as <5, as Health NZ did in its files up to Q4 2025-26. "
-    "Its Q1 2026-27 file stopped hiding them."
+    "<5 means Health NZ hid a count of 1 to 4 in the file read, as its Q3 and Q4 2025-26 files do. "
+    "Any other small number is the one it published, as in its Q1 2026-27 file."
 )
 SPECIALTY_ALIASES = {"ent": "ear nose throat"}
 

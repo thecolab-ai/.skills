@@ -325,7 +325,7 @@ class DocNzRegressionTests(unittest.TestCase):
             cli.emit({"value": float("inf")}, True, lambda _d: None)
         self.assertEqual(ctx.exception.code, 6)
 
-        with patch.object(nzfetch, "fetch_json", return_value={"GWPlaceData": [{"Latitude": float("nan")}]}):
+        with patch.object(cli.json_reply, "fetch_json", return_value={"GWPlaceData": [{"Latitude": float("nan")}]}):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
                 cli.request_booking_json("search/getgreatwalkplaces/false/isCashier")
             self.assertEqual(ctx.exception.code, 6)
@@ -335,22 +335,22 @@ class DocNzRegressionTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 6)
 
     def test_blocked_and_outage_exit_codes(self):
-        with patch.object(nzfetch, "fetch_json", side_effect=nzfetch.Blocked("blocked")):
+        with patch.object(cli.json_reply, "fetch_json", side_effect=nzfetch.Blocked("blocked")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
                 cli.request_booking_json("search/getgreatwalkplaces/false/isCashier")
             self.assertEqual(ctx.exception.code, 4)
 
-        with patch.object(nzfetch, "fetch_json", side_effect=nzfetch.RateLimited("429")):
+        with patch.object(cli.json_reply, "fetch_json", side_effect=nzfetch.RateLimited("429")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
                 cli.request_doc_json("alerts/guid/123")
             self.assertEqual(ctx.exception.code, 4)
 
-        with patch.object(nzfetch, "fetch_json", side_effect=nzfetch.FetchError("HTTP 503 from upstream")):
+        with patch.object(cli.json_reply, "fetch_json", side_effect=nzfetch.FetchError("HTTP 503 from upstream")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
                 cli.request_booking_json("search/getgreatwalkplaces/false/isCashier")
             self.assertEqual(ctx.exception.code, 5)
 
-        with patch.object(nzfetch, "fetch_json", side_effect=nzfetch.FetchError("invalid JSON from upstream: Expecting value")):
+        with patch.object(cli.json_reply, "fetch_json", side_effect=nzfetch.FetchError("invalid JSON from upstream: Expecting value")):
             with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as ctx:
                 cli.request_booking_json("search/getgreatwalkplaces/false/isCashier")
             self.assertEqual(ctx.exception.code, 6)
@@ -440,7 +440,7 @@ def fake_layers(edited: int = NOW_MS, rows: dict | None = None, page_size: int =
         start = int(params["resultOffset"])
         return {"features": found[start : start + page_size]}
 
-    return patch.object(nzfetch, "fetch_json", side_effect=fetch)
+    return patch.object(cli.json_reply, "fetch_json", side_effect=fetch)
 
 
 class DocLayerTests(unittest.TestCase):
@@ -528,9 +528,9 @@ class DocLayerTests(unittest.TestCase):
         with fake_layers(page_size=0):  # count says rows exist, pages are empty
             self.assertEqual(self.fail_code(["pesticides"]), 6)
         for error, code in ((nzfetch.Blocked("403"), 4), (nzfetch.FetchError("HTTP 503"), 5)):
-            with patch.object(nzfetch, "fetch_json", side_effect=error):
+            with patch.object(cli.json_reply, "fetch_json", side_effect=error):
                 self.assertEqual(self.fail_code(["pesticides"]), code)
-        with patch.object(nzfetch, "fetch_json", return_value={"error": {"code": 400, "message": "bad"}}):
+        with patch.object(cli.json_reply, "fetch_json", return_value={"error": {"code": 400, "message": "bad"}}):
             self.assertEqual(self.fail_code(["pesticides"]), 5)
         with fake_layers(edited=NOW_MS - 30 * 86400000):
             data = run_cli_json(["pesticides", "--json"])

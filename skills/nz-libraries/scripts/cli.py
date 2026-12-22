@@ -19,6 +19,8 @@ from http.cookiejar import CookieJar
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 
 
@@ -350,7 +352,7 @@ def compact(value):
 
 
 def request_text(
-    url, *, headers=None, data=None, method=None, timeout=35, opener=None, expect_json: bool = False
+    url, *, headers=None, data=None, method=None, timeout=35, opener=None
 ) -> str:
     req_headers = {
         "User-Agent": USER_AGENT,
@@ -404,12 +406,13 @@ def request_text(
             data=data,
             method=method,
             timeout=timeout,
-            expect_json=expect_json,
             allowed_hosts=ALLOWED_HOSTS,
             max_bytes=MAX_RESPONSE_BYTES,
         )
     except nzfetch.Blocked as exc:
         raise SkillError(f"{url} failed: network error ({exc})", code=EXIT_BLOCKED) from exc
+    except nzfetch.InvalidCompressedBody as exc:  # includes an empty body labelled gzip
+        raise SkillError(f"{url} sent an unreadable reply: {exc}", code=EXIT_SCHEMA_FAILURE) from exc
     except nzfetch.FetchError as exc:
         raise SkillError(f"{url} failed: {exc}", code=EXIT_UPSTREAM_UNAVAILABLE) from exc
 
@@ -422,9 +425,13 @@ def request_json(url, *, headers=None, data=None, method=None, timeout=35, opene
         method=method,
         timeout=timeout,
         opener=opener,
-        expect_json=True,
     )
-    return loads_strict_json(text, f"{url} did not return JSON")
+    try:
+        return loads_strict_json(text, f"{url} did not return JSON")
+    except SkillError as exc:
+        if json_reply.is_wall(text):
+            raise SkillError(f"{url} failed: network error (answered with a block or bot-check page)", code=EXIT_BLOCKED) from exc
+        raise
 
 
 def emit(payload, json_flag: bool, printer) -> None:

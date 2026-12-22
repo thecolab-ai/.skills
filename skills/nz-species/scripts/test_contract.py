@@ -74,6 +74,22 @@ class SpeciesTests(unittest.TestCase):
         self.assertEqual(run(["status", "kea"], lambda url: renamed)[0], 6)
         self.assertEqual(run(["status", "kea"], lambda url: [])[0], 6)
 
+    def test_unreadable_success_never_uses_the_copy(self):
+        def status(body, content_type):
+            out = io.StringIO()
+            with mock.patch.object(cli.nzfetch, "fetch_bytes", return_value=(body, content_type, "")), contextlib.redirect_stdout(out):
+                code = cli.main(["status", "kākāpō", "--json"])
+            return code, json.loads(out.getvalue())
+        for body in (b"", b" \n", b"<html><h1>Down for maintenance</h1></html>", b"{", b"null", b"[]"):
+            for content_type in ("text/html", "application/json", ""):
+                code, data = status(body, content_type)
+                self.assertEqual((code, data["results"]), (6, []), (body, content_type))
+                self.assertNotIn("block", data["error"]["message"])
+        code, data = status(b"<title>Access Denied</title>", "text/html")
+        self.assertTrue(code == 0 and data["results"][0]["checked"].startswith("copy taken"))
+        code, data = status(b"\xef\xbb\xbf" + json.dumps(SOURCES["kea"]).encode(), "text/html")  # real data, wrong label
+        self.assertEqual((code, data["results"][0]["checked"]), (0, "live"))
+
     def test_list_counts_and_new_report_warning(self):
         code, data = run(["list", "--category", "Threatened", "--limit", "5"])
         self.assertEqual((code, data["meta"]["total_matches"], data["meta"]["truncated"]), (0, 1168, True))
@@ -118,12 +134,12 @@ class SpeciesTests(unittest.TestCase):
         self.assertEqual(run(ARTHURS_PASS, lambda url: REPORTS if "nztcs" in url else {"count": 5, "facets": []})[0], 6)
 
     def test_only_get_requests_to_read_addresses(self):
-        with mock.patch.object(cli.nzfetch, "fetch_json", return_value=[]) as sent:
+        with mock.patch.object(cli.json_reply, "fetch_json", return_value=[]) as sent:
             cli.fetch("https://nztcs.org.nz/rest/all-assessments/1")
         self.assertEqual(sent.call_args.kwargs["method"], "GET")
         self.assertNotIn("data", sent.call_args.kwargs)
         source = (SKILL_DIR / "scripts" / "cli.py").read_text(encoding="utf-8")
-        self.assertEqual(source.count("nzfetch.fetch_"), 1)
+        self.assertEqual((source.count("json_reply.fetch_json("), source.count("nzfetch.fetch_")), (1, 0))
 
 
 def main() -> int:

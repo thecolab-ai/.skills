@@ -22,6 +22,7 @@ from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 import doc_layers  # noqa: E402
 
@@ -217,7 +218,7 @@ def request_booking_json(path: str, payload: dict[str, Any] | None = None, timeo
         headers["Content-Type"] = "application/json"
         data = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8")
     try:
-        result = nzfetch.fetch_json(url, headers=headers, data=data, method=method, timeout=timeout)
+        result = json_reply.fetch_json(url, headers=headers, data=data, method=method, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error calling DOC booking API {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
@@ -230,7 +231,7 @@ def request_doc_json(path: str, timeout: int = 25) -> Any:
     url = DOC_SITE + "/api/" + path.lstrip("/")
     headers = {"Accept": "application/json, text/plain, */*", "Referer": DOC_SITE + "/"}
     try:
-        result = nzfetch.fetch_json(url, headers=headers, timeout=timeout)
+        result = json_reply.fetch_json(url, headers=headers, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error calling DOC API {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:

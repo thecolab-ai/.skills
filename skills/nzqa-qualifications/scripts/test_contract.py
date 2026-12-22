@@ -102,6 +102,16 @@ class QualificationTests(unittest.TestCase):
         self.fails(6, ["providers", "2660"], "<h1>Qualification organisation list</h1>", page("qualification"))
         self.fails(6, ["providers", "2660"], re.sub(r"<td\b.*</td>", "", page("providers"), flags=re.S), page("qualification"))  # titled, but no names
 
+    def test_provider_answer_cites_the_page_it_came_from(self):
+        listing = "<h1>Qualification organisation list</h1>"
+        for words, count in (("Fixture Training Ltd", 1), ("No organisations currently offer this qualification.", 0)):
+            detail = re.sub(r"(Education Organisation</td>\s*<td>).*?(</td>)", rf"\1{words}\2", page("qualification"), flags=re.S)
+            code, data, sent = run(["providers", "2660"], listing, detail)
+            self.assertEqual((code, len(data["results"]), len(sent)), (0, count, 2))
+            self.assertEqual(data["meta"]["source_url"], f"{cli.DETAIL}?selectedItemKey=2660")
+        data = run(["providers", "2660"], page("providers"))[1]
+        self.assertEqual(data["meta"]["source_url"], f"{cli.PROVIDERS}?qual=2660")
+
     def test_standard_status_and_replacement(self):
         code, data, _ = run(["standards", "20257"], page("standards"))
         record = data["results"][0]

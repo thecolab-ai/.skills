@@ -187,12 +187,11 @@ def check_coverage(rows: list[Row], month: date, meta: dict[str, Any]) -> None:
         meta.setdefault("warnings", []).append(f"PARTIAL: {month} has no rows for {', '.join(absent)}; totals leave them out.")
 
 
-def _shown(value: int | None) -> int | str | None:
-    return SMALL if value is not None and 1 <= value <= 4 else value
-
-
 def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) -> dict[str, Any]:
-    """Add up source rows. Hidden cells make a total unknown, with its possible range."""
+    """Add up source rows. Published counts are shown as they are, however small.
+
+    Hidden cells make a total unknown, with its possible range.
+    """
     record: dict[str, Any] = {
         "waitlist": LISTS[kind]["label"],
         "as_at": month.isoformat(),
@@ -215,9 +214,9 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) 
     total = None if hidden_total else sum(row.total or 0 for row in rows)
     under = None if hidden_under or faults else sum(row.under or 0 for row in rows)
     over = total - under if total is not None and under is not None else None
-    record["total_waiting"] = _shown(total)
-    record["waiting_under_120_days"] = _shown(under)
-    record["waiting_120_days_or_more"] = _shown(over)
+    record["total_waiting"] = total
+    record["waiting_under_120_days"] = under
+    record["waiting_120_days_or_more"] = over
     # Each field on its own: one row's marker belongs only to the count the source hid.
     if len(rows) == 1:
         if hidden_total:
@@ -227,8 +226,7 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) 
     elif hidden_total:
         known = sum(row.total or 0 for row in rows)
         record["total_waiting_range"] = [known + hidden_total, known + 4 * hidden_total]
-    small = SMALL in (record["total_waiting"], record["waiting_under_120_days"], record["waiting_120_days_or_more"])
-    record["percent_under_120_days"] = round(100 * under / total, 1) if total and under is not None and not small else None
+    record["percent_under_120_days"] = round(100 * under / total, 1) if total and under is not None else None
     if faults:
         names = "; ".join(f"{row.district} {row.specialty}" for row in faults[:3])
         record["status"] = f"split at 120 days unknown: the source has an impossible negative count ({names})"
@@ -238,8 +236,6 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) 
             record["status"] = f"the source shows the {' and '.join(hidden)} count as <5"
         else:
             record["status"] = "partly unknown: the source hides one or more counts under 5"
-    elif small:
-        record["status"] = "small count (1 to 4) shown as <5"
     else:
         record["status"] = "published"
     return record

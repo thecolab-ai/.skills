@@ -5,6 +5,7 @@ from html.parser import HTMLParser
 from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
 import workbooks  # noqa: E402
 BASE='https://www.lawa.org.nz'
@@ -15,7 +16,7 @@ def get(path, params=None):
     url=BASE+path
     if params: url+='?'+urllib.parse.urlencode({k:v for k,v in params.items() if v is not None})
     try:
-        return nzfetch.fetch_json(url,timeout=45,accept='application/json,text/plain,*/*',allowed_hosts=ALLOWED_HOSTS), url
+        return json_reply.fetch_json(url,timeout=45,accept='application/json,text/plain,*/*',allowed_hosts=ALLOWED_HOSTS), url
     except nzfetch.RateLimited as e: die(f'network error: rate_limited calling {url}: {e}', 4)
     except nzfetch.Blocked as e: die(f'network error calling {url}: {e}', 4)
     except nzfetch.FetchError as e:
