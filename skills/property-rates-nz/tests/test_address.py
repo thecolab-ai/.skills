@@ -23,8 +23,8 @@ STRATFORD = {"Property_Address": "63 Miranda Street STRATFORD", "Assessment": "1
              "Total_Rates": 7765.35, "District_Rates": 7054.92, "Regional_Rates": 710.43, "Valuation_Date": "01/07/2026", "Land_Area": 0.35}
 
 
-def place(status="one_match", area="Stratford District", number=63, road="Miranda", unit=None, suffix=None):
-    row = {"full_address": f"{number} {road} Street", "address_number": number, "address_number_suffix": suffix, "unit": unit,
+def place(status="one_match", area="Stratford District", number=63, road="Miranda", unit=None, suffix=None, high=None):
+    row = {"full_address": f"{number}{f'-{high}' if high else ''} {road} Street", "address_number": number, "address_number_high": high, "address_number_suffix": suffix, "unit": unit,
            "road_name": road, "territorial_authority": area, "lat": -39.34, "lon": 174.28}
     count = {"one_match": 1, "several_matches": 2, "no_match": 0}[status]
     return {"meta": {"source_url": "https://services.arcgis.com/", "publisher": "LINZ", "retrieved_at": "2026-12-22T00:00:00Z"},
@@ -108,6 +108,15 @@ class AddressTests(unittest.TestCase):
         rows = [{**STRATFORD, "Property_Address": "1/63 Miranda Street"}]
         self.assertEqual(json.loads(run(rows, found)[1])["lookup_status"], "different_address")
         self.assertIn("NOT THIS ADDRESS", run(rows, found, argv=("rates", "--address", "x"))[1])
+
+    def test_one_number_does_not_stand_for_a_range(self):
+        # Regression: 63-65 was answered with the value of a rating unit listed only as 63.
+        for shown, status in (("63 Miranda Street", "different_address"), ("65 Miranda Street", "different_address"),
+                              ("63-65 Miranda Street", "found"), ("61 - 67 Miranda Street", "found"), ("63-64 Miranda Street", "different_address")):
+            data = json.loads(run([{**STRATFORD, "Property_Address": shown}], place(high=65))[1])
+            self.assertEqual(data["lookup_status"], status, shown)
+        # One number inside the council's range is still that land.
+        self.assertEqual(json.loads(run([{**STRATFORD, "Property_Address": "61-65 Miranda Street"}])[1])["lookup_status"], "found")
 
     def test_no_top_level_status_key(self):
         # scripts/run_skill.py reads a top-level "status" other than "ok" as a failure.

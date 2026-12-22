@@ -80,6 +80,12 @@ def quarterly_checks():
     assert code == 0 and data["records"][0]["location"] == "170802" and not data["records"][0]["location_named"]
     code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Atlantis"])
     assert code == 2 and "unknown area" in data["message"], data
+    # Regression: "All" also matched every place with "all" in its name, so national and local rows were mixed.
+    for scope in ("quarter", "tla"):
+        code, data = run_cli(["bonds", "--scope", scope, "--area", "All"])
+        assert code == 0 and {r["location"].casefold() for r in data["records"]} == {"all"}, (scope, data)
+    assert [cli.match_bond_area("All", name, {}) for name in ("All", "ALL", "Allenton East", "Aro Valley")] == [True, True, False, False]
+    assert cli.match_bond_area("Allenton", "Allenton East", {})
     # Regression: a dwelling type counted as a place name, so "House" gave houses all over the country.
     code, data = run_cli(["bonds", "--scope", "quarter", "--area", "House"])
     assert code == 2 and "unknown area" in data["message"], data

@@ -186,8 +186,10 @@ def compare_address(address: dict[str, Any], council_address: str | None) -> str
                      (council_address or "").strip(), re.IGNORECASE)
     if not shown or not address.get("address_number"):
         return "unknown"
+    # A range has to be covered from end to end: the value of 63 alone is not the value of 63-65.
     low, wanted = int(shown["low"]), address["address_number"]
-    same = (low == wanted or bool(shown["high"]) and low <= wanted <= int(shown["high"])) \
+    high, wanted_high = int(shown["high"] or low), address.get("address_number_high") or wanted
+    same = low <= wanted <= wanted_high <= high \
         and (shown["suffix"] or "").upper() == (address.get("address_number_suffix") or "").upper() \
         and (shown["unit"] or "").upper() == (address.get("unit") or "").upper() \
         and f" {words(address.get('road_name'))} " in f" {words(council_address)} "
@@ -248,7 +250,7 @@ def lookup(query: str, die: Fail) -> dict[str, Any]:
         else "found_without_values" if records else "no_rating_unit"
     if status == "found" and all(r["address_check"] == "different" for r in records):
         status = "different_address"
-        notes.insert(0, "NOT THIS ADDRESS: the land here is listed by the council only under another address. Don't give its value as this address's value.")
+        notes.insert(0, "NOT THIS ADDRESS: the land here is listed by the council only under another address, or under part of this one. Don't give its value as this address's value.")
     if not records:
         notes.append("The council layer has no rating unit at this address point. That means not found here, not a value of zero.")
     if status == "found_without_values":

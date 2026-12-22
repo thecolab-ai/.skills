@@ -66,7 +66,7 @@ Waimate and part of Waitaki. Any other council is an error that lists the covere
 - `only_part_of_number`: LINZ lists only a unit, letter or range at that number, such as 2/63 for 63. No value is given.
   Ask whether that is the one meant.
 - `results` can hold several rating units at one point, such as flats. All are listed.
-- `different_address`: the council lists that land only under another address, for example a neighbouring flat. Don't
+- `different_address`: the council lists that land only under another address, for example a neighbouring flat, or one number of a range such as 63-65. Don't
   give that value as the answer. `address_check` shows this row by row.
 - A value listed in `zero_in_source` was 0 in the source. That can mean exempt or not loaded, so report it as unknown.
 - `found_without_values` and `no_rating_unit` mean unknown, not zero.

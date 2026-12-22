@@ -36,7 +36,7 @@ python3 skills/rental-bond-nz/scripts/cli.py <command> [flags]
 
 - `market-rent --area "City - Suburb" [--property-type TYPE] [--bedrooms N|N+] [--json]` - current six-month rent range for a suburb. `--city` with `--suburb` also works, and a suburb name alone works when only one place has it.
 - `areas --query TEXT [--city CITY] [--limit N] [--json]` - find the exact `City - Suburb` names that `market-rent` accepts
-- `bonds [--scope tla|region|quarter] [--area NAME] [--from YYYY-MM] [--to YYYY-MM] [--limit N] [--json]` - rent and bond counts over time
+- `bonds [--scope tla|region|quarter] [--area NAME] [--from YYYY-MM] [--to YYYY-MM] [--limit N] [--json]` - rent and bond counts over time. Without `--area`, or with `--area All`, the rows are national.
 - `datasets [--query Q] [--limit N] [--json]` - list the source files and related data.govt.nz records
 
 | `--scope` | Areas | Periods |

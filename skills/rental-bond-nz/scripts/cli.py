@@ -638,6 +638,8 @@ def bond_row_location(row: dict[str, Any], scope: str, sa2_names: dict[str, str]
 def match_bond_area(wanted: str, location: str, row: dict[str, Any]) -> bool:
     if re.fullmatch(r"-?\d+", wanted):
         return (row.get("Location Id") or "").strip() == wanted
+    if norm(wanted) == "all":  # the national rows, not every place with "all" in its name
+        return norm(location) == "all"
     return norm(wanted) in norm(location)
 
 
@@ -906,7 +908,7 @@ def main(argv: list[str] | None = None) -> int:
     bonds = sub.add_parser("bonds", help="query monthly/quarterly tenancy bond series")
     bonds.add_argument("--from", dest="from_", help="start month YYYY-MM")
     bonds.add_argument("--to", help="end month YYYY-MM")
-    bonds.add_argument("--area", help="area name to match (council, region or SA2 suburb), or an exact area code")
+    bonds.add_argument("--area", help="area name to match (council, region or SA2 suburb), or an exact area code; 'All' is the national figure")
     bonds.add_argument("--scope", choices=["tla", "region", "quarter"], default="tla", help="dataset scope")
     bonds.add_argument("--limit", type=int, default=0, help="max rows (0 = all)")
     bonds.add_argument("--json", action="store_true", help="emit JSON")
