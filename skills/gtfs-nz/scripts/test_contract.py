@@ -673,6 +673,47 @@ def fixture_checks():
             text = io.StringIO()
             csv.writer(text).writerows(lines)
             damaged = with_table('stops.txt', text.getvalue().encode())
+            # Regression: repeated or contradictory rows were read as extra departures, or by whichever came last in the file.
+            def edited(table, change):
+                rows = list(csv.DictReader(io.StringIO(good_tables[table].decode('utf-8-sig'))))
+                fields = list(rows[0])
+                rows = change(rows) or rows
+                text = io.StringIO()
+                writer = csv.DictWriter(text, fields)
+                writer.writeheader()
+                writer.writerows(rows)
+                return with_table(table, text.getvalue().encode())
+            def without_shapes(body):
+                out = io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, 'w') as z:
+                    for n in source.namelist():
+                        if n != 'shapes.txt':
+                            z.writestr(n, source.read(n))
+                return out.getvalue()
+            def again(**values):
+                return lambda rows: rows.append({**rows[-1], **values})
+            def one_point(rows):
+                first = [r for r in rows if r['shape_id'] == rows[0]['shape_id']][0]
+                return [r for r in rows if r['shape_id'] != first['shape_id']] + [first, {**first, 'shape_pt_sequence': '9999'}]
+            flip = lambda rows: rows.append({**rows[-1], 'exception_type': '2' if rows[-1]['exception_type'] == '1' else '1'})
+            for body, words in [
+                    (edited('stop_times.txt', again()), 'repeated stop_sequence in trip'),
+                    (edited('stop_times.txt', again(stop_sequence='9999', arrival_time='00:00:01', departure_time='00:00:01')), 'times run backwards in trip'),
+                    (edited('stop_times.txt', again(stop_sequence='9999', arrival_time='', departure_time='')), 'no start or end time for trip'),
+                    (edited('calendar.txt', again()), 'is repeated'),
+                    (edited('calendar_dates.txt', flip), 'has two entries for'),
+                    (edited('shapes.txt', again()), 'repeated shape_pt_sequence in shape'),
+                    (edited('shapes.txt', one_point), 'fewer than two points in shapes.txt'),
+                    (without_shapes(current_bytes()), 'fewer than two points in shapes.txt'),
+                    (edited('feed_info.txt', lambda rows: rows[0].update(feed_start_date='21000101', feed_end_date='21010101')), 'share no service dates')]:
+                with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(body)):
+                    code, out = run_main('feeds', '--feed', 'at', '--refresh', '--cache-dir', str(clean))
+                check(code == 6 and words in out['error']['message'], f'feeds refuses a timetable with: {words}')
+                check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'{words}: the good copy is kept')
+            # A publisher that supplies no shapes at all is fine.
+            plain = without_shapes(edited('trips.txt', lambda rows: [r.update(shape_id='') for r in rows] and None))
+            with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(plain)):
+                check(run_main('feeds', '--feed', 'at', '--refresh', '--cache-dir', str(Path(tmp) / 'plain'))[0] == 0, 'a feed without shapes is available')
             before = Path(tmp) / 'before'
             before.mkdir()
             for body in (damaged, current_bytes()):

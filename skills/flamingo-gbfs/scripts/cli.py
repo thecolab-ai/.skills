@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import math
 import pathlib
@@ -304,7 +305,7 @@ def remember(url: str, body: str, retrieved_at: str, ttl: int, cached_at: str | 
 def _read_http_error(exc: Any) -> tuple[int, str]:
     try:
         raw = exc.read(MAX_RESPONSE_BYTES + 1)
-    except OSError:
+    except (OSError, http.client.HTTPException):
         raw = b""
     if len(raw) > MAX_RESPONSE_BYTES:
         raise UpstreamError("upstream response exceeds the safety cap")

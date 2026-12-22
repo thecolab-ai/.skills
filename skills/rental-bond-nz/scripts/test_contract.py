@@ -258,6 +258,10 @@ def ckan_reply_checks():
         (http_error(503), outage), (http_error(500, rejected("Internal Server Error")), outage),
         (cli.nzfetch.FetchError("timed out"), outage), (cli.nzfetch.Blocked("HTTP 403"), "blocked"),
     ]
+    # Regression: a rejected request whose reply stalled partway ended in a traceback.
+    stalled = http_error(409)
+    stalled.__cause__.read = lambda *_: (_ for _ in ()).throw(TimeoutError("The read operation timed out"))
+    cases.append((stalled, outage))
     for reply, expected in cases:
         code, data = run_cli(["datasets", "--limit", "5"], {ckan: reply})
         assert code == 0 and data["complete"] is False and data["ckan_count"] is None, (reply, data)

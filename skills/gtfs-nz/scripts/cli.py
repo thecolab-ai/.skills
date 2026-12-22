@@ -99,7 +99,7 @@ FEEDS = {
 # Fields consumed by this reader; all upstream columns are preserved on records.
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 # Saved with each cached timetable. Raise it when Feed.problem() checks more, so older copies are downloaded again.
-CHECKS = 1
+CHECKS = 2
 FIELDS = {
     'agency.txt': ('agency_name', 'agency_timezone'),
     'stops.txt': ('stop_id', 'stop_name', 'stop_lat', 'stop_lon'),
@@ -262,12 +262,27 @@ class Feed:
     def problem(self):
         """Why some command could not read part of this feed, or None. Reads every row, so only for a new download."""
         ids = {'stops.txt': set(), 'routes.txt': set(), 'trips.txt': set()}
-        parents, services, used_services, used_shapes, timed = set(), set(), set(), set(), set()
-        points = {}
+        parents, services, used_services, used_shapes, calendars, overrides = set(), set(), set(), set(), set(), set()
+        times, points, places = {}, {}, {}  # by trip, then by shape
 
         def known(row, field, table):
             if row[field] not in ids[table]:
                 raise ValueError(f'{field} {row[field]!r} is not in {table}')
+
+        def once(seen, key, fault):
+            if key in seen:
+                raise ValueError(fault)
+            seen.add(key)
+
+        def trip_fault(stops):
+            """What is wrong with one trip's (sequence, times…) rows, or None."""
+            stops.sort()
+            if any(a[0] == b[0] for a, b in zip(stops, stops[1:])):
+                return 'repeated stop_sequence in trip'
+            if len(stops) < 2 or len(stops[0]) < 2 or len(stops[-1]) < 2:
+                return 'no start or end time for trip'
+            clock = [time for stop in stops for time in stop[1:]]
+            return 'times run backwards in trip' if any(a > b for a, b in zip(clock, clock[1:])) else None
 
         def read(name, row):
             """Every conversion the commands make, and every link they follow. A broken link would drop rows without a word."""
@@ -290,28 +305,27 @@ class Feed:
             elif name == 'stop_times.txt':
                 known(row, 'trip_id', 'trips.txt')
                 known(row, 'stop_id', 'stops.txt')
-                timed.add(row['trip_id'])
-                int(row['stop_sequence'])
-                for field in ('departure_time', 'arrival_time'):
-                    if row.get(field):  # blank between timing points
-                        seconds(row[field])
+                clock = [seconds(row[field]) for field in ('arrival_time', 'departure_time') if row.get(field)]  # blank between timing points
+                times.setdefault(row['trip_id'], []).append((int(row['stop_sequence']), *clock))
                 if (row.get('pickup_type') or '0') not in ('0', '1', '2', '3'):
                     raise ValueError(f"invalid pickup_type {row['pickup_type']!r}")
             elif name == 'calendar.txt':
-                services.add(row['service_id'])
+                once(calendars, row['service_id'], f"service {row['service_id']!r} is repeated")
                 if gtfs_date(row['start_date']) > gtfs_date(row['end_date']):
                     raise ValueError(f"service {row['service_id']!r} ends before it starts")
                 if any(row[day] not in ('0', '1') for day in WEEKDAYS):
                     raise ValueError(f"service {row['service_id']!r} has a weekday that is not 0 or 1")
             elif name == 'calendar_dates.txt':
                 services.add(row['service_id'])
-                gtfs_date(row['date'])
+                once(overrides, (row['service_id'], gtfs_date(row['date'])), f"service {row['service_id']!r} has two entries for {row['date']}")
                 if row['exception_type'] not in ('1', '2'):
                     raise ValueError('invalid exception_type')
             elif name == 'shapes.txt':
-                int(row['shape_pt_sequence'])
-                coords(row['shape_pt_lon'], row['shape_pt_lat'])
-                points[row['shape_id']] = points.get(row['shape_id'], 0) + 1
+                points.setdefault(row['shape_id'], []).append(int(row['shape_pt_sequence']))
+                place = coords(row['shape_pt_lon'], row['shape_pt_lat'])
+                # None once the shape has been in two places.
+                if places.setdefault(row['shape_id'], place) != place:
+                    places[row['shape_id']] = None
             elif name == 'frequencies.txt':
                 known(row, 'trip_id', 'trips.txt')
 
@@ -323,10 +337,16 @@ class Feed:
                     except (GTFSFailure, ValueError) as exc:
                         raise GTFSFailure(f'{name}: {exc}') from exc
             whole = [('stops.txt', 'parent_station not in the table', parents - {''} - ids['stops.txt']),
-                     ('trips.txt', 'service_id not in the calendars', used_services - services),
-                     ('trips.txt', 'no rows in stop_times.txt for trip', ids['trips.txt'] - timed)]
-            if 'shapes.txt' in self.z.namelist():
-                whole.append(('trips.txt', 'fewer than two points in shapes.txt for shape', {key for key in used_shapes - {''} if points.get(key, 0) < 2}))
+                     ('trips.txt', 'service_id not in the calendars', used_services - services - calendars),
+                     ('trips.txt', 'no rows in stop_times.txt for trip', ids['trips.txt'] - times.keys()),
+                     ('shapes.txt', 'repeated shape_pt_sequence in shape', {key for key, found in points.items() if len(set(found)) < len(found)}),
+                     # A feed may leave shapes out, but then its trips must not name any.
+                     ('trips.txt', 'fewer than two points in shapes.txt for shape', {key for key in used_shapes - {''} if places.get(key, True) is not None})]
+            faults = {}
+            for trip, stops in times.items():
+                if fault := trip_fault(stops):
+                    faults.setdefault(fault, set()).add(trip)
+            whole += [('stop_times.txt', fault, trips) for fault, trips in faults.items()]
             for name, fault, found in whole:
                 if found:
                     raise GTFSFailure(f"{name}: {fault}: {', '.join(map(repr, sorted(found)[:3]))}" + (f' and {len(found) - 3} more' if len(found) > 3 else ''))
@@ -374,6 +394,8 @@ class Feed:
             stated = [gtfs_date(r['feed_end_date']) for r in self.info if r.get('feed_end_date')]
             if stated:
                 end = min(end, max(stated))
+            if start > end:
+                raise GTFSFailure(f'feed_info.txt and the calendars share no service dates: they leave {start.isoformat()} to {end.isoformat()}')
             self._validity = start, end
         return self._validity
 

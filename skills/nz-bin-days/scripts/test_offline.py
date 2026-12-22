@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
 import re
+import urllib.error
 import urllib.parse
 from datetime import date
 from pathlib import Path
@@ -510,6 +512,24 @@ def test_errors_never_repeat_the_address() -> None:
                 cli.request(secret, "x")
             except cli.SourceError as exc:
                 assert exc.code == code and "Secret" not in str(exc) + exc.url
+            else:
+                raise AssertionError("error swallowed")
+
+
+def test_a_404_that_stops_partway_is_an_outage() -> None:
+    """Regression: Hamilton answers "no schedule" with a 404, and a stall while reading it ended in a traceback."""
+    class Stalls(io.BytesIO):
+        def read(self, *_args):
+            raise fault
+
+    for fault in (TimeoutError("The read operation timed out"), ConnectionResetError(), http.client.IncompleteRead(b"")):
+        failure = cli.nzfetch.UnexpectedReply("HTTP 404 from https://api2.hcc.govt.nz/x")
+        failure.__cause__ = urllib.error.HTTPError("https://api2.hcc.govt.nz/x", 404, "Not Found", {}, Stalls())
+        with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=failure):
+            try:
+                cli.request("https://api2.hcc.govt.nz/x", "x", missing_text="No schedule found for address")
+            except cli.SourceError as exc:
+                assert exc.code == 5 and "stopped answering" in str(exc), exc
             else:
                 raise AssertionError("error swallowed")
 

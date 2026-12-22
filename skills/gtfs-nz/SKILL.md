@@ -114,8 +114,9 @@ It also handles both daylight saving changes: trips of the next service date tha
 leave after 23:00 the night before it starts, and the repeated hour when it ends.
 
 **Damaged timetables are not saved.** Each download is checked for unreadable
-values and broken links between its tables, such as departures of an unknown trip.
-`feeds` then reports `invalid` (exit 6). Other commands that can still answer add a
+values, repeated rows, broken links between its tables (such as departures of an
+unknown trip) and trips whose times run backwards. `feeds` then reports `invalid`
+(exit 6 when no feed it checked is available). Other commands that can still answer add a
 warning: pass it on, because stops or departures may be missing.
 
 **Expired timetables are refused** (exit 5, `feeds` status `expired`); say no
