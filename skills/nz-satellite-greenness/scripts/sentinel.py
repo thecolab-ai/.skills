@@ -57,7 +57,7 @@ def _fetch(call, url, **options):
     except nzfetch.Blocked as exc:
         raise SourceError(f"network error: blocked by {url}", 4, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
     except nzfetch.ResponseTooLarge as exc:
-        raise SourceError(f"Source returned more data than asked for: {url}", url=url) from exc
+        raise SourceError(f"Source returned more data than asked for: {url}", 6, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
     except nzfetch.FetchError as exc:
         code = 6 if "invalid JSON" in str(exc) else 5
         raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc

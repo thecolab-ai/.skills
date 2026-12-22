@@ -300,6 +300,41 @@ class NzfetchTests(unittest.TestCase):
                     nzfetch.fetch_bytes("https://example.test/data")
                 self.assertEqual(caught.exception.retry_after, kept)
 
+    @mock.patch("nzfetch.time.monotonic")
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_wait_counts_from_when_it_was_asked_for(self, urlopen, build_opener, clock):
+        """Regression: 100 seconds asked for at 0, then 80 at 30, was reported as 100 at 30."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        for first, second, left in (("100", "80", "80"), ("100", "20", "70"), ("100", None, "70"), ("20", None, None), ("20", "5", "5")):
+            now = [1000.0]
+            clock.side_effect = lambda now=now: now[0]
+
+            def later(*_args, now=now, second=second, **_kwargs):
+                now[0] += 30
+                raise http_error(429, second)
+
+            urlopen.side_effect = [http_error(429, first)]
+            build_opener.return_value.open.side_effect = later
+            with self.subTest(first=first, second=second), self.assertRaises(nzfetch.RateLimited) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual(caught.exception.retry_after, left)
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_an_unusable_reply_keeps_an_earlier_wait(self, urlopen, build_opener):
+        """Regression: 429 with a wait, then a corrupt or oversized reply through the proxy, lost the wait."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        corrupt = FakeResponse(b"\x1f\x8b\x08\x00", "application/json", content_encoding="gzip")
+        for later, kind in ((corrupt, nzfetch.InvalidCompressedBody), (FakeResponse(b"x" * 50, "text/plain"), nzfetch.ResponseTooLarge)):
+            urlopen.side_effect = [http_error(429, "417")]
+            build_opener.return_value.open.side_effect = [later]
+            with self.subTest(kind=kind), self.assertRaises(kind) as caught:
+                nzfetch.fetch_bytes("https://example.test/data", max_bytes=20)
+            self.assertEqual(caught.exception.retry_after, "417")
+
     def test_a_stalled_body_still_counts_as_an_answer(self):
         """Regression: headers arrived and the body stalled, but the source was called unreachable."""
         with local_server([("Content-Length", "20")], b"partial", stall=1.5) as url:

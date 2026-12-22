@@ -52,7 +52,7 @@ def fetch_range(url, start, length):
     except nzfetch.Blocked as exc:
         raise RasterError(f"network error: blocked reading {url}", 4, exc.retry_after, url=url) from exc
     except nzfetch.ResponseTooLarge as exc:
-        raise RasterError(f"Source ignored the byte range request: {url}", url=url) from exc
+        raise RasterError(f"Source ignored the byte range request: {url}", 6, exc.retry_after, url) from exc
     except nzfetch.FetchError as exc:
         raise RasterError(f"network error: could not read {url}: {exc}", 5, exc.retry_after, url) from exc
     return body

@@ -2,6 +2,7 @@
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,10 @@ COMMANDS = {
     "nz-stac": ("point", *POINT, "--collection", "elevation:new-zealand/new-zealand/dem_1m/2193"),
     "pharmac-schedule-nz": ("search", "olanzapine"),
 }
+MIXED_COMMANDS = {  # commands that read a 404 as "no such file"
+    "nz-climate-history": ("hourly", "--station", "NZM00093110", "--from", "2024-01-03", "--to", "2024-01-04"),
+    "nz-product-recalls": ("recall", "heater"),
+}
 RUN = """
 import io, runpy, sys, urllib.error, urllib.request
 def down(self, request, *args, **kwargs):
@@ -39,6 +44,35 @@ sys.argv = sys.argv[1:]
 sys.path.insert(0, sys.argv[0].rsplit("/", 1)[0])
 runpy.run_path(sys.argv[0], run_name="__main__")
 """
+
+
+# The source asks for a wait, then the retry through the proxy fails some other way.
+MIXED = """
+import email.message, io, runpy, sys, urllib.error, urllib.request, urllib.response
+seen = set()
+def reply(self, request, *args, **kwargs):
+    url = getattr(request, "full_url", request)
+    if url not in seen:
+        seen.add(url)
+        raise urllib.error.HTTPError(url, 429, "busy", {"Retry-After": "417"}, io.BytesIO(b""))
+    if "LATER" == "404":
+        raise urllib.error.HTTPError(url, 404, "missing", {}, io.BytesIO(b""))
+    headers = email.message.Message()
+    headers["Content-Encoding"] = "gzip"
+    return urllib.response.addinfourl(io.BytesIO(bytes.fromhex("1f8b0800000000000003ab")), headers, url, 200)
+urllib.request.OpenerDirector.open = reply
+sys.argv = sys.argv[1:]
+sys.path.insert(0, sys.argv[0].rsplit("/", 1)[0])
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+def clean_copy(skill, home):
+    """The skill without answers it saved earlier, which would hide the failure."""
+    ignore = shutil.ignore_patterns(".cache", "__pycache__")
+    for part in ("lib", f"skills/{skill}"):
+        shutil.copytree(ROOT / part, pathlib.Path(home, part), ignore=ignore)
+    return str(pathlib.Path(home, "skills", skill, "scripts/cli.py"))
 
 
 def waits(value):
@@ -57,7 +91,7 @@ class RetryTime(unittest.TestCase):
             with tempfile.TemporaryDirectory() as home:
                 env = {k: v for k, v in os.environ.items() if k not in ("FETCH_PROXY", "HTTPS_PROXY", "https_proxy")}
                 done = subprocess.run(
-                    [sys.executable, "-c", RUN.replace("STATUS", str(status)), str(ROOT / "skills" / skill / "scripts/cli.py"), *COMMANDS[skill], *extra],
+                    [sys.executable, "-c", RUN.replace("STATUS", str(status)), clean_copy(skill, home), *COMMANDS[skill], *extra],
                     capture_output=True, text=True, timeout=60, check=False, cwd=home,
                     env={**env, "HOME": home, "XDG_CACHE_HOME": home})
             return case, done
@@ -71,6 +105,24 @@ class RetryTime(unittest.TestCase):
                     self.assertNotIn("(retry after: 417) (retry", done.stderr)
                     if case[2]:  # a program reads the wait from its own field, not out of the message
                         self.assertIn("417", waits(json.loads(done.stdout or done.stderr)))
+
+
+    def test_a_different_failure_on_the_retry_keeps_the_wait(self):
+        """Regression: 429 with a wait, then a 404 or a corrupt reply, was called missing or lost the wait."""
+        def ask(case):
+            skill, later = case
+            with tempfile.TemporaryDirectory() as home:
+                done = subprocess.run(
+                    [sys.executable, "-c", MIXED.replace("LATER", later), clean_copy(skill, home), *MIXED_COMMANDS.get(skill, COMMANDS[skill]), "--json"],
+                    capture_output=True, text=True, timeout=60, check=False, cwd=home,
+                    env={**os.environ, "HOME": home, "XDG_CACHE_HOME": home, "FETCH_PROXY": "http://proxy.example:8080", "PROXY_RETRIES": "1"})
+            return case, done
+
+        with ThreadPoolExecutor(4) as pool:
+            for case, done in pool.map(ask, [(skill, later) for skill in COMMANDS for later in ("404", "gzip")]):
+                with self.subTest(case=case):
+                    self.assertIn(done.returncode, (4, 5, 6), done.stdout + done.stderr)
+                    self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), done.stdout + done.stderr)
 
 
 if __name__ == "__main__":

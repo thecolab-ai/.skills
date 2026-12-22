@@ -159,7 +159,7 @@ python3 $GROCER prices 5461 --store-query Papakura
 python3 $GROCER prices 5461 --store-id 230 --store-id 307 --json
 ```
 
-With `--json` the answer is an object: `prices` holds the rows, cheapest first. `stores_checked` and `stores_not_checked` list store ids. A store in `stores_not_checked` had no price file, so its price is unknown: never say the cheapest price covers it. `truncated` is true when `--limit` cut the list. `search --json` with stores gives the same two store lists.
+With `--json` the answer is an object: `prices` holds the rows, cheapest first. `stores_checked` and `stores_not_checked` list store ids. A store in `stores_not_checked` had no price file, so its price is unknown: never say the cheapest price covers it. `truncated` is true when `--limit` cut the list. `search --json` with stores gives the same two store lists when it finds products; with no match it reads no price files, so it lists no stores.
 
 `--all-stores` is supported but can be slow because it downloads many per-store parquet files:
 

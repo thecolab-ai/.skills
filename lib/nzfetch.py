@@ -61,6 +61,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -162,16 +163,37 @@ def retry_seconds(value: str, now: datetime | None = None) -> float | None:
     return (when - (now or datetime.now(timezone.utc))).total_seconds()
 
 
-def _longer_wait(held: str | None, asked: str | None) -> str | None:
-    """The wait that ends last: a shorter one on a later attempt does not cancel it."""
-    if held is None or asked is None:
-        return asked if held is None else held
+class _Wait:
+    """Of the waits a source asked for across attempts, the one that ends last.
 
-    def seconds(value: str) -> float:
-        found = retry_seconds(value)
-        return float("-inf") if found is None else found
+    Each counts from when its own reply arrived, so a later, shorter one can end last.
+    """
 
-    return held if seconds(held) > seconds(asked) else asked
+    def __init__(self) -> None:
+        self._header: str | None = None
+        self._arrived = 0.0
+        self._ends = float("-inf")
+
+    def ask(self, headers) -> None:
+        header = headers.get("Retry-After") if headers is not None else None
+        if header is None:
+            return
+        now = time.monotonic()
+        seconds = retry_seconds(header)
+        ends = float("-inf") if seconds is None else now + seconds
+        if self._header is None or ends >= self._ends:
+            self._header, self._arrived, self._ends = header, now, ends
+
+    def left(self) -> str | None:
+        """What is left of it now: a date as sent, or a number less the time since it arrived."""
+        try:
+            seconds = int(self._header or "")
+        except ValueError:
+            return self._header
+        passed = int(time.monotonic() - self._arrived)
+        if passed < 1:
+            return self._header
+        return str(seconds - passed) if seconds > passed else None
 
 
 class ResponseTooLarge(FetchError):
@@ -729,7 +751,7 @@ def fetch_bytes(
         direct_kw["context"] = context
     last = "no attempt made"
     last_status = None
-    last_retry_after = None
+    wait = _Wait()
     last_was_block = False
     # Once any attempt got a reply, a later one that can't connect (often the proxy itself)
     # must not replace that outcome: it is what the source said, with its retry time.
@@ -765,20 +787,18 @@ def fetch_bytes(
                 last_status = e.code
                 last_was_block = True
                 # A wait the source asked for still stands when a later attempt is blocked.
-                asked = e.headers.get("Retry-After") if e.headers is not None else None
-                last_retry_after = _longer_wait(last_retry_after, asked)
+                wait.ask(e.headers)
                 continue
             failure = FetchError(f"HTTP {e.code} from {url}")
             failure.status = e.code
-            asked = e.headers.get("Retry-After") if e.headers is not None else None
-            failure.retry_after = _longer_wait(last_retry_after, asked)
+            wait.ask(e.headers)
+            failure.retry_after = wait.left()
             raise failure from e
         except urllib.error.URLError as e:
             if answered:
                 continue
             last = f"network error: {e.reason}"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
         except (TimeoutError, OSError) as e:  # bare socket timeout / connection reset
@@ -789,12 +809,13 @@ def fetch_bytes(
             answered = replied
             last = f"network error: {e}"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
         except ValueError as e:
             # http.client may raise this itself for a Content-Length too long to parse.
-            raise FetchError(f"invalid URL or response header from {url}: {str(e)[:200]}") from e
+            failure = FetchError(f"invalid URL or response header from {url}: {str(e)[:200]}")
+            failure.retry_after = wait.left()
+            raise failure from e
         except http.client.HTTPException as e:
             # A truncated / malformed response body — most often
             # http.client.IncompleteRead when a chunked response is cut off
@@ -805,7 +826,6 @@ def fetch_bytes(
                 continue
             last = f"network error: incomplete read ({type(e).__name__})"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
         except IncompleteResponse as e:
@@ -815,9 +835,12 @@ def fetch_bytes(
                 continue
             last = f"network error: incomplete read ({e})"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
+        except FetchError as e:
+            # A reply that can't be used (corrupt, too large) doesn't cancel an earlier wait.
+            e.retry_after = wait.left()
+            raise
         if _looks_like_challenge(
             body.decode("utf-8", "replace"), content_type, expected_json=expects_json
         ):
@@ -827,10 +850,11 @@ def fetch_bytes(
             last_was_block = True
             continue  # rotate and retry
         return body, content_type, final_url
+    retry_after = wait.left()
     if last_status == 429:
         raise RateLimited(
             f"{url} rate-limited after {len(openers)} attempt(s); retry later.",
-            retry_after=last_retry_after,
+            retry_after=retry_after,
         )
     if last_was_block:
         blocked = Blocked(
@@ -838,9 +862,9 @@ def fetch_bytes(
             f"blocking this network; use an official fallback or configure FETCH_PROXY "
             f"for bounded proxy retries."
             # Most callers print this message only, so it carries the wait itself.
-            + (f" (retry after: {last_retry_after})" if last_retry_after else "")
+            + (f" (retry after: {retry_after})" if retry_after else "")
         )
-        blocked.retry_after = last_retry_after
+        blocked.retry_after = retry_after
         raise blocked
     failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
     failure.no_answer = not answered
