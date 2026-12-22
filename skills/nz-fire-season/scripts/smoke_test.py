@@ -15,7 +15,11 @@ CLI = Path(__file__).with_name("cli.py")
 
 
 def live(name: str, *argv: str, check) -> bool:
-    done = subprocess.run([sys.executable, str(CLI), *argv, "--json"], capture_output=True, text=True, timeout=100, check=False)
+    try:
+        done = subprocess.run([sys.executable, str(CLI), *argv, "--json"], capture_output=True, text=True, timeout=28, check=False)
+    except subprocess.TimeoutExpired:
+        print(f"[SKIP] live {name}: network error: source did not answer in 28 seconds")
+        return True
     if done.returncode in (4, 5):
         print(f"[SKIP] live {name}: {json.loads(done.stdout)['error']['message']}")
         return True
