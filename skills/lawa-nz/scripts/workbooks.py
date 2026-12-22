@@ -16,6 +16,7 @@ import sqlite3
 import tempfile
 import unicodedata
 import zipfile
+import zlib
 from typing import Any, Iterator
 
 import nzfetch
@@ -256,7 +257,7 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
             workbook.write_bytes(body)
             try:
                 build(dataset, workbook, partial, url, now)
-            except (zipfile.BadZipFile, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
+            except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
                 raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
             # Older editions stay: another run may be about to open one, and LAWA publishes only a few a year.
             partial.replace(target)

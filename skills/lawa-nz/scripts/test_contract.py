@@ -325,6 +325,22 @@ def test_workbook_commands_fail_closed() -> None:
     assert "Auckland Council data are not in this file" in data["error"]["message"]
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"], page="<html>moved</html>")
     assert code == 6, data
+    # Regression: damaged data inside an intact ZIP crashed with zlib.error.
+    def damaged(sheets: dict) -> bytes:
+        out = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(whole(sheets))) as source, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+            for name in source.namelist():
+                target.writestr(name, source.read(name))
+            offsets = [target.getinfo(name).header_offset + 30 + len(name) for name in source.namelist() if name.startswith("xl/worksheets/")]
+        broken = bytearray(out.getvalue())
+        for offset in offsets:
+            broken[offset] = 0xFF
+        return bytes(broken)
+
+    whole = _xlsx
+    with mock.patch.dict(globals(), {"_xlsx": damaged}):
+        code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"])
+    assert code == 6 and "could not be read" in data["error"]["message"], data
     # A date range with no samples must say so.
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--from", "2030-01-01", "--json"])
     assert code == 0 and data["results"][0]["samples_in_range"] == 0 and "no samples match" in data["meta"]["warnings"][-1], data
