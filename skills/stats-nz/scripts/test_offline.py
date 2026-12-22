@@ -112,6 +112,14 @@ class SeriesTests(Offline):
         self.assertEqual(match["seasonal_adjustment"], "Not seasonally adjusted")
         self.assertEqual(data["meta"]["latest_data"], "2026.09")
 
+    def test_a_file_cut_off_part_way_is_an_error(self):
+        """Regression: the CPI and food price reader took a last row that stopped early as one with blank figures."""
+        with mock.patch.object(cli.polite, "fetch", return_value=mock.Mock(body=(SERIES_HEADER + "CPIQ.SE9A,2026.09").encode(), final_url="x")), \
+                contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as stop:
+            cli.fetch_csv_rows("https://www.stats.govt.nz/x.csv")
+        self.assertEqual(stop.exception.code, 6)
+        self.assertIn("broken row", err.getvalue())
+
     def test_old_output_fields_stay(self):
         code, data = self.run_cli("series", "cpiq.se9a", "--limit", "1")
         self.assertEqual(code, 0)
