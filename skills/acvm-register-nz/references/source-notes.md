@@ -1,0 +1,21 @@
+# Source notes
+
+Checked live on 22 December 2026.
+
+- **Owner:** Ministry for Primary Industries (MPI), New Zealand Food Safety.
+- **Register page:** https://eatsafe.nzfsa.govt.nz/web/public/acvm-register. It states "Updated DD-MM-YYYY at HH:MM" and links two CSV files: the entire register and registrations cancelled in the last year. The document IDs are read from the page on every run.
+- **Product details:** the page's own search form, sent with the registration number. MPI has no direct link to a product, but label PDFs do have lasting links.
+- **Robots:** the host's robots.txt returns 403, so it states no rules. The skill makes two or three small requests per product and caches the 8.6 MB register until the page shows a new update time.
+- **Licence:** MPI's copyright page (https://www.mpi.govt.nz/about-this-site/mpi-copyright/) says material is "licensed for use under the Creative Commons Attribution 4.0 New Zealand licence", third-party material excepted. It was read from a 6 December 2026 archive copy, because the live page blocks scripts. Labels are written by the registrant.
+
+## Register file
+
+The file repeats a product for every product type, condition and ingredient: about 59,000 rows for 3,373 products. The skill groups by registration number. Quotes and line breaks inside names are not escaped, so a normal CSV reader misreads the file. `cancelled` was a valid file with no entries on 22 December 2026.
+
+`latest_data` is the page's update stamp in New Zealand time. `registration_date` is the first registration, not the date of the current label. Blank values are returned as null.
+
+## Reading labels
+
+`scripts/pdf_text.py` reads text positions with the Python standard library only. It reports a page as unreadable when it is a scan, outlined artwork, a hidden OCR layer, encrypted or damaged. A passage with characters that have no published Unicode mapping is refused, apart from bullets and the degree sign.
+
+It cannot see words inside pictures on a page that also has normal text, and it does not know which annotations or layers a viewer would hide.
