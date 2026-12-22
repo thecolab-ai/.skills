@@ -61,11 +61,15 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
 from collections.abc import Iterable
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 # Keep the UA version and the sec-ch-ua brand list in sync — a real Chrome sends a
 # UA and Client-Hints that agree, and a mismatch is itself a bot signal. Bump this
@@ -82,6 +86,7 @@ SEC_CH_UA = f'"Google Chrome";v="{CHROME_VERSION}", "Chromium";v="{CHROME_VERSIO
 MAX_COMPRESSED_RESPONSE_BYTES = 32 * 1024 * 1024
 MAX_DECOMPRESSED_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_GZIP_MEMBERS = 100
+MAX_CONTENT_LENGTH_DIGITS = 18
 READ_CHUNK_BYTES = 64 * 1024
 SENSITIVE_REDIRECT_HEADERS = frozenset(
     {
@@ -125,7 +130,118 @@ SAFE_CALLER_REDIRECT_HEADERS = frozenset(
 
 
 class FetchError(Exception):
-    """A non-recoverable fetch failure (a real HTTP error, bad URL, bad body)."""
+    """A non-recoverable fetch failure (a real HTTP error, bad URL, bad body).
+
+    ``status`` is the HTTP status when the source answered with an error, and
+    ``retry_after`` its raw Retry-After header, which a 503 can carry too.
+    Both are None for any other failure. ``no_answer`` is True only when the source
+    could not be reached or timed out, not when its reply could not be used.
+    ``limited`` is True when any attempt was told to slow down, even if that wait is
+    over by now: a 404 on the retry is then no proof that the file is missing.
+    """
+
+    status: int | None = None
+    retry_after: str | None = None
+    no_answer: bool = False
+    asked_to_wait: bool = False
+
+    @property
+    def limited(self) -> bool:
+        return self.asked_to_wait or self.retry_after is not None
+
+
+def error_text(exc: FetchError) -> str:
+    """The message with any wait the source asked for, for errors shown as plain text."""
+    wait = f"(retry after: {exc.retry_after})" if exc.retry_after else ""
+    return str(exc) if wait in str(exc) else f"{exc} {wait}"
+
+
+def retry_seconds(value: str, now: datetime | None = None) -> float | None:
+    """Seconds asked for by a Retry-After value: a number, or an HTTP date."""
+    try:
+        return float(int(value))
+    except ValueError:
+        pass
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return (when - (now or datetime.now(timezone.utc))).total_seconds()
+
+
+class _Wait:
+    """Of the waits a source asked for across attempts, the one that ends last.
+
+    Each counts from when its own reply arrived, so a later, shorter one can end last.
+    """
+
+    def __init__(self) -> None:
+        self._header: str | None = None
+        self._arrived = 0.0
+        self._ends = float("-inf")
+        self.asked = False
+
+    def ask(self, headers, status: int | None = None) -> None:
+        self.asked = self.asked or status == 429
+        header = headers.get("Retry-After") if headers is not None else None
+        if header is None:
+            return
+        self.asked = True
+        now = time.monotonic()
+        seconds = retry_seconds(header)
+        ends = float("-inf") if seconds is None else now + seconds
+        if self._header is None or ends >= self._ends:
+            self._header, self._arrived, self._ends = header, now, ends
+
+    def left(self) -> str | None:
+        """What is left of it now: a date as sent, or a number less the time since it arrived."""
+        try:
+            seconds = int(self._header or "")
+        except ValueError:
+            return self._header
+        passed = int(time.monotonic() - self._arrived)
+        if passed < 1:
+            return self._header
+        return str(seconds - passed) if seconds > passed else None
+
+    def on(self, failure: FetchError) -> FetchError:
+        """Put what the source asked for on a failure that is about to be raised."""
+        failure.retry_after, failure.asked_to_wait = self.left(), self.asked
+        return failure
+
+
+_latest = threading.local()
+
+
+def earlier_wait() -> str | None:
+    """What is left of any wait the source asked for during this thread's latest fetch.
+
+    For a caller that finds the reply it got cannot be used: an earlier attempt may have
+    been told to slow down, and that still stands.
+    """
+    wait = getattr(_latest, "wait", None)
+    return wait.left() if wait else None
+
+
+def forget_wait() -> None:
+    """Call when an answer comes from a saved copy: an earlier request's wait is not about it."""
+    _latest.wait = None
+
+
+NO_WAIT = ""  # say this to wait_with when the failure is known to have no wait
+
+
+def wait_with(code: int, stated: str | None = None) -> str | None:
+    """The wait to report with a failure: the one stated, or for a refused or unusable reply (exit 4 to 6) the earlier one.
+
+    Check each reply before asking for the next: this is about the latest fetch only. A failure
+    that is not about it (repeated later, or several put together) passes its own wait or NO_WAIT.
+    """
+    if stated is None and code in (4, 5, 6):
+        return earlier_wait()
+    return stated or None
 
 
 class ResponseTooLarge(FetchError):
@@ -134,6 +250,14 @@ class ResponseTooLarge(FetchError):
 
 class InvalidCompressedBody(FetchError):
     """The advertised compressed response body was corrupt or incomplete."""
+
+
+class IncompleteResponse(FetchError):
+    """The connection closed before the declared Content-Length arrived.
+
+    ``fetch_bytes`` retries it like any other truncated read; a caller that
+    reads responses itself should treat it as the source being unavailable.
+    """
 
 
 class Blocked(FetchError):
@@ -218,14 +342,73 @@ def _minimal_headers(accept: str) -> dict:
     }
 
 
+def _has_no_body(response) -> bool:
+    """True for responses that never carry a body: 1xx, 204, 304 and replies to HEAD."""
+    status = getattr(response, "status", None)
+    if isinstance(status, int) and (100 <= status < 200 or status in (204, 304)):
+        return True
+    return str(getattr(response, "_method", "") or "").upper() == "HEAD"
+
+
+def _declared_body_length(response) -> int | None:
+    """Return the Content-Length that frames *response*'s body, if any.
+
+    ``None`` when the header is absent or not a number, when chunked
+    Transfer-Encoding frames the body instead (http.client raises
+    ``IncompleteRead`` for a cut-off chunked body), and for responses that
+    carry no body. Raises ``FetchError`` when the declared lengths contradict
+    each other: http.client reads only as far as the first one, so the body it
+    returns may be missing its end. The same goes for a length too large to be
+    real, which ``int()`` may refuse to parse.
+    """
+    headers = getattr(response, "headers", None)
+    if headers is None or _has_no_body(response):
+        return None
+    # http.client ignores any other Transfer-Encoding and uses Content-Length.
+    if str(headers.get("Transfer-Encoding") or "").strip().lower() == "chunked":
+        return None
+    get_all = getattr(headers, "get_all", None)
+    values = get_all("Content-Length") if callable(get_all) else [headers.get("Content-Length")]
+    declared = {
+        part.strip()
+        for value in values or ()
+        if value is not None
+        for part in str(value).split(",")
+    }
+    longest = max((len(value) for value in declared if value.isdecimal()), default=0)
+    if longest > MAX_CONTENT_LENGTH_DIGITS:
+        raise FetchError(f"implausible Content-Length of {longest} digits")
+    declared = {
+        value.lstrip("0") or "0" if value and all("0" <= char <= "9" for char in value) else value
+        for value in declared
+    }
+    if len(declared) > 1:
+        raise FetchError("contradictory Content-Length values; the response body may be cut off")
+    value = next(iter(declared), "")
+    if not value or not all("0" <= char <= "9" for char in value):
+        return None
+    return int(value)
+
+
 def _read_response_limited(response, max_bytes: int | None = None) -> bytes:
-    """Read at most the documented wire/compressed ceiling, never unbounded."""
+    """Read at most the documented wire/compressed ceiling, never unbounded.
+
+    ``HTTPResponse.read(amt)`` returns a short body without raising when the
+    connection closes early, so a body shorter than its valid Content-Length
+    raises ``IncompleteResponse`` instead of being returned as complete.
+    Contradictory lengths raise ``FetchError`` before anything is read.
+    """
     limit = MAX_COMPRESSED_RESPONSE_BYTES if max_bytes is None else max_bytes
+    declared = _declared_body_length(response)
     chunks: list[bytes] = []
     total = 0
     while True:
         chunk = response.read(min(READ_CHUNK_BYTES, limit + 1 - total))
         if not chunk:
+            if declared is not None and total < declared:
+                raise IncompleteResponse(
+                    f"connection closed after {total} of {declared} declared bytes"
+                )
             return b"".join(chunks)
         chunks.append(chunk)
         total += len(chunk)
@@ -411,7 +594,12 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
             raise FetchError(
                 "cross-origin redirect with credential headers is not allowed"
             )
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        following = super().redirect_request(req, fp, code, msg, headers, newurl)
+        # urllib reads the redirect's own body to the end before following it. That body is not
+        # needed, and one that stalls would look like a server that never answered.
+        if following is not None and fp is not None:
+            fp.read = lambda *_args: b""
+        return following
 
 
 def proxy_url() -> str:
@@ -501,6 +689,7 @@ def fetch_bytes(
     allowed_hosts: Iterable[str] | None = None,
     sensitive_headers: Iterable[str] | None = None,
     max_bytes: int | None = None,
+    _wait: _Wait | None = None,
 ) -> tuple[bytes, str, str]:
     """Fetch *url* → (body, content_type, final_url). GET by default; pass
     ``data`` (bytes) for a POST. A full drop-in for a skill's own
@@ -611,9 +800,13 @@ def fetch_bytes(
         direct_kw["context"] = context
     last = "no attempt made"
     last_status = None
-    last_retry_after = None
+    wait = _latest.wait = _wait or _Wait()
     last_was_block = False
+    # Once any attempt got a reply, a later one that can't connect (often the proxy itself)
+    # must not replace that outcome: it is what the source said, with its retry time.
+    answered = False
     for opener in openers:
+        replied = False  # this attempt's headers arrived, whatever happens to the body
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             resp = (
@@ -621,78 +814,107 @@ def fetch_bytes(
                 if opener
                 else urllib.request.urlopen(req, **direct_kw)
             )
+            replied = True
+            wait.ask(resp.headers)  # a waiting page can answer 200, with the wait in its headers
             final_url = resp.geturl()
             if allowed is not None:
                 _validate_outbound_url(final_url, allowed)
-            body = _decompress(
-                _read_response_limited(resp, wire_limit),
-                resp.headers.get("Content-Encoding"),
-                decoded_limit,
-            )
+            body = _read_response_limited(resp, wire_limit)
+            # A HEAD or 204 reply describes an encoding without sending a body.
+            if body or not _has_no_body(resp):
+                body = _decompress(
+                    body, resp.headers.get("Content-Encoding"), decoded_limit
+                )
             content_type = (resp.headers.get("Content-Type") or "").lower()
         except urllib.error.HTTPError as e:
             # WAF bot-walls: 403/429 classic, 406 is Akamai's "Not Acceptable"
             # bot block (seen on aucklandcouncil.govt.nz — a bare curl gets it
             # too), 451 some edge WAFs. Rotate to a fresh IP and retry; if every
             # attempt hits it, it surfaces as a typed blocked/rate-limited state.
+            answered = True
             if e.code in (403, 406, 429, 451):
                 last = f"HTTP {e.code}"
                 last_status = e.code
                 last_was_block = True
-                retry_after = (
-                    e.headers.get("Retry-After")
-                    if e.code == 429 and e.headers is not None
-                    else None
-                )
-                if e.code != 429:
-                    last_retry_after = None
-                elif retry_after is not None:
-                    last_retry_after = retry_after
+                # A wait the source asked for still stands when a later attempt is blocked.
+                wait.ask(e.headers, e.code)
                 continue
-            raise FetchError(f"HTTP {e.code} from {url}") from e
+            failure = FetchError(f"HTTP {e.code} from {url}")
+            failure.status = e.code
+            wait.ask(e.headers)
+            raise wait.on(failure) from e
         except urllib.error.URLError as e:
+            if answered:
+                continue
             last = f"network error: {e.reason}"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
         except (TimeoutError, OSError) as e:  # bare socket timeout / connection reset
+            # A body that stalls or is cut off still came from a source that answered.
+            if last_was_block or (answered and not replied):
+                answered = answered or replied
+                continue
+            answered = replied
             last = f"network error: {e}"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
+        except ValueError as e:
+            # http.client may raise this itself for a Content-Length too long to parse.
+            failure = FetchError(f"invalid URL or response header from {url}: {str(e)[:200]}")
+            raise wait.on(failure) from e
         except http.client.HTTPException as e:
             # A truncated / malformed response body — most often
             # http.client.IncompleteRead when a chunked response is cut off
             # mid-stream (common through a proxy on a large body). Transient:
             # retry (a fresh connection / IP usually completes it).
+            answered = True
+            if last_was_block:
+                continue
             last = f"network error: incomplete read ({type(e).__name__})"
             last_status = None
-            last_retry_after = None
             last_was_block = False
             continue
+        except IncompleteResponse as e:
+            # The same failure when Content-Length framed the body: retry.
+            answered = True
+            if last_was_block:
+                continue
+            last = f"network error: incomplete read ({e})"
+            last_status = None
+            last_was_block = False
+            continue
+        except FetchError as e:
+            # A reply that can't be used (corrupt, too large) doesn't cancel an earlier wait.
+            wait.on(e)
+            raise
         if _looks_like_challenge(
             body.decode("utf-8", "replace"), content_type, expected_json=expects_json
         ):
+            answered = True
             last = "bot-challenge interstitial"
             last_status = None
-            last_retry_after = None
             last_was_block = True
             continue  # rotate and retry
         return body, content_type, final_url
+    retry_after = wait.left()
     if last_status == 429:
-        raise RateLimited(
-            f"{url} rate-limited after {len(openers)} attempt(s); retry later.",
-            retry_after=last_retry_after,
+        raise wait.on(
+            RateLimited(f"{url} rate-limited after {len(openers)} attempt(s); retry later.")
         )
     if last_was_block:
-        raise Blocked(
+        blocked = Blocked(
             f"{url} blocked after {len(openers)} attempt(s) ({last}). The public source is "
             f"blocking this network; use an official fallback or configure FETCH_PROXY "
             f"for bounded proxy retries."
+            # Most callers print this message only, so it carries the wait itself.
+            + (f" (retry after: {retry_after})" if retry_after else "")
         )
-    raise FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
+        raise wait.on(blocked)
+    failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
+    failure.no_answer = not answered
+    raise wait.on(failure)
 
 
 def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:
@@ -705,7 +927,8 @@ def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:
 def fetch_json(url: str, **kw):
     kw.setdefault("accept", "application/json,*/*")
     kw.setdefault("expect_json", True)  # an HTML answer here IS a challenge
-    body, content_type, _final = fetch_bytes(url, **kw)
+    wait = _Wait()  # still stands if the reply that ends the attempts is not JSON
+    body, content_type, _final = fetch_bytes(url, _wait=wait, **kw)
     raw = body.decode("utf-8", "replace")
     try:
         return json.loads(raw)
@@ -713,7 +936,7 @@ def fetch_json(url: str, **kw):
         # A challenge that returned HTTP 200 + real-looking length can slip past
         # fetch_bytes; catch it here so it reads as a block, not malformed JSON.
         if _looks_like_challenge(raw, content_type, expected_json=True):
-            raise Blocked(
-                f"{url} returned a non-JSON bot-challenge (blocked, not a dead source)."
+            raise wait.on(
+                Blocked(f"{url} returned a non-JSON bot-challenge (blocked, not a dead source).")
             ) from e
-        raise FetchError(f"invalid JSON from {url}: {e}") from e
+        raise wait.on(FetchError(f"invalid JSON from {url}: {e}")) from e

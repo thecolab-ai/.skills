@@ -52,7 +52,8 @@ def main() -> None:
     )
     assert cleaned["Amount_Requested_Final_Number"] == 1234.5
     assert cleaned["Amount_Granted_Final_Number"] == 1000.0
-    assert cleaned["Amount_Refunded_Clean_Number"] == 0.0
+    # A blank amount is not stated, so it is null rather than a real $0.
+    assert cleaned["Amount_Refunded_Clean_Number"] is None
     print("[PASS] fixture grant CSV money normalisation")
 
     contract_path = ROOT / "scripts" / "test_contract.py"
@@ -98,6 +99,7 @@ def main() -> None:
     filtered_payload = json.loads(filtered.stdout)
     assert filtered_payload["kind"] == "grants"
     assert filtered_payload["matched"] >= 1
+    assert filtered_payload["total_granted"] > 0 and filtered_payload["total_requested"] > 0
     assert filtered_payload["records"][0]["Status"] == "Accepted"
 
     edge = run(["grants", "--query", "definitely-not-a-real-class4-recipient-xyz", "--limit", "1", "--json"], allow_network_skip=True)

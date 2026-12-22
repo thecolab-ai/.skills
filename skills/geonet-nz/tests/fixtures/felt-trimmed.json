@@ -1,0 +1,71 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     172.655639648,
+     -43.514099121
+    ]
+   },
+   "properties": {
+    "mmi": 8,
+    "count": 51,
+    "count_mmi": {
+     "5": 3,
+     "3": 22,
+     "4": 25,
+     "8": 1
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     172.58972168,
+     -43.541564941
+    ]
+   },
+   "properties": {
+    "mmi": 8,
+    "count": 5,
+    "count_mmi": {
+     "8": 1,
+     "5": 1,
+     "4": 3
+    }
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     172.556762695,
+     -43.525085449
+    ]
+   },
+   "properties": {
+    "mmi": 8,
+    "count": 44,
+    "count_mmi": {
+     "4": 26,
+     "3": 16,
+     "8": 1,
+     "5": 1
+    }
+   }
+  }
+ ],
+ "count_mmi": {
+  "5": 5,
+  "3": 38,
+  "4": 54,
+  "8": 3
+ },
+ "count": 100
+}

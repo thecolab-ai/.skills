@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -132,10 +133,26 @@ def run_parser_tests() -> None:
     require(cli.record_matches(by_id["P1001"], "sa2001"), "search failed to match Special Authority code")
 
 
+def run_warning_tests() -> None:
+    """Empty, cut-short and not-yet-effective answers must say so."""
+    args = SimpleNamespace(command="device", limit=20)
+    current = {"edition": "July 2026", "published": "2026-07-01"}
+    empty = " ".join(cli.result_warnings(args, current, 0))
+    require("not proof that something is unfunded" in empty, "empty result did not say what it means")
+    require("use search to find them" in empty, "empty device result did not point to search")
+    require("not medical advice" in empty, "medical advice notice missing")
+    args.command = "search"
+    require("Showing 20 of 21 matches" in " ".join(cli.result_warnings(args, current, 21)), "cut-short result not reported")
+    future = {"edition": "January 2999", "published": "2999-01-01"}
+    require("takes effect on 2999-01-01" in " ".join(cli.result_warnings(args, future, 1)), "future edition not reported")
+    require("takes effect" not in " ".join(cli.result_warnings(args, current, 1)), "current edition reported as future")
+
+
 def main() -> int:
     result = audit_skill(SKILL_DIR)
     try:
         run_parser_tests()
+        run_warning_tests()
     except AssertionError as exc:
         result["ok"] = False
         result["errors"].append(f"parser contract failed: {exc}")

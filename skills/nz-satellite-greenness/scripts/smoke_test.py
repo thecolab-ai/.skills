@@ -1,0 +1,431 @@
+#!/usr/bin/env python3
+"""Offline image and rule checks, then one bounded live reading."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import io
+import json
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import tracemalloc
+import urllib.error
+import zlib
+from datetime import date
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+import boundary
+import cli
+import sentinel
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+SCENES = json.loads((SKILL_DIR / "tests/fixtures/sentinel-scenes.json").read_text())["scenes"]
+CLAMPED = next(s for s in SCENES if "20261213" in s["item"]["id"])
+GOOD = next(s for s in SCENES if "20261118" in s["item"]["id"])
+
+
+def tiff(values, bits, pixel, west, north, size=16, tile=16, packed=None):
+    """A one-band deflate COG with horizontal differencing, like the source files.
+
+    packed, when given, replaces every compressed tile."""
+    code = "B" if bits == 8 else "H"
+    mask = (1 << bits) - 1
+    blobs = []
+    for ty in range(size // tile):
+        for tx in range(size // tile):
+            raw = b""
+            for r in range(tile):
+                line = [values(tx * tile + c, ty * tile + r) for c in range(tile)]
+                raw += struct.pack(f"<{tile}{code}", *[(v - (line[i - 1] if i else 0)) & mask for i, v in enumerate(line)])
+            blobs.append(zlib.compress(raw) if packed is None else packed)
+    entries = [(256, "H", [size]), (257, "H", [size]), (258, "H", [bits]), (259, "H", [8]), (317, "H", [2]),
+               (322, "H", [tile]), (323, "H", [tile]), (324, "I", [0] * len(blobs)), (325, "I", [len(b) for b in blobs]),
+               (33550, "d", [pixel, pixel, 0]), (33922, "d", [0, 0, 0, west, north, 0])]
+    data_at = 8 + 2 + 12 * len(entries) + 4
+    first_blob = data_at + sum(struct.calcsize(c) * len(v) for _, c, v in entries)
+    offsets, at = [], first_blob
+    for blob in blobs:
+        offsets.append(at)
+        at += len(blob)
+    head, extra = struct.pack("<2sHIH", b"II", 42, 8, len(entries)), b""
+    for tag, c, v in entries:
+        packed = struct.pack(f"<{len(v)}{c}", *(offsets if tag == 324 else v))
+        slot = packed.ljust(4, b"\0") if len(packed) <= 4 else struct.pack("<I", data_at + len(extra))
+        extra += packed if len(packed) > 4 else b""
+        head += struct.pack("<HHI", tag, {"H": 3, "I": 4, "d": 12}[c], len(v)) + slot
+    return (head + b"\0" * 4 + extra).ljust(first_blob, b"\0") + b"".join(blobs)
+
+
+def fixture_checks():
+    passed = []
+
+    def check(condition, name):
+        if not condition:
+            raise AssertionError(name)
+        passed.append(name)
+
+    def fails(action, code, name):
+        try:
+            action()
+        except sentinel.SourceError as exc:
+            check(exc.code == code, name)
+        except (cli.InputError, boundary.BoundaryError):
+            check(code == 2, name)
+        else:
+            raise AssertionError(name)
+
+    circle = lambda zone, south=True: boundary.circle(*sentinel.utm(171.75, -43.9, zone, south), 100)
+
+    @contextlib.contextmanager
+    def images(changes=None):
+        """Serve the captured pixels in place of the image files."""
+        bands = {}
+        for scene in SCENES:
+            for band in ("scl", "red", "nir"):
+                bands[scene["item"]["assets"][band]["href"]] = list((changes or {}).get(band) or scene[band])
+
+        class Fake:
+            def __init__(self, url):
+                self.data = bands[url]
+                if isinstance(self.data[0], Exception):
+                    raise self.data[0]
+
+            def values(self, cells):
+                return self.data[:len(cells)]
+        with patch.object(sentinel, "Cog", Fake):
+            yield
+
+    scene = lambda source, **props: sentinel.describe(
+        {**source["item"], "properties": {**source["item"]["properties"], **props}})
+
+    # The scene that read 0.997 because its red pixels were clamped to almost nothing.
+    naive = sorted((n - r) / (n + r) for r, n in zip(CLAMPED["red"], CLAMPED["nir"]))
+    check(sentinel.median(naive) > .97, "the captured 13 December pixels do give the false high reading unguarded")
+    with images():
+        reason, record = sentinel.assess(scene(CLAMPED), circle, .8)
+        check(reason == "clamped_to_zero" and "ndvi_median" not in record and record["near_zero_share"] > .5
+              and record["clear_share"] == 1, "clamped scene is refused although its cloud mask is clear")
+        reason, record = sentinel.assess(scene(GOOD), circle, .8)
+        check(reason is None and record["ndvi_median"] == .869 and record["clear_share"] == 1 and record["nz_date"] == "2026-11-19",
+              "good scene is read, and its UTC evening is the next New Zealand day")
+        check(sentinel.assess(scene(GOOD, **{"earthsearch:boa_offset_applied": None}), circle, .8)[0] == "offset_unknown"
+              and sentinel.assess(scene(GOOD, **{"earthsearch:boa_offset_applied": False}), circle, .8)[0] == "offset_unknown",
+              "missing or unreliable offset flags are refused")
+        fails(lambda: sentinel.assess(scene(GOOD), lambda z, s=True: boundary.circle(*sentinel.utm(171.75, -43.9, z), 12), .8), 2,
+              "area with too few pixels is refused")
+    flags = lambda version, flag: sentinel.offset({"baseline": version, "flag": flag})
+    check((flags("05.13", True), flags("04.00", False), flags("02.14", False), flags("00.01", None), flags("04.00", None), flags(None, False))
+          == (0, -1000, 0, 0, None, None), "offset rule for each processing version and flag")
+    raised = {band: [v + 1000 for v in GOOD[band]] for band in ("red", "nir")}
+    with images(raised):
+        reason, record = sentinel.assess(scene(GOOD, **{"s2:processing_baseline": "04.00", "earthsearch:boa_offset_applied": False}), circle, .8)
+        check(reason is None and record["ndvi_median"] == .869, "an image still carrying the offset gives the same greenness")
+
+    # Cloud is judged inside the paddock, whatever the whole-image figure says.
+    count = len(GOOD["scl"])
+    with images({"scl": [9] * 100 + [4] * (count - 100)}):
+        reason, record = sentinel.assess(scene(GOOD, **{"eo:cloud_cover": 0.0}), circle, .8)
+        check(reason == "cloud_or_shadow" and "ndvi_median" not in record, "cloud over the paddock refuses a cloud-free image")
+        check(sentinel.assess(scene(GOOD), circle, .6)[0] is None, "a lower clear share is the caller's explicit choice")
+    with images():
+        check(sentinel.assess(scene(GOOD, **{"eo:cloud_cover": 99.0}), circle, .8)[0] is None, "clear paddock is used in a cloudy image")
+    for value, expected in ((0, "outside_image"), (6, "water"), (11, "snow_or_ice"), (7, "unclassified")):
+        with images({"scl": [value] * count}):
+            check(sentinel.assess(scene(GOOD), circle, .8)[0] == expected, f"scene class {value} is refused as {expected}")
+    check(sentinel.greenness([0] * 50 + [300] * 50, [3000] * 100, 0)[0] == "missing_pixels", "empty pixels are not greenness")
+    check(sentinel.greenness([20] * 100, [3000] * 100, 0)[0] == "implausibly_high", "a uniform impossible reading is refused")
+
+    # Repeats, ordering, caps and unreadable files.
+    older = copy.deepcopy(GOOD["item"])
+    older["id"] = "S2B_59GNM_20261118_1_L2A"
+    older["properties"]["s2:processing_baseline"] = "04.00"
+    beside = copy.deepcopy(GOOD["item"])
+    beside["id"], beside["properties"]["grid:code"] = "S2B_59GMM_20261118_0_L2A", "MGRS-59GMM"
+    groups = sentinel.passes([older, GOOD["item"], CLAMPED["item"], beside])
+    check([len(g) for g in groups] == [1, 2] and "20261213" in groups[0][0]["id"] and all(s["baseline"] == "05.13" for g in groups for s in g),
+          "passes run newest first, with one processing version per tile")
+    with images():
+        full = sentinel.scan(groups, circle, .8, 1, 40)
+        check(full["status"] == "clear" and len(full["readings"]) == 1 and full["refused"][0]["reason"] == "clamped_to_zero",
+              "latest skips the clamped scene and takes one reading from a repeated date")
+        check(sentinel.scan(groups, circle, .8, 1, 1)["status"] == "partial", "stopping at the image cap is partial, not no clear image")
+        check(sentinel.scan(groups[:1], circle, .8, 1, 40)["status"] == "no_usable_image", "a clear but faulty view is not called cloudy")
+    check(sentinel.scan([], circle, .8, 1, 40)["status"] == "no_images", "an empty catalogue answer has its own status")
+    with images({"scl": [9] * count}):
+        check(sentinel.scan(groups, circle, .8, 1, 40)["status"] == "no_clear_image", "cloud on every date is a normal answer")
+    with images({"scl": [sentinel.SourceError("network error: down", 5)]}):
+        fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 5, "unreadable image files are an outage, not cloud")
+    # What the image host said must survive: 403 is a block, 429 has a wait, 503 and no connection are outages.
+    def host_says(status, retry_after=None):
+        reply = {"Retry-After": retry_after} if retry_after else {}
+        failure = urllib.error.HTTPError("https://example.test", status, "no", reply, None) if status else urllib.error.URLError("refused")
+
+        class Opener:
+            def open(self, request, timeout=None):
+                raise failure
+        return patch.object(sentinel.nzfetch.urllib.request, "build_opener", lambda *_: Opener())
+    for status, wait, code in ((403, None, 4), (429, "120", 4), (503, None, 5), (None, None, 5)):
+        with patch.dict(os.environ), host_says(status, wait):
+            os.environ.pop("FETCH_PROXY", None)
+            try:
+                sentinel.scan(groups, circle, .8, 1, 40)
+                check(False, f"image host reply {status} is an error")
+            except sentinel.SourceError as exc:
+                check((exc.code, exc.retry_after) == (code, wait) and sentinel.IMAGE_HOST in str(exc), f"image host reply {status} keeps its cause and address")
+    # Regression: a 429 followed by a proxy's 403 came back as a plain block, so the scan went on asking.
+    for kind in (sentinel.nzfetch.Blocked, sentinel.nzfetch.FetchError):
+        for wait in ("120", None):
+            failure = kind("HTTP 403")
+            failure.retry_after = wait
+            try:
+                sentinel._fetch(Mock(side_effect=failure), "https://example.test/a.tif")
+            except sentinel.SourceError as exc:
+                check(exc.limited == bool(wait), "any reply that asks for a wait stops the scan, and no other does")
+    # Regression: one missing pixel of a large paddock rounded to a share of 0, so the tile counted as showing all of it.
+    with images({"scl": [0] + [9] * (count - 1)}):
+        verdict = sentinel.assess(scene(GOOD), circle, .8)
+        check(verdict[1]["pixels_outside_image"] == 1 and sentinel.off_image(verdict) == 1 / verdict[1]["pixels"], "one missing pixel is counted")
+    # Regression: a rate limit that named no wait, then a 404 on the retry, read as an ordinary unreadable file.
+    failure = sentinel.nzfetch.FetchError("HTTP 404 from x")
+    failure.asked_to_wait = True
+    try:
+        sentinel._fetch(Mock(side_effect=failure), "https://example.test/a.tif")
+        check(False, "a failed fetch is an error")
+    except sentinel.SourceError as exc:
+        check(exc.limited and exc.retry_after is None and "fewer requests" in str(exc), "a rate limit without a wait stops the scan and is named")
+
+    def unread(name, code, wait=None):
+        url = f"https://example.test/{name}"
+        return sentinel.Unreadable({"image": name}, sentinel.SourceError(f"network error: {name} failed", code, wait, url=url))
+
+    blocked, down = unread("blocked.tif", 4), unread("down.tif", 5, "90")
+    with patch.object(sentinel, "assess", side_effect=[blocked, ("outside_image", {"pixels": 9, "pixels_outside_image": 9})]):
+        fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 4, "a neighbour that misses the paddock does not hide a block")
+    # Regression: cloud over the part of the paddock one tile shows hid that the other tile could not be read.
+    def cloud(off):
+        return "cloud_or_shadow", {"pixels": 10000, "pixels_outside_image": round(off * 10000), "ground_shares": {"cloud_or_shadow": 1 - off, "outside_image": round(off, 4)}}
+    clear = (None, {"nz_date": "2026-11-18"})
+    for order, want in (([down, cloud(.3)], None), ([cloud(.3), down], None), ([cloud(.0001), down], None), ([down, cloud(.0001)], None), ([down, cloud(0)], "no_clear_image"), ([cloud(0)], "no_clear_image"),
+                        ([cloud(.3), clear], "clear"), ([down, clear], "clear"), ([cloud(.6), cloud(.4)], "no_clear_image")):
+        with patch.object(sentinel, "assess", side_effect=order):
+            if want is None:
+                fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 5, "a cloudy neighbour that shows part of the paddock does not hide an unreadable tile")
+            else:
+                got = sentinel.scan(groups[1:], circle, .8, 1, 40)
+                check(got["status"] == want and all(r["ground_shares"]["outside_image"] in (0, .4) for r in got["refused"]), f"two tiles of one pass: {want}")
+    # Regression: the answer depended on which tile of the pass was asked first.
+    for order in ([blocked, down], [down, blocked]):
+        with patch.object(sentinel, "assess", side_effect=order):
+            try:
+                sentinel.scan(groups[1:], circle, .8, 1, 40)
+                check(False, "two unreadable tiles are an error")
+            except sentinel.SourceError as exc:
+                check((exc.code, exc.retry_after, exc.meta["source_url"]) == (4, "90", "https://example.test/blocked.tif")
+                      and [row["image"] for row in exc.meta["could_not_read"]] == ["blocked.tif", "down.tif"],
+                      "both unreadable tiles are reported, the same in either order")
+    with images({"scl": [sentinel.SourceError("network error: rate limited", 4, "30", limited=True)]}):
+        fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 4, "rate limiting stops the run")
+    with patch.object(sentinel, "assess", return_value=("outside_image", {"pixels": 9, "pixels_outside_image": 9})) as assessed:
+        capped = sentinel.scan(groups[1:], circle, .8, 1, 1)
+        check(assessed.call_count == 1 and capped["status"] == "partial" and capped["passes_unchecked"] == 1,
+              "the image cap holds inside a pass, and a pass cut short is not counted as checked")
+
+    # The search must return every page.
+    def page(items, matched, more):
+        links = [{"rel": "next", "body": {"next": "token"}}] if more else []
+        return {"features": items, "numberMatched": matched, "links": links}
+    with patch.object(sentinel.nzfetch, "fetch_json", side_effect=[page([1], 2, True), page([2], 2, False)]) as call:
+        check(sentinel.search(171, -43, "a", "b") == [1, 2] and json.loads(call.call_args.kwargs["data"]) == {"next": "token"}, "search follows the next page")
+    with patch.object(sentinel.nzfetch, "fetch_json", return_value=page([1], 9, False)):
+        fails(lambda: sentinel.search(171, -43, "a", "b"), 6, "a short page set is an error")
+    with patch.object(sentinel.nzfetch, "fetch_json", return_value={"message": "changed"}):
+        fails(lambda: sentinel.search(171, -43, "a", "b"), 6, "a changed search response is an error")
+    with patch.object(sentinel.nzfetch, "fetch_json", side_effect=sentinel.nzfetch.Blocked("blocked")):
+        fails(lambda: sentinel.search(171, -43, "a", "b"), 4, "a blocked search is an error")
+    moved = copy.deepcopy(GOOD["item"])
+    moved["assets"]["red"]["href"] = "https://elsewhere.example/B04.tif"
+    fails(lambda: sentinel.describe(moved), 6, "image files on another host are refused")
+
+    # The image reader, on synthetic files with known pixels.
+    def served(body):
+        return patch.object(sentinel, "fetch_range", side_effect=lambda url, start, length: body[start:start + length])
+    fine = tiff(lambda c, r: 60000 + 100 * r + c, 16, 10, 500000, 5200000, size=32)
+    with served(fine):
+        got = sentinel.Cog("u").values([(50000, 519999), (50017, 519999 - 20), (49999, 519999), (50032, 519999)])
+        check(got == [60000, 62017, 0, 0], "16-bit differenced tiles decode, and cells off the image are empty")
+    with served(tiff(lambda c, r: r * 16 + c, 8, 20, 500000, 5200000)):
+        check(sentinel.Cog("u").values([(50000, 519999), (50003, 519999), (50000, 519997)]) == [0, 1, 16], "20 m classes are matched to 10 m pixels")
+    with served(fine[:-3]):
+        fails(lambda: sentinel.Cog("u").values([(50031, 519999 - 31)]), 5, "a truncated image tile is an error")
+    with served(fine[:-20] + b"\0" * 20):
+        fails(lambda: sentinel.Cog("u").values([(50031, 519999 - 31)]), 6, "a corrupt image tile is an error")
+    with served(b"<html>"):
+        fails(lambda: sentinel.Cog("u"), 6, "a web page in place of an image is an error")
+    # Regression: a corrupt tile was decompressed in full before its size was checked.
+    swollen = tiff(lambda c, r: 0, 16, 10, 500000, 5200000, packed=zlib.compress(b"\0" * (48 << 20), 9))
+    tracemalloc.start()
+    try:
+        with served(swollen):
+            fails(lambda: sentinel.Cog("u").values([(50000, 519999)]), 6, "an oversized image tile is refused")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    check(peak < 8 << 20, f"an oversized image tile is refused without decoding it all (peak {peak} bytes)")
+    with served(tiff(lambda c, r: 0, 16, 10, 500000, 5200000, tile=2048)):
+        fails(lambda: sentinel.Cog("u"), 6, "a tile larger than the source uses is refused before reading it")
+
+    # Commands.
+    for arguments in (["latest", "--lon", "-43.9", "--lat", "171.75"], ["latest", "--lon", "171"], ["latest", "--lon", "171", "--lat", "-43", "--boundary", "x"],
+                      ["history", "--lon", "171", "--lat", "-43", "--from", "2026-02-01", "--to", "2026-01-01"],
+                      ["history", "--lon", "171", "--lat", "-43", "--from", "2020-01-01", "--to", "2025-01-01"],
+                      ["latest", "--lon", "171", "--lat", "-43", "--to", "2999-01-01"], ["latest", "--lon", "171", "--lat", "-43", "--min-clear", "0"]):
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            check(cli.main(arguments) == 2, "bad input refused: " + " ".join(arguments))
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "farm.geojson"
+        path.write_text(json.dumps({"type": "Polygon", "coordinates": [[[171, -43], [171.1, -43], [171.1, -43.1], [171, -43.1], [171, -43]]]}))
+        with contextlib.redirect_stderr(io.StringIO()):
+            check(cli.main(["latest", "--boundary", str(path)]) == 2, "area over 1,000 ha refused before any request")
+    check(cli.same_day(date(2024, 2, 29), 2023) == date(2023, 2, 28), "leap day maps to 28 February")
+    asked = []
+
+    def fake_search(lon, lat, start, end):
+        asked.append((start, end))
+        return [GOOD["item"], CLAMPED["item"]] if start.startswith("2026") else []
+    out = io.StringIO()
+    with images(), patch.object(sentinel, "search", side_effect=fake_search), contextlib.redirect_stdout(out):
+        code = cli.main(["compare-years", "--lon", "171.75", "--lat", "-43.9", "--to", "2026-12-15", "--years", "2", "--json"])
+    result = json.loads(out.getvalue())
+    check(code == 0 and [r["status"] for r in result["results"]] == ["clear", "no_images", "no_images"] and result["results"][1]["ndvi"] is None,
+          "years without images stay empty rather than zero")
+    check(asked[0] == ("2026-11-17T11:00:00Z", "2026-12-15T10:59:59Z") and asked[1][0].startswith("2025-11-17"), "New Zealand days are searched, in the same weeks each year")
+    # Regression: one year that could not be read threw away the years that could.
+    def years(broken, *extra):
+        def search(lon, lat, start, end):
+            if start[:4] in broken:
+                raise sentinel.SourceError("network error: catalogue down", 5, "60", url=sentinel.SEARCH_URL)
+            return [GOOD["item"], CLAMPED["item"]] if start.startswith("2026") else []
+        out, err = io.StringIO(), io.StringIO()
+        with images(), patch.object(sentinel, "search", side_effect=search), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["compare-years", "--lon", "171.75", "--lat", "-43.9", "--to", "2026-12-15", "--years", "2", *extra])
+        return code, out.getvalue(), err.getvalue()
+    code, out, _ = years({"2025"}, "--json")
+    part = json.loads(out)
+    check(code == 0 and part["meta"]["partial"] and [r["status"] for r in part["results"]] == ["clear", "could_not_check", "no_images"]
+          and part["results"][1]["error"]["retry_after"] == "60", "a year that could not be read is a named gap beside the others")
+    code, out, _ = years({"2025"})
+    check(code == 0 and "COULD NOT CHECK" in out and "retry after: 60" in out, "the text answer shows the missing year and its wait")
+    code, out, _ = years({"2024", "2025", "2026"}, "--json")
+    check(code == 5 and json.loads(out)["error"]["retry_after"] == "60" and len(json.loads(out)["meta"]["years_not_checked"]) == 3,
+          "no year readable is an error, not three empty years")
+    check("retry after: 60" in years({"2024", "2025", "2026"})[2], "a text error shows the wait")
+
+    # Regression: one file served whole instead of in part threw away every year,
+    # and a year with a reading hid the passes that could not be read.
+    def changed(lon, lat, start, end):
+        if start.startswith("2025"):
+            raise sentinel.SourceError("Source returned more data than asked for: x", 6, url="https://example.test/x")
+        return [GOOD["item"]] if start.startswith("2026") else []
+    assessed = sentinel.assess
+
+    def missed(scene, *rest):
+        if scene["id"] == CLAMPED["item"]["id"]:
+            raise sentinel.Unreadable({"image": scene["id"], "nz_date": "2026-12-14"}, sentinel.SourceError("network error: down", 5))
+        return assessed(scene, *rest)
+    for search, judge, wanted, words in ((changed, assessed, "could_not_check", "COULD NOT CHECK"),
+                                         (fake_search, missed, "no_images", "miss clear views: 1 satellite pass(es)")):
+        texts = []
+        for extra in (["--json"], []):
+            out = io.StringIO()
+            with images(), patch.object(sentinel, "search", side_effect=search), patch.object(sentinel, "assess", side_effect=judge), \
+                    contextlib.redirect_stdout(out):
+                code = cli.main(["compare-years", "--lon", "171.75", "--lat", "-43.9", "--to", "2026-12-15", "--years", "1", *extra])
+            check(code == 0, "an incomplete comparison is still an answer")
+            texts.append(out.getvalue())
+        part = json.loads(texts[0])
+        check(part["meta"]["partial"] and part["results"][0]["ndvi"] is not None and part["results"][1]["status"] == wanted,
+              "the comparison says it is partial")
+        check(words in texts[1], "the text says so too")
+
+    # Regression: these answers looked complete, or lost the wait or the readings already made.
+    def ask(judge, *argv):
+        texts = []
+        for extra in (["--json"], []):
+            out, err = io.StringIO(), io.StringIO()
+            with images(), patch.object(sentinel, "search", side_effect=fake_search), patch.object(sentinel, "assess", side_effect=judge), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                check(cli.main([argv[0], "--lon", "171.75", "--lat", "-43.9", *argv[1:], *extra]) == 0, f"{argv[0]} still answers")
+            texts.append(out.getvalue())
+        return json.loads(texts[0]), texts[1]
+    until = ("--to", "2026-12-15")
+    data, text = ask(assessed, "latest", *until)
+    check("1 clear pass(es) had unusable pixel values" in text and "may not be the latest" in data["meta"]["warning"], "latest says a newer clear pass was unusable")
+    data, text = ask(assessed, "compare-years", *until, "--years", "1")
+    check(data["meta"]["partial"] and "INCOMPLETE" in text and "unusable pixel values" in text, "a year with an unusable clear pass is incomplete")
+
+    def waits(scene, *rest):
+        if scene["id"] == CLAMPED["item"]["id"]:
+            raise sentinel.Unreadable({"image": scene["id"], "nz_date": "2026-12-14"}, sentinel.SourceError("network error: down", 5, "417"))
+        return assessed(scene, *rest)
+    for argv in (("latest", *until), ("history", "--from", "2026-11-01", *until), ("compare-years", *until, "--years", "1")):
+        check("retry after: 417" in ask(waits, *argv)[1], f"{argv[0]} shows the wait beside a partial answer")
+
+    def limited_after_one(scene, *rest):
+        if scene["id"] == GOOD["item"]["id"]:
+            raise sentinel.SourceError("network error: rate limited", 4, "417", limited=True)
+        return None, {**assessed(sentinel.describe(GOOD["item"]), *rest)[1], "image": scene["id"]}
+    data, text = ask(limited_after_one, "history", "--from", "2026-11-01", *until)
+    check(len(data["results"]) == 1 and data["meta"]["passes_unchecked"] == 1 and data["meta"]["truncated"]
+          and "asked us to stop" in text and "retry after: 417" in text, "readings made before a 429 are kept")
+    data, text = ask(limited_after_one, "compare-years", *until, "--years", "1")
+    check(data["meta"]["partial"] and data["results"][0]["ndvi"] is not None and data["results"][1]["status"] == "could_not_check"
+          and data["results"][1]["error"]["retry_after"] == "417" and "retry after: 417" in text, "later years are not asked for after a 429")
+    one = lambda scene, *rest: (None, {**assessed(sentinel.describe(GOOD["item"]), *rest)[1], "image": scene["id"]})
+    data, text = ask(one, "compare-years", *until, "--years", "1", "--max-images", "1")
+    check(data["meta"]["partial"] and "--max-images cap was reached" in text, "a year cut short by the image cap says so")
+    data, text = ask(one, "compare-years", *until, "--years", "1", "--limit", "1")
+    check(not data["meta"]["partial"] and "INCOMPLETE" not in text, "stopping at the readings asked for is complete")
+    text = json.dumps(result)
+    check("2026" in result["meta"]["attribution"] and "kg" not in text, "attribution is given and nothing is converted to feed")
+    return passed
+
+
+def main():
+    try:
+        for name in fixture_checks():
+            print(f"[PASS] fixture {name}")
+    except AssertionError as exc:
+        print(f"[FAIL] fixture {exc}")
+        return 1
+    command = [sys.executable, str(SKILL_DIR / "scripts/cli.py"), "history", "--lon", "171.75", "--lat", "-43.9",
+               "--from", "2026-11-18", "--to", "2026-12-14", "--json"]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=100, check=False)
+    except subprocess.TimeoutExpired:
+        print("[SKIP] network error: live reading timed out")
+        return 0
+    payload = json.loads(done.stdout)
+    if done.returncode in (4, 5):
+        print(f"[SKIP] {payload['error']['message']}")
+        return 0
+    try:
+        assert done.returncode == 0, payload
+        refused = {r["nz_date"]: r["reason"] for r in payload["meta"]["refused"]}
+        assert [r["nz_date"] for r in payload["results"]] == ["2026-11-19"] and refused["2026-12-14"] == "clamped_to_zero"
+        assert payload["results"][0]["ndvi_median"] == .869
+        print("[PASS] live: good scene read at 0.869 and the clamped scene refused")
+    except (AssertionError, KeyError) as exc:
+        if payload.get("meta", {}).get("passes_unreadable"):
+            print("[SKIP] network error: some live image files could not be read")
+            return 0
+        print(f"[FAIL] live reading: {exc}")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

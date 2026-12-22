@@ -1,0 +1,100 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     177.565246582,
+     -38.563266754
+    ]
+   },
+   "properties": {
+    "publicID": "2026p958063",
+    "time": "2026-12-21T11:36:22.441Z",
+    "depth": 27.28072738647461,
+    "magnitude": 3.1317407341369554,
+    "mmi": 3,
+    "locality": "20 km south of Matawai",
+    "quality": "best"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     176.506408691,
+     -40.058914185
+    ]
+   },
+   "properties": {
+    "publicID": "2026p957734",
+    "time": "2026-12-21T08:40:42.047Z",
+    "depth": 27.405641555786133,
+    "magnitude": 3.4297102562840567,
+    "mmi": 4,
+    "locality": "5 km south-west of Waipukurau",
+    "quality": "best"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     173.280654907,
+     -42.24332428
+    ]
+   },
+   "properties": {
+    "publicID": "2026p946277",
+    "time": "2026-12-17T02:56:49.130Z",
+    "depth": 74.38715362548828,
+    "magnitude": 6.42540701707007,
+    "mmi": 6,
+    "locality": "35 km north-west of Kaikoura",
+    "quality": "deleted"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     175.492843628,
+     -38.917575836
+    ]
+   },
+   "properties": {
+    "publicID": "2026p905652",
+    "time": "2026-12-02T02:11:24.135Z",
+    "depth": 5,
+    "magnitude": 3.24097776121862,
+    "mmi": 3,
+    "locality": "15 km east of Taumarunui",
+    "quality": "automatic"
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     173.217636108,
+     -41.310058594
+    ]
+   },
+   "properties": {
+    "publicID": "2026p955545",
+    "time": "2026-12-20T13:14:58.765Z",
+    "depth": 28.268362045288086,
+    "magnitude": 2.9411160409051593,
+    "mmi": 3,
+    "locality": "5 km south-west of Nelson",
+    "quality": "deleted"
+   }
+  }
+ ]
+}

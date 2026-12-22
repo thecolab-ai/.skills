@@ -1,0 +1,303 @@
+{
+ "count": 4,
+ "results": [
+  {
+   "stations": [
+    {
+     "dataTypes": [
+      {
+       "coverage": 22.01064917662823,
+       "endDate": "2025-08-23T23:59:59",
+       "dateRange": {
+        "start": "1948-01-01T00:00:00",
+        "end": "2025-08-23T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMAX",
+       "startDate": "1948-01-01T00:00:00"
+      },
+      {
+       "coverage": 17.126838040833597,
+       "endDate": "2025-08-23T23:59:59",
+       "dateRange": {
+        "start": "1948-01-01T00:00:00",
+        "end": "2025-08-23T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMIN",
+       "startDate": "1948-01-01T00:00:00"
+      },
+      {
+       "coverage": 74.31331758400621,
+       "endDate": "2025-08-24T23:59:59",
+       "dateRange": {
+        "start": "1947-12-31T00:00:00",
+        "end": "2025-08-24T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TAVG",
+       "startDate": "1947-12-31T00:00:00"
+      },
+      {
+       "coverage": 34.06093518583821,
+       "endDate": "2025-08-23T23:59:59",
+       "dateRange": {
+        "start": "1948-01-02T00:00:00",
+        "end": "2025-08-23T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "PRCP",
+       "startDate": "1948-01-02T00:00:00"
+      },
+      {
+       "coverage": 100.0,
+       "endDate": "1999-09-27T23:59:59",
+       "dateRange": {
+        "start": "1999-09-27T00:00:00",
+        "end": "1999-09-27T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "SNWD",
+       "startDate": "1999-09-27T00:00:00"
+      }
+     ],
+     "name": "NORFOLK ISLAND INTERNATIONAL, NF",
+     "id": "NFM00094996",
+     "platforms": [
+      {
+       "endDate": "9996-12-31T23:59:59",
+       "startDate": "0001-01-01T00:00:00"
+      }
+     ]
+    }
+   ],
+   "location": {
+    "coordinates": [
+     167.939,
+     -29.042
+    ],
+    "type": "point"
+   },
+   "startDate": "1947-12-31T00:00:00",
+   "endDate": "2025-08-24T23:59:59"
+  },
+  {
+   "stations": [
+    {
+     "dataTypes": [
+      {
+       "coverage": 66.56410900414417,
+       "endDate": "2009-08-10T23:59:59",
+       "dateRange": {
+        "start": "1966-01-02T00:00:00",
+        "end": "2009-08-10T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMAX",
+       "startDate": "1966-01-02T00:00:00"
+      },
+      {
+       "coverage": 69.53723986856517,
+       "endDate": "2005-12-31T23:59:59",
+       "dateRange": {
+        "start": "1966-01-02T00:00:00",
+        "end": "2005-12-31T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMIN",
+       "startDate": "1966-01-02T00:00:00"
+      },
+      {
+       "coverage": 94.61580831726796,
+       "endDate": "2025-08-24T23:59:59",
+       "dateRange": {
+        "start": "1965-12-31T00:00:00",
+        "end": "2025-08-24T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TAVG",
+       "startDate": "1965-12-31T00:00:00"
+      },
+      {
+       "coverage": 54.980079681274894,
+       "endDate": "1998-12-28T23:59:59",
+       "dateRange": {
+        "start": "1966-01-02T00:00:00",
+        "end": "1998-12-28T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "PRCP",
+       "startDate": "1966-01-02T00:00:00"
+      },
+      {
+       "coverage": 100.0,
+       "endDate": "1999-09-29T23:59:59",
+       "dateRange": {
+        "start": "1999-09-28T00:00:00",
+        "end": "1999-09-29T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "SNWD",
+       "startDate": "1999-09-28T00:00:00"
+      }
+     ],
+     "name": "KAITAIA, NZ",
+     "id": "NZ000093012",
+     "platforms": [
+      {
+       "endDate": "9996-12-31T23:59:59",
+       "startDate": "0001-01-01T00:00:00"
+      }
+     ]
+    }
+   ],
+   "location": {
+    "coordinates": [
+     173.267,
+     -35.1
+    ],
+    "type": "point"
+   },
+   "startDate": "1965-12-31T00:00:00",
+   "endDate": "2025-08-24T23:59:59"
+  },
+  {
+   "stations": [
+    {
+     "dataTypes": [
+      {
+       "coverage": 72.44513883957106,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "1949-11-01T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMAX",
+       "startDate": "1949-11-01T00:00:00"
+      },
+      {
+       "coverage": 97.87835926449789,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "2025-01-01T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TAVG",
+       "startDate": "2025-01-01T00:00:00"
+      },
+      {
+       "coverage": 72.45224060791136,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "1949-11-01T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMIN",
+       "startDate": "1949-11-01T00:00:00"
+      },
+      {
+       "coverage": 3.284072249589491,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "2025-04-09T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "PRCP",
+       "startDate": "2025-04-09T00:00:00"
+      }
+     ],
+     "name": "TARA HILLS, NZ",
+     "id": "NZ000937470",
+     "platforms": [
+      {
+       "endDate": "9996-12-31T23:59:59",
+       "startDate": "0001-01-01T00:00:00"
+      }
+     ]
+    }
+   ],
+   "location": {
+    "coordinates": [
+     169.9,
+     -44.517
+    ],
+    "type": "point"
+   },
+   "startDate": "1949-11-01T00:00:00",
+   "endDate": "2026-12-09T23:59:59"
+  },
+  {
+   "stations": [
+    {
+     "dataTypes": [
+      {
+       "coverage": 94.75228529511341,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "2002-09-05T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMAX",
+       "startDate": "2002-09-05T00:00:00"
+      },
+      {
+       "coverage": 66.48605937464725,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "2002-09-07T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TMIN",
+       "startDate": "2002-09-07T00:00:00"
+      },
+      {
+       "coverage": 99.31454683929931,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "1994-08-02T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "TAVG",
+       "startDate": "1994-08-02T00:00:00"
+      },
+      {
+       "coverage": 80.92255607278884,
+       "endDate": "2026-12-09T23:59:59",
+       "dateRange": {
+        "start": "1994-08-04T00:00:00",
+        "end": "2026-12-09T23:59:59"
+       },
+       "searchWeight": 1,
+       "id": "PRCP",
+       "startDate": "1994-08-04T00:00:00"
+      }
+     ],
+     "name": "AUCKLAND AERO AWS, NZ",
+     "id": "NZM00093110",
+     "platforms": [
+      {
+       "endDate": "9996-12-31T23:59:59",
+       "startDate": "0001-01-01T00:00:00"
+      }
+     ]
+    }
+   ],
+   "location": {
+    "coordinates": [
+     174.8,
+     -37.0
+    ],
+    "type": "point"
+   },
+   "startDate": "1994-08-02T00:00:00",
+   "endDate": "2026-12-09T23:59:59"
+  }
+ ]
+}

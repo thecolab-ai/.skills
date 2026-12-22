@@ -14,7 +14,7 @@ def main():
     try:
         fixtures = fixture_checks()
         result["fixture_assertions"] += len(fixtures)
-        result["checks"].append("captured_STAC_parser_and_bounded_spatial_search")
+        result["checks"].extend(("captured_STAC_parser_and_bounded_spatial_search", "point_capture_attribution"))
     except Exception as exc:
         result["errors"].append(f"STAC fixture failure: {exc}")
         result["ok"] = False

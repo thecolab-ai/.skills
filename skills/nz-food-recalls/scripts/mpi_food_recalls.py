@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import html
 import re
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlsplit
 
 
 _STRIP_BLOCKS_RE = re.compile(r"(?is)<(script|style|noscript|svg)\b[^>]*>.*?</\1\s*>")
@@ -83,12 +83,45 @@ def _first(sections: dict[str, str], *names: str) -> str | None:
     return None
 
 
+# The introduction of a notice declares a recall or an official warning. These are the
+# wordings of all 675 notices on the list on 22 December 2026, the oldest from 2016.
+_RECALL_STATEMENT_RE = re.compile(
+    r"\brecalling \w|\bbeing recalled\b"
+    r"|^recalled on \d{1,2} \w+ 20\d{2} by \w"
+    r"|\bthis recall (?:has been (?:updated|extended|expanded)|to include)\b"
+    r"|\bunder section 289 of the food act 2014,? warning consumers\b",
+    re.I,
+)
+
+
+def _require_notice(text: str, scoped: str, source: str) -> None:
+    """Raise unless the page proves it is the recall notice at *source*.
+
+    A maintenance, error or other page can arrive with HTTP 200 and any heading,
+    so ask for what only a notice has, never for the absence of maintenance
+    words: its own address, and an introduction that declares a recall. Dates,
+    product lists and advice vary too much to require, and refusing a real
+    recall is as harmful as inventing one.
+    """
+    canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
+    parts = [unquote(part).casefold() for part in urlsplit(canonical.group(1)).path.split("/")] if canonical else []
+    wanted = unquote(urlsplit(source).path).rstrip("/").split("/")[-1].casefold()
+    if parts[-2:] != ["recalled-food-products", wanted]:
+        named = f"names itself {html.unescape(canonical.group(1))}" if canonical else "does not name itself"
+        raise ValueError(f"MPI page {named}, not the recall notice asked for ({wanted})")
+    intro = re.search(r'(?is)<div\b[^>]*\bclass="[^"]*\bstrapline-intro\b[^"]*"[^>]*>(.*?)</div>', scoped)
+    statement = clean(intro.group(1)) if intro else ""
+    if not _RECALL_STATEMENT_RE.search(statement):
+        raise ValueError("MPI page has no recall statement, so it is not a recall notice")
+
+
 def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]:
     scoped = _content_scope(text)
     heading = re.search(r"(?is)<h1\b[^>]*>(.*?)</h1>", scoped)
     if not heading:
         raise ValueError("MPI recall detail missing title")
     sections = _sections(scoped)
+    _require_notice(text, scoped, source)
     plain = clean(scoped)
     reviewed = re.search(r"Last reviewed:\s*(\d{1,2}[./ -](?:\d{1,2}|[A-Za-z]+)[./ -]\d{4})", plain, re.I)
     if re.search(r"(?:recall|notice) (?:is |has been )?(?:closed|ended|withdrawn|no longer active)", plain, re.I):
@@ -110,7 +143,7 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
         "package_and_batch": _first(sections, "batch", "date marking", "package size"),
         "allergen_or_hazard": hazard,
         "distribution": _first(sections, "where the products were sold", "where the product was sold", "distribution"),
-        "consumer_action": _first(sections, "what to do if you bought", "consumer action"),
+        "consumer_action": _first(sections, "what to do if you bought", "consumer action", "consumer advice"),
         "contact": _first(sections, "who to contact", "contact"),
         "source_url": source,
         "retrieved_at": retrieved_at,

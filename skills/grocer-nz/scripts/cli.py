@@ -12,10 +12,15 @@ import os
 import pathlib
 import re
 import shutil
+import struct
 import sys
+import time
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 duckdb = None
@@ -56,6 +61,12 @@ CACHE = pathlib.Path(os.environ.get("GROCER_NZ_CACHE", "~/.cache/grocer-nz")).ex
 HEADERS = {"Referer": "https://grocer.nz/"}
 MAX_LIMIT = 100
 MAX_ASSET_LINKS = 50
+# Grocer rebuilds its price files daily and serves them with max-age=28800.
+CACHE_MAX_AGE_SECONDS = 8 * 60 * 60
+# Some retailers' rows lag the daily rebuild; point that out past this many days.
+OLD_PRICE_DAYS = 3
+# Saved files this run has read, so that a damaged one can be dropped.
+USED: set[pathlib.Path] = set()
 
 
 def http_get(url: str, *, headers: dict[str, str] | None = None) -> bytes:
@@ -84,15 +95,137 @@ def _is_missing(err: nzfetch.FetchError) -> bool:
     """True when a fetch failed with an HTTP 403/404 — grocer treats a missing or
     forbidden per-store/per-product asset as 'no file' (returns None), matching the
     original urllib.error.HTTPError code check."""
+    if err.limited:  # a missing file asks for no wait; a limit does
+        return False
     msg = str(err)
     return "HTTP 403" in msg or "HTTP 404" in msg
 
 
+def is_unreadable(exc: Exception) -> bool:
+    """True when DuckDB could not read a downloaded file, rather than disliking the user's query.
+
+    A bad checksum or file footer comes as a plain duckdb.Error; a mistake in the query has its own subclass.
+    """
+    return type(exc) is duckdb.Error or isinstance(exc, (duckdb.IOException, duckdb.SerializationException, duckdb.FatalException))
+
+
+# DuckDB errors about the request or the data's columns. The saved file is not damaged, so it is kept.
+NOT_THE_FILE = {"BinderException", "CatalogException", "ParserException", "SyntaxException", "ConversionException", "OutOfRangeException",
+                "TypeMismatchException"}
+# What DuckDB says about a damaged file. Its other I/O errors are this computer's: a full disk, or a folder it can't write to.
+DAMAGE_RE = re.compile(r"corrupt|checksum|not a valid|magic bytes|end of file|read (?:all|enough) bytes|deserializ", re.IGNORECASE)
+
+
+def is_local(exc: Exception) -> bool:
+    """True when this computer stopped DuckDB, so the saved files are probably sound."""
+    if type(exc).__name__ in {"OutOfMemoryException", "InterruptException", "PermissionException"}:
+        return True
+    return isinstance(exc, (duckdb.IOException, duckdb.FatalException)) and not DAMAGE_RE.search(str(exc))
+
+
+def file_retrieved_at(path: pathlib.Path) -> str:
+    """Return when a cached file was downloaded, as ISO 8601 UTC."""
+    stamp = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def cache_is_fresh(path: pathlib.Path) -> bool:
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    # A modified time in the future says nothing about age, so refetch.
+    return 0 <= time.time() - path.stat().st_mtime < CACHE_MAX_AGE_SECONDS
+
+
+def is_data_file(body: bytes, path: pathlib.Path) -> bool:
+    """An error page served as a success must not be kept as prices for eight hours."""
+    if path.suffix == ".parquet":
+        return body[:4] == body[-4:] == b"PAR1"
+    if body[8:12] != b"DUCK" or len(body) < 12288:
+        return False
+    # Two copies of the header follow; the one with the higher iteration is in use. It says how many blocks the file
+    # has, so a copy cut short is noticed: checksum, iteration, metadata block, free list, block count, block size.
+    header = max((struct.unpack_from("<6Q", body, at) for at in (4096, 8192)), key=lambda fields: fields[1])
+    return len(body) >= 12288 + header[4] * (header[5] or 262144)
+
+
 def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Path:
+    USED.add(path)
+    if not force and cache_is_fresh(path) and is_data_file(path.read_bytes(), path):
+        return path
+    # An expired copy is never served in place of a failed download.
+    body = http_get(url)
+    if not is_data_file(body, path):
+        problem = f"the reply from {url} is not a complete {path.suffix[1:]} file" if body else f"empty response from {url}"
+        failure = nzfetch.FetchError(problem)
+        failure.retry_after = nzfetch.earlier_wait()
+        raise failure
+    # Replace in one step so an interrupted write cannot look like a fresh file.
+    partial = path.with_name(f"{path.name}.{os.getpid()}.part")
     path.parent.mkdir(parents=True, exist_ok=True)
-    if force or not path.exists() or path.stat().st_size == 0:
-        path.write_bytes(http_get(url))
+    try:
+        partial.write_bytes(body)
+        partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
     return path
+
+
+def local_failure(args: argparse.Namespace, message: str) -> None:
+    if getattr(args, "json", False):
+        print(json.dumps({"error": "local_failure", "message": message}), file=sys.stderr)
+    else:
+        note(message)
+    raise SystemExit(1)
+
+
+def note(message: str) -> None:
+    print(f"grocer-nz: {message}", file=sys.stderr)
+
+
+def fail(args: argparse.Namespace, exc: nzfetch.FetchError, kind: str) -> None:
+    message = f"network error: {nzfetch.error_text(exc)}"
+    if exc.retry_after and getattr(args, "json", False):
+        print(json.dumps({"error": kind, "retry_after": exc.retry_after, "message": message}), file=sys.stderr)
+    else:
+        note(message)
+
+
+def price_date(value: Any, now: datetime | None = None) -> tuple[str | None, int | None]:
+    """Return the NZ date of a source price timestamp and its age in whole days."""
+    if not value:
+        return None, None
+    stamp = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    age = ((now or datetime.now(timezone.utc)) - stamp).days
+    try:
+        stamp = stamp.astimezone(ZoneInfo("Pacific/Auckland"))
+    except ZoneInfoNotFoundError:
+        pass
+    return stamp.date().isoformat(), max(0, age)
+
+
+def add_price_dates(rows: list[dict[str, Any]]) -> None:
+    """Add the date and age of each source price, and say when any are old."""
+    old = 0
+    for row in rows:
+        row["price_date"], row["price_age_days"] = price_date(row.get("updated_at"))
+        old += row["price_age_days"] is None or row["price_age_days"] > OLD_PRICE_DAYS
+    if old:
+        note(f"warning: {old} of {len(rows)} prices are more than {OLD_PRICE_DAYS} days old or undated at the source")
+
+
+def price_date_label(row: dict[str, Any]) -> str:
+    if not row.get("price_date"):
+        return "price date unknown"
+    age = row["price_age_days"]
+    old = f" ({age} days old)" if age > OLD_PRICE_DAYS else ""
+    return f"price date {row['price_date']}{old}"
+
+
+def read_parquet_sql(path: pathlib.Path) -> str:
+    """Select a cached parquet file along with the time it was downloaded."""
+    return f"select *, '{file_retrieved_at(path)}' as retrieved_at from read_parquet({sql_quote_path(path)})"
 
 
 def base_db(force: bool = False) -> pathlib.Path:
@@ -189,8 +322,22 @@ def print_result(data: Any, as_json: bool) -> None:
 
 def positive_id(value: str) -> int:
     parsed = int(value)
-    if parsed <= 0:
+    if not 0 < parsed < 2**31:
         raise argparse.ArgumentTypeError("expected a positive integer id")
+    return parsed
+
+
+def row_limit(value: str) -> int:
+    parsed = int(value)
+    if not 1 <= parsed <= 1_000_000:
+        raise argparse.ArgumentTypeError("expected a whole number from 1 to 1000000")
+    return parsed
+
+
+def row_offset(value: str) -> int:
+    parsed = int(value)
+    if not 0 <= parsed <= 1_000_000:
+        raise argparse.ArgumentTypeError("expected a whole number from 0 to 1000000")
     return parsed
 
 
@@ -301,6 +448,10 @@ def resolve_store_ids(c, store_ids: list[int], store_query: str | None) -> list[
             "select id from base.public_stores where is_enabled=true and lower(name) like ? order by name",
             [f"%{store_query.lower()}%"],
         ).fetchall()
+        if not rows:
+            # Falling through would mean "every store", which nobody asked for.
+            note(f"no enabled store matches --store-query {store_query!r}; run `stores` to list them")
+            raise SystemExit(2)
         ids.extend(int(r[0]) for r in rows)
     return list(dict.fromkeys(ids))
 
@@ -334,12 +485,22 @@ def attach_price_views(c, store_ids: list[int], refresh: bool = False) -> list[i
         p = price_file(sid, force=refresh)
         if not p:
             continue
-        sql = "create or replace view prices_{} as select * from read_parquet({})".format(
-            sid, sql_quote_path(p)
-        )
-        c.execute(sql)
+        c.execute(f"create or replace view prices_{sid} as {read_parquet_sql(p)}")
         ok.append(sid)
+    note_missing_stores(store_ids, ok)
     return ok
+
+
+def store_coverage(requested: list[int], loaded: list[int]) -> dict[str, Any]:
+    """Which stores' prices were read, so "no price" cannot be mistaken for "not checked"."""
+    return {"stores_checked": loaded, "stores_not_checked": [sid for sid in requested if sid not in loaded]}
+
+
+def note_missing_stores(requested: list[int], loaded: list[int]) -> None:
+    missing = [str(sid) for sid in requested if sid not in loaded]
+    if missing:
+        shown = ", ".join(missing[:10]) + (", ..." if len(missing) > 10 else "")
+        note(f"warning: Grocer has no price file for {len(missing)} of {len(requested)} stores: {shown}")
 
 
 def barcodes_for_product_ids(c, product_ids: list[int]) -> dict[int, list[str]]:
@@ -379,12 +540,14 @@ def decorate_barcodes(c, products: list[dict[str, Any]], id_key: str = "id") -> 
 def cmd_search(args):
     c = con(force=args.refresh)
     store_ids = resolve_store_ids(c, args.store_id or [], args.store_query)
+    coverage: dict[str, Any] = {}
     result = meili_search(args.term, args.limit, args.offset, store_ids or None, args.category or "")
     hits = result.get("hits", [])
     ids = [int(h["id"]) for h in hits]
     decorate_barcodes(c, hits)
     if store_ids and ids:
         ok = attach_price_views(c, store_ids, refresh=args.refresh)
+        coverage = store_coverage(store_ids, ok)
         if ok:
             union = " union all ".join([f"select * from prices_{sid}" for sid in ok])
             placeholders = ",".join(["?"] * len(ids))
@@ -392,7 +555,7 @@ def cmd_search(args):
               with price_union as ({union})
               select p.id as product_id, s.id as store_id, s.name as store_name,
                      pr.updated_at, pr.original_price_cent, pr.sale_price_cent, pr.club_price_cent,
-                     pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity,
+                     pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity, pr.retrieved_at,
                      {effective_price} as effective_price_cent
               from price_union pr
               join base.public_products p on p.id = pr.product_id
@@ -401,6 +564,7 @@ def cmd_search(args):
               order by p.id, effective_price_cent, s.name
             """.format(union=union, effective_price=effective_expr(), placeholders=placeholders)
             price_rows = rows_to_dicts(c.execute(sql, ids))
+            add_price_dates(price_rows)
             by_pid: dict[int, list[dict[str, Any]]] = {}
             for r in price_rows:
                 by_pid.setdefault(int(r["product_id"]), []).append(r)
@@ -414,7 +578,7 @@ def cmd_search(args):
             h["store_count"] = len(h["stores"]) if isinstance(h["stores"], list) else None
             del h["stores"]
     if args.json:
-        print_result({"estimatedTotalHits": result.get("estimatedTotalHits"), "hits": hits}, True)
+        print_result({"estimatedTotalHits": result.get("estimatedTotalHits"), **coverage, "hits": hits}, True)
     else:
         print(f"estimatedTotalHits={result.get('estimatedTotalHits')}")
         for h in hits:
@@ -428,7 +592,7 @@ def cmd_search(args):
                     + ", ".join(h["retailer_search_terms"])
                 )
             for p in h.get("prices", [])[:10]:
-                print(f"  {p['store_name']}: eff {cents(p['effective_price_cent'])} orig {cents(p['original_price_cent'])} sale {cents(p['sale_price_cent'])} club {cents(p['club_price_cent'])} updated {p['updated_at']}")
+                print(f"  {p['store_name']}: eff {cents(p['effective_price_cent'])} orig {cents(p['original_price_cent'])} sale {cents(p['sale_price_cent'])} club {cents(p['club_price_cent'])} {price_date_label(p)}")
 
 
 def cmd_barcode(args):
@@ -479,14 +643,14 @@ def cmd_prices(args):
         store_ids = [int(r[0]) for r in c.execute("select id from base.public_stores where is_enabled=true order by id").fetchall()]
     ok = attach_price_views(c, store_ids, refresh=args.refresh)
     if not ok:
-        print_result([], args.json)
-        return
+        note("no price file is available for the selected stores")
+        raise SystemExit(5)
     union = " union all ".join([f"select * from prices_{sid}" for sid in ok])
     sql = """
       with price_union as ({union})
       select p.id as product_id, p.brand, p.name, p.size, s.id as store_id, s.name as store_name,
              pr.updated_at, pr.original_price_cent, pr.sale_price_cent, pr.club_price_cent,
-             pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity,
+             pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity, pr.retrieved_at,
              {effective_price} as effective_price_cent
       from price_union pr
       join base.public_products p on p.id=pr.product_id
@@ -495,24 +659,28 @@ def cmd_prices(args):
       order by effective_price_cent, s.name
       limit ?
     """.format(union=union, effective_price=effective_expr())
-    rows = rows_to_dicts(c.execute(sql, [args.product_id, args.limit]))
+    rows = rows_to_dicts(c.execute(sql, [args.product_id, args.limit + 1]))
+    truncated = len(rows) > args.limit
+    rows = rows[: args.limit]
+    add_price_dates(rows)
+    if truncated:
+        note(f"only the {args.limit} cheapest prices are shown; raise --limit for the rest")
+    if not rows:
+        note(f"no current price for product {args.product_id} in the {len(ok)} stores checked")
     if args.json:
-        print_result(rows, True)
+        print_result({"product_id": args.product_id, **store_coverage(store_ids, ok), "truncated": truncated, "prices": rows}, True)
     else:
         for r in rows:
-            print(f"{r['store_name']}: eff {cents(r['effective_price_cent'])} orig {cents(r['original_price_cent'])} sale {cents(r['sale_price_cent'])} club {cents(r['club_price_cent'])} updated {r['updated_at']}")
+            print(f"{r['store_name']}: eff {cents(r['effective_price_cent'])} orig {cents(r['original_price_cent'])} sale {cents(r['sale_price_cent'])} club {cents(r['club_price_cent'])} {price_date_label(r)}")
 
 
 def cmd_history(args):
     c = con(force=args.refresh)
     p = history_file(args.product_id, force=args.refresh)
     if not p:
-        print_result([], args.json)
-        return
-    sql = "create or replace view hist as select * from read_parquet({})".format(
-        sql_quote_path(p)
-    )
-    c.execute(sql)
+        note(f"Grocer has no price history file for product {args.product_id}")
+        raise SystemExit(5)
+    c.execute(f"create or replace view hist as {read_parquet_sql(p)}")
     where = []
     params: list[Any] = []
     ids = resolve_store_ids(c, args.store_id or [], args.store_query)
@@ -521,7 +689,7 @@ def cmd_history(args):
         params.extend(ids)
     where_sql = "where " + " and ".join(where) if where else ""
     sql = """
-      select h.updated_at, h.store_id, s.vendor_id, s.name as store_name, h.price_cent
+      select h.updated_at, h.store_id, s.vendor_id, s.name as store_name, h.price_cent, h.retrieved_at
       from hist h
       left join base.public_stores s on s.id=h.store_id
       {where_sql}
@@ -613,10 +781,22 @@ def cmd_query(args):
         pth = price_file(sid, force=args.refresh)
         if not pth:
             continue
-        price_parts.append("select * from read_parquet(" + sql_quote_path(pth) + ")")
+        price_parts.append(read_parquet_sql(pth))
         loaded_stores.append(sid)
+    note_missing_stores(store_ids, loaded_stores)
+    price_dates: list[dict[str, Any]] = []
     if price_parts:
         c.execute("create temp table prices as " + " union all ".join(price_parts))
+        price_dates = rows_to_dicts(c.execute(
+            "select store_id, max(updated_at) as updated_at, min(retrieved_at) as retrieved_at "
+            "from prices group by store_id order by store_id"))
+        for item in price_dates:
+            item["latest_price_date"], item["price_age_days"] = price_date(item.pop("updated_at"))
+        old_stores = [str(d["store_id"]) for d in price_dates
+                      if d["price_age_days"] is None or d["price_age_days"] > OLD_PRICE_DAYS]
+        if old_stores:
+            note(f"warning: newest price is more than {OLD_PRICE_DAYS} days old for {len(old_stores)} "
+                 f"of {len(price_dates)} loaded stores: {', '.join(old_stores[:10])}")
 
     # Materialise price history for selected products into a `history` table.
     loaded_products: list[int] = []
@@ -625,7 +805,7 @@ def cmd_query(args):
         f = history_file(int(pid), force=args.refresh)
         if not f:
             continue
-        hist_parts.append("select *, " + str(int(pid)) + " as product_id from read_parquet(" + sql_quote_path(f) + ")")
+        hist_parts.append(f"select *, {int(pid)} as product_id from ({read_parquet_sql(f)})")
         loaded_products.append(int(pid))
     if hist_parts:
         c.execute("create temp table history as " + " union all ".join(hist_parts))
@@ -639,6 +819,9 @@ def cmd_query(args):
         cur = c.execute(statement)
         rows, truncated = fetch_limited(cur, limit)
     except Exception as e:
+        # Reading other files is switched off here, so a permission error is about the query, not this computer.
+        if is_unreadable(e) or (is_local(e) and type(e).__name__ != "PermissionException"):
+            raise
         raise SystemExit("query error: " + str(e).splitlines()[0])
 
     relations = ["products", "barcodes", "stores", "vendors"]
@@ -650,7 +833,9 @@ def cmd_query(args):
         "row_count": len(rows),
         "truncated": truncated,
         "loaded_stores": loaded_stores,
+        "stores_not_checked": store_coverage(store_ids, loaded_stores)["stores_not_checked"],
         "loaded_products": loaded_products,
+        "price_dates": price_dates,
         "available_relations": relations,
         "rows": rows,
     }
@@ -684,7 +869,7 @@ def cmd_product(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Query public grocer.nz supermarket price/search/history data")
-    p.add_argument("--refresh", action="store_true", help="refresh cached public files")
+    p.add_argument("--refresh", action="store_true", help="download again even if the cached files are under 8 hours old")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser(
@@ -717,17 +902,17 @@ def main(argv=None):
     sp.add_argument("--query", "-q")
     sp.add_argument("--vendor")
     sp.add_argument("--include-disabled", action="store_true")
-    sp.add_argument("--limit", type=int, default=50)
+    sp.add_argument("--limit", type=row_limit, default=50)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_stores)
 
     sp = sub.add_parser("search", help="search products; optionally include current prices for selected stores")
     sp.add_argument("term")
-    sp.add_argument("--store-id", type=int, action="append", default=[])
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
     sp.add_argument("--category", default="")
-    sp.add_argument("--limit", type=int, default=10)
-    sp.add_argument("--offset", type=int, default=0)
+    sp.add_argument("--limit", type=row_limit, default=10, help=f"max products (at most {MAX_LIMIT}; use --offset for more)")
+    sp.add_argument("--offset", type=row_offset, default=0)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_search)
 
@@ -737,24 +922,24 @@ def main(argv=None):
     sp.set_defaults(func=cmd_barcode)
 
     sp = sub.add_parser("prices", help="current prices for a product id across selected stores")
-    sp.add_argument("product_id", type=int)
-    sp.add_argument("--store-id", type=int, action="append", default=[])
+    sp.add_argument("product_id", type=positive_id)
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
     sp.add_argument("--all-stores", action="store_true", help="download/query all enabled store price parquet files; can be slow")
-    sp.add_argument("--limit", type=int, default=50)
+    sp.add_argument("--limit", type=row_limit, default=50)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_prices)
 
     sp = sub.add_parser("history", help="historical price rows for a product id")
-    sp.add_argument("product_id", type=int)
-    sp.add_argument("--store-id", type=int, action="append", default=[])
+    sp.add_argument("product_id", type=positive_id)
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
-    sp.add_argument("--limit", type=int, default=100)
+    sp.add_argument("--limit", type=row_limit, default=100)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_history)
 
     sp = sub.add_parser("product", help="raw product metadata by id")
-    sp.add_argument("product_id", type=int)
+    sp.add_argument("product_id", type=positive_id)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_product)
 
@@ -769,19 +954,56 @@ def main(argv=None):
         ),
     )
     sp.add_argument("sql", help="a single SELECT/WITH statement")
-    sp.add_argument("--store-id", type=int, action="append", default=[],
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[],
                     help="load current prices for this store id into `prices` (repeatable)")
     sp.add_argument("--store-query", help="load current prices for stores matching this name into `prices`")
     sp.add_argument("--all-stores", action="store_true",
                     help="load current prices for ALL enabled stores (slow; many parquet downloads)")
-    sp.add_argument("--product", type=int, action="append", default=[],
+    sp.add_argument("--product", type=positive_id, action="append", default=[],
                     help="load price history for this product id into `history` (repeatable)")
-    sp.add_argument("--limit", type=int, default=200, help=f"max rows returned (cap {QUERY_ROW_CAP})")
+    sp.add_argument("--limit", type=row_limit, default=200, help=f"max rows returned (cap {QUERY_ROW_CAP})")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_query)
 
-    args = p.parse_args(argv)
-    args.func(args)
+    args = cli_args.parse(p, argv)
+    try:
+        args.func(args)
+    except nzfetch.Blocked as exc:
+        fail(args, exc, "blocked")
+        raise SystemExit(4) from exc
+    except nzfetch.FetchError as exc:
+        fail(args, exc, "source_unavailable")
+        raise SystemExit(5) from exc
+    except BrokenPipeError:
+        raise
+    except OSError as exc:
+        local_failure(args, f"Grocer's files could not be saved or read on this computer: {exc.strerror or type(exc).__name__}: {exc.filename or CACHE}. "
+                            "Any earlier copy was kept. Free some space, or set GROCER_NZ_CACHE to a folder you can write to.")
+    except Exception as exc:
+        if duckdb is None or not isinstance(exc, duckdb.Error):
+            raise
+        # The user's own SQL is handled in cmd_query, so here DuckDB failed on the downloaded files or on our own query.
+        if type(exc).__name__ in NOT_THE_FILE:
+            message = f"Grocer's data could not be queried; its format may have changed: {str(exc).splitlines()[0]}"
+            if getattr(args, "json", False):
+                print(json.dumps({"error": "query_failed", "message": message}), file=sys.stderr)
+            else:
+                note(message)
+            raise SystemExit(6) from exc
+        if is_local(exc):
+            advice = "Install a newer duckdb package" if "version number" in str(exc) else "If this repeats, use --refresh to download them again"
+            local_failure(args, "DuckDB could not finish on this computer (disk space, memory, permissions or its version); the saved files were kept: "
+                                f"{str(exc).splitlines()[0]}. {advice}.")
+        # Do not keep the damaged copy, or every run would fail until it expires.
+        # DuckDB names a bad Parquet file, but not always a bad database.
+        for path in [path for path in USED if path.name in str(exc)] or USED:
+            path.unlink(missing_ok=True)
+        message = f"a downloaded Grocer file could not be read, so the saved copy was dropped; run again: {str(exc).splitlines()[0]}"
+        if getattr(args, "json", False):
+            print(json.dumps({"error": "source_unavailable", "message": message}), file=sys.stderr)
+        else:
+            note(message)
+        raise SystemExit(5) from exc
 
 
 if __name__ == "__main__":

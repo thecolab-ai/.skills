@@ -1,0 +1,282 @@
+{
+ "type": "Feature",
+ "geometry": {
+  "type": "Point",
+  "coordinates": [
+   175.6364,
+   -40.9787,
+   104
+  ]
+ },
+ "properties": {
+  "meta": {
+   "updated_at": "2026-12-22T01:16:17Z",
+   "units": {
+    "air_pressure_at_sea_level": "hPa",
+    "air_temperature": "celsius",
+    "air_temperature_max": "celsius",
+    "air_temperature_min": "celsius",
+    "apparent_air_temperature": "celsius",
+    "cloud_area_fraction": "%",
+    "cloud_area_fraction_high": "%",
+    "cloud_area_fraction_low": "%",
+    "cloud_area_fraction_medium": "%",
+    "dew_point_temperature": "celsius",
+    "fog_area_fraction": "%",
+    "precipitation_amount": "mm",
+    "relative_humidity": "%",
+    "ultraviolet_index_clear_sky": "1",
+    "wind_from_direction": "degrees",
+    "wind_speed": "m/s"
+   }
+  },
+  "timeseries": [
+   {
+    "time": "2026-12-22T01:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1013.0,
+       "air_temperature": 16.2,
+       "apparent_air_temperature": 16.2,
+       "cloud_area_fraction": 93.7,
+       "cloud_area_fraction_high": 54.7,
+       "cloud_area_fraction_low": 86.7,
+       "cloud_area_fraction_medium": 1.6,
+       "dew_point_temperature": 8.0,
+       "fog_area_fraction": 0.0,
+       "relative_humidity": 58.6,
+       "ultraviolet_index_clear_sky": 10.5,
+       "wind_from_direction": 213.9,
+       "wind_speed": 5.2
+      }
+     },
+     "next_12_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {}
+     },
+     "next_1_hours": {
+      "summary": {
+       "symbol_code": "cloudy"
+      },
+      "details": {
+       "precipitation_amount": 0.0
+      }
+     },
+     "next_6_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {
+       "air_temperature_max": 16.5,
+       "air_temperature_min": 14.4,
+       "precipitation_amount": 0.0
+      }
+     }
+    }
+   },
+   {
+    "time": "2026-12-22T02:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1013.2,
+       "air_temperature": 16.4,
+       "apparent_air_temperature": 16.4,
+       "cloud_area_fraction": 93.0,
+       "cloud_area_fraction_high": 75.0,
+       "cloud_area_fraction_low": 75.0,
+       "cloud_area_fraction_medium": 0.8,
+       "dew_point_temperature": 7.9,
+       "fog_area_fraction": 0.0,
+       "relative_humidity": 57.4,
+       "ultraviolet_index_clear_sky": 8.9,
+       "wind_from_direction": 210.7,
+       "wind_speed": 5.1
+      }
+     },
+     "next_12_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {}
+     },
+     "next_1_hours": {
+      "summary": {
+       "symbol_code": "cloudy"
+      },
+      "details": {
+       "precipitation_amount": 0.0
+      }
+     },
+     "next_6_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {
+       "air_temperature_max": 16.5,
+       "air_temperature_min": 12.6,
+       "precipitation_amount": 0.0
+      }
+     }
+    }
+   },
+   {
+    "time": "2026-12-24T16:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1011.9,
+       "air_temperature": 16.1,
+       "apparent_air_temperature": 16.1,
+       "cloud_area_fraction": 54.7,
+       "cloud_area_fraction_high": 5.5,
+       "cloud_area_fraction_low": 52.3,
+       "cloud_area_fraction_medium": 0.0,
+       "dew_point_temperature": 10.6,
+       "fog_area_fraction": 0.0,
+       "relative_humidity": 69.6,
+       "ultraviolet_index_clear_sky": 0.0,
+       "wind_from_direction": 262.2,
+       "wind_speed": 8.3
+      }
+     },
+     "next_1_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_night"
+      },
+      "details": {
+       "precipitation_amount": 0.0
+      }
+     }
+    }
+   },
+   {
+    "time": "2026-12-24T17:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1011.9,
+       "air_temperature": 15.5,
+       "apparent_air_temperature": 15.5,
+       "cloud_area_fraction": 63.3,
+       "cloud_area_fraction_high": 0.0,
+       "cloud_area_fraction_low": 63.3,
+       "cloud_area_fraction_medium": 0.0,
+       "dew_point_temperature": 10.7,
+       "fog_area_fraction": 10.2,
+       "relative_humidity": 73.1,
+       "ultraviolet_index_clear_sky": 0.1,
+       "wind_from_direction": 320.6,
+       "wind_speed": 8.6
+      }
+     },
+     "next_1_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {
+       "precipitation_amount": 0.0
+      }
+     }
+    }
+   },
+   {
+    "time": "2026-12-24T18:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1012.7,
+       "air_temperature": 16.4,
+       "apparent_air_temperature": 16.4,
+       "cloud_area_fraction": 67.2,
+       "cloud_area_fraction_high": 0.0,
+       "cloud_area_fraction_low": 67.2,
+       "cloud_area_fraction_medium": 0.0,
+       "dew_point_temperature": 11.3,
+       "fog_area_fraction": 14.1,
+       "relative_humidity": 71.9,
+       "ultraviolet_index_clear_sky": 0.5,
+       "wind_from_direction": 189.9,
+       "wind_speed": 8.0
+      }
+     },
+     "next_12_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {}
+     },
+     "next_6_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {
+       "air_temperature_max": 21.9,
+       "air_temperature_min": 16.3,
+       "precipitation_amount": 0.0
+      }
+     }
+    }
+   },
+   {
+    "time": "2026-12-25T00:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1015.9,
+       "air_temperature": 21.9,
+       "apparent_air_temperature": 21.9,
+       "cloud_area_fraction": 51.6,
+       "cloud_area_fraction_high": 0.0,
+       "cloud_area_fraction_low": 51.6,
+       "cloud_area_fraction_medium": 0.0,
+       "dew_point_temperature": 13.9,
+       "relative_humidity": 60.3,
+       "wind_from_direction": 301.4,
+       "wind_speed": 4.3
+      }
+     },
+     "next_12_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {}
+     },
+     "next_6_hours": {
+      "summary": {
+       "symbol_code": "partlycloudy_day"
+      },
+      "details": {
+       "air_temperature_max": 22.4,
+       "air_temperature_min": 19.8,
+       "precipitation_amount": 0.0
+      }
+     }
+    }
+   },
+   {
+    "time": "2026-12-31T12:00:00Z",
+    "data": {
+     "instant": {
+      "details": {
+       "air_pressure_at_sea_level": 1013.3,
+       "air_temperature": 16.2,
+       "apparent_air_temperature": 16.2,
+       "cloud_area_fraction": 46.9,
+       "cloud_area_fraction_high": 0.0,
+       "cloud_area_fraction_low": 46.9,
+       "cloud_area_fraction_medium": 0.0,
+       "dew_point_temperature": 15.1,
+       "relative_humidity": 92.6,
+       "wind_from_direction": 72.6,
+       "wind_speed": 1.5
+      }
+     }
+    }
+   }
+  ]
+ }
+}
