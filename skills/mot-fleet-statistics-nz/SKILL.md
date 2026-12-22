@@ -79,6 +79,8 @@ Commands:
 - `fuel-counts --year YEAR [--url URL] [--json]` - return light-fleet fuel or powertrain count rows for the requested year
 - `workbook --url URL [--sheet NAME] [--limit N] [--json]` - parse a public XLSX workbook URL or local `file://` workbook
 
+`workbook`, `vkt` and `fuel-counts` return at most `--limit` rows. `complete: false` means there are more: `row_count` or `records_found` gives the full number.
+
 ## Resources
 
 - CLI entrypoint: `scripts/cli.py`

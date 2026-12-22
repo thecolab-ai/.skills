@@ -86,6 +86,30 @@ def test_human_output_renders_tables_rows_and_datasets() -> None:
         assert expected in buf.getvalue(), f"missing {expected!r} in human output:\n{buf.getvalue()}"
 
 
+def test_hidden_rows_are_counted_from_the_whole_sheet() -> None:
+    """Regression: the text counted only what --limit had kept, and promised that --json alone showed the rest."""
+    cli = _load_cli()
+    table = [["Fuel", "2024"], *[[f"Fuel {n}", str(n)] for n in range(1, 100)]]
+    book = mock.Mock(sheets={"8.2a VKT": None, "8.4 Fleet": None}, source_url="file:///x.xlsx", content_type="x")
+    book.rows.return_value = table
+    def ask(*argv: str) -> str:
+        buf = io.StringIO()
+        with mock.patch.object(cli, "load_workbook", return_value=book), mock.patch.object(cli, "select_sheets", return_value=list(book.sheets)), contextlib.redirect_stdout(buf):
+            assert cli.main([*argv, "--url", "file:///x.xlsx"]) == 0
+        return buf.getvalue()
+    for limit, note in (("25", "... 80 more rows; use --json and --limit 100 for all of them"), ("20", "... 80 more rows; use --json and --limit 100"),
+                        ("5", "... 95 more rows; use --json and --limit 100"), ("100", "... 80 more rows; use --json for all of them")):
+        assert note in ask("workbook", "--limit", limit), (limit, ask("workbook", "--limit", limit)[-200:])
+    data = json.loads(ask("workbook", "--limit", "25", "--json"))
+    assert (data["row_count"], data["rows_returned"], data["complete"]) == (100, 25, False)
+    assert "... 188 more records; use --json and --limit 198" in ask("vkt", "--year", "2024", "--limit", "120")
+    data = json.loads(ask("vkt", "--year", "2024", "--limit", "120", "--json"))
+    assert (data["record_count"], data["records_found"], data["complete"], data["records"][-1]["sheet"]) == (120, 198, False, "8.4 Fleet")
+    data = json.loads(ask("vkt", "--year", "2024", "--limit", "198", "--json"))
+    assert (data["record_count"], data["complete"]) == (198, True)
+    assert "No records for 1999" in ask("vkt", "--year", "1999")
+
+
 def test_blocked_responses_exit_4() -> None:
     cli = _load_cli()
     blocked = cli.UpstreamBlocked("blocked HTTP 403", code="blocked", source_url=cli.SOURCE_PAGE)
@@ -111,6 +135,7 @@ if __name__ == "__main__":
     test_parse_year_does_not_corrupt_decimals()
     test_missing_file_and_corrupt_xlsx_return_clean_errors()
     test_human_output_renders_tables_rows_and_datasets()
+    test_hidden_rows_are_counted_from_the_whole_sheet()
     test_blocked_responses_exit_4()
     test_catalogue_label_matches_blocked_source()
     print("[PASS] contract mot-fleet-statistics-nz parse_year, XLSX errors, human output, and blocked exits")

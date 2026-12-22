@@ -229,7 +229,7 @@ def restoration(text, start):
 
 
 def read_alerts(details):
-    """Every alert that is a real notice, with those a later Cancel or Update in the feed refers to marked."""
+    """Every alert that is a real notice, how a later one replaces it, whether it matched any notice, and the names it refers to that matched none."""
     alerts = []
     for link, text in details.items():
         try:
@@ -243,19 +243,21 @@ def read_alerts(details):
             alerts.append((link, alert))
     named = lambda alert: (alert.findtext(f'{CAP}sender'), alert.findtext(f'{CAP}identifier'))
     sent = lambda alert: when(alert.findtext(f'{CAP}sent')) or ''
-    found, matched = {}, set()
+    found, matched, gone = {}, set(), {}
     for link, alert in alerts:
         kind = alert.findtext(f'{CAP}msgType')
         if kind not in ('Cancel', 'Update'):
             continue
-        about = {tuple(item.split(',')[:2]) for item in (alert.findtext(f'{CAP}references') or '').split()}
+        about = dict.fromkeys(tuple(item.split(',')[:2]) for item in (alert.findtext(f'{CAP}references') or '').split())
+        gone[link] = [name[1] for name in about if len(name) == 2]
         for other, older in alerts:
             # An operator can send a notice again under the same name, so only an earlier one is replaced.
             if other != link and named(older) in about and sent(older) <= sent(alert):
                 matched.add(link)
+                gone[link] = [name for name in gone[link] if name != named(older)[1]]
                 if found.get(other) != 'Cancel':
                     found[other] = kind
-    return [(link, alert, found.get(link), link in matched) for link, alert in alerts]
+    return [(link, alert, found.get(link), link in matched, gone.get(link, [])) for link, alert in alerts]
 
 
 def parse_cap(utility, payload, meta, now):
@@ -264,14 +266,14 @@ def parse_cap(utility, payload, meta, now):
     if len(links) > len(payload['details']):
         meta['partial_note'] = f'{len(links)} notices listed; only the first {len(payload["details"])} were read.'
     rows = []
-    for link, alert, replaced_by, matched in read_alerts(payload['details']):
+    for link, alert, replaced_by, matched, gone in read_alerts(payload['details']):
         info = alert.find(f'{CAP}info')
         cancels = alert.findtext(f'{CAP}msgType') == 'Cancel'
-        if replaced_by == 'Update' or (cancels and matched):
+        if replaced_by == 'Update' or (cancels and matched and not gone):
             continue  # The newer notice, or the notice now marked cancelled, is listed instead.
-        if cancels and info is None:
-            # A cancellation need not repeat the details. The notice it cancels has left the feed.
-            about = ', '.join(item.split(',')[1] for item in (alert.findtext(f'{CAP}references') or '').split() if ',' in item)
+        if cancels and (info is None or matched):
+            # A cancellation need not repeat the details. These are the notices it cancels that have left the feed.
+            about = ', '.join(gone)
             rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), 'cancelled', source_status='Cancel',
                              description=f'Cancels notice {about or "(not named)"}. The feed gives no other details.',
                              planned=None, updated=alert.findtext(f'{CAP}sent')))

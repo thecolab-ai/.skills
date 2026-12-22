@@ -749,7 +749,7 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
     def ask(month, final, interim) -> dict:
         def route(url: str) -> bytes:
             body = month if "/ByMonth/" in url else interim if url.endswith("_I.csv") else final
-            return _price_csv(*body) if body is not None else _fail_404(url)
+            return body(url) if callable(body) else _price_csv(*body) if body is not None else _fail_404(url)
         rc, out, err, _ = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], route)
         assert rc == 0, err
         return json.loads(out)
@@ -761,6 +761,18 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
     # The final daily price wins, then the month's, then the interim one.
     data = ask(rows(periods=(1, 2), price="50"), rows(periods=(1,), price="70"), rows(price="90"))
     assert [row["dollars_per_mwh"] for row in data["prices"]] == [70, 50] + [90] * 46 and data["complete"] is True, data["warnings"]
+    assert data["interim_dates"] == [date], data["interim_dates"]
+    # Regression: with no final daily file, the interim price replaced the month's.
+    for final in (None, _fail_503):
+        data = ask(rows(periods=(1,), price="80"), final, rows(price="40"))
+        assert [row["dollars_per_mwh"] for row in data["prices"]] == [80] + [40] * 47, data["prices"][:3]
+        assert (data["summary"]["max"], data["summary"]["average"], data["interim_dates"]) == (80, 40.83, [date])
+    assert ask(rows(periods=(1,)), rows(), None)["interim_dates"] == []
+    # Regression: a month file that could not be read ended in advice to check a valid node code.
+    data = ask(_fail_503, others, None)
+    assert data["unchecked_dates"] == [date] and "Check the point of connection" not in " ".join(data["warnings"]), data["warnings"]
+    assert "Check the point of connection" in " ".join(ask(None, others, None)["warnings"])
+    assert ask(_fail_503, rows(), None)["complete"] is True
     # Blank everywhere is still a gap, and an empty file is not proof that the node code is wrong.
     data = ask(rows(blank=(5,)), rows(blank=(5,)), rows(blank=(5,)))
     assert data["complete"] is False and "47 of 48" in data["warnings"][0], data["warnings"]
