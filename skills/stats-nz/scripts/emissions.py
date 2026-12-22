@@ -189,6 +189,7 @@ def query(
     periods = [p for p in every if low <= p <= high]
     if not periods:
         raise SourceError(2, f"no periods in that range; the file covers {every[0]} to {every[-1]}", item.final_url)
+    short = not (start or end) and last > len(periods)
     if not (start or end):
         periods = periods[-last:]
 
@@ -197,6 +198,8 @@ def query(
 
     note = range_note(month(every[0], 12), month(every[-1], 12), 3 if width > 4 else 12,
                       month(start, 1) if start else None, month(end, 12) if end else None, f"{every[0]} to {every[-1]}")
+    if short:
+        note = f"The file has only {len(every)} of the {last} periods asked for: {every[0]} to {every[-1]}."
     keys = ("region", "industry", "industry_part", "household_use") + (("seasonal_adjustment",) if by == "industry" else ())
     kept = [r for r in picked if r["period"] in periods]
     have: dict[tuple, set[str]] = {}

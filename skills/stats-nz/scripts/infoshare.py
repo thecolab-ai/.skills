@@ -421,7 +421,11 @@ def get_table(
     start: str | None = None,
     end: str | None = None,
     last: int | None = None,
+    usual: int | None = None,
 ) -> dict[str, Any]:
+    """Read one table. `usual` is how many periods to show when the caller gives neither dates nor `last`."""
+    asked = last
+    last = last or (None if start or end else usual)
     ref, page, variables = open_table(title, path)
     picks = choose(variables, selects)
     periods = choose_periods(variables[-1], start, end, last)
@@ -478,6 +482,9 @@ def get_table(
                       f"{oldest} to {newest}")
     if cut and start:
         note = " ".join(filter(None, (f"--last kept only the newest {len(periods)} of the periods from {start}; leave it out for the rest.", note)))
+    if asked and not start and asked > len(periods):
+        short = f"The table has only {len(periods)} of the {asked} periods asked for; it covers {oldest} to {newest}."
+        note = " ".join(filter(None, (short, note)))
     # A period can be there with no figure in it: suppressed, confidential or not collected.
     blank = [", ".join(str(row[k]) for k in ("period", *names)) for row in rows if not row["available"]]
     meta: dict[str, Any] = provenance(
@@ -544,4 +551,4 @@ def farm_table(
             ]
         }
     selects = {fold(name): labels for name, labels in chosen.items()}
-    return get_table(title, selects, path=path, start=start, end=end, last=last or (None if start or end else periods))
+    return get_table(title, selects, path=path, start=start, end=end, last=last, usual=periods)

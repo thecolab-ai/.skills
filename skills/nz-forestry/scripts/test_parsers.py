@@ -193,6 +193,40 @@ class CommandTests(unittest.TestCase):
         self.assertIn("no figure for Auckland in 2025, 2026", " ".join(got["meta"]["notes"]))
         self.assertIs(ask("regions", "harvest", "--region", "Northland", "--years", "2")["meta"]["complete"], True)
 
+    def test_a_missing_figure_only_affects_answers_that_use_it(self):
+        """Regression: one withheld figure elsewhere refused the whole table, and '..' in an age class read as complete."""
+        def ask(rows, *argv):
+            with mock.patch.object(cli, "link", return_value="x"), mock.patch.object(cli, "sheet", return_value=(rows, NOW)):
+                return self.run_cli(*argv)
+
+        row = {cli.footnoted(cells.get(1)): r for r, cells in SHEETS["national"].items()}[2025]
+        for mark in ("C", ".."):
+            harvest = edited("national", {(row, 12): mark})
+            code, got = ask(harvest, "harvest", "--years", "1")
+            self.assertEqual((code, got["results"][0]["year_ended_31_march"], got["meta"]["complete"]), (0, 2026, True))
+            code, got = ask(harvest, "harvest", "--years", "2")
+            self.assertEqual((code, got["meta"]["complete"]), (0, False))
+            self.assertIn("planted forest peeler logs in 2025", " ".join(got["meta"]["notes"]))
+            port = next(r for r, cells in SHEETS["exports"].items() if cells.get(1) == "Tauranga")
+            exports = edited("exports", {(port, 2): mark})
+            command = ("exports", "--product", "sawn-timber", "--by", "port", "--name")
+            code, got = ask(exports, *command, "Napier")
+            self.assertEqual((code, got["meta"]["complete"]), (0, True))
+            code, got = ask(exports, *command, "Tauranga")
+            self.assertEqual((code, got["results"][0]["quantity"], got["meta"]["complete"]), (0, None, False))
+            self.assertIn("Tauranga 2026-09", " ".join(got["meta"]["notes"]))
+        self.assertEqual(ask(edited("exports", {(port, 2): 9e9}), *command, "Napier")[0], 6)
+        far = next(r for r, cells in SHEETS["area"].items() if cells.get(2) == "Far North District")
+        page = mock.Mock(body=b'<a href="/assets/content-blocks/downloads/2021-NEFD-tables.xlsx">')
+        for mark, complete in ((SHEETS["area"][far][3], True), ("..", False)):
+            with mock.patch.object(cli, "sheet", return_value=(edited("area", {(far, 3): mark}), NOW)):
+                code, got = self.run_cli("area", "Far North District", "--species", "cypress", fetch={"return_value": page})
+            self.assertEqual((code, got["meta"]["complete"], got["results"][0]["missing_age_classes"]), (0, complete, [] if complete else [cli.AGES[0]]))
+        # A withheld island or country total does not refuse a district's own figures.
+        for label in ("North Island total", "New Zealand total"):
+            at = next(r for r, cells in SHEETS["area"].items() if cells.get(2) == label)
+            self.assertEqual(len(cli.parse_area(edited("area", {(at, 14): "C"}), "cypress species")[0]), len(cli.parse_area(SHEETS["area"], "cypress species")[0]))
+
     def test_missing_harvest_year_is_an_error(self):
         # The trimmed fixture holds 1951 and 2024 to 2026.
         def harvest(rows, years):

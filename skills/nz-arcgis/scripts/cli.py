@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from datetime import datetime, timezone
+import http.client
 import io
 import json
 import math
@@ -212,7 +213,7 @@ def fetch(url, params=None, kind='layer', query=False, timeout=None, operation=N
             body = b''.join(chunks)
     except urllib.error.HTTPError as exc:
         raise ClientError(f'network error: HTTP {exc.code}', upstream_code(exc.code), 'upstream_http_failure', retry_after=exc.headers.get('Retry-After')) from None
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:  # the last is a reply cut off part-way
         budget.check()
         reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
         hint = 'narrow --bbox/--where or raise --timeout' if operation else 'raise --timeout or retry later' if kind == 'layer' else 'retry later'
@@ -914,7 +915,9 @@ def at_point(args):
             rows.append(dict(layer=review.get('name'), **provenance(url, org), point_status='request_failed', error=dict(code=exc.code, type=ERROR_TYPES[exc.code], message=str(exc), **wait), features=[]))
     failed = sum(r['point_status'] == 'request_failed' for r in rows)
     if failed == len(rows):
-        raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category)
+        waits = [e.details['retry_after'] for e in errors if e.details.get('retry_after')]
+        longest = max(waits, key=lambda w: int(w) if w.isdigit() else math.inf, default=None)
+        raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category, **({'retry_after': longest} if longest else {}))
     result = result_envelope(rows, cached_meta('presets.json', timestamp()))
     return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(r.get('incomplete') for r in rows))
 

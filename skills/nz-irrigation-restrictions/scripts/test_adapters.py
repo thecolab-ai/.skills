@@ -53,6 +53,19 @@ class Canterbury(unittest.TestCase):
         [later] = canterbury(now=NOW + timedelta(days=1))
         self.assertEqual(later["status"], s.RESTRICTED)
 
+    def test_an_empty_figure_for_tomorrow_is_unknown_and_today_still_answers(self):
+        """Regression: an allocation not filled in yet was printed as "None%" and crashed the text answer."""
+        for blank in (None, "", "101"):
+            payload = change(feed(), "2026-12-23", "Band 4", BandAllocation=blank)
+            [row] = canterbury(payload)
+            self.assertEqual((row["status"], row["next_day"]), (s.PARTLY, None))
+            self.assertIn("tomorrow is unknown", " ".join(row["warnings"]))
+            self.assertNotIn("None%", json.dumps(row))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.print_status(row)
+            self.assertIn("tomorrow is unknown", out.getvalue())
+
     def test_all_bands_listed_and_numbers_not_confused_with_names(self):
         rows = canterbury(band=None)
         self.assertEqual([r["band"] for r in rows], ["Band 1", "Band 1 (Awug Voluntary Roster)", "Band 4", "Band 5", "Band 9", "Band 13"])

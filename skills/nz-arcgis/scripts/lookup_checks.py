@@ -6,12 +6,13 @@ Every row value here is planted, and the planted name is invented.
 """
 import argparse
 import contextlib
+import http.client
 import io
 import json
 import math
 import re
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import cli
 import field_policy
@@ -307,6 +308,19 @@ def check_point_states():
     code, out, err = run_cli(['at', preset, *at], one_dead)
     assert code == 0 and [r['error'].get('retry_after') for r in json.loads(out)['results'] if r.get('error')] == ['417'], (out, err)
     assert 'retry after: 417' in run_cli(['at', preset, *at[:-1]], one_dead)[1]
+    def all_dead(url, params=None, **kwargs):
+        raise outage
+    code, out, err = run_cli(['at', preset, *at], all_dead)
+    assert code == 5 and '417' in out + err, (code, out, err)
+    # Regression: a reply cut off part-way escaped as a traceback and lost the features already read.
+    cut = MagicMock()
+    cut.__enter__.return_value.read1.side_effect = http.client.IncompleteRead(b'')
+    with patch.object(cli.urllib.request.OpenerDirector, 'open', return_value=cut):
+        try:
+            cli.fetch(PLAIN)
+            raise AssertionError('a cut-off reply was accepted')
+        except cli.ClientError as exc:
+            assert exc.code == 5 and 'IncompleteRead' in str(exc), exc
     # Without declared councils the layer's own rectangle decides.
     box = {'xmin': 1700000, 'ymin': 5880000, 'xmax': 1800000, 'ymax': 5980000, 'spatialReference': {'wkid': 2193}}
     for place, extent, expected in ((['-36.85', '174.76'], box, 'no_feature_at_point'), (['-43.5', '172.6'], box, 'outside_coverage'),

@@ -87,7 +87,7 @@ def parse_area(rows: dict, words: str) -> tuple:
         raise SkillError(6, f"source format changed: unexpected forest area table {title!r}")
     if [rows[head].get(c) for c in range(3, 15)] != AGES:
         raise SkillError(6, "source format changed: unexpected age classes in the forest area table")
-    out, region, whole = [], None, None
+    out, region = [], None
     for r in sorted(k for k in rows if k > head):
         label, cells = rows[r].get(2), rows[r]
         if not label:
@@ -102,15 +102,18 @@ def parse_area(rows: dict, words: str) -> tuple:
         record = {"area": region if label == "Region total" else label.removesuffix(" total"), "level": level,
                   "wood_supply_region": region if level in ("district", "wood supply region") else None,
                   "total": amount(values[-1]), "by_age_class_years": {age: amount(v) for age, v in zip(AGES[:-1], values)},
-                  "withheld_age_classes": [age for age, v in zip(AGES, values) if v == "C"], "unit": "hectares"}
+                  "withheld_age_classes": [age for age, v in zip(AGES, values) if v == "C"],
+                  "missing_age_classes": [age for age, v in zip(AGES, values) if v == ".."], "unit": "hectares"}
         out.append(record)
         if level == "country":
-            whole = record["total"]
             break
     islands, regions = ([r["total"] for r in out if r["level"] == level] for level in ("island", "wood supply region"))
-    # Some regional totals are withheld, and the source's own regional totals can be out by several percent for minor species.
+    found = bool(out) and out[-1]["level"] == "country"
+    whole = out[-1]["total"] if found else None
+    # Any total can be missing or withheld: compare only what is there. The source's own regional totals can be out by several percent for minor species.
     gap = None if whole is None or None in regions else whole - sum(regions)
-    if whole is None or len(islands) != 2 or None in islands or abs(sum(islands) - whole) > 5 or len(regions) != 9 or abs(gap or 0) > whole * 0.1:
+    wrong = whole is not None and (None not in islands and abs(sum(islands) - whole) > 5 or abs(gap or 0) > whole * 0.1)
+    if not found or len(islands) != 2 or len(regions) != 9 or wrong:
         raise SkillError(6, "the regional forest areas do not add up to the New Zealand total, so the table was not read reliably")
     return out, f"{match[2]}-04-01", gap
 
@@ -144,7 +147,11 @@ def cmd_area(args) -> Answer:
     withheld = any(r["withheld_age_classes"] for r in chosen)
     if withheld:
         notes += ("The source prints 'C' instead of a figure for some age classes, and does not define it. Those figures are withheld, not zero.",)
-    return Answer([{**r, "species": words, "as_at": as_at} for r in chosen], editions[year], retrieved, f"as at {as_at}", notes, {"total_matches": len(chosen), "complete": not withheld})
+    missing = any(r["missing_age_classes"] for r in chosen)
+    if missing:
+        notes += ("PARTIAL: the source prints '..' (no figure) for some age classes, listed in missing_age_classes. Those areas are unknown, not zero.",)
+    return Answer([{**r, "species": words, "as_at": as_at} for r in chosen], editions[year], retrieved, f"as at {as_at}", notes,
+                  {"total_matches": len(chosen), "complete": not withheld and not missing})
 
 
 def cmd_harvest(args) -> Answer:
@@ -173,10 +180,13 @@ def cmd_harvest(args) -> Answer:
     records = [r for r in records if r["year_ended_31_march"] > latest - args.years]
     blank: dict = {}
     for r in records:
-        if r["total"] is None:
-            blank.setdefault(r["area"], []).append(r["year_ended_31_march"])
+        parts = [("total", r["total"]), *((f"{kind.replace('_', ' ')} {name.replace('_', ' ')}", value)
+                                         for kind in ("planted_forest", "indigenous_forest") for name, value in r.get(kind, {}).items())]
+        for name, value in parts:
+            if value is None:
+                blank.setdefault(r["area"] if name == "total" else f"{r['area']} {name}", []).append(r["year_ended_31_march"])
     if blank:
-        notes = (*(f"PARTIAL: no figure for {area} in {', '.join(map(str, sorted(when)))}." for area, when in blank.items()), *notes)
+        notes = (*(f"PARTIAL: no figure for {what} in {', '.join(map(str, sorted(when)))}." for what, when in blank.items()), *notes)
     return Answer(records, url, retrieved, f"year ended 31 March {latest}",
                   ("Estimated from wood processing and log exports, not measured at the stump.", *notes),
                   {"first_year": min(years), "years_requested": args.years, "complete": not short and not blank})
@@ -201,7 +211,9 @@ def parse_national(rows: dict) -> list:
                 raise SkillError(6, f"source format changed: a harvest row has an unreadable year {rows[r].get(1)!r}")
             continue
         cells = {c: amount(rows[r].get(c)) for c in HARVEST}
-        if None in cells.values() or abs(cells[9] + cells[17] - cells[19]) > 2:
+        # '..' and 'C' are figures the source says it lacks: returned as missing. An empty cell means the table was misread.
+        totals = (cells[9], cells[17], cells[19])
+        if any(rows[r].get(c) is None for c in HARVEST) or (None not in totals and abs(totals[0] + totals[1] - totals[2]) > 2):
             raise SkillError(6, f"the harvest figures for {year} are incomplete or do not add up")
         out.append({"year_ended_31_march": year, "area": "New Zealand", "status": {"R": "revised", "P": "provisional"}.get(rows[r].get(2)),
                     "planted_forest": {HARVEST[c]: cells[c] for c in range(10, 18) if c in cells}, "indigenous_forest": {HARVEST[c]: cells[c] for c in range(3, 10)},
@@ -222,7 +234,7 @@ def parse_regions(rows: dict) -> tuple:
             raise SkillError(6, "source format changed: a region name is missing")
         for c, year in years.items():
             value = amount(rows[r].get(c))
-            if value is None and rows[r].get(c) != ".." and label != "Auckland":
+            if value is None and rows[r].get(c) not in ("..", "C") and label != "Auckland":
                 raise SkillError(6, f"source format changed: {label} has no figure for {year}")
             if label == "Auckland" and value == 0:
                 value, merged = None, True
@@ -297,14 +309,20 @@ def cmd_exports(args) -> Answer:
     for when, _ in chosen:
         for part in (0, 1):
             whole = figures["Grand Total", when][part]
-            total = sum(figures[n, when][part] or 0 for n in names if n != "Grand Total")
-            if whole is None or abs(total - whole) > max(5, whole * 0.001):
+            parts = [figures[n, when][part] for n in names if n != "Grand Total"]
+            if whole is None:
+                continue  # nothing to check against; the total itself is returned as missing
+            over = sum(p or 0 for p in parts) - whole
+            # With a figure missing, the rest can only fall short of the total, never pass it.
+            if over > max(5, whole * 0.001) or (None not in parts and -over > max(5, whole * 0.001)):
                 raise SkillError(6, f"the {when} export figures do not add up to the published total")
     results = [{"quarter_ended": when, "status": status, args.by: n, "product": args.product, "quantity": figures[n, when][0], "quantity_unit": "cubic metres",
                 "value_fob": figures[n, when][1], "value_unit": "thousand NZ dollars, free on board"} for when, status in chosen for n in wanted]
+    lacking = [f"{r[args.by]} {r['quarter_ended']}" for r in results if None in (r["quantity"], r["value_fob"])]
+    partial = (f"PARTIAL: the source gives no figure for some of: {', '.join(lacking)}. Those are unknown, not zero.",) if lacking else ()
     return Answer(results, url, retrieved, f"quarter ended {quarters[0][0]}", (
-        "Stats NZ overseas trade data compiled by MPI. Free on board (FOB) value is at the New Zealand port, not what a grower is paid.",),
-        {"quarters_available": len(quarters), "quarters_returned": len(chosen), "complete": len(chosen) == args.quarters and not any(None in (r["quantity"], r["value_fob"]) for r in results)})
+        *partial, "Stats NZ overseas trade data compiled by MPI. Free on board (FOB) value is at the New Zealand port, not what a grower is paid.",),
+        {"quarters_available": len(quarters), "quarters_returned": len(chosen), "complete": len(chosen) == args.quarters and not lacking})
 
 
 def parse_schedule(body: bytes) -> dict:

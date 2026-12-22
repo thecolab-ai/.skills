@@ -1020,10 +1020,7 @@ def cmd_infoshare_options(args: argparse.Namespace) -> None:
 
 
 def cmd_infoshare_get(args: argparse.Namespace) -> None:
-    dates = infoshare_dates(args)
-    if not any(dates.values()):
-        dates["last"] = 12
-    payload = infoshare.get_table(args.table, infoshare.parse_selects(args.select or []), path=args.path, **dates)
+    payload = infoshare.get_table(args.table, infoshare.parse_selects(args.select or []), path=args.path, usual=12, **infoshare_dates(args))
     output(payload, args.json, render_infoshare)
 
 

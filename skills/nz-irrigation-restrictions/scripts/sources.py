@@ -471,7 +471,9 @@ def parse_canterbury(payload, site: dict, band: str | None, now: datetime) -> li
         if band_no != _band_label(name):
             warnings.append(f"The council's internal band number is {band_no}, but its band name is '{name}'. Match the name on the consent.")
         next_day = None
-        if len({(r["percent"], r["flow"]) for r in tomorrow}) == 1:
+        if any(r["percent"] is None or not 0 <= r["percent"] <= 100 for r in tomorrow):
+            warnings.append("The feed has a row for tomorrow, but its allocation is missing or is not between 0 and 100 percent, so tomorrow is unknown.")
+        elif len({(r["percent"], r["flow"]) for r in tomorrow}) == 1:
             next_day = {"restriction_date": tomorrow[0]["stamp"], "allocation_percent": tomorrow[0]["percent"], "assessed_value": tomorrow[0]["flow"],
                         "note": "The council's figure for tomorrow. It is not today's status."}
             if tomorrow[0]["percent"] != percent:

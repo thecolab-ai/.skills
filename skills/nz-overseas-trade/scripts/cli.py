@@ -590,7 +590,7 @@ def cmd_codes(args: argparse.Namespace) -> dict[str, Any]:
         members[code].append(cell)
     totals = {code: add_up(cells) for code, cells in members.items()}
     rows = [
-        {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published", 
+        {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published",
          "value_nzd": totals[code].value if totals[code].disclosed else None, "value_status": value_status(totals[code])}
         for code, (description, unit) in sorted(found.codes["p"].items())
     ]

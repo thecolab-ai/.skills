@@ -318,6 +318,14 @@ class EmissionsTests(Offline):
         self.assertNotIn("range_note", self.run_cli("emissions", "--by", "region", "--from", "2025", "--to", "2025-12")[1]["meta"])
         self.assertIn("range_note", self.run_cli("emissions", "--by", "region", "--from", "2025", "--to", "2026")[1]["meta"])
 
+    def test_asking_for_more_periods_than_the_file_has_is_not_complete(self):
+        """Regression: --last 25 returned the 19 years there are and said complete."""
+        ask = ("emissions", "--by", "region", "--region", "Auckland")
+        self.assertIs(self.run_cli(*ask)[1]["meta"]["complete"], True)
+        code, data = self.run_cli(*ask, "--last", "99")
+        self.assertEqual((code, data["meta"]["complete"]), (0, False))
+        self.assertIn("of the 99 periods asked for", data["meta"]["range_note"])
+
     def test_renamed_column_and_new_units_fail(self):
         for old, new in (("data_val", "amount"), ("Kilotonnes", "Tonnes")):
             with self.subTest(old), tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
@@ -404,9 +412,9 @@ class InfoshareTests(Offline):
     def test_a_limit_that_cuts_nothing_does_not_hide_a_short_range(self):
         self.select_page = re.sub(r"<option[^>]*>2022\s*</option>", "", self.select_page)
         everything = self.table
-        for bounds, note in ((("--from", "2000", "--last", "1"), True), (("--last", "1"), False), (("--to", "2025", "--last", "1"), False), (("--from", "2000", "--last", "99"), True), (("--from", "2000"), True)):
+        for bounds, note in ((("--from", "2000", "--last", "1"), True), (("--last", "1"), False), (("--last", "99"), True), ((), False), (("--to", "2025", "--last", "1"), False), (("--from", "2000", "--last", "99"), True), (("--from", "2000"), True)):
             newest_only = "\n".join(line for line in everything.splitlines() if not line.startswith(("2023", "2024")))
-            self.table = newest_only if bounds[-1] == "1" else everything
+            self.table = newest_only if bounds[-1:] == ("1",) else everything
             code, data = self.stock(*bounds)
             self.assertEqual(code, 0, data)
             meta = data["meta"]
