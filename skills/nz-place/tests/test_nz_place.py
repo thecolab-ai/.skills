@@ -71,11 +71,13 @@ class AddressTests(unittest.TestCase):
         self.assertTrue(data["meta"]["latest_data"].startswith("2026-12-08"))
 
     def test_a_postcode_is_ignored_wherever_it_is_written(self):
-        for text in ("40 Gillies Avenue, 1023 Epsom", "40 Gillies Avenue 1023, Epsom, Auckland", "40 Gillies Ave, Epsom 1023 Auckland", "40 Gillies Ave, Epsom, 1023, NZ"):
+        for text in ("40 Gillies Avenue, 1023 Epsom", "40 Gillies Avenue 1023, Epsom, Auckland", "40 Gillies Ave, Epsom 1023 Auckland", "40 Gillies Ave, Epsom, 1023, NZ",
+                     "40 Gillies Avenue, Epsom 1023.", "40 Gillies Avenue, Epsom (1023)"):
             _, data, _ = run("address", text, "--no-areas", "--json")
             self.assertEqual([r["full_address"] for r in data["results"]], ["40 Gillies Avenue, Epsom, Auckland"], text)
             self.assertIn("Ignored postcode 1023", " ".join(data["notes"]))
-        for text, words in (("5 State Highway 1, 0110 Whangarei", ["sh", "1", "whangarei"]), ("5 State Hwy 1000", ["sh", "1000"]), ("5 SH 1000, 0110", ["sh", "1000"])):
+        for text, words in (("5 State Highway 1, 0110 Whangarei", ["sh", "1", "whangarei"]), ("5 State Hwy 1000", ["sh", "1000"]), ("5 SH 1000, 0110", ["sh", "1000"]),
+                            ("56 Albany Highway, 0632 Greenhithe", ["albany", *cli.tokens("Highway Greenhithe")])):
             self.assertEqual(cli.parse_address(text)["tokens"], words, text)
 
     def test_ambiguous_address_lists_all_and_looks_up_no_areas(self):

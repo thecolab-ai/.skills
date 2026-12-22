@@ -332,6 +332,8 @@ def test_matching_text_is_checked_on_the_map_too() -> None:
     for shown, fine in ((["2/1 Example Street Marewa"], False), (["3/1 Example Street Marewa"], True), (["2/1 Example Street Marewa", "3/1 Example Street Marewa"], True), (["1 Example Street Marewa"], True)):
         got = bins(NAPIER, flat, [("3/1 Example Street", "")], on_map=[(text, "Lot 1 DP 1") for text in shown])
         assert ("collections" in got) == fine, (shown, got)
+    # Nor does a flat on the map confirm the plain street number.
+    assert bins(NAPIER, marewa, [("1 Example Street", "")], on_map=[("2/1 Example Street Marewa", "Lot 1 DP 1")])["status"] == "address_not_confirmed"
 
 
 def test_a_neighbours_record_is_not_this_address() -> None:
