@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -49,6 +50,21 @@ class QualificationTests(unittest.TestCase):
         self.assertEqual((second["provider_count"], second["provider"]), (1, "New Zealand Institute of Skills and Technology"))
         self.assertIn("q=plumbing", sent[0])  # `query` returns 200 with no results
         self.assertIn("lvl=4", sent[0])
+
+    def test_unstated_provider_is_not_zero(self):
+        # Live on 2026-12-22, search left the cell blank for 2624, whose own page names a provider.
+        row = "New Zealand Institute of Skills and Technology"
+        self.assertIn(row, page("search"))
+        code, data, _ = run(["search", "plumbing"], page("search").replace(row, ""))
+        self.assertEqual((code, data["results"][1]["provider_count"], data["results"][1]["provider"]), (0, None, None))
+        listing = "<h1>Qualification organisation list</h1>"
+        for words, count, note in (("No organisations currently offer this qualification.", 0, "lists no organisation"), ("", None, "does not say")):
+            detail = re.sub(r"(Education Organisation</td>\s*<td>).*?(</td>)", rf"\1{words}\2", page("qualification"), flags=re.S)
+            self.assertNotIn("13 Organisations", detail)
+            self.assertEqual(run(["get", "2660"], detail)[1]["results"][0]["provider_count"], count)
+            code, data, _ = run(["providers", "2660"], listing, detail)
+            self.assertEqual((code, data["results"]), (0, []))
+            self.assertIn(note, data["meta"]["warnings"][0])
 
     def test_first_200_only_is_reported(self):
         data = run(["search", "business"], page("search-capped"))[1]

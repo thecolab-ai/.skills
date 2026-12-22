@@ -2,7 +2,7 @@
 """NZ gas: field output, big users, Ahuroa storage and retailer switching."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from support import ArgumentParser, SkillError, day, fetch, number, one_of, page, positive, run
@@ -75,7 +75,17 @@ def check_range(args) -> None:
         raise SkillError(2, "--from must be on or before --to")
 
 
-def flow_rows(table: dict[str, dict[str, float | None]], names: list[str], args, label: str) -> list[dict[str, Any]]:
+def calendar_days(first: str, last: str) -> list[str]:
+    start, end = date.fromisoformat(first), date.fromisoformat(last)
+    return [(start + timedelta(days=n)).isoformat() for n in range((end - start).days + 1)]
+
+
+def flow_rows(table: dict[str, dict[str, float | None]], names: list[str], args, label: str, total: str | None = None) -> tuple[list[dict[str, Any]], list[str]]:
+    """(rows, warnings). The total is added up one day at a time, and is known only on days when every name is.
+
+    Averages of different days must never be added together, so a period's total row is worked out
+    from those daily totals, exactly as each name's row is from its own days.
+    """
     dates = sorted(table)
     if args.start or args.end or args.by != "day":
         chosen = [d for d in dates if (not args.start or d >= args.start) and (not args.end or d <= args.end)]
@@ -83,40 +93,35 @@ def flow_rows(table: dict[str, dict[str, float | None]], names: list[str], args,
         chosen = dates[-1:]
     if not chosen:
         raise SkillError(2, f"no days in that range; data runs from {dates[0]} to {dates[-1]}")
+    # Days asked for, within the span the source covers; some may have no row at all.
+    wanted = calendar_days(max(args.start or chosen[0], dates[0]), min(args.end or chosen[-1], dates[-1]))
+    series = {RENAMED.get(name, name): {d: table[d][name] for d in chosen} for name in names}
+    if total:
+        series[total] = {d: None if None in (day := [table[d][name] for name in names]) else sum(day) for d in chosen}
+    warnings = []
+    absent = [d for d in wanted if d not in table]
+    if absent:
+        warnings.append(f"INCOMPLETE: the source has no row for {len(absent)} day(s) in this range, first {absent[0]}, last {absent[-1]}.")
+    for name, values in series.items():
+        blank = [d for d in chosen if values[d] is None]
+        if blank:
+            why = "a listed name is blank, so there is no total," if name == total else "blank in the source"
+            warnings.append(f"INCOMPLETE: {name}: {why} on {len(blank)} of {len(chosen)} day(s), first {blank[0]}, last {blank[-1]}.")
     if args.by == "day":
-        return [{"date": d, label: RENAMED.get(name, name), "terajoules": None if table[d][name] is None else round(table[d][name], 1)} for d in chosen for name in names]
+        return [{"date": d, label: name, "terajoules": None if values[d] is None else round(values[d], 1)} for d in chosen for name, values in series.items()], warnings
     width = 4 if args.by == "year" else 7
     rows = []
-    for period in dict.fromkeys(d[:width] for d in chosen):
-        for name in names:
-            known = [table[d][name] for d in chosen if d[:width] == period and table[d][name] is not None]
-            rows.append({"period": period, label: RENAMED.get(name, name), "average_terajoules_a_day": round(sum(known) / len(known), 1) if known else None,
-                         "total_terajoules": round(sum(known)) if known else None, "days": len(known)})
-    return rows
-
-
-def add_total(rows: list[dict[str, Any]], label: str, total: str) -> list[dict[str, Any]]:
-    """After each day or period, the sum of the rows listed for it."""
-    out, group = [], []
-    for index, row in enumerate(rows):
-        out.append(row)
-        group.append(row)
-        key = "date" if "date" in row else "period"
-        if index + 1 == len(rows) or rows[index + 1][key] != row[key]:
-            summary = {key: row[key], label: total}
-            for measure in ("terajoules", "average_terajoules_a_day", "total_terajoules"):
-                if measure in row:
-                    values = [item[measure] for item in group]
-                    summary[measure] = None if None in values else round(sum(values), 1)
-            if "days" in row:
-                summary["days"] = min(item["days"] for item in group)
-            out.append(summary)
-            group = []
-    return out
+    for period in dict.fromkeys(d[:width] for d in wanted):
+        for name, values in series.items():
+            known = [value for d, value in values.items() if d[:width] == period and value is not None]
+            rows.append({"period": period, label: name, "average_terajoules_a_day": round(sum(known) / len(known), 1) if known else None,
+                         "total_terajoules": round(sum(known)) if known else None, "days": len(known),
+                         "days_in_range": sum(d[:width] == period for d in wanted)})
+    return rows, warnings
 
 
 def flow_columns(args, label: str) -> tuple[str, ...]:
-    return ("date", label, "terajoules") if args.by == "day" else ("period", label, "average_terajoules_a_day", "total_terajoules", "days")
+    return ("date", label, "terajoules") if args.by == "day" else ("period", label, "average_terajoules_a_day", "total_terajoules", "days", "days_in_range")
 
 
 def finish(rows: list[dict[str, Any]], extra: dict[str, Any], limit: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -130,9 +135,9 @@ def cmd_production(args):
     body, extra = book("ProductionConsumption.xlsx", "gas-production-and-consumption/")
     table = flows(body, "Prod_Cons", FIELDS)
     names = [one_of(args.field, FIELDS, "gas field")] if args.field else list(FIELDS)
-    rows = flow_rows(table, names, args, "field")
-    if not args.field:
-        rows = add_total(rows, "field", "Total of listed fields")
+    rows, warnings = flow_rows(table, names, args, "field", None if args.field else "Total of listed fields")
+    if warnings:
+        extra["warnings"] = warnings
     extra.update(units=FLOW_UNITS, note=FIELD_NOTE)
     rows, extra = finish(rows, aged(extra, max(table)), args.limit)
     return rows, extra, flow_columns(args, "field")
@@ -150,12 +155,13 @@ def cmd_users(args):
     names = [name for name in uses if not args.name or args.name.casefold() in f"{name} {RENAMED.get(name, '')}".casefold()]
     if not names:
         raise SkillError(2, f"no big user matches {args.name!r}. Choose from: {'; '.join(RENAMED.get(n, n) for n in uses)}")
-    rows = flow_rows(table, names, args, "user")
+    rows, warnings = flow_rows(table, names, args, "user", "Total of users shown" if len(names) > 1 else None)
+    if warnings:
+        extra["warnings"] = warnings
     lookup = {RENAMED.get(name, name): use for name, use in uses.items()}
     for row in rows:
-        row["use"] = lookup[row["user"]]
-    if len(names) > 1:
-        rows = add_total(rows, "user", "Total of users shown")
+        if row["user"] in lookup:
+            row["use"] = lookup[row["user"]]
     extra.update(units=FLOW_UNITS, note=USER_NOTE)
     rows, extra = finish(rows, aged(extra, max(table)), args.limit)
     return rows, extra, flow_columns(args, "user")

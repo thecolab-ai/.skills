@@ -96,7 +96,8 @@ def parse_results(page: str) -> tuple[list[dict[str, Any]], int]:
         many = re.match(r"(\d+) Organisations?\b", offered)
         results.append({
             "number": number, "title": title, "status": status, "type": kind, "level": level, "credits": credits or None,
-            "provider_count": int(many.group(1)) if many else (1 if offered else 0),
+            # A blank cell can be nobody, or a provider that only the qualification's own page names.
+            "provider_count": int(many.group(1)) if many else 1 if offered else None,
             "provider": None if many else (offered or None),
             "url": f"{DETAIL}?selectedItemKey={urllib.parse.quote(number)}",
         })
@@ -175,6 +176,7 @@ def provider(number: str, name: str, trading_as: str | None, distance: bool) -> 
 def cmd_providers(args: argparse.Namespace) -> dict[str, Any]:
     number = number_of(args.number)
     page, url = fetch(PROVIDERS, [("qual", number)])
+    empty_note = "NZQA lists no organisation offering this now"
     start = page.find('summary="Qualification organisation list"')
     title = re.search(r'<th class="cmptp">(.*?)</th>', page[start:], re.S) if start >= 0 else None
     if not title or not text(title.group(1)):
@@ -185,6 +187,8 @@ def cmd_providers(args: argparse.Namespace) -> dict[str, Any]:
         offered = fields.get("Education Organisation", "")
         if re.match(r"\d+ Organisations?\b", offered):
             raise SkillError(6, f"NZQA says {offered} but its provider list is empty")
+        if not offered:
+            empty_note = "NZQA's page does not say whether any organisation offers this. Check the status with `get`"
         names, name = ([] if not offered or offered.startswith("No organisations") else [offered]), fields["Qualification Title"]
         results = [provider(number, n, None, False) for n in names]
     else:
@@ -201,7 +205,7 @@ def cmd_providers(args: argparse.Namespace) -> dict[str, Any]:
     meta = provenance(url, PUBLISHER, licence=LICENCE)
     meta |= {
         "qualification_title": name, "total_matches": len(results), "returned": len(results), "truncated": False,
-        "warnings": ["Listed organisations are approved to offer this. That does not mean a course is running now, and lists stay up for discontinued qualifications: check the status with `get`, then ask the provider" if results else "NZQA lists no organisation offering this now"],
+        "warnings": ["Listed organisations are approved to offer this. That does not mean a course is running now, and lists stay up for discontinued qualifications: check the status with `get`, then ask the provider" if results else empty_note],
     }
     return result_envelope(results, meta)
 
@@ -290,7 +294,7 @@ def show(command: str, data: dict[str, Any]) -> None:
     print(f"{meta['returned']} of {meta['total_matches']} matches" + (f": {meta['qualification_title']}" if meta.get("qualification_title") else ""))
     for r in data["results"]:
         if command == "search":
-            print(f"{r['number']}  {r['title']} | {r['status']}, {r['type']}, Level {r['level']}, {r['credits']} credits | {r['provider'] or str(r['provider_count']) + ' providers'}")
+            print(f"{r['number']}  {r['title']} | {r['status']}, {r['type']}, Level {r['level']}, {r['credits']} credits | {r['provider'] or ('providers not shown' if r['provider_count'] is None else str(r['provider_count']) + ' providers')}")
         elif command == "providers":
             print(f"- {r['organisation']}" + (f" (trading as {r['trading_as']})" if r["trading_as"] else "") + (" [distance learning listed]" if r["distance_learning_listed"] else ""))
         elif command == "standards":

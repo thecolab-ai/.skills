@@ -25,7 +25,10 @@ holds the same headline figures.
 ## Checks and traps
 
 - Minutes by cause add up to the published total for 346 of 348 company-years.
-  The exceptions are Alpine Energy 2019 and Network Waitaki 2017.
+  The exceptions are Alpine Energy 2019 and Network Waitaki 2017. For power cuts per customer they are
+  Network Waitaki 2017, MainPower 2015 and OtagoNet 2015. Unplanned figures are sums of causes, so they are
+  null for these. "Add up" means within 1%, or 0.1 minutes or 0.01 cuts if that is larger.
+- 18 company-years leave some causes `NA`. All of them still add up to the total, so those causes were nil.
 - The summary return equals post-tax base return plus incentive and wash-up effects
   for all 348 company-years.
 - Rows whose source is not `ID` are forecasts from asset management plans and are skipped.

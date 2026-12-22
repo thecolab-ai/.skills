@@ -791,13 +791,15 @@ def bibliocommons_availability(network: str, raw_id: str):
     items = entities.get("bibItems")
     if not isinstance(availability, dict) or not isinstance(items, dict):
         raise SkillError(f"{NETWORKS[network]['name']} returned an unexpected availability shape", code=EXIT_SCHEMA_FAILURE)
+    if not items and (availability.get("totalCopies") or availability.get("availableCopies")):
+        raise SkillError(f"{NETWORKS[network]['name']} counted copies but listed none of them", code=EXIT_SCHEMA_FAILURE)
     locations = [
         {
             "branch": (item.get("branch") or {}).get("name") or item.get("branchName"),
             "collection": item.get("collection"),
             "call_number": item.get("callNumber"),
             "status": (item.get("availability") or {}).get("libraryStatus") or (item.get("availability") or {}).get("status"),
-            "available": (item.get("availability") or {}).get("statusType") == "AVAILABLE",
+            "available": status_type == "AVAILABLE" if (status_type := (item.get("availability") or {}).get("statusType")) else None,
             "due_date": item.get("dueDate"),
         }
         for item in items.values()
@@ -833,7 +835,9 @@ def bibliocommons_hours(location: dict) -> dict[str, str]:
         raise SkillError("BiblioCommons no longer lists opening hours by day", code=EXIT_SCHEMA_FAILURE)
     hours = {}
     for day in days:
-        spans = day.get("hours") or []
+        if "hours" not in day:
+            raise SkillError("BiblioCommons lists a day without its opening hours", code=EXIT_SCHEMA_FAILURE)
+        spans = day["hours"] or []  # the source gives null for a closed day
         text = ", ".join(f"{bibliocommons_clock(span.get('openTime'))} - {bibliocommons_clock(span.get('closeTime'))}" for span in spans)
         hours[str(day.get("day")).capitalize()] = text or "Closed"
     return hours

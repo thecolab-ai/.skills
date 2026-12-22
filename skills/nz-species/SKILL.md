@@ -54,7 +54,7 @@ All commands take `--json`. Unknown names, categories and groups are errors.
 
 ## Where the data comes from
 
-- `status` reads the New Zealand Threat Classification System (NZTCS) live. If that fails, it says so in `checked` and `warnings`, and gives the status from the copy without history.
+- `status` reads the New Zealand Threat Classification System (NZTCS) live. If NZTCS can't be reached (blocked, down or timed out), it says so in `checked` and `warnings`, and gives the status from the copy without history. If NZTCS answers but the reply can't be read, or doesn't show exactly one current assessment, the command stops with exit 6 and gives no status.
 - `list`, `reports`, and the statuses in `near` use a copy of NZTCS's own export in `data/`, dated in `meta`. Each run compares its reports with NZTCS's current list. `matches_live_report_list: false` means part of it is out of date or could not be checked; use `status` for a live answer.
 - Sightings come live from [GBIF](https://www.gbif.org/), which includes iNaturalist and eBird records.
 

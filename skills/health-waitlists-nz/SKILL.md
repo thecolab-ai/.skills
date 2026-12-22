@@ -52,7 +52,7 @@ There are two separate lists. Always say which one a figure is from:
 
 - Figures are **counts of people in the queue on the last day of a month**, split at **120 days**. They are not waiting times. Never turn them into one person's expected wait.
 - `percent_under_120_days` is a share of people waiting, worked out from the two published counts. It is not Health NZ's official target result, and the file says its figures may differ from official ones.
-- `<5` means 1 to 4 people. A total over hidden counts is `null` with `total_waiting_range`; don't fill the gap.
+- `<5` means 1 to 4 people, and applies only to the count it sits in: a `0` beside it is a real published zero. A total over hidden counts is `null` with `total_waiting_range`; don't fill the gap.
 - `null` with "no row in the source" is not a zero.
 - Repeat any `STALE` or `PARTIAL` warning with the figure.
 - This is not medical advice. If someone's condition gets worse they should contact their GP or Healthline (0800 611 116), or call 111 in an emergency.

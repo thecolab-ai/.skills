@@ -37,6 +37,14 @@ class BlockedError(RuntimeError):
     """Raised when direct HTTP reaches an upstream bot/challenge/rate-limit block."""
 
 
+class NotFoundError(RuntimeError):
+    """Raised only when the site itself answered HTTP 404, never because a reply was empty."""
+
+    def __init__(self, url: str) -> None:
+        super().__init__(f"HTTP 404 from {url}")
+        self.url = url
+
+
 class BrowserUnavailableError(RuntimeError):
     """Raised when --browser is requested but CloakBrowser is unavailable."""
 
@@ -204,7 +212,6 @@ def browser_request(
     *,
     accept: str = "text/html,application/xhtml+xml,application/json",
     timeout_ms: int = 90000,
-    allow_statuses: tuple[int, ...] = (),
 ) -> tuple[str, str]:
     try:
         from cloakbrowser import launch
@@ -244,15 +251,16 @@ def browser_request(
         status = int(result.get("status") or 0)
         text = str(result.get("text") or "")
         final_url = str(result.get("url") or url)
-        if status >= 400 and status not in allow_statuses:
+        if status >= 400:
             detail = text[:300].strip().replace("\n", " ")
             if looks_blocked(text):
                 raise BrowserBlockedError(f"browser request reached blocked/challenge page at {final_url}")
+            if status == 404:
+                raise NotFoundError(final_url)
             die(f"browser HTTP {status} from {url}: {detail}")
         if looks_blocked(text):
             raise BrowserBlockedError(f"browser request reached blocked/challenge page at {final_url}")
-        # Same contract as request(): an allowed error status has no usable body.
-        return ("" if status >= 400 else text), final_url
+        return text, final_url
     except Exception as exc:
         if is_cloakbrowser_licence_error(exc):
             raise browser_start_error(exc) from exc
@@ -268,7 +276,6 @@ def request(
     *,
     accept: str = "text/html,application/xhtml+xml,application/json",
     timeout: int = 25,
-    allow_statuses: tuple[int, ...] = (),
     expect_json: bool = False,
 ) -> tuple[str, str]:
     url = url_with_params(path, params)
@@ -294,11 +301,9 @@ def request(
     except nzfetch.Blocked as e:
         raise BlockedError(f"network error: blocked calling {url}: {e}") from e
     except nzfetch.FetchError as e:
-        msg = str(e)
-        for status_code in allow_statuses:
-            if f"HTTP {status_code}" in msg:
-                return "", url
-        die(f"upstream unavailable: {msg}", 5)
+        if getattr(e.__cause__, "code", None) == 404:
+            raise NotFoundError(url) from e
+        die(f"upstream unavailable: {e}", 5)
     raw = body.decode("utf-8", "replace")
     if looks_blocked(raw):
         raise BlockedError(f"network error: direct request reached blocked/challenge page at {final_url}")
@@ -573,6 +578,12 @@ def parse_count(markup: str) -> dict[str, int | None]:
     }
 
 
+def is_empty_grid(markup: str) -> bool:
+    """The site marks a page past the last result with a backwards count: "1 – 0 of 0 products"."""
+    count = parse_count(markup)
+    return count["start"] is not None and count["end"] is not None and count["end"] < count["start"]
+
+
 def looks_like_no_match_probe(query: str | None) -> bool:
     # Demandware can return fuzzy/personalized products for generated no-match probes.
     if not query:
@@ -651,6 +662,8 @@ def product_query(*, query: str | None = None, specials: bool = False, limit: in
             except BlockedError:
                 raise browser_exc
         page_products = parse_products(markup, force_special=specials)
+        if not page_products and not is_empty_grid(markup):
+            die(f"schema error: no products and no empty product count from {SEARCH_PATH}; the page format may have changed", 6)
         if suppress_fuzzy_fallback and query:
             page_products = [p for p in page_products if product_contains_query_literal(p, query)]
         if not products:
@@ -730,6 +743,10 @@ def extract_detail_payload(markup: str) -> dict[str, Any]:
     return details if isinstance(details, dict) else {}
 
 
+# schema.org availability. Anything else, or none given, is unknown rather than out of stock.
+STOCK_STATES = {"InStock": True, "OutOfStock": False, "SoldOut": False, "Discontinued": False}
+
+
 def parse_detail_product(markup: str, sku: str, final_url: str) -> dict[str, Any] | None:
     ld = extract_json_ld_product(markup)
     details = extract_detail_payload(markup)
@@ -764,7 +781,7 @@ def parse_detail_product(markup: str, sku: str, final_url: str) -> dict[str, Any
         "then_price": as_float(details.get("productThenPrice")),
         "currency": offer.get("priceCurrency") or "NZD",
         "availability": availability,
-        "in_stock": availability == "InStock",
+        "in_stock": STOCK_STATES.get(str(availability)),
         "is_special": is_special,
         "promotion": promotion,
         "badges": badges if badges and badges != "na" else None,
@@ -836,20 +853,26 @@ def cmd_specials(args: argparse.Namespace) -> None:
 def cmd_product(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     browser_blocked = False
-    if args.browser:
-        try:
-            markup, final_url = browser_request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
-        except BrowserBlockedError as browser_exc:
-            browser_blocked = True
+    product = None
+    try:
+        if args.browser:
             try:
-                markup, final_url = request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
-            except BlockedError:
-                raise browser_exc
+                markup, final_url = browser_request(PRODUCT_PATH, {"pid": args.sku})
+            except BrowserBlockedError as browser_exc:
+                browser_blocked = True
+                try:
+                    markup, final_url = request(PRODUCT_PATH, {"pid": args.sku})
+                except BlockedError:
+                    raise browser_exc
+        else:
+            markup, final_url = request(PRODUCT_PATH, {"pid": args.sku})
+    except NotFoundError as exc:
+        final_url = exc.url
     else:
-        markup, final_url = request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
-    product = parse_detail_product(markup, args.sku, final_url)
-    if product is None and markup.strip():
-        die(f"schema error: no product data in the page for {args.sku} at {final_url}; the page format may have changed", 6)
+        product = parse_detail_product(markup, args.sku, final_url)
+        if product is None:
+            what = "no product data in the page" if markup.strip() else "an empty page"
+            die(f"schema error: {what} for {args.sku} at {final_url}; the page format may have changed", 6)
     data = {
         "method": "direct public HTTP after blocked browser fallback" if browser_blocked else ("CloakBrowser public page fetch" if args.browser else "direct public HTTP"),
         "browser_blocked": browser_blocked or None,
@@ -900,6 +923,8 @@ def cmd_stores(args: argparse.Namespace) -> None:
         except BlockedError:
             raise browser_exc
     stores = parse_stores_payload(payload)
+    if not stores and region is None:
+        die("schema error: the site listed no stores at all for New Zealand; the store finder may have changed", 6)
     data = {
         "method": "direct public HTTP after blocked browser fallback" if browser_blocked else ("CloakBrowser public page fetch" if args.browser else "direct public HTTP"),
         "browser_blocked": browser_blocked or None,
@@ -1066,6 +1091,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR: {payload['message']}", file=sys.stderr)
             print(f"Recommendation: {payload['recommendation']}", file=sys.stderr)
         return 4
+    except NotFoundError as exc:
+        die(f"upstream unavailable: {exc}", 5)
     except BlockedError as exc:
         payload = {
             "error": "blocked",

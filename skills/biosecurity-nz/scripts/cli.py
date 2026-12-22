@@ -798,7 +798,9 @@ def cmd_restrictions(args: argparse.Namespace) -> dict[str, Any]:
         needle = SPECIES_ALIASES.get(wanted, wanted)
         everything = areas
         if args.point:
-            rows = layer_json({"where": "1=1", "outFields": "Species", "returnGeometry": "false", "f": "json"}).get("features") or []
+            rows = layer_json({"where": "1=1", "outFields": "Species", "returnGeometry": "false", "f": "json"}).get("features")
+            if not isinstance(rows, list) or not rows:
+                raise SkillError("MPI's map layer did not list its species, so the name could not be checked", 6)
             everything = [{"species": f["attributes"]["Species"]} for f in rows]
         known = sorted({str(a["species"]) for a in everything})
         if not needle or not any(needle in name.lower() for name in known):

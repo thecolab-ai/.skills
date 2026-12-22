@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import datetime
 import io
 import json
@@ -429,6 +430,27 @@ def test_christchurch_parsers() -> None:
     with mock.patch.object(cli, "request_json", side_effect=[search, availability]):
         copies = cli.bibliocommons_availability("christchurch", "S37C1160")
     assert copies["available_copies"] == 0 and copies["locations"][0]["branch"] == "Fendalton Library", copies
+    # Copies counted but not listed, or a copy with no status, must not read as "none on the shelf".
+    unlisted, unstated = copy.deepcopy(availability), copy.deepcopy(availability)
+    unlisted["entities"]["bibItems"] = {}
+    for entry in unstated["entities"]["bibItems"].values():
+        entry["availability"] = {}
+    with mock.patch.object(cli, "request_json", side_effect=[search, unlisted]):
+        try:
+            cli.bibliocommons_availability("christchurch", "S37C1160")
+        except cli.SkillError as exc:
+            assert exc.code == 6 and "listed none" in str(exc)
+        else:
+            raise AssertionError("copies counted but not listed were accepted")
+    with mock.patch.object(cli, "request_json", side_effect=[search, unstated]):
+        assert {item["available"] for item in cli.bibliocommons_availability("christchurch", "S37C1160")["locations"]} == {None}
+    assert cli.bibliocommons_hours({"sortedHours": [{"day": "SUNDAY", "hours": None}]}) == {"Sunday": "Closed"}
+    try:
+        cli.bibliocommons_hours({"sortedHours": [{"day": "SUNDAY"}]})
+    except cli.SkillError as exc:
+        assert exc.code == 6
+    else:
+        raise AssertionError("a day with no hours field was read as closed")
     assert copies["locations"][0]["due_date"] == "2026-12-30" and copies["locations"][0]["available"] is False, copies
 
     def code_of(payload, call) -> int:

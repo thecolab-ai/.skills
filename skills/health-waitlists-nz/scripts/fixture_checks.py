@@ -84,6 +84,46 @@ def small_and_hidden_counts() -> None:
     assert payload["results"][0]["total_waiting"] == "<5"
 
 
+def each_count_is_hidden_on_its_own() -> None:
+    """A published count, a zero above all, never takes the <5 marker of the count beside it."""
+    argv = ["waits", "--type", "fsa", "--district", "wairarapa", "--specialty", "ear nose throat"]
+
+    def one(under: object, total: object) -> dict[str, Any]:
+        book = copy.deepcopy(Q4)
+        book["FSA Waitlist"][1][5:] = [under, total]
+        code, payload = ask(argv, {Q4_URL: book})
+        assert code == 0, payload
+        return payload["results"][0]
+
+    # Same shape as MidCentral endocrinology, March 2016, in the real file: 0 published, total hidden.
+    for under, total, want in (
+        (0, "<5", (0, "<5", None)),
+        ("<5", "<5", ("<5", "<5", None)),
+        ("<5", 13, ("<5", 13, None)),
+        (0, 61, (0, 61, 61)),
+        (0, 0, (0, 0, 0)),
+        (7, 7, (7, 7, 0)),
+        (-2, "<5", (None, "<5", None)),
+        (-2, 0, (None, 0, None)),
+    ):
+        row = one(under, total)
+        got = (row["waiting_under_120_days"], row["total_waiting"], row["waiting_120_days_or_more"])
+        assert got == want, (under, total, row)
+        assert row["percent_under_120_days"] == {(0, 61): 0.0, (7, 7): 100.0}.get((under, total)), row
+        assert (row["status"] == "published") == (isinstance(total, int) and isinstance(under, int) and under >= 0), row
+    assert one(0, "<5")["status"] == "the source shows the total count as <5"
+    # Summed rows keep the same rule: the known side stays a number.
+    book = copy.deepcopy(Q4)
+    book["FSA Waitlist"][1][5:] = [0, "<5"]
+    _, payload = ask(["waits", "--type", "fsa", "--specialty", "ear nose throat"], {Q4_URL: book})
+    row = payload["results"][0]
+    assert row["waiting_under_120_days"] == 1129 + 67 and row["total_waiting"] is None and row["total_waiting_range"] == [1982, 1985], row
+    # Markers that contradict the published count beside them are a broken file.
+    for under, total in ((90, "<5"), (5, "<5"), ("<5", 0)):
+        book["FSA Waitlist"][1][5:] = [under, total]
+        fails(6, "contradict", argv, {Q4_URL: book})
+
+
 def impossible_and_absent_rows() -> None:
     _, payload = ask(["waits", "--type", "fsa", "--district", "west coast", "--month", "2024-02"])
     row = payload["results"][0]
@@ -134,4 +174,4 @@ def quarter_names() -> None:
     assert waitlists.previous_quarter((2026, 1)) == (2025, 4) and Q4_URL.endswith("q4-2025-26.xlsx")
 
 
-CHECKS = (totals_and_labels, small_and_hidden_counts, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, quarter_names)
+CHECKS = (totals_and_labels, small_and_hidden_counts, each_count_is_hidden_on_its_own, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, quarter_names)

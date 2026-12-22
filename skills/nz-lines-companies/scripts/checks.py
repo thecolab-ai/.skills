@@ -85,6 +85,34 @@ def run() -> None:
     assert call(live, "reliability", "--by-cause")[0] == 2 and call(live, "reliability", "--year", "1999")[0] == 2
     print("[PASS] reliability and finance figures match the disclosed totals, results only")
 
+    def recast(company: str, measure: str, cause: str, amount: str, year: str = "2026"):
+        """Replace one published cause figure."""
+        def edit(text: str) -> str:
+            lines = text.split("\n")
+            at = [i for i, line in enumerate(lines) if f",Reliability by cause,{company},{year},ID,10(ii),{measure},{cause}," in line]
+            assert len(at) == 1, (company, measure, cause, at)
+            cells = lines[at[0]].split(",")
+            cells[12 if cells[12].replace(".", "").isdigit() else 11] = amount
+            lines[at[0]] = ",".join(cells)
+            return "\n".join(lines)
+        return source(edit)
+
+    whole = call(live, "reliability", "--company", "Nelson", "--year", "2025")[1]
+    assert "warnings" not in whole["meta"], whole
+    # A blank that leaves the causes matching the total was nil, so the sum still stands.
+    same = call(recast("Nelson Electricity", "SAIDI", "Lightning", "NA", "2025"), "reliability", "--company", "Nelson", "--year", "2025")[1]
+    assert same["results"] == whole["results"] and "warnings" not in same["meta"], same
+    for amount in ("NA", "", "1"):  # blank, or simply wrong: the rest is not the unplanned total
+        _, data = call(recast("Northpower", "SAIDI", "Adverse weather", amount), "reliability", "--company", "Northpower")
+        row = data["results"][0]
+        assert row["unplanned_minutes"] is None and row["planned_minutes"] == north["planned_minutes"] and row["minutes_without_power"] == 581.1, row
+        assert row["unplanned_cuts_per_customer"] == north["unplanned_cuts_per_customer"] and "Northpower 2026" in data["meta"]["warnings"][0], data
+    _, data = call(recast("Northpower", "SAIFI", "Adverse weather", "NA"), "compare", "Northpower", "Top Energy")
+    assert data["results"][0]["unplanned_cuts_per_customer"] is None and "Northpower 2026" in data["meta"]["warnings"][0], data
+    _, data = call(recast("Northpower", "SAIDI", "Planned interruption", "NA"), "reliability", "--company", "Northpower")
+    assert (data["results"][0]["planned_minutes"], data["results"][0]["unplanned_minutes"]) == (None, None), data
+    print("[PASS] unplanned figures are left out when the causes do not add up to the total")
+
     code, data = call(live, "interruptions", "--company", "Northpower", "--cause", "vegetation")
     row = data["results"][0]
     assert (row["feeder"], row["customers_affected"], row["start"]) == ("Maungaturoto CB2", 1115, "2025-04-04 00:12"), row

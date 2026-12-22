@@ -52,6 +52,10 @@ With no dates, each command returns the newest day or month. `--by month` and
   businesses and smaller factories are not in it.
 - A year or month with few `days` is a part period. Compare the daily average, not
   the total.
+- `days_in_range` is how many days were asked for in that period. If `days` is lower,
+  figures are missing: say so, and repeat any `INCOMPLETE` line in `meta.warnings`.
+- A total is added up day by day and leaves out any day when a listed name is blank.
+  Never add averages of rows with different `days`.
 - Flows are terajoules a day. The production workbook does not print its unit.
 - `storage`: `closing_tj` is gas in the Ahuroa store. `cushion_gas_tj` is listed
   separately by the source.

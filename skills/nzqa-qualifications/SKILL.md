@@ -47,7 +47,7 @@ All commands take `--json`.
 
 - **`search` stops at 200.** NZQA lists only the first 200 matches ("business" has 399). `meta.truncated` and `warnings` say when that happens. Narrow the search; do not call the list complete.
 - **Approved is not the same as running.** A listed provider may not have a course now, and lists stay up for discontinued qualifications. Send people to the provider for dates, fees and entry.
-- `provider_count: 0` in search means NZQA lists nobody for it.
+- `provider_count: null` in search means the results page names no provider. That is not zero: run `get`, which gives 0 only when NZQA says nobody offers it.
 - Standards: `status` is `current`, `expiring` (with the last assessment date in `notes`) or `expired`. `replaced_by` lists the successors NZQA names. An empty list means it names none. `replacement_note` has NZQA's words, which may instead say what this standard itself replaced.
 - An unknown number is an error, not an empty answer.
 - NCEA pass rates and results by standard: use `nzqa-ncea-stats`.

@@ -202,6 +202,8 @@ def restriction_checks() -> None:
         (["--point", "x"], {}, 2),
         (["--radius-km", "5"], {}, 2),
         ([], {"features": []}, 6),
+        # No species list came back, so "caulerpa" is unchecked, not unknown.
+        (["--point", "-41.29,174.79", "--species", "caulerpa"], {"features": []}, 6),
         ([], {"features": renamed}, 6),
         ([], {"edited": None}, 6),
         ([], {"error": nzfetch.Blocked("403")}, 4),

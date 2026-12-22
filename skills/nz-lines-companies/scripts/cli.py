@@ -124,9 +124,29 @@ def performance() -> tuple[dict[tuple[str, int], dict[str, Any]], dict[str, Any]
     return table, extra
 
 
+PLANNED = "Planned interruption"
+HEADLINES = {"SAIDI": "minutes_without_power", "SAIFI": "power_cuts_per_customer"}
+SPLIT_NOTE = "INCOMPLETE: unplanned figures are left out for {}, where the published causes do not add up to the published total; see --by-cause."
+
+
 def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
-    parts = [amount for cause, amount in entry[measure].items() if (cause == "Planned interruption") == planned and amount is not None]
-    return round(sum(parts), 1 if measure == "SAIDI" else 2) if parts else None
+    """Planned is one published figure. Unplanned is a sum, so it is given only if every cause adds up to the published total.
+
+    A blank cause can mean none or not disclosed. Agreement with the total tells them apart.
+    """
+    causes, places = entry[measure], 1 if measure == "SAIDI" else 2
+    if planned:
+        return tidy(causes.get(PLANNED), places)
+    known = {cause: amount for cause, amount in causes.items() if amount is not None}
+    headline = entry[HEADLINES[measure]]
+    if headline is None or not known or abs(sum(known.values()) - headline) > max(0.01 * headline, 1.01 * 10 ** -places):
+        return None
+    return tidy(sum(amount for cause, amount in known.items() if cause != PLANNED), places)
+
+
+def split_warning(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    short = [f"{row['company']} {row['year']}" for row in rows if None in (row["unplanned_minutes"], row["unplanned_cuts_per_customer"])]
+    return {"warnings": [SPLIT_NOTE.format(", ".join(short))]} if short else {}
 
 
 def tidy(amount: float | None, places: int) -> float | int | None:
@@ -197,6 +217,7 @@ def cmd_reliability(args):
         rows = [reliability_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
         if not args.company:
             rows.sort(key=lambda r: (r["year"], -(r["unplanned_minutes"] or 0)))
+        extra.update(split_warning(rows))
         columns = RELIABILITY_COLUMNS
     extra["units"] = RELIABILITY_UNITS
     shown, counts = page(rows, None)
@@ -224,6 +245,7 @@ def cmd_compare(args):
                 entry = table[company, year]
                 rows.append({**reliability_row(company, year, entry), **finance_row(company, year, entry)})
     extra["units"] = f"{RELIABILITY_UNITS}; {FINANCE_UNITS}"
+    extra.update(split_warning(rows))
     shown, counts = page(rows, None)
     return shown, {**notes(extra, companies, STORM_NOTE, FINANCE_NOTE), **counts}, (
         "company", "year", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers",

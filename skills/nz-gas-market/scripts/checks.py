@@ -92,6 +92,58 @@ def run() -> None:
         checks()
 
 
+def combined_flows() -> None:
+    """A period's total comes from days when every listed name is known, never from averages of different days."""
+
+    def gaps(blanks: dict[str, tuple[str, ...]], drop: str | None = None):
+        def edit(sheets):
+            for sheet in ("Prod_Cons", "Rep Major Users"):
+                table = sheets.get(sheet, [])
+                for row in table[1:]:
+                    for name in blanks.get(row[0], ()):
+                        if name in table[0]:
+                            row[table[0].index(name)] = ""
+                table[:] = [row for row in table if row[0] != drop]
+        return source(edit)
+
+    def december(route, *argv: str) -> tuple[dict, dict]:
+        code, data = call(route, *argv, "--by", "month", "--from", "2026-12-18", "--to", "2026-12-20")
+        assert code == 0, data
+        return {r.get("field") or r["user"]: r for r in data["results"]}, data["meta"]
+
+    def shape(row: dict) -> tuple:
+        return row["average_terajoules_a_day"], row["total_terajoules"], row["days"], row["days_in_range"]
+
+    # Each day's published total, for comparison: 18, 19 and 20 December.
+    daily = [r["terajoules"] for r in call(source(), "production", "--from", "2026-12-18")[1]["results"] if r["field"].startswith("Total")]
+    assert daily == [200.5, 201.1, 208.1], daily
+    whole, meta = december(source(), "production")
+    assert shape(whole["Total of listed fields"]) == (203.2, 610, 3, 3) and "warnings" not in meta, whole
+    # Blank on different days: no day has every field, so there is no total at all.
+    rows, meta = december(gaps({"46374": ("Maui",), "46375": ("Kupe",), "46376": ("Cheal",)}), "production")
+    assert shape(rows["Total of listed fields"]) == (None, None, 0, 3), rows
+    assert rows["Maui"]["days"] == rows["Kupe"]["days"] == 2 and any(w.startswith("INCOMPLETE: Total of listed fields") and "3 of 3" in w for w in meta["warnings"])
+    # Two blanks that leave one shared day: that day's total, marked as one day of three.
+    rows, meta = december(gaps({"46374": ("Maui",), "46375": ("Kupe",)}), "production")
+    assert shape(rows["Total of listed fields"]) == (208.1, 208, 1, 3) and len(meta["warnings"]) == 3, (rows, meta)
+    # A zero is a figure, not a gap.
+    assert rows["Mokoia"]["days"] == 3 and rows["Mokoia"]["total_terajoules"] == 0, rows["Mokoia"]
+    # A name blank all through leaves its own row and the total unknown.
+    rows, _ = december(gaps({day: ("Maui",) for day in ("46374", "46375", "46376")}), "production")
+    assert shape(rows["Maui"]) == shape(rows["Total of listed fields"]) == (None, None, 0, 3), rows
+    # The same for users, across both sheets.
+    rows, meta = december(gaps({"46374": ("Methanex Motunui",), "46375": ("Ballance",), "46376": ("Te Rapa",)}), "users")
+    assert shape(rows["Total of users shown"]) == (None, None, 0, 3) and "use" not in rows["Total of users shown"], rows
+    # A day the source leaves out altogether is stated too, by month and by day.
+    rows, meta = december(gaps({}, drop="46375"), "production")
+    assert shape(rows["Total of listed fields"])[2:] == (2, 3) and "no row for 1 day(s)" in meta["warnings"][0], (rows, meta)
+    _, data = call(gaps({}, drop="46375"), "production", "--field", "maui", "--from", "2026-12-18")
+    assert len(data["results"]) == 2 and "2026-12-19" in data["meta"]["warnings"][0], data
+    _, data = call(gaps({}, drop="46376"), "production", "--field", "maui", "--from", "2026-12-18", "--to", "2026-12-31")
+    assert "warnings" not in data["meta"] and data["meta"]["latest_data"] == "2026-12-19", "days not published yet are not gaps"
+    print("[PASS] combined totals use only days every name covers")
+
+
 def checks() -> None:
     live = source()
     code, data = call(live, "production")
@@ -99,7 +151,7 @@ def checks() -> None:
     assert code == 0 and rows["Pohokura"] == 18.7 and rows["Total of listed fields"] == 208.1 and data["meta"]["latest_data"] == "2026-12-20", rows
     assert "not all NZ production" in data["meta"]["note"] and "stale_warning" not in data["meta"]
     code, data = call(live, "production", "--field", "kupe", "--by", "year")
-    assert [(r["period"], r["days"]) for r in data["results"]] == [("2018", 1), ("2026", 3)], "part years show how many days they hold"
+    assert [(r["period"], r["days"], r["days_in_range"]) for r in data["results"] if r["days"]] == [("2018", 1, 365), ("2026", 3, 354)], "part years show how many days they hold"
     code, data = call(live, "users", "--name", "methanex")
     assert [r["terajoules"] for r in data["results"]] == [78.0, 0, 78.0] and data["results"][0]["use"] == "methanol"
     code, data = call(live, "users", "--name", "fonterra")
@@ -128,6 +180,7 @@ def checks() -> None:
     assert rows["Maui"] is None and rows["McKee/Mangahewa"] == 60.0 and rows["Total of listed fields"] is None, "a blank must not shift columns or count as zero"
     assert any(r["lost"] is None and r["net"] is None for r in call(source(blank), "retailers")[1]["results"])
     print("[PASS] blank cells stay unknown")
+    combined_flows()
 
     for bad in (["production", "--field", "zz"], ["users", "--name", "zz"], ["production", "--from", "2030-01-01"], ["storage", "--from", "2026-12-20", "--to", "2026-12-01"],
                 ["retailers", "--region", "Otago"], ["retailers", "--retailer", "zz"]):

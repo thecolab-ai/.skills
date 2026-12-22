@@ -257,7 +257,8 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
         image_urls = []
     # The page footer always holds an "Add to Cart" bar, so only the main control counts.
     # It shows the item can be ordered; the page does not publish a stock level.
-    available = bool(re.search(r'<(?:a|button)\b[^>]*\bid="add_to_cart"', html))
+    # Without that control the page still does not say "sold out", so stock is unknown.
+    available = True if re.search(r'<(?:a|button)\b[^>]*\bid="add_to_cart"', html) else None
     canonical_match = re.search(r'rel="canonical" href="([^"]+)"', html)
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()
@@ -348,7 +349,7 @@ def normalize_variant(raw: dict[str, Any]) -> dict[str, Any]:
         "sku": raw.get("sku") or "",
         "price": amount(raw.get("price")),
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "options": [raw.get(key) for key in ("option1", "option2", "option3") if raw.get(key) is not None],
     }
@@ -373,7 +374,7 @@ def normalize_detail(raw: dict[str, Any]) -> dict[str, Any]:
         "product_type": raw.get("type") or "",
         "price": product_price,
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "variants": variants,
         "images": images,

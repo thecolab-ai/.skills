@@ -145,6 +145,8 @@ def read_list(book: Workbook, kind: str) -> list[Row]:
             total = _count(cells[len(header)], where)
             if under is not None and total is not None and under > total:
                 raise SkillError(6, f"waitlist file is inconsistent: under 120 days exceeds the total at {where}")
+            if (total is None and (under or 0) > 4) or (total == 0 and under is None and not fault):
+                raise SkillError(6, f"waitlist file is inconsistent: the <5 markers contradict the other count at {where}")
             key = (month, *labels)
             if key in seen:
                 raise SkillError(6, f"waitlist file repeats a row at {where}")
@@ -216,23 +218,25 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) 
     record["total_waiting"] = _shown(total)
     record["waiting_under_120_days"] = _shown(under)
     record["waiting_120_days_or_more"] = _shown(over)
+    # Each field on its own: one row's marker belongs only to the count the source hid.
+    if len(rows) == 1:
+        if hidden_total:
+            record["total_waiting"] = SMALL
+        if hidden_under:
+            record["waiting_under_120_days"] = SMALL
+    elif hidden_total:
+        known = sum(row.total or 0 for row in rows)
+        record["total_waiting_range"] = [known + hidden_total, known + 4 * hidden_total]
     small = SMALL in (record["total_waiting"], record["waiting_under_120_days"], record["waiting_120_days_or_more"])
     record["percent_under_120_days"] = round(100 * under / total, 1) if total and under is not None and not small else None
     if faults:
         names = "; ".join(f"{row.district} {row.specialty}" for row in faults[:3])
         record["status"] = f"split at 120 days unknown: the source has an impossible negative count ({names})"
-        if hidden_total:
-            known = sum(row.total or 0 for row in rows)
-            record["total_waiting_range"] = [known + hidden_total, known + 4 * hidden_total]
     elif hidden_total or hidden_under:
         if len(rows) == 1:
-            record["total_waiting"] = SMALL if hidden_total else record["total_waiting"]
-            record["waiting_under_120_days"] = SMALL
-            record["status"] = "small count shown by the source as <5"
+            hidden = [name for name, count in (("total", hidden_total), ("under-120-day", hidden_under)) if count]
+            record["status"] = f"the source shows the {' and '.join(hidden)} count as <5"
         else:
-            if hidden_total:
-                known = sum(row.total or 0 for row in rows)
-                record["total_waiting_range"] = [known + hidden_total, known + 4 * hidden_total]
             record["status"] = "partly unknown: the source hides one or more counts under 5"
     elif small:
         record["status"] = "small count (1 to 4) shown as <5"
