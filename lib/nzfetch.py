@@ -61,6 +61,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -209,6 +210,19 @@ class _Wait:
         """Put what the source asked for on a failure that is about to be raised."""
         failure.retry_after, failure.asked_to_wait = self.left(), self.asked
         return failure
+
+
+_latest = threading.local()
+
+
+def earlier_wait() -> str | None:
+    """What is left of any wait the source asked for during this thread's latest fetch.
+
+    For a caller that finds the reply it got cannot be used: an earlier attempt may have
+    been told to slow down, and that still stands.
+    """
+    wait = getattr(_latest, "wait", None)
+    return wait.left() if wait else None
 
 
 class ResponseTooLarge(FetchError):
@@ -767,7 +781,7 @@ def fetch_bytes(
         direct_kw["context"] = context
     last = "no attempt made"
     last_status = None
-    wait = _wait or _Wait()
+    wait = _latest.wait = _wait or _Wait()
     last_was_block = False
     # Once any attempt got a reply, a later one that can't connect (often the proxy itself)
     # must not replace that outcome: it is what the source said, with its retry time.
@@ -782,6 +796,7 @@ def fetch_bytes(
                 else urllib.request.urlopen(req, **direct_kw)
             )
             replied = True
+            wait.ask(resp.headers)  # a waiting page can answer 200, with the wait in its headers
             final_url = resp.geturl()
             if allowed is not None:
                 _validate_outbound_url(final_url, allowed)

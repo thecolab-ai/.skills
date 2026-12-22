@@ -242,7 +242,7 @@ def query(url, fields, **parameters):
                  allowed_hosts={urllib.parse.urlparse(url).hostname}, browser_headers=False)
     if not isinstance(page, dict) or "error" in page or not isinstance(page.get("features"), list):
         detail = page.get("error", {}).get("message") if isinstance(page, dict) and isinstance(page.get("error"), dict) else None
-        raise SourceError(f"Source schema error: unexpected map service answer{f' ({detail})' if detail else ''}")
+        raise SourceError(f"Source schema error: unexpected map service answer{f' ({detail})' if detail else ''}", retry_after=nzfetch.earlier_wait())
     if page.get("exceededTransferLimit"):
         raise SourceError("The map service cut its answer short; use a smaller radius", 7)
     try:

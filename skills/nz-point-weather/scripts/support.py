@@ -46,6 +46,23 @@ def _cached(path: Path, url: str, max_age: int) -> tuple[bytes, str] | None:
     return None
 
 
+def _saved_at(url: str) -> Path:
+    return CACHE / (hashlib.sha256(url.encode()).hexdigest() + ".json")
+
+
+def unusable(exc: SkillError, *urls: str) -> SkillError:
+    """Complete a failure to read these replies. One that made no sense is not kept, so the next run asks again."""
+    exc.url = exc.url or urls[0]
+    if exc.code == 6:
+        for url in urls:
+            try:
+                _saved_at(url).unlink(missing_ok=True)
+            except OSError:
+                pass
+        exc.retry_after = exc.retry_after or nzfetch.earlier_wait()
+    return exc
+
+
 def _save(path: Path, url: str, body: bytes, stamp: str) -> None:
     try:
         CACHE.mkdir(exist_ok=True)
@@ -61,7 +78,7 @@ def _save(path: Path, url: str, body: bytes, stamp: str) -> None:
 
 def fetch(url: str, host: str, *, max_age: int, timeout: int) -> tuple[bytes, str]:
     """Return the body and its original retrieval time. Never falls back to stale data."""
-    path = CACHE / (hashlib.sha256(url.encode()).hexdigest() + ".json")
+    path = _saved_at(url)
     hit = _cached(path, url, max_age) if max_age else None
     if hit:
         return hit

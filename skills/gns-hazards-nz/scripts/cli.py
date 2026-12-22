@@ -142,6 +142,12 @@ def fetch_json(url: str, params: dict[str, Any] | None = None) -> tuple[Any, str
     return fetch_arcgis_json(url)
 
 
+def unusable(message: str, code: int, **details: Any) -> None:
+    """A reply arrived but holds no answer. Say if the source had asked for a wait on the way."""
+    wait = nzfetch.earlier_wait()
+    die(message + (f" (retry after: {wait})" if wait else ""), code, retry_after=wait, **details)
+
+
 def fetch_arcgis_json(url: str) -> tuple[Any, str]:
     try:
         data = nzfetch.fetch_json(url, timeout=45, allowed_hosts=[HOST, LANDSLIDE_HOST])
@@ -158,7 +164,7 @@ def fetch_arcgis_json(url: str) -> tuple[Any, str]:
             if isinstance(error, dict)
             else str(error)[:200]
         )
-        die(f"ArcGIS error: {detail}", 5)
+        unusable(f"ArcGIS error: {detail}", 5)
     return data, url
 
 
@@ -227,7 +233,7 @@ def fetch_archive_json(url: str) -> tuple[Any, str]:
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
-        die(
+        unusable(
             f"source schema failure: GeoNet ShakingLayers returned malformed JSON: {exc}",
             6,
             category="source_schema",
@@ -239,13 +245,13 @@ def fetch_archive_json(url: str) -> tuple[Any, str]:
             if isinstance(error, dict)
             else str(error)[:200]
         )
-        if "not found" in detail.lower():
+        if "not found" in detail.lower() and nzfetch.earlier_wait() is None:
             die(
                 f"GeoNet ShakingLayers {_archive_resource_label(url)} not found: {detail}",
                 5,
                 category="not_found",
             )
-        die(f"GeoNet ShakingLayers API error: {detail}", 5)
+        unusable(f"GeoNet ShakingLayers API error: {detail}", 5)
     return data, final_url
 
 

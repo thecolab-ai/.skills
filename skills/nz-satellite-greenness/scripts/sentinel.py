@@ -55,12 +55,13 @@ def _fetch(call, url, **options):
     except nzfetch.RateLimited as exc:
         raise SourceError(f"network error: rate limited by {url}", 4, exc.retry_after, url=url, limited=True) from exc
     except nzfetch.Blocked as exc:
-        raise SourceError(f"network error: blocked by {url}", 4, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
+        raise SourceError(f"network error: blocked by {url}", 4, exc.retry_after, url=url, limited=exc.limited) from exc
     except nzfetch.ResponseTooLarge as exc:
-        raise SourceError(f"Source returned more data than asked for: {url}", 6, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
+        raise SourceError(f"Source returned more data than asked for: {url}", 6, exc.retry_after, url=url, limited=exc.limited) from exc
     except nzfetch.FetchError as exc:
         code = 6 if "invalid JSON" in str(exc) else 5
-        raise SourceError(f"network error: {exc}" if code == 5 else str(exc), code, exc.retry_after, url=url, limited=exc.retry_after is not None) from exc
+        slow = " (the source had asked for fewer requests)" if exc.limited and exc.retry_after is None else ""
+        raise SourceError(f"{'network error: ' if code == 5 else ''}{exc}{slow}", code, exc.retry_after, url=url, limited=exc.limited) from exc
 
 
 def fetch_range(url, start, length):
@@ -315,6 +316,8 @@ def assess(scene, project_area, min_clear):
     try:
         classes = Cog(scene["links"]["scl"]).values(cells)
         shares = Counter("clear" if c in CLEAR else GROUPS.get(c, "unclassified") for c in classes)
+        if shares["outside_image"]:
+            record["pixels_outside_image"] = shares["outside_image"]
         record["ground_shares"] = {k: round(v / len(cells), 4) for k, v in sorted(shares.items())}
         clear = shares["clear"] / len(cells)
         record["clear_share"] = round(clear, 4)
@@ -338,8 +341,8 @@ def assess(scene, project_area, min_clear):
 
 
 def off_image(verdict):
-    """How much of the paddock this tile does not show, from 0 to 1."""
-    return 1 if verdict[0] == "outside_image" else verdict[1].get("ground_shares", {}).get("outside_image", 0)
+    """How much of the paddock this tile does not show, from 0 to 1. Counted, because one pixel can round to a share of 0."""
+    return verdict[1].get("pixels_outside_image", 0) / verdict[1].get("pixels", 1)
 
 
 def scan(groups, project_area, min_clear, readings, max_images):

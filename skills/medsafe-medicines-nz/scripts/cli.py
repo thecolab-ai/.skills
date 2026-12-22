@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> int:
     except nzfetch.FetchError as exc:
         return _fail(5, f"Medsafe is unavailable: {exc}", as_json, exc.retry_after)
     except ValueError as exc:
-        return _fail(6, f"Medsafe's page format has changed: {exc}", as_json)
+        return _fail(6, f"Medsafe's page format has changed: {exc}", as_json, nzfetch.earlier_wait())
     meta = provenance(url, PUBLISHER, licence=LICENCE)
     meta.update(coverage=coverage, notes=[NOTICE, *notes])
     payload = result_envelope(results, meta)

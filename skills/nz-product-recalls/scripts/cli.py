@@ -330,7 +330,8 @@ def main() -> int:
     except nzfetch.FetchError as exc:
         print(json.dumps({"error": "source_unavailable", **({"retry_after": exc.retry_after} if exc.retry_after else {}), "message": str(exc)}), file=sys.stderr); return 5
     except ValueError as exc:
-        print(json.dumps({"error": "source_schema_failure", "message": str(exc)}), file=sys.stderr); return 6
+        wait = nzfetch.earlier_wait()
+        print(json.dumps({"error": "source_schema_failure", **({"retry_after": wait} if wait else {}), "message": str(exc)}), file=sys.stderr); return 6
 
 
 if __name__ == "__main__":

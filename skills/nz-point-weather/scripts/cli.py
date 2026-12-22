@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from provenance import error_envelope, provenance, result_envelope
-from support import Parser, SkillError, fetch, nzfetch
+from support import Parser, SkillError, fetch, nzfetch, unusable
 from weather import HISTORY_FIELDS, check_point, parse_forecast, parse_history
 
 MET_HOST = "api.met.no"
@@ -68,8 +68,7 @@ def forecast(args: argparse.Namespace) -> tuple[dict, dict]:
     try:
         record = parse_forecast(body, args.hours, zone, datetime.now(timezone.utc))
     except SkillError as exc:
-        exc.url = url
-        raise
+        raise unusable(exc, url)
     meta = provenance(url, MET_PUBLISHER, licence=MET_LICENCE, latest_data=record["model_updated_at"], retrieved_at=stamp)
     return {"kind": "forecast", "lat": lat, "lon": lon, **record, "notes": FORECAST_NOTES}, meta
 
@@ -101,8 +100,7 @@ def history(args: argparse.Namespace) -> tuple[dict, dict]:
     try:
         record = parse_history(body, args.start, end, shift_days=shift, lat=lat, gdd_base=args.gdd_base, et0=args.et0)
     except SkillError as exc:
-        exc.url = url
-        raise
+        raise unusable(exc, url)
     calculated = {}
     if args.gdd_base is not None:
         calculated["growing_degree_days_calculated"] = {"base_c": args.gdd_base, "method": GDD_METHOD}

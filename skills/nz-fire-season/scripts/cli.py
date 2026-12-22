@@ -112,9 +112,9 @@ def _query(layer: str, fields: str, **extra: Any) -> tuple[list[dict[str, Any]],
     except nzfetch.FetchError as exc:
         raise SkillError(5, f"network error: FENZ source unavailable: {exc}", exc.retry_after) from exc
     if isinstance(data, dict) and data.get("error"):
-        raise SkillError(5, f"FENZ layer returned an error: {str(data['error'])[:200]}")
+        raise SkillError(5, f"FENZ layer returned an error: {str(data['error'])[:200]}", nzfetch.earlier_wait())
     if not isinstance(data, dict) or not isinstance(data.get("features"), list):
-        raise SkillError(6, "FENZ layer did not return a list of records")
+        raise SkillError(6, "FENZ layer did not return a list of records", nzfetch.earlier_wait())
     if data.get("exceededTransferLimit"):
         raise SkillError(6, "FENZ layer returned only part of its records")
     wanted = fields.split(",")

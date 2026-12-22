@@ -110,6 +110,13 @@ def cache_is_fresh(path: pathlib.Path) -> bool:
     return 0 <= time.time() - path.stat().st_mtime < CACHE_MAX_AGE_SECONDS
 
 
+def is_data_file(body: bytes, path: pathlib.Path) -> bool:
+    """An error page served as a success must not be kept as prices for eight hours."""
+    if path.suffix == ".parquet":
+        return body[:4] == body[-4:] == b"PAR1"
+    return body[8:12] == b"DUCK"
+
+
 def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     if not force and cache_is_fresh(path):
@@ -118,6 +125,10 @@ def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Pa
     body = http_get(url)
     if not body:
         raise nzfetch.FetchError(f"empty response from {url}")
+    if not is_data_file(body, path):
+        failure = nzfetch.FetchError(f"the reply from {url} is not a {path.suffix[1:]} file")
+        failure.retry_after = nzfetch.earlier_wait()
+        raise failure
     # Replace in one step so an interrupted write cannot look like a fresh file.
     partial = path.with_name(f"{path.name}.{os.getpid()}.part")
     try:

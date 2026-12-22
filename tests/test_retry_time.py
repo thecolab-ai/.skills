@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 POINT = ("--lat", "-41.29", "--lon", "174.77")
@@ -62,6 +63,9 @@ def reply(self, request, *args, **kwargs):
     if "LATER" in ("404", "expired"):
         raise urllib.error.HTTPError(url, 404, "missing", {}, io.BytesIO(b""))
     headers = email.message.Message()
+    if "LATER" == "error-json":
+        headers["Content-Type"] = "application/json"
+        return urllib.response.addinfourl(io.BytesIO(b'{"error": {"code": 500, "message": "layer not found"}}'), headers, url, 200)
     if "LATER" == "cut-json":
         headers["Content-Type"] = "application/json"
         return urllib.response.addinfourl(io.BytesIO(b'{"features":'), headers, url, 200)
@@ -141,10 +145,36 @@ class RetryTime(unittest.TestCase):
                 self.assertEqual(done.returncode, 5, said)
                 self.assertNotRegex(said, "not found|not_found|has no hourly file|has no notice page")
 
-    def test_broken_json_on_the_retry_keeps_the_wait(self):
+    def test_a_reply_that_makes_no_sense_keeps_the_wait(self):
         """Regression: the reply was read after the attempts were over, and the wait was gone by then."""
-        done = self.mixed("nz-land-layers", "cut-json")
-        self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), done.stdout + done.stderr)
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda skill: (skill, self.mixed(skill, "cut-json")), COMMANDS))
+        for skill, done in answers:
+            with self.subTest(skill=skill):
+                self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), done.stdout + done.stderr)
+
+    def test_an_error_inside_a_good_reply_keeps_the_wait(self):
+        """The map services send their errors with status 200."""
+        for skill in ("gns-hazards-nz", "nz-fire-season", "nz-hazard-layers", "nz-land-layers"):
+            with self.subTest(skill=skill):
+                done = self.mixed(skill, "error-json")
+                said = done.stdout + done.stderr
+                self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), said)
+                self.assertNotIn('"not_found"', said)
+
+    def test_a_waiting_page_sent_as_a_success_keeps_its_wait(self):
+        """Regression: only error replies were asked for a wait, so the 404 after a waiting page read as a missing file."""
+        page = """        headers = email.message.Message()
+        headers["Retry-After"], headers["Content-Type"] = "417", "text/html"
+        return urllib.response.addinfourl(io.BytesIO(b"<html><title>Just a moment...</title>cf-chl</html>"), headers, url, 200)
+"""
+        refusal = '        raise urllib.error.HTTPError(url, 429, "busy", {"Retry-After": "417"}, io.BytesIO(b""))\n'
+        self.assertIn(refusal, MIXED)
+        with mock.patch.dict(globals(), MIXED=MIXED.replace(refusal, page)):
+            done = self.mixed("gns-hazards-nz", "404")
+        said = done.stdout + done.stderr
+        self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), said)
+        self.assertNotIn("not_found", said)
 
 
 if __name__ == "__main__":

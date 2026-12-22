@@ -118,7 +118,8 @@ def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise SourceSchemaError(f"invalid JSON from {url}: {exc}") from exc
+        exc.retry_after = nzfetch.earlier_wait()
+        raise SourceSchemaError(f"invalid JSON from {url}: {nzfetch.error_text(exc)}") from exc
 
 
 def ckan(action: str, params: dict[str, Any], timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:

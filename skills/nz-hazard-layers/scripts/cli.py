@@ -85,9 +85,9 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
             _unanswered[host] += 1
         raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
     if not isinstance(data, dict):
-        raise SkillError(6, "map service did not return an object")
+        raise SkillError(6, "map service did not return an object", nzfetch.earlier_wait())
     if data.get("error"):
-        raise SkillError(5, f"map service error: {str(data['error'])[:200]}")
+        raise SkillError(5, f"map service error: {str(data['error'])[:200]}", nzfetch.earlier_wait())
     return data, full
 
 

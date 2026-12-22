@@ -25,7 +25,7 @@ EXIT_SCHEMA_FAILURE=6
 EXIT_UNSAFE_OPERATION=7
 def die(m,c=EXIT_UPSTREAM_UNAVAILABLE,wait=None):
     if wait and '--json' in sys.argv:
-        print(json.dumps({'error':'blocked' if c==EXIT_BLOCKED else 'source_unavailable','retry_after':wait,'message':m},ensure_ascii=False),file=sys.stderr)
+        print(json.dumps({'error':'blocked' if c==EXIT_BLOCKED else 'schema_failure' if c==EXIT_SCHEMA_FAILURE else 'source_unavailable','retry_after':wait,'message':m},ensure_ascii=False),file=sys.stderr)
     else: print(f'geonet-nz: {m}',file=sys.stderr)
     raise SystemExit(c)
 def _is_finite_number(v: Any) -> bool:
@@ -76,7 +76,7 @@ def _fetch_json(url: str, *, accept: str, allowed_hosts: tuple[str,...]):
         if any(k in low for k in ('not in the declared allowlist','redirect downgrade','cross-origin redirect','invalid outbound url')):
             die(f'unsafe outbound URL: {msg}',EXIT_UNSAFE_OPERATION)
         if 'invalid json from' in low:
-            die(f'schema error: {msg}',EXIT_SCHEMA_FAILURE)
+            die(f'schema error: {nzfetch.error_text(e)}',EXIT_SCHEMA_FAILURE,e.retry_after)
         die(f'upstream unavailable: {nzfetch.error_text(e)}',EXIT_UPSTREAM_UNAVAILABLE,e.retry_after)
     _assert_finite(data)
     return data, url

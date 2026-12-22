@@ -14,6 +14,7 @@ from unittest import mock
 
 CLI_PATH = Path(__file__).resolve().parents[1] / "skills" / "grocer-nz" / "scripts" / "cli.py"
 HOUR = 3600
+NEW = b"PAR1 new PAR1"
 
 
 def load_cli():
@@ -37,14 +38,14 @@ class GrocerCacheTests(unittest.TestCase):
         os.utime(self.path, (stamp, stamp))
 
     def fetch(self, **kwargs):
-        with mock.patch.object(self.cli, "http_get", return_value=b"new") as get:
+        with mock.patch.object(self.cli, "http_get", return_value=NEW) as get:
             self.cli.download("https://assets-prod.grocer.nz/x", self.path, **kwargs)
         return get.call_count, self.path.read_bytes()
 
     def test_old_file_is_downloaded_again_without_refresh(self):
         self.cached(90 * 24 * HOUR)
-        self.assertEqual(self.fetch(), (1, b"new"))
-        self.assertEqual(self.fetch(), (0, b"new"))
+        self.assertEqual(self.fetch(), (1, NEW))
+        self.assertEqual(self.fetch(), (0, NEW))
 
     def test_expiry_boundary_and_future_timestamp(self):
         for age, calls in ((7.9 * HOUR, 0), (8.1 * HOUR, 1), (-HOUR, 1)):
@@ -54,7 +55,8 @@ class GrocerCacheTests(unittest.TestCase):
 
     def test_failed_or_empty_download_never_returns_the_expired_file(self):
         error = self.cli.nzfetch.FetchError
-        for outcome in ({"side_effect": error("HTTP 503")}, {"return_value": b""}):
+        # Regression: an error page sent as a success was kept as this store's prices for eight hours.
+        for outcome in ({"side_effect": error("HTTP 503")}, {"return_value": b""}, {"return_value": b"<html>busy</html>"}):
             with self.subTest(outcome=outcome):
                 self.cached(9 * HOUR)
                 with mock.patch.object(self.cli, "http_get", **outcome), self.assertRaises(error):

@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from climate import DAILY_ELEMENTS, STATION_ID, distance_km, parse_daily, parse_hourly, parse_stations
 from provenance import error_envelope, provenance, result_envelope
-from support import Parser, SkillError, fetch, nzfetch
+from support import Parser, SkillError, fetch, nzfetch, unusable
 
 HOST = "www.ncei.noaa.gov"
 PUBLISHER = "NOAA National Centers for Environmental Information"
@@ -52,11 +52,6 @@ def day(text: str) -> date:
         raise argparse.ArgumentTypeError(f"{text!r} is not a date like 2026-07-01") from exc
 
 
-def tag(exc: SkillError, url: str) -> SkillError:
-    exc.url = exc.url or url
-    return exc
-
-
 def list_stations(dataset: str, year: int) -> tuple[list[dict], str, str]:
     """Return NZ stations, the first source URL and the oldest retrieval time."""
     stations: list[dict] = []
@@ -70,7 +65,7 @@ def list_stations(dataset: str, year: int) -> tuple[list[dict], str, str]:
         try:
             stations += parse_stations(body, dataset)
         except SkillError as exc:
-            raise tag(exc, url)
+            raise unusable(exc, url)
         urls.append(url)
         stamps.append(stamp)
     if not stations:
@@ -137,7 +132,7 @@ def daily(args: argparse.Namespace) -> tuple[list[dict], dict]:
     try:
         record = parse_daily(body, args.station, args.start, args.end)
     except SkillError as exc:
-        raise tag(exc, url)
+        raise unusable(exc, url)
     if args.summary:
         del record["days"]
     latest = max((entry["latest_date"] for entry in record["summary"].values() if entry["latest_date"]), default=None)
@@ -172,7 +167,7 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
     try:
         record = parse_hourly(bodies, args.station, args.start, args.end)
     except SkillError as exc:
-        raise tag(exc, urls[0])
+        raise unusable(exc, *urls)
     if args.summary:
         del record["hours"]
     meta = provenance(urls[0], PUBLISHER, licence=HOURLY_LICENCE,

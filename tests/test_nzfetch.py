@@ -335,6 +335,32 @@ class NzfetchTests(unittest.TestCase):
                 nzfetch.fetch_bytes("https://example.test/data", max_bytes=20)
             self.assertEqual(caught.exception.retry_after, "417")
 
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_wait_sent_with_a_success_is_kept(self, urlopen, build_opener):
+        """Regression: a waiting page can answer 200. Its Retry-After was dropped, so a 404 on the retry read as "no such file"."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        page = FakeResponse(b"<html>Checking your browser - Incapsula</html>", "text/html")
+        page.headers["Retry-After"] = "417"
+        urlopen.side_effect = [page]
+        build_opener.return_value.open.side_effect = [http_error(404)]
+        with self.assertRaises(nzfetch.FetchError) as caught:
+            nzfetch.fetch_bytes("https://example.test/data")
+        self.assertEqual((caught.exception.retry_after, caught.exception.limited), ("417", True))
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_caller_can_ask_what_an_earlier_attempt_was_told(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        urlopen.side_effect = [http_error(429, "417"), FakeResponse(b"fine", "text/plain")]
+        build_opener.return_value.open.side_effect = [FakeResponse(b"not a table", "text/plain")]
+        self.assertEqual(nzfetch.fetch_bytes("https://example.test/data")[0], b"not a table")
+        self.assertEqual(nzfetch.earlier_wait(), "417")
+        nzfetch.fetch_bytes("https://example.test/other")
+        self.assertIsNone(nzfetch.earlier_wait())
+
     def test_a_stalled_body_still_counts_as_an_answer(self):
         """Regression: headers arrived and the body stalled, but the source was called unreachable."""
         with local_server([("Content-Length", "20")], b"partial", stall=1.5) as url:

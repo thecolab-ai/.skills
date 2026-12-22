@@ -242,6 +242,14 @@ def check_cache():
         support.fetch("https://api.met.no/x", "api.met.no", max_age=1800, timeout=10)
         assert len(calls) == 2  # an expired copy is refetched, never served
 
+    # Regression: a broken reply was kept, so the next hours of runs failed after the source had recovered.
+    point = ["--lat", "-41.29", "--lon", "174.77", "--json"]
+    for argv, broken in ((["forecast", *point], b"<html>busy</html>"), (["history", *point, "--from", "2026-12-01", "--to", "2026-12-02"], b'{"cut":')):
+        asked = []
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), contextlib.redirect_stdout(io.StringIO()), \
+                mock.patch.object(support.nzfetch, "fetch_bytes", lambda url, **_: (asked.append(url) or broken, "", url)):
+            assert [cli.main(argv), cli.main(argv)] == [6, 6] and len(asked) == 2 and not list(Path(folder).glob("*.json")), (argv, asked)
+
 
 CHECKS = (check_forecast, check_history, check_formulas, check_errors, check_cache)
 

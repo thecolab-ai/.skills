@@ -243,6 +243,21 @@ def check_cli():
     def blocked(url):
         raise support.nzfetch.RateLimited("busy", retry_after="120")
 
+    # Regression: a broken reply was kept for a day, so runs went on failing after NOAA had recovered.
+    day = ["--station", DUNEDIN, "--from", "2026-10-08", "--to", "2026-10-08", "--json"]
+    for argv in (["stations", "--json"], ["daily", *day], ["hourly", *day]):
+        asked = []
+
+        def broken(url, **_):
+            asked.append(url)
+            good = argv[0] == "daily" and "/search/" in url
+            return (empty if "-180" in url else SEARCH.replace(b"NZM00093110", DUNEDIN.encode())) if good else b"<html>busy</html>", "", url
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), mock.patch.object(support.nzfetch, "fetch_bytes", broken), \
+                mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(io.StringIO()):
+            codes = [cli.main(argv), cli.main(argv)]
+        assert codes == [6, 6] and asked.count(asked[-1]) == 2, (argv, codes, asked)
+
     code, payload, _ = run(["stations"], blocked)
     assert code == 4 and payload["error"]["type"] == "blocked" and payload["error"]["retry_after"] == "120"
 

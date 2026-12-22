@@ -109,7 +109,11 @@ def load(satellite: str, window: str, now: datetime) -> tuple[list[dict[str, Any
         raise SkillError(4, f"network error: {exc}", exc.retry_after) from exc
     except nzfetch.FetchError as exc:
         raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
-    rows = parse(text, satellite)
+    try:
+        rows = parse(text, satellite)
+    except SkillError as exc:
+        exc.retry_after = nzfetch.earlier_wait()
+        raise
     if not rows:
         raise SkillError(5, "the file is empty for all of Australia and New Zealand, so this satellite's feed is probably down")
     newest = max(row["detected_at"] for row in rows)

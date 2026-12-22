@@ -477,7 +477,7 @@ def cmd_society_websites(args: argparse.Namespace) -> None:
             seen.add(key)
             unique.append(item)
     if not unique:
-        die(f"unexpected DIA society-websites page markup at {DIA_SOCIETIES_URL}: no society links found", code=6)
+        die(f"unexpected DIA society-websites page markup at {DIA_SOCIETIES_URL}: no society links found", code=6, retry_after=nzfetch.earlier_wait())
     payload = {"kind": "society-websites", "source_url": DIA_SOCIETIES_URL, "count": len(unique[: args.limit]), "records": unique[: args.limit]}
     emit(payload, args.json, render_society_websites)
 

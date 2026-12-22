@@ -185,18 +185,31 @@ def fixture_checks():
                 sentinel._fetch(Mock(side_effect=failure), "https://example.test/a.tif")
             except sentinel.SourceError as exc:
                 check(exc.limited == bool(wait), "any reply that asks for a wait stops the scan, and no other does")
+    # Regression: one missing pixel of a large paddock rounded to a share of 0, so the tile counted as showing all of it.
+    with images({"scl": [0] + [9] * (count - 1)}):
+        verdict = sentinel.assess(scene(GOOD), circle, .8)
+        check(verdict[1]["pixels_outside_image"] == 1 and sentinel.off_image(verdict) == 1 / verdict[1]["pixels"], "one missing pixel is counted")
+    # Regression: a rate limit that named no wait, then a 404 on the retry, read as an ordinary unreadable file.
+    failure = sentinel.nzfetch.FetchError("HTTP 404 from x")
+    failure.asked_to_wait = True
+    try:
+        sentinel._fetch(Mock(side_effect=failure), "https://example.test/a.tif")
+        check(False, "a failed fetch is an error")
+    except sentinel.SourceError as exc:
+        check(exc.limited and exc.retry_after is None and "fewer requests" in str(exc), "a rate limit without a wait stops the scan and is named")
+
     def unread(name, code, wait=None):
         url = f"https://example.test/{name}"
         return sentinel.Unreadable({"image": name}, sentinel.SourceError(f"network error: {name} failed", code, wait, url=url))
 
     blocked, down = unread("blocked.tif", 4), unread("down.tif", 5, "90")
-    with patch.object(sentinel, "assess", side_effect=[blocked, ("outside_image", {})]):
+    with patch.object(sentinel, "assess", side_effect=[blocked, ("outside_image", {"pixels": 9, "pixels_outside_image": 9})]):
         fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 4, "a neighbour that misses the paddock does not hide a block")
     # Regression: cloud over the part of the paddock one tile shows hid that the other tile could not be read.
     def cloud(off):
-        return "cloud_or_shadow", {"ground_shares": {"cloud_or_shadow": 1 - off, "outside_image": off}}
+        return "cloud_or_shadow", {"pixels": 10000, "pixels_outside_image": round(off * 10000), "ground_shares": {"cloud_or_shadow": 1 - off, "outside_image": round(off, 4)}}
     clear = (None, {"nz_date": "2026-11-18"})
-    for order, want in (([down, cloud(.3)], None), ([cloud(.3), down], None), ([down, cloud(0)], "no_clear_image"), ([cloud(0)], "no_clear_image"),
+    for order, want in (([down, cloud(.3)], None), ([cloud(.3), down], None), ([cloud(.0001), down], None), ([down, cloud(.0001)], None), ([down, cloud(0)], "no_clear_image"), ([cloud(0)], "no_clear_image"),
                         ([cloud(.3), clear], "clear"), ([down, clear], "clear"), ([cloud(.6), cloud(.4)], "no_clear_image")):
         with patch.object(sentinel, "assess", side_effect=order):
             if want is None:
@@ -216,7 +229,7 @@ def fixture_checks():
                       "both unreadable tiles are reported, the same in either order")
     with images({"scl": [sentinel.SourceError("network error: rate limited", 4, "30", limited=True)]}):
         fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 4, "rate limiting stops the run")
-    with patch.object(sentinel, "assess", return_value=("outside_image", {})) as assessed:
+    with patch.object(sentinel, "assess", return_value=("outside_image", {"pixels": 9, "pixels_outside_image": 9})) as assessed:
         capped = sentinel.scan(groups[1:], circle, .8, 1, 1)
         check(assessed.call_count == 1 and capped["status"] == "partial" and capped["passes_unchecked"] == 1,
               "the image cap holds inside a pass, and a pass cut short is not counted as checked")
