@@ -673,13 +673,18 @@ def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: da
                 item["_dates"] = dated_text(row, cfg, name)
             if "this_week" in cfg and what != "Rubbish bag":
                 item["this_week"] = this_week(row, cfg, name, today)
-                said = fold(item["this_week"]["council_text"])
                 if fold(row[field]).strip() == "none":
-                    # A day of "None" is the standing answer, in the route's words. The text is about one week, but it can contradict it.
-                    item.update(regular_day=None, available=False, council_text=details.get(cfg["standing_text"]) or "None")
-                    if said and not said.startswith("no "):
-                        del item["available"]
-                        item["dates_note"] = "No date given: the council's map lists no collection day here, but its text for this week lists a collection. Check with the council."
+                    # A day of "None" is the standing answer, in the route's words, unless the same record's week text lists a
+                    # collection. However old that text is, the record then contradicts itself and answers nothing.
+                    item["regular_day"] = None
+                    route, said = details.get(cfg["standing_text"]) or "None", clean(row[cfg["this_week"]["text"]])
+                    if said and not fold(said).startswith("no "):
+                        item["dates_note"] = (
+                            f"No answer given: the council's map contradicts itself here. It lists no recycling day (\"{route}\"), but its text "
+                            f"for the week starting {item['this_week']['week_starting']} says \"{said}\". Check with the council."
+                        )
+                    else:
+                        item.update(available=False, council_text=route)
             if "week_group" in cfg and re.search(r"[1-9]", str(row[cfg["week_group"]] or "")):
                 item["_week_group"] = True
             if cfg.get("source_note") and clean(row[cfg["source_note"]]):
@@ -709,11 +714,12 @@ def this_week(row: dict[str, Any], cfg: dict[str, Any], name: str, today: date) 
         start = datetime.fromtimestamp(row[cfg["this_week"]["date"]] / 1000, timezone.utc).date()
     except (TypeError, ValueError, OverflowError):
         raise SourceError(6, f"{name} is missing the date its week text applies to", url=cfg["url"], publisher=name) from None
-    current = start <= today <= start + timedelta(days=6)
-    return {
-        "week_starting": start.isoformat(), "status": "current" if current else "out_of_date",
-        "council_text": clean(row[cfg["this_week"]["text"]]) if current else None,
-    }
+    text = clean(row[cfg["this_week"]["text"]])
+    # The text can cover the week after its own, so it still counts then. It can also be put up a few days early.
+    status = {-1: "next_week", 0: "current", 1: "last_week"}.get((today - start).days // 7, "out_of_date")
+    if status == "last_week" and not re.search(r"(?i)\b(next|every) week\b", text or ""):
+        status = "out_of_date"
+    return {"week_starting": start.isoformat(), "status": status, "council_text": None if status == "out_of_date" else text}
 
 
 def said_for_week(week: dict[str, Any], day: date) -> str | None:
@@ -723,11 +729,11 @@ def said_for_week(week: dict[str, Any], day: date) -> str | None:
     """
     text = week["council_text"] or ""
     ahead = (day - date.fromisoformat(week["week_starting"])).days // 7
-    if ahead not in (0, 1) or not text or fold(text).startswith("no "):
+    if ahead < 0 or fold(text).startswith("no "):
         return None
     for part in text.split("/"):
         match = re.fullmatch(r"(?i)\s*(.+?)\s+(this|next|every) week\s*", part)
-        if match and match.group(2).lower() in (("this", "every") if ahead == 0 else ("next", "every")):
+        if match and match.group(2).lower() in ("every", {0: "this", 1: "next"}.get(ahead)):
             return match.group(1)
     return None
 
@@ -986,7 +992,8 @@ def print_human(command: str, results: list[dict[str, Any]], meta: dict[str, str
                 print(f"    {c['dates_note']}")
             if c.get("this_week"):
                 week = c["this_week"]
-                print(f"    Week starting {week['week_starting']}: {week['council_text'] or 'council text is out of date'}")
+                when = {"last_week": " (last week)", "next_week": " (next week)"}.get(week["status"], "")
+                print(f"    Council text for the week starting {week['week_starting']}{when}: {week['council_text'] or 'council text is out of date'}")
             for label, value in c.get("details", {}).items():
                 print(f"    {label}: {value}")
             if c.get("council_note"):

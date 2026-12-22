@@ -190,7 +190,15 @@ def test_palmerston_north_week_text_expires() -> None:
     assert "this_week" not in bag and recycling["this_week"]["council_text"] == "Bin this week / Crate Next week"
     # Monday the 21st has gone, so the next one is in the text's "next week".
     assert [(d["date"], d["council_text"]) for d in recycling["dates"]] == [("2026-12-28", "Crate")], recycling
+    # Regression: once that next week began, the skill said nothing covered it.
     _, body = run_cli(Web(address, [SAMPLES["palmerston_north_row"]]), "next", "32 The Square", today=date(2026, 12, 28))
+    recycling = body["results"][0]["collections"][1]
+    assert recycling["this_week"]["status"] == "last_week" and "dates_note" not in recycling, recycling
+    assert [(d["date"], d["council_text"]) for d in recycling["dates"]] == [("2026-12-28", "Crate")], recycling
+    # Its Monday in that week has gone, or the text is two weeks old.
+    for today in (date(2026, 12, 29), date(2027, 1, 4)):
+        _, body = run_cli(Web(address, [SAMPLES["palmerston_north_row"]]), "next", "32 The Square", today=today)
+        assert body["results"][0]["collections"][1]["dates"] == [], today
     week = body["results"][0]["collections"][1]["this_week"]
     assert week["status"] == "out_of_date" and week["council_text"] is None
     # Regression: text for a week that has ended still gave a recycling date.
@@ -599,12 +607,22 @@ def test_a_council_saying_no_recycling_is_not_a_recycling_day() -> None:
     # Regression: "No Recycle collection" is about one week, and was given as the council never collecting recycling here.
     item = ask()
     assert item["dates"] == [] and item["regular_day"] == "Monday" and "available" not in item and "No Recycle collection" in item["dates_note"], item
+    # "Every week" goes on past the next week, until the text itself is out of date.
+    for today, want in ((date(2026, 12, 29), ["2027-01-04"]), (date(2027, 1, 4), [])):
+        always = {**row, "CollectionDate": 1797811200000, "CollDescr": "Bin and Crate every week"}
+        item = run_cli(Web(address, [always]), "next", "1 Example Street", today=today)[1]["results"][0]["collections"][1]
+        assert [d["date"] for d in item["dates"]] == want, (today, item)
     # A day field of "None" is the standing answer.
     item = ask(RECYCLE_DAY="None", DESCRIPTION="Collect Bag Every Week - No Recycling")
     assert item["dates"] == [] and item["regular_day"] is None and item["available"] is False and "No Recycling" in item["council_text"], item
     # One live area says both "None" and "Crate this week", so neither can be passed on as the answer.
     item = ask(RECYCLE_DAY="None", CollDescr="Crate this week / Bin Next week")
     assert item["dates"] == [] and item["regular_day"] is None and "available" not in item and "Check with the council" in item["dates_note"], item
+    # Regression: the contradiction was headed "No Recycling", and once the week had passed it became a plain "not collected here".
+    odd = {**row, "RECYCLE_DAY": "None", "DESCRIPTION": "Collect Bag Every Week - No Recycling", "CollDescr": "Crate this week / Bin Next week"}
+    for today in (date(2026, 12, 22), date(2026, 12, 28), date(2027, 1, 20)):
+        item = run_cli(Web(address, [odd]), "next", "1 Example Street", today=today)[1]["results"][0]["collections"][1]
+        assert item["dates"] == [] and not {"available", "council_text"} & item.keys() and "contradicts itself" in item["dates_note"], item
     for text, day, want in (
         ("Bin this week / Crate Next week", "Monday", "Crate"), ("Bin this week / Crate Next week", "Friday", "Bin"),
         ("Crate this week / Bin Next week", "Friday", "Crate"), ("Bin and Crate every week", "Monday", "Bin and Crate"),
