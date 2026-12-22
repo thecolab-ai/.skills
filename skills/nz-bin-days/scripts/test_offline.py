@@ -364,6 +364,13 @@ def test_a_neighbours_record_is_not_this_address() -> None:
         assert ask(number, text)["status"] == "address_not_confirmed", (number, text)
 
 
+def test_highway_abbreviations_are_the_official_road_name() -> None:
+    """Regression: "1826 SH2" searched for roads starting with SH and found none."""
+    for road in ("SH2", "SH 2", "sh-2", "State Hwy 2", "State Highway 2"):
+        assert cli.split_address(f"1826 {road}, Napier") == ("1826", 1826, ["state", "hwy", "2", "napier"]), road
+    assert cli.split_address("5 Shaw Road")[2] == ["shaw", "rd"]
+
+
 def test_two_properties_with_the_same_council_text() -> None:
     """Live: two properties 60 km apart are both 1826 State Highway 2 HAWKES BAY."""
     rows = [("1 Example Street HAWKES BAY", "LOT 1 DP 1"), ("1 Example Street HAWKES BAY", "LOT 2 DP 2")]

@@ -146,6 +146,8 @@ def split_address(query: str) -> tuple[str, int, list[str]]:
     unit = re.match(r"(?:flat|unit|apartment|apt)\s+(\w+)[\s,/]+(?=\d)", text)
     if unit:
         text = f"{unit.group(1)}/{text[unit.end():]}"
+    # LINZ writes these roads in full: "SH2" and "SH 2" are "State Highway 2".
+    text = re.sub(r"(?<=[\s,])(?:sh|state\s+(?:highway|hwy))[\s-]*(\d+[a-z]?)\b", r"state highway \1", text)
     match = re.match(r"((?:\w+\s*/\s*)?(\d+)[a-z]?(?:-\d+[a-z]?)?)\b[\s,]+(.+)", text)
     if not match:
         raise InputError("give a street number and road, for example: 9 Richmond Avenue, Taupō")

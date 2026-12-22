@@ -115,6 +115,7 @@ class FixtureTests(unittest.TestCase):
             self.assertTrue(payload['meta']['warnings'][0].startswith('stale:'))
             status, payload = run('summary', '--port', 'marlborough')
             self.assertEqual([r['kind'] for r in payload['results']], ['expected_arrivals'])
+            self.assertTrue(payload['meta']['warnings'][0].startswith('stale:'))
             fetch.reset_mock()
             for port in ('marlborough', 'bluff'):
                 status, payload = run('truck-turns', '--port', port)

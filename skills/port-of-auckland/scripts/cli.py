@@ -459,6 +459,16 @@ def build_parser():
     return parser
 
 
+def dated(payload, port):
+    """The feed's meta, with a warning when a port has stopped updating its page."""
+    meta = payload['meta']
+    if port in ('marlborough', 'bluff'):
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(meta['latest_data'])).days
+        if age > STALE_DAYS:
+            return {**meta, 'warnings': [f'stale: the port last updated this schedule {age} days ago']}
+    return meta
+
+
 def execute(args):
     if getattr(args, 'start', None) and getattr(args, 'end', None) and args.start > args.end:
         raise SkillError('--from must be on or before --to', 2)
@@ -472,24 +482,21 @@ def execute(args):
     if args.command in ('arrivals', 'truck-turns'):
         payload = load_feed(args.port, args.command, args.max_age)
         field = 'arrival' if args.command == 'arrivals' else 'observed_at'
-        meta = payload['meta']
-        if args.port in ('marlborough', 'bluff'):
-            age = (datetime.now(timezone.utc) - datetime.fromisoformat(meta['latest_data'])).days
-            if age > STALE_DAYS:
-                meta = {**meta, 'warnings': [f'stale: the port last updated this schedule {age} days ago']}
+        meta = dated(payload, args.port) if args.command == 'arrivals' else payload['meta']
         return result_envelope(filter_records(payload['results'], args, field), meta)
     arrivals = load_feed(args.port, 'arrivals', args.max_age)
+    meta = dated(arrivals, args.port)
     counts = Counter(r['arrival'][:10] for r in arrivals['results'] if r.get('arrival'))
     vessel_count = len({r['vessel'] for r in arrivals['results']})
     records = [
         {'kind': 'expected_arrivals', 'port': args.port, 'vessel_calls': len(arrivals['results']),
          'distinct_vessels': vessel_count, 'calls_by_nz_date': dict(sorted(counts.items())),
          'caveat': 'Vessel calls are schedule entries, including berth shifts; they do not measure truck demand.',
-         **arrivals['meta']}]
+         **meta}]
     if (args.port, 'truck-turns') in FEEDS:
         trucks = load_feed(args.port, 'truck-turns', args.max_age)
         records.append({'kind': 'truck_snapshot', 'port': args.port, 'observations': trucks['results'], **trucks['meta']})
-    return result_envelope(records, arrivals['meta'])
+    return result_envelope(records, meta)
 
 
 def print_record(record):

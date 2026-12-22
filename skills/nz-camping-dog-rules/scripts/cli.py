@@ -109,14 +109,21 @@ def rows_at(url: str, publisher: str, fields: list[str], lat: float, lon: float,
     return rows
 
 
-def councils_at(lat: float, lon: float) -> tuple[list[str], bool]:
-    """Councils whose area holds the point. Beaches below the tide line fall outside every council, so look 2 km around those."""
+def councils_within(lat: float, lon: float, within: int) -> set[str]:
     field = "TALB2026_V1_00_NAME"
-    for within in (0, COAST_METRES):
-        names = {str(r[field]) for r in rows_at(BOUNDARIES, BOUNDARY_PUBLISHER, [field], lat, lon, within)} - {OUTSIDE}
-        if names:
-            return sorted({"Auckland" if n.endswith("Local Board Area") else n for n in names}), bool(within)
-    return [], False
+    names = {str(r[field]) for r in rows_at(BOUNDARIES, BOUNDARY_PUBLISHER, [field], lat, lon, within)} - {OUTSIDE}
+    return {"Auckland" if n.endswith("Local Board Area") else n for n in names}
+
+
+def councils_at(lat: float, lon: float, within: int) -> tuple[list[str], list[str], bool]:
+    """Councils whose area holds the point, then others within the distance asked for.
+
+    Beaches below the tide line fall outside every council, so look 2 km around those.
+    """
+    here = councils_within(lat, lon, 0)
+    if not here:
+        return sorted(councils_within(lat, lon, COAST_METRES)), [], True
+    return sorted(here), sorted(councils_within(lat, lon, within) - here) if within else [], False
 
 
 # --- areas -----------------------------------------------------------------
@@ -217,11 +224,11 @@ def cmd_rules(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str,
     if not 0 <= within <= MAX_WITHIN:
         raise InputError(f"--within must be from 0 to {MAX_WITHIN} metres")
     kind = args.command
-    councils, nearby = councils_at(lat, lon)
+    councils, neighbours, offshore = councils_at(lat, lon, within)
     meta = provenance(BOUNDARIES, BOUNDARY_PUBLISHER, licence="CC BY 4.0")
     sources = CAMPING if kind == "camping" else DOGS
     results = []
-    for council in councils:
+    for council in [*councils, *neighbours]:
         if council in sources:
             results.append(record_for(kind, f"{council} Council", council, sources[council], lat, lon, within))
         else:
@@ -232,7 +239,9 @@ def cmd_rules(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str,
         results.append(record_for(kind, DOC_NAME, None, DOC, lat, lon, within))
     for record in results:
         record["point"] = {"lat": lat, "lon": lon}
-        if nearby:
+        if record["council"] in neighbours:
+            record["point_note"] = f"The point is not in this council's area, but the area starts within {within} metres of it."
+        elif offshore and councils:
             record["point_note"] = "The point is outside every council boundary, such as below the tide line. Councils within 2 km were checked."
     read = [r for r in results if r["status"] in ("areas_found", "no_area_at_point")]
     failed = [r for r in results if r["status"] == "source_failed"]

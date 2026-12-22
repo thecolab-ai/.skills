@@ -36,7 +36,7 @@ python3 skills/nz-camping-dog-rules/scripts/cli.py dogs --lat -43.507 --lon 172.
 python3 skills/nz-camping-dog-rules/scripts/cli.py coverage --json
 ```
 
-Give a WGS84 latitude and longitude. For a place name, get coordinates from `osm-nz` or another place skill first, and check you have the right place. `--within` (up to 2000 metres) also lists nearby areas.
+Give a WGS84 latitude and longitude. For a place name, get coordinates from `osm-nz` or another place skill first, and check you have the right place. `--within` (up to 2000 metres) also lists nearby areas, including those of a council across the boundary.
 
 ## Rules for using the answer
 

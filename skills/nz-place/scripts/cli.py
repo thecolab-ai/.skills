@@ -248,10 +248,14 @@ def parse_address(text: str) -> dict[str, Any]:
         raise CliError(2, "give a street number and road, for example '40 Gillies Avenue, Epsom'; use the place command for a place name")
     rest = match["rest"]
     # A postcode can sit anywhere after the road ("Gillies Avenue, 1023 Epsom"). No LINZ road name has a four-digit number.
-    postcode = r"(?<!state highway)(?<!state hwy)(?<!\bsh)(?<![\s,(])[\s,(]+(\d{4})(?![^\s,.;)])"
-    for dropped in re.findall(postcode, rest, re.IGNORECASE):
-        notes.append(f"Ignored postcode {dropped}: the source has no postcodes.")
-    rest = re.sub(postcode, "", rest, flags=re.IGNORECASE)
+    def drop(found: re.Match) -> str:
+        before = tokens(rest[:found.start()])
+        if not before or before[-1] == "sh":
+            return found[0]
+        notes.append(f"Ignored postcode {found[0]}: the source has no postcodes.")
+        return " "
+
+    rest = re.sub(r"(?<![\w/])(?<!\d-)\d{4}(?![\w/])(?!-\d)", drop, rest)
     typed = tokens(rest)
     if not typed:
         raise CliError(2, "give a road name after the street number")
@@ -368,7 +372,7 @@ def like_pattern(name: str) -> str:
 
 
 def cmd_place(args: argparse.Namespace) -> dict[str, Any]:
-    name = re.sub(r"\s+", " ", args.name).strip()
+    name = re.sub(r"\s*/\s*", "/", re.sub(r"\s+", " ", args.name).strip())
     if not re.fullmatch(r"[A-Za-z0-9 '()./,&-]{2,80}", fold(name)):
         raise CliError(2, "place name must be 2 to 80 letters, digits, spaces or ' ( ) . / , & -", source_url=PLACE_LAYER)
     wanted = tokens(name)
@@ -376,6 +380,8 @@ def cmd_place(args: argparse.Namespace) -> dict[str, Any]:
     for short, full in (("Mt", "Mount"), ("St", "Saint")):
         spellings |= {re.sub(rf"\b{short}\b\.?", full, name, flags=re.IGNORECASE),
                       re.sub(rf"\b{full}\b", short, name, flags=re.IGNORECASE)}
+    # Dual names are stored with and without spaces around the slash.
+    spellings |= {spelling.replace("/", " / ") for spelling in spellings}
     patterns = sorted({like_pattern(spelling) for spelling in spellings})
     query = {"returnGeometry": "true", "outSR": 4326}
     # Dual names are stored as "Aoraki/Mount Cook" or "A / B"; either half counts as the name.

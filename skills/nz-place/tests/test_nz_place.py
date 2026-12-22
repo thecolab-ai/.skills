@@ -6,6 +6,7 @@ import io
 import json
 import sys
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -72,7 +73,8 @@ class AddressTests(unittest.TestCase):
 
     def test_a_postcode_is_ignored_wherever_it_is_written(self):
         for text in ("40 Gillies Avenue, 1023 Epsom", "40 Gillies Avenue 1023, Epsom, Auckland", "40 Gillies Ave, Epsom 1023 Auckland", "40 Gillies Ave, Epsom, 1023, NZ",
-                     "40 Gillies Avenue, Epsom 1023.", "40 Gillies Avenue, Epsom (1023)"):
+                     "40 Gillies Avenue, Epsom 1023.", "40 Gillies Avenue, Epsom (1023)", "40 Gillies Avenue, Epsom 1023!", "40 Gillies Avenue, Epsom [1023]",
+                     "40 Gillies Avenue, Epsom - 1023", "40 Gillies Avenue, Epsom-1023", "40 Gillies Avenue, Epsom \"1023\""):
             _, data, _ = run("address", text, "--no-areas", "--json")
             self.assertEqual([r["full_address"] for r in data["results"]], ["40 Gillies Avenue, Epsom, Auckland"], text)
             self.assertIn("Ignored postcode 1023", " ".join(data["notes"]))
@@ -145,6 +147,15 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual({r["name"] for r in data["results"]}, {"Taupō"})
         _, data, _ = run("place", "Aoraki", "--json")
         self.assertIn("Aoraki/Mount Cook", {r["name"] for r in data["results"]})
+
+    def test_a_dual_name_matches_with_any_spacing_round_the_slash(self):
+        """Regression: "Aoraki / Mount Cook" was not found, because the source writes it without spaces."""
+        for text in ("Aoraki / Mount Cook", "Aoraki/ Mount Cook", "Aoraki/Mt Cook"):
+            _, data, fake = run("place", text, "--no-areas", "--json")
+            self.assertIn("Aoraki/Mount Cook", {r["name"] for r in data["results"]}, text)
+            asked = urllib.parse.unquote_plus(fake.urls[0])
+            for form in ("Aoraki/Mount Cook", "Aoraki / Mount Cook"):
+                self.assertIn(f"name LIKE '{cli.like_pattern(form)}'", asked, text)
 
     def test_name_without_a_location(self):
         self.assertIsNone(FIXTURE["places"][-1]["geometry"])

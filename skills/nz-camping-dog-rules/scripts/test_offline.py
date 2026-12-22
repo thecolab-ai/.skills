@@ -47,6 +47,16 @@ def run_cli(web: Web, *argv: str) -> tuple[int, dict]:
     return code, json.loads(out.getvalue())
 
 
+def test_within_also_asks_the_council_across_the_boundary() -> None:
+    """Regression: areas 2 km away were left out without a word when they were in the next council's area."""
+    web = Web(["Christchurch City"], {CHCH_DOGS: []}, near={DOGS["Waimakariri District"]["url"]: []}, coast=["Waimakariri District", "Example District"])
+    assert [r["council"] for r in run_cli(web, "dogs", *HERE)[1]["results"]] == ["Christchurch City"]
+    code, body = run_cli(web, "dogs", *HERE, "--within", "2000")
+    assert (code, [(r["council"], r["status"]) for r in body["results"]]) == (0, [
+        ("Christchurch City", "no_area_at_point"), ("Example District", "no_map_found"), ("Waimakariri District", "no_area_at_point")])
+    assert "point_note" not in body["results"][0] and "within 2000 metres" in body["results"][2]["point_note"]
+
+
 CHCH_CAMP, CHCH_DOGS = CAMPING["Christchurch City"]["url"], DOGS["Christchurch City"]["url"]
 
 
