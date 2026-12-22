@@ -48,8 +48,9 @@ python3 skills/nz-lines-companies/scripts/cli.py worst-feeders --company Northpo
   whether the other causes add up to the published total without it.
 - `minutes_without_power` (SAIDI) and `power_cuts_per_customer` (SAIFI) are
   averages over all customers. Nobody gets exactly that. Planned work is
-  included; use `unplanned_minutes` for faults. It is null, with a line in
-  `meta.warnings`, when the published causes do not add up to the published total.
+  included; use `unplanned_minutes` for faults. It is the sum of the published
+  causes. `meta.warnings` gives both figures when they differ from the published
+  total, and it is null when they differ by more than 1%.
 - One storm can dominate a year: The Power Company shows 2,485 unplanned minutes
   in 2026. Use `--from` to show several years before calling a company worse.
 - `interruptions` lists high-voltage events only. A fault that took out a few

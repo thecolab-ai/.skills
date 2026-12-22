@@ -34,7 +34,7 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
 
 def outage(result: subprocess.CompletedProcess[str]) -> bool:
     text = result.stderr.lower()
-    return any(marker in text for marker in ("network error", "timed out", "http 429", "http 500", "http 502", "http 503", "http 504"))
+    return any(marker in text for marker in ("network error", "timed out", "http 405", "http 429", "http 500", "http 502", "http 503", "http 504"))
 
 
 class FakeResponse:

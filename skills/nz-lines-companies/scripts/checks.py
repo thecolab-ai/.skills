@@ -127,6 +127,18 @@ def run() -> None:
     assert data["results"][0]["unplanned_cuts_per_customer"] is None and "Northpower 2026" in data["meta"]["warnings"][0], data
     _, data = call(recast("Northpower", "SAIDI", "Planned interruption", "NA"), "reliability", "--company", "Northpower")
     assert (data["results"][0]["planned_minutes"], data["results"][0]["unplanned_minutes"]) == (None, None), data
+    # Regression: causes up to 1% off the published total were said to add up to it. Northpower's come to 581.1.
+    weather = next(r["minutes"] for r in call(live, "reliability", "--company", "Northpower", "--by-cause")[1]["results"] if r["cause"] == "Adverse weather")
+    off = recast("Northpower", "SAIDI", "Adverse weather", str(weather - 4))
+    _, data = call(off, "reliability", "--company", "Northpower", "--by-cause")
+    said = data["meta"]["warnings"][0]
+    assert data["meta"]["complete"] is False and "do not add up to the published total (577." in said and "581." in said, data["meta"]
+    for argv in (("reliability", "--company", "Northpower"), ("compare", "Northpower", "Nelson")):
+        _, data = call(off, *argv)
+        assert abs(data["results"][0]["unplanned_minutes"] - (north["unplanned_minutes"] - 4)) < 0.11 and data["meta"]["complete"] is False, data
+        assert "slightly out for Northpower 2026 (577." in data["meta"]["warnings"][0], data["meta"]
+    # A gap that does not show in the figures is not a gap.
+    assert "warnings" not in call(recast("Northpower", "SAIDI", "Adverse weather", str(weather)), "reliability", "--company", "Northpower")[1]["meta"]
     # A blank or NA figure must be said, not left as a null in an answer marked complete.
     def no_profit(text: str) -> str:
         lines = text.split("\n")

@@ -126,13 +126,15 @@ def performance() -> tuple[dict[tuple[str, int], dict[str, Any]], dict[str, Any]
 
 PLANNED = "Planned interruption"
 HEADLINES = {"SAIDI": "minutes_without_power", "SAIFI": "power_cuts_per_customer"}
+# A gap this small does not show in the figures given: minutes to one decimal, power cuts to two.
+SAME = {"SAIDI": 0.0501, "SAIFI": 0.00501}
 SPLIT_NOTE = "INCOMPLETE: unplanned figures are left out for {}, where the published causes do not add up to the published total; see --by-cause."
 
 
 def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
-    """Planned is one published figure. Unplanned is a sum, so it is given only if every cause adds up to the published total.
+    """Planned is one published figure. Unplanned is a sum, so it is given only if the causes come within 1% of the published total.
 
-    A blank cause can mean none or not disclosed. Agreement with the total tells them apart.
+    A blank cause can mean none or not disclosed. Agreement with the total tells them apart. mismatch() says how far apart they are.
     """
     causes, places = entry[measure], 1 if measure == "SAIDI" else 2
     if planned:
@@ -150,9 +152,26 @@ def blank_warning(rows: list[dict[str, Any]], names: tuple[str, ...]) -> list[st
     return [f"INCOMPLETE: the source has no {'; no '.join(gaps)}."] if gaps else []
 
 
-def split_warning(rows: list[dict[str, Any]]) -> list[str]:
-    short = [f"{row['company']} {row['year']}" for row in rows if None in (row["unplanned_minutes"], row["unplanned_cuts_per_customer"])]
-    return [SPLIT_NOTE.format(", ".join(short))] if short else []
+def mismatch(entry: dict[str, Any], measure: str) -> str:
+    """How the causes differ from the published total, or "" where they agree."""
+    known, headline = [amount for amount in entry[measure].values() if amount is not None], entry[HEADLINES[measure]]
+    unit, places = ("minutes", 2) if measure == "SAIDI" else ("power cuts", 3)
+    if headline is None or not known:
+        return f"there are no published {unit} to compare"
+    total = sum(known)
+    return "" if abs(total - headline) <= SAME[measure] else f"{total:.{places}f} {unit} by cause, {headline:.{places}f} published"
+
+
+def split_warning(rows: list[dict[str, Any]], table: dict[tuple[str, int], dict[str, Any]]) -> list[str]:
+    short, near = [], []
+    for row in rows:
+        name, entry = f"{row['company']} {row['year']}", table[row["company"], row["year"]]
+        if None in (row["unplanned_minutes"], row["unplanned_cuts_per_customer"]):
+            short.append(name)
+        near += [f"{name} ({said})" for measure, field in (("SAIDI", "unplanned_minutes"), ("SAIFI", "unplanned_cuts_per_customer"))
+                 if row[field] is not None and (said := mismatch(entry, measure))]
+    return ([SPLIT_NOTE.format(", ".join(short))] if short else []) + (
+        [f"INCOMPLETE: unplanned figures can be slightly out for {', '.join(near)}: the published causes do not quite add up to the published total."] if near else [])
 
 
 def cause_rows(company: str, year: int, entry: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
@@ -163,8 +182,8 @@ def cause_rows(company: str, year: int, entry: dict[str, Any]) -> tuple[list[dic
     for measure, field in (("SAIDI", "minutes"), ("SAIFI", "power_cuts")):
         empty = [row["cause"] for row in rows if row[field] is None]
         gap = f"{company} {year}: the source has no {field} for {', '.join(empty)}" if empty else ""
-        if split(entry, measure, False) is None:
-            warnings.append(f"INCOMPLETE: {gap or f'{company} {year}'}{';' if gap else ':'} the {field} by cause do not add up to the published total.")
+        if said := mismatch(entry, measure):
+            warnings.append(f"INCOMPLETE: {gap or f'{company} {year}'}{';' if gap else ':'} the {field.replace('_', ' ')} by cause do not add up to the published total ({said}).")
         elif empty:
             warnings.append(f"{gap}. The other causes add up to the published total, so it is none or close to it.")
     return rows, warnings
@@ -262,7 +281,7 @@ def cmd_reliability(args):
         rows = [reliability_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
         if not args.company:
             rows.sort(key=lambda r: (r["year"], -(r["unplanned_minutes"] or 0)))
-        warnings += split_warning(rows) + blank_warning(rows, RELIABILITY_TOTALS)
+        warnings += split_warning(rows, table) + blank_warning(rows, RELIABILITY_TOTALS)
         columns = RELIABILITY_COLUMNS
     extra["units"] = RELIABILITY_UNITS
     shown, counts = page(rows, None)
@@ -293,7 +312,7 @@ def cmd_compare(args):
                 entry = table[company, year]
                 rows.append({**reliability_row(company, year, entry), **finance_row(company, year, entry)})
     extra["units"] = f"{RELIABILITY_UNITS}; {FINANCE_UNITS}"
-    warnings = year_gaps(table, companies, years, args.start) + split_warning(rows) + blank_warning(rows, (*RELIABILITY_TOTALS, *FINANCE_FIGURES[1:]))
+    warnings = year_gaps(table, companies, years, args.start) + split_warning(rows, table) + blank_warning(rows, (*RELIABILITY_TOTALS, *FINANCE_FIGURES[1:]))
     shown, counts = page(rows, None)
     return shown, flagged(notes(extra, companies, STORM_NOTE, FINANCE_NOTE), counts, warnings), (
         "company", "year", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers",
