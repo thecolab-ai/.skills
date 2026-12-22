@@ -17,7 +17,7 @@ metadata:
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
   thecolab.pack: "nz-public-data"
-  thecolab.source_url: "https://www.taumataarowai.govt.nz/"
+  thecolab.source_url: "https://catalogue.data.govt.nz/organization/the-water-services-authority"
   thecolab.allowed_domains: "catalogue.data.govt.nz"
   thecolab.last_verified: "2026-12-22"
   thecolab.health: "gated"
