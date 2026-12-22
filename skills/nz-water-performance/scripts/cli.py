@@ -20,8 +20,6 @@ LICENCE = "CC BY 4.0 (drinking water report); CC BY 3.0 NZ (network performance)
 SAFETY = re.compile(r"drinking-water-regulation-report-(20\d{2})")
 NETWORK = re.compile(r"(?:network|national)-environmental-performance-report-(\d{2})-(\d{2})")
 PRIVATE = "Private and Community"
-WITHHELD = "(name withheld: may identify a person)"
-INITIALS = re.compile(r"^\s*[A-Z]( ?& ?[A-Z]| [A-Z])*\.? [A-Z][a-z]+")
 
 ILI = "D-RE3 Infrastructure leakage index - ILI"
 LOSS = "D-RE1 Total drinking water loss across network (m3/year)"
@@ -111,13 +109,6 @@ def catalogue() -> list[dict[str, Any]]:
         raise SkillError(6, f"schema failure: data.govt.nz catalogue answer changed: {exc}") from exc
 
 
-def personal(name: str) -> bool:
-    """A private supply named after a person or family rather than a company or place."""
-    if re.search(r"\b(ltd|limited)\b", name, re.I):
-        return False
-    return bool(INITIALS.match(name)) or "family trust" in name.lower()
-
-
 def figure(raw: str) -> float | int | None:
     if raw in ("", "NULL"):
         return None
@@ -133,13 +124,11 @@ def load_safety(items: list[dict[str, Any]]) -> tuple[Report, dict[str, dict[str
             "Protozoa Barrier", "Bacterial Treatment", "Residual Disinfection", "DWSP Lodged")
     supplies = {}
     for row in report.rows("supply release data.csv", (*base, *counts.values())):
-        private = row["Supplier category"] == PRIVATE
-        name = WITHHELD if private and personal(row["Supply Name"]) else row["Supply Name"]
         supplies[row["Supply ID"].upper()] = {
             "supply_id": row["Supply ID"],
-            "supply": name,
+            "supply": row["Supply Name"],
             "supply_type": row["Supply Type"],
-            "supplier": None if private else row["Supplier Name"],
+            "supplier": row["Supplier Name"],
             "supplier_category": row["Supplier category"],
             "region": row["Region"],
             "population": figure(row["Supply Population"]),
@@ -226,7 +215,7 @@ def cmd_supply(args):
     extra = describe(safety, network)
     extra["note"] = SAFETY_NOTE + " rule_results are published for council and government supplies only."
     return rows, {**extra, **counts}, (
-        "supply_id", "supply", "region", "population", "unsafe_water_notices", "lab_bacteria_exceedances", "lab_chemical_exceedances",
+        "supply_id", "supply", "supplier", "region", "population", "unsafe_water_notices", "lab_bacteria_exceedances", "lab_chemical_exceedances",
         "temporary_advisories", "long_term_advisories_at_year_end", "advisory_days")
 
 
@@ -245,7 +234,7 @@ def cmd_council(args):
     items = catalogue()
     safety, supplies = load_safety(items)
     network, networks = load_networks(items)
-    public = [s for s in supplies.values() if s["supplier"]]
+    public = [s for s in supplies.values() if s["supplier_category"] != PRIVATE]
     name = pick_council(args.name, {s["supplier"] for s in public} | {n["council"] for n in networks})
     by_id = {row["supply_id"].upper(): row for row in networks}
     # The two reports name some providers differently (Watercare), so also join on the supply ID.
@@ -285,7 +274,7 @@ def cmd_rank(args):
     items = catalogue()
     if args.metric in SAFETY_METRICS:
         report, supplies = load_safety(items)
-        pool = [s for s in supplies.values() if s["supplier"] and s["supply_type"] == "Networked supply"]
+        pool = [s for s in supplies.values() if s["supplier_category"] != PRIVATE and s["supply_type"] == "Networked supply"]
         field, owner, trust = SAFETY_METRICS[args.metric], "supplier", None
         extra = describe(report)
         extra["note"] = f"{SAFETY_NOTE} Council and government networked supplies only."
