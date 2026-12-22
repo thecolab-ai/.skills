@@ -6,6 +6,8 @@ Every row value here is planted, and the planted name is invented.
 """
 import argparse
 import contextlib
+from datetime import datetime, timedelta, timezone
+from email.utils import format_datetime
 import http.client
 import io
 import json
@@ -312,6 +314,21 @@ def check_point_states():
         raise outage
     code, out, err = run_cli(['at', preset, *at], all_dead)
     assert code == 5 and '417' in out + err, (code, out, err)
+    # Regression: of several waits, the longest is given, whether each is a date or a number of seconds.
+    soon, later = (format_datetime(datetime.now(timezone.utc) + timedelta(seconds=n), usegmt=True) for n in (30, 600))
+    for waits, longest in (((soon, later), later), ((soon, '600'), '600'), (('30', later), later), (('nonsense', '30'), '30')):
+        def limited(url, params=None, **kwargs):
+            raise cli.ClientError('network error: HTTP 503', 5, 'upstream_http_failure', retry_after=waits[0] if url == dead_url else waits[1])
+        code, out, err = run_cli(['at', preset, *at], limited)
+        assert code == 5 and json.loads(out)['error']['retry_after'] == longest, (waits, out, err)
+    # Regression: a coverage check that was told to wait lost the wait.
+    with patch.object(cli, 'council_areas', side_effect=cli.ClientError('network error: HTTP 429', 4, 'upstream_http_failure', retry_after='600')), \
+            patch.dict(cli.REVIEWED_BY_URL, {cli.layer_key(PLAIN): {'coverage': {'regions': ['Canterbury']}}}):
+        try:
+            cli.point_status(argparse.Namespace(lat=-43.7, lon=171.7, distance=None), None, PLAIN, {}, 0)
+            raise AssertionError('a failed coverage check must be an error')
+        except cli.ClientError as exc:
+            assert exc.details.get('retry_after') == '600', exc.details
     # Regression: a reply cut off part-way escaped as a traceback and lost the features already read.
     cut = MagicMock()
     cut.__enter__.return_value.read1.side_effect = http.client.IncompleteRead(b'')

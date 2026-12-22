@@ -75,6 +75,14 @@ def sheet(url: str, name: str) -> tuple:
     return rows, page.retrieved_at
 
 
+def disagrees(parts: list, whole, slack: float) -> bool:
+    """Do these parts contradict their total? With one missing, the rest can fall short of it but never pass it."""
+    if whole is None:
+        return False
+    over = sum(p or 0 for p in parts) - whole
+    return over > slack or (None not in parts and -over > slack)
+
+
 def title_of(rows: dict) -> str:
     return next((str(v) for r in sorted(rows)[:3] for v in rows[r].values()), "")
 
@@ -93,6 +101,9 @@ def parse_area(rows: dict, words: str) -> tuple:
         if not label:
             continue
         if len(cells) == 1:
+            # A heading is a region, which runs to its own total. A district or total row with no figures looks the same.
+            if region is not None or label.endswith((" District", " City", " total")):
+                raise SkillError(6, f"source format changed: {label} has no figures")
             region = label
             continue
         values = [cells.get(c) for c in range(3, 15)]
@@ -104,6 +115,10 @@ def parse_area(rows: dict, words: str) -> tuple:
                   "total": amount(values[-1]), "by_age_class_years": {age: amount(v) for age, v in zip(AGES[:-1], values)},
                   "withheld_age_classes": [age for age, v in zip(AGES, values) if v == "C"],
                   "missing_age_classes": [age for age, v in zip(AGES, values) if v == ".."], "unit": "hectares"}
+        if record["area"] is None or (level == "district" and region is None) or (level in ("island", "country") and region is not None):
+            raise SkillError(6, f"source format changed: {label} is not where it was in the forest area table")
+        if level == "wood supply region":
+            region = None
         out.append(record)
         if level == "country":
             break
@@ -112,7 +127,7 @@ def parse_area(rows: dict, words: str) -> tuple:
     whole = out[-1]["total"] if found else None
     # Any total can be missing or withheld: compare only what is there. The source's own regional totals can be out by several percent for minor species.
     gap = None if whole is None or None in regions else whole - sum(regions)
-    wrong = whole is not None and (None not in islands and abs(sum(islands) - whole) > 5 or abs(gap or 0) > whole * 0.1)
+    wrong = disagrees(islands, whole, 5) or (whole is not None and (sum(r or 0 for r in regions) - whole > 10 or (gap or 0) > whole * 0.1))
     if not found or len(islands) != 2 or len(regions) != 9 or wrong:
         raise SkillError(6, "the regional forest areas do not add up to the New Zealand total, so the table was not read reliably")
     return out, f"{match[2]}-04-01", gap
@@ -146,7 +161,7 @@ def cmd_area(args) -> Answer:
         notes += (f"In the source, the regional totals add up to {abs(gap):,} hectares {'less' if gap > 0 else 'more'} than the New Zealand total. The figures are shown as published.",)
     withheld = any(r["withheld_age_classes"] for r in chosen)
     if withheld:
-        notes += ("The source prints 'C' instead of a figure for some age classes, and does not define it. Those figures are withheld, not zero.",)
+        notes += ("PARTIAL: the source prints 'C' instead of a figure for some age classes, and does not define it. Those figures are withheld, not zero.",)
     missing = any(r["missing_age_classes"] for r in chosen)
     if missing:
         notes += ("PARTIAL: the source prints '..' (no figure) for some age classes, listed in missing_age_classes. Those areas are unknown, not zero.",)
@@ -212,8 +227,8 @@ def parse_national(rows: dict) -> list:
             continue
         cells = {c: amount(rows[r].get(c)) for c in HARVEST}
         # '..' and 'C' are figures the source says it lacks: returned as missing. An empty cell means the table was misread.
-        totals = (cells[9], cells[17], cells[19])
-        if any(rows[r].get(c) is None for c in HARVEST) or (None not in totals and abs(totals[0] + totals[1] - totals[2]) > 2):
+        sums = ((range(3, 9), 9), ([c for c in HARVEST if 10 <= c <= 16], 17), ((9, 17), 19))
+        if any(rows[r].get(c) is None for c in HARVEST) or any(disagrees([cells[c] for c in parts], cells[total], 2) for parts, total in sums):
             raise SkillError(6, f"the harvest figures for {year} are incomplete or do not add up")
         out.append({"year_ended_31_march": year, "area": "New Zealand", "status": {"R": "revised", "P": "provisional"}.get(rows[r].get(2)),
                     "planted_forest": {HARVEST[c]: cells[c] for c in range(10, 18) if c in cells}, "indigenous_forest": {HARVEST[c]: cells[c] for c in range(3, 10)},
@@ -308,13 +323,7 @@ def cmd_exports(args) -> Answer:
     chosen = quarters[:args.quarters]
     for when, _ in chosen:
         for part in (0, 1):
-            whole = figures["Grand Total", when][part]
-            parts = [figures[n, when][part] for n in names if n != "Grand Total"]
-            if whole is None:
-                continue  # nothing to check against; the total itself is returned as missing
-            over = sum(p or 0 for p in parts) - whole
-            # With a figure missing, the rest can only fall short of the total, never pass it.
-            if over > max(5, whole * 0.001) or (None not in parts and -over > max(5, whole * 0.001)):
+            if disagrees([figures[n, when][part] for n in names if n != "Grand Total"], figures["Grand Total", when][part], 5):
                 raise SkillError(6, f"the {when} export figures do not add up to the published total")
     results = [{"quarter_ended": when, "status": status, args.by: n, "product": args.product, "quantity": figures[n, when][0], "quantity_unit": "cubic metres",
                 "value_fob": figures[n, when][1], "value_unit": "thousand NZ dollars, free on board"} for when, status in chosen for n in wanted]

@@ -77,6 +77,27 @@ class SheetTests(unittest.TestCase):
         self.fails(cli.parse_area, edited("area", {(94, 14): 12000.0}), "cypress species")
         self.fails(cli.parse_area, {r: x for r, x in SHEETS["area"].items() if r < 80}, "cypress species")
 
+    def test_a_row_with_no_figures_is_not_a_region(self):
+        """Regression: a district left blank became the region's name, so Northland's total was given as Far North's."""
+        rows = SHEETS["area"]
+        regions = [r["area"] for r in cli.parse_area(rows, "cypress species")[0] if r["level"] == "wood supply region"]
+        self.assertEqual((regions[0], len(regions)), ("Northland", 9))
+        for label in ("Far North District", "Region total", "North Island total", "New Zealand total"):
+            at = next(r for r, cells in rows.items() if cells.get(2) == label)
+            self.fails(cli.parse_area, {**rows, at: {2: label}}, "cypress species")
+
+    def test_known_parts_never_pass_the_total(self):
+        """Regression: one missing part switched off the check, so contradictory figures were printed."""
+        row = {cli.footnoted(cells.get(1)): r for r, cells in SHEETS["national"].items()}[2026]
+        whole = SHEETS["national"][row][19]
+        cli.parse_national(edited("national", {(row, 9): ".."}))
+        self.fails(cli.parse_national, edited("national", {(row, 9): "..", (row, 17): whole + 100}))
+        for label, total in (("North Island total", "New Zealand total"), ("Region total", "New Zealand total")):
+            at, end = (next(r for r, cells in SHEETS["area"].items() if cells.get(2) == name) for name in (label, total))
+            self.assertTrue(cli.parse_area(edited("area", {(at, 14): "C"}), "cypress species"))
+            self.fails(cli.parse_area, edited("area", {(at, 14): "C", (end, 14): 100.0}), "cypress species")
+        self.assertEqual([cli.disagrees(p, w, 5) for p, w in (([10, None], 100), ([106, None], 100), ([90, 0], 100), ([96, 0], 100), ([1], None))], [False, True, True, False, False])
+
     def test_national_harvest(self):
         got = cli.parse_national(SHEETS["national"])[-1]
         self.assertEqual((got["year_ended_31_march"], got["status"], got["total"], got["planted_forest"]["saw_logs"]), (2026, "provisional", 32275.475, 7125.16))
@@ -216,6 +237,10 @@ class CommandTests(unittest.TestCase):
             self.assertEqual((code, got["results"][0]["quantity"], got["meta"]["complete"]), (0, None, False))
             self.assertIn("Tauranga 2026-09", " ".join(got["meta"]["notes"]))
         self.assertEqual(ask(edited("exports", {(port, 2): 9e9}), *command, "Napier")[0], 6)
+        # Regression: known ports 100 cubic metres above the total passed when another port was missing.
+        gisborne, end = (next(r for r, cells in SHEETS["exports"].items() if cells.get(1) == name) for name in ("Gisborne", "Grand Total"))
+        known = SHEETS["exports"][end][2] - (cli.amount(SHEETS["exports"][gisborne][2]) or 0)
+        self.assertEqual([ask(edited("exports", {(gisborne, 2): "..", (end, 2): known + off}), *command, "Napier")[0] for off in (0.0, -100.0)], [0, 6])
         far = next(r for r, cells in SHEETS["area"].items() if cells.get(2) == "Far North District")
         page = mock.Mock(body=b'<a href="/assets/content-blocks/downloads/2021-NEFD-tables.xlsx">')
         for mark, complete in ((SHEETS["area"][far][3], True), ("..", False)):

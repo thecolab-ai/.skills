@@ -482,8 +482,9 @@ def get_table(
                       f"{oldest} to {newest}")
     if cut and start:
         note = " ".join(filter(None, (f"--last kept only the newest {len(periods)} of the periods from {start}; leave it out for the rest.", note)))
-    if asked and not start and asked > len(periods):
-        short = f"The table has only {len(periods)} of the {asked} periods asked for; it covers {oldest} to {newest}."
+    if asked and asked > len(periods):
+        between = "".join((f" from {start}" if start else "", f" to {end}" if end else ""))
+        short = f"The table has only {len(periods)} of the {asked} periods asked for{between}; it covers {oldest} to {newest}."
         note = " ".join(filter(None, (short, note)))
     # A period can be there with no figure in it: suppressed, confidential or not collected.
     blank = [", ".join(str(row[k]) for k in ("period", *names)) for row in rows if not row["available"]]

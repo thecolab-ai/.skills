@@ -403,6 +403,14 @@ class InfoshareTests(Offline):
             code, data = self.stock(*bounds)
             self.assertEqual((code, len(data["results"]), data["meta"]["missing_periods"], data["meta"]["complete"]), (0, 4, missing, not missing), bounds)
 
+    def test_a_count_the_dates_cannot_fill_is_said(self):
+        """Regression: --from hid that --last asked for more periods than there are."""
+        self.select_page = re.sub(r"<option[^>]*>2022\s*</option>", "", self.select_page)
+        for bounds, words in ((("--from", "2023", "--last", "500"), "of the 500 periods asked for from 2023;"), (("--to", "2025", "--last", "500"), "asked for to 2025;")):
+            code, data = self.stock(*bounds)
+            self.assertEqual((code, data["meta"]["complete"]), (0, False), bounds)
+            self.assertIn(words, data["meta"]["range_note"])
+
     def test_a_range_past_the_end_of_the_table_is_not_complete(self):
         self.table = "\n".join(line for line in self.table.splitlines() if not line.startswith(("2023", "2024")))
         for bounds, note in ((("--from", "2025", "--to", "2025"), False), (("--from", "2025", "--to", "2026"), True), (("--from", "2025"), False)):

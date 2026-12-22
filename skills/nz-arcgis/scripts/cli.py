@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 import http.client
 import io
 import json
@@ -54,6 +55,17 @@ class ClientError(Exception):
     def __init__(self, message, code=2, category='invalid_input', **details):
         super().__init__(message)
         self.code, self.category, self.details = code, category, details
+
+
+def wait_seconds(value):
+    """Seconds a Retry-After value asks for: a number, or an HTTP date. Neither counts as none."""
+    if str(value).strip().isdigit():
+        return int(value)
+    try:
+        when = parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return 0
+    return ((when if when.tzinfo else when.replace(tzinfo=timezone.utc)) - datetime.now(timezone.utc)).total_seconds()
 
 
 def timestamp(value=None):
@@ -753,7 +765,7 @@ def point_status(args, org, url, metadata, count, areas=None):
             if record_count(coverage['not_covered_url'], filter_params(plain, org)):
                 return dict(result, point_status='outside_coverage', coverage_basis='the publisher marks this place as not mapped')
     except ClientError as exc:
-        raise ClientError(f'the layer returned nothing here, but the coverage check failed, so this is not proof of absence: {exc}', exc.code, exc.category) from None
+        raise ClientError(f'the layer returned nothing here, but the coverage check failed, so this is not proof of absence: {exc}', exc.code, exc.category, **exc.details) from None
     return dict(result, point_status='no_feature_at_point')
 
 
@@ -916,7 +928,7 @@ def at_point(args):
     failed = sum(r['point_status'] == 'request_failed' for r in rows)
     if failed == len(rows):
         waits = [e.details['retry_after'] for e in errors if e.details.get('retry_after')]
-        longest = max(waits, key=lambda w: int(w) if w.isdigit() else math.inf, default=None)
+        longest = max(waits, key=wait_seconds, default=None)
         raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category, **({'retry_after': longest} if longest else {}))
     result = result_envelope(rows, cached_meta('presets.json', timestamp()))
     return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(r.get('incomplete') for r in rows))
