@@ -136,6 +136,14 @@ def spot(lon, lat):
     return {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]}
 
 
+def spots(pairs):
+    """Every place an operator gives for one notice: a Point, a MultiPoint, or None."""
+    found = list(dict.fromkeys(tuple(place['coordinates']) for lon, lat in pairs if (place := spot(lon, lat))))
+    if len(found) < 2:
+        return {'type': 'Point', 'coordinates': list(found[0])} if found else None
+    return {'type': 'MultiPoint', 'coordinates': [list(pair) for pair in found]}
+
+
 def people(value):
     """(count, published text). A range such as '1-10' is kept as text, never turned into a number."""
     if value is None or str(value).strip() == '':
@@ -211,9 +219,8 @@ def parse_cap(utility, payload, meta, now):
         planned = 'planned' in event.lower() and 'unplanned' not in event.lower()
         start, end = when(info.findtext(f'{CAP}onset')), when(info.findtext(f'{CAP}expires'))
         areas = [node.findtext(f'{CAP}areaDesc') or '' for node in info.findall(f'{CAP}area')]
-        first = info.findtext(f'{CAP}area/{CAP}polygon')
-        ring = [tuple(map(float, pair.split(','))) for pair in first.split()] if first else []
-        centre = spot(sum(p[1] for p in ring) / len(ring), sum(p[0] for p in ring) / len(ring)) if ring else None
+        rings = [[tuple(map(float, pair.split(','))) for pair in node.text.split()] for node in info.findall(f'{CAP}area/{CAP}polygon') if node.text]
+        centre = spots((sum(p[1] for p in ring) / len(ring), sum(p[0] for p in ring) / len(ring)) for ring in rings if ring)
         status = 'cancelled' if alert.findtext(f'{CAP}msgType') == 'Cancel' else window(start, end, now) if planned else 'current'
         rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), status, start=start, end=end,
                          area=', '.join(areas), geometry=centre, description=info.findtext(f'{CAP}description'),
@@ -230,9 +237,9 @@ def parse_mainpower(utility, payload, meta, now):
         need(job, 'JobId', 'Type', 'Area', 'CustomersOff', 'StartTime', 'EndTime')
         live.add(job['JobId'])
         steps = [step.get('properties', {}) for step in (job.get('steps') or {}).values()]
-        place = next((s for s in steps if s.get('Lat') is not None and s.get('Status') != 'Restored'), {})
+        places = spots((s.get('Lon'), s.get('Lat')) for s in steps if s.get('Status') != 'Restored')
         rows.append(make(utility, meta, job['JobId'], 'current', start=when(job['StartTime'], form=clock),
-                         end=when(job['EndTime'], form=clock), area=job['Area'], geometry=spot(place.get('Lon'), place.get('Lat')),
+                         end=when(job['EndTime'], form=clock), area=job['Area'], geometry=places,
                          customers=job['CustomersOff'], description=job.get('Updates') or job.get('Reason'),
                          planned=job['Type'] == 'Outage-Planned', source_status=job['Type'],
                          customers_restored=job.get('CustomersRestored')))
@@ -244,9 +251,8 @@ def parse_mainpower(utility, payload, meta, now):
         state = str(job['Status']).lower()
         status = 'resolved' if state == 'complete' else 'cancelled' if 'cancel' in state else window(start, end, now)
         plans = [plan.get('properties', {}) for plan in (job.get('plans') or {}).values()]
-        place = next((p for p in plans if p.get('Lat') is not None), {})
         rows.append(make(utility, meta, job['JobId'], status, start=start, end=end, area=job['Area'],
-                         geometry=spot(place.get('Lon'), place.get('Lat')), customers=job['CustomersOff'],
+                         geometry=spots((p.get('Lon'), p.get('Lat')) for p in plans), customers=job['CustomersOff'],
                          description=job.get('Reason'), planned=True, source_status=job['Status'],
                          alternate_start=when(job.get('AlternateStartTime'), form=clock),
                          alternate_end=when(job.get('AlternateEndTime'), form=clock)))

@@ -500,6 +500,12 @@ def distance_km(first, second):
     return 6371.0088 * 2 * math.asin(math.sqrt(min(1, max(0, value))))
 
 
+def places(row):
+    """Every published point of a notice."""
+    where = row['geometry']['coordinates']
+    return where if row['geometry']['type'] == 'MultiPoint' else [where]
+
+
 def filter_rows(rows, args, meta):
     if getattr(args, 'area', None):
         wanted = plain(args.area)
@@ -514,11 +520,12 @@ def filter_rows(rows, args, meta):
         rows = [row for row in rows if row['geometry'] is not None]
     if getattr(args, 'bbox', None):
         left, bottom, right, top = args.bbox
-        rows = [row for row in rows if left <= row['geometry']['coordinates'][0] <= right and bottom <= row['geometry']['coordinates'][1] <= top]
+        rows = [row for row in rows if any(left <= lon <= right and bottom <= lat <= top for lon, lat in places(row))]
     if args.command == 'near':
-        for row in rows:
-            row['distance_km'] = round(distance_km(args.near, row['geometry']['coordinates']), 3)
-        rows = [row for row in rows if distance_km(args.near, row['geometry']['coordinates']) <= args.radius]
+        gaps = [min(distance_km(args.near, place) for place in places(row)) for row in rows]
+        for row, gap in zip(rows, gaps):
+            row['distance_km'] = round(gap, 3)
+        rows = [row for row, gap in zip(rows, gaps) if gap <= args.radius]
         rows.sort(key=lambda row: row['distance_km'])
     if args.command == 'rail-closures':
         rows = [row for row in rows if (not args.from_date or row['end'] >= args.from_date) and (not args.to_date or row['start'] <= args.to_date)]

@@ -168,13 +168,20 @@ def one_per_network(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     merged: dict[tuple[str, str, str], dict[str, Any]] = {}
     for row in rows:
         first = merged.setdefault((row["council"], row["supply_id"].upper(), fold(row["supply"])), row)
-        differ = [name for name in row if name not in ("supply_id", "supply", "council", "not_available_reason") and row[name] != first.get(name)]
+        differ = [name for name in row if name not in ("supply_id", "supply", "council", "not_available_reason", "conflicting_figures") and row[name] != first.get(name)]
         for name in differ:
             first[name] = None
         if differ:
+            first["conflicting_figures"] = sorted({*first.get("conflicting_figures", []), *differ})
             said = [first.get("not_available_reason"), row.get("not_available_reason"), f"the report gives this network more than once, with different {', '.join(differ)}"]
             first["not_available_reason"] = "; ".join(dict.fromkeys(text for text in said if text))
     return list(merged.values())
+
+
+def conflicts(networks: list[dict[str, Any]]) -> dict[str, Any]:
+    """A warning naming the networks whose repeated rows disagree."""
+    named = [f"{row['supply']} ({row['supply_id']}, {row['council']}): {', '.join(row['conflicting_figures'])}" for row in networks if row.get("conflicting_figures")]
+    return {"warnings": [f"INCOMPLETE: the report gives different figures for the same network, so they are left out: {'; '.join(named)}."], "complete": False} if named else {}
 
 
 def by_supply_id(networks: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
@@ -244,7 +251,8 @@ def cmd_supply(args):
         rows.append({**supply, "rule_results": rules, "network": joined, **({"other_networks_with_this_id": others} if others else {})})
     extra = describe(safety, network)
     extra["note"] = SAFETY_NOTE + " rule_results are published for council and government supplies only."
-    return rows, {**extra, **counts}, (
+    ids = {supply["supply_id"].upper() for supply in shown}
+    return rows, {**extra, **counts, **conflicts([net for net in networks if net["supply_id"].upper() in ids])}, (
         "supply_id", "supply", "supplier", "region", "population", "unsafe_water_notices", "lab_bacteria_exceedances", "lab_chemical_exceedances",
         "temporary_advisories", "long_term_advisories_at_year_end", "advisory_days")
 
@@ -268,26 +276,36 @@ def cmd_council(args):
     name = pick_council(args.name, {s["supplier"] for s in public} | {n["council"] for n in networks})
     by_id = by_supply_id(networks)
     # The two reports name some providers differently (Watercare), so also join on the supply ID.
-    own = {row["supply_id"].upper() for row in networks if row["council"] == name}
-    chosen = [s for s in public if s["supplier"] == name or s["supply_id"].upper() in own]
+    # An ID can also be shared with another council's network, so the supply's own network must be this council's.
+    def runs(supply: dict[str, Any]) -> bool:
+        own, _ = own_network(supply, by_id.get(supply["supply_id"].upper(), []))
+        return supply["supplier"] == name or bool(own and own["council"] == name)
+
+    chosen = [s for s in public if runs(s)]
     listed = {s["supply_id"].upper() for s in chosen}
     rows = []
     for supply in sorted(chosen, key=lambda s: -(s["population"] or 0)):
         own, others = own_network(supply, by_id.get(supply["supply_id"].upper(), []))
         net = own or {}
         rows.append({"provider": name, **supply, "leakage_index": net.get("leakage_index"), "water_lost_m3": net.get("water_lost_m3"),
-                     "household_use_litres_per_day": net.get("household_use_litres_per_day"), "leakage_confidence": net.get("leakage_confidence")})
+                     "household_use_litres_per_day": net.get("household_use_litres_per_day"), "leakage_confidence": net.get("leakage_confidence"),
+                     "not_available_reason": net.get("not_available_reason")})
         rows += [{"provider": name, **other, "safety_data": f"reported under the same supply ID as {supply['supply']}, whose row has the drinking water figures"}
-                 for other in others]
-    # A few networks use an ID that is not in the safety report.
+                 for other in others if other["council"] in (name, net.get("council"))]
+    # A few networks use an ID that is not in the safety report, or is another provider's there.
     for net in networks:
-        if net["council"] == name and net["supply_id"].upper() not in listed:
-            rows.append({"provider": name, **net, "safety_data": "this supply ID is not in the drinking water report"})
+        key = net["supply_id"].upper()
+        if net["council"] == name and key not in listed:
+            theirs = f"in the drinking water report this supply ID is {supplies[key]['supply']}, run by {supplies[key]['supplier']}" if key in supplies else "this supply ID is not in the drinking water report"
+            rows.append({"provider": name, **net, "safety_data": theirs})
     shown, counts = page(rows, args.limit)
+    ids = {row["supply_id"].upper() for row in shown}
+    counts.update(conflicts([net for net in networks if net["supply_id"].upper() in ids and net["council"] in {name, *(row.get("council") for row in shown)}]))
     extra = describe(safety, network)
     extra["note"] = f"{SAFETY_NOTE} {NETWORK_NOTE}"
     return shown, {**extra, **counts}, ("supply_id", "supply", "population", "unsafe_water_notices", "lab_bacteria_exceedances",
-                                       "advisory_days", "leakage_index", "water_lost_m3", "household_use_litres_per_day", "leakage_confidence")
+                                       "advisory_days", "leakage_index", "water_lost_m3", "household_use_litres_per_day", "leakage_confidence",
+                                       "not_available_reason", "safety_data")
 
 
 NETWORK_METRICS = {"leakage": "leakage_index", "water-loss": "water_lost_m3", "consumption": "household_use_litres_per_day"}
@@ -351,6 +369,8 @@ def cmd_rank(args):
     shown, counts = page(rows, args.limit)
     extra.update(metric=args.metric, units=UNITS[args.metric], not_reported=len(pool) - len(reported))
     counts["complete"] = counts["complete"] and not extra["not_reported"]
+    if args.metric in NETWORK_METRICS:
+        counts.update(conflicts([row for row in pool if field in row.get("conflicting_figures", [])]))
     return shown, {**extra, **counts}, columns
 
 

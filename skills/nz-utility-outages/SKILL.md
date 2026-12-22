@@ -105,7 +105,9 @@ or street in the notices. Name one company to go faster: `wellington`,
 `--bbox minLon,minLat,maxLon,maxLat` uses WGS84 longitude then latitude. Filtering
 occurs locally and includes point locations on the box boundary. `near` uses
 haversine distance to the operator's published point, which is representative
-rather than a guaranteed affected-property boundary. Unlocated records are
+rather than a guaranteed affected-property boundary. A notice with several published
+points has a `MultiPoint` geometry; any of them can match, and `distance_km` is to the
+nearest. Unlocated records are
 excluded from spatial matches and counted in `meta.excluded_unlocated`.
 The KiwiRail adapter reads no coordinates: `outages --utility kiwirail --bbox ...`
 returns an unsupported-operation error. Unfiltered GeoJSON may use null geometry.

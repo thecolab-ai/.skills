@@ -61,7 +61,8 @@ python3 skills/nz-water-performance/scripts/cli.py wastewater --council Carterto
 - Two networks can share a supply ID. The one with the supply's name gives its figures;
   `council` lists the other as its own row, and `supply` puts it in
   `other_networks_with_this_id`. Do not add its safety figures twice.
-- A null figure was not reported. `meta.not_reported` counts networks left out of
+- A null figure was not reported, or was given twice with different values:
+  `not_available_reason` and `meta.warnings` say which. `meta.not_reported` counts networks left out of
   a ranking. A council missing from it is not proof of low leakage.
 - In `--by council`, a council that left out a network has `partial_value`, not
   `value`, and is listed after the ranked ones. Never call it the lowest.

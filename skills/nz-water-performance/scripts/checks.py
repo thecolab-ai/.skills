@@ -143,6 +143,18 @@ def run() -> None:
     assert net["water_lost_m3"] is None and net["leakage_index"] == 62 and "different water_lost_m3" in net["not_available_reason"], net
     data = call(clash, "rank", "--metric", "water-loss")[1]
     assert "TEA002" not in [r["supply_id"] for r in data["results"]] and data["meta"]["complete"] is False, data
+    # Regression: the council answer dropped the reason, and called itself complete.
+    data = call(clash, "council", "Southland")[1]
+    row = data["results"][0]
+    assert row["water_lost_m3"] is None and "different water_lost_m3" in row["not_available_reason"], row
+    assert data["meta"]["complete"] is False and "Te Anau (TEA002" in data["meta"]["warnings"][0], data["meta"]
+    # Regression: a network of another council under the same ID was shown as this council's, with its safety figures.
+    border = more("Southland District Council,QUE001,Frankton Zone,310181,,137788,,8.47,4 - Reliable,0,,4 - Reliable\n")
+    assert [r["supply"] for r in call(border, "council", "Queenstown Lakes")[1]["results"]] == ["Queenstown", "Lake Hayes"]
+    rows = call(border, "council", "Southland")[1]["results"]
+    assert [(r["supply"], r["water_lost_m3"], "unsafe_water_notices" in r) for r in rows] == [("Te Anau", 238162, True), ("Frankton Zone", 137788, False)], rows
+    assert "is Queenstown, run by Queenstown Lakes" in rows[1]["safety_data"], rows
+    assert call(border, "supply", "QUE001")[1]["results"][0]["other_networks_with_this_id"][0]["council"] == "Southland District Council"
     print("[PASS] networks sharing an ID are all shown, and one listed twice counts once")
 
     # Regression: a consent with no network ID was given the name of some plant that has none either.

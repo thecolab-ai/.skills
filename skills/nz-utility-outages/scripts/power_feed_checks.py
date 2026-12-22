@@ -131,6 +131,25 @@ def run():
     electra = parsed('electra')[0]
     assert electra['affected_count'] is None and electra['affected_text'] == '1-10' and electra['expected_end_passed'] is True
     assert parsed('waipa')[0]['geometry']['coordinates'] == [175.16, -37.96]
+    # Regression: only the first of several published places could match a search nearby.
+    wide = copy.deepcopy(PAYLOADS)
+    plan = lambda lat, lon: {'properties': {'Lat': lat, 'Lon': lon}}
+    wide['mainpower']['planned_jobs']['J3'] = {**wide['mainpower']['planned_jobs']['J2'], 'JobId': 'J3', 'Status': 'Confirmed',
+                                               'plans': {'a': plan(-42.878, 173.298), 'b': plan(-42.835, 173.286), 'c': plan(-42.835, 173.286), 'd': plan(None, None)}}
+    wide['mainpower']['current_outages']['J1']['steps'].update(t={'properties': {'Status': 'Restored', 'Lat': -44, 'Lon': 172}}, u={'properties': {'Status': 'Verified', 'Lat': -43.5, 'Lon': 172.7}})
+    second = '<area><areaDesc>Farton</areaDesc><polygon>-38.95,176.15 -38.97,176.17</polygon></area></info>'
+    wide['waipa']['details'] = {key: text.replace('</info>', second) for key, text in wide['waipa']['details'].items()}
+    assert [row['geometry'] for row in parsed('mainpower', wide['mainpower'])] == [
+        {'type': 'MultiPoint', 'coordinates': [[172.6, -43.4], [172.7, -43.5]]}, None, {'type': 'MultiPoint', 'coordinates': [[173.298, -42.878], [173.286, -42.835]]}]
+    assert parsed('waipa', wide['waipa'])[0]['geometry']['coordinates'] == [[175.16, -37.96], [176.16, -38.96]]
+    with patch.dict(PAYLOADS, wide):
+        for query, found in ((['near', '--near', '173.286,-42.835', '--radius', '1'], ['J3']), (['near', '--near', '176.16,-38.96', '--radius', '1'], ['0']),
+                             (['outages', '--bbox', '173.28,-42.84,173.29,-42.83'], ['J3']), (['near', '--near', '172,-44', '--radius', '1'], [])):
+            code, text = invoke([*query, '--utility', 'power', '--json'])
+            data = json.loads(text)
+            assert code == 0 and [row['id'] for row in data['results']] == found and all(row.get('distance_km', 0) == 0 for row in data['results']), text
+        code, text = invoke(['near', '--near', '173.286,-42.835', '--radius', '1', '--utility', 'power', '--format', 'geojson'])
+        assert json.loads(text)['features'][0]['geometry']['type'] == 'MultiPoint', text
     everything = json.dumps([parsed(name) for name in feeds.FEEDS])
     assert 'SECRET-ICP' not in everything, 'customer connection numbers must never be returned'
     print('[PASS] fixture times, ranges, points and withheld connection numbers')

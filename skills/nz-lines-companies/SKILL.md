@@ -65,6 +65,7 @@ python3 skills/nz-lines-companies/scripts/cli.py worst-feeders --company Northpo
 - With `--feeder` or another filter, the figures cover the matching records only.
   `meta.partly_matching` says when that leaves some out, and
   `whole_interruption_customer_minutes` is the total for all of them.
+- `count_by_cause` counts an interruption once under each cause its records give.
 - For "my street", try `--location` with the road, suburb or substation, then
   `--feeder`. Each company names feeders its own way.
 - `return_on_investment_percent` is the disclosed post-tax return, including

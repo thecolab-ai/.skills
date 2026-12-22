@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import cli
 from fixture_checks import run
 from power_feed_checks import run as run_power
 
@@ -38,8 +39,8 @@ def main():
             assert all(required <= row.keys() for row in payload['results'])
             for row in payload['results']:
                 if row['geometry']:
-                    lon, lat = row['geometry']['coordinates']
-                    assert -180 <= lon <= 180 and -90 <= lat <= 90
+                    for lon, lat in cli.places(row):
+                        assert -180 <= lon <= 180 and -90 <= lat <= 90
             print(f'[PASS] live {utility}: {len(payload["results"])} normalised records with provenance')
     payload = probe(['outages', '--utility', 'power'])
     if payload is not None:

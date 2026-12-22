@@ -446,7 +446,8 @@ def cmd_interruptions(args):
                                     "the matching records only; whole_interruption_customer_minutes covers them all.")
     causes: dict[str, int] = {}
     for row in rows:
-        causes[row["cause"]] = causes.get(row["cause"], 0) + 1
+        for cause in row["cause"].split("; ") if row["cause"] else ["not stated"]:
+            causes[cause] = causes.get(cause, 0) + 1
     # A disclosure year runs from 1 April to 31 March.
     first, last = f"{oldest - 1}-04-01", f"{newest}-03-31"
     warnings = []
@@ -472,9 +473,14 @@ def cmd_interruptions(args):
         if args.sort == "largest" and any(row["customer_minutes_lost"] is None for row in rows):
             warnings.append("INCOMPLETE: interruptions with unknown customer minutes cannot be ranked, so they are listed last and any of them could be the largest.")
     extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
+    several = sum("; " in (row["cause"] or "") for row in rows)
+    if several:
+        extra["count_by_cause_note"] = f"{several} of the {len(rows)} interruptions have records with different causes and count once under each, so the counts add up to more than the total."
     if not rows:
         extra["empty_note"] = f"No disclosed {company} interruption matches. This does not prove there was no power cut."
-    return shown, flagged(extra, counts, warnings), ("interruption_id", "start", "end", "feeder", "location", "type", "cause", "customers_affected", "customer_minutes_lost")
+    return shown, flagged(extra, counts, warnings), (
+        "interruption_id", "start", "end", "feeder", "location", "type", "cause", "customers_affected", "customer_minutes_lost",
+        *(("records", "records_in_whole_interruption", "whole_interruption_customer_minutes") if partial else ()))
 
 
 FEEDER_MEASURES = {"minutes": "SAIDI", "cuts": "SAIFI", "customer-impact": "Customer impact"}

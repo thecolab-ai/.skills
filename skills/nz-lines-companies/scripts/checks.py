@@ -223,6 +223,23 @@ def run() -> None:
     row = data["results"][0]
     assert (row["customer_minutes_lost"], row["records"], row["records_in_whole_interruption"], row["whole_interruption_customer_minutes"]) == (153600, 3, 4, 273600), row
     assert data["meta"]["partly_matching"].startswith("1 of the 1 interruptions"), data["meta"]
+    # Regression: the text table pointed to the whole total without showing it, and mixed causes had buckets of their own.
+    out = io.StringIO()
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (storm(url), "", url)), redirect_stdout(out):
+        assert cli.main(["interruptions", "--company", "Northpower", "--feeder", "tikipunga"]) == 0
+    assert "whole_interruption_customer_minutes" in out.getvalue().splitlines()[0] and "| 153600 | 3 | 4 | 273600" in out.getvalue(), out.getvalue()
+    first, second = ("F-2-A", "Kamo", "Kamo CB1", "2025/06/01 10:00:00", "2025/06/01 12:00:00", "10", "1200"), ("F-3-A", "Kamo", "Kamo CB1", "2025/06/05 10:00:00", "2025/06/05 12:00:00", "10", "1200")
+    pairs = also(first, first, second, second)
+    def two_causes(url: str) -> bytes:
+        body = pairs(url)
+        if "10a_interruptions" not in url:
+            return body
+        lines = gzip.decompress(body).decode().splitlines(keepends=True)
+        lines[-3], lines[-2] = (line.replace("Human error", "Wildlife") for line in lines[-3:-1])
+        return gzip.compress("".join(lines).encode())
+    data = call(two_causes, "interruptions", "--company", "Northpower", "--from", "2025-06-01", "--to", "2025-06-30")[1]
+    assert {row["cause"] for row in data["results"]} == {"Human error; Wildlife", "Wildlife; Human error"}, data["results"]
+    assert data["meta"]["count_by_cause"] == {"Human error": 2, "Wildlife": 2} and "2 of the 2" in data["meta"]["count_by_cause_note"], data["meta"]
     blank = also(("F-1-A", "Kamo", "Kamo CB1", "2025/06/01 10:00:00", "2025/06/01 12:00:00", "1000", "120000"), ("F-1-A", "Kamo", "Kamo CB1", "2025/06/01 10:00:00", "NA", "NA", "NA"))
     data = call(blank, "interruptions", "--company", "Northpower", "--sort", "largest")[1]
     row = data["results"][-1]
