@@ -397,23 +397,20 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
         clean = {k: str(v) for k, v in params.items() if v is not None}
         url += "?" + urllib.parse.urlencode(clean)
     try:
-        body, _final = request(url, timeout=timeout)
+        return json_reply.fetch_json(url, loads=loads_finite_json, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}", code=4)
+    except json_reply.UnreadableReply as e:
+        die(str(e), code=6)
     except nzfetch.FetchError as e:
         die(str(e), code=5)
-    raw = body.decode("utf-8", "replace")
-    try:
-        return loads_finite_json(raw)
-    except (json.JSONDecodeError, ValueError) as e:
-        die(f"invalid JSON from {url}: {e}", code=6)
 
 
 def em6_items(path: str) -> list[dict[str, Any]]:
     """The readings EM6 publishes for now. There is always one, so none means a failure, not a quiet grid."""
     payload = request_json(path)
     items = payload.get("items") if isinstance(payload, dict) else None
-    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+    if not isinstance(items, list) or not all(isinstance(item, dict) and item for item in items):
         die(f"unexpected JSON from {EM6_BASE + path}: no list of readings", code=6)
     if not items:
         die(f"{EM6_BASE + path} returned no readings", code=5)
@@ -1416,6 +1413,18 @@ def group_customers(properties: dict[str, Any]) -> int | None:
     return total if found else None
 
 
+def feed_list(payload: Any, key: str | None, url: str) -> list[Any]:
+    """The feed's own list, which may be empty. A reply without one is a failure, not "no outages"."""
+    found = payload.get(key) if key and isinstance(payload, dict) else payload
+    if isinstance(found, list):
+        return found
+    problem = payload.get("error") if isinstance(payload, dict) else None
+    if problem:  # map servers send their errors with HTTP 200
+        detail = problem.get("message") or problem.get("code") if isinstance(problem, dict) else problem
+        raise nzfetch.FetchError(f"{url} answered with an error: {str(detail)[:200]}")
+    raise json_reply.UnreadableReply(f"unexpected JSON from {url}: no list of outages")
+
+
 def fetch_vector_outages(include_all: bool) -> list[dict[str, Any]]:
     feeds = [
         (
@@ -1435,7 +1444,7 @@ def fetch_vector_outages(include_all: bool) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for url, status, headers in feeds:
         payload = request_url_json(url, headers=headers)
-        for feature in payload.get("features") or []:
+        for feature in feed_list(payload, "features", url):
             if not isinstance(feature, dict):
                 continue
             props = feature.get("properties") or {}
@@ -1466,7 +1475,7 @@ def fetch_wellington_outages(include_all: bool) -> list[dict[str, Any]]:
     url = "https://www.welectricity.co.nz/outages/getalloutages"
     payload = request_url_json(url)
     records: list[dict[str, Any]] = []
-    for item in payload.get("unplannedOutages") or []:
+    for item in feed_list(payload, "unplannedOutages", url):
         status = clean_text(item.get("timeBasedStatus") or item.get("status") or "current") or "current"
         if not include_all and status.lower() != "current":
             continue
@@ -1486,7 +1495,7 @@ def fetch_wellington_outages(include_all: bool) -> list[dict[str, Any]]:
                 raw=item,
             )
         )
-    for item in payload.get("plannedOutages") or []:
+    for item in feed_list(payload, "plannedOutages", url):
         if clean_text(item.get("status")) == "Cancelled":
             continue
         start = item.get("alternateStartDateTime") if item.get("useAlternateDate") else item.get("outageStartDateTime")
@@ -1520,7 +1529,7 @@ def fetch_orion_outages(include_all: bool) -> list[dict[str, Any]]:
         groups.append(("PlannedOutages", "planned"))
     records: list[dict[str, Any]] = []
     for key, status in groups:
-        for item in payload.get(key) or []:
+        for item in feed_list(payload, key, url):
             if clean_text(item.get("JobStatus")) == "Cancelled":
                 continue
             start = item.get("PlannedStart") if status == "planned" else item.get("TimeDown")
@@ -1560,7 +1569,7 @@ def fetch_powerco_outages(include_all: bool) -> list[dict[str, Any]]:
         },
     )
     records: list[dict[str, Any]] = []
-    for feature in payload.get("features") or []:
+    for feature in feed_list(payload, "features", url):
         attrs = feature.get("attributes") or {}
         status = "planned" if attrs.get("planned_outage") else "current"
         if not include_all and status == "planned":
@@ -1592,7 +1601,7 @@ def fetch_aurora_outages(include_all: bool) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for url, status in feeds:
         payload = request_url_json(url)
-        for feature in payload.get("features") or []:
+        for feature in feed_list(payload, "features", url):
             props = feature.get("properties") or {}
             if clean_text(props.get("eventStatus")) == "Cancelled":
                 continue
@@ -1630,7 +1639,8 @@ def fetch_wel_outages(include_all: bool) -> list[dict[str, Any]]:
         method="POST",
         body={"application": "outages", "emit": True, "type": "FETCH_GROUPED_FAULTS"},
     )
-    grouped = (payload.get("payload") or {}).get("groupedFaults") or []
+    inner = payload.get("payload") if isinstance(payload, dict) else None
+    grouped = feed_list(inner if isinstance(inner, dict) else payload, "groupedFaults", url)
     records: list[dict[str, Any]] = []
     for group in grouped:
         coordinates = None
@@ -1668,7 +1678,7 @@ def fetch_unison_outages(include_all: bool) -> list[dict[str, Any]]:
     url = "https://www.unison.co.nz/api/outages"
     payload = request_url_json(url)
     records: list[dict[str, Any]] = []
-    for item in payload if isinstance(payload, list) else []:
+    for item in feed_list(payload, None, url):
         state = clean_text(item.get("outageState") or item.get("outageStatus") or item.get("outageType")) or "unknown"
         state_key = state.lower()
         if state_key in ("cancelled", "completed"):
@@ -1698,7 +1708,7 @@ def fetch_counties_outages(include_all: bool) -> list[dict[str, Any]]:
     planned_url = "https://api.integration.countiesenergy.co.nz/user/v1.0/shutdowns"
     records: list[dict[str, Any]] = []
     unplanned = request_url_json(unplanned_url)
-    for item in unplanned.get("service_orders") or []:
+    for item in feed_list(unplanned, "service_orders", unplanned_url):
         records.append(
             outage_record(
                 "counties",
@@ -1718,7 +1728,7 @@ def fetch_counties_outages(include_all: bool) -> list[dict[str, Any]]:
             )
         )
     planned = request_url_json(planned_url)
-    for item in planned.get("planned_outages") or []:
+    for item in feed_list(planned, "planned_outages", planned_url):
         periods = item.get("shutdownPeriods") or []
         start = periods[0].get("start") if periods and isinstance(periods[0], dict) else item.get("shutdownDateTime")
         end = periods[-1].get("end") if periods and isinstance(periods[-1], dict) else None
@@ -1749,7 +1759,11 @@ def fetch_top_outages(include_all: bool) -> list[dict[str, Any]]:
     url = "https://outages.topenergy.co.nz/api/outages/regions"
     payload = request_url_json(url)
     records: list[dict[str, Any]] = []
-    for item in payload.get("active") or []:
+    if isinstance(payload, dict) and payload.get("no_results") is True:  # how this feed says "none"
+        return records
+    if isinstance(payload, dict) and ("active" in payload or "planned" in payload):
+        payload = {"active": [], "planned": [], **payload}  # either list may be left out
+    for item in feed_list(payload, "active", url):
         records.append(
             outage_record(
                 "top",
@@ -1765,7 +1779,7 @@ def fetch_top_outages(include_all: bool) -> list[dict[str, Any]]:
                 raw=item,
             )
         )
-    for item in payload.get("planned") or []:
+    for item in feed_list(payload, "planned", url):
         if not include_all and not item.get("isActive"):
             continue
         records.append(
@@ -1915,7 +1929,7 @@ def cmd_outages(args: argparse.Namespace) -> None:
         low_errors = [e.lower() for e in errors]
         if all("blocked" in e or "ratelimited" in e or "rate_limited" in e or "http 429" in e or "http 403" in e for e in low_errors):
             raise SystemExit(4)
-        if all("invalid json" in e or "non-finite" in e for e in low_errors):
+        if all("invalid json" in e or "unexpected json" in e or "non-finite" in e for e in low_errors):
             raise SystemExit(6)
         raise SystemExit(5)
 

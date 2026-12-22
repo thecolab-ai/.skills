@@ -420,9 +420,27 @@ def test_empty_outage_answer_names_networks_and_claims_nothing() -> None:
 def test_no_em6_readings_is_a_failure() -> None:
     """Regression: an empty reply gave a count of 0 and exit 0."""
     for command in ("spot", "carbon"):
-        for body, code in ((b"", 6), (b"<h1>Down for maintenance</h1>", 6), (b"null", 6), (b"{}", 6), (b'{"items":null}', 6), (b'{"items":["x"]}', 6), (b'{"items":[]}', 5)):
+        for body, code in ((b"", 6), (b"<h1>Down for maintenance</h1>", 6), (b"null", 6), (b"{}", 6), (b'{"items":null}', 6), (b'{"items":["x"]}', 6), (b'{"items":[{}]}', 6), (b'{"items":[]}', 5)):
             rc, out, err, _ = _run([command, "--json"], lambda u: body)
             assert (rc, out) == (code, "") and err, (command, body, rc, out)
+
+
+def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
+    """Regression: an ArcGIS error sent with HTTP 200 was reported as no outages."""
+    failed = b'{"error":{"code":500,"message":"Error performing query operation","details":[]}}'
+    for company in cli.OUTAGE_FETCHERS:
+        for body, code in ((failed, 5), (b"{}", 6), (b"null", 6), (b'"soon"', 6)):
+            rc, out, _, _ = _run(["outages", "--company", company, "--all", "--json"], lambda u: body)
+            assert rc == code and json.loads(out)["errors"], (company, body, rc, out[:300])
+    # What each source really sends when it has none.
+    none = {"vector": b'{"type":"FeatureCollection","features":[]}', "wellington": b'{"unplannedOutages":[],"plannedOutages":[]}',
+            "orion": b'{"CurrentOutages":[],"RecentOutages":[],"PlannedOutages":[]}', "powerco": b'{"features":[]}',
+            "aurora": b'{"type":"FeatureCollection","features":[]}', "wel": b'{"type":"x","payload":{"groupedFaults":[],"properties":[]}}',
+            "unison": b"[]", "counties": b'{"service_orders":[],"planned_outages":[]}', "top": b'{"no_results":true}'}
+    assert set(none) == set(cli.OUTAGE_FETCHERS)
+    for company, body in none.items():
+        rc, out, _, _ = _run(["outages", "--company", company, "--all", "--json"], lambda u: body)
+        assert (rc, json.loads(out)["errors"], json.loads(out)["count"]) == (0, [], 0), (company, rc, out[:300])
 
 
 def test_rate_limited_outage_feed_exits_4() -> None:
@@ -451,6 +469,7 @@ def main() -> int:
     test_energy_margin_adds_rpca_margins()
     test_empty_outage_answer_names_networks_and_claims_nothing()
     test_no_em6_readings_is_a_failure()
+    test_outage_reply_without_a_list_is_not_zero_outages()
     test_rate_limited_outage_feed_exits_4()
     print("[PASS] nz-electricity prices, market share, margins, demand, NZ date, Powerco/Unison filters, and fail-closed contract tests")
     return 0

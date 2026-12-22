@@ -76,8 +76,12 @@ class SpeciesTests(unittest.TestCase):
 
     def test_unreadable_success_never_uses_the_copy(self):
         def status(body, content_type):
+            def fetch_bytes(url, *, is_challenge, **_options):
+                if is_challenge(body.decode()):
+                    raise cli.nzfetch.Blocked(url)
+                return body, content_type, url
             out = io.StringIO()
-            with mock.patch.object(cli.nzfetch, "fetch_bytes", return_value=(body, content_type, "")), contextlib.redirect_stdout(out):
+            with mock.patch.object(cli.nzfetch, "fetch_bytes", fetch_bytes), contextlib.redirect_stdout(out):
                 code = cli.main(["status", "kākāpō", "--json"])
             return code, json.loads(out.getvalue())
         for body in (b"", b" \n", b"<html><h1>Down for maintenance</h1></html>", b"{", b"null", b"[]"):

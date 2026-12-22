@@ -485,6 +485,29 @@ class NzfetchTests(unittest.TestCase):
         urlopen.assert_called_once()
         self.assertEqual(opener.open.call_count, 2)
 
+    def test_published_data_may_contain_block_page_words(self):
+        """Regression: a search that found the book "Just a moment" was reported as blocked."""
+        for marker in ("Just a moment", "Attention required", "awswaf"):
+            self.assertFalse(nzfetch._looks_like_challenge('\ufeff {"title": "%s"}' % marker, "application/json", expected_json=True))
+            self.assertFalse(nzfetch._looks_like_challenge('[{"title": "%s"}]' % marker, "text/html"))
+            for page in ("<title>%s</title>", "{%s", "%s"):
+                self.assertTrue(nzfetch._looks_like_challenge(page % marker, "text/html"), page)
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_callers_own_block_test_is_retried_through_the_proxy(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example.test:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        urlopen.return_value = FakeResponse(b"The requested URL was rejected")
+        build_opener.return_value.open.return_value = FakeResponse(b"data")
+        def rejected(text):
+            return "rejected" in text
+        self.assertEqual(nzfetch.fetch_bytes("https://example.test/data", is_challenge=rejected)[0], b"data")
+        urlopen.return_value = FakeResponse(b"The requested URL was rejected")  # a response can be read once
+        build_opener.return_value.open.return_value = FakeResponse(b"The requested URL was rejected")
+        with self.assertRaises(nzfetch.Blocked):
+            nzfetch.fetch_bytes("https://example.test/data", is_challenge=rejected)
+
     @mock.patch("nzfetch.urllib.request.build_opener")
     @mock.patch("nzfetch.urllib.request.urlopen")
     def test_successful_proxy_attempt_returns_normally(self, urlopen, build_opener):

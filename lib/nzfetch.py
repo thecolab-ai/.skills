@@ -65,7 +65,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 
 # Keep the UA version and the sec-ch-ua brand list in sync — a real Chrome sends a
 # UA and Client-Hints that agree, and a mismatch is itself a bot signal. Bump this
@@ -462,19 +462,32 @@ _CHALLENGE_MARKERS = (
 )
 
 
+def _is_json_document(body: str) -> bool:
+    """True for a complete JSON object or array."""
+    text = body.lstrip("\ufeff").strip()
+    if text[:1] not in ("{", "["):
+        return False
+    try:
+        json.loads(text)
+    except (ValueError, RecursionError):
+        return False
+    return True
+
+
 def _looks_like_challenge(
     body: str, content_type: str, *, expected_json: bool = False
 ) -> bool:
     """True if the response is a bot-wall interstitial rather than the real page.
 
     Two signals: (1) a reliable challenge fingerprint anywhere in the body — a
-    real page never contains these; (2) ONLY when the caller expected JSON, an
+    real page never contains these, but published data can ("Just a moment" is a
+    book title), so a body that parses as JSON is data; (2) ONLY when the caller expected JSON, an
     HTML body / markup (an API answering with an interstitial instead of data).
     Plain HTML or XML on its own is NOT flagged — legitimate HTML-scraper and
     OData/RSS/XML skills fetch exactly that."""
     low = body[:6000].lower()
     if any(m in low for m in _CHALLENGE_MARKERS):
-        return True
+        return not _is_json_document(body)
     if expected_json:
         head = body.lstrip()[:1]
         # Actual JSON despite a mislabelled text/html Content-Type (several NZ
@@ -501,6 +514,7 @@ def fetch_bytes(
     allowed_hosts: Iterable[str] | None = None,
     sensitive_headers: Iterable[str] | None = None,
     max_bytes: int | None = None,
+    is_challenge: Callable[[str], bool] | None = None,
 ) -> tuple[bytes, str, str]:
     """Fetch *url* → (body, content_type, final_url). GET by default; pass
     ``data`` (bytes) for a POST. A full drop-in for a skill's own
@@ -535,6 +549,9 @@ def fetch_bytes(
       redirect carrying a protected header is rejected, while same-origin
       redirects preserve it. Use this option to mark an otherwise-safe name as
       source-specific credential material.
+    - ``is_challenge`` — optional extra test of a successful reply's decoded text.
+      True means a block page the built-in fingerprints miss; it is then retried
+      through the proxy and reported like any other challenge.
     - ``max_bytes`` — optional positive per-call cap for both wire/compressed and
       decoded bytes. It can only tighten, never relax, the global safety ceilings.
 
@@ -672,8 +689,9 @@ def fetch_bytes(
             last_retry_after = None
             last_was_block = False
             continue
-        if _looks_like_challenge(
-            body.decode("utf-8", "replace"), content_type, expected_json=expects_json
+        text = body.decode("utf-8", "replace")
+        if _looks_like_challenge(text, content_type, expected_json=expects_json) or (
+            is_challenge is not None and is_challenge(text)
         ):
             last = "bot-challenge interstitial"
             last_status = None

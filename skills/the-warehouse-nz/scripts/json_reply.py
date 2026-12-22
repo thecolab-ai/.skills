@@ -46,15 +46,21 @@ def is_wall(reply: str) -> bool:
 def fetch_json(url: str, *, loads: Callable[[str], Any] = json.loads, **options: Any) -> Any:
     """nzfetch.fetch_json, but an empty or unreadable success raises UnreadableReply."""
     options.setdefault("accept", "application/json,*/*")
+
+    def blocked(text: str) -> bool:  # checked inside nzfetch, so a block page gets the usual proxy retries
+        try:
+            loads(text.removeprefix("\ufeff"))
+        except ValueError:
+            return is_wall(text)
+        return False
+
     try:
-        body = nzfetch.fetch_bytes(url, expect_json=False, **options)[0]
+        body = nzfetch.fetch_bytes(url, expect_json=False, is_challenge=blocked, **options)[0]
     except nzfetch.InvalidCompressedBody as exc:  # includes an empty body labelled gzip
         raise UnreadableReply(f"invalid JSON from {url}: {exc}") from exc
     text = body.decode("utf-8-sig", "replace")
     try:
         return loads(text)
     except ValueError as exc:
-        if is_wall(text):
-            raise nzfetch.Blocked(f"{url} answered with a block or bot-check page") from exc
         what = "the reply is empty" if not text.strip() else "the reply is a web page, not data" if text.lstrip().startswith("<") else exc
         raise UnreadableReply(f"invalid JSON from {url}: {what}") from exc

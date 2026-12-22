@@ -1127,7 +1127,7 @@ def wellington_search(query: str, limit: int):
     if not results:
         if "please enter something in the search form" in text.lower():
             raise SkillError("the Wellington catalogue found nothing to search for in that text", code=EXIT_INVALID_INPUT)
-        if total or not re.search(r"did not find any records", text, re.I):
+        if (total and int(total.group(1))) or not re.search(r"did not find any records", text, re.I):
             raise unreadable_page(url, text, "search results")
     return {"network": "wellington", "total_results": int(total.group(1)) if total else len(results), "results": results}
 
@@ -1142,27 +1142,39 @@ def parse_spydus_id(raw_id: str):
     return parts[0], parts[1]
 
 
+def check_wellington_session(text: str) -> None:
+    if "session must be logged in" in text.lower():
+        raise SkillError("the Wellington catalogue no longer knows this id; run search again for a fresh one", code=EXIT_INVALID_INPUT)
+
+
+def wellington_record_json(script: str):
+    """One JSON-LD block, or None. Many real records have a stray trailing comma, which is safe to drop."""
+    for text in (script.strip(), re.sub(r",(\s*[}\]])", r"\1", script.strip())):
+        try:
+            return json.loads(text, parse_constant=_reject_nonfinite_json)
+        except ValueError:
+            continue
+    return None
+
+
 def wellington_book(raw_id: str):
     set_id, record_id = parse_spydus_id(raw_id)
     url = f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/FULL/OPAC/BIBENQ/{set_id}/{record_id},1"
     text = request_text(url, headers=wcl_headers())
     data = {}
     scripts = re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', text, re.I | re.S)
-    if not scripts:  # every catalogue record carries one
-        if "session must be logged in" in text.lower():
-            raise SkillError("the Wellington catalogue no longer knows this id; run search again for a fresh one", code=EXIT_INVALID_INPUT)
-        raise unreadable_page(url, text, "catalogue record")
     for script in scripts:
-        try:
-            parsed = json.loads(script.strip(), parse_constant=_reject_nonfinite_json)
-        except (json.JSONDecodeError, ValueError):
-            continue
+        parsed = wellington_record_json(script)
         # A record can be a Book, a Movie or a list such as ["Product", "MusicAlbum"]; site-wide blocks are not records.
         kinds = parsed.get("@type") if isinstance(parsed, dict) else None
         kinds = {str(kind).lower() for kind in (kinds if isinstance(kinds, list) else [kinds])}
         if isinstance(parsed, dict) and clean_text(parsed.get("name")) and not kinds & {"organization", "library", "website", "webpage", "breadcrumblist"}:
             data = parsed
             break
+    # The details of many real records are broken JSON, so a link to this record's own copies also proves the page.
+    if not data and not re.search(rf"/XHLD/OPAC/BIBENQ/{set_id}/{record_id}\b", text):
+        check_wellington_session(text)
+        raise unreadable_page(url, text, "catalogue record")
     title = clean_text(data.get("name") or data.get("title") or "")
     if not title:
         title_match = re.search(r"<title>(.*?)</title>", text, re.I | re.S)
@@ -1185,6 +1197,7 @@ def wellington_book(raw_id: str):
         "description": clean_text(data.get("description")),
         "url": url,
         "source": "Spydus FULL HTML / JSON-LD",
+        **({} if data else {"note": "The catalogue's details for this record could not be read, so only the title is given; see url."}),
     }
 
 
@@ -1192,8 +1205,6 @@ def wellington_availability(raw_id: str):
     set_id, record_id = parse_spydus_id(raw_id)
     url = f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/{set_id}/{record_id}?RECDISP=REC"
     text = request_text(url, headers=wcl_headers())
-    if not re.search(r"<table\b|>\s*None found\s*<", text, re.I):
-        raise unreadable_page(url, text, "copies table")
     rows = []
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", text, re.I | re.S):
         cells = [clean_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.I | re.S)]
@@ -1206,6 +1217,9 @@ def wellington_availability(raw_id: str):
                     "status": cells[3],
                 }
             )
+    if not rows and not re.search(r">\s*None found\s*<", text, re.I):
+        check_wellington_session(text)
+        raise unreadable_page(url, text, "copies table")
     book = wellington_book(raw_id)
     return {
         "network": "wellington",

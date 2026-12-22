@@ -927,6 +927,33 @@ def test_a_real_answer_of_none_still_counts() -> None:
     # An id from an old search is a bad id, not a book called "Result | WCL Catalogue".
     old = "<title>Result | WCL Catalogue</title><div>Session must be logged in to display this page</div>"
     assert _run_transport(["book", "wellington:1:2", "--json"], lambda url, method: old.encode())[0] == 2
+    assert search('<main data-settotal="0"><div class="alert">Your search did not find any records.</div></main>')[0] == 0
+
+
+def test_wellington_pages_must_be_about_the_record() -> None:
+    """Regression: a maintenance page with site-wide data became a book, or a book with no copies."""
+    site = '<script type="application/ld+json">{"@type":"WebSite","name":"WCL Catalogue"}</script>'
+    link = '<a href="/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/1/2?RECDISP=REC">Copies</a>'
+    stale = "<p>Session must be logged in to display this page</p>"
+    copies = ("<table><thead><tr><th>Location</th></tr></thead><tr><td>Karori</td><td>Adult</td><td>641</td><td>Available</td></tr></table>")
+
+    def ask(command: str, full: str, xhld: str = copies):
+        return _run_transport([command, "wellington:1:2", "--json"], lambda url, method: (xhld if "/XHLD/" in url else full).encode())
+
+    assert ask("book", "<title>Scheduled upgrade</title>" + site)[0] == 6
+    assert ask("book", "<title>Result | WCL Catalogue</title>" + site + stale)[0] == 2
+    # About half of the real records carry broken details: a trailing comma, or an unescaped quote.
+    comma = '<title>x | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"Kiwi","author":"Lee",}</script>'
+    rc, payload, _, _ = ask("book", comma)
+    assert rc == 0 and '"Kiwi"' in json.dumps(payload) and "Lee" in json.dumps(payload), payload
+    quote = '<title>And &quot;I&quot; quote | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"And "I" quote"}</script>'
+    rc, payload, _, _ = ask("book", quote + link)
+    assert rc == 0 and "only the title is given" in json.dumps(payload), payload
+    assert ask("book", quote)[0] == 6
+    assert ask("availability", comma)[0] == 0
+    assert ask("availability", comma, '<p class="xerror">None found</p>')[0] == 0
+    assert ask("availability", comma, "<table><tr><td>Maintenance in progress</td></tr></table>")[0] == 6
+    assert ask("availability", comma, stale)[0] == 2
 
 
 def main() -> int:
@@ -945,6 +972,7 @@ def main() -> int:
     test_hawk_probe_rows_through_transport()
     test_blank_or_maintenance_pages_are_not_answers_of_none()
     test_a_real_answer_of_none_still_counts()
+    test_wellington_pages_must_be_about_the_record()
     print("[PASS] nz-libraries fail-closed outage, allowlist/bounds, JSON challenge, and parser boundary tests")
     return 0
 

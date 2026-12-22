@@ -5,6 +5,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = ROOT / "tests" / "fixtures" / "fake_reply_cli.py"
@@ -32,7 +33,7 @@ COMMANDS = {
     "digitalnz-nz": [["search", "kiwi"], ["get", "123"]],
     "doc-nz": [["great-walks"], ["places"]],
     "lawa-nz": [["river-sites"]],
-    "nz-electricity": [["outages"], ["outages", "--company", "unison"]],
+    "nz-electricity": [["outages"], ["outages", "--company", "unison"], ["spot"], ["carbon"]],
     "nz-libraries": [["search", "kiwi", "--network", "auckland"], ["search", "kiwi", "--network", "christchurch"]],
     "nz-species": [["status", "kea"], ["near", "--lat", "-42.94", "--lon", "171.56"]],
     "nz-utility-outages": [["outages", "--utility", name] for name in ("watercare", "kiwirail", "electra", "networkwaitaki")],
@@ -84,6 +85,22 @@ class JsonReplyTests(unittest.TestCase):
         for name, (code, output) in run("nz-species", odd)["status kea"].items():
             with self.subTest(reply=name):
                 self.assertEqual((code, json.loads(output)["results"]), (6, []))
+
+    def test_block_page_words_inside_real_data_are_data(self):
+        reply = json.dumps({"search": {"result_count": 0, "results": [], "note": "Just a moment; access denied"}})
+        for argv, results in run("digitalnz-nz", {"data": [reply, "application/json", None, 200]}).items():
+            with self.subTest(argv=argv):
+                self.assertNotRegex(results["data"][1].lower(), "challenge|blocked")
+
+    def test_a_block_page_is_retried_and_the_next_answer_used(self):
+        pages = [b"<html>The requested URL was rejected. Please consult with your administrator.</html>", b'{"ok": true}']
+
+        def fetch_bytes(url, *, is_challenge, **_options):
+            body = next(page for page in pages if not is_challenge(page.decode()))
+            return body, "application/json", url
+
+        with mock.patch.object(json_reply.nzfetch, "fetch_bytes", side_effect=fetch_bytes):
+            self.assertEqual(json_reply.fetch_json("https://example.test/"), {"ok": True})
 
     def test_wall_words(self):
         for page in (
