@@ -29,7 +29,7 @@ most rates are suppressed.
 `ww_national.csv` and `ww_regional.csv`, weeks ending Sunday, from June 2021. The README calls the main column
 `copies_per_person_per_day` but the files call it `copies_per_day_per_person`. The skill expects the name in the files.
 
-On 22 December 2026 only Auckland, Bay of Plenty, Wellington, Canterbury and Otago had current data. The other ten or so
+On 22 December 2026 only Auckland, Bay of Plenty, Wellington, Canterbury and Otago had current data. The other eleven
 regions stop between June and August 2024. A national file older than 28 days is flagged as stale.
 
 `variants_last_two_weeks.csv` has no date column and was last changed on 20 December 2024, so it is not offered.
