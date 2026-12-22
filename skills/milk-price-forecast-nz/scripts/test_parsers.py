@@ -106,6 +106,18 @@ class CommandTests(unittest.TestCase):
         self.assertFalse(got["meta"]["complete"])
         self.assertIn("CHECK", " ".join(got["meta"]["notes"]))
 
+    def test_release_that_cannot_be_read_is_flagged(self):
+        beside = (("milk-price-lift", "20 November 2026"),)
+        for line in ("The 2026/27 forecast Farmgate Milk Price midpoint is now $10.20 per kgMS, against $9.69 per kgMS for 2025/26.",
+                     "Farmers in the 2026/27 season can now expect a milk price midpoint of $10.20 per kgMS, up on the $9.69 final for 2025/26."):
+            for command in (("current",), ("history", "--season", "2026/27")):
+                got = self.run_cli(*command, extra=beside, pages={"milk-price-lift": release("2026-11-20", "Update", line)})[1]
+                self.assertEqual((got["results"][-1]["midpoint"], got["meta"]["complete"]), (9.25, False))
+                self.assertIn("PARTIAL: the 2026-11-20 release", " ".join(got["meta"]["notes"]))
+        for line in ("The 2026/27 organic milk price midpoint is $14.10 per kgMS.", "The milk price returned $15.3 billion in the 2026/27 season.", "The 2025/26 final Farmgate Milk Price is $9.69 per kgMS."):
+            got = self.run_cli("current", extra=beside, pages={"milk-price-lift": release("2026-11-20", "Update", line)})[1]
+            self.assertIs(got["meta"]["complete"], True, line)
+
     def test_failures(self):
         self.assertEqual(self.run_cli("current", listed=0)[0], 6)
         self.assertEqual(self.run_cli("current", pages={"cut": "<html>changed</html>"})[0], 6)

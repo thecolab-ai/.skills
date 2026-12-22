@@ -358,6 +358,8 @@ def search_series(
                     known: dict[tuple[str, ...], dict[str, Any] | None] = {}
                     for row in rows:
                         if len(row) != len(header):
+                            if any(c.strip() for c in row):
+                                raise SourceError(6, "file has a broken row, so its series may be cut short", item.final_url)
                             continue
                         mark = (row[ref], *(row[i] for i in titles))
                         if mark in known:

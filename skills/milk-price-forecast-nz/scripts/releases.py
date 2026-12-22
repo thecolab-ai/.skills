@@ -93,6 +93,16 @@ def number(value: str) -> float:
     return float(value)
 
 
+def unread(release: dict, season: int, nothing_read: bool) -> bool:
+    """Does a release that gave no figure for this season hold a price that may belong to it?"""
+    for text in [release["title"], *sentences(release["lines"])]:
+        named = seasons_in(text)
+        if re.search(rf"milk price|forecast range|{MID}", text, re.I) and not re.search("organic", text, re.I) and any(figures(text)):
+            if season in named or (nothing_read and not named):
+                return True
+    return False
+
+
 def read_release(release: dict) -> dict:
     """Return {season start year: {kind, midpoint, low, high, quotes}} for the conventional milk price."""
     allowed = r"Milk Price|\bmid-?point\b|forecast range|\brange\b|(?:revised|new) forecast"

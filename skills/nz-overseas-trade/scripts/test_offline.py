@@ -135,6 +135,39 @@ class TradeTests(unittest.TestCase):
         self.assertEqual(code, 6)
         self.assertIn("2026-10", data["error"]["message"])
 
+    def test_month_missing_from_the_download_page_fails(self):
+        """October has no monthly file and no port file covers it. No answer may leave it out quietly."""
+        content = fixture("page-content.html").replace("2026_HS10_by_Country_by_Port.zip", "unrecognised.zip")
+        self.assertIn("Nov_2026_Exports", content)
+        content = content.replace("Oct_2026_Exports_HS10_by_Country.csv", "gone.csv")
+        self.bodies[cli.PAGE_URL] = page(content)
+        for argv in (("--from", "2025-12", "--to", "2026-11"), ("--from", "2026-10", "--to", "2026-10"), ("--months", "2"), ("--year", "2026")):
+            for by in ("total", "month", "country", "code"):
+                with self.subTest(argv=argv, by=by):
+                    code, data = self.run_cli("trade", "--product", "butter", *argv, "--by", by)
+                    self.assertEqual((code, data["results"]), (6, []))
+                    self.assertIn("2026-10", data["error"]["message"])
+                    self.assertNotIn("2026-11", data["error"]["message"])
+        self.assertEqual(self.run_cli("farm", "--month", "2026-10")[0], 6)
+        self.assertEqual(self.run_cli("codes", "--product", "butter")[0], 6)
+
+    def test_whole_year_missing_from_the_download_page_fails(self):
+        listed = cli.parse_page(page(fixture("page-content.html")).decode())
+        listed["exports"].append(cli.TradeFile("x", 2023, [f"2023-{m:02d}" for m in range(1, 13)], "", "year"))
+        listed["exports"] = [f for f in listed["exports"] if f.year != 2024]
+        with mock.patch.object(cli, "load_files", return_value=listed):
+            code, data = self.run_cli("trade", "--product", "butter", "--from", "2023-11", "--to", "2025-12", "--by", "total")
+        self.assertEqual(code, 6)
+        self.assertIn("2024-01", data["error"]["message"])
+
+    def test_part_year_is_not_called_complete(self):
+        self.bodies[PORT] = zipped(**{
+            f"{name}_2026_Exports_HS10_by_Country_by_Port": fixture("port-exports.csv").replace("202611", f"2026{i:02d}")
+            for i, name in enumerate(cli.MONTHS[:11], 1)
+        })
+        data = self.run_cli("trade", "--product", "butter", "--year", "2026", "--by", "total")[1]
+        self.assertEqual((data["meta"]["complete"], data["meta"]["months_not_published"]), (False, ["2026-12"]))
+
     def test_month_without_records_is_listed(self):
         text = fixture("year-exports.csv")
         self.bodies[YEARLY] = zipped(x="\n".join(line for line in text.splitlines() if not line.startswith("202511,0405")))

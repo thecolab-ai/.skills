@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import html
 import io
 import json
@@ -289,9 +290,23 @@ def period_tuple(raw: str, *, end: bool = False) -> tuple[int, int]:
 
 
 def period_arg(raw: str | None, *, end: bool = False) -> tuple[int, int] | None:
-    if not raw:
+    """The one reader for --from and --to. 2026.1 is refused: it could be January or October."""
+    if raw is None:
         return None
-    return period_tuple(raw, end=end)
+    match = re.fullmatch(r"([0-9]{4})(?:([.-])([0-9]{2})(?:-([0-9]{2}))?)?", raw)
+    try:
+        if not match or (match[4] and match[2] != "-"):
+            raise ValueError
+        datetime.date(int(match[1]), int(match[3] or 1), int(match[4] or 1))
+    except ValueError:
+        raise SourceError(2, f"date must be YYYY, YYYY-MM, YYYY-MM-DD or YYYY.MM, got {raw!r}", CSV_PAGE) from None
+    return int(match[1]), int(match[3] or (12 if end else 1))
+
+
+def check_dates(start: str | None, end: str | None) -> None:
+    low, high = period_arg(start), period_arg(end, end=True)
+    if low and high and low > high:
+        raise SourceError(2, f"--from {start} is after --to {end}", CSV_PAGE)
 
 
 def filter_period_rows(
@@ -802,25 +817,25 @@ def in_range(period: str, start: str | None, end: str | None) -> bool:
 
 
 def cmd_series(args: argparse.Namespace) -> None:
-    for raw in (args.from_date, args.to_date):
-        if raw and not re.fullmatch(r"\d{4}([.-](0?[1-9]|1[0-2])(-\d{2})?)?", raw):
-            raise SourceError(2, f"date must be YYYY, YYYY-MM or YYYY.MM, got {raw!r}", CSV_PAGE)
     matches = releases.get_series(args.id, release_documents(), args.release)
-    kept, gaps = [], []
+    kept, gaps, cut = [], [], False
     for match in matches:
         chosen = [o for o in match["observations"] if in_range(o["period"], args.from_date, args.to_date)]
+        in_dates = len(chosen)
         chosen = chosen[-args.limit :]
         if chosen:
+            # Without dates the newest few are the whole answer. With dates, leaving some out is not.
+            cut = cut or bool((args.from_date or args.to_date) and in_dates > len(chosen))
             missing = releases.find_gaps([o["period"] for o in chosen])
             gaps += missing
             kept.append({**match, "latest_period": match["observations"][-1]["period"], "missing_periods": missing[: releases.MAX_GAPS],
-                         "missing_period_count": len(missing), "observations": chosen})
+                         "missing_period_count": len(missing), "observations_in_range": in_dates, "observations": chosen})
     if not kept:
         spans = "; ".join(f"{m['observations'][0]['period']} to {m['observations'][-1]['period']}" for m in matches)
         raise SourceError(2, f"no observations in that date range; the series covers {spans}", matches[0]["url"])
     first = kept[0]
     meta = releases.series_meta(first["url"], first["retrieved_at"], first["latest_period"])
-    meta["complete"] = not gaps
+    meta["complete"] = not gaps and not cut
     payload = {
         "source": "Stats NZ",
         "meta": meta,
@@ -837,6 +852,8 @@ def cmd_series(args: argparse.Namespace) -> None:
             for item in match["observations"]:
                 value = "no value" if item["value"] is None else fmt_number(item["value"])
                 print(f"{item['period']}: {value} {item['units_label']} [{item['status_label']}]")
+            if len(match["observations"]) < match["observations_in_range"]:
+                print(f"Showing the newest {len(match['observations'])} of {match['observations_in_range']} observations. Raise --limit for the rest.")
             if match["missing_period_count"]:
                 print(f"Missing periods ({match['missing_period_count']}): {', '.join(match['missing_periods'])}")
             print(match["url"])
@@ -931,6 +948,8 @@ def render_infoshare(p: dict[str, Any]) -> None:
     print(f"Seasonal adjustment: {info['seasonal_adjustment']}")
     for note in info["footnotes"]:
         print(f"Note: {note}")
+    if info["missing_periods"]:
+        print(f"Missing: this table has no {', '.join(info['missing_periods'])}")
     print(info["note"])
     print(f"Table updated {info['last_updated']}, retrieved {info['retrieved_at']}. Source: Stats NZ Infoshare, {info['source_url']}")
 
@@ -1459,6 +1478,7 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "last", None) is not None and args.last < 1:
         die("--last must be at least 1", 2)
     try:
+        check_dates(getattr(args, "from_date", None), getattr(args, "to_date", None))
         args.func(args)
     except SourceError as exc:
         if args.json:

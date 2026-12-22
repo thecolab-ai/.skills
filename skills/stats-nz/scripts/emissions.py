@@ -135,6 +135,15 @@ def match_label(wanted: str, labels: set[str], what: str, url: str) -> str:
     return near[0]
 
 
+def all_periods(found: set[str]) -> list[str]:
+    """Every year or quarter from the first to the last, so one the whole file lacks is reported as missing."""
+    first, last = min(found), max(found)
+    if len(first) == 4:
+        return [str(year) for year in range(int(first), int(last) + 1)]
+    quarters = [f"{year}-{month}" for year in range(int(first[:4]), int(last[:4]) + 1) for month in ("03", "06", "09", "12")]
+    return [q for q in quarters if first <= q <= last]
+
+
 def query(
     docs: list[dict[str, str]],
     newest_first: Any,
@@ -170,7 +179,7 @@ def query(
     if not picked:
         raise SourceError(2, f"the file has no {chosen_gas} rows for that choice; it breaks down gases only for totals", item.final_url)
 
-    every = sorted({r["period"] for r in rows})
+    every = all_periods({r["period"] for r in rows})
     for raw in (start, end):
         if raw and not re.fullmatch(r"\d{4}(-(0[1-9]|1[0-2]))?", raw):
             raise SourceError(2, f"date must be YYYY or YYYY-MM, got {raw!r}", item.final_url)
@@ -201,7 +210,7 @@ def query(
     meta: dict[str, Any] = provenance(item.final_url, "Stats NZ", licence=LICENCE, latest_data=every[-1], retrieved_at=item.retrieved_at)
     meta.update(
         {
-            "dataset": doc["title"], "units": UNITS, "period_type": kept[0]["period_type"] if kept else None,
+            "dataset": doc["title"], "units": UNITS, "period_type": rows[0]["period_type"],
             "complete": not gaps, "missing": gaps,
             "provisional_note": "The file does not say which figures are provisional. Stats NZ revises earlier periods with each release.",
             "totals_note": TOTALS_NOTE, "basis_note": BASIS_NOTE,

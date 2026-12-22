@@ -4,12 +4,14 @@
 A small stdlib reader for the PDFs published on the ACVM register. It never
 guesses: characters without a published Unicode mapping, scanned pages, OCR
 layers and encrypted files are reported as unreadable instead of approximated.
+Text counts as visible only when that can be shown. Each row says why if any of
+its letters are clipped, painted over, too faint or the colour of their background.
 """
 from __future__ import annotations
 
 import re
 import zlib
-from typing import Any
+from typing import Any, Callable
 
 MAX_STREAM = 40_000_000
 MAX_PAGES = 200
@@ -17,6 +19,8 @@ UNMAPPED = "�"
 # A gap this wide (in font sizes) means a separate column or table cell.
 CELL_GAP = 1.6
 CELL = " | "
+MOSTLY_CLEAR = 0.2  # share of a letter that a see-through picture may cover
+SQUARE = 50  # page squares used to find the text under a shape
 
 WHITESPACE = b"\x00\t\n\x0c\r "
 DELIMITERS = b"()<>[]{}/%"
@@ -314,7 +318,7 @@ class Document:
                     raise PdfError("the PDF page tree repeats a page")
                 seen.add(node[0])
             page = self.map(node)
-            merged = {**inherited, **{k: page[k] for k in ("Resources",) if k in page}}
+            merged = {**inherited, **{k: page[k] for k in ("Resources", "MediaBox", "CropBox") if k in page}}
             if "Kids" in page:
                 for kid in self.list(page["Kids"]):
                     walk(kid, merged)
@@ -452,12 +456,96 @@ def _times(a: tuple, b: tuple) -> tuple:
 
 
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
+LETTER = (0, 0, 612, 792)  # what viewers assume when a page states no size
+WHITE = (1.0, 1.0, 1.0)
+INSIDE, OUTSIDE, UNSURE = "inside", "outside", "unsure"
+
+
+class Shape:
+    """A filled or clipping area on the page. Answers whether a box is inside it, outside it, or unsure."""
+
+    def __init__(self, paths: list[list[tuple]], even_odd: bool = False):
+        # Each path is a list of steps; a step is its end point, or the three points of a curve.
+        self.even_odd = even_odd
+        self.edges: list[tuple] = []  # start, end, and the box that holds the whole step
+        for path in paths:
+            here = path[0][-1]
+            for step in [*path[1:], (path[0][-1],)]:
+                points = [here, *step]
+                xs, ys = [p[0] for p in points], [p[1] for p in points]
+                self.edges.append((here, step[-1], (min(xs), min(ys), max(xs), max(ys)), len(step) > 1))
+                here = step[-1]
+        boxes = [e[2] for e in self.edges]
+        self.box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes)) if boxes else None
+        corners = {(x, y) for x in (self.box[0], self.box[2]) for y in (self.box[1], self.box[3])} if self.box else set()
+        self.rectangle = len(paths) == 1 and len(paths[0]) in (4, 5) and {e[0] for e in self.edges} == corners and all(
+            a[0] == b[0] or a[1] == b[1] for a, b, _, _ in self.edges)
+
+    def holds(self, box: tuple) -> str:
+        if self.box is None:
+            return UNSURE
+        if apart(box, self.box):
+            return OUTSIDE
+        if self.rectangle:
+            return INSIDE if within(box, self.box) else UNSURE
+        x, y, winding = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2, 0
+        for a, b, around, curved in self.edges:
+            if not apart(box, around) and (curved or crosses(a, b, box)):
+                return UNSURE
+            # A curve stays inside `around`, clear of the box, so its chord winds the same way.
+            if (a[1] <= y) != (b[1] <= y) and x < a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1]):
+                winding += 1 if b[1] > a[1] else -1
+        return INSIDE if (winding % 2 if self.even_odd else winding) else OUTSIDE
+
+
+NOWHERE_SURE = Shape([])  # a clip that cannot be worked out
+
+
+def apart(a: tuple, b: tuple) -> bool:
+    return a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+
+
+def within(a: tuple, b: tuple) -> bool:
+    return b[0] <= a[0] and b[1] <= a[1] and a[2] <= b[2] and a[3] <= b[3]
+
+
+def crosses(a: tuple, b: tuple, box: tuple) -> bool:
+    """Does the line from a to b pass through the box?"""
+    low, high = 0.0, 1.0
+    for start, step, least, most in ((a[0], b[0] - a[0], box[0], box[2]), (a[1], b[1] - a[1], box[1], box[3])):
+        if not step:
+            if not least < start < most:
+                return False
+            continue
+        one, two = sorted(((least - start) / step, (most - start) / step))
+        low, high = max(low, one), min(high, two)
+    return low < high
+
+
+def place(point: tuple, ctm: tuple) -> tuple:
+    return (point[0] * ctm[0] + point[1] * ctm[2] + ctm[4], point[0] * ctm[1] + point[1] * ctm[3] + ctm[5])
+
+
+def quad(box: Any, ctm: tuple) -> list[tuple]:
+    x0, y0, x1, y1 = box
+    return [(place(p, ctm),) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+
+
+def alike(one: Any, two: Any) -> bool:
+    """Are two colours too close to tell apart? An unknown colour is never alike."""
+    if isinstance(one, tuple) and isinstance(two, tuple):
+        return max(abs(a - b) for a, b in zip(one, two)) < 0.12
+    return one is not None and one == two
 
 
 class PageReader:
     def __init__(self, doc: Document, page: dict):
         self.doc = doc
         self.glyphs: list[tuple] = []  # direction, x, y, width, size, text
+        self.boxes: list[tuple] = []  # the part of the page each glyph's strokes fill
+        self.unseen: dict[int, str] = {}  # glyphs a reader may not see as text, and why
+        self.nearby: dict[tuple, list[int]] = {}  # glyph numbers by page square
+        self.paint: list[tuple] = []  # what has been painted so far: shape, clips, colour
         self.images = 0
         self.invisible = False
         self.layers = doc.hidden_layers()
@@ -465,7 +553,115 @@ class PageReader:
         self.fonts: dict[int, Font] = {}
         contents = [doc.get(x) for x in doc.list(page.get("Contents"))]
         body = b"\n".join(doc.decode(x) for x in contents if isinstance(x, Stream))
-        self.run(body, doc.map(page.get("Resources")), IDENTITY, 0)
+        clips: tuple = ()
+        for box in (page.get("MediaBox", LETTER), page.get("CropBox")):
+            box = [doc.get(x) for x in doc.list(box)] if box is not LETTER else box
+            if box:
+                if len(box) != 4 or not all(type(x) in (int, float) for x in box):
+                    raise PdfError("the page size cannot be read")
+                clips = self.clip(clips, Shape([quad(box, IDENTITY)]))
+        self.run(body, doc.map(page.get("Resources")), {
+            "ctm": IDENTITY, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0,
+            "clips": clips, "w": 1.0, "fill": (0.0, 0.0, 0.0), "stroke": (0.0, 0.0, 0.0), "fill space": None, "stroke space": None,
+            "ca": 1.0, "CA": 1.0, "mask": False}, 0)
+
+    @staticmethod
+    def clip(clips: tuple, shape: Shape) -> tuple:
+        """Clips only ever shrink, so rectangles collapse into one."""
+        if shape.rectangle and clips and clips[-1].rectangle:
+            a, b = clips[-1].box, shape.box
+            both = (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+            if both[0] < both[2] and both[1] < both[3]:
+                return (*clips[:-1], Shape([quad(both, IDENTITY)]))
+        return (*clips, shape)
+
+    def colour(self, space: Any, values: list) -> Any:
+        """Red, green and blue, or a name for an ink that cannot be converted, or None if unknown."""
+        space = self.doc.get(space)
+        parts = [self.doc.get(x) for x in space] if isinstance(space, list) else [space]
+        kind = parts[0] if parts else None
+        if kind == "ICCBased" and len(parts) > 1:
+            kind = {1: "DeviceGray", 3: "DeviceRGB", 4: "DeviceCMYK"}.get(self.doc.get(self.doc.map(parts[1]).get("N")))
+        if not values or not all(type(v) in (int, float) for v in values):
+            return None
+        if kind in ("DeviceGray", "CalGray", "G") and len(values) == 1:
+            return (float(values[0]),) * 3
+        if kind in ("DeviceRGB", "CalRGB", "RGB") and len(values) == 3:
+            return tuple(map(float, values))
+        if kind in ("DeviceCMYK", "CMYK") and len(values) == 4:
+            return tuple(max(0.0, 1 - v - values[3]) for v in values[:3])
+        if kind in ("Separation", "DeviceN"):
+            return WHITE if not any(values) else f"{parts[1]} {values}"
+        return None
+
+    def see_through(self, image: Any, ctm: tuple) -> Callable[[tuple], bool] | None:
+        """For a picture with a soft mask, such as MPI's approval stamp: is it nearly clear over this box?"""
+        mask = self.doc.get(image.meta.get("SMask")) if isinstance(image, Stream) else None
+        size = ctm[0] * ctm[3] - ctm[1] * ctm[2]
+        if not isinstance(mask, Stream) or not size or "Decode" in mask.meta or self.doc.get(mask.meta.get("BitsPerComponent")) != 8:
+            return None
+        wide, high = self.doc.get(mask.meta.get("Width")), self.doc.get(mask.meta.get("Height"))
+        try:
+            alpha = self.doc.decode(mask)
+        except PdfError:
+            return None
+        if type(wide) is not int or type(high) is not int or not 0 < wide * high <= len(alpha):
+            return None
+
+        def clear(box: tuple) -> bool:
+            corners = [(x - ctm[4], y - ctm[5]) for x in (box[0], box[2]) for y in (box[1], box[3])]
+            across = [(x * ctm[3] - y * ctm[2]) / size * wide for x, y in corners]
+            down = [(1 - (y * ctm[0] - x * ctm[1]) / size) * high for x, y in corners]
+            left, right = max(0, int(min(across))), min(wide, int(max(across)) + 1)
+            top, bottom = max(0, int(min(down))), min(high, int(max(down)) + 1)
+            dots = (right - left) * (bottom - top)
+            return right <= left or bottom <= top or sum(sum(alpha[r * wide + left:r * wide + right]) for r in range(top, bottom)) <= MOSTLY_CLEAR * 255 * dots
+        return clear
+
+    def cover(self, shape: Shape, clips: tuple, colour: Any, margin: float = 0.0, outline: bool = False,
+              clear: Callable[[tuple], bool] | None = None) -> None:
+        """Something is painted: glyphs already under it may no longer be readable."""
+        area = shape.box
+        for other in clips:
+            if area and other.box:
+                area = (max(area[0], other.box[0]), max(area[1], other.box[1]), min(area[2], other.box[2]), min(area[3], other.box[3]))
+        if not area or area[0] - margin > area[2] + margin or area[1] - margin > area[3] + margin:
+            return
+        squares = [int(v // SQUARE) for v in (area[0] - margin, area[1] - margin, area[2] + margin, area[3] + margin)]
+        if (squares[2] - squares[0] + 1) * (squares[3] - squares[1] + 1) > len(self.nearby):
+            near = list(self.nearby.values())
+        else:
+            near = [self.nearby.get((x, y), []) for x in range(squares[0], squares[2] + 1) for y in range(squares[1], squares[3] + 1)]
+        for number in {n for group in near for n in group}:
+            if number in self.unseen:
+                continue
+            box = self.boxes[number]
+            wide = (box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin)
+            if apart(wide, area):
+                continue
+            hit = any(not apart(wide, e[2]) and (e[3] or crosses(e[0], e[1], wide)) for e in shape.edges) if outline else shape.holds(box) != OUTSIDE
+            if hit and all(c.holds(box) != OUTSIDE for c in clips) and not (clear and clear(box)):
+                self.unseen[number] = "painted over"
+        if not outline:
+            self.paint.append((shape, clips, colour))
+
+    def backdrop(self, box: tuple, colour: Any) -> bool:
+        """Is this colour the same as what is already painted behind the box?"""
+        if not alike(colour, WHITE) and not any(alike(colour, c) and s.box and not apart(box, s.box) for s, _, c in self.paint):
+            return False
+        for shape, clips, behind in reversed(self.paint):
+            if shape.box and not apart(box, shape.box) and shape.holds(box) != OUTSIDE and all(c.holds(box) != OUTSIDE for c in clips):
+                return alike(colour, behind)
+        return alike(colour, WHITE)
+
+    def judge(self, box: tuple, height: float, state: dict) -> str | None:
+        """Why a glyph may not be visible, or None when it is."""
+        if not all(c.holds(box) == INSIDE for c in state["clips"]):
+            return "clipped"
+        ink = {0: ["fill"], 1: ["stroke"], 2: ["fill", "stroke"]}.get(state["Tr"] % 4, [])
+        if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or all(state["ca" if i == "fill" else "CA"] < 0.3 for i in ink):
+            return "too faint"
+        return "same colour" if all(self.backdrop(box, state[i]) for i in ink) else None
 
     def font(self, resources: dict, name: str) -> Font | None:
         ref = self.doc.map(resources.get("Font")).get(name)
@@ -477,7 +673,7 @@ class PageReader:
             self.fonts[key] = Font(self.doc, spec)
         return self.fonts[key]
 
-    def run(self, body: bytes, resources: dict, ctm: tuple, depth: int) -> None:
+    def run(self, body: bytes, resources: dict, state: dict, depth: int) -> None:
         if depth > 12:
             raise PdfError("PDF forms are nested too deeply")
         lexer, stack, saved = Lexer(body), [], []
@@ -487,20 +683,35 @@ class PageReader:
             """True if a layer, or every layer in a group, is switched off."""
             if isinstance(target, Ref) and target[0] in self.layers:
                 return True
-            members = self.doc.map(target).get("OCGs")
+            rule = self.doc.map(target)
+            if "VE" in rule or self.doc.get(rule.get("P", "AnyOn")) != "AnyOn":
+                raise PdfError("the page has layers with rules this reader does not follow")
+            members = rule.get("OCGs")
             group = [members] if isinstance(members, Ref) and not isinstance(self.doc.get(members), list) else self.doc.list(members)
             return bool(group) and all(isinstance(m, Ref) and m[0] in self.layers for m in group)
-        state = {"ctm": ctm, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0}
         tm = line = IDENTITY
+        path: list[list[tuple]] = []
+        clipping: str | None = None  # W or W*, waiting for the operator that ends the path
+        text_clip = False
+
+        def paint(shape: Shape, colour: Any, alpha: float, **options: Any) -> None:
+            if not any(marked) and alpha > 0:
+                self.cover(shape, state["clips"], colour, **options)
+
+        def picture(image: Any = None) -> None:
+            self.images += 1
+            paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), None, state["ca"], clear=self.see_through(image, state["ctm"]))
 
         def show(raw: bytes) -> None:
-            nonlocal tm
+            nonlocal tm, text_clip
             unseen = any(marked)
             font, size = state["font"], state["size"]
+            text_clip = text_clip or state["Tr"] >= 4
             if font is None and unseen:
                 return
             if font is None:
                 self.glyphs.append((0, 0.0, 0.0, 0.0, 1.0, UNMAPPED))
+                self.boxes.append((0.0, 0.0, 0.0, 0.0))
                 return
             for char, width, is_space in font.read(raw):
                 full = _times((size * state["Tz"], 0, 0, size, 0, state["Ts"]), _times(tm, state["ctm"]))
@@ -516,6 +727,18 @@ class PageReader:
                     else:
                         way = 1 if b > 0 else 3
                     x, y = full[4], full[5]
+                    # Letters sit between the baseline and about two thirds of the font size.
+                    corners = [place(p, full) for p in ((0.1 * width, 0.03), (0.9 * width, 0.03), (0.9 * width, 0.62), (0.1 * width, 0.62))]
+                    xs, ys = [p[0] for p in corners], [p[1] for p in corners]
+                    box = (min(xs), min(ys), max(xs), max(ys))
+                    if char.strip():
+                        number = len(self.glyphs)
+                        why = self.judge(box, height, state)
+                        if why:
+                            self.unseen[number] = why
+                        for square in {(int(px // SQUARE), int(py // SQUARE)) for px, py in corners}:
+                            self.nearby.setdefault(square, []).append(number)
+                    self.boxes.append(box)
                     x, y = ((x, y), (y, -x), (-x, -y), (-y, x))[way]
                     self.glyphs.append((way, x, y, (a * a + b * b) ** 0.5 * width, height, char))
                 tm = _times((1, 0, 0, 1, advance, 0), tm)
@@ -538,8 +761,57 @@ class PageReader:
                     state = saved.pop() if saved else state
                 elif token == "cm":
                     state["ctm"] = _times(tuple(args[-6:]), state["ctm"])
+                elif token in ("m", "l"):
+                    point = (place((args[-2], args[-1]), state["ctm"]),)
+                    path.append([point]) if token == "m" or not path else path[-1].append(point)
+                elif token in ("c", "v", "y"):
+                    points = [place(p, state["ctm"]) for p in zip(args[::2], args[1::2])]
+                    if not path or len(points) != (3 if token == "c" else 2):
+                        raise PdfError("a PDF curve cannot be read")
+                    points = points if token == "c" else [path[-1][-1][-1], *points] if token == "v" else [*points, points[-1]]
+                    path[-1].append(tuple(points))
+                elif token == "h":
+                    if path:
+                        path.append([path[-1][0]])
+                elif token == "re":
+                    x, y, wide, high = args[-4:]
+                    path.append(quad((x, y, x + wide, y + high), state["ctm"]))
+                elif token in ("W", "W*"):
+                    clipping = str(token)
+                elif token in ("S", "s", "f", "F", "f*", "B", "B*", "b", "b*", "n"):
+                    drawn = [p for p in path if len(p) > 1]
+                    if drawn and token != "n":
+                        if token not in ("S", "s"):
+                            paint(Shape(drawn, token.endswith("*")), state["fill"], state["ca"])
+                        if token[0] in "SsBb":
+                            a, b, c, d = state["ctm"][:4]
+                            paint(Shape(drawn), state["stroke"], state["CA"], margin=state["w"] * abs(a * d - b * c) ** 0.5 / 2, outline=True)
+                    if clipping:
+                        state["clips"] = self.clip(state["clips"], Shape(drawn, clipping == "W*"))
+                    path, clipping = [], None
+                elif token == "sh":
+                    if state["clips"]:
+                        paint(state["clips"][-1], None, state["ca"])
+                elif token == "w":
+                    state["w"] = args[-1]
+                elif token in ("g", "rg", "k", "G", "RG", "K"):
+                    kind = Name({"g": "DeviceGray", "rg": "DeviceRGB", "k": "DeviceCMYK"}[token.lower()])
+                    name = "fill" if token.islower() else "stroke"
+                    state[name], state[name + " space"] = self.colour(kind, args), kind
+                elif token in ("cs", "CS"):
+                    name = "fill" if token == "cs" else "stroke"
+                    space = self.doc.map(resources.get("ColorSpace")).get(args[-1], args[-1])
+                    # Every space here starts at black or full ink.
+                    state[name], state[name + " space"] = (0.0, 0.0, 0.0), space
+                elif token in ("sc", "scn", "SC", "SCN"):
+                    name = "fill" if token.islower() else "stroke"
+                    state[name] = self.colour(state[name + " space"], args)
                 elif token == "BT":
                     tm = line = IDENTITY
+                    text_clip = False
+                elif token == "ET":
+                    if text_clip:
+                        state["clips"] = (*state["clips"], NOWHERE_SURE)
                 elif token == "Tf":
                     state["font"], state["size"] = self.font(resources, args[-2]), args[-1]
                 elif token in ("Tc", "Tw", "TL", "Ts", "Tr"):
@@ -570,29 +842,39 @@ class PageReader:
                     entry = self.doc.map(self.doc.map(resources.get("ExtGState")).get(args[-1]))
                     if "Font" in entry:
                         raise PdfError("unsupported PDF font state")
+                    for key, name in (("ca", "ca"), ("CA", "CA"), ("LW", "w")):
+                        if key in entry:
+                            state[name] = float(self.doc.get(entry[key]))
+                    if "SMask" in entry:
+                        state["mask"] = self.doc.get(entry["SMask"]) != "None"
                 elif token == "Do":
                     form = self.doc.get(self.doc.map(resources.get("XObject")).get(args[-1]))
                     if isinstance(form, Stream) and not any(marked) and not hidden(form.meta.get("OC")):
                         if self.doc.get(form.meta.get("Subtype")) == "Form":
                             matrix = tuple(self.doc.get(x) for x in self.doc.list(form.meta.get("Matrix"))) or IDENTITY
                             inner = self.doc.map(form.meta.get("Resources")) or resources
-                            self.run(self.doc.decode(form), inner, _times(matrix, state["ctm"]), depth + 1)
+                            ctm = _times(matrix, state["ctm"])
+                            box = [self.doc.get(x) for x in self.doc.list(form.meta.get("BBox"))]
+                            frame = Shape([quad(box, ctm)]) if len(box) == 4 else NOWHERE_SURE
+                            self.run(self.doc.decode(form), inner, {**state, "ctm": ctm, "clips": self.clip(state["clips"], frame)}, depth + 1)
                         else:
-                            self.images += 1
+                            picture(form)
                 elif token == "BI":
-                    self.images += 1
+                    picture()
                     end = re.compile(rb"\sEI(?=\s|$)").search(body, lexer.pos)
                     if not end:
                         raise PdfError("unterminated inline image")
                     lexer.pos = end.end()
-            except (IndexError, TypeError, KeyError) as exc:
+            except (IndexError, TypeError, KeyError, ValueError) as exc:
+                if isinstance(exc, PdfError):
+                    raise
                 raise PdfError(f"malformed PDF operator {token}") from exc
 
     def rows(self) -> list[dict]:
         """Rows top to bottom. Text in separate columns is kept apart by ` | `."""
         out: list[dict] = []
         for way in range(4):
-            glyphs = [g for g in self.glyphs if g[0] == way]
+            glyphs = [(*g, self.unseen.get(i)) for i, g in enumerate(self.glyphs) if g[0] == way]
             rows: list[list[tuple]] = []
             for glyph in sorted(glyphs, key=lambda g: (-g[2], g[1])):
                 if rows and abs(rows[-1][0][2] - glyph[2]) <= 0.35 * min(rows[-1][0][4], glyph[4]):
@@ -601,24 +883,36 @@ class PageReader:
                     rows.append([glyph])
             for row in rows:
                 row.sort(key=lambda g: g[1])
-                text, end, last, spaced, start = "", None, None, False, 0.0
-                for glyph in row:
-                    _, x, y, width, size, char = glyph
-                    if not char.strip():
-                        spaced = True
-                        continue
-                    if last and char == last[5] and abs(x - last[1]) < 0.15 * size and abs(y - last[2]) < 0.15 * size:
-                        continue  # the same glyph drawn twice for bold
-                    if end is None:
-                        start = x
-                    else:
-                        gap = (x - end) / max(size, 0.01)
-                        text += CELL if gap > CELL_GAP else " " if spaced or gap > 0.13 else ""
-                    text += char
-                    end, last, spaced = x + width, glyph, False
-                if last:
-                    out.append({"text": text, "x": start, "size": last[4], "way": way})
+                record = self.line(row)
+                if record:
+                    if record["hidden"]:
+                        # Hidden letters can break up a visible word, so keep the visible letters on their own too.
+                        record["visible"] = (self.line([g for g in row if not g[6]]) or {"text": ""})["text"]
+                    out.append({**record, "way": way})
         return out
+
+    @staticmethod
+    def line(row: list[tuple]) -> dict | None:
+        """Join one row of glyphs, sorted left to right."""
+        text, end, last, spaced, start = "", None, None, False, 0.0
+        hidden: list = []
+        for glyph in row:
+            _, x, y, width, size, char, why = glyph
+            if not char.strip():
+                spaced = True
+                continue
+            if last and char == last[5] and abs(x - last[1]) < 0.15 * size and abs(y - last[2]) < 0.15 * size:
+                hidden[-1] = hidden[-1] and why
+                continue  # the same glyph drawn twice for bold
+            if end is None:
+                start = x
+            else:
+                gap = (x - end) / max(size, 0.01)
+                text += CELL if gap > CELL_GAP else " " if spaced or gap > 0.13 else ""
+            text += char
+            hidden.append(why)
+            end, last, spaced = x + width, glyph, False
+        return {"text": text, "x": start, "size": last[4], "hidden": next(filter(None, hidden), None)} if last else None
 
 
 def read_pdf(data: bytes) -> list[dict]:
@@ -634,7 +928,7 @@ def read_pdf(data: bytes) -> list[dict]:
         try:
             reader = PageReader(doc, page)
             record["rows"], record["markup"] = reader.rows(), reader.markup
-            letters = sum(len(g[5]) for g in reader.glyphs if g[5].strip())
+            letters = sum(len(g[5]) for i, g in enumerate(reader.glyphs) if g[5].strip() and i not in reader.unseen)
             if reader.invisible:
                 record["rows"] = []
                 record["unreadable"] = "the text is a hidden OCR layer over a scanned image"

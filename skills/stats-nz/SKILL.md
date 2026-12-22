@@ -125,7 +125,8 @@ python3 skills/stats-nz/scripts/cli.py infoshare get "Variable by Regional Counc
 
 - **Totals:** total and subtotal rows sit beside their parts. Never add them together. `emissions` marks each row `total`, `subtotal` or `part`, and Tasman/Nelson already contains Tasman and Nelson
 - **Emissions:** production-based accounts. They will not match the Ministry for the Environment's inventory. The files do not say which figures are provisional
-- **Missing data:** `value: null` means not available or confidential, never zero. Gaps appear in `missing_periods` or `missing`, with `complete: false`
+- **Missing data:** `value: null` means not available or confidential, never zero. Gaps appear in `missing_periods` or `missing`, with `complete: false`. `series` also says `complete: false` when `--limit` cuts a date range; `observations_in_range` gives the full count
+- **Dates:** YYYY, YYYY-MM, YYYY-MM-DD or YYYY.MM, always with two-digit months. Anything else is an `invalid_input` error
 - **Farm costs:** an index (December 2013 = 1000), not dollars or a price
 - **Farm slaughter:** cattle totals split by dairy and beef are not available; the breakdown by class is
 - **Same id, new release:** revised figures replace old ones, so give the release name with the figure

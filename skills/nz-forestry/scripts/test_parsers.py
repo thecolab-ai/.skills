@@ -180,6 +180,20 @@ class CommandTests(unittest.TestCase):
         with mock.patch.object(cli, "link", return_value="x"), mock.patch.object(cli, "sheet", return_value=(broken, NOW)):
             self.assertEqual(self.run_cli("exports", "--product", "sawn-timber", "--by", "port")[0], 6)
 
+    def test_missing_harvest_year_is_an_error(self):
+        # The trimmed fixture holds 1951 and 2024 to 2026.
+        def harvest(rows, years):
+            with mock.patch.object(cli, "link", return_value="x"), mock.patch.object(cli, "sheet", return_value=(rows, NOW)):
+                return self.run_cli("harvest", "--years", years)
+
+        code, got = harvest(SHEETS["national"], "3")
+        self.assertEqual((code, [r["year_ended_31_march"] for r in got["results"]]), (0, [2024, 2025, 2026]))
+        self.assertEqual(harvest(SHEETS["national"], "4")[0], 6)
+        row = next(r for r, cells in SHEETS["national"].items() if cli.footnoted(cells.get(1)) == 2025)
+        code, got = harvest(edited("national", {(row, 1): "2025 (revised)"}), "3")
+        self.assertEqual((code, got["results"]), (6, []))
+        self.assertIn("2025", got["error"]["message"])
+
     def test_missing_download_and_outage(self):
         page = {"return_value": Page(b"<a href='/other'>", NOW)}
         for arguments in (("harvest",), ("exports",), ("area",)):

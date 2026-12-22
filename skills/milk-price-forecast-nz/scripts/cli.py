@@ -7,7 +7,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from releases import ReleaseError, content, current_season, read_release, related, season_name
+from releases import ReleaseError, content, current_season, read_release, related, season_name, unread
 from source import Answer, Parser, SkillError, fetch, remember, run
 
 SITE = "https://www.fonterra.com"
@@ -81,7 +81,10 @@ def records(start: int) -> tuple:
     chosen, warnings = find_releases(start)
     out: list = []
     for release in chosen:
-        for item in read_release(release).get(start, []):
+        read = read_release(release)
+        if start not in read and unread(release, start, not read):
+            warnings.append(f"PARTIAL: the {release['published']} release gives a milk price that could not be matched to a season, so a newer figure may be missing. Read {release['url']}.")
+        for item in read.get(start, []):
             out.append({"season": season_name(start), "published": release["published"], "kind": item["kind"], "midpoint": item["midpoint"],
                         "range_low": item["low"], "range_high": item["high"], "unit": "NZ dollars per kgMS", "season_basis": item["season_basis"],
                         "headline": release["title"], "quotes": item["quotes"], "source_url": release["url"], "retrieved_at": release["retrieved_at"],

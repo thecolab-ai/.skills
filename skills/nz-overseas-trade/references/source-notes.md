@@ -30,7 +30,7 @@ If a download passes the 32 MB read limit in `lib/nzfetch.py`, the skill stops w
 
 Yearly files use short names (`hs`, `uom`, `total_export_FOB`, `cif`). Monthly and port files use long ones (`Harmonised System Code`, `Total Exports ($NZD fob)`, `Imports ($NZD cif)`). Columns are matched by name; a missing or repeated column is an error. Numbers can contain commas. A blank value is accepted only on code 9809000000.
 
-A month that the page says a file covers, but that has no rows in the file, is an error.
+A month that the page says a file covers, but that has no rows in the file, is an error. So is a calendar month inside the requested range that no listed file covers.
 
 ## Presets
 

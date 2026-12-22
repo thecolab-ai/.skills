@@ -93,7 +93,8 @@ class RegisterTests(unittest.TestCase):
         self.assertNotIn("Example Road", json.dumps(item))  # the address is never returned
         self.assertNotIn("jsessionid", json.dumps(item))
         for broken in (PRODUCT.replace("P007250", "P007251"), PRODUCT.replace("Documents</h2>", "Files</h2>"),
-                       PRODUCT.replace(">Content<", ">Strength<"), PRODUCT.replace(">Status<", ">State<"), "Access Not Permitted"):
+                       PRODUCT.replace(">Content<", ">Strength<"), PRODUCT.replace(">Status<", ">State<"), "Access Not Permitted",
+                       PRODUCT.replace('_action=document', '_action=file', 1)):
             with self.assertRaises(SkillError):
                 cli.parse_details(broken, "P007250")
 
@@ -175,6 +176,109 @@ class LabelTests(unittest.TestCase):
         self.assertEqual(self.quote(data)["passages"][0]["quote"], ["Withholding 63 days"])
         shown = self.quote(data.replace(b"/OFF[5 0 R]", b"/ON[5 0 R]"))
         self.assertEqual(shown["passages"][0]["quote"], ["Withholding 7 days", "Withholding 63 days"])
+
+    SEVEN, SIXTY = at(50, 700, "WITHHOLDING PERIOD: 7 days"), at(50, 680, "WITHHOLDING PERIOD: 63 days")
+
+    def refused(self, stream: str, change=lambda data: data) -> None:
+        """The hidden 7 days is left out, the visible 63 days is quoted, and the answer is marked as partial."""
+        got = self.quote(change(pdf(stream)))
+        self.assertNotIn("7 days", json.dumps(got["passages"]))
+        self.assertIn("may not be visible", " ".join(u["why"] for u in got["unreadable_pages"]))
+        self.assertEqual(got["result"], "quoted from part of the label" if got["passages"] else "not found on the label")
+        self.assertIn([p["quote"] for p in got["passages"]], ([], [["WITHHOLDING PERIOD: 63 days"]]))
+
+    def test_text_hidden_by_clipping_is_never_quoted(self):
+        seven, sixty = self.SEVEN, self.SIXTY
+        for name, hidden in {
+            "tiny rectangle": f"q 0 0 1 1 re W n {seven} Q",
+            "even-odd rule": f"q 0 0 1 1 re W* n {seven} Q",
+            "clip set before q": f"q 0 0 1 1 re W n q {seven} Q Q",
+            "half a line": f"q 0 0 140 800 re W n {seven} Q",
+            "cut through the letters": f"q 0 703 600 90 re W n {seven} Q",
+            "two rectangles that never meet": f"q 0 0 600 100 re W n 0 600 600 200 re W n {seven} Q",
+            "scaled clip": f"q .001 0 0 .001 0 0 cm 0 0 600 800 re W n 1000 0 0 1000 0 0 cm {seven} Q",
+            "triangle": f"q 0 0 m 600 0 l 0 600 l h W n {seven} Q",
+            "curve": f"q 40 690 m 300 690 300 720 40 695 c h W n {seven} Q",
+            "hole in the clip": f"q 0 0 600 800 re 40 690 400 30 re W* n {seven} Q",
+            "clip with no path": f"q W n {seven} Q",
+            "clip to letters": f"q BT /F1 10 Tf 5 Tr 1 0 0 1 50 750 Tm (X) Tj ET 0 Tr {seven} Q",
+            "outside the page": at(50, 900, "WITHHOLDING PERIOD: 7 days"),
+        }.items():
+            with self.subTest(name):
+                self.refused(f"{hidden} {sixty}")
+
+    def test_text_hidden_in_other_ways_is_never_quoted(self):
+        seven, sixty = self.SEVEN, self.SIXTY
+        state = lambda values: lambda data: data.replace(b"/Resources<<", b"/Resources<</ExtGState<</G <<" + values + b">>>>")  # noqa: E731
+        form = lambda values: lambda data: data.replace(b"/Resources<<", b"/Resources<</XObject<</X 9 0 R>>") + (  # noqa: E731
+            f"\n9 0 obj <</Subtype/Form{values}/Length {len(seven)}>>\nstream\n{seven}\nendstream endobj".encode())
+        for name, stream, change in (
+            ("white box on top", f"{seven} 1 g 40 690 400 30 re f 0 g {sixty}", bytes),
+            ("picture on top", f"{seven} q 400 0 0 30 40 690 cm BI /W 1 /H 1 ID x EI Q {sixty}", bytes),
+            ("struck out", f"{seven} 40 703 m 400 703 l S {sixty}", bytes),
+            ("struck out with a thin box", f"{seven} 40 703 300 1 re f {sixty}", bytes),
+            ("white on the bare page", f"1 g {seven} 0 g {sixty}", bytes),
+            ("white in another colour model", f"0 0 0 0 k {seven} 0 g {sixty}", bytes),
+            ("same colour as its box", f"1 0 0 rg 40 690 400 30 re f {seven} 0 g {sixty}", bytes),
+            ("white outline only", f"1 G 1 Tr {seven} 0 Tr {sixty}", bytes),
+            ("transparent", f"q /G gs {seven} Q {sixty}", state(b"/ca 0")),
+            ("masked", f"q /G gs {seven} Q {sixty}", state(b"/SMask<</S/Alpha>>")),
+            ("too small to see", f"q .01 0 0 .01 50 700 cm {seven} Q {sixty}", bytes),
+            ("form frame", f"/X Do {sixty}", form("/BBox[0 0 1 1]")),
+            ("form with no frame", f"/X Do {sixty}", form("")),
+            ("white passed on to a form", f"1 g /X Do 0 g {sixty}", form("/BBox[0 0 600 800]")),
+            ("crop box", seven + sixty, lambda data: data.replace(b"/Count", b"/MediaBox[0 0 600 800]/CropBox[0 0 600 690]/Count")),
+        ):
+            with self.subTest(name):
+                self.refused(stream, change)
+
+    def test_visible_text_is_still_quoted(self):
+        seven = self.SEVEN
+        for name, stream in {
+            "clip around the page": f"q 0 0 612 792 re W n {seven} Q",
+            "clip around the line": f"q 48 697 300 12 re W* n {seven} Q",
+            "clip drawn point by point": f"q 40 690 m 40 720 l 400 720 l 400 690 l h W n {seven} Q",
+            "rounded clip": f"q 60 660 m 400 660 l 420 660 420 740 400 740 c 30 740 l 20 740 20 660 30 660 c h W n {seven} Q",
+            "one of two clip boxes": f"q 0 0 600 100 re 40 690 400 30 re W n {seven} Q",
+            "clip ended by Q": f"q 0 0 1 1 re W n Q {seven}",
+            "path that only paints": f"0 0 1 1 re f {seven}",
+            "white on a dark box": f"0 0 1 rg 40 690 400 30 re f 1 g {seven}",
+            "box underneath": f"1 g 0 0 612 792 re f 0 g {seven}",
+            "underlined": f"{seven} 40 698 m 400 698 l S",
+            "box elsewhere": f"{seven} 1 g 40 100 400 30 re f",
+            "bold by printing twice": seven + seven,
+        }.items():
+            with self.subTest(name):
+                got = self.quote(pdf(stream))
+                self.assertEqual((got["result"], [p["quote"] for p in got["passages"]]), ("quoted from the label", [["WITHHOLDING PERIOD: 7 days"]]))
+
+    def test_hidden_letters_cannot_break_up_a_visible_match(self):
+        noise = "1 g " + at(53, 700, "xxxxxxxxxxxxxxxxxxxx") + "0 g "
+        got = self.quote(pdf(at(50, 720, "WITHHOLDING PERIOD: 63 days") + "".join(at(50, 600 - 12 * i, "filler") for i in range(3)) + noise + self.SEVEN), count=1)
+        self.assertEqual(got["result"], "quoted from part of the label")
+        self.assertEqual([p["quote"] for p in got["passages"]], [["WITHHOLDING PERIOD: 63 days"]])
+
+    def test_hidden_row_inside_a_passage_leaves_a_marked_gap(self):
+        rows = at(50, 700, "WITHHOLDING PERIODS") + at(50, 688, "Meat: 7 days") + at(50, 676, "Milk: 35 days") + at(50, 664, "Eggs: 3 days") + "1 g 40 662 300 22 re f 0 g " + at(50, 652, "Wool: nil")
+        got = self.quote(pdf(rows))
+        self.assertEqual([p["quote"] for p in got["passages"]], [["WITHHOLDING PERIODS", "Meat: 7 days", cli.GAP, "Wool: nil"]])
+        self.assertEqual((got["result"], len(got["unreadable_pages"])), ("quoted from part of the label", 1))
+        self.assertIn("other periods may be missing", got["reason"])
+
+    def test_approval_stamp_hides_only_what_it_covers(self):
+        # A see-through picture, 2 by 1: clear on the left, solid on the right.
+        stamp = b"\n9 0 obj <</Subtype/Image/Width 2/Height 1/SMask 8 0 R/Length 1>>\nstream\nx\nendstream endobj\n8 0 obj <</Subtype/Image/Width 2/Height 1/BitsPerComponent 8/Length 2>>\nstream\n\x00\xff\nendstream endobj"
+        for left, quoted in ((40, [["WITHHOLDING PERIOD: 7 days"]]), (-260, [])):
+            data = pdf(self.SEVEN + f"q 600 0 0 30 {left} 690 cm /X Do Q").replace(b"/Resources<<", b"/Resources<</XObject<</X 9 0 R>>") + stamp
+            self.assertEqual([p["quote"] for p in self.quote(data)["passages"]], quoted)
+
+    def test_layer_rules_that_are_not_followed_are_refused(self):
+        text = "/OC /Old BDC " + self.SEVEN + " EMC " + self.SIXTY
+        for rule in (b"/P/AllOn", b"/VE[/Not 5 0 R]"):
+            data = pdf(text).replace(b"/Resources<<", b"/Resources<</Properties<</Old<</Type/OCMD/OCGs[5 0 R]" + rule + b">>>>")
+            got = self.quote(data)
+            self.assertEqual((got["result"], got["passages"]), ("not found on the label", []))
+            self.assertIn("layers", got["unreadable_pages"][0]["why"])
 
     def test_marked_up_page_is_only_partly_trusted(self):
         data = pdf(at(50, 700, "Withholding 7 days")).replace(b"/Type/Page/Parent", b"/Annots[<</Subtype/StrikeOut>>]/Type/Page/Parent")

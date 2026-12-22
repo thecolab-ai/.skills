@@ -255,7 +255,11 @@ def takes(council: str, lat: float, lon: float, km: float, numbers: bool) -> tup
         oid, state = layer_info(layer, fields)
         rows = read_rows(layer, oid, fields, near_query(layer["where"], lat, lon, km), True)
         if layer["left_out"]:
-            excluded += fetch(f"{layer['url']}/query", near_query(layer["left_out"], lat, lon, km) | {"returnCountOnly": "true"}).get("count") or 0
+            # Count everything in range, so a point with a blank or new status is counted too.
+            every = fetch(f"{layer['url']}/query", near_query("1=1", lat, lon, km) | {"returnCountOnly": "true"}).get("count")
+            if type(every) is not int or every < len(rows):
+                raise SourceChanged("map service did not return a full count")
+            excluded += every - len(rows)
         states.append(state | {"unit_basis": layer["unit_basis"], "note": layer["note"]})
         points += len(rows)
         for row, geometry in rows:

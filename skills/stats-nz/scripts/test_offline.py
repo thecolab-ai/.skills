@@ -7,6 +7,7 @@ import html
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -153,6 +154,32 @@ class SeriesTests(Offline):
                 tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
             self.assertEqual(self.run_cli("series", "ECTQ.S4AXP")[1]["error"]["type"], "blocked")
 
+    def test_malformed_dates_are_typed_before_any_request(self):
+        for bad in ("2026-9", "2026.9", "2026.1", "2026-13", "2026-00", "2026-09-99", "2026-02-30", "2026.09-12", "2026-9-12", "2026.9-12", "2026/09", "26-09", "", " 2026", "2026-09-", "next"):
+            for flag in ("--from", "--to"):
+                for command in (("series", "ECTQ.S4AXP"), ("cpi",), ("fpi",), ("gdp",), ("emissions", "--by", "region"), ("farm", "stock")):
+                    with self.subTest(bad=bad, flag=flag, command=command):
+                        code, data = self.run_cli(*command, f"{flag}={bad}")
+                        self.assertEqual((code, data.get("error", {}).get("type")), (2, "invalid_input"))
+        code, data = self.run_cli("series", "ECTQ.S4AXP", "--from", "2026-06", "--to", "2025-06")
+        self.assertEqual((code, data["error"]["type"]), (2, "invalid_input"))
+        self.assertEqual(self.requests, [])
+        for good in ("2026", "2026-06", "2026.06", "2026-06-30"):
+            code, data = self.run_cli("series", "ECTQ.S4AXP", "--from", "2026.03", "--to", good)
+            self.assertEqual((code, data["matches"][0]["observations"][-1]["period"]), (0, "2026.09" if good == "2026" else "2026.06"))
+
+    def test_limit_that_cuts_a_date_range_is_not_complete(self):
+        code, data = self.run_cli("series", "ECTQ.S4AXP", "--from", "2025", "--limit", "2")
+        match = data["matches"][0]
+        self.assertEqual((code, len(match["observations"]), match["observations_in_range"], data["meta"]["complete"]), (0, 2, 7, False))
+        self.assertIs(self.run_cli("series", "ECTQ.S4AXP", "--from", "2025")[1]["meta"]["complete"], True)
+        self.assertIs(self.run_cli("series", "ECTQ.S4AXP", "--limit", "2")[1]["meta"]["complete"], True)
+
+    def test_search_does_not_skip_a_broken_row(self):
+        self.bodies[CARDS] = zipped(fixture("cards.csv").rstrip() + "\nECTQ.S4AXP,2026.12")
+        code, data = self.run_cli("series-search", "debit card proportion", "--release", "cards")
+        self.assertEqual((code, data["error"]["type"]), (6, "schema_failure"))
+
     def test_release_without_series_is_an_error(self):
         code, data = self.run_cli("series-search", "spend", "--release", "research and development")
         self.assertEqual((code, data["error"]["code"]), (6, 6))
@@ -225,6 +252,15 @@ class EmissionsTests(Offline):
         self.assertIs(data["meta"]["complete"], False)
         self.assertEqual(data["meta"]["missing"], [{"series": "Auckland, Government and defence, education and health care", "missing_periods": ["2025"]}])
 
+    def test_period_missing_from_the_whole_file_is_reported(self):
+        text = fixture("emissions-industry.csv").splitlines()
+        self.assertIn(",", text[1])
+        older = [line.replace("2026.06", "2025.12") for line in text[1:] if "2026.06" in line]
+        self.bodies["/assets/industry.csv"] = "\n".join([text[0], *[t for t in text[1:] if "2026.06" in t], *older]).encode()
+        code, data = self.run_cli("emissions", "--by", "industry", "--from", "2025-12")
+        self.assertEqual((code, data["meta"]["complete"]), (0, False))
+        self.assertEqual({p for gap in data["meta"]["missing"] for p in gap["missing_periods"]}, {"2026-03"})
+
     def test_renamed_column_and_new_units_fail(self):
         for old, new in (("data_val", "amount"), ("Kilotonnes", "Tonnes")):
             with self.subTest(old), tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
@@ -285,6 +321,15 @@ class InfoshareTests(Offline):
         code, data = self.stock()
         self.assertEqual(code, 6)
         self.assertIn("2024", data["error"]["message"])
+
+    def test_period_the_table_does_not_offer_is_reported(self):
+        self.assertEqual(cli.infoshare.absent_periods(["2023", "2025"]), ["2024"])
+        self.assertEqual(cli.infoshare.absent_periods(["2025M11", "2026M02"]), ["2025M12", "2026M01"])
+        self.assertEqual(cli.infoshare.absent_periods(["2025Q4", "2026Q2", "2026Q1"]), [])
+        self.table = "\n".join(line for line in self.table.splitlines() if not line.startswith("2024"))
+        self.select_page = re.sub(r"<option[^>]*>2024\s*</option>", "", self.select_page)
+        code, data = self.stock("--from", "2023")
+        self.assertEqual((code, data["meta"]["missing_periods"], data["meta"]["complete"]), (0, ["2024"], False))
 
     def test_changed_headings_fail(self):
         for old, new in (("Total Sheep", "Total Goats"), ('"Table information:"', '"Info"'), ("1378422", "about a million")):

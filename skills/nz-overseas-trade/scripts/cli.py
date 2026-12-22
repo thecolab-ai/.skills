@@ -208,6 +208,7 @@ def plan(files: list[TradeFile], months: list[str], needs_confidential: bool) ->
         whole = next((f for f in files if f.kind == "year" and f.year == year), None)
         monthly = {f.months[0]: f for f in files if f.kind == "month" and f.year == year}
         port = next((f for f in files if f.kind == "port" and f.year == year and wanted <= set(f.months)), None)
+        port_months = [m for f in files if f.kind == "port" and f.year == year for m in f.months]
         if whole:
             chosen.append((whole, wanted))
         elif wanted <= set(monthly) and (needs_confidential or len(wanted) <= 2 or not port):
@@ -215,7 +216,8 @@ def plan(files: list[TradeFile], months: list[str], needs_confidential: bool) ->
         elif port:
             chosen.append((port, wanted))
         else:
-            raise SourceError(6, f"Stats NZ lists no file covering {', '.join(sorted(wanted))}", PAGE_URL)
+            absent = sorted(wanted - set(monthly) - set(port_months)) or sorted(wanted - set(monthly))
+            raise SourceError(6, f"Stats NZ lists no file covering {', '.join(absent)}, so a total for these months would be too low", PAGE_URL)
     return chosen
 
 
@@ -397,7 +399,13 @@ def choose_months(available: list[str], args: argparse.Namespace) -> list[str]:
 
 
 def months_for(files: dict[str, list[TradeFile]], flow: str) -> list[str]:
-    return sorted({m for source in files[flow] for m in source.months})
+    """Every calendar month from the first listed to the last.
+
+    A month the page lists no file for stays in, so plan() stops instead of leaving it out of a total.
+    """
+    listed = [m for source in files[flow] for m in source.months]
+    first, last = (int(m[:4]) * 12 + int(m[5:]) - 1 for m in (min(listed), max(listed)))
+    return [f"{n // 12}-{n % 12 + 1:02d}" for n in range(first, last + 1)]
 
 
 def find_country(raw: str, known: set[str]) -> str:
@@ -431,6 +439,11 @@ def choose_product(args: argparse.Namespace) -> tuple[str, Product]:
     return args.flow, Product(label or "All goods", args.flow, tuple(prefixes), "^" + include if include else "")
 
 
+def not_out_yet(year: int | None, months: list[str]) -> dict[str, Any]:
+    """The months of a requested calendar year that Stats NZ has not published."""
+    return {"months_not_published": [f"{year}-{m:02d}" for m in range(int(months[-1][5:]) + 1, 13)] if year else []}
+
+
 def build_meta(flow: str, months: list[str], available: list[str], found: Slice, **extra: Any) -> dict[str, Any]:
     newest = found.sources[-1]
     meta: dict[str, Any] = provenance(newest["url"], PUBLISHER, licence=LICENCE, latest_data=available[-1], retrieved_at=newest["retrieved_at"])
@@ -454,6 +467,8 @@ def build_meta(flow: str, months: list[str], available: list[str], found: Slice,
     if withheld:
         meta["complete"] = False
         meta["withheld_note"] = f"Stats NZ withholds the value of {withheld} confidential records in these files, so totals are too low."
+    if meta.get("months_not_published"):
+        meta["complete"] = False
     today = date.today()
     age = (today.year - int(available[-1][:4])) * 12 + today.month - int(available[-1][5:])
     if age > STALE_AFTER_MONTHS:
@@ -499,6 +514,7 @@ def cmd_trade(args: argparse.Namespace) -> dict[str, Any]:
         country=country,
         hs_codes=sorted(found.codes["p"]) if len(found.codes["p"]) <= 60 else f"{len(found.codes['p'])} codes; narrow the search to list them",
         months_without_records=[m for m in months if m not in recorded],
+        **not_out_yet(args.year, months),
         rows_found=len(rows),
         rows_returned=len(kept),
         total=measures(add_up(cells.values())),
@@ -562,7 +578,9 @@ def cmd_codes(args: argparse.Namespace) -> dict[str, Any]:
         {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published", "value_nzd": values[code]}
         for code, (description, unit) in sorted(found.codes["p"].items())
     ]
-    meta = build_meta(flow, months, available, found, product=product.label, rows_found=len(rows), rows_returned=min(len(rows), args.limit))
+    meta = build_meta(
+        flow, months, available, found, product=product.label, rows_found=len(rows), rows_returned=min(len(rows), args.limit), **not_out_yet(args.year, months)
+    )
     meta["complete"] = meta["complete"] and len(rows) <= args.limit
     return result_envelope(rows[: args.limit], meta)
 
@@ -609,6 +627,10 @@ def render(payload: dict[str, Any], command: str) -> None:
             print(f"{label}: {show(row)}" + (f"  {row['description']}" if row.get("description") else ""))
     if command == "trade":
         print(f"Total of all {meta['rows_found']} rows: {show(meta['total'])}")
+    if meta.get("months_without_records"):
+        print(f"No record in {', '.join(meta['months_without_records'])}: not traded, or confidential. The total leaves these months out.")
+    if meta.get("months_not_published"):
+        print(f"PART YEAR: Stats NZ has not published {', '.join(meta['months_not_published'])}.")
     if meta.get("withheld_note"):
         print(meta["withheld_note"])
     if meta.get("rows_returned", 0) < meta.get("rows_found", 0):

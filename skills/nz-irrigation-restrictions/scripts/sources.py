@@ -431,8 +431,8 @@ def parse_canterbury(payload, site: dict, band: str | None, now: datetime) -> li
         if not chosen:
             raise BadRequest(f"no band '{band}' at this site. The council's bands are: " + "; ".join(b[1] for b in known))
     else:
-        current = {(r["band_no"], r["band"]) for r in rows if r["day"] == today}
-        chosen = [b for b in known if b in current] or known
+        # A band without a row today may be banned, so it is answered as unknown and never left out.
+        chosen = known
 
     flows_today = {r["flow"] for r in rows if r["day"] == today}
     unchanged_since = _unchanged_since(rows, today)
@@ -757,10 +757,14 @@ def parse_wellington(page: str) -> list[dict]:
                 if header != GW_HEADER:
                     raise SourceChanged("Wellington restriction table columns have changed")
                 continue
-            if header is None or len(texts) != 4:
+            if header is None or not any(texts):
                 continue
+            if len(texts) != 4:
+                raise SourceChanged("Wellington restriction table has a row in a new format")
             links = [urllib.parse.parse_qs(urllib.parse.urlparse(u).query).get("site", [None])[0] for u in row["cells"][2]["links"]]
-            names = [n for n in links if n] or [texts[2]]
+            if any(links) and not all(links):
+                raise SourceChanged("Wellington restriction table has a site link in a new format")
+            names = links if any(links) else [texts[2]]
             for name in names:
                 rows.append({"name": tidy(name), "monitored": bool([n for n in links if n]), "note": texts[2], "catchment": texts[0],
                              "takes": tidy(re.sub(r"\(PDF.*?\)", "", texts[1])), "rule": texts[3]})

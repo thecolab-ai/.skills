@@ -161,7 +161,11 @@ def cmd_harvest(args) -> Answer:
         url = link("wood-processing", r"/Roundwood-removals-\d{4}", "national harvest")
         rows, retrieved = sheet(url, "Est roundwood removals")
         records, notes = parse_national(rows), ()
-    latest = max(r["year_ended_31_march"] for r in records)
+    years = {r["year_ended_31_march"] for r in records}
+    latest = max(years)
+    gaps = sorted(set(range(latest - args.years + 1, latest + 1)) & set(range(min(years), latest + 1)) - years)
+    if gaps:
+        raise SkillError(6, f"source format changed: the harvest table has no row for {', '.join(map(str, gaps))}")
     records = [r for r in records if r["year_ended_31_march"] > latest - args.years]
     return Answer(records, url, retrieved, f"year ended 31 March {latest}",
                   ("Estimated from wood processing and log exports, not measured at the stump.",) + notes)

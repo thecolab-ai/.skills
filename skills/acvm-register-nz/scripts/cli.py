@@ -23,6 +23,7 @@ COLUMNS = ["Registration No", "Trade Name", "Product Type", "Registrant Name", "
 REGNO = re.compile(r"[A-Z]\d{6}")
 STALE_DAYS = 7
 MAX_LABELS = 6
+GAP = "[GAP: text here may be covered or hidden on the label, so it is not quoted. Open the label.]"
 TOPICS = {
     # Words a label uses for each topic. Lines are quoted, never interpreted.
     "withholding": r"with-?\s?h?olding|withdrawal (?:period|time)|\bw\.?h\.?ps?\b|pre-?harvest interval|\bPHI\b",
@@ -206,6 +207,8 @@ def parse_details(page: str, reg: str) -> dict:
         kind = text_of(group.split("</span>", 1)[0])
         for url, name in re.findall(r'<a\s+href="([^"]+_action=document[^"]+)"[^>]*>(.*?)</a>', group, re.S):
             (labels if kind.lower() == "labels" else other).append({"document": text_of(name), "url": stateless(url)})
+    if len(re.findall(r"<a\s", panes["documents"])) != len(labels) + len(other):
+        raise SkillError(6, f"source format changed: some documents listed for {reg} could not be read")
     registered = fields.get("registration date")
     return {
         "registration_no": reg, "trade_name": fields["trade name"], "status": fields["status"],
@@ -251,12 +254,16 @@ def suspect(text: str) -> bool:
 
 
 def quote(pages: list, pattern: str, count: int) -> tuple:
-    """Quote whole label rows around each match, in page order, with no interpretation."""
+    """Quote whole label rows around each match, in page order, with no interpretation.
+
+    A passage with unreadable characters is refused. A row that a reader may not see on the label is
+    replaced by GAP and its page is reported. If that row is the match itself, the passage is refused.
+    """
     passages, refused = [], []
     wanted = re.compile(pattern, re.I)
     for position, page in enumerate(pages):
         rows = page["rows"]
-        hits = [i for i, r in enumerate(rows) if wanted.search(r["text"])]
+        hits = [i for i, r in enumerate(rows) if wanted.search(r["text"]) or wanted.search(r.get("visible", ""))]
         spans: list[list[int]] = []
         for hit in hits:
             # A second match inside a passage extends it, so its own rows are never cut off.
@@ -273,10 +280,21 @@ def quote(pages: list, pattern: str, count: int) -> tuple:
                 more = len(following[0]["rows"]) > size - len(chunk)
                 chunk += [(following[0]["page"], r) for r in following[0]["rows"][:size - len(chunk)]]
             if any(suspect(r["text"]) for _, r in chunk):
-                refused.append(page["page"])
+                refused.append((page["page"], "a matching passage has characters that could not be read"))
+                continue
+            refused += dict.fromkeys(
+                (n, f"text in a matching passage may not be visible on the label ({r['hidden']}), so it is not quoted") for n, r in chunk if r["hidden"])
+            if row["hidden"]:
+                again = next((h for h in hits if first < h < last and not rows[h]["hidden"]), None)
+                if again is not None:
+                    spans.insert(spans.index([first, last]) + 1, [again, last])
                 continue
             quoted, columns = [], False
             for _, r in chunk:
+                if r["hidden"]:
+                    if quoted[-1] != GAP:
+                        quoted.append(GAP)
+                    continue
                 away = r["way"] != row["way"] or abs(r["x"] - row["x"]) > 8 * max(row["size"], 1)
                 columns = columns or away or " | " in r["text"]
                 quoted.append(("| " if away else "") + r["text"])
@@ -296,8 +314,7 @@ def read_label(document: dict, pattern: str, count: int) -> dict:
     record["unreadable_pages"] = [{"page": p["page"], "why": p["unreadable"]} for p in pages if p["unreadable"]]
     record["unreadable_pages"] += [{"page": p["page"], "why": "the page has lines, boxes or comments drawn over it, which may change or cross out text"} for p in pages if p["markup"]]
     passages, refused = quote(pages, pattern, count)
-    for number in refused:
-        record["unreadable_pages"].append({"page": number, "why": "a matching passage has characters that could not be read"})
+    record["unreadable_pages"] += [{"page": number, "why": why} for number, why in refused]
     if passages:
         partial = bool(record["unreadable_pages"])
         return {**record, "result": "quoted from part of the label" if partial else "quoted from the label", "passages": passages,

@@ -23,6 +23,8 @@ The file repeats a product for every product type, condition and ingredient: abo
 
 `scripts/pdf_text.py` reads text positions with the Python standard library only. It reports a page as unreadable when it is a scan, outlined artwork, a hidden OCR layer, encrypted or damaged. A passage with characters that have no published Unicode mapping is refused, apart from bullets and the degree sign.
 
-Text on layers that a viewer hides by default is left out. A page with lines, boxes or comments drawn over it is marked as only partly read, because the mark-up may cross out text. It cannot see words inside pictures on a page that also has normal text.
+A PDF can hold text that a reader never sees, such as the next panel of the artwork cut off by a clip. A letter counts as visible only if it lies wholly inside the page and every clip, nothing opaque is painted over it later, and it is not tiny, transparent or the colour of what is behind it. Anything unproven counts as hidden. A hidden row inside a quote becomes a marked gap, and a match that is itself hidden is not quoted. A see-through picture, such as MPI's approval stamp, hides a letter if it covers more than a fifth of it.
+
+Text on layers that a viewer hides by default is left out. A page with lines, boxes or comments drawn over it is marked as only partly read, because the mark-up may cross out text. It cannot see words inside pictures on a page that also has normal text. It trusts a font's own character map, and does not allow for blend modes or letters drawn wider than the font states.
 
 On 22 December 2026 the reader was compared with Poppler's `pdftotext` on 64 labels, nearly all picked at random. It never produced a number of days, weeks or milkings that the other tool did not find.

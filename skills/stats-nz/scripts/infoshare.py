@@ -299,6 +299,15 @@ def choose_periods(time: Variable, start: str | None, end: str | None, last: int
     return kept[-last:] if last else kept
 
 
+def absent_periods(labels: list[str]) -> list[str]:
+    """Periods the table does not offer between the first and last one read."""
+    first, last = min(labels, key=period_key), max(labels, key=period_key)
+    kind = first[4:5]
+    count = {"M": 12, "Q": 4}.get(kind, 1)
+    every = [f"{year}{kind}{part:0{len(first) - 5}d}" if kind else str(year) for year in range(int(first[:4]), int(last[:4]) + 1) for part in range(1, count + 1)]
+    return [label for label in every if period_key(first) < period_key(label) < period_key(last) and label not in labels]
+
+
 def parse_table_csv(text: str, picks: list[list[str]], names: list[str], periods: list[str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Parse the CSV with status flags. The headings must be exactly the choices asked for."""
     def broken(why: str) -> SourceError:
@@ -448,6 +457,7 @@ def get_table(
     for row in rows:
         row["units"] = info["units"]
     newest = max((label for _, label in variables[-1].options), key=period_key)
+    absent = absent_periods([label for _, label in periods])
     meta: dict[str, Any] = provenance(
         SEARCH_URL, "Stats NZ", licence=LICENCE, latest_data=newest, retrieved_at=download.retrieved_at
     )
@@ -461,7 +471,8 @@ def get_table(
             "seasonal_adjustment": seasonal_note(ref.title, *(label for pick in labels for label in pick)),
             "footnotes": info["footnotes"],
             "periods_returned": len(periods),
-            "complete": True,
+            "complete": not absent,
+            "missing_periods": absent,
             "note": "Totals and their parts are separate rows. Do not add them together.",
         }
     )

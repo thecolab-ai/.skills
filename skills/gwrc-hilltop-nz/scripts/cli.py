@@ -403,6 +403,7 @@ def collection_blocks(args: argparse.Namespace, kind: str, **params: str) -> tup
             except HilltopError as exc:
                 if exc.code != 2:  # one empty gauge is normal, a failing server is not
                     die(str(exc), exc.code)
+                blocks.append({"site": site["name"], "data_source": None, "item_name": None, "units": None, "points": []})
         return blocks, urls
     for collection in [wanted] if isinstance(wanted, str) else wanted:
         if PRIVATE_COLLECTION.search(collection):
@@ -419,6 +420,16 @@ def collection_blocks(args: argparse.Namespace, kind: str, **params: str) -> tup
             6,
         )
     return blocks, urls
+
+
+def no_reading(key: str, blocks: list[dict[str, Any]], item: re.Pattern, seen: set[str], now: datetime, label: Any = public_name) -> int:
+    """Sites that belong in the list but sent nothing usable. They are counted, never dropped quietly."""
+    lost = set()
+    for block in blocks:
+        wanted = block["item_name"] is None or item.search(block["item_name"])
+        if wanted and not is_backup(block) and not MODELLED.search(f"{block['data_source']} {block['item_name']}") and not drop_future(key, block["points"], now):
+            lost.add(label(key, block["site"]))
+    return len(lost - seen - {None})
 
 
 def select_rows(
@@ -691,7 +702,8 @@ def cmd_rainfall(args: argparse.Namespace) -> None:
                 "age_hours": when["age_hours"],
             }
         )
-    if blocks and not rows:
+    silent = no_reading(key, blocks, re.compile(f"^({re.escape(rain_name)}|Rainfall)$"), {r["site"] for r in rows}, now)
+    if any(b["points"] for b in blocks) and not rows:
         die(
             f"collection {args.collection!r} contains no Rainfall series; this command expects a rainfall "
             "collection — list this server's names with the collections command",
@@ -711,11 +723,12 @@ def cmd_rainfall(args: argparse.Namespace) -> None:
         "search": args.search,
         "total_sites": total,
         "stale_gauges_excluded": stale,
+        "gauges_without_a_reading": silent,
         "gauges": rows,
     }
     lines = [
         f"Rainfall totals over {args.hours}h to each gauge's last report ({len(rows)} shown of {total} gauges, "
-        f"wettest first; {stale} silent gauges left out):"
+        f"wettest first; {stale} gauges with old data and {silent} with none left out):"
     ]
     for r in rows:
         lines.append(f"- {r['site']}: {r['total_mm']} {r['units']} (to {r['to_time']}, {age_text(r['age_hours'])})")
@@ -763,7 +776,8 @@ def cmd_rivers(args: argparse.Namespace) -> None:
         if current is None or (summary["age_hours"] or 0) < (current["age_hours"] or 0):
             best[(shown, summary["measurement"])] = summary
     rows = list(best.values())
-    if blocks and not rows:
+    silent = no_reading(key, blocks, RIVER_ITEM, {r["site"] for r in rows}, now)
+    if any(b["points"] for b in blocks) and not rows:
         die(
             f"collection {args.collection!r} contains no Stage or Flow series; this command expects a "
             "river-levels collection — list this server's names with the collections command",
@@ -784,14 +798,15 @@ def cmd_rivers(args: argparse.Namespace) -> None:
         "search": args.search,
         "total_sites": total,
         "stale_sites_excluded": stale,
+        "sites_without_a_reading": silent,
         "modelled_series_excluded": modelled,
         "future_dated_values_dropped": future,
         "aggregation": "hourly averages over the window; latest_value is the most recent hourly average",
         "rivers": rows,
     }
     lines = [
-        f"River and stream levels, last {args.hours}h ({len(rows)} shown of {total} series; {stale} silent and "
-        f"{modelled} modelled series left out):"
+        f"River and stream levels, last {args.hours}h ({len(rows)} shown of {total} series; {stale} with old data, "
+        f"{silent} sites with none and {modelled} modelled series left out):"
     ]
     for r in rows:
         lines.append(
@@ -854,6 +869,7 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
         current = best.get((shown, row["measurement"]))
         if current is None or row["age_hours"] < current["age_hours"]:
             best[(shown, row["measurement"])] = row
+    silent = no_reading(key, blocks, spec["item"], {r["site"] for r in best.values()}, now, bore_label if kind == "groundwater" else public_name)
     rows, stale = select_rows(args, list(best.values()), args.max_age_hours, "latest_time", spec["what"])
     rows.sort(key=lambda r: (r["site"], r["measurement"]))
     total = len(rows)
@@ -869,13 +885,14 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
         "max_age_hours": args.max_age_hours,
         "total_series": total,
         "stale_series_excluded": stale,
+        "sites_without_a_reading": silent,
         "withheld_sites": len(withheld),
         "note": spec["note"],
         "readings": rows,
     }
     lines = [
-        f"{spec['what'].capitalize()}: {len(rows)} shown of {total} ({stale} older than {args.max_age_hours}h and "
-        f"{len(withheld)} withheld left out)"
+        f"{spec['what'].capitalize()}: {len(rows)} shown of {total} ({stale} older than {args.max_age_hours}h, "
+        f"{silent} sites with no reading and {len(withheld)} withheld left out)"
     ]
     for r in rows:
         lines.append(
@@ -950,7 +967,8 @@ def same_dates(args: argparse.Namespace, start: date, end: date) -> None:
             value = round(sum(days.values()) if incremental else statistics.fmean(days.values()), 4)
         return {
             "year": last.year, "from": first.isoformat(), "to": last.isoformat(), "value": value,
-            "days_with_data": len(days), "days": span, "complete": len(days) >= MIN_DAY_SHARE * span, "url": url,
+            "days_with_data": len(days), "days": span, "complete": len(days) == span,
+            "comparable": len(days) >= MIN_DAY_SHARE * span, "url": url,
         }
 
     try:
@@ -973,12 +991,12 @@ def same_dates(args: argparse.Namespace, start: date, end: date) -> None:
                 die(f"stopped at {last.year}, so no comparison is given: {exc}", exc.code)
             excluded.append({"year": last.year, "reason": str(exc)})
             continue
-        if past["complete"]:
+        if past["comparable"]:
             used.append(past)
         else:
             excluded.append({"year": past["year"], "reason": f"only {past['days_with_data']} of {past['days']} days recorded"})
     comparison, why_not = None, None
-    if not current["complete"]:
+    if not current["comparable"]:
         why_not = f"this period has only {current['days_with_data']} of {wanted} days recorded"
     elif len(used) < MIN_COMPARE_YEARS:
         why_not = f"only {len(used)} other years have enough data; at least {MIN_COMPARE_YEARS} are needed"
@@ -1014,7 +1032,7 @@ def same_dates(args: argparse.Namespace, start: date, end: date) -> None:
         "years_used": len(used),
         "comparison": comparison,
         "comparison_missing_reason": why_not,
-        "other_years": [{k: v for k, v in p.items() if k not in ("url", "complete")} for p in used],
+        "other_years": [{k: v for k, v in p.items() if k not in ("url", "comparable")} for p in used],
         "years_excluded": excluded,
         "note": "The gauge's own past years, not the official 1991-2020 normal. Days run midnight to midnight on the "
         "server's clock. Days with no record are left out, not counted as zero, so gaps lower a total. "
@@ -1025,7 +1043,7 @@ def same_dates(args: argparse.Namespace, start: date, end: date) -> None:
     unit = row["units"] or ""
     lines = [
         f"{site} — {resolved}, {start} to {end}: {current['value']} {unit} ({statistic}; "
-        f"{current['days_with_data']} of {wanted} days recorded)"
+        f"{current['days_with_data']} of {wanted} days recorded{'' if current['complete'] else ': PARTIAL'})"
     ]
     if comparison:
         line = (

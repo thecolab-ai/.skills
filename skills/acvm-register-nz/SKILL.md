@@ -47,7 +47,7 @@ A wrong withholding period puts residues in food.
 
 1. Run `label REGNO`. Give the user the quoted lines word for word, the document name with its date, and the `label_url`. Do not shorten, average, convert or pick one figure.
 2. `not found on the label` means the tool could not find or read it. Say that and give the link. Never say "no withholding period" unless the quoted label itself says so.
-3. `quoted from part of the label` means some pages were unreadable, so other periods may be missing.
+3. `quoted from part of the label` means some text could not be read or may not be visible, so other periods may be missing. A `[GAP: ...]` line in a quote stands for text that is clipped, covered (often by MPI's own approval stamp), faint or the colour of its background. Repeat the gap, never fill it, and send the user to the `label_url`. `unreadable_pages` says where.
 4. ` | ` separates columns or table cells. When `side_by_side_text` is true, neighbouring text may be mixed in: check the PDF.
 5. `label_continues` means the quote stopped part-way down. Use `--lines 40` for more.
 6. One label can carry several periods by species, crop, meat or milk, and use. Off-label use has no period on the label; a vet must set it.

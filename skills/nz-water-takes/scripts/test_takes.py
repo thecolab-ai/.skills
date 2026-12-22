@@ -32,7 +32,8 @@ def normal_row(council, layer):
 class FakeService:
     """A map service holding rows per layer. It returns every field it has, even those not asked for."""
 
-    def __init__(self, rows, *, geometry=None, edited=None, drop_field=None, count=None, page=1000, repeat=False):
+    def __init__(self, rows, *, geometry=None, edited=None, drop_field=None, count=None, page=1000, repeat=False, in_range=None):
+        self.in_range = in_range  # the reply when every point in range is counted
         self.rows, self.geometry, self.page, self.repeat = rows, geometry, page, repeat
         self.edited = time.time() * 1000 if edited is None else edited
         self.drop_field, self.count, self.asked = drop_field, count, []
@@ -47,8 +48,8 @@ class FakeService:
             names = layers.take_fields(spec) if "id" in spec else layers.allocation_fields(spec)
             fields = [{"name": "OBJECTID", "type": "esriFieldTypeOID"}] + [{"name": n, "type": "x"} for n in names if n != self.drop_field]
             return {"fields": fields, "editingInfo": {"lastEditDate": self.edited} if self.edited else None}
-        if any(word in query["where"] for word in ("<>", "NOT IN")):
-            return {"count": 0}
+        if query["where"] == "1=1" and self.in_range is not None and query.get("returnCountOnly") == "true":
+            return self.in_range
         if query.get("returnCountOnly") == "true":
             return {"count": len(rows) if self.count is None else self.count}
         self.asked.append(query["outFields"])
@@ -65,6 +66,20 @@ def run(service, command, council, *extra, as_json=True):
     with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=service), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         code = cli.main([command, "--council", council, "--lat", str(lat), "--lon", str(lon), *extra, *(["--json"] if as_json else [])])
     return code, out.getvalue() + err.getvalue()
+
+
+class LeftOut(unittest.TestCase):
+    def test_points_left_out_are_all_counted(self):
+        """Blank or new statuses match neither filter, so everything in range is counted instead."""
+        [layer] = layers.TAKES["waikato"]
+        service = FakeService({layer["url"]: [normal_row("waikato", layer)]}, in_range={"count": 4})
+        code, text = run(service, "takes", "waikato")
+        meta = json.loads(text)["meta"]
+        self.assertEqual((code, meta["total"], meta["left_out_not_consented"]), (0, 1, 3))
+        self.assertIn("3 points in range are", " ".join(meta["warnings"]))
+        for reply in ({}, {"count": None}, {"count": 0}):
+            service = FakeService({layer["url"]: [normal_row("waikato", layer)]}, in_range=reply)
+            self.assertEqual(run(service, "takes", "waikato")[0], 6, reply)
 
 
 class NoHolderNames(unittest.TestCase):

@@ -256,6 +256,32 @@ def test_season_total_counts_days_and_states_years() -> None:
     assert (comparison["rank_from_lowest"], comparison["rank_out_of"]) == (1, 8) and comparison["percent_of_mean"] == 44
 
 
+def test_a_total_with_any_day_missing_is_not_complete() -> None:
+    def one_day_short(q):
+        text = rain_history({y: 2.0 for y in range(2010, 2027)})(q)
+        return re.sub(r"<E><T>2026-11-10T00:00:00</T><I1>[^<]*</I1></E>", "", text)
+
+    argv = ["season", "--site", "Gauge", "--from", "2026-11-01", "--to", "2026-12-20", "--json"]
+    code, payload, text, _ = run(argv, one_day_short, FIXTURE_NOW)
+    assert code == 0 and (payload["value"], payload["days_with_data"], payload["days"]) == (98.0, 49, 50), text
+    assert payload["complete"] is False and payload["comparison"], "one day in fifty still allows a comparison, but the total is partial"
+    assert {y["complete"] for y in payload["other_years"]} == {True}
+    assert "PARTIAL" in run(argv[:-1], one_day_short, FIXTURE_NOW)[2]
+    assert run(argv, rain_history({y: 2.0 for y in range(2010, 2027)}), FIXTURE_NOW)[1]["complete"] is True
+
+
+def test_gauges_that_send_nothing_are_counted() -> None:
+    now = server_time(FIXTURE_NOW, 5)
+    late = server_time(FIXTURE_NOW + timedelta(days=2))
+    code, payload, text, _ = run(["rainfall", "--json"], hilltop(
+        series("Wet", "Rainfall", "mm", [(now, 5)]), series("Quiet", "Rainfall", "mm", []), series("Broken", "Rainfall", "mm", [(now, "gap")]),
+        series("Ahead", "Rainfall", "mm", [(late, 9)]), series("Quiet", "Stage", "mm", []), series("Wet Backup", "Rainfall", "mm", [])), FIXTURE_NOW)
+    assert code == 0 and (payload["total_sites"], payload["gauges_without_a_reading"]) == (1, 3), text
+    code, payload, text, _ = run(["rivers", "--json"], hilltop(
+        series("Hutt River", "Stage", "mm", [(now, 5)]), series("Dry River", "Flow", "m3/s", [])), FIXTURE_NOW)
+    assert code == 0 and (payload["total_sites"], payload["sites_without_a_reading"]) == (1, 1), text
+
+
 def test_comparison_is_withheld_when_it_would_mislead() -> None:
     totals = {y: 2.0 for y in range(2010, 2027)}
     argv = ["season", "--site", "Gauge", "--from", "2026-12-01", "--to", "2026-12-20", "--json"]

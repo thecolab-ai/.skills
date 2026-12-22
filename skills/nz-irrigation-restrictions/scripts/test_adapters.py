@@ -9,6 +9,7 @@ import contextlib
 import copy
 import io
 import json
+import re
 import unittest
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -54,13 +55,33 @@ class Canterbury(unittest.TestCase):
 
     def test_all_bands_listed_and_numbers_not_confused_with_names(self):
         rows = canterbury(band=None)
-        self.assertEqual([r["band"] for r in rows], ["Band 1", "Band 1 (Awug Voluntary Roster)", "Band 4", "Band 5", "Band 9"])
+        self.assertEqual([r["band"] for r in rows], ["Band 1", "Band 1 (Awug Voluntary Roster)", "Band 4", "Band 5", "Band 9", "Band 13"])
         [five] = canterbury(band="5")
         self.assertEqual((five["band_number"], five["status"]), ("6", s.RESTRICTED))
         self.assertIn("internal band number is 6", five["warnings"][0])
         self.assertEqual(len(canterbury(band="1")), 2)
         with self.assertRaises(s.BadRequest):
             canterbury(band="6")
+
+    def test_band_with_no_row_today_is_listed_as_unknown(self):
+        def without(band, *days):
+            payload = feed()
+            payload["data"]["item"] = [r for r in payload["data"]["item"] if r["BandDescription"] != band or not r["RestrictionDate"].startswith(days)]
+            return payload
+
+        for band in ("Band 1", "Band 5", "Band 9"):
+            for days in (("2026-12-22",), ("2026-12-21", "2026-12-22"), ("2026-12-22", "2026-12-23")):
+                with self.subTest(band=band, days=days):
+                    rows = {r["band"]: r for r in canterbury(without(band, *days), band=None)}
+                    self.assertEqual(list(rows), [r["band"] for r in canterbury(band=None)])
+                    self.assertEqual((rows[band]["status"], rows[band]["status_decided_by"]), (s.UNKNOWN, None))
+                    self.assertTrue(rows[band]["unknown_reasons"])
+                    self.assertEqual(rows["Band 4"]["status"], s.PARTLY)
+                    self.assertEqual(rows[band]["status"], canterbury(without(band, *days), band=band)[0]["status"])
+        # A band the council last mentioned months ago is dated, so it can be told apart from a gap today.
+        old = canterbury(band=None)[-1]
+        self.assertEqual((old["band"], old["status"]), ("Band 13", s.UNKNOWN))
+        self.assertIn("2026-08-12", old["unknown_reasons"][0])
 
     def test_stale(self):
         for row in canterbury(now=NOW + timedelta(days=2), band=None):
@@ -261,7 +282,11 @@ class Wellington(unittest.TestCase):
             self.assertEqual((cutoffs, bool(reasons)), ([], True), bad)
 
     def test_changed_format(self):
-        for page in ("<p>none</p>", self.PAGE.replace("Restrictions that apply to most", "Notes for")):
+        self.assertEqual(self.PAGE.count("site=Otakura"), 1)
+        extra = re.sub(r"(site=Otakura.*?)</tr>", r"\1<td>new</td></tr>", self.PAGE, flags=re.S)
+        short = re.sub(r"(site=Otakura.*?</td>).*?</tr>", r"\1</tr>", self.PAGE, flags=re.S)
+        unlinked = self.PAGE.replace("site=Otakura", "place=Otakura").replace("</a>", "</a><a href='?site=Other'>x</a>")
+        for page in ("<p>none</p>", self.PAGE.replace("Restrictions that apply to most", "Notes for"), extra, short, unlinked):
             with self.assertRaises(s.SourceChanged):
                 s.parse_wellington(page)
 

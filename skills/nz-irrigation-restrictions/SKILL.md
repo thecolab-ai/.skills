@@ -74,6 +74,9 @@ council said. Quote it only with its date.
 
 - Canterbury publishes tomorrow's figure during the afternoon. The skill reports
   today's row and shows tomorrow's separately as `next_day`.
+- A Canterbury band with no row for today is listed as `unknown`, never left out.
+  The reason gives its newest date. A date months ago suggests a retired band, but
+  only the council can confirm that.
 - Some Canterbury values are carried forward for weeks from one manual
   measurement. The skill warns when a value has not changed for three days.
 - Horizons' page has no date, so its status is only used when the council's
