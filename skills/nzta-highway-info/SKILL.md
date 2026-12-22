@@ -145,7 +145,8 @@ also support human-readable output when `--json` is omitted.
 - Cameras have retrieval freshness only because the source omits an image-update
   timestamp.
 - `complete` is always `false`: the upstream service does not promise exhaustive
-  safety coverage, and local roads require other authorities.
+  safety coverage, and local roads require other authorities. The `nz-local-road-closures`
+  skill covers council roads in Tararua, Gisborne and Waitaki.
 
 ## Resources
 

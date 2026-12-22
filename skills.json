@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-19",
-  "skill_count": 188,
+  "last_verified": "2026-12-22",
+  "skill_count": 195,
   "skills": [
     {
       "name": "airnz-flights",
@@ -975,7 +975,7 @@
     },
     {
       "name": "deprivation-nz",
-      "description": "Look up New Zealand small-area socioeconomic deprivation (NZDep2023) by SA1/SA2 code, place name, decile, or SA3 region - the standard index of relative poverty, material hardship, and disadvantage used for health, housing, school decile, child poverty, and funding analysis. No API key or login required.",
+      "description": "Look up New Zealand small-area socioeconomic deprivation (NZDep2023) for a point (lat/lon), SA1/SA2 code, area name, decile or SA3 region. It is the standard index of relative poverty, material hardship and disadvantage used for health, housing, child poverty and funding analysis. For an address, get its coordinates from nz-place, then use point: suburb names and SA2 names differ, so searching by suburb often gives the wrong area. No API key or login required.",
       "path": "skills/deprivation-nz",
       "category": "property",
       "source_owner": "University of Otago",
@@ -995,7 +995,7 @@
         "services6.arcgis.com",
         "www.arcgis.com"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1360,7 +1360,7 @@
     },
     {
       "name": "flamingo-gbfs",
-      "description": "Read Flamingo public Auckland GBFS 3.0 feeds for the feed list, system licence, and current vehicle positions. Use for keyless scooter locations and range in metres. Do not use for trip histories, trajectories, Ride Report aggregates, or GTFS timetables.",
+      "description": "Find Flamingo e-scooters available now in Auckland, Christchurch, Wellington, Porirua, Tauranga, Dunedin, Palmerston North and Waimakariri: how many there are, where they are and their range in metres. Use for scooters near a place or a city's current scooter count. Flamingo only, not Lime or other operators. Do not use for trip histories, trajectories, Ride Report aggregates, or GTFS timetables.",
       "path": "skills/flamingo-gbfs",
       "category": "transport",
       "source_owner": "Flamingo",
@@ -1379,7 +1379,7 @@
       "allowed_domains": [
         "data.rideflamingo.com"
       ],
-      "last_verified": "2026-10-11",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1671,11 +1671,11 @@
     },
     {
       "name": "gtfs-nz",
-      "description": "Read NZ public transport GTFS static timetables: feeds, stops, routes, trips, scheduled departures and route geometry. Use for Auckland Transport, Metlink (Wellington), BUSIT (Waikato) and Orbus (Otago) schedule baselines, spatial stop queries and timetable analysis.",
+      "description": "Look up scheduled bus, train and ferry times, stops, routes and route maps for NZ public transport, including holiday timetables. Covers Auckland (AT), Wellington (Metlink), Christchurch (Metro), Waikato (BUSIT), Bay of Plenty (Baybus: Tauranga, Rotorua), Hawke's Bay (goBay), Taranaki, Nelson Tasman (eBus), Whangārei (CityLink) and Otago (Orbus: Dunedin, Queenstown). Use for when is the next or last bus by timetable, does a bus run on Christmas Day, stops near a place. Timetables only: no live arrivals, delays or cancellations, no journey planning or fares. Not covered: Palmerston North, Whanganui, Gisborne, Southland.",
       "path": "skills/gtfs-nz",
       "category": "transport",
       "source_owner": "NZ public transport agencies",
-      "source_type": "official",
+      "source_type": "mixed",
       "source_url": "https://gtfs.at.govt.nz/gtfs.zip",
       "auth": "none",
       "access_mode": "public-download",
@@ -1691,9 +1691,12 @@
         "gtfs.at.govt.nz",
         "static.opendata.metlink.org.nz",
         "wrcscheduledata.blob.core.windows.net",
-        "www.orc.govt.nz"
+        "www.orc.govt.nz",
+        "files.mobilitydatabase.org",
+        "au-gtfs.remix.com",
+        "data.trilliumtransit.com"
       ],
-      "last_verified": "2026-10-08",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2038,7 +2041,7 @@
     },
     {
       "name": "linz-data-service",
-      "description": "Search and inspect LINZ Data Service public Koordinates catalogue layers, tables, services, licences, tags, and download/view capabilities through no-login JSON endpoints. Use when the task involves Toitū Te Whenua LINZ datasets such as addresses, parcels, imagery, hydrography, roads, property, or geospatial layers. Query keyless primary-parcel and building-outline polygons from the public LINZ ArcGIS mirror. Read-only; no API key needed.",
+      "description": "Get New Zealand land records from LINZ: the parcel, title numbers, property boundary or building outlines at a point or in a map area, and every street address in an area. Also search the LINZ Data Service catalogue for layers, licences, tags and download services (addresses, parcels, imagery, hydrography, roads). No key needed. Never returns owner names. To find one address by its text, or get its coordinates, use nz-place.",
       "path": "skills/linz-data-service",
       "category": "public-data",
       "source_owner": "Toitū Te Whenua LINZ",
@@ -2058,7 +2061,7 @@
         "data.linz.govt.nz",
         "services.arcgis.com"
       ],
-      "last_verified": "2026-10-08",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2270,7 +2273,7 @@
     },
     {
       "name": "mot-fleet-statistics-nz",
-      "description": "Query New Zealand Ministry of Transport annual fleet statistics workbooks for VKT, fleet composition, and light-fleet fuel or powertrain counts. Use when the task involves NZ vehicle kilometres travelled, annual fleet statistics, Ministry fleet workbook tables, EV-transition research, fuel counts, or source caveats for bot-protected transport data.",
+      "description": "Read yearly NZ vehicle kilometres travelled (VKT) and fleet history, 2000 to 2024, from the Ministry of Transport annual fleet workbook. The Ministry site blocks automated access at present, so this works only with a workbook you have downloaded yourself. For how many vehicles, EVs or hybrids are registered now, or new registrations, use nz-vehicle-register instead.",
       "path": "skills/mot-fleet-statistics-nz",
       "category": "transport",
       "source_owner": "Ministry of Transport",
@@ -2290,8 +2293,8 @@
         "www.mot-dev.link",
         "www.transport.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "healthy",
+      "last_verified": "2026-12-22",
+      "health": "gated",
       "maintainer": "@adam91holt"
     },
     {
@@ -2490,7 +2493,7 @@
     },
     {
       "name": "nz-airports",
-      "description": "Query live public New Zealand airport arrivals and departures data for supported airports through a lightweight read-only CLI. Use when the task involves current flight board data for Auckland, Christchurch, Queenstown, or Wellington airports, or live ADS-B aircraft positions near Auckland Airport.",
+      "description": "Look up today's flight arrivals and departures at Christchurch, Wellington and Queenstown airports with no key: is a flight on time, delayed, landed or cancelled, and which gate. Auckland's scheduled board needs airport API credentials you supply; without them only live aircraft positions near Auckland are available. No fares, bookings, past flights or other airports.",
       "path": "skills/nz-airports",
       "category": "transport",
       "source_owner": "Participating New Zealand airport operators",
@@ -2513,8 +2516,8 @@
         "www.queenstownairport.co.nz",
         "www.wellingtonairport.co.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "gated",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -2592,6 +2595,71 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-bin-days",
+      "description": "Look up which council bins go out and when for a New Zealand address outside Auckland, Wellington City and Christchurch: rubbish, recycling, glass and food scraps days for 26 councils including Hamilton, Dunedin, Rotorua, Napier, Hastings, Palmerston North, Taupō, Queenstown-Lakes, Lower Hutt, Whangārei and Invercargill. Use for bin day, rubbish day, recycling week, kerbside collection, or whether Christmas, New Year or another public holiday moves a collection. Returns the council's own day, dates and holiday notice, and says when a holiday change was not checked. Every matching address is returned when an address is ambiguous. Does not cover Tauranga, Porirua, New Plymouth, private collectors, or transfer station hours.",
+      "path": "skills/nz-bin-days",
+      "category": "public-data",
+      "source_owner": "New Zealand councils and Toitū Te Whenua LINZ",
+      "source_type": "official",
+      "source_url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Addresses/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "api2.hcc.govt.nz",
+        "apps.dunedin.govt.nz",
+        "cdc.govt.nz",
+        "data.napier.govt.nz",
+        "gis.cluthadc.govt.nz",
+        "gis.rdc.govt.nz",
+        "gis.selwyn.govt.nz",
+        "gisservices.waimakariri.govt.nz",
+        "hamilton.govt.nz",
+        "kerbsidecollective.co.nz",
+        "services-ap1.arcgis.com",
+        "services.arcgis.com",
+        "services1.arcgis.com",
+        "services3.arcgis.com",
+        "services5.arcgis.com",
+        "services7.arcgis.com",
+        "services9.arcgis.com",
+        "swdc.govt.nz",
+        "www.cluthadc.govt.nz",
+        "www.dunedin.govt.nz",
+        "www.gdc.govt.nz",
+        "www.goredc.govt.nz",
+        "www.hastingsdc.govt.nz",
+        "www.huttcity.govt.nz",
+        "www.icc.govt.nz",
+        "www.kaipara.govt.nz",
+        "www.mdc.govt.nz",
+        "www.mstn.govt.nz",
+        "www.napier.govt.nz",
+        "www.pncc.govt.nz",
+        "www.qldc.govt.nz",
+        "www.rotorualakescouncil.nz",
+        "www.selwyn.govt.nz",
+        "www.southlanddc.govt.nz",
+        "www.tararuadc.govt.nz",
+        "www.taupodc.govt.nz",
+        "www.tcdc.govt.nz",
+        "www.waikatodistrict.govt.nz",
+        "www.waimakariri.govt.nz",
+        "www.wdc.govt.nz",
+        "www.westernbay.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-buses",
       "description": "Query Wellington-region Metlink bus data through a lightweight read-only CLI for stops, routes, arrivals, service alerts, and vehicle positions. Use for Wellington buses only; do not use for Wellington trains, ferries, cable car, or Auckland Transport.",
       "path": "skills/nz-buses",
@@ -2615,6 +2683,53 @@
       ],
       "last_verified": "2026-07-19",
       "health": "gated",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-camping-dog-rules",
+      "description": "Look up the published freedom camping areas and dog control areas at a map point in New Zealand, in the council's own rule words, with the bylaw link and data date. Use for freedom camping rules or bans at a spot, self-contained restrictions, dog on-lead, off-lead, exercise or prohibited areas, and dog rules on a beach or park. Camping covers Department of Conservation sites everywhere plus Christchurch, Taupō, Hurunui, Gisborne and Waitaki; dogs cover 11 councils. Says no map found elsewhere. Needs latitude and longitude. Does not decide whether camping or dogs are allowed, and does not list campgrounds.",
+      "path": "skills/nz-camping-dog-rules",
+      "category": "public-data",
+      "source_owner": "New Zealand councils, Department of Conservation and Stats NZ",
+      "source_type": "official",
+      "source_url": "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_Local_Board_2026/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "ccc.govt.nz",
+        "gis.adc.govt.nz",
+        "gis.ccc.govt.nz",
+        "gisservices.waimakariri.govt.nz",
+        "services.arcgis.com",
+        "services1.arcgis.com",
+        "services2.arcgis.com",
+        "services5.arcgis.com",
+        "services6.arcgis.com",
+        "services7.arcgis.com",
+        "services9.arcgis.com",
+        "storage.googleapis.com",
+        "www.ashburtondc.govt.nz",
+        "www.doc.govt.nz",
+        "www.fndc.govt.nz",
+        "www.gdc.govt.nz",
+        "www.hurunui.govt.nz",
+        "www.pncc.govt.nz",
+        "www.taupodc.govt.nz",
+        "www.waimakariri.govt.nz",
+        "www.waipadc.govt.nz",
+        "www.waitaki.govt.nz",
+        "www.whakatane.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -4386,6 +4501,54 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-district-plan",
+      "description": "Look up the council district plan zone and mapped overlays (precincts, heritage, noise, hazard areas, designations) at a point in Auckland, Wellington city, Canterbury, New Plymouth, Palmerston North, Taupō, Rotorua and Waipā. Use for 'what is this site zoned', 'is this address residential or rural' or 'which overlays apply here'. Returns the council's zone name, whether the plan is operative or proposed, and a link. Needs coordinates, says 'not covered' elsewhere, and never says what may be built.",
+      "path": "skills/nz-district-plan",
+      "category": "property",
+      "source_owner": "New Zealand councils",
+      "source_type": "official",
+      "source_url": "https://unitaryplanmaps.aucklandcouncil.govt.nz/upviewer/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "dp.hurunui.govt.nz",
+        " districtplan.ccc.govt.nz",
+        " districtplan.npdc.govt.nz",
+        " eplan.selwyn.govt.nz",
+        " eplan.taupodc.govt.nz",
+        " eplan.wellington.govt.nz",
+        " gis.wcc.govt.nz",
+        " services.arcgis.com",
+        " services1.arcgis.com",
+        " services2.arcgis.com",
+        " services6.arcgis.com",
+        " services7.arcgis.com",
+        " services9.arcgis.com",
+        " unitaryplanmaps.aucklandcouncil.govt.nz",
+        " waimakariri.isoplan.co.nz",
+        " www.ashburtondc.govt.nz",
+        " www.kaikoura.govt.nz",
+        " www.mackenzie.govt.nz",
+        " www.pncc.govt.nz",
+        " www.rotorualakescouncil.nz",
+        " www.timaru.govt.nz",
+        " www.waimatedc.govt.nz",
+        " www.waipadc.govt.nz",
+        " www.waitaki.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-electricity",
       "description": "Query NZ electricity market data: EM6 wholesale spot prices, grid demand, carbon intensity, historical nodal prices, monthly generation by fuel type, distributed-generation solar uptake, EMI solar installation counts by region and by street, gentailer energy-margin source status, and NZ lines-company outage records. No login or API key.",
       "path": "skills/nz-electricity",
@@ -4643,6 +4806,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-house-prices",
+      "description": "Look up official New Zealand house sale prices: median and quartile sale prices, number of sales, and the government house price index, monthly since 1980 for the whole country, regions, councils and Auckland local boards. Use for 'what is the median house price in Hamilton', 'how have prices moved since 2021', 'are cheaper homes rising faster' or 'how many homes sold in Tauranga'. Does not value a single property, cover suburbs outside Auckland local boards, show listings or forecast prices. For rents use rental-bond-nz.",
+      "path": "skills/nz-house-prices",
+      "category": "property",
+      "source_owner": "Ministry for Cities, Environment, Regions and Transport",
+      "source_type": "official",
+      "source_url": "https://www.hud.govt.nz/stats-and-insights/property-and-sales-statistics/about-the-dashboard",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "until the source links a new edition",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-libraries",
       "description": "Query selected New Zealand public library catalogues, branch locations, hours, book details, and public availability through a lightweight read-only CLI. Use when the task involves finding books in major NZ public library networks or checking which branches currently show copies.",
       "path": "skills/nz-libraries",
@@ -4702,6 +4890,34 @@
         "www.mcert.govt.nz"
       ],
       "last_verified": "2026-07-19",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-local-road-closures",
+      "description": "Check which local council roads are listed as closed, closed to trucks, residents-only or due for a planned closure in Tararua, Gisborne (Tairāwhiti) and Waitaki districts. Use for: is this rural road closed, which roads near here are shut, are heavy vehicles restricted, when is it expected to reopen. Covers those three councils only. For state highways use nz-road-closures or nzta-highway-info. Never use it to say a road is open or safe.",
+      "path": "skills/nz-local-road-closures",
+      "category": "transport",
+      "source_owner": "Tararua, Gisborne and Waitaki district councils",
+      "source_type": "official",
+      "source_url": "https://www.arcgis.com/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.arcgis.com",
+        "services-ap1.arcgis.com",
+        "services7.arcgis.com",
+        "services6.arcgis.com"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -4864,6 +5080,32 @@
         "journals.parliament.nz"
       ],
       "last_verified": "2026-09-12",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-place",
+      "description": "Turn a New Zealand street address, official place name or lat/lon point into coordinates and area codes: territorial authority (council), regional council, ward, local or community board, meshblock, SA1, SA2, and general and Māori electorates. Use it first when another skill needs coordinates, an SA1 or SA2 code, a council or an electorate and you only have an address (geocoding, 'which council is this in', 'what SA2 is this address'). Lists every match when an address or name is ambiguous. Doesn't cover postcodes, businesses, overseas addresses or property owners.",
+      "path": "skills/nz-place",
+      "category": "property",
+      "source_owner": "Toitū Te Whenua LINZ and Stats NZ",
+      "source_type": "official",
+      "source_url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services.arcgis.com",
+        "services2.arcgis.com"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5121,7 +5363,7 @@
     },
     {
       "name": "nz-schools",
-      "description": "Query official Ministry of Education school directory, roll, location and enrolment-zone resources. Use for source-backed school lookup, not rankings.",
+      "description": "Look up New Zealand schools from Ministry of Education data: search the school directory, find schools near a point, and see which mapped school enrolment zones cover a set of coordinates or whether a school has a zone at all. Use for 'what school zones is this place in', 'is this address in zone for' (needs coordinates), 'does this school have a zone', school rolls and locations. Does not rank schools, look up addresses, or confirm a place at a school.",
       "path": "skills/nz-schools",
       "category": "education",
       "source_owner": "Ministry of Education",
@@ -5141,7 +5383,7 @@
         "www.educationcounts.govt.nz",
         " catalogue.data.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5343,6 +5585,33 @@
       ],
       "last_verified": "2026-10-08",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-vehicle-register",
+      "description": "Count the vehicles on New Zealand's roads from the national Motor Vehicle Register: how many of a make, model, year or fuel type (electric, hybrid, diesel) are registered, nationally or in one council area, and which new or used cars were registered most this month or year. Also road user charges bought (km and dollars), driver licence holders, and learner, restricted and full licence test pass rates by region. Totals only: no plate, VIN, owner or single-vehicle lookups, and no crash, price or travel-distance data.",
+      "path": "skills/nz-vehicle-register",
+      "category": "transport",
+      "source_owner": "NZ Transport Agency Waka Kotahi",
+      "source_type": "official",
+      "source_url": "https://opendata-nzta.opendata.arcgis.com/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "opendata-nzta.opendata.arcgis.com",
+        "www.arcgis.com",
+        "services.arcgis.com"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -5842,10 +6111,10 @@
     },
     {
       "name": "port-of-auckland",
-      "description": "Fetch Port of Auckland expected vessel arrivals and live truck turn times for freight demand and congestion analysis. Discover related keyless NZ port sources, fetch Tauranga expected arrivals and road queues, and summarise current port activity.",
+      "description": "Look up which ships are due at NZ ports: Auckland, Tauranga, Marlborough (Picton) and Bluff (South Port). Use for which cruise ships are in Picton next week, when a vessel arrives, cargo and berth, plus live truck turn times at Auckland and the road queue at Tauranga. Current published schedules only: no past calls, ship positions or cargo tonnage. Not covered: Wellington, Lyttelton, Napier, Nelson, Otago and other ports.",
       "path": "skills/port-of-auckland",
       "category": "transport",
-      "source_owner": "Port of Auckland Ltd; Port of Tauranga Limited",
+      "source_owner": "Port of Auckland Ltd; Port of Tauranga Limited; Port Marlborough New Zealand Limited; South Port New Zealand Limited",
       "source_type": "official",
       "source_url": "https://poal.co.nz/operations/schedules/arrivals/download",
       "auth": "none",
@@ -5861,9 +6130,11 @@
       "allowed_domains": [
         "poal.co.nz",
         "www.poal.co.nz",
-        "www.port-tauranga.co.nz"
+        "www.port-tauranga.co.nz",
+        "portmarlborough.co.nz",
+        "southport.co.nz"
       ],
-      "last_verified": "2026-10-08",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5900,10 +6171,10 @@
     },
     {
       "name": "property-rates-nz",
-      "description": "Query Auckland Council public property rates, capital value (CV), land value, improvement value, and annual rates through the council's no-login rate-assessment API. Use when the task involves Auckland property CV, council valuation, land value, improvement value, annual rates total, floor area, land area, or legal description. Read-only; requires an Auckland Council property ID (ACRateAccountKey).",
+      "description": "Look up a New Zealand property's council valuation (CV, RV, capital value, land value) and, where published, its annual rates, from a street address. Covers Auckland, most Canterbury councils (including Christchurch, Selwyn and Timaru), New Plymouth, Stratford, South Taranaki, Dunedin and Lower Hutt. Auckland property IDs also return current annual rates, floor area and land use. Doesn't cover Wellington, Hamilton, Tauranga or other councils, sale price estimates, or owner and ratepayer names.",
       "path": "skills/property-rates-nz",
       "category": "property",
-      "source_owner": "Auckland Council",
+      "source_owner": "New Zealand councils",
       "source_type": "official",
       "source_url": "https://experience.aucklandcouncil.govt.nz/nextapi/property",
       "auth": "none",
@@ -5912,15 +6183,20 @@
       "writes": false,
       "browser": false,
       "risk": "low",
-      "cache_ttl": "24h",
+      "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
         "experience.aucklandcouncil.govt.nz",
-        "www.aucklandcouncil.govt.nz"
+        "www.aucklandcouncil.govt.nz",
+        "services.arcgis.com",
+        "services1.arcgis.com",
+        "services2.arcgis.com",
+        "gis.ecan.govt.nz",
+        "apps.dunedin.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -6056,7 +6332,7 @@
     },
     {
       "name": "rental-bond-nz",
-      "description": "Query MBIE/Tenancy Services NZ rental bond and market-rent statistics, including quarterly/monthly bonded-tenancy counts, median and quartile rent values, and market-rent snapshots by suburb, property type, and bedroom size. Use for rent affordability analysis, tenure trending, and housing policy workflows. Data is keyless and sourced from tenancy.govt.nz first-party endpoints with data.govt.nz CKAN metadata fallback where relevant.",
+      "description": "Look up New Zealand market rent and rental bond statistics from Tenancy Services (MBIE): the current weekly rent range for a suburb by property type and bedrooms, and monthly or quarterly median rent, quartiles and bond counts by council, region or SA2 suburb. Use for 'what is the going rent in Avondale', 'median rent in Hamilton over time' or 'how many bonds were lodged'. Does not cover house sale prices, individual listings, social housing or tenancy disputes.",
       "path": "skills/rental-bond-nz",
       "category": "property",
       "source_owner": "Ministry of Business, Innovation and Employment",
@@ -6076,8 +6352,8 @@
         "catalogue.data.govt.nz",
         "www.tenancy.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "gated",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {

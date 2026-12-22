@@ -56,7 +56,7 @@ Query live NZTA / Waka Kotahi Journey Planner road-event and traffic-camera data
 5. Use `cameras --region <region>` for traffic camera image URLs and camera status
 6. Use `routes` or `regions` to discover Journey Planner route and region names
 7. Use `--json` for agent chaining, comparisons, alerts, or structured reports
-8. Mention that the upstream source is NZTA / Waka Kotahi Journey Planner and that local roads may require council sources
+8. Mention that the upstream source is NZTA / Waka Kotahi Journey Planner and that local roads may require council sources; `nz-local-road-closures` covers Tararua, Gisborne and Waitaki
 
 ## CLI
 
