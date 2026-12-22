@@ -163,9 +163,10 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
     if near:
         # The file covers Australia and New Zealand, so only the circle limits a point
         # search: a detection just past the national box is still within the radius.
+        # Compare the exact distance; round only what is shown.
         for row in rows:
-            row["distance_km"] = round(distance_km(args.lat, args.lon, row["latitude"], row["longitude"]), 1)
-        rows = [row for row in rows if row["distance_km"] <= radius]
+            row["distance_km"] = distance_km(args.lat, args.lon, row["latitude"], row["longitude"])
+        rows = [{**row, "distance_km": round(row["distance_km"], 1)} for row in rows if row["distance_km"] <= radius]
     else:
         rows = [row for row in rows if inside(row, args.bbox or NZ_BOX)]
     past_edge = near and crosses_file_edge(args.lat, args.lon, radius)

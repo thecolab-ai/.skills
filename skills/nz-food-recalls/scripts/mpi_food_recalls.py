@@ -91,11 +91,6 @@ _RECALL_STATEMENT_RE = re.compile(
     re.I,
 )
 _DATE_RE = re.compile(r"\b\d{1,2} ?[A-Z][a-z]{2,8} 20\d{2}\b")
-# Row labels in the "Product identification" table used until 2025.
-_PRODUCT_LABELS = (
-    "product type", "name of product", "batch", "date marking", "package size", "packaging description", "distribution",
-)
-_PRODUCT_MARK_RE = re.compile(r"\baffected by (?:this|the) recall\b", re.I)
 
 
 def _require_notice(text: str, scoped: str, sections: dict[str, str], source: str) -> None:
@@ -103,8 +98,9 @@ def _require_notice(text: str, scoped: str, sections: dict[str, str], source: st
 
     A maintenance, error or other page can arrive with HTTP 200 and any heading,
     so ask for what only a notice has, never for the absence of maintenance
-    words. All 89 live notices read in December 2026, from 2016 to 2026, have
-    all four of these.
+    words: its own address, a dated sentence saying who recalled something, and
+    consumer advice. How a notice lists its products varies too much to test,
+    and refusing a real recall is as harmful as inventing one.
     """
     canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
     parts = [unquote(part).casefold() for part in urlsplit(canonical.group(1)).path.split("/")] if canonical else []
@@ -116,12 +112,6 @@ def _require_notice(text: str, scoped: str, sections: dict[str, str], source: st
     statement = clean(intro.group(1)) if intro else ""
     if not (_DATE_RE.search(statement) and _RECALL_STATEMENT_RE.search(statement)):
         raise ValueError("MPI page has no dated recall statement, so it is not a recall notice")
-    first_cells = [
-        clean(cell).casefold() for cell in re.findall(r"(?is)<tr\b[^>]*>\s*<t[dh]\b[^>]*>(.*?)</t[dh]>", scoped)
-    ]
-    labels = sum(any(cell.startswith(label) for cell in first_cells) for label in _PRODUCT_LABELS)
-    if labels < 2 and not _PRODUCT_MARK_RE.search(_first(sections, "product information") or ""):
-        raise ValueError("MPI page does not identify a recalled product, so it is not a recall notice")
     if not _first(sections, "consumer advice", "what to do if you bought"):
         raise ValueError("MPI page has no consumer advice, so it is not a recall notice")
 

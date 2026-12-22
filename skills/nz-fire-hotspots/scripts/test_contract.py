@@ -50,6 +50,12 @@ class FireHotspots(unittest.TestCase):
         self.assertEqual(code, payload.get("error", {}).get("code", 0))
         return payload
 
+    def test_radius_uses_the_exact_distance(self):
+        """Regression: distances were rounded to 0.1 km before the radius was applied."""
+        for lat, radius, found in (("-43.445", "0.56", 1), ("-43.445", "0.55", 0), ("-43.44463", "0.52", 1), ("-43.44463", "0.5", 0)):
+            payload = self.data("--satellite", "noaa-20", "--lat", lat, "--lon", "172.31482", "--radius-km", radius)
+            self.assertEqual(payload["meta"]["detections_total"], found, (lat, radius))
+
     def test_keeps_new_zealand_only_and_says_not_confirmed(self):
         payload = self.data("--satellite", "noaa-20")
         self.assertEqual((payload["meta"]["detections_total"], payload["meta"]["satellites_checked"][0]["rows_in_file"]), (4, 5))
