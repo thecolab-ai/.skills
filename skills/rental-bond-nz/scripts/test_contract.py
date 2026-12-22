@@ -133,7 +133,18 @@ def monthly_checks():
     assert gone != body
     code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", "2026-07", "--to", "2026-09"], {quarterly_page["source_url"].split("?m=")[0]: gone})
     assert code == 0 and {r["location_id"] for r in data["records"]} == {"133100"}, data
-    assert any("Avondale (Christchurch City) for 1 of the 1 periods asked for: 2026-07." in w for w in data["warnings"]), data["warnings"]
+    assert any("for 1 of the 2 matching areas: Avondale (Christchurch City)." in w for w in data["warnings"]), data["warnings"]
+    assert data["areas_with_missing_periods"] == {"Avondale (Christchurch City)": "2026-07"}, data
+    # Regression: only the first ten were named, and none when no area had a row.
+    source = {quarterly_page["source_url"].split("?m=")[0]: b"".join(line for line in lines if not line.startswith((b"1/07/2026,327500,", b"1/07/2026,133100,")))}
+    code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", "2026-07"], source)
+    assert code == 0 and data["records"] == [] and any("Avondale (Christchurch City)" in w and "Avondale Central (Auckland)" in w for w in data["warnings"]), data
+    older = next(line for line in lines if line.startswith(b"1/07/2026,133100,")).replace(b"1/07/2026", b"1/04/2026", 1)
+    source = {quarterly_page["source_url"].split("?m=")[0]: body + b"".join(older.replace(b"133100", str(n).encode()) for n in range(990001, 990016))}
+    with patch.object(cli, "match_bond_area", lambda area, location, row: location.startswith("9900") or "Avondale" in location):
+        code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", "2026-07"], source)
+    named = " ".join(w for w in data["warnings"] if w.startswith("INCOMPLETE"))
+    assert code == 0 and all(str(n) in named for n in range(990001, 990016)) and len(data["areas_with_missing_periods"]) == 15, data
     assert cli.month_ranges([24314, 24317, 24323], 3) == "2026-03 to 2026-06, 2026-12"
     print("[PASS] fixture monthly TLA and region bond CSVs (real excerpts), with missing months named")
 

@@ -89,7 +89,8 @@ Page: https://southport.co.nz/shipping-and-marine/shipping-movements
 Four server-rendered tables share one set of columns. The CLI reads "Ships for arrival"
 and "Cruise ships for arrival" (empty when checked; cruise ships were in the first table)
 and drops repeats. `latest_data` is "Last modified at 03:16pm 22 Dec". The page gives no
-year, so the CLI uses the latest year that is not in the future. The port says vessels
+year, so the CLI uses the year that puts it within 60 days of a listed call. If no year
+does, or more than one, it leaves `latest_data` out and warns that the age is unknown. The port says vessels
 competing for a berth are berthed first come, first served.
 
 robots.txt on both hosts allows these pages. Neither page states a reuse licence, and no

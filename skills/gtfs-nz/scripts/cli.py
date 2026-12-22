@@ -99,7 +99,7 @@ FEEDS = {
 # Fields consumed by this reader; all upstream columns are preserved on records.
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 # Saved with each cached timetable. Raise it when Feed.problem() checks more, so older copies are downloaded again.
-CHECKS = 5
+CHECKS = 6
 REQUIRED = ('agency.txt', 'stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt')
 FIELDS = {
     'agency.txt': ('agency_name', 'agency_timezone'),
@@ -163,6 +163,17 @@ def check_calendar(name, row, seen):
     if key in seen:
         raise ValueError(fault)
     seen.add(key)
+
+
+def runs_between(row, first, last, removed):
+    """Whether a calendar.txt service runs on any day from first to last, given the days calendar_dates.txt takes away."""
+    day, end = max(first, gtfs_date(row['start_date'])), min(last, gtfs_date(row['end_date']))
+    weekdays = {n for n, name in enumerate(WEEKDAYS) if row[name] == '1'}
+    while weekdays and day <= end:  # a week and the days removed at most, unless the range is shorter
+        if day.weekday() in weekdays and day not in removed:
+            return True
+        day += timedelta(days=1)
+    return False
 
 
 def nz_today():
@@ -303,16 +314,8 @@ class Feed:
                 removed.setdefault(row['service_id'], set()).add(day)
         if any(first <= day <= last for day in added):
             return True
-        for row in self.rows('calendar.txt', optional=True):
-            if row['service_id'] not in used:
-                continue
-            day, end = max(first, gtfs_date(row['start_date'])), min(last, gtfs_date(row['end_date']))
-            weekdays = {n for n, name in enumerate(WEEKDAYS) if row[name] == '1'}
-            while weekdays and day <= end:  # a week and the days removed at most, unless the range is shorter
-                if day.weekday() in weekdays and day not in removed.get(row['service_id'], ()):
-                    return True
-                day += timedelta(days=1)
-        return False
+        return any(row['service_id'] in used and runs_between(row, first, last, removed.get(row['service_id'], ()))
+                   for row in self.rows('calendar.txt', optional=True))
 
     def problem(self, tables=None):
         """Why these tables, or any, cannot be trusted, or None. Reads every row, so only for a new download."""
@@ -434,7 +437,7 @@ class Feed:
     def validity(self):
         """Service dates the feed can answer for: feed_info narrowed by its own calendars."""
         if self._validity is None:
-            starts, ends, services, overrides = [], [], set(), set()
+            starts, ends, services, overrides, weekly, removed = [], [], set(), set(), [], {}
             try:
                 used = {row['service_id'] for row in self.rows('trips.txt')}
             except DAMAGE:
@@ -444,15 +447,24 @@ class Feed:
                 check_calendar('calendar.txt', row, services)
                 if used is not None and row['service_id'] not in used:
                     continue  # runs nothing, so it says nothing about how long the timetable lasts
-                starts.append(gtfs_date(row['start_date']))
-                ends.append(gtfs_date(row['end_date']))
+                weekly.append(row)
             for row in self.rows('calendar_dates.txt', optional=True):
                 check_calendar('calendar_dates.txt', row, overrides)
-                if row['exception_type'] == '1' and (used is None or row['service_id'] in used):
+                if used is not None and row['service_id'] not in used:
+                    continue
+                if row['exception_type'] == '1':
                     starts.append(gtfs_date(row['date']))
                     ends.append(gtfs_date(row['date']))
+                else:
+                    removed.setdefault(row['service_id'], set()).add(gtfs_date(row['date']))
+            for row in weekly:
+                start, end = gtfs_date(row['start_date']), gtfs_date(row['end_date'])
+                # With every weekday off, or every day taken away, its dates are only placeholders.
+                if runs_between(row, start, end, removed.get(row['service_id'], ())):
+                    starts.append(start)
+                    ends.append(end)
             if not ends:
-                raise GTFSFailure('GTFS calendars contain no service dates')
+                raise GTFSFailure('calendar.txt and calendar_dates.txt: no service with trips runs on any day')
             start, end = min(starts), max(ends)
             stated = [gtfs_date(r['feed_start_date']) for r in self.info if r.get('feed_start_date')]
             if stated:

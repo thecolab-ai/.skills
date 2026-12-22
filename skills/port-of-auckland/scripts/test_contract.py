@@ -102,7 +102,9 @@ class FixtureTests(unittest.TestCase):
             self.assertTrue(cli.dated({'meta': {'latest_data': '2026-12-22T15:16+13:00'}}, 'bluff')['warnings'][0].startswith('stale:'))
             stamp = cli.re.match('(.*)/(.*)', '03:16pm/22 Dec')
             for days, known in ((['2026-12-26', '2027-03-01'], '2026-12-22T15:16+13:00'), (['2027-12-23'], '2027-12-22T15:16+13:00'),
-                                (['2027-07-01'], None), ([], None)):
+                                (['2027-07-01'], None), ([], None),
+                                # Regression: an old page with a cruise booked a year ahead took the later year.
+                                (['2026-12-23', '2027-12-22'], None)):
                 self.assertEqual(cli.bluff_update(stamp, days), known, days)
             self.assertEqual(cli.bluff_update(cli.re.match('(.*)/(.*)', '03:16pm/29 Feb'), ['2024-03-02']), '2024-02-29T15:16+13:00')
         self.assertIn('may be out of date', cli.dated({'meta': {}}, 'bluff')['warnings'][0])

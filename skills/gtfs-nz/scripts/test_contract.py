@@ -228,7 +228,8 @@ def untimed_checks(source, check, tmp, weekday, trips):
         dates = {'start_date': starts} if starts else {}
         modified_zip(changed, {'feed_info.txt': None, 'trips.txt': trips[:1], 'stop_times.txt': times, 'calendar.txt': [dict(weekday, **dates, **{d: '0' for d in (
             'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')})],
-            'calendar_dates.txt': [dict(service_id=weekday['service_id'], date=runs, exception_type='1')]})
+            # The first and last dates only set how long the timetable lasts.
+            'calendar_dates.txt': [dict(service_id=weekday['service_id'], date=date, exception_type='1') for date in sorted({starts or '20261001', runs, '20261231'})]})
         feed = cli.Feed(changed, 'at', source['retrieved_at'])
         try:
             out = cli.departures(feed, args('departures', '--stop', source['stop_id'], *flags))
@@ -282,7 +283,7 @@ def daylight_saving_checks(source, check, tmp):
         for trip in trips:
             trip['service_id'] = base['service_id']
         weekly = dict(base, start_date=start, end_date=end, **{d: '0' if only else '1' for d in names})
-        added = [dict(service_id=base['service_id'], date=only, exception_type='1')] if only else []
+        added = [dict(service_id=base['service_id'], date=date, exception_type='1') for date in sorted({start, only, end})] if only else []
         modified_zip(changed, {'feed_info.txt': None, 'trips.txt': trips, 'stop_times.txt': times,
                                'calendar.txt': [weekly], 'calendar_dates.txt': added})
         feed = cli.Feed(changed, 'at', source['retrieved_at'])
@@ -858,6 +859,27 @@ def fixture_checks():
                 check(code == 6 and 'service_id is blank' in out['error']['message'], 'a calendar row without a service ID is damage')
                 code, out = answers(without_info('calendar.txt', calendar_with('unused')), 'feeds')
                 check(code == 5 and 'ended on 2027-01-31' in out['error']['message'], 'an unused service does not extend the timetable')
+                # Regression: a service that runs only on added dates kept its placeholder calendar dates as coverage.
+                def off(rows):
+                    for row in rows:
+                        row.update({name: '0' for name in cli.WEEKDAYS}, end_date='20281231')
+                def taken_away(rows):
+                    for row in rows:
+                        row.update({name: '0' for name in cli.WEEKDAYS}, friday='1', start_date='20271231', end_date='20280106')
+                with zipfile.ZipFile(io.BytesIO(current_bytes())) as z:
+                    services = sorted({r['service_id'] for r in csv.DictReader(io.StringIO(z.read('trips.txt').decode('utf-8-sig')))})
+                def event(rows):
+                    first = dict(rows[0])
+                    rows[:] = [{**first, 'service_id': services[0], 'date': '20270115', 'exception_type': '1'},
+                               *({**first, 'service_id': s, 'date': '20271231', 'exception_type': '2'} for s in services)]
+                for change in (off, taken_away):
+                    body = io.BytesIO()
+                    dates = zipfile.ZipFile(io.BytesIO(edited('calendar_dates.txt', event))).read('calendar_dates.txt')
+                    with zipfile.ZipFile(io.BytesIO(without_info('calendar.txt', change))) as z, zipfile.ZipFile(body, 'w') as target:
+                        for n in z.namelist():
+                            target.writestr(n, dates if n == 'calendar_dates.txt' else z.read(n))
+                    code, out = answers(body.getvalue(), 'feeds')
+                    check(code == 5 and 'ended on 2027-01-15' in out['error']['message'], f'placeholder dates do not extend the timetable ({change.__name__}): {out}')
             code, out = answers(edited('calendar_dates.txt', lambda rows: rows.append({**rows[-1], 'service_id': '', 'exception_type': '1'})), 'feeds')
             check(code == 6 and 'service_id is blank' in out['error']['message'], 'an added date without a service ID is damage')
             # Regression: a service no trip uses made a timetable where nothing runs look available.

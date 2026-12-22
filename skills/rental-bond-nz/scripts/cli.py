@@ -652,8 +652,8 @@ def is_default_bond_row(row: dict[str, Any], scope: str) -> bool:
         return (row.get("Location Id") or "").strip() == "-99" and norm(row.get("Dwelling Type")) == "all"
     return norm(row.get("Location")) == "all"
 
-def month_ranges(months: list[int], step: int = 1) -> str:
-    """Months counted from year 0, as "2020-03, 2020-05 to 2020-08"."""
+def month_ranges(months: list[int], step: int = 1, most: int | None = 12) -> str:
+    """Months counted from year 0, as "2020-03, 2020-05 to 2020-08", with at most this many ranges."""
     runs: list[list[int]] = []
     for value in months:
         if runs and value == runs[-1][1] + step:
@@ -661,7 +661,7 @@ def month_ranges(months: list[int], step: int = 1) -> str:
         else:
             runs.append([value, value])
     text = [" to ".join(f"{m // 12}-{m % 12 + 1:02d}" for m in dict.fromkeys(run)) for run in runs]
-    return ", ".join(text[:12]) + (f" and {len(text) - 12} more gaps" if len(text) > 12 else "")
+    return ", ".join(text[:most]) + (f" and {len(text) - most} more gaps" if most and len(text) > most else "")
 
 
 def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
@@ -761,11 +761,16 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     step = 3 if quarter else 1
     wanted = [m for m in range(number(first_period), number(last_period) + 1, step)
               if not (from_ and m + step - 1 < number(from_)) and not (to_ and m > number(to_))]
-    gaps = {place: missing for place, found in held.items() if filtered and (missing := [m for m in wanted if m not in found])}
+    empty = sorted(place for place, found in held.items() if not found)
+    if empty:
+        # Every name, however many: a place left out here would look as if it had been answered.
+        warnings.append(f"INCOMPLETE: the source has no row in the period asked for, for {len(empty)} of the {len(held)} matching areas: {'; '.join(empty)}. That does not mean no bonds.")
+    missing_by_area = {place: missing for place, found in held.items() if (missing := [m for m in wanted if m not in found])}
+    gaps = {place: missing for place, missing in missing_by_area.items() if held[place]}
     for place, missing in list(gaps.items())[:10]:
         warnings.append(f"INCOMPLETE: the source has no row for {place} for {len(missing)} of the {len(wanted)} periods asked for: {month_ranges(missing, step)}. That does not mean no bonds.")
     if len(gaps) > 10:
-        warnings.append(f"INCOMPLETE: {len(gaps) - 10} more areas also have periods with no row.")
+        warnings.append(f"INCOMPLETE: {len(gaps) - 10} more areas also have periods with no row; areas_with_missing_periods in the JSON lists them all.")
     if any(row["bedrooms"] == "1" for row in filtered):
         warnings.append(ONE_BEDROOM_WARNING)
     if any(not row["location_named"] for row in filtered):
@@ -795,6 +800,7 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
         "requested_area": args.area,
         "matched": matched,
         "truncated": len(filtered) < matched,
+        "areas_with_missing_periods": {place: month_ranges(missing, step, None) for place, missing in sorted(missing_by_area.items())},
         "warnings": warnings,
         "returned": len(filtered),
         "records": filtered,

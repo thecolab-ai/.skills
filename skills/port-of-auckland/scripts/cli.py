@@ -333,8 +333,8 @@ def bluff_update(stamp, days):
         raise SkillError('Source schema error: South Port update time is unreadable or in the future')
     if not calls:
         return None
-    apart, value = min(found)
-    return value if apart <= BLUFF_NEAR_DAYS else None
+    near = [value for apart, value in found if apart <= BLUFF_NEAR_DAYS]
+    return near[0] if len(near) == 1 else None  # calls near two of the years settle nothing
 
 
 PARSERS = {('auckland', 'arrivals'): parse_arrivals, ('auckland', 'truck-turns'): parse_trucks,
