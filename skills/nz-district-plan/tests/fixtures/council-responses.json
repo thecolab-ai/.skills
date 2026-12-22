@@ -1,0 +1,1463 @@
+{
+ "_note": "Trimmed real responses captured 2026-12-22, except the Wellington ones, which are invented in the same shape because that service states no open licence.",
+ "auckland_zone": {
+  "argv": [
+   "zone",
+   "--lat",
+   "-36.8530",
+   "--lon",
+   "174.7475"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "076",
+       "TA2026_V1_00_NAME": "Auckland"
+      }
+     }
+    ]
+   },
+   "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/Unitary_Plan_Base_Zone/FeatureServer/0": {
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "NAME"
+     },
+     {
+      "name": "ZONE",
+      "domain": {
+       "codedValues": [
+        {
+         "name": "Business - City Centre Zone",
+         "code": 35
+        },
+        {
+         "name": "Hauraki Gulf Islands",
+         "code": 43
+        },
+        {
+         "name": "Residential - Single House Zone",
+         "code": 19
+        },
+        {
+         "name": "Road",
+         "code": 27
+        }
+       ]
+      }
+     },
+     {
+      "name": "GROUPZONE",
+      "domain": {
+       "codedValues": [
+        {
+         "name": "Public Open Space",
+         "code": 1
+        },
+        {
+         "name": "Residential",
+         "code": 2
+        },
+        {
+         "name": "Business",
+         "code": 3
+        },
+        {
+         "name": "Rural",
+         "code": 4
+        },
+        {
+         "name": "Coastal",
+         "code": 5
+        },
+        {
+         "name": "Special purpose zone",
+         "code": 6
+        },
+        {
+         "name": "New growth",
+         "code": 8
+        },
+        {
+         "name": "General",
+         "code": 7
+        }
+       ]
+      }
+     },
+     {
+      "name": "VALIDATIONSTATE",
+      "domain": {
+       "codedValues": [
+        {
+         "name": "Not Valid",
+         "code": 0
+        },
+        {
+         "name": "Not Valid and Public",
+         "code": 1
+        },
+        {
+         "name": "Valid and Private",
+         "code": 2
+        },
+        {
+         "name": "Valid and Public",
+         "code": 3
+        }
+       ]
+      }
+     },
+     {
+      "name": "VERSIONSTATUS",
+      "domain": {
+       "codedValues": [
+        {
+         "name": "Operative",
+         "code": 4
+        },
+        {
+         "name": "Proposed",
+         "code": 5
+        },
+        {
+         "name": "Decision",
+         "code": 6
+        },
+        {
+         "name": "Subject to Appeal",
+         "code": 7
+        },
+        {
+         "name": "Confirmed",
+         "code": 8
+        },
+        {
+         "name": "Notified",
+         "code": 3
+        },
+        {
+         "name": "Lodged",
+         "code": 9
+        },
+        {
+         "name": "Effective",
+         "code": 10
+        },
+        {
+         "name": "Immediate Legal Effect",
+         "code": 11
+        },
+        {
+         "name": "Awaiting approval from Minister of Conservation",
+         "code": 12
+        },
+        {
+         "name": "Established",
+         "code": 13
+        },
+        {
+         "name": "NPSUD",
+         "code": 14
+        },
+        {
+         "name": "Staff Recommendation (Case)",
+         "code": 1
+        },
+        {
+         "name": "Recommendation (IHP)",
+         "code": 2
+        }
+       ]
+      }
+     },
+     {
+      "name": "GlobalID"
+     },
+     {
+      "name": "Shape__Area"
+     },
+     {
+      "name": "Shape__Length"
+     }
+    ],
+    "editingInfo": {
+     "lastEditDate": 1797601556951,
+     "schemaLastEditDate": 1797601556951,
+     "dataLastEditDate": 1797599808249
+    }
+   },
+   "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/Unitary_Plan_Base_Zone/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "ZONE": 19,
+       "GROUPZONE": 2,
+       "VERSIONSTATUS": 4
+      }
+     }
+    ]
+   }
+  }
+ },
+ "wellington_zone": {
+  "argv": [
+   "zone",
+   "--lat",
+   "-41.2806",
+   "--lon",
+   "174.7756"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "047",
+       "TA2026_V1_00_NAME": "Wellington City"
+      }
+     }
+    ]
+   },
+   "https://gis.wcc.govt.nz/arcgis/rest/services/2024DistrictPlan/2024DistrictPlan/MapServer/122": {
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "DPZone"
+     },
+     {
+      "name": "DPZoneCode"
+     },
+     {
+      "name": "SymbolGroup"
+     },
+     {
+      "name": "Category"
+     },
+     {
+      "name": "Symbology"
+     },
+     {
+      "name": "DP_Chapter"
+     },
+     {
+      "name": "ePlan_URL"
+     },
+     {
+      "name": "Metadata_URL"
+     },
+     {
+      "name": "Status"
+     },
+     {
+      "name": "StatusNote"
+     },
+     {
+      "name": "Shape"
+     },
+     {
+      "name": "Shape.STArea()"
+     },
+     {
+      "name": "Shape.STLength()"
+     }
+    ],
+    "editingInfo": null
+   },
+   "https://gis.wcc.govt.nz/arcgis/rest/services/2024DistrictPlan/2024DistrictPlan/MapServer/122/query": {
+    "features": [
+     {
+      "attributes": {
+       "DPZone": "Example Centre Zone",
+       "DPZoneCode": "ECZ",
+       "Status": "Proposed",
+       "ePlan_URL": "https://eplan.wellington.govt.nz/proposed/rules/0/0/0/0/0/0"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "selwyn_zone": {
+  "argv": [
+   "zone",
+   "--lat",
+   "-43.594",
+   "--lon",
+   "172.38"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "062",
+       "TA2026_V1_00_NAME": "Selwyn District"
+      }
+     }
+    ]
+   },
+   "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services/Canterbury_Operational_District_Plan_Zones_(View)/FeatureServer/0": {
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "Zone_Type"
+     },
+     {
+      "name": "Zone_Code"
+     },
+     {
+      "name": "Zone_Description"
+     },
+     {
+      "name": "Locality"
+     },
+     {
+      "name": "Hyperlink"
+     },
+     {
+      "name": "Source"
+     },
+     {
+      "name": "Shape__Area"
+     },
+     {
+      "name": "Shape__Length"
+     },
+     {
+      "name": "Loaded_Date"
+     },
+     {
+      "name": "Zone_Grouping"
+     }
+    ],
+    "editingInfo": {
+     "lastEditDate": 1797665359920,
+     "schemaLastEditDate": 1797665359920,
+     "dataLastEditDate": 1797665359920
+    }
+   },
+   "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services/Canterbury_Operational_District_Plan_Zones_(View)/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "Zone_Description": "Living 1",
+       "Zone_Type": "Living 1",
+       "Zone_Code": "L1",
+       "Zone_Grouping": "Residential Zone"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "tekapo_zone": {
+  "argv": [
+   "zone",
+   "--lat",
+   "-44.003",
+   "--lon",
+   "170.477"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "065",
+       "TA2026_V1_00_NAME": "Mackenzie District"
+      }
+     }
+    ]
+   },
+   "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services/Canterbury_Operational_District_Plan_Zones_(View)/FeatureServer/0": {
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "Zone_Type"
+     },
+     {
+      "name": "Zone_Code"
+     },
+     {
+      "name": "Zone_Description"
+     },
+     {
+      "name": "Locality"
+     },
+     {
+      "name": "Hyperlink"
+     },
+     {
+      "name": "Source"
+     },
+     {
+      "name": "Shape__Area"
+     },
+     {
+      "name": "Shape__Length"
+     },
+     {
+      "name": "Loaded_Date"
+     },
+     {
+      "name": "Zone_Grouping"
+     }
+    ],
+    "editingInfo": {
+     "lastEditDate": 1797665359920,
+     "schemaLastEditDate": 1797665359920,
+     "dataLastEditDate": 1797665359920
+    }
+   },
+   "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services/Canterbury_Operational_District_Plan_Zones_(View)/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "Zone_Description": null,
+       "Zone_Type": "Lake Tekapo Precinct",
+       "Zone_Code": null,
+       "Zone_Grouping": "Special Purpose Zone"
+      }
+     },
+     {
+      "attributes": {
+       "Zone_Description": null,
+       "Zone_Type": "Town Centre",
+       "Zone_Code": null,
+       "Zone_Grouping": "Special Purpose Zone"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "rotorua_zone": {
+  "argv": [
+   "zone",
+   "--lat",
+   "-38.1378",
+   "--lon",
+   "176.2512"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "024",
+       "TA2026_V1_00_NAME": "Rotorua District"
+      }
+     }
+    ]
+   },
+   "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services/Zoning/FeatureServer/0": {
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "Type"
+     },
+     {
+      "name": "Description"
+     },
+     {
+      "name": "Code"
+     },
+     {
+      "name": "ConsentNo"
+     },
+     {
+      "name": "OrderDesc"
+     },
+     {
+      "name": "Shape__Area"
+     },
+     {
+      "name": "Shape__Length"
+     }
+    ],
+    "editingInfo": {
+     "lastEditDate": 1724033855897,
+     "schemaLastEditDate": 1724033855897,
+     "dataLastEditDate": 1724033855897
+    }
+   },
+   "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services/Zoning/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "Type": "Road Parcel",
+       "Code": null,
+       "Description": null
+      }
+     }
+    ]
+   }
+  }
+ },
+ "hamilton_zone": {
+  "argv": [
+   "zone",
+   "--lat",
+   "-37.787",
+   "--lon",
+   "175.279"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "016",
+       "TA2026_V1_00_NAME": "Hamilton City"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "wellington_overlays": {
+  "argv": [
+   "overlays",
+   "--lat",
+   "-41.2806",
+   "--lon",
+   "174.7756"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "047",
+       "TA2026_V1_00_NAME": "Wellington City"
+      }
+     }
+    ]
+   },
+   "https://gis.wcc.govt.nz/arcgis/rest/services/2024DistrictPlan/2024DistrictPlan/MapServer": {
+    "layers": [
+     {
+      "id": 163,
+      "name": "Example layer 163"
+     },
+     {
+      "id": 1,
+      "name": "Example layer 1"
+     },
+     {
+      "id": 2,
+      "name": "Example layer 2"
+     },
+     {
+      "id": 3,
+      "name": "Example layer 3"
+     },
+     {
+      "id": 159,
+      "name": "Example layer 159"
+     },
+     {
+      "id": 157,
+      "name": "Example layer 157"
+     },
+     {
+      "id": 160,
+      "name": "Example layer 160"
+     },
+     {
+      "id": 33,
+      "name": "Example layer 33"
+     },
+     {
+      "id": 4,
+      "name": "Example layer 4"
+     },
+     {
+      "id": 5,
+      "name": "Example layer 5"
+     },
+     {
+      "id": 6,
+      "name": "Example layer 6"
+     },
+     {
+      "id": 7,
+      "name": "Example layer 7"
+     },
+     {
+      "id": 8,
+      "name": "Example layer 8"
+     },
+     {
+      "id": 9,
+      "name": "Example layer 9"
+     },
+     {
+      "id": 10,
+      "name": "Example layer 10"
+     },
+     {
+      "id": 11,
+      "name": "Example layer 11"
+     },
+     {
+      "id": 12,
+      "name": "Example layer 12"
+     },
+     {
+      "id": 13,
+      "name": "Example layer 13"
+     },
+     {
+      "id": 14,
+      "name": "Example layer 14"
+     },
+     {
+      "id": 15,
+      "name": "Example layer 15"
+     },
+     {
+      "id": 16,
+      "name": "Example layer 16"
+     },
+     {
+      "id": 17,
+      "name": "Example layer 17"
+     },
+     {
+      "id": 18,
+      "name": "Example layer 18"
+     },
+     {
+      "id": 161,
+      "name": "Example layer 161"
+     },
+     {
+      "id": 19,
+      "name": "Example layer 19"
+     },
+     {
+      "id": 20,
+      "name": "Example layer 20"
+     },
+     {
+      "id": 21,
+      "name": "Example layer 21"
+     },
+     {
+      "id": 22,
+      "name": "Example layer 22"
+     },
+     {
+      "id": 23,
+      "name": "Example layer 23"
+     },
+     {
+      "id": 24,
+      "name": "Example layer 24"
+     },
+     {
+      "id": 25,
+      "name": "Example layer 25"
+     },
+     {
+      "id": 26,
+      "name": "Example layer 26"
+     },
+     {
+      "id": 27,
+      "name": "Example layer 27"
+     },
+     {
+      "id": 28,
+      "name": "Example layer 28"
+     },
+     {
+      "id": 29,
+      "name": "Example layer 29"
+     },
+     {
+      "id": 30,
+      "name": "Example layer 30"
+     },
+     {
+      "id": 31,
+      "name": "Example layer 31"
+     },
+     {
+      "id": 32,
+      "name": "Example layer 32"
+     },
+     {
+      "id": 134,
+      "name": "Example layer 134"
+     },
+     {
+      "id": 135,
+      "name": "Example layer 135"
+     },
+     {
+      "id": 150,
+      "name": "Example layer 150"
+     },
+     {
+      "id": 136,
+      "name": "Example layer 136"
+     },
+     {
+      "id": 162,
+      "name": "Example layer 162"
+     },
+     {
+      "id": 137,
+      "name": "Example layer 137"
+     },
+     {
+      "id": 146,
+      "name": "Example layer 146"
+     },
+     {
+      "id": 0,
+      "name": "Example layer 0"
+     },
+     {
+      "id": 34,
+      "name": "Example layer 34"
+     },
+     {
+      "id": 155,
+      "name": "Example layer 155"
+     },
+     {
+      "id": 35,
+      "name": "Example layer 35"
+     },
+     {
+      "id": 36,
+      "name": "Example layer 36"
+     },
+     {
+      "id": 131,
+      "name": "Example layer 131"
+     },
+     {
+      "id": 38,
+      "name": "Example layer 38"
+     },
+     {
+      "id": 39,
+      "name": "Example layer 39"
+     },
+     {
+      "id": 40,
+      "name": "Example layer 40"
+     },
+     {
+      "id": 132,
+      "name": "Example layer 132"
+     },
+     {
+      "id": 42,
+      "name": "Example layer 42"
+     },
+     {
+      "id": 43,
+      "name": "Example layer 43"
+     },
+     {
+      "id": 44,
+      "name": "Example layer 44"
+     },
+     {
+      "id": 45,
+      "name": "Example layer 45"
+     },
+     {
+      "id": 37,
+      "name": "Example layer 37"
+     },
+     {
+      "id": 41,
+      "name": "Example layer 41"
+     },
+     {
+      "id": 138,
+      "name": "Example layer 138"
+     },
+     {
+      "id": 139,
+      "name": "Example layer 139"
+     },
+     {
+      "id": 140,
+      "name": "Example layer 140"
+     },
+     {
+      "id": 46,
+      "name": "Example layer 46"
+     },
+     {
+      "id": 47,
+      "name": "Example layer 47"
+     },
+     {
+      "id": 48,
+      "name": "Example layer 48"
+     },
+     {
+      "id": 49,
+      "name": "Example layer 49"
+     },
+     {
+      "id": 50,
+      "name": "Example layer 50"
+     },
+     {
+      "id": 51,
+      "name": "Example layer 51"
+     },
+     {
+      "id": 52,
+      "name": "Example layer 52"
+     },
+     {
+      "id": 53,
+      "name": "Example layer 53"
+     },
+     {
+      "id": 54,
+      "name": "Example layer 54"
+     },
+     {
+      "id": 55,
+      "name": "Example layer 55"
+     },
+     {
+      "id": 56,
+      "name": "Example layer 56"
+     },
+     {
+      "id": 57,
+      "name": "Example layer 57"
+     },
+     {
+      "id": 58,
+      "name": "Example layer 58"
+     },
+     {
+      "id": 59,
+      "name": "Example layer 59"
+     },
+     {
+      "id": 60,
+      "name": "Example layer 60"
+     },
+     {
+      "id": 61,
+      "name": "Example layer 61"
+     },
+     {
+      "id": 62,
+      "name": "Example layer 62"
+     },
+     {
+      "id": 63,
+      "name": "Example layer 63"
+     },
+     {
+      "id": 64,
+      "name": "Example layer 64"
+     },
+     {
+      "id": 65,
+      "name": "Example layer 65"
+     },
+     {
+      "id": 66,
+      "name": "Example layer 66"
+     },
+     {
+      "id": 67,
+      "name": "Example layer 67"
+     },
+     {
+      "id": 68,
+      "name": "Example layer 68"
+     },
+     {
+      "id": 69,
+      "name": "Example layer 69"
+     },
+     {
+      "id": 70,
+      "name": "Example layer 70"
+     },
+     {
+      "id": 71,
+      "name": "Example layer 71"
+     },
+     {
+      "id": 72,
+      "name": "Example layer 72"
+     },
+     {
+      "id": 73,
+      "name": "Example layer 73"
+     },
+     {
+      "id": 74,
+      "name": "Example layer 74"
+     },
+     {
+      "id": 75,
+      "name": "Example layer 75"
+     },
+     {
+      "id": 76,
+      "name": "Example layer 76"
+     },
+     {
+      "id": 77,
+      "name": "Example layer 77"
+     },
+     {
+      "id": 78,
+      "name": "Example layer 78"
+     },
+     {
+      "id": 79,
+      "name": "Example layer 79"
+     },
+     {
+      "id": 80,
+      "name": "Example layer 80"
+     },
+     {
+      "id": 81,
+      "name": "Example layer 81"
+     },
+     {
+      "id": 82,
+      "name": "Example layer 82"
+     },
+     {
+      "id": 83,
+      "name": "Example layer 83"
+     },
+     {
+      "id": 84,
+      "name": "Example layer 84"
+     },
+     {
+      "id": 85,
+      "name": "Example layer 85"
+     },
+     {
+      "id": 86,
+      "name": "Example layer 86"
+     },
+     {
+      "id": 87,
+      "name": "Example layer 87"
+     },
+     {
+      "id": 88,
+      "name": "Example layer 88"
+     },
+     {
+      "id": 89,
+      "name": "Example layer 89"
+     },
+     {
+      "id": 90,
+      "name": "Example layer 90"
+     },
+     {
+      "id": 91,
+      "name": "Example layer 91"
+     },
+     {
+      "id": 92,
+      "name": "Example layer 92"
+     },
+     {
+      "id": 93,
+      "name": "Example layer 93"
+     },
+     {
+      "id": 94,
+      "name": "Example layer 94"
+     },
+     {
+      "id": 95,
+      "name": "Example layer 95"
+     },
+     {
+      "id": 142,
+      "name": "Example layer 142"
+     },
+     {
+      "id": 96,
+      "name": "Example layer 96"
+     },
+     {
+      "id": 97,
+      "name": "Example layer 97"
+     },
+     {
+      "id": 98,
+      "name": "Example layer 98"
+     },
+     {
+      "id": 99,
+      "name": "Example layer 99"
+     },
+     {
+      "id": 100,
+      "name": "Example layer 100"
+     },
+     {
+      "id": 101,
+      "name": "Example layer 101"
+     },
+     {
+      "id": 102,
+      "name": "Example layer 102"
+     },
+     {
+      "id": 103,
+      "name": "Example layer 103"
+     },
+     {
+      "id": 104,
+      "name": "Example layer 104"
+     },
+     {
+      "id": 143,
+      "name": "Example layer 143"
+     },
+     {
+      "id": 105,
+      "name": "Example layer 105"
+     },
+     {
+      "id": 106,
+      "name": "Example layer 106"
+     },
+     {
+      "id": 144,
+      "name": "Example layer 144"
+     },
+     {
+      "id": 107,
+      "name": "Example layer 107"
+     },
+     {
+      "id": 124,
+      "name": "Example layer 124"
+     },
+     {
+      "id": 109,
+      "name": "Example layer 109"
+     },
+     {
+      "id": 110,
+      "name": "Example layer 110"
+     },
+     {
+      "id": 111,
+      "name": "Example layer 111"
+     },
+     {
+      "id": 145,
+      "name": "Example layer 145"
+     },
+     {
+      "id": 149,
+      "name": "Example layer 149"
+     },
+     {
+      "id": 112,
+      "name": "Example layer 112"
+     },
+     {
+      "id": 113,
+      "name": "Example layer 113"
+     },
+     {
+      "id": 153,
+      "name": "Example layer 153"
+     },
+     {
+      "id": 115,
+      "name": "Example layer 115"
+     },
+     {
+      "id": 116,
+      "name": "Example layer 116"
+     },
+     {
+      "id": 117,
+      "name": "Example layer 117"
+     },
+     {
+      "id": 118,
+      "name": "Example layer 118"
+     },
+     {
+      "id": 119,
+      "name": "Example layer 119"
+     },
+     {
+      "id": 120,
+      "name": "Example layer 120"
+     },
+     {
+      "id": 121,
+      "name": "Example layer 121"
+     },
+     {
+      "id": 122,
+      "name": "Example layer 122"
+     },
+     {
+      "id": 123,
+      "name": "Example layer 123"
+     }
+    ]
+   },
+   "https://gis.wcc.govt.nz/arcgis/rest/services/2024DistrictPlan/2024DistrictPlan/MapServer/identify": {
+    "results": [
+     {
+      "layerId": 22,
+      "layerName": "x",
+      "attributes": {
+       "Designation Name": "Example designation",
+       "Unique ID": "EX1",
+       "Status": "Operative",
+       "Site ID Address": "1 Private Street"
+      }
+     },
+     {
+      "layerId": 45,
+      "layerName": "x",
+      "attributes": {
+       "NoiseArea": "Example noise area",
+       "Status": "Operative"
+      }
+     },
+     {
+      "layerId": 33,
+      "layerName": "x",
+      "attributes": {
+       "Status": "A Person",
+       "StatusNote": "Appeal by A Person",
+       "Description": "Example appeal topic"
+      }
+     }
+    ]
+   }
+  }
+ },
+ "new_plymouth_overlays": {
+  "argv": [
+   "overlays",
+   "--lat",
+   "-39.06",
+   "--lon",
+   "174.03"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "033",
+       "TA2026_V1_00_NAME": "New Plymouth District"
+      }
+     }
+    ]
+   },
+   "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services/OpenData_Strategy_DistrictPlan_PartOperative/FeatureServer/query": {
+    "layers": [
+     {
+      "id": 0,
+      "features": []
+     },
+     {
+      "id": 10,
+      "features": []
+     },
+     {
+      "id": 13,
+      "features": []
+     },
+     {
+      "id": 18,
+      "features": []
+     },
+     {
+      "id": 14,
+      "features": []
+     },
+     {
+      "id": 15,
+      "features": []
+     },
+     {
+      "id": 16,
+      "features": []
+     },
+     {
+      "id": 17,
+      "features": []
+     },
+     {
+      "id": 20,
+      "features": [
+       {
+        "attributes": {
+         "OBJECTID": 9
+        }
+       }
+      ]
+     },
+     {
+      "id": 21,
+      "features": [
+       {
+        "attributes": {
+         "Label": "Inner Control Boundary",
+         "Location": "Port Taranaki"
+        }
+       }
+      ]
+     },
+     {
+      "id": 22,
+      "features": []
+     },
+     {
+      "id": 23,
+      "features": []
+     },
+     {
+      "id": 24,
+      "features": []
+     },
+     {
+      "id": 25,
+      "features": [
+       {
+        "attributes": {
+         "Name": "Port",
+         "ID": "PREC12 - Port Precinct"
+        }
+       }
+      ]
+     },
+     {
+      "id": 26,
+      "features": []
+     },
+     {
+      "id": 27,
+      "features": []
+     },
+     {
+      "id": 28,
+      "features": []
+     },
+     {
+      "id": 29,
+      "features": []
+     },
+     {
+      "id": 31,
+      "features": []
+     },
+     {
+      "id": 32,
+      "features": []
+     },
+     {
+      "id": 34,
+      "features": []
+     },
+     {
+      "id": 35,
+      "features": []
+     },
+     {
+      "id": 37,
+      "features": []
+     },
+     {
+      "id": 38,
+      "features": []
+     },
+     {
+      "id": 39,
+      "features": []
+     },
+     {
+      "id": 40,
+      "features": []
+     },
+     {
+      "id": 41,
+      "features": []
+     },
+     {
+      "id": 42,
+      "features": []
+     },
+     {
+      "id": 46,
+      "features": []
+     },
+     {
+      "id": 47,
+      "features": []
+     },
+     {
+      "id": 48,
+      "features": []
+     },
+     {
+      "id": 49,
+      "features": []
+     }
+    ]
+   },
+   "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services/OpenData_Strategy_DistrictPlan_PartOperative/FeatureServer/45/query": {
+    "error": {
+     "code": 400,
+     "message": "Cannot perform query. Invalid query parameters.",
+     "details": [
+      "Unable to perform query. Please check your parameters."
+     ]
+    }
+   }
+  }
+ },
+ "waipa_overlays": {
+  "argv": [
+   "overlays",
+   "--lat",
+   "-38.02",
+   "--lon",
+   "175.33"
+  ],
+  "responses": {
+   "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Territorial_Authority_2026/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "TA2026_V1_00": "017",
+       "TA2026_V1_00_NAME": "Waipa District"
+      }
+     }
+    ]
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Policy_Overlay_Areas/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Policy_Areas/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_StructurePlanArea_Overlay/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_QualifyingMatters/FeatureServer/0/query": {
+    "features": [
+     {
+      "attributes": {
+       "Category": "Stormwater Constraint Qualifying Matter Overlay",
+       "Source": "Plan Change 26"
+      }
+     },
+     {
+      "attributes": {
+       "Category": "Infrastructure Constraint Qualifying Matter Overlay",
+       "Source": "Plan Change 26"
+      }
+     }
+    ]
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_QualifyingMatters/FeatureServer/0": {
+    "fields": [
+     {
+      "name": "FID"
+     },
+     {
+      "name": "Category"
+     },
+     {
+      "name": "Date"
+     },
+     {
+      "name": "Source"
+     },
+     {
+      "name": "AreaHaNZTM"
+     },
+     {
+      "name": "Shape__Area"
+     },
+     {
+      "name": "Shape__Length"
+     }
+    ],
+    "editingInfo": {
+     "lastEditDate": 1795489899885,
+     "schemaLastEditDate": 1795489899885,
+     "dataLastEditDate": 1795489899885
+    }
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/Waipa_District_Plan_-_Designation/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Policy_Heritage_Areas/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_SNA/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_SpecialFeature_Area/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Airport_Noise_Overlay/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Zone_Overlays_Airport/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_HydroArea_Overlay/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan__IndigenousForestCorridor/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_PeatLakeCatchmentAreas/FeatureServer/0/query": {
+    "features": []
+   },
+   "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/Waipa_District_Plan_River_Stream_Corridor/FeatureServer/0/query": {
+    "features": []
+   }
+  }
+ }
+}
