@@ -113,7 +113,9 @@ def fetch(url: str, timeout: int, accept: str) -> tuple[bytes, str]:
         raise StorefrontError(f"upstream response exceeded the 5 MB safety limit: {exc}", code=6) from exc
     except nzfetch.FetchError as exc:
         msg = str(exc)
-        if "HTTP 404" in msg:
+        if "'www.naturebaby.com.au'" in msg:
+            raise StorefrontError("network error: blocked: Nature Baby sent this network to its Australian shop, so the New Zealand page can't be read from here", code=4) from exc
+        if "HTTP 404" in msg and not exc.limited:
             raise StorefrontError(f"not found (HTTP 404): {url}", code=1) from exc
         raise StorefrontError(f"network error calling {url}: {msg}", code=5) from exc
     if not is_allowed_storefront_url(final_url):

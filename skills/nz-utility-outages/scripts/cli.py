@@ -124,7 +124,7 @@ def fetch(utility, *, binary=False):
     except nzfetch.FetchError as exc:
         # Keep messages bounded and avoid returning proxy/configuration details.
         status = re.match(r'HTTP \d{3}', str(exc))
-        if utility == 'kiwirail-calendar' and status and status.group(0) in ('HTTP 404', 'HTTP 410'):
+        if utility == 'kiwirail-calendar' and status and status.group(0) in ('HTTP 404', 'HTTP 410') and not exc.limited:
             raise SourceError(7, CALENDAR_GONE) from exc
         reason = status.group(0) if status else type(exc).__name__
         raise SourceError(5, f'network error: {utility} source unavailable ({reason})') from exc

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test plus offline checks against trimmed real responses."""
+import gzip
 import io
 import json
 import subprocess
@@ -34,11 +35,11 @@ CAPTURED = {
 }
 
 
-def http_error(status, body=b""):
+def http_error(status, body=b"", headers=None):
     """What nzfetch raises for an HTTP error, with the reply still readable from its cause."""
     changed = 400 <= status < 500 and status != 408
     error = (cli.nzfetch.UnexpectedReply if changed else cli.nzfetch.FetchError)(f"HTTP {status} from source")
-    error.__cause__ = urllib.error.HTTPError("https://example.invalid", status, "x", {}, io.BytesIO(body))
+    error.__cause__ = urllib.error.HTTPError("https://example.invalid", status, "x", headers or {}, io.BytesIO(body))
     return error
 
 
@@ -295,6 +296,7 @@ def ckan_reply_checks():
         (http_error(409, rejected("Validation Error")), changed), (http_error(400, b'"Bad request - Action name not known"'), changed),
         (http_error(404, b"<html>gone</html>"), changed), (http_error(409, rejected("Search Error")), outage),
         (http_error(409, b'{"success": true, "result": {"results": []}}'), changed),
+        (http_error(409, gzip.compress(rejected("Search Error")), {"Content-Encoding": "gzip"}), outage),
         (http_error(503), outage), (http_error(500, rejected("Internal Server Error")), outage),
         (cli.nzfetch.FetchError("timed out"), outage), (cli.nzfetch.Blocked("HTTP 403"), "blocked"),
     ]

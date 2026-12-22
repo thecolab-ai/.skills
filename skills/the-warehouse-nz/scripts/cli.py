@@ -304,7 +304,7 @@ def request(
     except nzfetch.InvalidCompressedBody as e:  # includes an empty body labelled gzip
         die(f"schema error: unreadable reply from {url}: {e}", 6)
     except nzfetch.FetchError as e:
-        if getattr(e.__cause__, "code", None) == 404:
+        if getattr(e.__cause__, "code", None) == 404 and not e.limited:
             raise NotFoundError(url) from e
         die(f"upstream unavailable: {e}", 5)
     raw = body.decode("utf-8", "replace")

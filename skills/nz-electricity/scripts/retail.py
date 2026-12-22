@@ -93,7 +93,8 @@ def fetch(url: str, timeout: int = 60) -> bytes:
     except nzfetch.Blocked as exc:
         raise RetailError(4, f"network error: {exc}") from exc
     except nzfetch.FetchError as exc:
-        raise RetailError(5, f"{exc} ({url})") from exc
+        # A 404 after a request to slow down must not read as "no survey for that quarter".
+        raise RetailError(5, f"network error: limited, then {exc.status or 'no answer'} ({url})" if exc.limited else f"{exc} ({url})") from exc
     return body
 
 

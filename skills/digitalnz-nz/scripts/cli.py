@@ -77,6 +77,8 @@ def fetch(path: str, query: list[tuple[str, Any]]) -> tuple[dict[str, Any], str]
         raise SkillError(4, f"network error: DigitalNZ blocked the request: {exc}") from exc
     except nzfetch.FetchError as exc:
         text = str(exc)
+        if exc.limited:  # refused after being told to slow down, so not proof of anything
+            raise SkillError(5, f"DigitalNZ unavailable: it asked for fewer requests, then answered {text}", exc.retry_after) from exc
         if "HTTP 404" in text and path.startswith("records/"):  # a missing search address is a fault, not "no record"
             raise SkillError(2, "DigitalNZ has no record with that id") from exc
         if "HTTP 400" in text:

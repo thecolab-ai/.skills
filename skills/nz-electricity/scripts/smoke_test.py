@@ -36,6 +36,14 @@ def test(name: str, fn):
         return False
 
 
+def source_is_down(result: subprocess.CompletedProcess) -> bool:
+    """Exit 5 is the source failing: no answer, an HTTP error, or EM6 publishing an empty list of readings."""
+    if result.returncode != 5:
+        return False
+    print(f"  [SKIP] upstream failure: {result.stderr[:200]}")
+    return True
+
+
 results = []
 
 
@@ -49,6 +57,8 @@ results.append(test("--help exits 0", test_help))
 
 def test_spot():
     result = run(["spot", "--json"])
+    if source_is_down(result):
+        return True
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
@@ -65,6 +75,8 @@ results.append(test("spot returns prices[]", test_spot))
 
 def test_carbon():
     result = run(["carbon", "--json"])
+    if source_is_down(result):
+        return True
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False

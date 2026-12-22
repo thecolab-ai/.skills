@@ -351,7 +351,7 @@ def fetch_text(url, *, allow_missing=False):
     except nzfetch.Blocked as exc:
         raise SkillError('network error: public source blocked access', 4) from exc
     except nzfetch.FetchError as exc:
-        if allow_missing and isinstance(exc.__cause__, HTTPError) and exc.__cause__.code == 404:
+        if allow_missing and isinstance(exc.__cause__, HTTPError) and exc.__cause__.code == 404 and not exc.limited:
             return ''  # A missing robots.txt imposes no restrictions.
         if isinstance(exc, nzfetch.UnexpectedReply):
             raise SkillError(f'the public source has changed: {exc}', 6) from exc

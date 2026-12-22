@@ -112,7 +112,7 @@ def request(url: str, publisher: str, *, form: dict[str, Any] | None = None, as_
         cause = exc.__cause__
         if missing_text and isinstance(cause, urllib.error.HTTPError) and cause.code == 404:
             try:
-                reply = cause.read(2000).decode("utf-8", "replace")
+                reply = nzfetch.error_reply(exc).decode("utf-8", "replace")
             except (OSError, http.client.HTTPException):
                 raise SourceError(5, f"{host} stopped answering partway through its reply; try again later", url=base, publisher=publisher) from None
             if missing_text in reply:

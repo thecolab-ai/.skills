@@ -89,7 +89,7 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT) -> tuple[bytes, str, s
         ) from exc
     except nzfetch.FetchError as exc:
         text = str(exc)
-        if re.match(r"HTTP (404|410)\b", text):
+        if re.match(r"HTTP (404|410)\b", text) and not exc.limited:
             code = "dead_link"
         elif "timed out" in text or "timeout" in text:
             code = "network_timeout"

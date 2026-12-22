@@ -115,6 +115,11 @@ class DigitalNzTests(unittest.TestCase):
         # Only a record address can be "not found"; a missing search address is a fault.
         code, data, _ = run(["get", "1"], fetch.FetchError("HTTP 404"))
         self.assertEqual((code, data["error"]["message"]), (2, "DigitalNZ has no record with that id"))
+        for status in (404, 400):  # after a request to slow down, neither is an answer
+            refused = fetch.FetchError(f"HTTP {status}")
+            refused.asked_to_wait, refused.retry_after = True, "60"
+            code, data, _ = run(["get", "1"], refused)
+            self.assertEqual((code, data["results"]), (5, []))
         self.assertEqual(run(["facets", "x", "--by", "decade"], {"search": {"result_count": 9, "results": [], "facets": {}}})[0], 6)
 
 

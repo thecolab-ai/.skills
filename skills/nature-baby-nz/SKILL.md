@@ -32,7 +32,8 @@ Use this skill for narrow, live lookups against Nature Baby NZ's public storefro
 
 Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
 
-- Every command worked from New Zealand and overseas. CI is often rate-limited (HTTP 429) on product pages.
+- Every command worked from New Zealand and from Germany. CI is often rate-limited (HTTP 429) on product pages.
+- From some other networks, `stores` is redirected to the Australian shop. The skill refuses that page and exits 4. Search and product lookups can still work there.
 
 ## Workflow
 

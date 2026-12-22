@@ -37,6 +37,18 @@ def test_uses_nzfetch() -> None:
     assert "www.naturebaby.co.nz" in mocked.call_args.kwargs.get("allowed_hosts", ())
 
 
+def test_a_redirect_to_the_australian_shop_is_a_block() -> None:
+    cli = _load_cli()
+    refused = cli.nzfetch.FetchError("outbound URL host is not in the declared allowlist: 'www.naturebaby.com.au'")
+    with mock.patch.object(cli.nzfetch, "fetch_bytes", side_effect=refused):
+        try:
+            cli.store_page(5)
+        except cli.StorefrontError as exc:
+            assert exc.code == 4 and "Australian shop" in str(exc), exc
+        else:
+            raise AssertionError("the redirect was accepted")
+
+
 def test_human_emit_handles_none_price_max() -> None:
     cli = _load_cli()
     payload = {
@@ -82,6 +94,7 @@ if __name__ == "__main__":
     if rc != 0:
         raise SystemExit(rc)
     test_uses_nzfetch()
+    test_a_redirect_to_the_australian_shop_is_a_block()
     test_human_emit_handles_none_price_max()
     test_skill_md_allowed_domains_scoped_to_naturebaby()
     print("[PASS] contract nature-baby-nz nzfetch, None price_max human output, and allowed_domains")

@@ -247,8 +247,9 @@ def wait_with(code: int, stated: str | None = None) -> str | None:
 class UnexpectedReply(FetchError):
     """The source answered, but rejected the request or sent something that is not JSON.
 
-    Raised for HTTP 4xx, other than blocks and the temporary 408 and 425. The source has
-    changed or the request is wrong, so callers should not report it as an outage.
+    Raised for HTTP 4xx, other than blocks, the temporary 408 and 425, and any that follow a
+    request to slow down. The source has changed or the request is wrong, so callers should
+    not report it as an outage.
     """
 
 
@@ -864,10 +865,11 @@ def fetch_bytes(
                 # A wait the source asked for still stands when a later attempt is blocked.
                 wait.ask(e.headers, e.code)
                 continue
-            changed = 400 <= e.code < 500 and e.code not in (408, 425)
+            wait.ask(e.headers)
+            # After a request to slow down, a refusal is no proof that the source has changed.
+            changed = 400 <= e.code < 500 and e.code not in (408, 425) and not wait.asked
             failure = (UnexpectedReply if changed else FetchError)(f"HTTP {e.code} from {url}")
             failure.status = e.code
-            wait.ask(e.headers)
             raise wait.on(failure) from e
         except urllib.error.URLError as e:
             if answered:
@@ -942,6 +944,23 @@ def fetch_bytes(
     failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
     failure.no_answer = not answered
     raise wait.on(failure)
+
+
+def error_reply(exc: FetchError, max_bytes: int = 100_000) -> bytes:
+    """The decoded body sent with an HTTP error, or b"" if there is none or it can't be decoded.
+
+    Reading it can raise OSError or http.client.HTTPException if the source stops partway.
+    """
+    reply = exc.__cause__
+    if not isinstance(reply, urllib.error.HTTPError):
+        return b""
+    body = reply.read(max_bytes)
+    if not body:
+        return b""
+    try:
+        return _decompress(body, (reply.headers or {}).get("Content-Encoding"), max_bytes)
+    except FetchError:
+        return b""
 
 
 def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:

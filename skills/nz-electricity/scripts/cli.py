@@ -510,6 +510,7 @@ def read_url_text(url: str, timeout: int = 30) -> str:
 def fetch_csv_rows(
     url: str,
     keep: Callable[[dict[str, str]], bool],
+    columns: set[str],
     timeout: int = 60,
 ) -> tuple[list[dict[str, str]], str]:
     # nzfetch errors (Blocked/FetchError) propagate so callers such as
@@ -517,8 +518,13 @@ def fetch_csv_rows(
     # original HTTPError re-raise behaviour.
     body, final_url = request(url, timeout=timeout)
     text = body.decode("utf-8-sig", "replace")
+    if text.lstrip()[:1] in ("", "<"):
+        raise nzfetch.FetchError(f"an empty reply or a web page instead of a data file from {url}")
     try:
         reader = csv.DictReader(io.StringIO(text), strict=True)
+        absent = sorted(columns - set(reader.fieldnames or []))
+        if absent:
+            die(f"schema failure: CSV from {url} has no column(s) {', '.join(absent)}", 6)
         rows = []
         for row in reader:
             if None in row or None in row.values():
@@ -530,13 +536,17 @@ def fetch_csv_rows(
     return rows, final_url
 
 
-def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool]) -> tuple[list[dict[str, str]], str | None]:
+def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool], columns: set[str]) -> tuple[list[dict[str, str]], str | None, bool]:
+    """The first file that can be read, its address, and whether an earlier or only failure was more than "no such file"."""
+    unsure = False
     for url in urls:
         try:
-            return fetch_csv_rows(url, keep)
-        except (nzfetch.Blocked, nzfetch.FetchError):
-            continue
-    return [], None
+            return *fetch_csv_rows(url, keep, columns), unsure
+        except nzfetch.FetchError as exc:
+            unsure = unsure or exc.status != 404 or exc.limited
+        except nzfetch.Blocked:
+            unsure = True
+    return [], None, unsure
 
 
 def fetch_report_csv_rows(url: str, timeout: int = 60) -> tuple[list[dict[str, str]], str]:
@@ -1244,6 +1254,9 @@ def monthly_price_source_urls(yyyymm: str) -> list[str]:
     ]
 
 
+PRICE_COLUMNS = {"TradingDate", "TradingPeriod", "PointOfConnection", "DollarsPerMegawattHour"}
+
+
 def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) -> tuple[list[dict[str, str]], str | None, set[dt.date]]:
     """The node's rows, their source, and the days the file has in full for any node."""
     held: dict[str | None, set[str | None]] = defaultdict(set)
@@ -1252,16 +1265,17 @@ def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) 
         held[row.get("TradingDate")].add(row.get("TradingPeriod"))
         return row.get("PointOfConnection", "").upper() == node and start <= emi_date(row.get("TradingDate"), "trading date") <= end
 
-    rows, source = try_csv_rows(monthly_price_source_urls(yyyymm), keep)
+    rows, source, _unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS)
     days = {emi_date(raw, "trading date"): periods for raw, periods in held.items()}
     return rows, source, {day for day, periods in days.items() if len(periods) >= trading_periods(day)}
 
 
-def price_rows_from_day(node: str, day: dt.date) -> tuple[list[dict[str, str]], str | None]:
+def price_rows_from_day(node: str, day: dt.date) -> tuple[list[dict[str, str]], str | None, bool]:
+    """The node's rows, their source, and whether a file for the day may exist but could not be read."""
     def keep(row: dict[str, str]) -> bool:
         return row.get("PointOfConnection", "").upper() == node and emi_date(row.get("TradingDate"), "trading date") == day
 
-    return try_csv_rows(price_source_urls(day), keep)
+    return try_csv_rows(price_source_urls(day), keep, PRICE_COLUMNS)
 
 
 def cmd_prices(args: argparse.Namespace) -> None:
@@ -1280,6 +1294,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
     rows: list[dict[str, str]] = []
     sources: list[str] = []
     missing_sources: list[str] = []
+    unchecked: list[str] = []
 
     for yyyymm in months_between(start, end):
         month_rows, source_url, whole_days = price_rows_from_month(node, start, end, yyyymm)
@@ -1300,11 +1315,13 @@ def cmd_prices(args: argparse.Namespace) -> None:
                 rows.extend(month_day_rows)
                 continue
             # The daily file can have this node even when the month file covers other nodes.
-            day_rows, day_source = price_rows_from_day(node, day)
+            day_rows, day_source, unsure = price_rows_from_day(node, day)
             if day_source:
                 sources.append(day_source)
             elif not month_day_rows and day not in whole_days:
                 missing_sources.append(day.isoformat())
+            elif unsure:
+                unchecked.append(day.isoformat())
             day_periods = {as_float(row.get("TradingPeriod")) for row in day_rows}
             rows.extend(row for row in month_day_rows if as_float(row.get("TradingPeriod")) not in day_periods)
             rows.extend(day_rows)
@@ -1351,7 +1368,10 @@ def cmd_prices(args: argparse.Namespace) -> None:
     if missing_sources:
         warnings.append("No price file could be read for: " + ", ".join(missing_sources[:10])
                         + (f" and {len(missing_sources) - 10} more days" if len(missing_sources) > 10 else ""))
-    if not found and len(missing_sources) < (end - start).days + 1:
+    if unchecked:
+        warnings.append(f"The month's file lacks some or all prices for {node} on these days, and the day's own file, which may have them, could not be read. Try again later: "
+                        + ", ".join(unchecked[:10]) + (f" and {len(unchecked) - 10} more days" if len(unchecked) > 10 else ""))
+    if not found and len(missing_sources) + len(unchecked) < (end - start).days + 1:
         warnings.append(f"The files that were read have no prices for {node}. Check the point of connection code")
     elif found:
         priced = Counter(row["trading_date"] for row in prices)
@@ -1371,6 +1391,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "sources": sorted(set(sources)),
         "missing_dates": sorted(set(missing_sources)),
+        "unchecked_dates": unchecked,
         "complete": not warnings,
         "warnings": warnings,
         "prices": prices,
@@ -1407,7 +1428,7 @@ def cmd_generation(args: argparse.Namespace) -> None:
     started = time.perf_counter()
 
     try:
-        rows, source_url = fetch_csv_rows(generation_url(yyyymm), lambda row: True)
+        rows, source_url = fetch_csv_rows(generation_url(yyyymm), lambda row: True, {"Trading_Date", "Gen_Code", "Fuel_Code", "Tech_Code", "TP1"})
     except nzfetch.Blocked as e:
         die(f"network error fetching EMI generation file for {month_label(yyyymm)}: {e}")
     except nzfetch.FetchError as e:

@@ -3,6 +3,7 @@ import http.client
 import gzip
 import http.server
 import importlib
+import io
 import os
 import pathlib
 import sys
@@ -348,6 +349,20 @@ class NzfetchTests(unittest.TestCase):
         with self.assertRaises(nzfetch.FetchError) as caught:
             nzfetch.fetch_bytes("https://example.test/data")
         self.assertEqual((caught.exception.retry_after, caught.exception.limited), ("417", True))
+        # Regression: that 404 was raised as UnexpectedReply, so skills said the source had changed.
+        self.assertNotIsInstance(caught.exception, nzfetch.UnexpectedReply)
+        urlopen.side_effect = [http_error(404)]
+        with self.assertRaises(nzfetch.UnexpectedReply):
+            nzfetch.fetch_bytes("https://example.test/data")
+
+    def test_the_body_of_an_error_reply_is_decoded(self):
+        text = b'{"success": false}'
+        for coding, body, expected in (("gzip", gzip.compress(text), text), (None, text, text), ("gzip", b"broken", b""), ("br", text, b""), ("gzip", b"", b"")):
+            with self.subTest(coding=coding, body=body):
+                failure = nzfetch.FetchError("HTTP 409")
+                failure.__cause__ = urllib.error.HTTPError("https://example.test", 409, "x", {"Content-Encoding": coding} if coding else {}, io.BytesIO(body))
+                self.assertEqual(nzfetch.error_reply(failure), expected)
+        self.assertEqual(nzfetch.error_reply(nzfetch.FetchError("timed out")), b"")
 
     @mock.patch("nzfetch.urllib.request.build_opener")
     @mock.patch("nzfetch.urllib.request.urlopen")

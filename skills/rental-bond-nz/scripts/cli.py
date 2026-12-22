@@ -173,7 +173,7 @@ def fetch_bytes(
         changed = SourceChanged(f"{url}: {exc}")
         if isinstance(exc.__cause__, urllib.error.HTTPError):
             try:
-                changed.reply = exc.__cause__.read(100_000)
+                changed.reply = nzfetch.error_reply(exc)
             except (OSError, http.client.HTTPException) as stopped:
                 raise UpstreamUnavailable(f"{url}: the server stopped answering partway through its reply") from stopped
         raise changed from exc

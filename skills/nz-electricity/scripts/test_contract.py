@@ -105,7 +105,7 @@ def test_outages_and_prices_fail_closed_when_all_upstreams_fail() -> None:
     # Prices: all upstream CSV fetches fail -> non-zero exit 5.
     err = io.StringIO()
     price_args = cli.build_parser().parse_args(["prices", "--node", "BEN2201", "--from", "2026-05-20", "--to", "2026-05-20", "--json"])
-    with mock.patch.object(cli, "try_csv_rows", return_value=([], None)), redirect_stderr(err):
+    with mock.patch.object(cli, "try_csv_rows", return_value=([], None, True)), redirect_stderr(err):
         try:
             cli.cmd_prices(price_args)
             raise AssertionError("expected non-zero exit when all price CSVs fail")
@@ -154,6 +154,12 @@ def _run(argv: list[str], route) -> tuple[int, str, str, list[str]]:
 
 def _fail_503(url):
     raise cli.nzfetch.FetchError(f"HTTP 503 Service Unavailable for {url}")
+
+
+def _fail_404(url):
+    missing = cli.nzfetch.UnexpectedReply(f"HTTP 404 from {url}")
+    missing.status = 404
+    raise missing
 
 
 def _demand_csv(*rows: tuple[str, str]) -> bytes:
@@ -678,7 +684,7 @@ def test_prices_use_a_day_file_when_the_month_file_lacks_the_day() -> None:
                 return _price_csv(*month)
             if "ByMonth" not in url and "20251231" in url and daily is not None:
                 return _price_csv(*daily)
-            _fail_503(url)
+            _fail_404(url)
         return json.loads(_run(["prices", "--node", "OTA2201", *args, "--json"], route)[1])
     both = ("--from", "2025-12-30", "--to", "2025-12-31")
     data = ask(day("2025-12-30"), day("2025-12-31"), "--from", "2025-12-31")
@@ -709,6 +715,30 @@ def test_prices_try_daily_when_month_covers_only_another_node() -> None:
         assert rc == 0, err
         data = json.loads(out)
         assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, 100), (data["warnings"], seen)
+
+
+def test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read() -> None:
+    """Regression: with the day's file down, or answering with a web page, a valid node read as a wrong code."""
+    date = "2026-11-03"
+    whole = [(date, str(n), "BEN2201", "200") for n in range(1, 49)]
+    page = b"<html>Temporarily unavailable</html>"
+    def limited(url: str) -> bytes:
+        refused = cli.nzfetch.FetchError(f"HTTP 404 from {url}")
+        refused.status, refused.asked_to_wait = 404, True
+        raise refused
+    for down in (_fail_503, limited, lambda url: page, lambda url: b""):
+        for month, short in ((whole, False), ([*whole, (date, "1", "OTA2201", "90")], True)):
+            data = json.loads(_run(["prices", "--node", "OTA2201", "--from", date, "--json"], lambda url: _price_csv(*month) if "/ByMonth/" in url else down(url))[1])
+            assert data["complete"] is False and data["unchecked_dates"] == [date] and len(data["sources"]) == 1, data
+            assert "could not be read" in data["warnings"][0] and "Check the point of connection" not in " ".join(data["warnings"]), data["warnings"]
+            assert ("1 of 48" in " ".join(data["warnings"])) is short, data["warnings"]
+    # A page for one address must not stop the other one being tried.
+    data = json.loads(_run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: _price_csv(*whole) if "_incomplete" in url else page)[1])
+    assert data["complete"] is True and data["count"] == 48, data["warnings"]
+    rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: page)
+    assert (rc, out) == (5, ""), (rc, err)
+    rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: _price_csv(*whole).replace(b"PointOfConnection", b"Node"))
+    assert (rc, out) == (6, "") and "PointOfConnection" in err, (rc, err)
 
 
 def test_prices_merge_monthly_and_daily_periods() -> None:
@@ -865,6 +895,7 @@ def main() -> int:
     test_clock_changes_without_a_time_zone_database()
     test_prices_use_a_day_file_when_the_month_file_lacks_the_day()
     test_prices_try_daily_when_month_covers_only_another_node()
+    test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read()
     test_prices_merge_monthly_and_daily_periods()
     test_prices_keep_month_rows_when_daily_lacks_the_node()
     test_generation_counts_every_plant_of_a_fuel()
