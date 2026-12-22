@@ -1,0 +1,19 @@
+month,hs,hs_desc,uom,country,Export_FOB,Export_Qty,Re_export_FOB,Re_export_Qty,total_export_FOB,total_export_qty,status
+202511,0204420001,"Meat; of sheep, lamb cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,"China, People's Republic of",61681623,7724117,0,0,61681623,7724117,Final
+202511,0204420001,"Meat; of sheep, lamb cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,United States of America,36901754,1472515,0,0,36901754,1472515,Final
+202511,0204420009,"Meat; of sheep (excluding lamb), cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,"China, People's Republic of",10372807,1309768,0,0,10372807,1309768,Final
+202511,0204420009,"Meat; of sheep (excluding lamb), cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,United States of America,4574544,446114,0,0,4574544,446114,Final
+202511,0401200901,"Dairy produce; milk and cream, not concentrated, not containing added sugar or other sweetening matter, of a fat content, by weight, exceeding 1% but not exceeding 6%, UHT milk",LTR,Australia,184913,101808,0,0,184913,101808,Final
+202511,0401200901,"Dairy produce; milk and cream, not concentrated, not containing added sugar or other sweetening matter, of a fat content, by weight, exceeding 1% but not exceeding 6%, UHT milk",LTR,"China, People's Republic of",15813905,8301192,0,0,15813905,8301192,Final
+202511,0405100001,"Dairy produce; derived from milk, butter, unsalted",KGM,Australia,16928246,1293727,0,0,16928246,1293727,Final
+202511,0405100001,"Dairy produce; derived from milk, butter, unsalted",KGM,"China, People's Republic of",189602411,14107632,0,0,189602411,14107632,Final
+202511,0405100001,"Dairy produce; derived from milk, butter, unsalted",KGM,United States of America,2598191,200452,0,0,2598191,200452,Final
+202512,0204420001,"Meat; of sheep, lamb cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,"China, People's Republic of",48817638,6192312,0,0,48817638,6192312,Final
+202512,0204420001,"Meat; of sheep, lamb cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,United States of America,32220750,1257223,0,0,32220750,1257223,Final
+202512,0204420009,"Meat; of sheep (excluding lamb), cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,"China, People's Republic of",43694066,5313358,0,0,43694066,5313358,Final
+202512,0204420009,"Meat; of sheep (excluding lamb), cuts with bone in, frozen (excluding carcasses and half-carcasses)",KGM,United States of America,3361285,325018,0,0,3361285,325018,Final
+202512,0401200901,"Dairy produce; milk and cream, not concentrated, not containing added sugar or other sweetening matter, of a fat content, by weight, exceeding 1% but not exceeding 6%, UHT milk",LTR,Australia,76306,39588,0,0,76306,39588,Final
+202512,0401200901,"Dairy produce; milk and cream, not concentrated, not containing added sugar or other sweetening matter, of a fat content, by weight, exceeding 1% but not exceeding 6%, UHT milk",LTR,"China, People's Republic of",28678708,15412873,216824,120960,28895532,15533833,Final
+202512,0405100001,"Dairy produce; derived from milk, butter, unsalted",KGM,Australia,14663432,1293680,0,0,14663432,1293680,Final
+202512,0405100001,"Dairy produce; derived from milk, butter, unsalted",KGM,"China, People's Republic of",164952992,12599392,0,0,164952992,12599392,Final
+202512,0405100001,"Dairy produce; derived from milk, butter, unsalted",KGM,United States of America,7723457,570441,0,0,7723457,570441,Final
