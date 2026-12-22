@@ -65,6 +65,7 @@ Export presets: `lamb`, `mutton`, `beef`, `beef-chilled`, `beef-frozen`, `veniso
 - **Provisional:** the newest three months can change. Each September Stats NZ reissues earlier files
 - **No record is not zero:** Stats NZ leaves out codes that were confidential or not traded that month. Confidential items are pooled under code 9809000000
 - **Mixed units:** if codes use different units, the quantity and average are left blank. Use `--by code`
+- **`value_status`:** `published`, `withheld` (the value is `null`), `partly withheld, too low`, or `no record`. `status` is separate: it says only whether the release is provisional or final.
 - **`complete: false`:** rows were cut by `--limit`, confidential values were withheld, or part of the `--year` is not out yet (`months_not_published`). `meta.total` always covers every row
 - **Missing months:** if Stats NZ lists no file for a month you asked for, the command fails and names it. `months_without_records` is different: the file exists but holds no such trade
 - **Wool:** compare one micron band at a time with `--by code`

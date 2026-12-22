@@ -286,13 +286,27 @@ def check_point_states():
         reply = zone_server('13', found=True)(url, params, **kwargs)
         return dict(reply, fields=[f for f in reply['fields'] if f['name'] != 'OBJECTID']) if params is None and 'fields' in reply else reply
     slow, outage = cli.ClientError('command exceeded 55-second deadline', 6, 'resource_limit'), cli.ClientError('upstream timed out after 10s', 5, 'upstream_http_failure', retry_after='417')
-    for command, failure in ((c, f) for c in ('query', 'at') for f in (slow, outage)):
+    # Regression: a count refused as a bad request, or answered by a maintenance page, threw the features away.
+    refused, page = cli.ClientError('ArcGIS error: Invalid query', 6, 'upstream_arcgis_failure'), cli.ClientError('source schema failure: missing non-negative count', 6, 'malformed_response')
+    for command, failure in ((c, f) for c in ('query', 'at') for f in (slow, outage, refused, page)):
         code, out, err = run_cli([command, PLAIN, *at], no_count)
         data = json.loads(out)
         row = data['results'][0] if command == 'at' else data
         assert code == 0 and row['point_status'] == 'feature_found' and row['incomplete'] is True and 'matched_count' not in row, (command, out, err)
         assert str(failure) in ' '.join(row['truncation_reasons']) and ('417' in out) == (failure is outage), out
-        assert 'INCOMPLETE' in run_cli([command, PLAIN, *at[:-1]], no_count)[1]
+        for extra in ([], ['--format', 'csv']) if command == 'query' else ([],):
+            code, out, err = run_cli([command, PLAIN, *at[:-1], *extra], no_count)
+            assert code == 0 and f'INCOMPLETE: {failure}' in out + err and ('417' in out + err) == (failure is outage), (extra, out, err)
+    # A preset names the wait a failed layer asked for.
+    preset = next(k for k, v in cli.PRESETS.items() if len(v['layers']) > 1)
+    dead_url = cli.PRESETS[preset]['layers'][0]['url']
+    def one_dead(url, params=None, **kwargs):
+        if url == dead_url:
+            raise outage
+        return zone_server('13', found=True)(url, params, **kwargs)
+    code, out, err = run_cli(['at', preset, *at], one_dead)
+    assert code == 0 and [r['error'].get('retry_after') for r in json.loads(out)['results'] if r.get('error')] == ['417'], (out, err)
+    assert 'retry after: 417' in run_cli(['at', preset, *at[:-1]], one_dead)[1]
     # Without declared councils the layer's own rectangle decides.
     box = {'xmin': 1700000, 'ymin': 5880000, 'xmax': 1800000, 'ymax': 5980000, 'spatialReference': {'wkid': 2193}}
     for place, extent, expected in ((['-36.85', '174.76'], box, 'no_feature_at_point'), (['-43.5', '172.6'], box, 'outside_coverage'),

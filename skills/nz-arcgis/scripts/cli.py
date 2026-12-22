@@ -636,10 +636,11 @@ def query_layer(args, url, metadata):
                 reasons.append('returned fewer features than the count selection')
             truncated = incomplete or total > len(features)
     except ClientError as exc:
-        # Features that did arrive are kept when a later request fails. With none, and no count, nothing is
+        # Features that did arrive are kept when a later request fails, however it fails. Only paging that
+        # repeats or invents records casts doubt on them. With none, and no count, nothing is
         # known: an empty answer would read as 'nothing there'.
         cut_short = exc.category == 'resource_limit'
-        if not (cut_short or exc.code in {4, 5}) or (not features and not (cut_short and total is not None)):
+        if exc.category == 'paging_failure' or (not features and not (cut_short and total is not None)):
             raise
         incomplete = truncated = True
         wait = exc.details.get('retry_after')
@@ -907,9 +908,10 @@ def at_point(args):
             rows.append(look_up(args, layer['url'], distance, areas if areas is not None and not (distance and args.distance is None) else None))
         except ClientError as exc:
             errors.append(exc)
+            wait = {'retry_after': exc.details['retry_after']} if exc.details.get('retry_after') else {}
             org, url = validate_url(layer['url'])
             review = REVIEWED_BY_URL.get(layer_key(url), {})
-            rows.append(dict(layer=review.get('name'), **provenance(url, org), point_status='request_failed', error=dict(code=exc.code, type=ERROR_TYPES[exc.code], message=str(exc)), features=[]))
+            rows.append(dict(layer=review.get('name'), **provenance(url, org), point_status='request_failed', error=dict(code=exc.code, type=ERROR_TYPES[exc.code], message=str(exc), **wait), features=[]))
     failed = sum(r['point_status'] == 'request_failed' for r in rows)
     if failed == len(rows):
         raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category)
@@ -1225,13 +1227,15 @@ def human_output(command, result):
         for row in rows:
             print(f"{row['layer']}: {row['point_status']}" + (f" ({row.get('matched_count', 'unknown number')} matched, {len(row['features'])} shown)" if row['features'] else ''))
             if row.get('error'):
-                print(f"  Error: {row['error']['message']}")
+                print(f"  Error: {row['error']['message']}" + (f" (retry after: {row['error']['retry_after']})" if row['error'].get('retry_after') else ''))
             for feature in row['features']:
                 print('  ' + json.dumps({k: v for k, v in feature['attributes'].items() if v not in (None, '', ' ')}, ensure_ascii=False, allow_nan=False))
             print(f"  Source: {row['publisher']} — {row['source_url']}")
             print_terms(row)
             for warning in row.get('warnings', []):
                 print(f"  Warning: {warning}")
+            for reason in row.get('truncation_reasons', []):
+                print(f"  INCOMPLETE: {reason}")
         if result.get('note'):
             print(f"Note: {result['note']}")
         if not result['complete']:
@@ -1338,6 +1342,8 @@ def main(argv=None):
                 for note in [result['meta'].get('review_note'), result['meta'].get('robots_note'), *result.get('warnings', [])]:
                     if note:
                         print(f"Note: {note}", file=sys.stderr)
+                for reason in result.get('truncation_reasons', []):
+                    print(f"INCOMPLETE: {reason}", file=sys.stderr)
         elif machine:
             print(json.dumps(result, ensure_ascii=False, allow_nan=False))
         else:

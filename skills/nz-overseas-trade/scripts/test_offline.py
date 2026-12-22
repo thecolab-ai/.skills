@@ -139,11 +139,28 @@ class TradeTests(unittest.TestCase):
             self.assertTrue(data["results"])
             for row in [*data["results"], data["meta"]["total"]]:
                 self.assertEqual((row["value_nzd"], bool(row["records_with_value_withheld"])), (None, True), row)
+                self.assertEqual((row["value_status"], row["status"]), ("withheld", "Provisional"))
             self.assertIn("withheld by Stats NZ", cli.show(data["meta"]["total"]))
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 cli.main([*argv, "--flow", "exports", "--hs", "9809000000", *when])
             self.assertNotIn("NZ$0", out.getvalue())
+
+    def test_withheld_values_of_another_country_do_not_count(self):
+        """Regression: China's complete total was called too low because of values withheld for Australia."""
+        self.bodies[PORT] = self.port_zip()
+        when = ("--flow", "exports", "--from", "2026-09", "--to", "2026-09", "--by", "total")
+        for country, complete, status in (("China", True, "published"), ("Australia", False, "partly withheld, too low")):
+            code, data = self.run_cli("trade", *when, "--country", country)
+            self.assertEqual((code, data["meta"]["complete"], "withheld_note" in data["meta"]), (0, complete, not complete), country)
+            self.assertEqual(data["results"][0]["value_status"], status)
+
+    def test_code_list_says_which_values_are_withheld(self):
+        self.bodies[PORT] = self.port_zip()
+        with mock.patch.object(cli, "months_for", return_value=["2026-09"]):
+            code, data = self.run_cli("codes", "--flow", "exports", "--hs", "9809000000")
+        self.assertEqual(code, 0, data)
+        self.assertEqual([(r["value_nzd"], r["value_status"]) for r in data["results"]], [(None, "withheld")])
 
     def test_missing_month_fails(self):
         self.bodies[PORT] = self.port_zip(skip="Oct")

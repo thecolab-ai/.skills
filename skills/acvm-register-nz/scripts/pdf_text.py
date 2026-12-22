@@ -611,7 +611,7 @@ class PageReader:
         self.run(body, doc.map(page.get("Resources")), {
             "ctm": IDENTITY, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0,
             "clips": clips, "w": 1.0, "fill": (0.0, 0.0, 0.0), "stroke": (0.0, 0.0, 0.0), "fill space": None, "stroke space": None,
-            "ca": 1.0, "CA": 1.0, "mask": False, "blend": False, "solid stroke": True}, 0)
+            "ca": 1.0, "CA": 1.0, "mask": False, "blend": False, "group": (1.0, False, False), "solid stroke": True}, 0)
         for note in notes:
             self.annotate(note)
 
@@ -736,7 +736,7 @@ class PageReader:
             old, same = self.glyphs[other], alike(self.inks[number], self.inks[other])
             if same and (way, char) == (old[0], old[5]) and abs(x - old[1]) < 0.15 * size and abs(y - old[2]) < 0.15 * size:
                 continue  # the same letter drawn twice for bold
-            alpha = state["ca" if state["Tr"] % 4 != 1 else "CA"]
+            alpha = self.strength(state, "ca" if state["Tr"] % 4 != 1 else "CA")
             if (alpha is not None and alpha < 0.3) or any(c.holds(box) == OUTSIDE for c in state["clips"]):
                 return  # this glyph leaves next to nothing on the page
             limit = CROWDED if same else OVERPRINT
@@ -774,15 +774,21 @@ class PageReader:
                 return None
         return "same colour" if light else None
 
+    @staticmethod
+    def strength(state: dict, key: str) -> float | None:
+        """How opaque paint is, including every group it is inside. None is unknown."""
+        own, group = state[key], state["group"][0]
+        return None if own is None or group is None else own * group
+
     def judge(self, box: tuple, height: float, state: dict) -> str | None:
         """Why a glyph may not be visible, or None when it is."""
         if not all(c.holds(box) == INSIDE for c in state["clips"]):
             return "clipped"
         ink = {0: ["fill"], 1: ["stroke"], 2: ["fill", "stroke"]}.get(state["Tr"] % 4, [])
-        ink = [i for i in ink if (state["ca" if i == "fill" else "CA"] or 0) >= 0.3]
-        if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or not ink:
+        ink = [i for i in ink if (self.strength(state, "ca" if i == "fill" else "CA") or 0) >= 0.3]
+        if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or state["group"][1] or not ink:
             return "too faint"
-        if state["blend"]:
+        if state["blend"] or state["group"][2]:
             return "blended"
         lost = [self.backdrop(box, state[i]) for i in ink]
         return lost[0] if all(lost) else None
@@ -818,18 +824,20 @@ class PageReader:
         clipping: str | None = None  # W or W*, waiting for the operator that ends the path
         text_clip = False
 
-        def paint(shape: Shape, colour: Any, alpha: float | None, holes: bool = False, **options: Any) -> None:
+        def paint(shape: Shape, colour: Any, key: str, holes: bool = False, **options: Any) -> None:
+            alpha = self.strength(state, key)
+            blend, mask = state["blend"] or state["group"][2], state["mask"] or state["group"][1]
             if not any(marked) and alpha != 0:
                 # This reader does not establish coverage within individual dashes.
                 solid = not options.get("outline") or state["solid stroke"]
                 # What a blended shape looks like depends on what is under it, so its colour is not known.
-                self.cover(shape, state["clips"], None if state["blend"] else colour,
-                           opaque=solid and alpha == 1 and not state["mask"] and not state["blend"] and not holes, **options)
+                self.cover(shape, state["clips"], None if blend else colour,
+                           opaque=solid and alpha == 1 and not mask and not blend and not holes, **options)
 
         def picture(image: Any = None, stencil: bool = False) -> None:
             self.images += 1
             # A stencil, such as a watermark's dots, is painted in the current fill colour and may leave holes.
-            paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), state["fill"] if stencil else None, state["ca"],
+            paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), state["fill"] if stencil else None, "ca",
                   clear=self.see_through(image, state["ctm"], stencil), holes=stencil)
 
         def show(raw: bytes) -> None:
@@ -916,10 +924,10 @@ class PageReader:
                     drawn = [p for p in path if len(p) > 1]
                     if drawn and token != "n":
                         if token not in ("S", "s"):
-                            paint(Shape(drawn, token.endswith("*")), state["fill"], state["ca"])
+                            paint(Shape(drawn, token.endswith("*")), state["fill"], "ca")
                         if token[0] in "SsBb":
                             a, b, c, d = state["ctm"][:4]
-                            paint(Shape(drawn), state["stroke"], state["CA"], margin=state["w"] * abs(a * d - b * c) ** 0.5 / 2, outline=True)
+                            paint(Shape(drawn), state["stroke"], "CA", margin=state["w"] * abs(a * d - b * c) ** 0.5 / 2, outline=True)
                     if clipping:
                         state["clips"] = self.clip(state["clips"], Shape(drawn, clipping == "W*"))
                     path, clipping = [], None
@@ -928,9 +936,9 @@ class PageReader:
                     box = self.doc.list((shading.meta if isinstance(shading, Stream) else self.doc.map(shading)).get("BBox"))
                     box = [self.doc.get(x) for x in box]
                     if len(box) == 4 and all(type(x) in (int, float) for x in box):
-                        paint(Shape([quad(box, state["ctm"])]), None, state["ca"])
+                        paint(Shape([quad(box, state["ctm"])]), None, "ca")
                     elif state["clips"]:
-                        paint(state["clips"][-1], None, state["ca"])
+                        paint(state["clips"][-1], None, "ca")
                 elif token == "w":
                     state["w"] = args[-1]
                 elif token == "d":
@@ -1007,7 +1015,13 @@ class PageReader:
                             ctm = _times(matrix, state["ctm"])
                             box = [self.doc.get(x) for x in self.doc.list(form.meta.get("BBox"))]
                             frame = Shape([quad(box, ctm)]) if len(box) == 4 else NOWHERE_SURE
-                            self.run(self.doc.decode(form), inner, {**state, "ctm": ctm, "clips": self.clip(state["clips"], frame)}, depth + 1)
+                            within = {**state, "ctm": ctm, "clips": self.clip(state["clips"], frame)}
+                            if self.doc.get(form.meta.get("Group")):
+                                # A transparency group is drawn as one picture: how it is laid on the page applies to all of it,
+                                # whatever its contents set for themselves.
+                                within["group"] = (self.strength(state, "ca"), state["mask"] or state["group"][1], state["blend"] or state["group"][2])
+                                within.update(ca=1.0, CA=1.0, mask=False, blend=False)
+                            self.run(self.doc.decode(form), inner, within, depth + 1)
                         else:
                             picture(form, self.doc.get(form.meta.get("ImageMask")) is True)
                 elif token == "BI":

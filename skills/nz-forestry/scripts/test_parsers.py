@@ -182,6 +182,17 @@ class CommandTests(unittest.TestCase):
         with mock.patch.object(cli, "link", return_value="x"), mock.patch.object(cli, "sheet", return_value=(broken, NOW)):
             self.assertEqual(self.run_cli("exports", "--product", "sawn-timber", "--by", "port")[0], 6)
 
+    def test_missing_figures_are_not_called_complete(self):
+        """Regression: Auckland's harvest came back as five nulls marked complete."""
+        def ask(name, *argv):
+            with mock.patch.object(cli, "link", return_value="x"), mock.patch.object(cli, "sheet", return_value=(SHEETS[name], NOW)):
+                return self.run_cli(*argv)[1]
+
+        got = ask("regions", "harvest", "--region", "Auckland", "--years", "2")
+        self.assertEqual(([r["total"] for r in got["results"]], got["meta"]["complete"]), ([None, None], False))
+        self.assertIn("no figure for Auckland in 2025, 2026", " ".join(got["meta"]["notes"]))
+        self.assertIs(ask("regions", "harvest", "--region", "Northland", "--years", "2")["meta"]["complete"], True)
+
     def test_missing_harvest_year_is_an_error(self):
         # The trimmed fixture holds 1951 and 2024 to 2026.
         def harvest(rows, years):

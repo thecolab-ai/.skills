@@ -141,9 +141,10 @@ def cmd_area(args) -> Answer:
              "Wood supply regions are not council regions: Northland includes Auckland Council.",)
     if gap and abs(gap) > len(records) // 10:
         notes += (f"In the source, the regional totals add up to {abs(gap):,} hectares {'less' if gap > 0 else 'more'} than the New Zealand total. The figures are shown as published.",)
-    if any(r["withheld_age_classes"] for r in chosen):
+    withheld = any(r["withheld_age_classes"] for r in chosen)
+    if withheld:
         notes += ("The source prints 'C' instead of a figure for some age classes, and does not define it. Those figures are withheld, not zero.",)
-    return Answer([{**r, "species": words, "as_at": as_at} for r in chosen], editions[year], retrieved, f"as at {as_at}", notes, {"total_matches": len(chosen), "complete": True})
+    return Answer([{**r, "species": words, "as_at": as_at} for r in chosen], editions[year], retrieved, f"as at {as_at}", notes, {"total_matches": len(chosen), "complete": not withheld})
 
 
 def cmd_harvest(args) -> Answer:
@@ -170,9 +171,15 @@ def cmd_harvest(args) -> Answer:
     if short:
         notes = (f"PARTIAL: this table runs from {min(years)} to {latest}, so it holds {len(years)} of the {args.years} years asked for.", *notes)
     records = [r for r in records if r["year_ended_31_march"] > latest - args.years]
+    blank: dict = {}
+    for r in records:
+        if r["total"] is None:
+            blank.setdefault(r["area"], []).append(r["year_ended_31_march"])
+    if blank:
+        notes = (*(f"PARTIAL: no figure for {area} in {', '.join(map(str, sorted(when)))}." for area, when in blank.items()), *notes)
     return Answer(records, url, retrieved, f"year ended 31 March {latest}",
                   ("Estimated from wood processing and log exports, not measured at the stump.", *notes),
-                  {"first_year": min(years), "years_requested": args.years, "complete": not short})
+                  {"first_year": min(years), "years_requested": args.years, "complete": not short and not blank})
 
 
 def footnoted(value) -> int | None:
@@ -297,7 +304,7 @@ def cmd_exports(args) -> Answer:
                 "value_fob": figures[n, when][1], "value_unit": "thousand NZ dollars, free on board"} for when, status in chosen for n in wanted]
     return Answer(results, url, retrieved, f"quarter ended {quarters[0][0]}", (
         "Stats NZ overseas trade data compiled by MPI. Free on board (FOB) value is at the New Zealand port, not what a grower is paid.",),
-        {"quarters_available": len(quarters), "quarters_returned": len(chosen), "complete": len(chosen) == args.quarters})
+        {"quarters_available": len(quarters), "quarters_returned": len(chosen), "complete": len(chosen) == args.quarters and not any(None in (r["quantity"], r["value_fob"]) for r in results)})
 
 
 def parse_schedule(body: bytes) -> dict:

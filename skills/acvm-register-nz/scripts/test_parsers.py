@@ -236,6 +236,27 @@ class LabelTests(unittest.TestCase):
             with self.subTest(name):
                 self.refused(stream, change)
 
+    def test_a_group_is_drawn_the_way_the_page_says(self):
+        """Regression: text inside a group reset the blend for itself and was quoted, though the whole group was blended away."""
+        seven, sixty = self.SEVEN, self.SIXTY
+        inside = f"/N gs {seven}"
+        for outer, group, seen in (
+            ("/BM/Screen", "/Group<</S/Transparency/I true>>", False),
+            ("/ca .1", "/Group<</S/Transparency>>", False),
+            ("/SMask<</S/Alpha>>", "/Group<</S/Transparency>>", False),
+            ("/BM/Normal", "/Group<</S/Transparency>>", True),
+            ("/BM/Screen", "", True),  # not a group, so the text's own setting is the one that counts
+        ):
+            def change(data):
+                data = data.replace(b"/Resources<<", f"/Resources<</ExtGState<</G <<{outer}>>/N <</BM/Normal/ca 1/SMask/None>>>>/XObject<</X 9 0 R>>".encode())
+                return data + f"\n9 0 obj <</Subtype/Form/BBox[0 0 600 800]{group}/Length {len(inside)}>>\nstream\n{inside}\nendstream endobj".encode()
+            with self.subTest(outer=outer, group=group):
+                if seen:
+                    got = self.quote(change(pdf(f"q /G gs /X Do Q {at(50, 500, 'Keep out of reach of children')}")))
+                    self.assertEqual(got["passages"][0]["quote"][0], "WITHHOLDING PERIOD: 7 days")
+                else:
+                    self.refused(f"q /G gs /X Do Q {sixty}", change)
+
     def test_text_over_a_picture_is_not_quoted(self):
         """Regression: black text on a black picture was quoted, though nobody could read it on the label."""
         seven, plain = self.SEVEN, "".join(at(50, 600 - 12 * n, "Shake well before use and keep out of reach of children.") for n in range(6))

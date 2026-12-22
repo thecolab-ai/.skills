@@ -340,17 +340,27 @@ def collect(files: dict[str, list[TradeFile]], flow: str, months: list[str], pro
     return out
 
 
+def value_status(cell: Cell | None) -> str:
+    """Whether the value is published. `status` only says whether the release is provisional or final."""
+    if cell is None:
+        return "no record"
+    if not cell.withheld:
+        return "published"
+    return "partly withheld, too low" if cell.disclosed else "withheld"
+
+
 def measures(cell: Cell | None) -> dict[str, Any]:
     if cell is None:
         return {
             "value_nzd": None, "quantity": None, "quantity_unit": None, "average_value_nzd_per_unit": None,
-            "status": "No record: not traded, or confidential", "provisional": None,
+            "value_status": value_status(cell), "status": "No record: not traded, or confidential", "provisional": None,
         }
     unit = next(iter(cell.units)) if len(cell.units) == 1 else None
     # Quantities in different units cannot be added, and a mean over them means nothing.
     counted = bool(unit and cell.quantity > 0)
     out = {
         "value_nzd": cell.value if cell.disclosed else None,  # all withheld is unknown, not zero
+        "value_status": value_status(cell),
         "quantity": (int(cell.quantity) if cell.quantity.is_integer() else round(cell.quantity, 3)) if counted else None,
         "quantity_unit": UNITS.get(unit, unit) if unit else ("mixed units" if cell.units else "none published"),
         "average_value_nzd_per_unit": round(cell.value_with_quantity / cell.quantity, 3) if counted else None,
@@ -448,7 +458,7 @@ def not_out_yet(year: int | None, months: list[str]) -> dict[str, Any]:
     return {"months_not_published": [f"{year}-{m:02d}" for m in range(int(months[-1][5:]) + 1, 13)] if year else []}
 
 
-def build_meta(flow: str, months: list[str], available: list[str], found: Slice, **extra: Any) -> dict[str, Any]:
+def build_meta(flow: str, months: list[str], available: list[str], found: Slice, cells: Iterable[Cell], **extra: Any) -> dict[str, Any]:
     newest = found.sources[-1]
     meta: dict[str, Any] = provenance(newest["url"], PUBLISHER, licence=LICENCE, latest_data=available[-1], retrieved_at=newest["retrieved_at"])
     meta.update(
@@ -467,10 +477,10 @@ def build_meta(flow: str, months: list[str], available: list[str], found: Slice,
             **extra,
         }
     )
-    withheld = sum(cell.withheld for cell in found.cells.values())
+    withheld = sum(cell.withheld for cell in cells)
     if withheld:
         meta["complete"] = False
-        meta["withheld_note"] = f"Stats NZ withholds the value of {withheld} confidential records in these files, so totals are too low."
+        meta["withheld_note"] = f"Stats NZ withholds the value of {withheld} confidential records in this selection, so totals are too low."
     if meta.get("months_not_published"):
         meta["complete"] = False
     today = date.today()
@@ -513,7 +523,7 @@ def cmd_trade(args: argparse.Namespace) -> dict[str, Any]:
     kept = rows if args.by in {"month", "total"} else rows[: args.limit]
     recorded = {key[1] for key in cells}
     meta = build_meta(
-        flow, months, available, found,
+        flow, months, available, found, cells.values(),
         product=product.label,
         country=country,
         hs_codes=sorted(found.codes["p"]) if len(found.codes["p"]) <= 60 else f"{len(found.codes['p'])} codes; narrow the search to list them",
@@ -559,7 +569,7 @@ def cmd_farm(args: argparse.Namespace) -> dict[str, Any]:
                 "average_value_change_percent": round((new / old - 1) * 100, 1) if comparable else None,
             }
         )
-    return result_envelope(rows, build_meta(flow, [before, month], available, found, period=month, products_without_records=empty))
+    return result_envelope(rows, build_meta(flow, [before, month], available, found, found.cells.values(), period=month, products_without_records=empty))
 
 
 def cmd_codes(args: argparse.Namespace) -> dict[str, Any]:
@@ -575,16 +585,17 @@ def cmd_codes(args: argparse.Namespace) -> dict[str, Any]:
     if not months:
         raise SourceError(2, f"files cover {available[0]} to {available[-1]}", PAGE_URL)
     found = collect(files, flow, months, {"p": product})
-    values: dict[str, int | None] = {}
+    members: dict[str, list[Cell]] = defaultdict(list)
     for (_, _, code, _), cell in found.cells.items():
-        if cell.disclosed:
-            values[code] = (values.get(code) or 0) + cell.value
+        members[code].append(cell)
+    totals = {code: add_up(cells) for code, cells in members.items()}
     rows = [
-        {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published", "value_nzd": values.get(code)}
+        {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published", 
+         "value_nzd": totals[code].value if totals[code].disclosed else None, "value_status": value_status(totals[code])}
         for code, (description, unit) in sorted(found.codes["p"].items())
     ]
     meta = build_meta(
-        flow, months, available, found, product=product.label, rows_found=len(rows), rows_returned=min(len(rows), args.limit), **not_out_yet(args.year, months)
+        flow, months, available, found, found.cells.values(), product=product.label, rows_found=len(rows), rows_returned=min(len(rows), args.limit), **not_out_yet(args.year, months)
     )
     meta["complete"] = meta["complete"] and len(rows) <= args.limit
     return result_envelope(rows[: args.limit], meta)
@@ -611,6 +622,8 @@ def show(measure: dict[str, Any]) -> str:
         parts.append(f"average NZ${measure['average_value_nzd_per_unit']:,.2f} per {each}")
     else:
         parts.append(f"quantity: {measure['quantity_unit']}")
+    if measure.get("records_with_value_withheld"):
+        parts[0] += f" (too low: {measure['records_with_value_withheld']} values withheld)"
     return "; ".join(parts) + f" [{measure['status']}]"
 
 
@@ -623,7 +636,7 @@ def render(payload: dict[str, Any], command: str) -> None:
     print(f"New Zealand goods {meta['flow']}: {meta.get('product', 'farm products')}, {meta['period']}" + (f", {rows[0]['country']}" if command == "trade" and rows and meta["country"] else ""))
     for row in rows:
         if command == "codes":
-            print(f"{row['hs_code']}  {row['description']} [{row['quantity_unit']}] " + ("value withheld" if row["value_nzd"] is None else f"NZ${row['value_nzd']:,}"))
+            print(f"{row['hs_code']}  {row['description']} [{row['quantity_unit']}] " + ("value withheld" if row["value_nzd"] is None else f"NZ${row['value_nzd']:,}" + (" (partly withheld, too low)" if row["value_status"].startswith("partly") else "")))
         elif command == "farm":
             change = row["average_value_change_percent"]
             print(f"{row['product']}: {show(row)}")
