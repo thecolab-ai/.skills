@@ -42,7 +42,8 @@ DATASETS: dict[str, dict[str, Any]] = {
                 "latitude": "Latitude", "longitude": "Longitude", "site_type": "Site Type", "indicator": "Indicator",
                 "sampled": "Sample Date", "value": "Concentration (µg/m3)"}),
             "trends": (r"ten-year trends", {
-                "site_id": "Lawa ID", "indicator": "Indicator", "to_year": r"re:10-year trend date", "trend": "10-Year Trend Result"}),
+                "region": "Region", "agency": "Agency", "town": "Town", "site": "Site Name", "site_id": "Lawa ID",
+                "indicator": "Indicator", "to_year": r"re:10-year trend date", "trend": "10-Year Trend Result"}),
         },
         "note": "Daily averages. LAWA says many sites were chosen because air was thought to be poor there, so they do not represent the whole town, region or country.",
     },
@@ -250,7 +251,7 @@ def open_dataset(dataset: str, again: bool = False) -> sqlite3.Connection:
     except OSError as exc:
         raise WorkbookError(f"cannot use the cache folder {folder}: {exc}", 5) from exc
     key = re.sub(r"[^A-Za-z0-9.-]+", "_", url.split("/media/")[1])
-    target = folder / f"{dataset}__{key}.v2.sqlite"
+    target = folder / f"{dataset}__{key}.v3.sqlite"
     try:
         saved = target.exists() and not again
     except OSError as exc:  # the folder is there but can't be searched
@@ -301,10 +302,10 @@ def number(value: Any) -> float | None:
 
 def whole(value: Any) -> int | None:
     """A year or a number of years, or None when the file leaves it blank. Anything else is an error, not a blank."""
-    if stated(value) is None:
+    if str(value or "").strip().casefold() in ("", "na", "n/a"):
         return None
     figure = number(value)
-    if figure is None or figure != int(figure):
+    if figure is None or figure != int(figure) or figure < 1:
         raise WorkbookError(f"LAWA's file has a year or period this tool cannot read: {value!r}", 6)
     return int(figure)
 
@@ -357,7 +358,8 @@ def sample(row: sqlite3.Row, dataset: str) -> dict[str, Any]:
 # --- answering --------------------------------------------------------------
 
 def _region(db: sqlite3.Connection, dataset: str, wanted: str) -> set[str]:
-    regions = [row[0] for row in db.execute("SELECT DISTINCT region FROM samples ORDER BY 1") if row[0]]
+    tables = ("samples", "trends") if dataset == "air" else ("samples",)
+    regions = sorted({row[0] for table in tables for row in db.execute(f"SELECT DISTINCT region FROM {table}") if row[0]})
     found = {region for region in regions if fold(region) == fold(wanted)}
     if not found:
         note = f" {DATASETS[dataset]['note']}" if dataset in ("swim-history", "estuaries") else ""
@@ -384,6 +386,14 @@ def _sites(db: sqlite3.Connection, dataset: str, args: Any) -> list[dict[str, An
         if not row["site_id"]:
             raise WorkbookError(f"LAWA's {dataset} file has rows without a site id", 6)
         sites.setdefault((row["site_id"], row["region"], *(row[c] for c in named)), dict(row))
+    if dataset == "air":  # a site can be on the trend sheet alone, which gives no position or type
+        sampled = {site["site_id"] for site in sites.values()}
+        for row in db.execute("SELECT * FROM trends ORDER BY CAST(to_year AS REAL) DESC"):
+            if not row["site_id"]:
+                raise WorkbookError("LAWA's air file has trends without a site id", 6)
+            if row["site_id"] not in sampled:
+                sampled.add(row["site_id"])
+                sites[row["site_id"],] = {c: row[c] if c in row.keys() else None for c in fields}
     names: dict[str, list[str]] = {}
     for site in sites.values():
         names.setdefault(site["site_id"], []).append(f"{_name(site)}, {site['region']}")
@@ -411,7 +421,7 @@ def _sites(db: sqlite3.Connection, dataset: str, args: Any) -> list[dict[str, An
         for axis in ("latitude", "longitude"):
             value = number(site[axis])
             site[axis] = None if value is None else round(value, digits)
-    return sorted(chosen, key=lambda site: (site["region"], *(str(site[c] or "") for c in named), site["site_id"]))
+    return sorted(chosen, key=lambda site: (str(site["region"] or ""), *(str(site[c] or "") for c in named), site["site_id"]))
 
 
 def _indicators(db: sqlite3.Connection, table: str) -> list[str]:
@@ -620,6 +630,7 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
     label = ["site_id", "region", *_named(dataset)]
     for site in sites[: args.limit]:
         rows = db.execute(f"SELECT * FROM samples WHERE {' AND '.join(c + ' IS ?' for c in label)}", [site[c] for c in label]).fetchall()
+        never_sampled = not rows
         rows = [row for row in rows if indicators is None or row["indicator"] in indicators]
         record = _describe(db, dataset, site, rows, args)
         if indicators:
@@ -650,7 +661,9 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
         if several:
             warnings.append(f"{site['site_id']}: LAWA's file has more than one result for the latest day: {', '.join(several)}. All are listed")
         absent = sorted((indicators or set()) & sampled - set(days))
-        if not record["samples_in_range"]:
+        if never_sampled:
+            warnings.append(f"INCOMPLETE: {site['site_id']}: LAWA's file has no samples from this site, only LAWA's own trend result. That does not mean nothing was measured there")
+        elif not record["samples_in_range"]:
             warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
         elif absent:
             warnings.append(f"{site['site_id']}: no samples of {', '.join(absent)} match; the samples shown are of {', '.join(sorted(days))}")
@@ -687,7 +700,7 @@ def show(dataset: str, data: dict[str, Any]) -> None:
     meta = data["meta"]
     print(f"LAWA {dataset}: {meta['returned']} of {meta['total_matches']} sites")
     for r in data["results"]:
-        print(f"\n{_name(r)}, {r['region']} [{r['site_id']}] {r['first_sample']} to {r['last_sample']}")
+        print(f"\n{_name(r)}, {r['region']} [{r['site_id']}] " + (f"{r['first_sample']} to {r['last_sample']}" if r["samples_in_range"] else "no samples"))
         for item in r["latest"]:
             result = f" -> {item['result']}: {item['result_text']}" if item.get("result") else ""
             result += f" ({item['sample_type']} test)" if item.get("sample_type") not in (None, "Routine") else ""

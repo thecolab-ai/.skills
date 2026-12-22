@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
 import contextlib
+import datetime as dt
 import importlib.util
 import io
 import json
@@ -364,7 +365,7 @@ def test_blank_periods_and_mixed_time_zones() -> None:
 
     # Something unreadable is not a blank: say the file changed.
     for name, column in (("State", "hYear"), ("Trend", "TrendPeriod_years"), ("TLI", "TLI_hYear")):
-        for bad in ("Pending", "#N/A", "2024.5"):
+        for bad in ("Pending", "#N/A", "2024.5", "No", "None", "0"):
             def broken(data, name=name, column=column, bad=bad):
                 rows = data["lakes"][name]
                 for row in rows[1:]:
@@ -385,6 +386,11 @@ def test_blank_periods_and_mixed_time_zones() -> None:
         site = _run(cli, [*argv, *dates, "--samples", "1", "--json"], across)[1]["results"][0]
         assert site["samples"][0]["value"] == "7.5" and site["order_uncertain_for"] == ["Chl-a"], (dates, site)
 
+    # The same at the other edge: the shown sample is the earlier of the pair.
+    before = (dt.date.fromisoformat(last) - dt.timedelta(days=1)).isoformat()
+    site = _run(cli, [*argv, "--to", before, "--samples", "1", "--json"], across)[1]["results"][0]
+    assert site["samples"][0]["value"] == "3.1" and site["order_uncertain_for"] == ["Chl-a"], site
+
     def mixed(data):
         for hour, mark, figure in ((9, "UTC", "3.1"), (16, "NZST", "7.5")):
             row = list(newest)
@@ -396,6 +402,27 @@ def test_blank_periods_and_mixed_time_zones() -> None:
     assert any(w.startswith("ORDER UNCERTAIN") for w in data["meta"]["warnings"]), data["meta"]
     assert len(data["results"][0]["latest"]) == 2, data
     assert _run(cli, [*argv, "--json"])[1]["results"][0]["order_uncertain_for"] == []
+
+
+def test_an_air_site_with_only_a_trend_is_not_missing() -> None:
+    cli = _load_cli()
+
+    def add(data):
+        for year, trend in (("2024", "Not available (not enough data available)"), ("2023", "Older result")):
+            data["air"]["Ten-year trends"].append(["Westland", "Example Council", "Example Town", "Trend Street", "LAWA-999001", "PM10", year, trend])
+
+    for wanted in (["--site", "LAWA-999001"], ["--site", "trend street"], ["--region", "westland"]):
+        code, data, _ = _run(cli, ["air", *wanted, "--samples", "5", "--json"], add)
+        assert code == 0 and [s["site_id"] for s in data["results"]] == ["LAWA-999001"], (wanted, data)
+        site = data["results"][0]
+        assert site["trends"] == [{"indicator": "PM10", "period_years": 10, "to_year": 2024, "trend": "Not available (not enough data available)"}], site
+        assert site["samples_in_range"] == 0 and site["samples"] == [] and site["latitude"] is None, site
+        assert any("no samples from this site" in w for w in data["meta"]["warnings"]), data["meta"]
+    code, _, text = _run(cli, ["air", "--site", "LAWA-999001"], add)
+    assert code == 0 and "[LAWA-999001] no samples\n" in text and "10 years to 2024: Not available" in text, text
+    # A sampled site is still listed once, and an unknown one is still an error.
+    assert len(_run(cli, ["air", "--site", "timaru", "--json"], add)[1]["results"]) == 1
+    assert _run(cli, ["air", "--site", "LAWA-999002", "--json"], add)[0] == 2
 
 
 def test_a_partly_sampled_search_says_which() -> None:
@@ -458,7 +485,7 @@ def test_workbook_cache_is_published_safely() -> None:
     with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
         folder = cli.workbooks.cache_dir()
         folder.mkdir()
-        old, other = folder / "air__old.v2.sqlite", folder / "lakes__x.v2.sqlite"
+        old, other = folder / "air__old.v3.sqlite", folder / "lakes__x.v3.sqlite"
         for path in (old, other):
             path.touch()
             os.utime(path, (0, 0))
@@ -684,6 +711,7 @@ if __name__ == "__main__":
     test_summary_figures_are_found_and_dated()
     test_two_rows_that_read_the_same_are_both_given()
     test_blank_periods_and_mixed_time_zones()
+    test_an_air_site_with_only_a_trend_is_not_missing()
     test_a_partly_sampled_search_says_which()
     test_follow_up_swimming_tests_are_listed()
     test_workbook_cache_is_published_safely()

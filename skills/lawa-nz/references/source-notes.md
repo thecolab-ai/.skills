@@ -26,6 +26,8 @@ Parser assumptions, all checked on every read:
 - One sheet per table, found by name; columns found by header text.
 - Dates are Excel serial numbers with no time zone. The lake file adds a `Timezone` column, but its UTC labels look wrong: Bay of Plenty and Otago rows marked UTC are mostly timed 8 am to 3 pm. Times are shown as printed. LAWA says groundwater times may be NZDT, NZST or UTC.
 - The air file has 8 site, indicator and day combinations with two different readings, all on 2024-05-30. Groundwater and swimming files also repeat a site, indicator and time with different results.
+- `LAWA-104163` is on the air trend sheet but has no sample rows. Every lake and groundwater site on a state, trend or TLI sheet has samples.
+- A year or period that is not blank, `NA` or a whole number above zero is an error (exit 6).
 - `LAWA-103116` is filed under both Waitematā Harbour (Central) and (Upper), and `LAWA-100113` under the towns Auckland City Centre (to 2022) and Queen Street (from 2023).
 - `TLI_Score` of -99 means not calculated. The TLI sheet repeats rows and files some lakes under a neighbouring site's id, so rows are matched on id and name.
 - Groundwater `SiteID` and `CouncilSiteID` contain landowner names and street addresses in some regions. They are never read.
