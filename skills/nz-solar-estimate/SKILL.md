@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://re.jrc.ec.europa.eu/pvg_tools/en/"
-  thecolab.allowed_domains: "re.jrc.ec.europa.eu"
+  thecolab.allowed_domains: "re.jrc.ec.europa.eu,joint-research-centre.ec.europa.eu"
   thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
