@@ -190,6 +190,22 @@ results.append(
 
 results.append(
     test_live(
+        "region alerts are read",
+        ["alerts", "--region", "coromandel", "--json"],
+        lambda data: (isinstance(data.get("total_alerts"), int) and data.get("truncated") is False, "Expected every alert for the region"),
+    )
+)
+
+results.append(
+    test_live(
+        "pesticides finds 1080 by its common name",
+        ["pesticides", "--pesticide", "1080", "--limit", "1", "--json"],
+        lambda data: (len(data.get("results") or []) == 1, "Expected at least one 1080 block nationally"),
+    )
+)
+
+results.append(
+    test_live(
         "alerts returns regions[]",
         ["alerts", "--json"],
         lambda data: (
