@@ -210,6 +210,8 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
         warnings.append("No match in DigitalNZ. The holder's own website may have more")
     if not args.newspapers and not args.include_overseas and not args.partner:
         warnings.append("Overseas catalogues such as Trove and Europeana are left out; add --include-overseas to search them")
+    if not results and total:
+        warnings.append(f"Page {args.page} is past the end: the {total} matches fill {-(-total // args.limit)} page(s) of {args.limit}")
     if seen < total:
         warnings.append(f"Showing {len(results)} of {total}; " + (f"use --page {args.page + 1} for more" if args.page < MAX_PAGE else "no more pages are available, so narrow the search"))
     meta = provenance(url, PUBLISHER, licence=LICENCE)

@@ -83,6 +83,11 @@ def beyond(args, first: str, last: str) -> list[str]:
     return [f"INCOMPLETE: this data runs from {first} to {last}, so part of the range asked for ({start} to {end}) is not in the answer."]
 
 
+def calendar_months(first: str, last: str) -> list[str]:
+    start, end = (int(text[:4]) * 12 + int(text[5:7]) - 1 for text in (first, last))
+    return [f"{n // 12}-{n % 12 + 1:02d}" for n in range(start, end + 1)]
+
+
 def calendar_days(first: str, last: str) -> list[str]:
     start, end = date.fromisoformat(first), date.fromisoformat(last)
     return [(start + timedelta(days=n)).isoformat() for n in range((end - start).days + 1)]
@@ -136,6 +141,8 @@ def flow_columns(args, label: str) -> tuple[str, ...]:
 def finish(rows: list[dict[str, Any]], extra: dict[str, Any], limit: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Oldest first; a limit keeps the newest rows."""
     kept, counts = page(rows[::-1], limit)
+    if any(text.startswith("INCOMPLETE") for text in extra.get("warnings", [])):
+        counts["complete"] = False
     return kept[::-1], {**extra, **counts}
 
 
@@ -227,19 +234,30 @@ def cmd_retailers(args):
             item["share_percent"] = round(100 * count / totals[month], 1) if count is not None and totals.get(month) else None
         rows.append(item)
     newest = max(row["month"] for row in rows)
-    if warnings := beyond(args, min(row["month"] for row in rows), newest):
-        extra["warnings"] = warnings
-    if args.retailer:
-        name = one_of(args.retailer, {row["retailer"] for row in rows}, "retailer")
+    oldest = min(row["month"] for row in rows)
+    warnings = beyond(args, oldest, newest)
+    name = one_of(args.retailer, {row["retailer"] for row in rows}, "retailer") if args.retailer else None
+    if name:
         rows = [row for row in rows if row["retailer"] == name]
+        extra["retailer_months"] = f"{min(r['month'] for r in rows)} to {max(r['month'] for r in rows)}"
+    held = {row["month"] for row in rows}
+    spans = f"{min(held)} to {max(held)}"
+    if args.start or args.end:
+        wanted = calendar_months(max((args.start or oldest)[:7], oldest), min((args.end or newest)[:7], newest))
+        absent = [month for month in wanted if month not in held]
+        if absent:
+            warnings.append(f"INCOMPLETE: the source lists nothing for {name or 'any retailer'} in {len(absent)} month(s) of this range, first {absent[0]}, "
+                            f"last {absent[-1]}. That is no record, not a count of zero.")
+    if warnings:
+        extra["warnings"] = warnings
     if args.start or args.end:
         rows = [r for r in rows if (not args.start or r["month"] >= args.start[:7]) and (not args.end or r["month"] <= args.end[:7])]
         if not rows:
-            raise SkillError(2, f"no months in that range; the newest is {newest}")
+            raise SkillError(2, f"no months in that range for {name or 'any retailer'}; the source lists {spans}")
     else:
         rows = [r for r in rows if r["month"] == newest]
         if not rows:
-            raise SkillError(2, f"{args.retailer} has no switches in {newest}; add --from to see earlier months")
+            raise SkillError(2, f"the source lists nothing for {name} in {newest}, its newest month; it has {spans}, so add --from to see those")
     rows.sort(key=lambda r: (r["month"], -(r["net"] if r["net"] is not None else -10**9), r["retailer"]))
     extra.update(
         units="gas connections (ICPs)",

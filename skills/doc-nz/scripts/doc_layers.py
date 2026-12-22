@@ -464,6 +464,8 @@ def places(args: Any) -> dict[str, Any]:
         unstated = sum(r["dogs"] == "not stated" for r in records)
         records = [r for r in records if "dogs " in str(r["dogs"]).lower() and str(r["dogs"]).lower() != "no dogs"]
         warnings.append(f"{unstated} other matching places state no dog rule and are left out; huts have no dog rules in this data")
+        if any("no dogs" in str(r["dogs"]).lower() for r in records):
+            warnings.append("Some places here have a mixed rule, so dogs may be banned on part of them. Read the 'dogs' text and the DOC page before going")
     if args.open:
         unknown = sum(r["status"] == "unknown" for r in records)
         records = [r for r in records if r["status"] == "open"]

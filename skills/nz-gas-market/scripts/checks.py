@@ -180,6 +180,16 @@ def checks() -> None:
     assert (first["retailer"], first["net"], first["customers_nz"], first["share_percent"]) == ("Contact Energy", 134, 78526, 26.2), first
     code, data = call(live, "retailers", "--region", "wellington")
     assert {r["region"] for r in data["results"]} == {"Wellington"} and "customers_nz" not in data["results"][0]
+    # Regression: months with no record for the chosen retailer were left out without a word.
+    code, data = call(live, "retailers", "--retailer", "greymouth", "--from", "2026-10-01", "--to", "2026-11-30")
+    meta = data["meta"]
+    assert (code, len(data["results"]), meta["complete"], meta["retailer_months"]) == (0, 1, False, "2026-10 to 2026-10"), data
+    assert "nothing for Greymouth Gas in 1 month(s)" in meta["warnings"][0] and "2026-11" in meta["warnings"][0], meta
+    meta = call(live, "retailers", "--retailer", "contact", "--from", "2026-10-01", "--to", "2026-11-30")[1]["meta"]
+    assert meta["complete"] is True and "warnings" not in meta, meta
+    for argv, words in ((("--from", "2026-11-01"), "in that range for Greymouth Gas"), ((), "nothing for Greymouth Gas in 2026-11")):
+        code, data = call(live, "retailers", "--retailer", "greymouth", *argv)
+        assert code == 2 and words in data["error"]["message"], data
     print("[PASS] storage, retailer switching and regional rows")
 
     def blank(sheets):

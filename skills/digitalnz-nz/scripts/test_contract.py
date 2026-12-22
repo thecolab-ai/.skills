@@ -97,6 +97,11 @@ class DigitalNzTests(unittest.TestCase):
         self.assertEqual(data["results"], [])
         self.assertTrue(any("does not mean Papers Past has none" in w for w in data["meta"]["warnings"]))
 
+    def test_a_page_past_the_end_is_not_no_match(self):
+        code, data, _ = run(["search", "x", "--limit", "5", "--page", "9"], {"search": {"result_count": 12, "results": [], "facets": {}}})
+        self.assertEqual((code, data["results"], data["meta"]["total_matches"]), (0, [], 12))
+        self.assertTrue(any("Page 9 is past the end" in w and "3 page(s)" in w for w in data["meta"]["warnings"]))
+
     def test_fails_closed(self):
         fetch = cli.nzfetch
         renamed = json.loads(json.dumps(SOURCE["search"]).replace('"usage"', '"use"'))

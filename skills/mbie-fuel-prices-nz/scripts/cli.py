@@ -151,11 +151,19 @@ def cmd_history(args):
         columns = ("week_ending", "fuel", "variable", "value", "status")
     # Newest last, and a limit keeps the newest rows.
     kept, counts = page(rows[::-1], args.limit)
+    held = sorted(date for date, name in table if name == fuel)
+    week = timedelta(days=6)
+    # Weeks are dated by their last day, so a range may reach six days past either end.
+    if (args.start and args.start < (datetime.fromisoformat(held[0]) - week).date().isoformat()) or (args.end and args.end > (datetime.fromisoformat(held[-1]) + week).date().isoformat()):
+        extra["warnings"] = [f"INCOMPLETE: {fuel} prices run from {held[0]} to {held[-1]}, so part of the range asked for is not in the answer."]
+        counts["complete"] = False
     return kept[::-1], {**price_meta(extra), **counts}, columns
 
 
 def cmd_stocks(args):
-    rows, failed = [], []
+    if args.start and args.start > today_nz().isoformat():
+        raise SkillError(2, "--from is in the future")
+    rows, held = [], {}
     for fuel in [args.fuel] if args.fuel else list(STOCKS):
         path, value_names = STOCKS[fuel]
         raw = read_csv(decode(fetch(STOCK_BASE + path, HOSTS), f"{fuel} stock file"), f"{fuel} stock file", ("DATE", "STOCK CATEGORY"))
@@ -169,6 +177,7 @@ def cmd_stocks(args):
             by_date.setdefault(iso_date(row["DATE"], "DATE"), {})[row["STOCK CATEGORY"].strip()] = number(row[value_column], "days of supply")
         wanted = ("In-country", "On water within EEZ", "On water outside EEZ")
         newest = max(by_date)
+        held[fuel] = set(by_date)
         for date, cells in sorted(by_date.items()):
             if (date < args.start) if args.start else (date != newest):
                 continue
@@ -177,8 +186,22 @@ def cmd_stocks(args):
             rows.append({"date": date, "fuel": fuel, "in_country_days": cells[wanted[0]], "on_water_near_nz_days": cells[wanted[1]],
                          "on_water_further_away_days": cells[wanted[2]], "total_days": round(sum(cells.values()), 1)})
     if not rows:
-        raise SkillError(2, f"no stock figures from {args.start}")
+        raise SkillError(2, f"no stock figures from {args.start}; the newest are for {max(max(dates) for dates in held.values())}")
+    # Each fuel is its own file, so one can be behind the others or miss a week.
+    warnings = []
+    every = set().union(*held.values())
+    oldest, newest = min(every), max(every)
+    for fuel, dates in held.items():
+        absent = sorted(d for d in every - dates if (d >= args.start if args.start else d == newest))
+        if absent:
+            use = "" if args.start else f" The {fuel} row here is for {max(dates)}."
+            warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s) it has for other fuels, first {absent[0]}, last {absent[-1]}.{use}")
+    if args.start and args.start < oldest:
+        warnings.append(f"INCOMPLETE: stock figures start on {oldest}, so the time from {args.start} is not in the answer.")
     extra = aged(min(max(r["date"] for r in rows if r["fuel"] == fuel) for fuel in {r["fuel"] for r in rows}))
+    extra["complete"] = not warnings
+    if warnings:
+        extra["warnings"] = warnings
     extra.update(
         source_url="https://catalogue.data.govt.nz/dataset/weekly-fuel-stock-updates",
         units="days of supply",

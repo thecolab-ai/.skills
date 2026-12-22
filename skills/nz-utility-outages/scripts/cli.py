@@ -55,9 +55,9 @@ SOURCES = {
     'kiwirail-calendar': {
         'publisher': 'KiwiRail',
         'source_url': 'https://www.kiwirail.co.nz/assets/Uploads/Our-network/Our-regions/Auckland-Metro-Rail/BOL-Calendar-for-website_new.pdf',
-        'access': 'supported', 'coverage': 'Auckland metro rail', 'spatial': False,
+        'access': 'withdrawn', 'coverage': 'Auckland metro rail', 'spatial': False,
         'licence': 'Copyright KiwiRail; no PDF-specific reuse licence stated',
-        'note': 'Colour-coded PDF: verified version covers January–May 2026 only, published 2 February 2026; schedules can change.',
+        'note': 'KiwiRail has taken this PDF down; rail-closures says so, or reads it if it returns. Colour-coded PDF: verified version covers January–May 2026 only, published 2 February 2026; schedules can change.',
     },
     'powernet': {
         'publisher': 'PowerNet', 'source_url': 'https://powernet.co.nz/wp-json/pnl/v2/future',
@@ -403,7 +403,7 @@ def parse_calendar(body, meta):
 
 def load(utility):
     source = SOURCES[utility]
-    if source['access'] != 'supported':
+    if source['access'] not in ('supported', 'withdrawn'):
         code = 4 if source['access'] == 'blocked' else 7
         raise SourceError(code, source['note'])
     meta = source_meta(utility)

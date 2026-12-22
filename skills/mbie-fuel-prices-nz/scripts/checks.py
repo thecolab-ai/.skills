@@ -86,6 +86,20 @@ def run() -> None:
     assert len(call(stock, "stocks", "--fuel", "jet", "--from", "2026-12-01")[1]["results"]) == 2
     assert call(lambda u: stock(u).replace(b"In-country", b"Onshore"), "stocks")[0] == 6
     assert call(lambda u: stock(u).replace(b"2026-12-13,0.7,On water within EEZ\n", b""), "stocks")[0] == 6, "a missing part must not shrink the total"
+    # Regression: a fuel whose file is a week behind dropped out of the answer without a word.
+    def behind(url: str) -> bytes:
+        return b"".join(line for line in stock(url).splitlines(True) if "jet" not in url or not line.startswith(b"2026-12-13"))
+
+    code, data = call(behind, "stocks", "--from", "2026-12-13")
+    assert code == 0 and len(data["results"]) == 2 and data["meta"]["complete"] is False and "no jet figures for 1 week" in data["meta"]["warnings"][0], data
+    code, data = call(behind, "stocks")
+    assert len(data["results"]) == 3 and data["meta"]["complete"] is False and "row here is for 2026-12-06" in data["meta"]["warnings"][0], data
+    code, data = call(stock, "stocks", "--from", "2026-12-06")
+    assert data["meta"]["complete"] is True and "warnings" not in data["meta"], data
+    assert "start on 2026-12-06" in call(stock, "stocks", "--from", "2020-01-01")[1]["meta"]["warnings"][0]
+    for bounds, short in (((), False), (("--from", "1990-01-01"), True), (("--to", "2027-12-31"), True), (("--to", "2026-12-14"), False)):
+        meta = call(lambda _: table, "history", "--fuel", "petrol", *bounds)[1]["meta"]
+        assert ("warnings" in meta, meta["complete"]) == (short, not short), (bounds, meta)
     check_source_failures("stocks", "--fuel", "petrol")
     print("[PASS] stock totals need all three published parts")
 

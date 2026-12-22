@@ -157,7 +157,7 @@ def run(
     print(" | ".join(columns))
     for row in rows:
         print(" | ".join("-" if row.get(column) is None else str(row[column]) for column in columns))
-    if meta.get("complete") is False:
+    if meta.get("returned", 0) < meta.get("total", 0):
         print(f"Showing {meta['returned']} of {meta['total']} rows; raise --limit for the rest.")
     for key, value in meta.items():
         if key not in {"total", "returned", "complete", "source_url", "publisher", "retrieved_at", "licence"} and value:
