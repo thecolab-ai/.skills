@@ -44,6 +44,8 @@ python3 skills/nz-lines-companies/scripts/cli.py worst-feeders --company Northpo
 
 - **Years end on 31 March.** 2026 means April 2025 to March 2026. Results run
   from 2015; individual interruptions and worst feeders cover 2025 and 2026.
+- A null is a figure the source leaves blank. `meta.warnings` names each one and says
+  whether the other causes add up to the published total without it.
 - `minutes_without_power` (SAIDI) and `power_cuts_per_customer` (SAIFI) are
   averages over all customers. Nobody gets exactly that. Planned work is
   included; use `unplanned_minutes` for faults. It is null, with a line in

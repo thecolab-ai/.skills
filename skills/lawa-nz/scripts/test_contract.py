@@ -6,6 +6,7 @@ import io
 import json
 import os
 import re
+import sqlite3
 import sys
 import tempfile
 import zipfile
@@ -166,7 +167,7 @@ def test_workbook_commands() -> None:
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--samples", "2", "--json"])
     site = data["results"][0]
     assert code == 0 and site["region"] == "Canterbury" and site["last_sample"] == "2016-01-03", site
-    assert site["by_year"][0] == {"indicator": "PM10", "year": 2016, "days_measured": 3, "average": 14.3, "highest_day": 16.071, "highest_day_date": "2016-01-01", "units": "µg/m³"}, site["by_year"]
+    assert site["by_year"][0] == {"indicator": "PM10", "year": 2016, "days_measured": 3, "days_without_a_figure": 0, "average": 14.3, "highest_day": 16.071, "highest_day_date": "2016-01-01", "units": "µg/m³"}, site["by_year"]
     assert site["samples_truncated"] is True and site["trends"][0]["to_year"] == 2025, site
     assert "do not represent the whole town" in data["meta"]["warnings"][0]
 
@@ -198,6 +199,45 @@ def test_workbook_commands() -> None:
     assert "not today's conditions" in data["meta"]["warnings"][0]
     code, data, _ = _run(cli, ["swim-history", "--site", "akaroa", "--samples", "9", "--result", "red", "--json"])
     assert any(s["value"] == ">24200" and s["limit"] == "above" for s in data["results"][0]["samples"]), data["results"][0]["samples"]
+
+
+def test_a_sample_without_a_figure_is_not_a_measurement() -> None:
+    """Regression: NaN and * were shown as readings with units, and yearly averages left them out without a word."""
+    cli = _load_cli()
+
+    def marked(count):
+        def change(data):
+            done = 0
+            for rows in data["air"].values():
+                if "PM10" not in {cell for row in rows for cell in row} or "Timaru" not in str(rows):
+                    continue
+                names = rows[0]
+                figure = names.index("Concentration (µg/m3)") if "Concentration (µg/m3)" in names else None
+                for row in rows[1:]:
+                    if figure is not None and "PM10" in row and "Timaru" in str(row) and done < count:
+                        row[figure] = "NaN"
+                        done += 1
+            assert done == min(count, 3), done
+        return change
+
+    code, data, _ = _run(cli, ["air", "--site", "timaru", "--indicator", "PM10", "--samples", "9", "--json"], marked(1))
+    site = data["results"][0]
+    year = next(y for y in site["by_year"] if y["indicator"] == "PM10")
+    lost = [s for s in site["samples"] if s["number"] is None]
+    assert code == 0 and (year["days_measured"], year["days_without_a_figure"]) == (2, 1), year
+    assert [(s["value"], s["units"]) for s in lost] == [("no figure (NaN)", None)], lost
+    assert any("1 of" in text and "yearly averages" in text for text in data["meta"]["warnings"]), data["meta"]["warnings"]
+    # A year with no readable day stays in the list, with no average.
+    argv = ["air", "--site", "timaru", "--indicator", "PM10"]
+    year = next(y for y in _run(cli, [*argv, "--json"], marked(99))[1]["results"][0]["by_year"] if y["indicator"] == "PM10")
+    assert (year["days_measured"], year["average"], year["highest_day"]) == (0, None, None), year
+    assert "PM10: no average, 3 without a figure" in _run(cli, argv, marked(99))[2]
+    # '<ALD' is below what the laboratory can detect: a limit, not a gap.
+    reading = cli.workbooks.reading
+    db = sqlite3.connect(":memory:")
+    db.row_factory = sqlite3.Row
+    shown = [reading(db.execute("SELECT ? AS value, ? AS censor", pair).fetchone()) for pair in (("<ALD", ""), ("*", ""), ("NA", ""), ("", ""))]
+    assert [(r["value"], r["limit"]) for r in shown] == [("<ALD", "below"), ("no figure (*)", None), ("no figure (NA)", None), ("not stated", None)], shown
 
 
 def test_workbook_cache_is_published_safely() -> None:
@@ -425,6 +465,7 @@ if __name__ == "__main__":
     test_card_parser_multi_p_and_state_reset()
     test_commands_fail_closed_on_unexpected_json_shapes()
     test_workbook_commands()
+    test_a_sample_without_a_figure_is_not_a_measurement()
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
     test_an_edition_kept_for_months_survives_another_run()

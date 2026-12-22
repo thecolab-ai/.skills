@@ -63,6 +63,7 @@ From LAWA's website:
 
 - Always give the date. Each reading has `sampled`, each site has `first_sample` and `last_sample`, and `meta.latest_data` is the newest sample in the whole file. Some sites stopped years earlier.
 - `value` keeps `<` and `>`. `<0.002` means below what the laboratory could measure, not zero. `number` is the figure alone and `limit` says `below` or `above`.
+- A sample LAWA lists without a number, such as `*` or `NA`, shows `no figure`, and `samples_without_a_figure` counts them. They are not zero, and yearly air averages leave them out.
 - `swim-history` is a record of past tests, never advice for today. Seasons run July to June. Only routine tests are counted; `non_routine_left_out` says how many follow-up tests were not.
 - **Auckland Council swimming data are not in LAWA's file.** Some Canterbury estuary results are missing too. The command says so rather than returning nothing.
 - Air averages and yearly highs are worked out here from the daily figures. LAWA chose many sites because air was expected to be poor, so do not call one site the average for a town.

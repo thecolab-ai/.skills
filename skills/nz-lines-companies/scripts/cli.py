@@ -155,6 +155,21 @@ def split_warning(rows: list[dict[str, Any]]) -> list[str]:
     return [SPLIT_NOTE.format(", ".join(short))] if short else []
 
 
+def cause_rows(company: str, year: int, entry: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
+    """One row for each cause named under either measure, and what to say about figures that are blank or do not add up."""
+    minutes, cuts, warnings = entry["SAIDI"], entry["SAIFI"], []
+    rows = [{"company": company, "year": year, "cause": cause, "minutes": tidy(minutes.get(cause), 1), "power_cuts": tidy(cuts.get(cause), 3)}
+            for cause in sorted(minutes.keys() | cuts.keys(), key=lambda cause: (-(minutes.get(cause) or 0), -(cuts.get(cause) or 0), cause))]
+    for measure, field in (("SAIDI", "minutes"), ("SAIFI", "power_cuts")):
+        empty = [row["cause"] for row in rows if row[field] is None]
+        gap = f"{company} {year}: the source has no {field} for {', '.join(empty)}" if empty else ""
+        if split(entry, measure, False) is None:
+            warnings.append(f"INCOMPLETE: {gap or f'{company} {year}'}{';' if gap else ':'} the {field} by cause do not add up to the published total.")
+        elif empty:
+            warnings.append(f"{gap}. The other causes add up to the published total, so it is none or close to it.")
+    return rows, warnings
+
+
 def year_gaps(table: dict[tuple[str, int], Any], companies: list[str], years: list[int], start: int | None) -> list[str]:
     """Disclosure years asked for that the file does not hold."""
     known = sorted({year for _, year in table})
@@ -236,11 +251,12 @@ def cmd_reliability(args):
     if args.by_cause:
         if not args.company:
             raise SkillError(2, "--by-cause needs --company")
-        rows = [
-            {"company": companies[0], "year": year, "cause": cause, "minutes": tidy(amount, 1), "power_cuts": tidy(table[companies[0], year]["SAIFI"].get(cause), 3)}
-            for year in years if (companies[0], year) in table
-            for cause, amount in sorted(table[companies[0], year]["SAIDI"].items(), key=lambda item: -(item[1] or 0))
-        ]
+        rows = []
+        for year in years:
+            if (companies[0], year) in table:
+                causes, said = cause_rows(companies[0], year, table[companies[0], year])
+                rows += causes
+                warnings += said
         columns = ("company", "year", "cause", "minutes", "power_cuts")
     else:
         rows = [reliability_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
@@ -413,7 +429,7 @@ def cmd_worst_feeders(args):
             "feeder": row["feeder"],
             "value": tidy(value(row["table_value"], "feeder value"), 3),
             "unplanned_interruptions": tidy(value(row["number_of_unplanned_interruptions"], "interruptions"), 0),
-            "most_common_cause": row["most_common_cause"],
+            "most_common_cause": None if row["most_common_cause"] in ("", "NA") else row["most_common_cause"],
             "customers": tidy(value(row["number_of_icps"], "customers"), 0),
             "length_km": tidy(value(row["circuit_length_of_feeder"], "length"), 1),
         })
@@ -423,8 +439,9 @@ def cmd_worst_feeders(args):
     extra["units"] = {"minutes": "minutes the feeder added to the company's average customer (SAIDI)",
                       "cuts": "power cuts the feeder added to the company's average customer (SAIFI)",
                       "customer-impact": "customer impact as each company's disclosure defines it"}[args.measure]
-    blank = sum(row["value"] is None for row in rows)
-    warnings = [f"INCOMPLETE: the source gives no figure on this measure for {blank} of the {len(rows)} feeders."] if blank else []
+    gaps = [f"{name} for {empty}" for name in ("rank", "value", "unplanned_interruptions", "most_common_cause", "customers", "length_km")
+            if (empty := sum(row[name] is None for row in rows))]
+    warnings = [f"INCOMPLETE: of the {len(rows)} feeders, the source gives no {'; no '.join(gaps)}."] if gaps else []
     if not rows:
         own = sorted({int(row["disc_yr"]) for row in raw if row["edb"] == company and row["table_description"] == FEEDER_MEASURES[args.measure]})
         warnings.append(f"INCOMPLETE: the source has no worst-feeder list from {company} for {year} on this measure, so this does not say it had none. "

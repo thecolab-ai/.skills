@@ -102,6 +102,17 @@ def run() -> None:
             return "\n".join(lines)
         return source(edit)
 
+    # Regression: the list by cause showed a blank as a null in an answer marked complete, and dropped a cause named only under power cuts.
+    _, data = call(recast("Northpower", "SAIDI", "Adverse weather", "NA"), "reliability", "--company", "Northpower", "--by-cause")
+    assert data["meta"]["complete"] is False and "no minutes for Adverse weather; the minutes by cause do not add up" in data["meta"]["warnings"][0], data["meta"]
+    _, data = call(recast("Nelson Electricity", "SAIDI", "Lightning", "NA", "2025"), "reliability", "--company", "Nelson", "--year", "2025", "--by-cause")
+    assert data["meta"]["complete"] is True and "no minutes for Lightning. The other causes add up" in data["meta"]["warnings"][0], data["meta"]
+    drop = source(lambda text: "".join(line for line in text.splitlines(True) if ",Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Adverse weather," not in line))
+    _, data = call(drop, "reliability", "--company", "Northpower", "--by-cause")
+    row = next(r for r in data["results"] if r["cause"] == "Adverse weather")
+    assert row["minutes"] is None and row["power_cuts"] > 0 and data["meta"]["complete"] is False, data
+    assert "warnings" not in call(live, "reliability", "--company", "Northpower", "--by-cause")[1]["meta"]
+
     whole = call(live, "reliability", "--company", "Nelson", "--year", "2025")[1]
     assert "warnings" not in whole["meta"], whole
     # A blank that leaves the causes matching the total was nil, so the sum still stands.
@@ -164,6 +175,21 @@ def run() -> None:
     code, data = call(live, "worst-feeders", "--company", "Northpower", "--measure", "cuts")
     assert [(r["rank"], r["feeder"]) for r in data["results"]] == [(1, "Ngunguru CB1032"), (2, "Maungaturoto CB2")]
     assert call(live, "worst-feeders", "--company", "Northpower", "--year", "2020")[0] == 2
+    # Regression: only a blank value was named; a blank customer count, length or cause was left as a null.
+    assert "warnings" not in data["meta"], data["meta"]
+
+    def bare(text: str) -> str:
+        lines = text.split("\n")
+        names = lines[0].split(",")
+        at = next(i for i, line in enumerate(lines) if line.startswith("Northpower,2026,NA,SAIFI"))
+        cells = lines[at].split(",")
+        for name in ("number_of_icps", "circuit_length_of_feeder", "most_common_cause"):
+            cells[names.index(name)] = "NA"
+        lines[at] = ",".join(cells)
+        return "\n".join(lines)
+
+    meta = call(source(bare), "worst-feeders", "--company", "Northpower", "--measure", "cuts")[1]["meta"]
+    assert meta["complete"] is False and "of the 2 feeders, the source gives no most_common_cause for 1; no customers for 1; no length_km for 1." in meta["warnings"][0], meta
     # Regression: a company with no list at all for the year was said to have disclosed no worst feeders.
     def no_list(url: str) -> bytes:
         body = live(url)

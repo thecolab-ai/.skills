@@ -226,10 +226,11 @@ def cmd_retailers(args):
     sheet = "Regional Gains and Losses" if args.region else "Gains and Losses"
     _header, raw = read_sheet(body, sheet, ("Month", *(("Region",) if args.region else ()), "Retailer", "Loss", "Gain"))
     region = one_of(args.region, {row["Region"] for row in raw}, "region") if args.region else None
-    count_header, count_rows = read_sheet(body, "ACTC ICPs by Retailer", ("Month", "Total ACTC ICPs"))
+    # These counts are for the whole country, so a region's answer does not need them.
+    count_header, count_rows = ([], []) if region else read_sheet(body, "ACTC ICPs by Retailer", ("Month", "Total ACTC ICPs"))
     customers = {(excel_date(row["Month"], "Month"), name): int(number(row[name], name))
                  for row in count_rows for name in count_header if name not in ("Month", "Total ACTC ICPs") and row[name]}
-    totals = {excel_date(row["Month"], "Month"): int(number(row["Total ACTC ICPs"], "total")) for row in count_rows}
+    totals = {excel_date(row["Month"], "Month"): int(number(row["Total ACTC ICPs"], "total")) for row in count_rows if row["Total ACTC ICPs"]}
     rows = []
     for row in raw:
         if region and row["Region"] != region:
@@ -268,6 +269,10 @@ def cmd_retailers(args):
         if not rows:
             raise SkillError(2, f"the source lists nothing for {name} in {newest}, its newest month; it has {spans}, so add --from to see those")
     warnings += blanks(rows, ("gained", "lost") if region else ("gained", "lost", "customers_nz"), "month")
+    unshared = sorted({row["month"] for row in rows if not region and row["customers_nz"] is not None and row["share_percent"] is None})
+    if unshared:
+        warnings.append(f"INCOMPLETE: share_percent: the source has no total of customers for {', '.join(unshared[:12])}"
+                        f"{f' and {len(unshared) - 12} more' if len(unshared) > 12 else ''}.")
     if warnings:
         extra["warnings"] = warnings
     rows.sort(key=lambda r: (r["month"], -(r["net"] if r["net"] is not None else -10**9), r["retailer"]))

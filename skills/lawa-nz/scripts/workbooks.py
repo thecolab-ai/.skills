@@ -315,9 +315,16 @@ def reading(row: sqlite3.Row) -> dict[str, Any]:
     if raw[:1] in "<>" and raw:
         symbol, raw = raw[0], raw[1:].strip()
     value = number(raw)
-    text = raw if value is None else plain(value)
     symbol = symbol if symbol in ("<", ">") else ""
+    text = raw if value is None else plain(value)
+    if value is None and not symbol:  # such as NA, * or NaN: say so, or it reads as a measurement
+        text = f"no figure ({raw})" if raw else ""
     return {"value": (symbol + text) or "not stated", "number": value, "limit": {"<": "below", ">": "above"}.get(symbol)}
+
+
+def no_figure(item: dict[str, Any]) -> bool:
+    """The source gives neither a number nor a limit such as '<ALD'."""
+    return item["number"] is None and item["limit"] is None
 
 
 def sample(row: sqlite3.Row, dataset: str) -> dict[str, Any]:
@@ -328,6 +335,8 @@ def sample(row: sqlite3.Row, dataset: str) -> dict[str, Any]:
         **reading(row),
         "units": "µg/m³" if dataset == "air" else stated(row["units"]),
     }
+    if no_figure(record):
+        record["units"] = None
     if dataset == "lakes":
         record["time_zone"] = row["time_zone"]
     if "result" in keys:
@@ -415,6 +424,7 @@ def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: 
     if "licence" in (rows[0].keys() if rows else ()):
         record["row_licences"] = sorted({str(stated(row["licence"]) or "not stated") for row in rows})
     record["samples_in_range"] = len(in_range)
+    record["samples_without_a_figure"] = sum(map(no_figure, in_range))
     record["first_sample"] = in_range[-1]["sampled"] if in_range else None
     record["last_sample"] = in_range[0]["sampled"] if in_range else None
     latest: dict[str, dict[str, Any]] = {}
@@ -428,12 +438,10 @@ def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: 
         record["by_year"] = []
         for (indicator, year), group in sorted(years.items()):
             values = [s for s in group if s["number"] is not None]
-            if not values:
-                continue
-            peak = max(values, key=lambda s: s["number"])
+            peak = max(values, key=lambda s: s["number"], default={"number": None, "sampled": None})
             record["by_year"].append({
-                "indicator": indicator, "year": int(year), "days_measured": len(values),
-                "average": round(sum(s["number"] for s in values) / len(values), 1),
+                "indicator": indicator, "year": int(year), "days_measured": len(values), "days_without_a_figure": len(group) - len(values),
+                "average": round(sum(s["number"] for s in values) / len(values), 1) if values else None,
                 "highest_day": peak["number"], "highest_day_date": peak["sampled"], "units": "µg/m³",
             })
     if dataset == "swim-history":
@@ -522,6 +530,10 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
             for part in ("state", "trends"):
                 if part in record:
                     record[part] = [r for r in record[part] if any(fold(r["indicator"]).startswith(fold(name)) or fold(name).startswith(fold(r["indicator"])) for name in indicators)]
+        if record["samples_without_a_figure"]:
+            lost = record["samples_without_a_figure"]
+            warnings.append(f"INCOMPLETE: {site['site_id']}: {lost} of {record['samples_in_range']} samples in range have no figure in LAWA's file. "
+                            "They are not zero" + (", and the yearly averages and highest days leave them out" if dataset == "air" else ""))
         if not record["samples_in_range"]:
             warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
         results.append(record)
@@ -552,7 +564,11 @@ def show(dataset: str, data: dict[str, Any]) -> None:
             result = f" -> {item['result']}: {item['result_text']}" if item.get("result") else ""
             print(f"  {item['sampled']}  {item['indicator']}: {item['value']} {item['units'] or ''}{result}")
         for item in r.get("by_year", []):
-            print(f"  {item['year']} {item['indicator']}: average {item['average']}, highest day {item['highest_day']} on {item['highest_day_date']} ({item['days_measured']} days)")
+            lost = f", {item['days_without_a_figure']} without a figure" if item["days_without_a_figure"] else ""
+            if item["days_measured"]:
+                print(f"  {item['year']} {item['indicator']}: average {item['average']}, highest day {item['highest_day']} on {item['highest_day_date']} ({item['days_measured']} days{lost})")
+            else:
+                print(f"  {item['year']} {item['indicator']}: no average{lost}")
         for item in r.get("by_season", []):
             print(f"  {item['season']} {item['indicator']}: {item['tests']} tests, {item['green']} suitable, {item['amber']} caution, {item['red']} unsuitable")
         for item in r.get("state", []):

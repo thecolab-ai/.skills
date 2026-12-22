@@ -213,6 +213,19 @@ def checks() -> None:
     rows = {r["field"]: r["terajoules"] for r in call(source(blank), "production")[1]["results"]}
     assert rows["Maui"] is None and rows["McKee/Mangahewa"] == 60.0 and rows["Total of listed fields"] is None, "a blank must not shift columns or count as zero"
     assert any(r["lost"] is None and r["net"] is None for r in call(source(blank), "retailers")[1]["results"])
+    # Regression: one empty national total stopped the whole answer, even for a region, which does not use it.
+    def no_total(sheets):
+        if "ACTC ICPs by Retailer" in sheets:
+            table = sheets["ACTC ICPs by Retailer"]
+            for row in table[1:]:
+                row[table[0].index("Total ACTC ICPs")] = ""
+
+    code, data = call(source(no_total), "retailers")
+    assert code == 0 and data["results"][0]["customers_nz"] and all(r["share_percent"] is None for r in data["results"]), data
+    assert data["meta"]["complete"] is False and "no total of customers for 2026-" in data["meta"]["warnings"][-1], data["meta"]
+    region = call(live, "retailers", "--region", "wellington")[1]["results"]
+    assert call(source(lambda sheets: sheets.pop("ACTC ICPs by Retailer", None)), "retailers", "--region", "wellington")[1]["results"] == region
+
     # Regression: empty storage and switching figures came back as null in an answer marked complete.
     _, data = call(source(blank), "storage", "--from", "2026-12-18")
     assert [r["closing_tj"] is None for r in data["results"]] == [False, True, False] and data["meta"]["complete"] is False, data
