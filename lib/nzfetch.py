@@ -691,9 +691,10 @@ def fetch_bytes(
     last_status = None
     last_retry_after = None
     last_was_block = False
-    last_no_answer = False
+    # Once any attempt got a reply, a later one that can't connect (often the proxy itself)
+    # must not replace that outcome: it is what the source said, with its retry time.
+    answered = False
     for opener in openers:
-        last_no_answer = False
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             resp = (
@@ -716,6 +717,7 @@ def fetch_bytes(
             # bot block (seen on aucklandcouncil.govt.nz — a bare curl gets it
             # too), 451 some edge WAFs. Rotate to a fresh IP and retry; if every
             # attempt hits it, it surfaces as a typed blocked/rate-limited state.
+            answered = True
             if e.code in (403, 406, 429, 451):
                 last = f"HTTP {e.code}"
                 last_status = e.code
@@ -735,15 +737,17 @@ def fetch_bytes(
             failure.retry_after = e.headers.get("Retry-After") if e.headers is not None else None
             raise failure from e
         except urllib.error.URLError as e:
+            if answered:
+                continue
             last = f"network error: {e.reason}"
-            last_no_answer = True
             last_status = None
             last_retry_after = None
             last_was_block = False
             continue
         except (TimeoutError, OSError) as e:  # bare socket timeout / connection reset
+            if answered:
+                continue
             last = f"network error: {e}"
-            last_no_answer = True
             last_status = None
             last_retry_after = None
             last_was_block = False
@@ -756,6 +760,9 @@ def fetch_bytes(
             # http.client.IncompleteRead when a chunked response is cut off
             # mid-stream (common through a proxy on a large body). Transient:
             # retry (a fresh connection / IP usually completes it).
+            answered = True
+            if last_was_block:
+                continue
             last = f"network error: incomplete read ({type(e).__name__})"
             last_status = None
             last_retry_after = None
@@ -763,6 +770,9 @@ def fetch_bytes(
             continue
         except IncompleteResponse as e:
             # The same failure when Content-Length framed the body: retry.
+            answered = True
+            if last_was_block:
+                continue
             last = f"network error: incomplete read ({e})"
             last_status = None
             last_retry_after = None
@@ -771,6 +781,7 @@ def fetch_bytes(
         if _looks_like_challenge(
             body.decode("utf-8", "replace"), content_type, expected_json=expects_json
         ):
+            answered = True
             last = "bot-challenge interstitial"
             last_status = None
             last_retry_after = None
@@ -789,7 +800,7 @@ def fetch_bytes(
             f"for bounded proxy retries."
         )
     failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
-    failure.no_answer = last_no_answer
+    failure.no_answer = not answered
     raise failure
 
 

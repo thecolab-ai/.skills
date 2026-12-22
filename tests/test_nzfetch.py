@@ -1,4 +1,5 @@
 import email.message
+import http.client
 import gzip
 import http.server
 import importlib
@@ -234,6 +235,38 @@ class NzfetchTests(unittest.TestCase):
         with self.assertRaises(nzfetch.FetchError) as caught:
             nzfetch.fetch_json("https://example.test/data")
         self.assertFalse(caught.exception.no_answer)
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_dead_proxy_does_not_replace_what_the_source_said(self, urlopen, build_opener):
+        """Regression: a 429 followed by a refused proxy became "no answer" and lost the retry time."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "2"
+        url = "https://example.test/data"
+
+        def attempt(direct, proxy):
+            urlopen.side_effect = [direct]
+            build_opener.return_value.open.side_effect = [proxy, proxy]
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_json(url)
+            return caught.exception
+
+        limited = attempt(http_error(429, "120"), http.client.IncompleteRead(b""))
+        self.assertEqual(limited.retry_after, "120")
+        for dead in (urllib.error.URLError("refused"), TimeoutError("timed out")):
+            limited = attempt(http_error(429, "120"), dead)
+            self.assertIsInstance(limited, nzfetch.RateLimited)
+            self.assertEqual((limited.retry_after, limited.no_answer), ("120", False))
+            for reply in (http_error(403), FakeResponse(b"<html>Down for maintenance</html>", "text/html")):
+                blocked = attempt(reply, dead)
+                self.assertIsInstance(blocked, nzfetch.Blocked)
+                self.assertFalse(blocked.no_answer)
+            cut = attempt(http.client.IncompleteRead(b""), dead)
+            self.assertFalse(cut.no_answer)
+            self.assertIn("incomplete read", str(cut))
+            self.assertTrue(attempt(TimeoutError("timed out"), dead).no_answer)
+        # The other way round, the reply that came through the proxy counts.
+        self.assertEqual(attempt(TimeoutError("timed out"), http_error(429, "60")).retry_after, "60")
 
     @mock.patch("nzfetch.urllib.request.build_opener")
     @mock.patch("nzfetch.urllib.request.urlopen")

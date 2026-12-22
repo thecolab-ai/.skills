@@ -407,6 +407,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    _unanswered.clear()
     try:
         args = build_parser().parse_args(argv)
         results, details, lines = args.func(args)

@@ -5,9 +5,12 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 import sys
 import unittest
+import urllib.error
 import urllib.parse
+import urllib.request
 from pathlib import Path
 from unittest import mock
 
@@ -43,7 +46,6 @@ ZONE = [{"fault_name": "Wellington Fault", "fault_complexity": "Well defined", "
 
 class HazardLayers(unittest.TestCase):
     def setUp(self):
-        cli._unanswered.clear()
         self.requests = []
 
     def run_cli(self, *argv, region="Wellington Region", district="Lower Hutt City", at=None, names=None, extra=None):
@@ -192,17 +194,52 @@ class HazardLayers(unittest.TestCase):
         for failure in (http_error(404), http_error(503, "780"), cli.nzfetch.FetchError("invalid JSON"), no_answer()):
             for broken in layers:
                 with self.subTest(failure=str(failure), broken=broken):
-                    cli._unanswered.clear()
                     answers = {url: trace if url == registry.FAULT_TRACES else ZONE for url in layers} | {broken: failure}
                     payload = self.at("fault", at=answers)
                     self.assertEqual({row["layer_url"]: row["result"] for row in payload["results"]}, {url: cli.MAPPED for url in layers if url != broken})
                     self.assertEqual([gap["source_url"] for gap in payload["meta"]["could_not_check"]], [broken])
 
+    def test_a_dead_proxy_does_not_hide_a_map_the_server_would_give(self):
+        """Regression: two rate-limited maps plus a refused proxy looked like a dead server, so a mapped fault was skipped."""
+        rows = {registry.REGIONS: {"REGC2025_V1_00_NAME": "Wellington Region"}, registry.DISTRICTS: {"TA2025_V1_00_NAME": "Lower Hutt City"},
+                registry.FAULT_AWARENESS: ZONE[0]}
+        asked = []
+
+        class Opener:
+            def __init__(self, handlers):
+                self.proxy = any(isinstance(handler, urllib.request.ProxyHandler) for handler in handlers)
+
+            def open(self, request, timeout=None):
+                if self.proxy:
+                    raise urllib.error.URLError("connection refused")
+                layer = request.full_url.partition("?")[0].removesuffix("/query")
+                asked.append(layer)
+                if layer in (registry.FAULT_TRACES, registry.FAULT_AVOIDANCE):
+                    raise urllib.error.HTTPError(request.full_url, 429, "busy", {"Retry-After": "120"}, None)
+                query = urllib.parse.parse_qs(request.full_url.partition("?")[2])
+                body = {"features": [{"attributes": {name: rows[layer].get(name) for name in query["outFields"][0].split(",")}}]} \
+                    if "outFields" in query else {"name": NAMES[layer]}
+                reply = io.BytesIO(json.dumps(body).encode())
+                reply.headers, reply.geturl, reply.status = {"Content-Type": "application/json"}, lambda: request.full_url, 200
+                return reply
+
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, {"FETCH_PROXY": "http://proxy.example:8080", "PROXY_RETRIES": "1"}), \
+                mock.patch.object(cli.nzfetch.urllib.request, "build_opener", lambda *handlers: Opener(handlers)), contextlib.redirect_stdout(out):
+            code = cli.main(["at", "--lat", "-41.227", "--lon", "174.873", "--hazard", "fault", "--json"])
+        payload = json.loads(out.getvalue())
+        self.assertEqual((code, [row["layer_url"] for row in payload["results"]]), (0, [registry.FAULT_AWARENESS]), payload)
+        self.assertEqual([gap["retry_after"] for gap in payload["meta"]["could_not_check"]], ["120", "120"])
+        self.assertIn(registry.FAULT_AWARENESS, asked)
+
+    def test_one_run_does_not_remember_the_last_ones_outage(self):
+        self.at("fault", at={registry.FAULT_TRACES: no_answer(), registry.FAULT_AVOIDANCE: no_answer()})
+        self.assertFalse(self.at("fault")["meta"]["partial"])
+
     def test_a_coverage_outage_never_hides_a_mapped_fault(self):
         """Regression: coverage was asked first, so its outage suppressed every fault map."""
         for failure in (http_error(502), cli.nzfetch.FetchError("invalid JSON"), no_answer()):
             with self.subTest(failure=str(failure)):
-                cli._unanswered.clear()
                 payload = self.at("fault", at={registry.FAULT_COVERAGE: failure, registry.FAULT_AWARENESS: ZONE})
                 self.assertEqual([(row["layer_url"], row["result"]) for row in payload["results"]], [(registry.FAULT_AWARENESS, cli.MAPPED)])
                 # The empty maps stay unknown: without coverage nobody can say "not mapped here".
