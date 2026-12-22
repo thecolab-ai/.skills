@@ -1,0 +1,486 @@
+{
+ "about": "Rows cut from MFAT's Russia Sanctions Register updated 10 December 2026 (CC BY 4.0). Cells are as stored in the workbook. The two people are made up.",
+ "sheets": {
+  "Russia Sanctions Register": [
+   {
+    "A": "Sanction Type",
+    "B": "Link to Description"
+   },
+   {
+    "A": "Travel Ban",
+    "B": "Russia Sanctions Regulations 2022 (SL 2022/74) (as at 05 April 2022) 7 Sanctioned individuals not to travel to, enter, or remain in New Zealand – New Zealand Legislation"
+   },
+   {
+    "A": "Asset Freeze",
+    "B": "Russia Sanctions Regulations 2022 (SL 2022/74) (as at 25 April 2022) 10 Prohibition on dealing with assets of, or for benefit of, sanctioned persons – New Zealand Legislation"
+   },
+   {
+    "A": "Aircraft Ban",
+    "B": "Russia Sanctions Regulations 2022 (SL 2022/74) (as at 05 April 2022) 9 Aircraft not to enter territorial airspace of New Zealand – New Zealand Legislation"
+   },
+   {
+    "A": "Ship Ban",
+    "B": "Russia Sanctions Regulations 2022 (SL 2022/74) (as at 05 April 2022) 8 Ships not to enter ports in New Zealand – New Zealand Legislation"
+   },
+   {
+    "A": "Service Prohibition",
+    "B": "Russia Sanctions Regulations 2022 (SL 2022/74) (as at 05 April 2022) 11 Prohibition on dealing with services – New Zealand Legislation",
+    "Z": "]"
+   },
+   {
+    "A": "Dealing with Securities",
+    "B": "Russia Sanctions Regulations 2022 (SL 2022/74) (as at 25 April 2022) 10A Prohibition on dealing with securities of sanctioned persons – New Zealand Legislation"
+   },
+   {
+    "A": "Type",
+    "B": "Unique Identifier",
+    "C": "First name",
+    "D": "Middle name(s)",
+    "E": "Last name",
+    "F": "Name of Asset",
+    "G": "Name of Service",
+    "H": "DOB",
+    "I": "Title",
+    "J": "Alias/Alternate Spellings",
+    "K": "Address",
+    "L": "Place of Birth",
+    "M": "Citizenship",
+    "N": "Citizenship 2",
+    "O": "Citizenship 3",
+    "P": "Passport Number",
+    "Q": "Sanction Status",
+    "R": "Date of Sanction",
+    "S": "Date of Additional Sanction",
+    "T": "Travel Ban",
+    "U": "Asset Freeze",
+    "V": "Aircraft Ban",
+    "W": "Ship Ban",
+    "X": "Service Prohibition",
+    "Y": "Dealing with Securities",
+    "Z": "General Rationale for Sanction",
+    "AA": "Associates/Relatives"
+   },
+   {
+    "A": "Individual",
+    "B": "IND-1",
+    "C": "Example",
+    "D": "Testovich",
+    "E": "Fixturov",
+    "H": "19274",
+    "I": "Made-up official",
+    "J": "Exampel FIXTUROFF; Example FIXTUROV",
+    "L": "Exampleville",
+    "M": "Exampleland",
+    "N": "Testland",
+    "P": "X0000000",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "S": "44656",
+    "T": "Yes",
+    "U": "Yes",
+    "V": "yes",
+    "W": "Yes",
+    "X": "Yes",
+    "Y": "Yes",
+    "Z": "Made-up reason"
+   },
+   {
+    "A": "Individual",
+    "B": "IND-2",
+    "C": "Sample",
+    "E": "Fixturova",
+    "H": "dd/mm/1985",
+    "I": "Made-up relative of Example Fixturov",
+    "J": "Example Sample FIXTUROVA",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "T": "Yes",
+    "U": "Yes",
+    "V": "Yes",
+    "W": "Yes",
+    "X": "Yes",
+    "Y": "Yes"
+   },
+   {
+    "A": "Entity",
+    "B": "ENT-10",
+    "C": "Joint-Stock Company Almaz-Antey Corporation",
+    "H": "",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "S": "44684",
+    "T": "No",
+    "U": "Yes",
+    "V": "Yes",
+    "W": "Yes",
+    "X": "Yes",
+    "Y": "Yes",
+    "Z": "Involved in the undermining of Ukraine’s sovereignty and territorial integrity"
+   },
+   {
+    "A": "Bank",
+    "B": "BAN-2",
+    "C": "Sberbank",
+    "J": "Public Joint Stock Company Sberbank of Russia; Publichne Aktsionerne Tovarystvo Dochirnii Bank Sberbanku Rosii; Aktsionerne Tovarystvo Sberbank",
+    "K": "19 Vavilova St, Moscow 117312, Russia",
+    "Q": "Sanctioned",
+    "R": "44671",
+    "T": "No",
+    "U": "Yes",
+    "V": "Yes",
+    "W": "Yes",
+    "X": "Yes",
+    "Y": "Yes",
+    "Z": "Financial entity of signficance "
+   },
+   {
+    "A": "Entity",
+    "B": "ENT-58",
+    "C": "Rostec",
+    "J": "Russian Technologies State Corporation; STATE CORPORATION FOR ASSISTANCE TO DEVELOPMENT, PRODUCTION AND EXPORT OF ADVANCED TECHNOLOGY INDUSTRIAL PRODUCT ROSTEKHNOLOGII; STATE CORPORATION ROSTEKHNOLOGII;  RUSSIAN TECHNOLOGIES STATE CORPORATION FOR ASSISTANCE TO DEVELOPMENT, PRODUCTION AND EXPORT OF ADVANCED TECHNOLOGY INDUSTRIAL PRODUCT",
+    "K": "24 Usacheva Street, Moscow",
+    "Q": "Sanctioned",
+    "R": "44720",
+    "U": "Yes",
+    "V": "Yes",
+    "W": "Yes",
+    "X": "Yes",
+    "Y": "Yes",
+    "Z": "Involved in the undermining of Ukraine’s sovereignty and territorial integrity"
+   },
+   {
+    "A": "Entity",
+    "B": "ENT-93",
+    "C": "Joint Stock Company North Western Regional Center of Almaz Antey Concern Obukhovsky Plant",
+    "H": "",
+    "J": "JSC SOP OBUCHOVSKY PLANT; JOINT STOCK COMPANY OBUKHOVSKY FACTORY; JSC GOZ OBUKHOV PLANT; JOINT STOCK COMPANY NORTHWEST REGIONAL CENTER CONCERN PROVINCE OF EAST KAZAKHSTAN ALMAZ-ANTEY OBUKHOVSKY FACTORY",
+    "K": "120 Obukhovskoy Defense Ave. Saint Petersburg  190012 Russia",
+    "Q": "Sanctioned",
+    "R": "44775",
+    "T": "No",
+    "U": "Yes",
+    "V": "Yes",
+    "W": "Yes",
+    "X": "Yes",
+    "Y": "Yes",
+    "Z": "Involved in the undermining of Ukraine’s sovereignty and territorial integrity"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-1",
+    "F": "Russian government owned or controlled ships",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "W": "Yes"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-2",
+    "F": "Russian military ships",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "W": "Yes"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-3",
+    "F": "Ships chartered or operated by or on behalf of Russia",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "W": "Yes"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-4",
+    "F": "Russian registered aircraft",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "V": "Yes"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-5",
+    "F": "Russian government owned or controlled aircraft",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "V": "Yes"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-6",
+    "F": "Russian military aircraft",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "V": "Yes"
+   },
+   {
+    "A": "Asset",
+    "B": "AST-7",
+    "F": "Aircraft chartered or operated by or on behalf of Russia",
+    "Q": "Sanctioned",
+    "R": "44638",
+    "V": "Yes"
+   },
+   {
+    "A": "Total",
+    "AA": "170"
+   }
+  ],
+  "Ships": [
+   {
+    "A": "Type",
+    "B": "Unique Identifier",
+    "C": "IMO Number",
+    "D": "Name of Ship as of Date of Sanction",
+    "E": "Date of Sanction",
+    "F": "Alias/Alternate Names",
+    "G": "Date of Additional Sanction",
+    "H": "Sanction Status",
+    "I": "Travel Ban",
+    "J": "Asset Freeze",
+    "K": "Aircraft Ban",
+    "L": "Ship Ban",
+    "M": "Service Prohibition",
+    "N": "Dealing with Securities",
+    "O": "Date Record Deleted",
+    "P": "Record Deleted Flag",
+    "Q": "Reason for Deletion"
+   },
+   {
+    "A": "Ship",
+    "B": "SHP-1",
+    "C": "9288693",
+    "D": "Andaman Skies",
+    "E": "45827",
+    "F": "Mirador",
+    "H": "Sanctioned",
+    "L": "Yes"
+   },
+   {
+    "A": "Ship",
+    "B": "SHP-2",
+    "C": "9288746",
+    "D": "Udaya",
+    "E": "45827",
+    "F": "Pluton",
+    "H": "Sanctioned",
+    "L": "Yes"
+   },
+   {
+    "A": "Ship",
+    "B": "SHP-3",
+    "C": "9281011",
+    "D": "Moti",
+    "E": "45827",
+    "F": "Ekspander",
+    "H": "Sanctioned",
+    "L": "Yes"
+   }
+  ],
+  "Trade Measures - Oil Price Cap": [
+   {
+    "A": "Type",
+    "B": "Type of Trade Measure",
+    "C": "Description",
+    "D": "Country",
+    "E": "Harmonised System (HS) Chapter",
+    "F": "Harmonised System (HS) Code",
+    "G": "Summary of the Products by description based on the Harmonized System (HS) descriptions",
+    "H": "Price Cap  (USD per barrel)",
+    "I": "Date of Trade Measure Implemented ",
+    "J": "Expiry of Measure",
+    "K": "Additional Information "
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Service Prohibition",
+    "D": "Russia",
+    "E": "27",
+    "F": "2709",
+    "G": "Petroleum oils and oils obtained from bituminous minerals, crude ",
+    "H": "44.1",
+    "I": "45429",
+    "J": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Service Prohibition",
+    "D": "Russia",
+    "E": "27",
+    "F": "2710.12.13",
+    "G": "Aviation spirit in bulk in ships' bottoms or in containers of more than 5 litres. ",
+    "H": "100",
+    "I": "45429",
+    "J": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Service Prohibition",
+    "D": "Russia",
+    "E": "27",
+    "F": "2710 (excl above)",
+    "G": "Petroleum oils and oils obtained from bituminous minerals other than crude (excl everything listed above)",
+    "H": "45",
+    "I": "45429",
+    "J": "46829"
+   }
+  ],
+  "Trade Measures": [
+   {
+    "A": "Type",
+    "B": "Type of Trade Measure",
+    "C": "Description of Measure",
+    "D": "Country",
+    "E": "Harmonised System (HS) Chapter",
+    "F": "Harmonised System (HS) Code",
+    "G": "Summary of the Products by description based on the Harmonised System (HS) descriptions",
+    "H": "Date Trade Measure Implemented",
+    "I": "Expiry of Measure",
+    "J": "Additional Information"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Import tariff ",
+    "C": "35% tariff on all imports to NZ",
+    "D": "Russia",
+    "E": "All items in a consignment over NZ$1000",
+    "F": "All items in a consignment over NZ$1000",
+    "G": "All items in a consignment over NZ$1000",
+    "H": "44676",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export and import prohibition",
+    "D": "Russia",
+    "E": "01",
+    "F": "0101.21",
+    "G": "Pure-bred horses",
+    "H": "44869",
+    "I": "46829",
+    "J": "import ban applies to items over NZ$1000"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export and import prohibition",
+    "D": "Russia",
+    "E": "03",
+    "F": "3.06",
+    "G": "Crustaceans and molluscs, including lobster and abalone",
+    "H": "44869",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export and import prohibition",
+    "D": "Russia",
+    "E": "22",
+    "F": "22.04",
+    "G": "Wines (including sparkling wines), Spirits and spirituous beverages",
+    "H": "44869",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export and import prohibition",
+    "D": "Russia",
+    "E": "24",
+    "F": "2402.1999999999998",
+    "G": "Cigarettes of tobacco",
+    "H": "44869",
+    "I": "46829",
+    "J": "import ban applies to items over NZ$1000"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Import prohibition",
+    "D": "Russia",
+    "E": "27",
+    "F": "27.1",
+    "G": "Petroleum oils and oils obtained from bituminous minerals, other than crude; preparations not elsewhere specified or included, containing by weight 70% or more of petroleum oils or of oils obtained from bituminous minerals, these oils being the basic constituents of the preparations; waste oils",
+    "H": "44869",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export prohibition",
+    "D": "Russia and Belarus",
+    "E": "28",
+    "F": "2801.3",
+    "G": "Fluorine, bromine",
+    "H": "44676",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export prohibition",
+    "D": "Russia and Belarus",
+    "E": "39",
+    "F": "3907.21-3907.29",
+    "G": "polyethers, in primary forms (excl. polyacetals)",
+    "H": "44869",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export prohibition",
+    "D": "Russia and Belarus",
+    "E": "44",
+    "F": "4418.81.00-4418.89.00",
+    "G": "posts and beams, of wood",
+    "H": "44869",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Import prohibition",
+    "D": "Russia",
+    "E": "71",
+    "F": "7118.90..00.09E",
+    "G": "Other gold . . Other: . . . Being legal tender in New Zealand:",
+    "H": "44767",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export prohibition",
+    "D": "Russia and Belarus",
+    "E": "84",
+    "F": "8471.2999999999993",
+    "G": "Portable automatic data processing machines",
+    "H": "44676",
+    "I": "46829"
+   },
+   {
+    "A": "Trade Measure",
+    "B": "Export and import prohibition",
+    "D": "Russia",
+    "E": "93",
+    "F": "9307.00.00  ",
+    "G": "Swords, cutlasses and similar arms and their sheaths",
+    "H": "44869",
+    "I": "46829"
+   }
+  ],
+  "Exemptions": [
+   {
+    "A": "Date Exemption Granted",
+    "B": "Related Regulation(s)",
+    "C": "Description of Exemption",
+    "D": "Date Record Deleted",
+    "E": "Record Deleted Flag",
+    "F": "Reason for Deletion"
+   },
+   {
+    "A": "44872",
+    "B": "10, 11",
+    "C": "An exemption has been granted for a New Zealand bank to facilitate a transaction of $4000 USD from a non-sanctioned individual in Russia to a non-sanctioned individual in New Zealand, using a sanctioned Russian bank"
+   },
+   {
+    "A": "44977",
+    "B": "14A",
+    "C": "An exemption has been granted for a New Zealand person to import a prohibited luxury good of Russian origin because there is reasonable doubt that the item is of Russian origin."
+   }
+  ]
+ }
+}

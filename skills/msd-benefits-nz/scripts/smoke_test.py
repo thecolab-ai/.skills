@@ -154,13 +154,48 @@ def test_trend():
         print(f"  stdout: {result.stdout[:200]}")
         print("  Expected a multi-quarter series")
         return False
-    if data.get("latest", {}).get("quarter") != "Dec_19":
-        print("  Expected latest quarter Dec_19")
+    quarters = [point["quarter"] for point in series]
+    if data["latest"]["quarter"] == "Dec_19" or quarters[0] != "Dec_14" or data["warnings"]:
+        print(f"  Expected Dec_14 to the newest release with no gap: {quarters[0]}, {data['latest']}, {data['warnings']}")
         return False
     return True
 
 
 results.append(test("trend returns multi-quarter series", test_trend))
+
+
+def test_current_quarter():
+    """The default answer must be recent, whatever quarter that is."""
+    result = run(["main-benefits", "--group", "Jobseeker Support", "--json"])
+    if is_outage(result):
+        print(f"[SKIP] live current quarter: {(result.stderr or '').strip()[:160]}")
+        return "skip"
+    if result.returncode != 0:
+        print(f"  stderr: {result.stderr[:200]}")
+        return False
+    data = json.loads(result.stdout)
+    if int(data["quarter"][-2:]) < 26 or data["warnings"] or not data["total_recipients"] > 100_000:
+        print(f"  Not a current answer: {data['quarter']} {data['warnings']} {data['total_recipients']}")
+        return False
+    return True
+
+
+results.append(test("default quarter is current", test_current_quarter))
+
+
+def test_area_sanctions_monthly():
+    for args in (["area", "Far North"], ["sanctions"], ["monthly"]):
+        result = run([*args, "--json"])
+        if is_outage(result):
+            print(f"[SKIP] live {args[0]}: {(result.stderr or '').strip()[:160]}")
+            return "skip"
+        if result.returncode != 0 or not json.loads(result.stdout)["breakdown"]:
+            print(f"  {args}: exit {result.returncode} {result.stderr[:200]}")
+            return False
+    return True
+
+
+results.append(test("area, sanctions and monthly return rows", test_area_sanctions_monthly))
 
 
 def test_bad_quarter():

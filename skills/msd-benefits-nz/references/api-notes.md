@@ -1,8 +1,37 @@
 # MSD Benefits NZ - API and dataset notes
 
-## Source
+## Quarterly workbooks (Mar_20 onwards)
 
-Ministry of Social Development (MSD), "benefit fact sheets" statistics, December 2019 release. These are static CSV files served over plain HTTPS GET with no login, API key, cookie, or bot challenge. Content-type is `text/csv`.
+Found from links, never from a fixed name:
+
+- newest quarter: `https://www.msd.govt.nz/about-msd-and-our-work/publications-resources/statistics/benefit/index.html`
+- older quarters: `.../benefit/archive-<year>.html`
+
+File names follow `quarterly-benefit-fact-sheets-<tables>-tables-<month>-<year>.xlsx`, sometimes with a
+number in front, and one 2020 file leaves out `tables`. The tables used are `national-benefit`, `nzs-and-vp`,
+`sanctions`, `work-and-income-regions`, `regional-council`, `ta`, `auckland-boards` and `service-centre`.
+Files are published about three weeks after the quarter ends.
+
+Each quarter is answered from the workbook published for it. `trend` uses the newest workbook's five-year
+table, the one published just before that window for the years before it, and the CSV up to Dec_19.
+
+## Monthly workbook
+
+Linked from `.../statistics/monthly-reporting/` as `data-file-monthly-benefits-update-<month>-<year>.xlsx`.
+It covers about 14 months. The weekly updates stopped in October 2024.
+
+## Workbook traps
+
+- Sheets stack several tables; sheet names change slightly between years.
+- Some headers are Excel date serials, and one release stores "Dec-20" as 20 December 2020. Counts such as
+  45,876 are also valid serials, so a serial is only read as a date in a row of evenly spaced dates.
+- Some numbers are stored as text (`8,376`). `S` is suppressed and `-` is not published.
+- Every table's own period must match the file name, or the command stops with exit `6`.
+- The June 2020 regional council file has a stray formula typed into one cell. Reading that cell fails.
+
+## December 2019 CSV release (Dec_14 to Dec_19)
+
+"Benefit fact sheets" statistics, December 2019 release. These are static CSV files served over plain HTTPS GET with no login, API key, cookie, or bot challenge. Content-type is `text/csv`.
 
 ## Wired endpoints
 
@@ -47,18 +76,18 @@ All parse cleanly with Python stdlib `csv.DictReader` (UTF-8 with BOM, handled v
 All three files span `Dec_14` through `Dec_19`, quarterly:
 `Dec_14, Mar_15, Jun_15, Sep_15, Dec_15, ... Mar_19, Jun_19, Sep_19, Dec_19`.
 
-The latest quarter is `Dec_19`, which the CLI uses as the default `--quarter`.
+This release ends at `Dec_19`. The CLI uses it only when a quarter up to Dec_19 is asked for, and in `trend`.
 
 ## Caveats
 
-- **Frozen historical series.** This is the December 2019 release in this exact flat-CSV schema; it is not updated. For current benefit numbers, point users to the live MSD benefit fact sheets at msd.govt.nz.
+- **Frozen historical series.** This is the December 2019 release in this exact flat-CSV schema; it is not updated. Later quarters come from the workbooks above.
 - **Confidentiality suppression.** MSD randomly rounds counts and replaces small cells with `... suppressed` / `Unspecified` category labels. The CLI sums these into totals and surfaces them as their own breakdown rows; do not treat a single cell as an exact case count.
 - `Count` is an integer recipient count. Totals are exact sums of the rows matched by the chosen filters and quarter.
 - The CLI is read-only and writes no cache files; it fetches the live CSV for each command.
 
 ## Command behaviour
 
-- `list-quarters` returns distinct `Quarter` values for one CSV.
-- `main-benefits` / `region` default to grouping by `Benefit_Group` when no breakdown flag is supplied; with `--group` set and no breakdown flags they return a single total. Breakdown flags (`--gender`, `--ethnicity`, `--age`) aggregate `Count` by those dimensions.
-- `nz-super` mirrors `main-benefits` with `--age-group` mapping to `Age_group2` (Under 65 / 65 and over).
-- `trend` sums `Count` per quarter for one `Benefit_Group` from the national CSV, with an optional gender filter (`F`/`Female`/`M`/`Male`).
+- For quarters up to Dec_19, breakdown flags can be combined, because the CSV has one row per combination.
+  A missing column for any requested breakdown returns a schema error.
+- `nz-super` uses `Age_group2`: Under 65 / 65 and over in the CSV, five-year bands in the workbooks.
+- With `--json`, errors also print `{"meta", "results": [], "error"}` on stdout.

@@ -150,11 +150,19 @@ def infer_topic_group(section: str, topic: str, url: str) -> str:
     return "other"
 
 
+def topic_from_link(link_text: str) -> str:
+    """'View or download the children adopted data tables [XLSX, 80 KB]' -> 'Children adopted'."""
+    match = re.match(r"view or download the (.+?) data tables?\b", link_text, re.I)
+    name = match.group(1).strip() if match else ""
+    return name[:1].upper() + name[1:]
+
+
 class TableLinkParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.section = ""
         self.topic = ""
+        self._topic_used = False
         self.links: list[dict[str, Any]] = []
         self._capture_tag: str | None = None
         self._capture_text: list[str] = []
@@ -182,8 +190,10 @@ class TableLinkParser(HTMLParser):
             if tag == "h3":
                 self.section = text
                 self.topic = ""
+                self._topic_used = False
             elif tag == "h4":
                 self.topic = text
+                self._topic_used = False
             self._capture_tag = None
             self._capture_text = []
         elif tag == "a" and self._link_href:
@@ -191,7 +201,12 @@ class TableLinkParser(HTMLParser):
             link_text = clean_text(" ".join(self._link_text))
             if href.lower().split("?", 1)[0].endswith(".xlsx"):
                 url = urllib.parse.urljoin(MOJ_TABLES_URL, href)
-                topic = self.topic or link_text or urllib.parse.unquote(url.rsplit("/", 1)[-1])
+                # The page styles some titles as plain text, so a second workbook
+                # under one heading is a different topic: name it from its link.
+                # If the link does not name one, show the link itself rather than the heading.
+                heading = topic_from_link(link_text) if self._topic_used else self.topic
+                self._topic_used = True
+                topic = heading or link_text or urllib.parse.unquote(url.rsplit("/", 1)[-1])
                 period = parse_period(url, topic)
                 self.links.append(
                     {
