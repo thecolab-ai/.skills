@@ -239,6 +239,24 @@ class TradeTests(unittest.TestCase):
         self.assertEqual((data["meta"]["products_without_records"], data["meta"]["complete"]), (["butter"], False), "a year-earlier gap counts")
         self.assertIs(self.run_cli("farm", "--product", "lamb")[1]["meta"]["complete"], True)
 
+    def test_code_totals_name_the_months_they_leave_out(self):
+        """Regression: a code's total was called complete although some months had no record, or were not out yet."""
+        text = fixture("year-exports.csv")
+        self.bodies[YEARLY] = zipped(x="\n".join(line for line in text.splitlines() if not line.startswith("202511,0405")))
+        with mock.patch.object(cli, "months_for", return_value=["2025-11", "2025-12"]):
+            for argv in (("codes",), ("trade", "--by", "code", "--months", "2"), ("trade", "--by", "country", "--months", "2")):
+                code, data = self.run_cli(*argv, "--product", "butter", "--limit", "500")
+                self.assertEqual((code, data["meta"]["complete"]), (0, False), argv)
+                self.assertTrue(all(row["months_without_records"] == ["2025-11"] for row in data["results"]), argv)
+            self.assertEqual(self.run_cli("codes", "--product", "butter")[1]["meta"]["months_not_published"], [])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["codes", "--product", "butter"])
+            self.assertIn("[no record in 2025-11]", out.getvalue())
+        with mock.patch.object(cli, "months_for", return_value=["2026-11"]):
+            data = self.run_cli("codes", "--product", "butter")[1]
+        self.assertEqual((data["meta"]["months_not_published"], data["meta"]["complete"]), (["2026-12"], False))
+
     def test_changed_files_fail(self):
         text = fixture("month-exports.csv")
         for name, body in {

@@ -95,6 +95,18 @@ class CommandTests(unittest.TestCase):
         self.assertFalse(got["results"][0]["year_complete"])
         self.assertTrue(got["meta"]["notes"][0].startswith("PART YEAR"))
 
+    def test_total_over_different_fishing_years_has_no_end_date(self):
+        """Regression: a total that included a February or April stock was dated 30 September and called complete."""
+        code, got = self.run_cli(EEL, "catch", "LFE")
+        record = got["results"][0]
+        self.assertEqual((code, record["fishing_year_ends"], record["year_complete"]), (0, None, None))
+        self.assertTrue(got["meta"]["latest_data"].startswith("year labelled"))
+        self.assertIn("no single end date", got["meta"]["notes"][0])
+        for stock in record["stocks"]:
+            self.assertEqual(stock["fishing_year_ends"] is None, stock["own_fishing_year_starts"] is not None, stock)
+        record = self.run_cli(SNAPPER, "catch", "SNA")[1]["results"][0]
+        self.assertEqual((record["fishing_year_ends"], record["year_complete"]), ("2025-09-30", True))
+
     def test_bad_input_is_an_error(self):
         for arguments in (("stock", "SNA99"), ("stock", "S"), ("catch", "SNAPPER"), ("catch", "SNA", "--year", "2030"), ("catch", "SNA", "--year", "1995"),
                           ("catch", "SNA", "--year", "2024"), ("history", "SNA1", "--from", "2025", "--to", "2020"), ("history", "SNA1", "--from", "2002", "--to", "2025")):

@@ -183,6 +183,16 @@ def drop_future(key: str, points: list[dict[str, Any]], now: datetime | None = N
     return kept
 
 
+def newer_gap(key: str, block: dict[str, Any], now: datetime | None = None) -> dict[str, str]:
+    """When a gauge sent a value newer than its latest usable one, but it could not be read."""
+    when = stamp(key, block["skipped"], now) if block["skipped"] else None
+    return {} if when is None or (when["age_hours"] or 0) < 0 else {"newer_value_unreadable": when["time"]}
+
+
+def gap_text(row: dict[str, Any]) -> str:
+    return f" [a newer value at {row['newer_value_unreadable']} could not be read]" if "newer_value_unreadable" in row else ""
+
+
 # --- units ---------------------------------------------------------------------
 
 STANDARD_UNITS = {
@@ -674,10 +684,12 @@ def cmd_latest(args: argparse.Namespace) -> None:
         "time_certain": when["certain"],
         "age_hours": age_hours,
         "stale": stale,
+        **newer_gap(key, block),
     }
     line = (
         f"{block['site']} — {payload['measurement']}: {latest['value']} {block['units'] or ''}".rstrip()
         + f" at {when['time']} ({age_text(age_hours)}, {len(points)} observations)"
+        + gap_text(payload)
     )
     if modelled:
         line += " [MODELLED, not a gauge reading]"
@@ -779,6 +791,7 @@ def cmd_rivers(args: argparse.Namespace) -> None:
             time_certain=when["certain"],
             age_hours=when["age_hours"],
             **standard_value(summary["latest_value"], block["units"]),
+            **newer_gap(key, block, now),
         )
         if summary["latest_value"] < 0 and "flow" in summary["measurement"].lower():
             summary["warning"] = "negative flow: tidal backflow or a sensor fault, not a usable river flow"
@@ -823,7 +836,7 @@ def cmd_rivers(args: argparse.Namespace) -> None:
             f"- {r['site']} {r['measurement']}: {r['latest_value']} {r['units'] or ''} at {r['latest_time']}, "
             f"{age_text(r['age_hours'])} "
             f"[{r['trend']} since {r['reference_time']}; {args.hours}h range {r['window_min']}–{r['window_max']}]"
-            + (f" WARNING {r['warning']}" if r.get("warning") else "")
+            + (f" WARNING {r['warning']}" if r.get("warning") else "") + gap_text(r)
         )
     emit(payload, args.json, lines)
 
@@ -875,6 +888,7 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
             "latest_time": when["time"],
             "time_certain": when["certain"],
             "age_hours": when["age_hours"],
+            **newer_gap(key, block, now),
         }
         current = best.get((shown, row["measurement"]))
         if current is None or row["age_hours"] < current["age_hours"]:
@@ -907,7 +921,7 @@ def cmd_snapshot(args: argparse.Namespace) -> None:
     for r in rows:
         lines.append(
             f"- {r['site']} — {r['measurement']}: {r['latest_value']} {r['units'] or ''} at {r['latest_time']}, "
-            f"{age_text(r['age_hours'])}"
+            f"{age_text(r['age_hours'])}{gap_text(r)}"
         )
     lines.append(spec["note"])
     emit(payload, args.json, lines)

@@ -66,8 +66,9 @@ def period(page: str) -> tuple:
     return date(int(match[3]), int(match[2]), int(match[1])), max(map(int, years), default=int(match[3]))
 
 
-def when(end: date, stock: dict | None = None) -> dict:
-    if stock and stock["own_fishing_year_starts"]:
+def when(end: date, *stocks: dict) -> dict:
+    """The period of one stock, or of a total over several. A total that mixes fishing years has no single end date."""
+    if any(stock["own_fishing_year_starts"] for stock in stocks):
         return {"fishing_year_ends": None, "year_complete": None}  # the site does not give this stock's end date
     return {"fishing_year_ends": end.isoformat(), "year_complete": end < nz_today()}
 
@@ -197,8 +198,13 @@ def code_of(value: str, pattern: str, example: str) -> str:
 def cmd_catch(args) -> Answer:
     code = code_of(args.species, r"[A-Z]{3}", "SNA (find codes with `species snapper`)")
     data, url, retrieved = load(code, args.year)
-    record = {"species": data["name"], **when(data["end"]), "total": data["total"], "stocks": data["stocks"]}
-    return Answer([record], url, retrieved, covers(data["end"]), year_notes(data))
+    period_of_total = when(data["end"], *data["stocks"])
+    record = {"species": data["name"], **period_of_total, "total": data["total"], "stocks": [{**s, **when(data["end"], s)} for s in data["stocks"]]}
+    notes, latest = year_notes(data), covers(data["end"])
+    if period_of_total["fishing_year_ends"] is None:
+        notes = ("The total adds stocks whose fishing years start in different months, so it has no single end date. Use each stock's own figures.",) + notes
+        latest = f"year labelled {data['end'].year} on the site"
+    return Answer([record], url, retrieved, latest, notes)
 
 
 def pick(data: dict, stock: str) -> dict:

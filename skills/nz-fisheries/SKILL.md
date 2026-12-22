@@ -41,7 +41,7 @@ Common codes: SNA snapper, HOK hoki, BCO blue cod, CRA rock lobster (crayfish), 
 
 ## Reading the answer
 
-- `--year 2025` is the fishing year that ends in 2025. Most run October to September. Some run April to March or February to January. Always give `fishing_year_ends`.
+- `--year 2025` is the fishing year that ends in 2025. Most run October to September. Some run April to March or February to January. Always give `fishing_year_ends`. It is null, as is `year_complete`, for a stock with its own fishing year and for a `catch` total that includes one.
 - `year_complete: false` means catch so far. Compare complete years only.
 - Always give the `unit`. Foveaux Strait oysters are counted, not weighed. Scallops are meat weight.
 - A null figure means the site gives none. It is not zero.

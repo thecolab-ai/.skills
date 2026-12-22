@@ -306,6 +306,25 @@ def test_unreadable_newest_rainfall_is_disclosed() -> None:
     assert [(r["site"], r.get("newer_total_unreadable")) for r in payload["gauges"]] == [("Wet", now), ("Fine", None)], text
 
 
+def test_unreadable_newest_reading_is_disclosed() -> None:
+    """Regression: a newest value of NaN was dropped without a word, and the reading before it looked current."""
+    old, now, later = (server_time(FIXTURE_NOW, minutes) for minutes in (60, 5, -600))
+    for command, item, units, key in ((["latest", "--site", "S1", "--measurement", "Flow"], "Flow", "m3/s", None),
+                                      (["rivers"], "Flow", "m3/s", "rivers"), (["groundwater"], "Water Level", "m", "readings"),
+                                      (["soil"], "Soil Moisture", "%", "readings")):
+        for gap, told in ((now, True), (later, False)):
+            block = series("R27/1234" if command == ["groundwater"] else "S1", item, units, [(old, 12.5), (gap, "NaN")])
+            answer = lambda q: catalogue(item, units) if q["Request"] == "MeasurementList" else hilltop(block)
+            for extra in (["--json"], []):
+                code, payload, text, _ = run([*command, *extra], answer, FIXTURE_NOW)
+                assert code == 0, (command, text)
+                if extra:
+                    row = payload[key][0] if key else payload
+                    assert row["latest_value"] == 12.5 and ("newer_value_unreadable" in row) is told, (command, gap, row)
+                else:
+                    assert ("could not be read" in text) is told, (command, gap, text)
+
+
 def test_comparison_is_withheld_when_it_would_mislead() -> None:
     totals = {y: 2.0 for y in range(2010, 2027)}
     argv = ["season", "--site", "Gauge", "--from", "2026-12-01", "--to", "2026-12-20", "--json"]

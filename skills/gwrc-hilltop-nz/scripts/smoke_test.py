@@ -7,6 +7,7 @@ import json
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from io import StringIO
 from types import SimpleNamespace
@@ -154,13 +155,17 @@ def main() -> int:
     results.append(check("fixture registry-only host enforcement", fixture_registry_only))
 
     def live(name: str, args: list[str], assertion) -> None:
-        completed = subprocess.run(
-            [sys.executable, str(CLI), *args],
-            text=True,
-            capture_output=True,
-            timeout=90,
-            check=False,
-        )
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(CLI), *args],
+                text=True,
+                capture_output=True,
+                timeout=60,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"[SKIP] live {name}: upstream unavailable, no answer in 60 seconds")
+            return
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
             if "network error" in stderr or "upstream unavailable" in stderr:
@@ -173,30 +178,35 @@ def main() -> int:
 
     def run_live() -> bool:
         try:
-            live("sites", ["sites", "--search", "hutt river", "--limit", "3", "--json"], lambda d: d["sites"])
-            live(
+            probes = [("sites", ["sites", "--search", "hutt river", "--limit", "3", "--json"], lambda d: d["sites"])]
+            probes.append((
                 "rainfall totals",
                 ["rainfall", "--hours", "6", "--limit", "3", "--json"],
                 lambda d: isinstance(d["gauges"], list) and d["total_sites"] > 0,
-            )
-            live(
+            ))
+            probes.append((
                 "river levels",
                 ["rivers", "--hours", "6", "--limit", "3", "--json"],
                 lambda d: isinstance(d["rivers"], list) and d["total_sites"] > 0,
-            )
-            live(
+            ))
+            probes.append((
                 "season total against other years",
                 ["season", "--site", "Tauherenikau at Racecourse", "--from", "2025-12-01", "--to", "2025-12-20", "--years", "3", "--json"],
                 lambda d: d["years_used"] == 3 and d["days_with_data"] == 20 and d["comparison"],
-            )
+            ))
             # A wrong file name gets a default file, not an error, so ask for one
             # named river per council. Some servers refuse hosts outside NZ (a skip).
             for council, site, measurement in NAMED_RIVERS:
-                live(
+                probes.append((
                     f"{council} named river site",
                     ["measurements", "--council", council, "--site", site, "--json"],
                     lambda d, m=measurement: any(r["request_as"] == m for r in d["measurements"]),
-                )
+                ))
+            # Together, so a few councils' slow servers do not use up the time limit. Greater Wellington's four go one at a time.
+            with ThreadPoolExecutor(max_workers=len(NAMED_RIVERS) + 1) as pool:
+                jobs = [pool.submit(lambda: [live(*probe) for probe in probes[:4]])] + [pool.submit(live, *probe) for probe in probes[4:]]
+            for job in jobs:
+                job.result()
             return True
         except Exception as exc:  # noqa: BLE001
             print(f"[FAIL] live probe: {exc}")

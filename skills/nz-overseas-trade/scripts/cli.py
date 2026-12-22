@@ -459,6 +459,12 @@ def not_out_yet(year: int | None, months: list[str]) -> dict[str, Any]:
     return {"months_not_published": [f"{year}-{m:02d}" for m in range(int(months[-1][5:]) + 1, 13)] if year else []}
 
 
+def months_missing(months: list[str], recorded: Iterable[str]) -> dict[str, list[str]]:
+    """The months a row's total leaves out because Stats NZ has no record: not traded, or confidential."""
+    recorded = set(recorded)
+    return {"months_without_records": [m for m in months if m not in recorded]}
+
+
 def build_meta(flow: str, months: list[str], available: list[str], found: Slice, cells: Iterable[Cell], **extra: Any) -> dict[str, Any]:
     newest = found.sources[-1]
     meta: dict[str, Any] = provenance(newest["url"], PUBLISHER, licence=LICENCE, latest_data=available[-1], retrieved_at=newest["retrieved_at"])
@@ -508,8 +514,10 @@ def cmd_trade(args: argparse.Namespace) -> dict[str, Any]:
 
     groups: dict[str, list[Cell]] = defaultdict(list)
     index = {"month": 1, "code": 2, "country": 3}.get(args.by)
+    held: dict[str, set[str]] = defaultdict(set)
     for key, cell in cells.items():
         groups[key[index] if index else period].append(cell)
+        held[key[index] if index else period].add(key[1])
     rows = []
     if args.by in {"month", "total"}:
         for label in months if args.by == "month" else [period]:
@@ -519,7 +527,7 @@ def cmd_trade(args: argparse.Namespace) -> dict[str, Any]:
             row = {**base, "country" if args.by == "country" else "hs_code": label}
             if args.by == "code":
                 row["description"] = found.codes["p"][label][0]
-            rows.append({**row, **measures(add_up(members))})
+            rows.append({**row, **measures(add_up(members)), **months_missing(months, held[label])})
         rows.sort(key=lambda row: (-(row["value_nzd"] or 0), row["value_nzd"] is None, row.get("hs_code") or row["country"]))
     kept = rows if args.by in {"month", "total"} else rows[: args.limit]
     recorded = {key[1] for key in cells}
@@ -528,13 +536,13 @@ def cmd_trade(args: argparse.Namespace) -> dict[str, Any]:
         product=product.label,
         country=country,
         hs_codes=sorted(found.codes["p"]) if len(found.codes["p"]) <= 60 else f"{len(found.codes['p'])} codes; narrow the search to list them",
-        months_without_records=[m for m in months if m not in recorded],
+        **months_missing(months, recorded),
         **not_out_yet(args.year, months),
         rows_found=len(rows),
         rows_returned=len(kept),
         total=measures(add_up(cells.values())),
     )
-    meta["complete"] = meta["complete"] and len(kept) == len(rows)
+    meta["complete"] = meta["complete"] and len(kept) == len(rows) and not any(row.get("months_without_records") for row in rows)
     return result_envelope(kept, meta)
 
 
@@ -588,18 +596,21 @@ def cmd_codes(args: argparse.Namespace) -> dict[str, Any]:
         raise SourceError(2, f"files cover {available[0]} to {available[-1]}", PAGE_URL)
     found = collect(files, flow, months, {"p": product})
     members: dict[str, list[Cell]] = defaultdict(list)
-    for (_, _, code, _), cell in found.cells.items():
+    held: dict[str, set[str]] = defaultdict(set)
+    for (_, month, code, _), cell in found.cells.items():
         members[code].append(cell)
+        held[code].add(month)
     totals = {code: add_up(cells) for code, cells in members.items()}
     rows = [
         {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published",
-         "value_nzd": totals[code].value if totals[code].disclosed else None, "value_status": value_status(totals[code])}
+         "value_nzd": totals[code].value if totals[code].disclosed else None, "value_status": value_status(totals[code]),
+         **months_missing(months, held[code])}
         for code, (description, unit) in sorted(found.codes["p"].items())
     ]
     meta = build_meta(
-        flow, months, available, found, found.cells.values(), product=product.label, rows_found=len(rows), rows_returned=min(len(rows), args.limit), **not_out_yet(args.year, months)
+        flow, months, available, found, found.cells.values(), product=product.label, rows_found=len(rows), rows_returned=min(len(rows), args.limit), **not_out_yet(year, months)
     )
-    meta["complete"] = meta["complete"] and len(rows) <= args.limit
+    meta["complete"] = meta["complete"] and len(rows) <= args.limit and not any(row["months_without_records"] for row in rows)
     return result_envelope(rows[: args.limit], meta)
 
 
@@ -637,19 +648,23 @@ def render(payload: dict[str, Any], command: str) -> None:
         return
     print(f"New Zealand goods {meta['flow']}: {meta.get('product', 'farm products')}, {meta['period']}" + (f", {rows[0]['country']}" if command == "trade" and rows and meta["country"] else ""))
     for row in rows:
+        gap = row.get("months_without_records")
+        gap = f"  [no record in {', '.join(gap)}]" if gap else ""
         if command == "codes":
-            print(f"{row['hs_code']}  {row['description']} [{row['quantity_unit']}] " + ("value withheld" if row["value_nzd"] is None else f"NZ${row['value_nzd']:,}" + (" (partly withheld, too low)" if row["value_status"].startswith("partly") else "")))
+            print(f"{row['hs_code']}  {row['description']} [{row['quantity_unit']}] " + ("value withheld" if row["value_nzd"] is None else f"NZ${row['value_nzd']:,}" + (" (partly withheld, too low)" if row["value_status"].startswith("partly") else "")) + gap)
         elif command == "farm":
             change = row["average_value_change_percent"]
             print(f"{row['product']}: {show(row)}")
             print(f"    {row['year_earlier']['period']}: {show(row['year_earlier'])}" + (f"; average changed {change:+.1f}%" if change is not None else ""))
         else:
             label = row.get("hs_code") or (row["country"] if row["period"] == meta["period"] else row["period"])
-            print(f"{label}: {show(row)}" + (f"  {row['description']}" if row.get("description") else ""))
+            print(f"{label}: {show(row)}" + (f"  {row['description']}" if row.get("description") else "") + gap)
     if command == "trade":
         print(f"Total of all {meta['rows_found']} rows: {show(meta['total'])}")
     if meta.get("months_without_records"):
         print(f"No record in {', '.join(meta['months_without_records'])}: not traded, or confidential. The total leaves these months out.")
+    if any(row.get("months_without_records") for row in rows):
+        print("A month with no record was not traded, or is confidential. The value beside it leaves that month out.")
     if meta.get("months_not_published"):
         print(f"PART YEAR: Stats NZ has not published {', '.join(meta['months_not_published'])}.")
     if meta.get("withheld_note"):
