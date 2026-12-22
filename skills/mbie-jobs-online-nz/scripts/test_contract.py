@@ -111,13 +111,20 @@ class NewestFile(unittest.TestCase):
             self.run_cli("latest", today=today)
             self.assertEqual(self.requested[1], NAME.format(first_try), today)
 
-    def test_unreadable_row_is_an_error_not_a_gap(self):
+    def test_unreadable_rows_are_reported_not_hidden(self):
         good = "ACTUAL_DATE,KEYA,KEYBB,AVI_SUM\n1/09/2026,Auckland,IT,112.5\n1/09/2026,Auckland,Hospitality,90\n"
         rows = jobs_online.parse_jobs_csv(good + ",,,\n", "x", "y")
         self.assertEqual([r["series"] for r in cli.select(rows, "series", "it", "industry")], ["IT"])
         for bad in ("1/06/2026,Auckland,IT,S\n", "2026-06-01,Auckland,IT,100\n", '1/06/2026,Auckland,IT,"1,101.5"\n', "1/06/2026,,IT,100\n"):
-            with self.assertRaises(ValueError, msg=bad):
-                jobs_online.parse_jobs_csv(good + bad, "x", "y")
+            unread = []
+            self.assertEqual(len(jobs_online.parse_jobs_csv(good + bad, "x", "y", unread)), 2, bad)
+            self.assertEqual(unread, [4], bad)
+            with mock.patch.object(cli, "discover_latest_csv", return_value=((good + bad).encode(), "x", "2026-09", "index page")), \
+                    mock.patch.object(sys, "argv", ["cli.py", "region", "Auckland", "--json"]), contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli.main(), 0)
+            payload = json.loads(out.getvalue())
+            self.assertFalse(payload["meta"]["complete"])
+            self.assertTrue(any(w.startswith("INCOMPLETE: 1 row") for w in payload["warnings"]), payload["warnings"])
 
     def test_no_file_or_mislabelled_file_is_an_error(self):
         self.assertEqual(self.run_cli("latest", files=[])[0], 6)

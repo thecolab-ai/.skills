@@ -51,7 +51,9 @@ def classify_series(value):
  if normal in REGIONS:return "region"
  if normal in AGGREGATES:return "aggregate"
  return "unknown"
-def parse_jobs_csv(text,source_url,retrieved_at):
+def parse_jobs_csv(text,source_url,retrieved_at,unread=None):
+ """Readable rows. MBIE's file has held short and NaN rows; their line numbers go in ``unread`` so the gap can be reported."""
+ unread=[] if unread is None else unread
  reader=csv.DictReader(io.StringIO(text.lstrip("\ufeff")));required={"ACTUAL_DATE","KEYA","KEYBB","AVI_SUM"}
  if not reader.fieldnames or not required.issubset(reader.fieldnames):raise ValueError("Jobs Online CSV schema changed")
  rows=[]
@@ -62,10 +64,10 @@ def parse_jobs_csv(text,source_url,retrieved_at):
    series=(raw.get("KEYBB") or "").strip()
    period=datetime.strptime(raw_date,"%d/%m/%Y").date().isoformat()
    value=float((raw.get("AVI_SUM") or "").strip())
-  except (TypeError,ValueError) as exc:
-   if not any(isinstance(cell,str) and cell.strip() for cell in raw.values()):continue
-   raise ValueError(f"Jobs Online CSV row {reader.line_num} could not be read, so the series would have a hidden gap") from exc
-  if not geography or not series or not math.isfinite(value):raise ValueError(f"Jobs Online CSV row {reader.line_num} is incomplete")
+  except (TypeError,ValueError):value=math.nan
+  if not geography or not series or not math.isfinite(value):
+   if any(isinstance(cell,str) and cell.strip() for cell in raw.values()):unread.append(reader.line_num)
+   continue
   rows.append({"period":period,"geography":geography,"series":series,"dimension":classify_series(series),"avi":value,"unit":"index","seasonal_adjustment":"unadjusted","source_url":source_url,"retrieved_at":retrieved_at})
  if not rows:raise ValueError("Jobs Online CSV contained no valid rows")
  return rows

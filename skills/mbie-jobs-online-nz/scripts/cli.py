@@ -43,7 +43,7 @@ def main():
    data={"AVI":"All Vacancies Index based on raw unweighted advertisements from four job boards","unit":"index, not a vacancy count","seasonal_adjustment":"quarterly series are unadjusted","deduplication":"duplicates within and across job boards and months are removed","source_url":INDEX,"retrieved_at":stamp}
   else:
    body,source,quarter,how=discover_latest_csv(nzfetch,INDEX,ALLOWED,date.fromisoformat(stamp[:10]))
-   rows=parse_jobs_csv(body.decode("utf-8-sig"),source,stamp);newest=max(r["period"] for r in rows)
+   unread=[];rows=parse_jobs_csv(body.decode("utf-8-sig"),source,stamp,unread);newest=max(r["period"] for r in rows)
    if newest[:7]!=quarter:raise ValueError(f"file named for {quarter} holds data to {newest}; refusing to label it")
    freshness=f"data to the {quarter} quarter";meta.update(latest_data=newest,data_quarter=quarter,first_period=min(r["period"] for r in rows),file_found_by=how)
    behind=quarters_behind(quarter,date.fromisoformat(stamp[:10]))
@@ -63,7 +63,8 @@ def main():
     if str(start)<first:warnings.append(f"The range starts before the first published quarter ({first}).")
    # The file runs oldest first; without this a bounded lookup returns only 2010 figures.
    if a.command in {"occupation","industry","region","skill-level"}:rows=sorted(rows,key=lambda r:r["period"],reverse=True)
-   data=rows[:a.limit];meta.update(matched=len(rows),returned=len(data),complete=len(data)==len(rows))
+   data=rows[:a.limit];meta.update(matched=len(rows),returned=len(data),complete=len(data)==len(rows) and not unread)
+   if unread:warnings.append(f"INCOMPLETE: {len(unread)} row(s) of MBIE's file could not be read, so a quarter or series may be missing here. First at line {unread[0]}.")
    if len(data)<len(rows):warnings.append(f"Partial: showing {len(data)} of {len(rows)} matching rows. Raise --limit (maximum 100) or narrow the query.")
   env=result_envelope(ok=True,source_name="MBIE Jobs Online",source_url=source,retrieved_at=stamp,freshness=freshness,query=vars(a),data=data,warnings=warnings,blocked=False);env["meta"]={"source_url":source,**meta}
   if a.json:print(json.dumps(env,indent=2,ensure_ascii=False))
