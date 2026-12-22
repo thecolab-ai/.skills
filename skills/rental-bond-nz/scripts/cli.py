@@ -535,11 +535,17 @@ def match_bedrooms(size: str, target: tuple[int, bool]) -> bool:
     parsed = parse_bedrooms(size)
     if not parsed:
         return False
-    row_n, _ = parsed
+    row_n, row_plus = parsed
     target_n, target_plus = target
     if target_plus:
         return row_n >= target_n
-    return row_n == target_n
+    return row_n == target_n and not row_plus
+
+
+def pools_bedrooms(size: str, target: tuple[int, bool]) -> bool:
+    """Whether a row such as "5+ bedrooms" covers the size asked for, but mixes it with other sizes."""
+    parsed = parse_bedrooms(size)
+    return bool(parsed and parsed[1] and parsed[0] <= target[0] and not match_bedrooms(size, target))
 
 
 def match_property_type(value: str) -> str:
@@ -821,17 +827,18 @@ def cmd_market_rent(args: argparse.Namespace) -> dict[str, Any]:
             "Use the bonds command for history."
         )
 
-    filtered = [
-        row
-        for row in page["rows"]
-        if (not property_type or norm(row["property_type"]) == norm(property_type))
-        and (not bedrooms or match_bedrooms(row["size"], bedrooms))
-    ]
+    of_type = [row for row in page["rows"] if not property_type or norm(row["property_type"]) == norm(property_type)]
+    filtered = [row for row in of_type if not bedrooms or match_bedrooms(row["size"], bedrooms)]
     warnings = []
     if not filtered:
         offered = "; ".join(f"{row['property_type']} {row['size']}" for row in page["rows"])
         warnings.append(f"The source publishes no figure for that combination here. It has: {offered}.")
-    if any(match_bedrooms(row["size"], (1, False)) for row in filtered):
+    pooled = [row for row in of_type if bedrooms and pools_bedrooms(row["size"], bedrooms)]
+    if pooled:
+        sizes = "; ".join(f"{row['property_type']} {row['size']}" for row in pooled)
+        ask = " or ".join(sorted({f"--bedrooms {parse_bedrooms(row['size'])[0]}+" for row in pooled}))
+        warnings.append(f"The source has no separate figure for {args.bedrooms.strip()} bedrooms in: {sizes}. That row pools several sizes and is left out here. Use {ask} to see it.")
+    if any((parse_bedrooms(row["size"]) or (0,))[0] == 1 for row in filtered):
         warnings.append(ONE_BEDROOM_WARNING)
 
     return {

@@ -602,6 +602,27 @@ def test_an_apostrophe_can_be_left_out() -> None:
         assert any(road.upper().replace("'", "''").startswith(start) for start in starts), (text, starts)
 
 
+def test_different_days_along_one_road_are_not_a_confirmed_day() -> None:
+    """Live: Gladstone Road, Gisborne has Wednesday and Friday stretches within 100 m of number 811."""
+    row = lambda day, area="A": {"TRASH_DAY": day, "ROADNAME": "EXAMPLE STREET", "CollectionArea": area, "Notes": ""}  # noqa: E731
+    address = [linz(1, "1", "Example Street", "Whataupoko", "Gisborne", "Gisborne District")]
+    ask = lambda rows: run_cli(Web(address, rows), "next", "1 Example Street")[1]["results"][0]  # noqa: E731
+    for rows, listed in (([row("Wednesday"), row("Friday", "B")], "Friday; Wednesday"), ([row("Wednesday"), row(None)], "Wednesday; no day")):
+        record = ask(rows)
+        assert record["status"] == "address_not_confirmed" and "collections" not in record, record
+        assert listed in record["message"] and "gdc.govt.nz" in record["message"], record
+    record = ask([row("Wednesday"), row("Wednesday", "B")])
+    assert [c["regular_day"] for c in record["collections"]] == ["Wednesday"] * 2 and any("same weekday" in w for w in record["warnings"]), record
+
+
+def test_overlapping_areas_with_different_days_say_so() -> None:
+    address = [linz(1, "1", "Example Street", "Kelburn", "Taupo", "Taupo District")]
+    for days, warned in ((("Monday", "Tuesday"), True), (("Monday", "Monday"), False)):
+        rows = [{"Collection_Day": day, "Location": str(i)} for i, day in enumerate(days)]
+        record = run_cli(Web(address, rows, "<p></p>"), "next", "1 Example Street")[1]["results"][0]
+        assert len(record["collections"]) == 2 and any("different days for the same bin" in w for w in record["warnings"]) is warned, record
+
+
 def run() -> int:
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_") and callable(value)]
     for test in tests:

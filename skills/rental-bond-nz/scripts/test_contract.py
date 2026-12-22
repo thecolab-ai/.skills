@@ -204,6 +204,15 @@ def market_rent_checks():
         assert code == 2 and data["error"] == "invalid_input" and text in data["message"], (argv, data)
     code, data = run_cli(["market-rent", "--area", "Auckland - Avondale", "--bedrooms", "9"])
     assert code == 0 and data["records"] == [] and "no figure for that combination" in data["warnings"][0], data
+    # The source's "5+ bedrooms" row is not a figure for exactly five, nor for six or more.
+    for asked in ("5", "6", "6+"):
+        code, data = run_cli(["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--bedrooms", asked])
+        text = " ".join(data["warnings"])
+        assert code == 0 and data["records"] == [] and "House 5+ bedrooms" in text and "--bedrooms 5+" in text, (asked, data)
+    code, data = run_cli(["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--bedrooms", "5+"])
+    assert [r["median_rent"] for r in data["records"]] == [850] and data["warnings"] == [], data
+    code, data = run_cli(["market-rent", "--area", "Auckland - Avondale", "--property-type", "house", "--bedrooms", "4+"])
+    assert [r["median_rent"] for r in data["records"]] == [770, 850] and data["warnings"] == [], data
     code, data = run_cli(["areas", "--query", "Avondale"])
     assert code == 0 and [a["value"] for a in data["areas"]] == ["Auckland - Avondale", "Christchurch - Avondale"], data
     print("[PASS] fixture wrong city, ambiguous, unknown and unpublished market-rent requests are explicit")

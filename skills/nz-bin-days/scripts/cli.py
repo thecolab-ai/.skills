@@ -656,6 +656,10 @@ def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: da
     rows = [f["attributes"] for f in arcgis_query(cfg["url"], name, layer_fields(cfg), **params)]
     if not area:
         rows = [r for r in rows if tokens(r[cfg["road"]]) == tokens(record["road"])]
+        # The map draws stretches of road, not addresses, so nothing says which stretch serves this one.
+        if len({tuple(weekdays_in(r[cfg["day"]])) for r in rows}) > 1:
+            listed = "; ".join(sorted({str(clean(r[cfg["day"]]) or "no day") for r in rows}))
+            raise UnconfirmedAddress(f"the council's map gives different days for stretches of this road within {ROAD_SEARCH_METRES} metres ({listed}) and does not show which one serves this address")
     if "council_address" in cfg:
         rows = own_records(record, rows, cfg["council_address"], cfg["day"])
     found: list[dict[str, Any]] = []
@@ -862,7 +866,8 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
     try:
         items = SOURCES[cfg["kind"]](record, cfg, name, today)
     except UnconfirmedAddress as exc:
-        message = f"No day given: {exc}. If that is the same property, or you are unsure, check with the council: {cfg['page']} {unchecked}".strip()
+        advice = "Check" if cfg["kind"] == "road" else "If that is the same property, or you are unsure, check"
+        message = f"No day given: {exc}. {advice} with the council: {cfg['page']} {unchecked}".strip()
         return [{"status": "address_not_confirmed", **base, "message": message}], linz
     retrieved = utc_now()
     warnings = [*([record["note"]] if "note" in record else []), *cfg.get("notes", [])]
@@ -891,6 +896,13 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         warnings.append("The council holds more than one property record here; all are listed.")
     elif cfg["kind"] == "area" and "council_address" not in cfg and len(items) > len(cfg.get("days") or [1]):
         warnings.append("The council's map has overlapping collection areas here; all are listed.")
+        days_by_bin: dict[str, set[tuple[int, ...]]] = {}
+        for c in items:
+            days_by_bin.setdefault(c["what"], set()).add(tuple(weekdays_in(c["regular_day"])))
+        if any(len(days) > 1 for days in days_by_bin.values()):
+            warnings.append("Those areas give different days for the same bin, and the map does not show which applies to this address. Confirm the day with the council.")
+    elif cfg["kind"] == "road" and len(items) > 1:
+        warnings.append("The council's map has more than one record for this road here, on the same weekday; all are listed.")
     check = holiday_check(cfg, name, today, any("council_note" in c for c in items))
     if status == "ok" and check["status"] == "not_checked":
         status, message = "holiday_not_checked", "These are the usual days. A public holiday is near and this skill could not check whether it moves them."

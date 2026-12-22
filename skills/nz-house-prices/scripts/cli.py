@@ -123,7 +123,7 @@ def select(args: argparse.Namespace, rows: list[dict[str, str]]) -> tuple[list[d
         matches = match_areas(name, known)
         if len(matches) > 1:
             listed = "; ".join(f"{area} ({kind})" for kind, area in matches)
-            warnings.append(f"'{name}' matches {len(matches)} areas and all are returned: {listed}. Say which one a figure is for.")
+            warnings.append(f"'{name}' matches {len(matches)} areas: {listed}. Say which one a figure is for.")
         wanted += [match for match in matches if match not in wanted]
     start = args.from_ or (first if args.to else latest)
     end = args.to or latest
