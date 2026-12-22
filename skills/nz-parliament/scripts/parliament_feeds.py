@@ -388,7 +388,8 @@ def search_petitions(request: Request, *, query: str | None = None, status: str 
     kept = [row for row in rows if query is None or not _matches_only_petitioner(request, row, query)]
     results = [normalise_petition(row) for row in kept]
     wanted = filters.get("status")
-    if wanted and any(wanted not in {item["status"], item["status_as_published"]} for item in results):
+    # On its closing day a petition can be under either label, so open_for_signatures is None then.
+    if wanted and any(wanted not in {item["status"], item["status_as_published"]} and item["open_for_signatures"] is not None for item in results):
         raise SchemaError(f"the feed returned petitions that are not {wanted!r}")
     warnings = ["Petitioners' names are left out; there is no search by petitioner.", REUSE_NOTE]
     pages = paging(total, len(results), limit, page)
