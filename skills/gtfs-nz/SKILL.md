@@ -98,7 +98,7 @@ python3 skills/gtfs-nz/scripts/cli.py stops --feed at --near 174.768,-36.844 --r
 python3 skills/gtfs-nz/scripts/cli.py stops --feed metlink --bbox=174.75,-41.30,174.80,-41.25 --json
 python3 skills/gtfs-nz/scripts/cli.py routes --feed at --type rail --json
 python3 skills/gtfs-nz/scripts/cli.py trips --feed at --route 101-202 --json
-python3 skills/gtfs-nz/scripts/cli.py departures --feed at --stop 11814 --date 2026-10-16 --time 08:00 --json
+python3 skills/gtfs-nz/scripts/cli.py departures --feed at --stop 11814 --time 08:00 --json
 python3 skills/gtfs-nz/scripts/cli.py departures --feed metro --stop 18149 --date 2026-12-25 --calendar-day --json
 python3 skills/gtfs-nz/scripts/cli.py shapes --feed at --route 101-202 --format geojson --json
 ```
