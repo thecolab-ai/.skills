@@ -119,6 +119,15 @@ class GrocerCacheTests(unittest.TestCase):
                 self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (5, "source_unavailable"))
             else:
                 self.assertIn("query error", str(caught.exception.code))
+        # Only the file DuckDB names is dropped.
+        other = self.path.with_name("base.duckdb")
+        for path in (self.path, other):
+            path.write_bytes(NEW)
+            cli.USED.add(path)
+        with mock.patch.object(cli, "duckdb", mock.Mock(**kinds)), mock.patch.object(sys, "stderr"), self.assertRaises(SystemExit), \
+             mock.patch.object(cli, "con", side_effect=kinds["Error"](f"Footer length error in file '{self.path}'")):
+            cli.main(["stores"])
+        self.assertEqual((self.path.exists(), other.exists()), (False, True))
         # Any other fault is still raised as it is.
         with mock.patch.object(cli, "con", side_effect=KeyError("x")), self.assertRaises(KeyError):
             cli.main(["stores"])

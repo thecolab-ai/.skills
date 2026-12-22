@@ -222,7 +222,12 @@ def csv_rows(url: str | None = None, timeout: int = 90, filters: Iterable[str] =
                     f"source schema: Class 4 CSV has no {' or '.join(FILTER_COLUMNS[name])} column for --{name}"
                 )
         for row in reader:
+            # A cell that is missing, not just empty, means the file was cut off: its amounts are unknown, not zero.
+            if None in row or None in row.values():
+                raise SourceSchemaError(f"source schema: line {reader.line_num} of the Class 4 CSV is incomplete, so part of the file is missing")
             yield {**row, **{name: row[header] for name, header in amounts.items()}}
+        if not text.endswith("\n"):
+            raise SourceSchemaError("source schema: the Class 4 CSV stops part-way through a line, so part of the file is missing")
     except csv.Error as exc:
         raise SourceSchemaError(f"source schema: invalid Class 4 CSV: {exc}") from exc
 

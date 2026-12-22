@@ -238,9 +238,14 @@ def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
         empty = True
         for row in reader:
             empty = False
+            # A cell that is missing, not just empty, means the file was cut off: its amounts are unknown, not zero.
+            if None in row or None in row.values():
+                die(f"unexpected grants CSV schema: line {reader.line_num} is incomplete, so part of the file is missing", code=6)
             yield {**row, **{name: row[header] for name, header in amounts.items()}}
         if empty:
             die("unexpected grants CSV schema: header but no rows", code=6)
+        if not text.endswith("\n"):
+            die("unexpected grants CSV schema: the file stops part-way through a line, so part of it is missing", code=6)
     except csv.Error as e:
         die(f"invalid grants CSV: {e}", code=6)
 

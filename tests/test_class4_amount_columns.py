@@ -99,6 +99,17 @@ class Class4AmountColumnTests(unittest.TestCase):
                 self.assertEqual(run(skill, renamed, command, "--tla", "Far North", "--json")[0], 6)
                 self.assertEqual(run(skill, HEADER.format(*NEW), command, "--json")[0], 6)
 
+    def test_a_file_cut_off_part_way_is_a_schema_failure(self):
+        """Regression: a last row that stopped before its amounts was added up as $0.00."""
+        lines = (HEADER.format(*NEW) + ROWS).splitlines(True)
+        body = lines[0] + lines[2] + lines[1]  # the accepted grant last
+        for skill, command in COMMANDS:
+            for cut in (body.rindex("Accepted") + 8, body.rindex("19.6") + 2, len(body) - 5, len(body) - 1):
+                with self.subTest(skill=skill, command=command, ends=body[:cut][-12:]):
+                    code, out, err = run(skill, body[:cut], command, "--json")
+                    self.assertEqual((code, out), (6, ""))
+                    self.assertIn("part of", err)
+
     def test_unreadable_amounts_are_counted(self):
         body = HEADER.format(*NEW) + ROWS.replace("6670.04,6670.04", "6670.04,NZD6670.04")
         for skill, command in COMMANDS:

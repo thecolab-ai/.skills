@@ -942,9 +942,10 @@ def main(argv=None):
         if duckdb is None or not isinstance(exc, duckdb.Error):
             raise
         # Do not keep the damaged copy, or every run would fail until it expires.
-        for path in USED:
+        # DuckDB names a bad Parquet file, but not always a bad database.
+        for path in [path for path in USED if path.name in str(exc)] or USED:
             path.unlink(missing_ok=True)
-        message = f"a downloaded Grocer file could not be read, so the saved copies were dropped; run again: {str(exc).splitlines()[0]}"
+        message = f"a downloaded Grocer file could not be read, so the saved copy was dropped; run again: {str(exc).splitlines()[0]}"
         if getattr(args, "json", False):
             print(json.dumps({"error": "source_unavailable", "message": message}), file=sys.stderr)
         else:
