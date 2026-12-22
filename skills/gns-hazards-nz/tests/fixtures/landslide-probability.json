@@ -1,0 +1,128 @@
+{
+ "type": "FeatureCollection",
+ "crs": {
+  "type": "name",
+  "properties": {
+   "name": "EPSG:4326"
+  }
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "id": 286511,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       171.721,
+       -42.976
+      ],
+      [
+       171.721,
+       -42.976
+      ],
+      [
+       171.721,
+       -42.976
+      ],
+      [
+       171.721,
+       -42.976
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "OBJECTID": 286511,
+    "PROBABILITY": 0.0631,
+    "PROB_RANGE": "0.0631 - 0.1",
+    "MAGNITUDE": 5.444425927675574,
+    "DEPTH": 5,
+    "EVENT_TIME": 1794911448727,
+    "EIL_TIME": null,
+    "EVENT_LINK": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.geonet.org.nz/earthquake/2026p866048\">2026p866048</a>",
+    "RUN_LINK": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://shakinglayers.geonet.org.nz/html/quakes/2026p866048/2026-11-18T10:49:58-revised\">2026-11-18T10:49:58-revised</a>",
+    "PUBLIC_ID": "2026p866048"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 286512,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       171.84,
+       -43.005
+      ],
+      [
+       171.84,
+       -43.005
+      ],
+      [
+       171.84,
+       -43.005
+      ],
+      [
+       171.84,
+       -43.005
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "OBJECTID": 286512,
+    "PROBABILITY": 0.001,
+    "PROB_RANGE": "0.001 - 0.01",
+    "MAGNITUDE": 5.444425927675574,
+    "DEPTH": 5,
+    "EVENT_TIME": 1794911448727,
+    "EIL_TIME": null,
+    "EVENT_LINK": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.geonet.org.nz/earthquake/2026p866048\">2026p866048</a>",
+    "RUN_LINK": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://shakinglayers.geonet.org.nz/html/quakes/2026p866048/2026-11-18T10:49:58-revised\">2026-11-18T10:49:58-revised</a>",
+    "PUBLIC_ID": "2026p866048"
+   }
+  },
+  {
+   "type": "Feature",
+   "id": 286567,
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       168.308,
+       -44.439
+      ],
+      [
+       168.306,
+       -44.441
+      ],
+      [
+       168.304,
+       -44.439
+      ],
+      [
+       168.308,
+       -44.439
+      ]
+     ]
+    ]
+   },
+   "properties": {
+    "OBJECTID": 286567,
+    "PROBABILITY": 0.03981,
+    "PROB_RANGE": "0.03981 - 0.0631",
+    "MAGNITUDE": 5.126201939208943,
+    "DEPTH": 5,
+    "EVENT_TIME": 1796024938950,
+    "EIL_TIME": null,
+    "EVENT_LINK": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://www.geonet.org.nz/earthquake/2026p900880\">2026p900880</a>",
+    "RUN_LINK": "<a target=\"_blank\" rel=\"noopener noreferrer\" href=\"https://shakinglayers.geonet.org.nz/html/quakes/2026p900880/2026-12-01T07:50:37-auto\">2026-12-01T07:50:37-auto</a>",
+    "PUBLIC_ID": "2026p900880"
+   }
+  }
+ ]
+}

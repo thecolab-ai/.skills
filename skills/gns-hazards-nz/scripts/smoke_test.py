@@ -230,6 +230,11 @@ def main() -> int:
                 lambda d: d["object_id_field"] and isinstance(d["fields"], list),
             )
             live(
+                "landslide probability layer",
+                ["landslide-probability", "--json"],
+                lambda d: d["feature_count"] == len(d["features"]) and d["latest_data"],
+            )
+            live(
                 "bounded fault count",
                 ["faults", "--bbox", "174.6,-41.5,175.1,-41.0", "--count", "--json"],
                 lambda d: isinstance(d["count"], int) and d["count"] >= 0,

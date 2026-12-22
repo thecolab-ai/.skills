@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Query GNS Science public ArcGIS hazard services (read-only, no login).
 
-Wraps two services on gis.gns.cri.nz:
+Wraps two services on gis.gns.cri.nz, plus GeoNet's landslide probability layer:
 - NZ Active Faults Database (fault traces, recurrence, slip rates, avoidance
   and awareness zones)
 - ShakingLayers ground-motion contours (MMI, PGA, PGV, PSA) published after
   significant New Zealand earthquakes
+- Earthquake-triggered landslide probability for recent earthquakes
 """
 from __future__ import annotations
 
@@ -17,6 +18,7 @@ import re
 import sys
 import urllib.error
 import urllib.parse
+from datetime import datetime, timezone
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -24,13 +26,32 @@ import nzfetch  # noqa: E402
 
 HOST = "gis.gns.cri.nz"
 SHAKINGLAYERS_HOST = "shakinglayers.geonet.org.nz"
-FETCH_HOSTS = [HOST, SHAKINGLAYERS_HOST]
+LANDSLIDE_HOST = "services2.arcgis.com"
+FETCH_HOSTS = [HOST, SHAKINGLAYERS_HOST, LANDSLIDE_HOST]
 BASE = f"https://{HOST}/server/rest/services"
 SHAKINGLAYERS_BASE = f"https://{SHAKINGLAYERS_HOST}/api/v1"
 FAULTS_SERVICE = BASE + "/Active_Faults/NZActiveFaultDatasets/MapServer"
 SHAKING_SERVICE = BASE + "/ShakingLayers/ShakingLayers/FeatureServer"
 SOURCE_NAME = "GNS Science hazard services"
-ARCGIS_ATTRIBUTION = "CC BY 4.0 — attribute GNS Science"
+LANDSLIDE_LAYER = (
+    f"https://{LANDSLIDE_HOST}/X3qSy0bYVFfbfwMe/arcgis/rest/services/"
+    "LandslideProbabilityLast30days_EarthSciencesNZEQInducedLandslides1/FeatureServer/0"
+)
+# GNS terms, data.gns.cri.nz/af, read 2026-12-22: the database "may not be used
+# for commercial purposes" and GNS Science must be credited.
+FAULTS_LICENCE = (
+    "Non-commercial use only — GNS Science says the NZ Active Faults Database may not "
+    "be used for commercial purposes; credit GNS Science. Council terms may also apply to "
+    "avoidance zone and awareness area reports. Terms: data.gns.cri.nz/af"
+)
+SHAKING_LICENCE = (
+    "Not stated on this ArcGIS service. GeoNet publishes ShakingLayers under "
+    "CC BY 3.0 New Zealand — attribute GeoNet"
+)
+LANDSLIDE_LICENCE = (
+    "Freely available under GeoNet's terms (CC BY 3.0 New Zealand) — attribute "
+    "Earth Sciences New Zealand and GeoNet. Terms: www.geonet.org.nz/policy"
+)
 ARCHIVE_ATTRIBUTION = "CC BY 3.0 New Zealand — attribute GeoNet"
 # Layer ids verified against the live ShakingLayers FeatureServer 2026-07-24.
 SHAKING_MEASURES = {
@@ -122,7 +143,7 @@ def fetch_json(url: str, params: dict[str, Any] | None = None) -> tuple[Any, str
 
 def fetch_arcgis_json(url: str) -> tuple[Any, str]:
     try:
-        data = nzfetch.fetch_json(url, timeout=45, allowed_hosts=[HOST])
+        data = nzfetch.fetch_json(url, timeout=45, allowed_hosts=[HOST, LANDSLIDE_HOST])
     except nzfetch.RateLimited as exc:
         die(f"network error: rate_limited: retry_after={exc.retry_after}: {exc}", 4)
     except nzfetch.Blocked as exc:
@@ -440,7 +461,7 @@ def normalise_description(
         "source": SOURCE_NAME,
         "source_url": source_url,
         "layer_url": layer_url,
-        "licence": ARCGIS_ATTRIBUTION,
+        "licence": FAULTS_LICENCE if service == "faults" else SHAKING_LICENCE,
         "service": service,
         "layer_id": layer_id,
         "name": data.get("name"),
@@ -607,6 +628,7 @@ def query_layer(
 
 
 def emit(payload: dict[str, Any], as_json: bool, lines: list[str]) -> None:
+    payload.setdefault("retrieved_at", utc_text(datetime.now(timezone.utc).timestamp() * 1000))
     if as_json:
         print(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
@@ -639,7 +661,7 @@ def cmd_layers(args: argparse.Namespace) -> None:
         "source": SOURCE_NAME,
         "source_url": url,
         "service_url": service_url,
-        "licence": ARCGIS_ATTRIBUTION,
+        "licence": FAULTS_LICENCE if args.service == "faults" else SHAKING_LICENCE,
         "description": (service.get("serviceDescription") or "")[:300] or None,
         "layers": rows,
     }
@@ -659,7 +681,7 @@ def cmd_faults(args: argparse.Namespace) -> None:
             "source": "NZ Active Faults Database (GNS Science)",
             "source_url": url,
             "layer_url": layer_url,
-            "licence": ARCGIS_ATTRIBUTION,
+            "licence": FAULTS_LICENCE,
             "where": args.where or "1=1",
             "bbox": args.bbox,
             "count": data["count"],
@@ -672,7 +694,7 @@ def cmd_faults(args: argparse.Namespace) -> None:
             "source": "NZ Active Faults Database (GNS Science)",
             "source_url": url,
             "layer_url": layer_url,
-            "licence": ARCGIS_ATTRIBUTION,
+            "licence": FAULTS_LICENCE,
             "where": args.where or "1=1",
             "bbox": args.bbox,
             "object_id_field": data["object_id_field"],
@@ -687,7 +709,7 @@ def cmd_faults(args: argparse.Namespace) -> None:
         "source": "NZ Active Faults Database (GNS Science)",
         "source_url": url,
         "layer_url": layer_url,
-        "licence": ARCGIS_ATTRIBUTION,
+        "licence": FAULTS_LICENCE,
         "where": args.where or "1=1",
         "bbox": args.bbox,
         "feature_count": len(features),
@@ -737,7 +759,7 @@ def cmd_shaking(args: argparse.Namespace) -> None:
             "source": "GNS ShakingLayers modelled ground-motion contours",
             "source_url": url,
             "layer_url": layer_url,
-            "licence": ARCGIS_ATTRIBUTION,
+            "licence": SHAKING_LICENCE,
             "measure": args.measure,
             "where": where,
             "bbox": args.bbox,
@@ -751,7 +773,7 @@ def cmd_shaking(args: argparse.Namespace) -> None:
             "source": "GNS ShakingLayers modelled ground-motion contours",
             "source_url": url,
             "layer_url": layer_url,
-            "licence": ARCGIS_ATTRIBUTION,
+            "licence": SHAKING_LICENCE,
             "measure": args.measure,
             "where": where,
             "bbox": args.bbox,
@@ -768,7 +790,7 @@ def cmd_shaking(args: argparse.Namespace) -> None:
         "source": "GNS ShakingLayers modelled ground-motion contours",
         "source_url": url,
         "layer_url": layer_url,
-        "licence": ARCGIS_ATTRIBUTION,
+        "licence": SHAKING_LICENCE,
         "measure": args.measure,
         "note": (
             "contours reflect the most recently published ShakingLayers model for a "
@@ -788,6 +810,103 @@ def cmd_shaking(args: argparse.Namespace) -> None:
         + (" (truncated)" if truncated else "")
     ]
     emit(payload, args.json, lines)
+
+
+def utc_text(epoch_ms: Any) -> str:
+    if not isinstance(epoch_ms, (int, float)) or isinstance(epoch_ms, bool) or not math.isfinite(epoch_ms):
+        die(f"source schema failure: expected a time in epoch milliseconds, got {epoch_ms!r}", 6)
+    return datetime.fromtimestamp(epoch_ms // 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def cmd_landslide_probability(args: argparse.Namespace) -> None:
+    metadata, _ = fetch_json(LANDSLIDE_LAYER, {"f": "json"})
+    if not isinstance(metadata, dict) or metadata.get("name") != "Landslide probability 256m polygon":
+        die(f"source schema failure: landslide probability layer has changed: {str(metadata)[:200]}", 6)
+    latest_data = utc_text((metadata.get("editingInfo") or {}).get("dataLastEditDate"))
+    params = {"where": "1=1", "outFields": "*", "outSR": "4326", "f": "geojson"}
+    if args.bbox:
+        params.update(parse_bbox(args.bbox))
+    data, url = fetch_json(LANDSLIDE_LAYER + "/query", params)
+    if not isinstance(data, dict) or not isinstance(data.get("features"), list):
+        die(f"source schema failure: no landslide features list: {str(data)[:200]}", 6)
+    if data.get("exceededTransferLimit") or (data.get("properties") or {}).get("exceededTransferLimit"):
+        die("incomplete: the layer returned only part of its records; narrow with --bbox", 6)
+
+    features, events = [], {}
+    for feature in data["features"]:
+        props = feature.get("properties") if isinstance(feature, dict) else None
+        required = ("PUBLIC_ID", "PROBABILITY", "PROB_RANGE", "EVENT_TIME", "MAGNITUDE", "DEPTH")
+        if not isinstance(props, dict) or any(props.get(name) is None for name in required):
+            die(f"source schema failure: landslide record lacks expected fields: {str(props)[:200]}", 6)
+        event_id = props["PUBLIC_ID"]
+        version = re.search(r"/([^/\"<>]+)\">", props.get("RUN_LINK") or "")
+        event = events.setdefault(event_id, {
+            "event_id": event_id,
+            "event_time": utc_text(props["EVENT_TIME"]),
+            "days_since_event": int((datetime.now(timezone.utc).timestamp() - props["EVENT_TIME"] / 1000) // 86400),
+            "magnitude": props["MAGNITUDE"],
+            "depth_km": props["DEPTH"],
+            "shaking_version": version.group(1) if version else None,
+            "polygons": 0,
+            "highest_probability_from": -1,
+        })
+        event["polygons"] += 1
+        if props["PROBABILITY"] > event["highest_probability_from"]:
+            event["highest_probability_from"] = props["PROBABILITY"]
+            event["highest_probability_range"] = props["PROB_RANGE"]
+        features.append({
+            "type": "Feature",
+            "geometry": feature.get("geometry"),
+            "properties": {
+                "event_id": event_id,
+                "probability_from": props["PROBABILITY"],
+                "probability_range": props["PROB_RANGE"],
+            },
+        })
+    if args.event:
+        validate_event_id(args.event)
+        if args.event not in events and not args.bbox:
+            die(
+                f"event {args.event} is not in the landslide probability layer, which only holds recent "
+                f"earthquakes above M4.0 with shaking over 0.1 g. Events in it now: {', '.join(events) or 'none'}",
+                5,
+                category="not_found",
+            )
+        events = {key: value for key, value in events.items() if key == args.event}
+        features = [row for row in features if row["properties"]["event_id"] == args.event]
+    warnings = [
+        f"{row['event_id']} is older than 30 days ({row['days_since_event']} days) but is still in the layer"
+        for row in events.values()
+        if row["days_since_event"] > 30
+    ]
+    payload = {
+        "kind": "landslide-probability",
+        "source": "Earthquake Induced Landslide layer (Earth Sciences New Zealand and GeoNet)",
+        "source_url": url,
+        "layer_url": LANDSLIDE_LAYER,
+        "licence": LANDSLIDE_LICENCE,
+        "latest_data": latest_data,
+        "units": "probability from 0 to 1 of a landslide within a 256 m by 256 m grid cell",
+        "note": (
+            "Covers landslides set off by recent earthquakes only, not rain. Results are generated "
+            "automatically and automated versions have not been reviewed by landslide experts. No polygons "
+            "here does not mean no landslide is possible; it means no qualifying recent earthquake reached "
+            "the layer's lowest probability band."
+        ),
+        "bbox": args.bbox,
+        "events": list(events.values()),
+        "warnings": warnings,
+        "feature_count": len(features),
+        "type": "FeatureCollection",
+        "features": features,
+    }
+    lines = [f"{len(features)} landslide probability polygon(s) from {len(events)} earthquake(s); layer updated {latest_data}"]
+    for row in events.values():
+        lines.append(
+            f"- {row['event_id']} M{row['magnitude']:.1f} at {row['event_time']}: highest band "
+            f"{row['highest_probability_range']} ({row['polygons']} polygons)"
+        )
+    emit(payload, args.json, lines + warnings + [payload["note"], f"Terms: {LANDSLIDE_LICENCE}"])
 
 
 def cmd_events(args: argparse.Namespace) -> None:
@@ -1065,6 +1184,12 @@ def build_parser() -> argparse.ArgumentParser:
     add_arcgis_query_arguments(s, default_limit=100, include_fields=False)
     s.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     s.set_defaults(func=cmd_shaking)
+
+    s = sub.add_parser("landslide-probability", help="earthquake-triggered landslide probability for recent earthquakes")
+    s.add_argument("--event", help="GeoNet event public ID")
+    s.add_argument("--bbox", help="minLon,minLat,maxLon,maxLat in WGS84")
+    s.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    s.set_defaults(func=cmd_landslide_probability)
 
     s = sub.add_parser("events", help="list events published in the GeoNet ShakingLayers archive")
     s.add_argument("--year", type=year_value, help="four-digit event year (default: recent events)")
