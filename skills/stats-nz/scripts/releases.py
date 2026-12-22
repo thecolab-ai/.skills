@@ -140,10 +140,10 @@ def tables(item: Fetched, member_pattern: str = "") -> Iterator[tuple[str, list[
                 for member in members:
                     with archive.open(member) as raw:
                         # Some files carry stray Windows-1252 characters in labels.
-                        reader = csv.reader(io.TextIOWrapper(raw, encoding="utf-8-sig", errors="replace", newline=""))
+                        reader = csv.reader(io.TextIOWrapper(raw, encoding="utf-8-sig", errors="replace", newline=""), strict=True)
                         yield member.filename, next(reader, []), reader
         else:
-            reader = csv.reader(io.StringIO(item.body.decode("utf-8-sig", "replace"), newline=""))
+            reader = csv.reader(io.StringIO(item.body.decode("utf-8-sig", "replace"), newline=""), strict=True)
             yield item.final_url.rsplit("/", 1)[-1], next(reader, []), reader
     except (zipfile.BadZipFile, EOFError, csv.Error) as exc:
         raise SourceError(6, f"release file could not be read: {exc}", item.final_url) from exc

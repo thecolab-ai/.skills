@@ -119,6 +119,13 @@ class SeriesTests(Offline):
             cli.fetch_csv_rows("https://www.stats.govt.nz/x.csv")
         self.assertEqual(stop.exception.code, 6)
         self.assertIn("broken row", err.getvalue())
+        # A quote that is never closed takes the rows after it into one cell.
+        body = (SERIES_HEADER + 'CPIQ.SE9A,"2026.09\nCPIQ.SE9A,2026.12\n').encode()
+        with mock.patch.object(cli.polite, "fetch", return_value=mock.Mock(body=body, final_url="x")), \
+                contextlib.redirect_stderr(io.StringIO()) as err, self.assertRaises(SystemExit) as stop:
+            cli.fetch_csv_rows("https://www.stats.govt.nz/x.csv")
+        self.assertEqual(stop.exception.code, 6)
+        self.assertIn("invalid CSV", err.getvalue())
 
     def test_old_output_fields_stay(self):
         code, data = self.run_cli("series", "cpiq.se9a", "--limit", "1")

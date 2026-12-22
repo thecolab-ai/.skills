@@ -133,7 +133,7 @@ def fetch_csv_rows(
         die(e.message)
     body, final_url = item.body, item.final_url
     try:
-        reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace"), newline=""))
+        reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace"), newline=""), strict=True)
         rows = []
         for row in reader:
             if None in row or None in row.values():
@@ -142,7 +142,7 @@ def fetch_csv_rows(
                 rows.append(row)
         return rows, final_url
     except csv.Error as e:
-        die(f"invalid CSV from {url}: {e}")
+        die(f"invalid CSV from {url}: {e}", 6)
 
 
 def parse_page_view(text: str, url: str) -> dict[str, Any]:
@@ -648,7 +648,10 @@ def projection_for(year: int, scenario: str) -> dict[str, Any]:
     if not graph_csv:
         die("could not find national population projection graph CSV")
 
-    rows = list(csv.reader(io.StringIO(graph_csv.lstrip("\ufeff"))))
+    try:
+        rows = list(csv.reader(io.StringIO(graph_csv.lstrip("\ufeff")), strict=True))
+    except csv.Error as e:
+        die(f"the population projection CSV is damaged: {e}", 6)
     if not rows or len(rows[0]) < 2:
         die("projection CSV had no year columns")
     years = rows[0][1:]

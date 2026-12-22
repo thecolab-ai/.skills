@@ -277,7 +277,7 @@ def read_rows(
     seen: set[str] = set()
     try:
         for name, stream in open_tables(body, source, flow, months):
-            reader = csv.reader(stream)
+            reader = csv.reader(stream, strict=True)
             header = next(reader, [])
             at = column_positions(header, flow, source.url)
             for row in reader:
