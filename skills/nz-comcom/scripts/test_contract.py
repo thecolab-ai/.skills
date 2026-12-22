@@ -269,6 +269,20 @@ def test_cases_keyword_reports_unread_and_drift() -> None:
                 pass
 
 
+def test_cases_keyword_counts_distinct_urls_on_repeated_pages() -> None:
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    listing = (listing.replace(':total="3"', ':total="6"')
+               .replace("Tower Insurance Limited", "Trade Me case one")
+               .replace("Ink Power Limited", "Trade Me case two")
+               .replace("Trans Power New Zealand Limited", "Trade Me case three"))
+    buf = io.StringIO()
+    with mock.patch.object(cli, "fetch", side_effect=[listing, listing]), redirect_stdout(buf):
+        code = cli.main(["cases", "--keyword", "Trade Me", "--json"])
+    payload = json.loads(buf.getvalue())
+    assert code == 0 and payload["site_total"] == 6 and payload["count"] == 3, payload
+    assert payload["complete"] is False and payload["hits_not_checked"] == 3, payload
+
+
 def test_cases_keep_verified_cards_when_a_detail_has_no_timeline_or_fails() -> None:
     listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
     fuzzy = next(card for card in cli.parse_cards(listing, 3) if card["title"].startswith("Ink Power"))
@@ -318,6 +332,7 @@ def main() -> int:
     test_cases_keyword_keeps_real_matches()
     test_cases_words_apart_are_not_a_name()
     test_cases_keyword_reports_unread_and_drift()
+    test_cases_keyword_counts_distinct_urls_on_repeated_pages()
     test_cases_keep_verified_cards_when_a_detail_has_no_timeline_or_fails()
     test_matches_keyword()
     print("[PASS] nz-comcom parser, limit, drift, detail-fixture, and allowed_hosts contract tests")

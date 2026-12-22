@@ -86,7 +86,8 @@ hits it left out. Read these fields before you link a company to a case:
   has all the words but not together: if you searched a name, do not link that case to it.
 - `loose_hits_excluded` — site hits that were opened and do not contain the keyword. If nothing matched, they are listed in
   `loose_hits` and `complete` is false.
-- `hits_not_checked` counts hits that could not be fully checked. `complete: false` means
+- `hits_not_checked` counts hits that could not be fully checked, including the gap between the
+  site's reported total and the number of distinct case URLs read. `complete: false` means
   the check was partial. Verified cards are still returned when a detail page fails, and
   `notes` identifies the affected entry.
 - An empty list is not a clean record. Some entries are titled "Withheld", and the

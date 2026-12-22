@@ -165,11 +165,14 @@ def main() -> int:
 
     for code in ([] if args.command in search_commands else codes):
         url = PAGES[code]
+        duplicates = 0
         try:
             page_url = url
             coverage = {"pages_read": 0, "complete": False}
             older = True
             skipped_total = 0
+            seen_citations: set[str] = set()
+            seen_urls: set[str] = set()
             for _ in range(MAX_PAGES):
                 document = nzfetch.fetch_text(page_url, timeout=30, allowed_hosts=ALLOWED)
                 page_rows = parse_judgments(document, page_url, stamp, code)
@@ -177,13 +180,22 @@ def main() -> int:
                 skipped_total += skipped
                 if skipped:
                     notes.append(f"{skipped} judgment card(s) on {page_url} could not be read and are missing here.")
-                rows.extend(page_rows)
+                for row in page_rows:
+                    citation = identifier_key(row["citation"])
+                    document_url = row["document_url"]
+                    if citation in seen_citations or document_url in seen_urls:
+                        duplicates += 1
+                    else:
+                        rows.append(row)
+                    if citation:
+                        seen_citations.add(citation)
+                    seen_urls.add(document_url)
                 urls = urls or [url]
                 coverage["pages_read"] += 1
                 following = next_page_url(document, page_url)
                 if not following or len(rows) >= args.limit:
                     older = bool(following) or len(rows) > args.limit
-                    coverage["complete"] = not following and not skipped_total and len(rows) <= args.limit
+                    coverage["complete"] = not following and not skipped_total and not duplicates and len(rows) <= args.limit
                     break
                 page_url = following
         except nzfetch.RateLimited as exc:
@@ -198,6 +210,8 @@ def main() -> int:
         except ValueError as exc:
             failures.append(f"{code}: {exc}")
             schema_failures.append(f"{code}: {exc}")
+        if duplicates:
+            notes.append(f"{duplicates} repeated judgment card(s) were omitted. The listing may be incomplete.")
 
     if not urls:
         if blocked_failure:

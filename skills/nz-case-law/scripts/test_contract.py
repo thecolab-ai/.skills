@@ -108,11 +108,32 @@ def check_skipped_judgment_on_an_earlier_page_leaves_recent_incomplete():
     assert any("1 judgment card(s)" in note and "could not be read" in note for note in data["warnings"]), data
 
 
+def check_recent_deduplicates_overlapping_pages_before_limiting():
+    first = (FIXTURES / "judgments-supreme.html").read_text(encoding="utf-8")
+    overlap = first.split('            <div class="judgment">', 1)[0] + "</div>"
+    pages = {"start=10": overlap, "judgments-supreme": first}
+    args = ["recent", "--court", "NZSC", "--limit", "3"]
+    code, data, err = run_cli(args, pages)
+    assert code == 0, (data, err)
+    assert [row["citation"] for row in data["data"]] == ["[2026] NZSC 196", "[2026] NZSC 180"], data
+    assert data["coverage"] == {"pages_read": 2, "complete": False, "returned": 2}, data
+
+    pages["start=10"] = overlap.replace("NZSC-196", "NZSC-196-copy") + (
+        '<a class="pagination__link--next" href="?start=20">Next</a>'
+    )
+    pages = {"start=20": overlap.replace("NZSC 196", "NZSC 179").replace("NZSC-196", "NZSC-179"), **pages}
+    code, data, err = run_cli(args, pages)
+    assert code == 0, (data, err)
+    assert [row["citation"] for row in data["data"]] == ["[2026] NZSC 196", "[2026] NZSC 180", "[2026] NZSC 179"], data
+    assert data["coverage"] == {"pages_read": 3, "complete": False, "returned": 3}, data
+
+
 if __name__ == "__main__":
     status = run_contract_test(Path(__file__).resolve().parents[1])
     for check in (check_common_search_is_not_empty, check_empty_result_is_explained, check_a_judgment_on_the_page_read_is_found,
                   check_clipped_or_unread_cases_are_not_complete, check_supreme_court_names,
-                  check_skipped_judgment_on_an_earlier_page_leaves_recent_incomplete):
+                  check_skipped_judgment_on_an_earlier_page_leaves_recent_incomplete,
+                  check_recent_deduplicates_overlapping_pages_before_limiting):
         try:
             check()
             print(f"[PASS] {check.__name__}")

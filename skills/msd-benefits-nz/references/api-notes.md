@@ -88,5 +88,6 @@ This release ends at `Dec_19`. The CLI uses it only when a quarter up to Dec_19 
 ## Command behaviour
 
 - For quarters up to Dec_19, breakdown flags can be combined, because the CSV has one row per combination.
+  A missing column for any requested breakdown returns a schema error.
 - `nz-super` uses `Age_group2`: Under 65 / 65 and over in the CSV, five-year bands in the workbooks.
 - With `--json`, errors also print `{"meta", "results": [], "error"}` on stdout.

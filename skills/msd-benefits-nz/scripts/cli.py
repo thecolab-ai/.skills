@@ -418,7 +418,7 @@ def aggregate(
         count = as_int(row.get("Count"))
         if count is None:
             continue
-        key = tuple(row.get(dim, "") for dim in dims)
+        key = tuple(row[dim] for dim in dims)
         buckets[key] += count
     breakdown = []
     for key, total in buckets.items():
@@ -431,12 +431,6 @@ def aggregate(
 
 def csv_main_benefits(args: argparse.Namespace, quarter: str) -> None:
     ds = DATASETS["national"]
-    rows, final_url = fetch_quarter_rows(ds["url"], quarter)
-
-    group = resolve_group(rows, args.group)
-    if group:
-        rows = [r for r in rows if r["Benefit_Group"] == group]
-
     dims: list[str] = []
     if args.gender:
         dims.append("Gender")
@@ -446,6 +440,11 @@ def csv_main_benefits(args: argparse.Namespace, quarter: str) -> None:
         dims.append("Age_Group")
     if not (args.group or dims):
         dims = ["Benefit_Group"]
+
+    rows, final_url = fetch_quarter_rows(ds["url"], quarter, required_columns=REQUIRED_CSV_COLUMNS.union(dims))
+    group = resolve_group(rows, args.group)
+    if group:
+        rows = [r for r in rows if r["Benefit_Group"] == group]
 
     total = sum(as_int(r.get("Count")) or 0 for r in rows)
     breakdown = aggregate(rows, dims) if dims else []
@@ -476,17 +475,16 @@ def csv_main_benefits(args: argparse.Namespace, quarter: str) -> None:
 
 def csv_nz_super(args: argparse.Namespace, quarter: str) -> None:
     ds = DATASETS["nzs"]
-    rows, final_url = fetch_quarter_rows(ds["url"], quarter)
-
-    group = resolve_group(rows, args.group)
-    if group:
-        rows = [r for r in rows if r["Benefit_Group"] == group]
-
     dims: list[str] = ["Benefit_Group"] if not args.group else []
     if args.age_group:
         dims.append("Age_group2")
     if args.ethnicity:
         dims.append("Ethnicity")
+
+    rows, final_url = fetch_quarter_rows(ds["url"], quarter, required_columns=REQUIRED_CSV_COLUMNS.union(dims))
+    group = resolve_group(rows, args.group)
+    if group:
+        rows = [r for r in rows if r["Benefit_Group"] == group]
 
     total = sum(as_int(r.get("Count")) or 0 for r in rows)
     breakdown = aggregate(rows, dims) if dims else []
@@ -516,15 +514,6 @@ def csv_nz_super(args: argparse.Namespace, quarter: str) -> None:
 
 def csv_region(args: argparse.Namespace, quarter: str) -> None:
     ds = DATASETS["region"]
-    rows, final_url = fetch_quarter_rows(ds["url"], quarter, required_columns=REQUIRED_CSV_COLUMNS | {"Region"})
-
-    region = resolve_region(rows, args.region)
-    rows = [r for r in rows if r["Region"] == region]
-
-    group = resolve_group(rows, args.group)
-    if group:
-        rows = [r for r in rows if r["Benefit_Group"] == group]
-
     dims = ["Benefit_Group"] if not args.group else []
     if args.gender:
         dims.append("Gender")
@@ -532,6 +521,14 @@ def csv_region(args: argparse.Namespace, quarter: str) -> None:
         dims.append("Ethnicity")
     if args.age:
         dims.append("Age_Group")
+
+    rows, final_url = fetch_quarter_rows(ds["url"], quarter, required_columns=REQUIRED_CSV_COLUMNS.union(dims, {"Region"}))
+    region = resolve_region(rows, args.region)
+    rows = [r for r in rows if r["Region"] == region]
+
+    group = resolve_group(rows, args.group)
+    if group:
+        rows = [r for r in rows if r["Benefit_Group"] == group]
 
     total = sum(as_int(r.get("Count")) or 0 for r in rows)
     breakdown = aggregate(rows, dims) if dims else []

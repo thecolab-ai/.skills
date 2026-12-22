@@ -61,8 +61,9 @@ Add `--limit N` (1–100) to bound any command. Human output is the default.
   `search '"judicial review"'`.
 - An empty list with a `site_total` above zero means nothing on that page was a case showing your words.
   It does not mean there is no case. Read `warnings`.
-- `recent` and `court` follow the court's own listing pages up to `--limit`. The Court of Appeal and High
-  Court pages hold only recent judgments of public interest.
+- `recent` and `court` follow the court's own listing pages up to `--limit` distinct judgments.
+  Repeated citations or document URLs are counted once and leave `coverage.complete` false.
+  The Court of Appeal and High Court pages hold only recent judgments of public interest.
 
 ## Source terms
 

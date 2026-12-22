@@ -198,6 +198,21 @@ def test_historical_csv_rejects_a_row_truncated_before_count() -> None:
     assert "count" in data["error"]["message"], data
 
 
+def test_historical_csv_requires_requested_breakdown_columns() -> None:
+    class NoGenderMSD(FakeMSD):
+        def __call__(self, url: str, **kwargs):
+            body, content_type, final_url = super().__call__(url, **kwargs)
+            body = body.replace(b",Gender,", b",").replace(b",Female,", b",").replace(b",Male,", b",")
+            return body, content_type, final_url
+
+    args = ("main-benefits", "--quarter", "Dec_19")
+    code, data, err = run(NoGenderMSD(), *args)
+    assert code == 0 and data["total_recipients"] == 15485, (data, err)
+    code, data, err = run(NoGenderMSD(), *args, "--gender")
+    assert code == 6 and data["results"] == [] and data["error"]["type"] == "schema_failure", (code, data, err)
+    assert "missing required columns: Gender" in err, err
+
+
 def test_breakdowns_and_subgroups() -> None:
     _, data, _ = run(FakeMSD(), "main-benefits", "--group", "jobseeker", "--age")
     assert data["breakdown"][0] == {"Age_Group": "18-24 years", "count": 47889}

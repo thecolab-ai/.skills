@@ -594,19 +594,22 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
         raise InputError("--keyword must contain a letter or number")
     source = f"{BASE}/case-register/?" + urllib.parse.urlencode({"q": keyword, "size": CASE_PAGE_SIZE})
     hits: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
     total: int | None = None
-    cards_read = 0
     for page_no in range(1, CASE_MAX_PAGES + 1):
         page = fetch(source + (f"&page={page_no}" if page_no > 1 else ""))
         total = result_total(page) if page_no == 1 else total
         if total is None:
             raise SchemaError("source schema changed: the case register did not state a result total")
-        cards = [] if cards_read >= total else parse_cards(page, CASE_PAGE_SIZE)
-        cards_read += len(cards)
-        known = {hit["url"] for hit in hits}
-        fresh = [card for card in cards if "/case-register/" in card["url"] and card["url"] not in known]
-        hits.extend(fresh)
-        if not fresh or cards_read >= total:
+        if total == 0:
+            break
+        previous_count = len(hits)
+        for card in parse_cards(page, CASE_PAGE_SIZE):
+            url = card["url"]
+            if "/case-register/" in url and url not in seen_urls:
+                seen_urls.add(url)
+                hits.append(card)
+        if len(hits) == previous_count or len(hits) >= total:
             break
     assert total is not None
     if total and not hits:
@@ -639,7 +642,7 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
             unchecked.append(hit)
     found = [hit for hit in hits if hit["match"] in {"card_text", "case_page", "words_apart"}]
     apart = sum(hit["match"] == "words_apart" for hit in found)
-    unread = max(total - cards_read, 0)
+    unread = max(total - len(hits), 0)
     if apart:
         notes.append(
             f"{apart} case(s) marked words_apart have the words of {keyword!r}, but not together. If it is a name, those cases may "
