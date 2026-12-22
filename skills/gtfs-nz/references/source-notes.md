@@ -2,9 +2,9 @@
 
 Authentication: none
 
-Last verified: 2026-10-08
+Last verified: 2026-12-22
 
-Verified with real keyless GET downloads on 8 October 2026:
+Verified with real keyless GET downloads on 22 December 2026:
 
 | Feed | Publisher | ZIP | Reuse |
 |---|---|---|---|
@@ -12,6 +12,12 @@ Verified with real keyless GET downloads on 8 October 2026:
 | `metlink` | Greater Wellington Regional Council | https://static.opendata.metlink.org.nz/v1/gtfs/full.zip | Metlink GTFS Terms of Use |
 | `busit` | Waikato Regional Council | https://wrcscheduledata.blob.core.windows.net/wrcgtfs/busit-nz-public.zip | No feed-specific licence verified; `licence` omitted |
 | `orbus` | Otago Regional Council | https://www.orc.govt.nz/transit/google_transit.zip | CC BY 4.0 |
+| `metro` | Environment Canterbury (copy by Mobility Database) | https://files.mobilitydatabase.org/mdb-1313/latest.zip | CC BY 4.0 |
+| `baybus` | Bay of Plenty Regional Council | https://au-gtfs.remix.com/boprc-nz-public.zip | CC BY 4.0 |
+| `gobay` | Hawke's Bay Regional Council | https://data.trilliumtransit.com/gtfs/hbrc-nz/hbrc-nz.zip | Not stated; `feed_license` is blank |
+| `taranaki` | Taranaki Regional Council | https://data.trilliumtransit.com/gtfs/trc-nz/trc-nz.zip | CC BY 4.0, in the feed's `feed_license` |
+| `ebus` | Nelson City and Tasman District councils | https://data.trilliumtransit.com/gtfs/nsn-nz/nsn-nz.zip | Not stated; `feed_license` is blank |
+| `citylink` | Northland Regional Council | https://au-gtfs.remix.com/nrc-nz-public.zip | Site terms; commercial use needs permission |
 
 Official discovery/licence pages:
 
@@ -25,14 +31,22 @@ Official discovery/licence pages:
 - [Otago privacy and terms](https://www.orc.govt.nz/privacy-and-tscs)
   links the GTFS download and states CC BY 4.0. The download returns a 307 to a relative versioned path under `/media/` on
   the same `www.orc.govt.nz` host. Redirects must remain HTTPS on declared hosts.
+- [Metro developer resources](https://www.metroinfo.co.nz/about/developer-resources/)
+  states CC BY 4.0 unless specified and offers the official feed through a keyed API
+  (the ZIP returned 401 without a key). Mobility Database's copy is used instead; its
+  HTTP `Last-Modified` is reported as the copy date. The host's robots.txt is `Disallow: /`.
+- [Baybus GTFS page](https://baybus.co.nz/help-and-contact/general-transit-feed-specification)
+  links the ZIP and states CC BY 4.0. An older feed at `gtfs.dynamis.live` has fewer routes; not used.
+- [CityLink copyright page](https://citylinkwhangarei.co.nz/copyright) allows free reproduction by
+  government and non-commercial organisations with acknowledgement; commercial
+  organisations need permission. The feed holds Whangārei routes only.
+- Horizons (Palmerston North, Whanganui) is left out: its official ZIP returned 404.
 - [GTFS schedule reference](https://gtfs.org/documentation/schedule/reference/)
   defines calendar exceptions, service dates, hours above 24 and numeric shape sequences.
 
 Only this verified registry is offered; no arbitrary URL downloads or key-based APIs.
-No Metlink skill exists in the lane's starting checkout. Existing `at-transport`
-uses AT API endpoints and a subscription key; it is complementary to this ZIP reader.
-Metro's developer portal was discovered but a current keyless ZIP was not confirmed,
-so Metro is not claimed in the registry.
+The existing `at-transport` skill uses AT API endpoints and a subscription key; it
+is complementary to this ZIP reader. `nz-buses` and `nz-trains` read Metlink realtime with a key.
 
 ## Cache and memory
 
@@ -59,8 +73,10 @@ and at most the output limit, and shapes retain geometry only for the requested 
 
 Calendar exceptions override weekday service. Calendar-dates-only feeds are supported.
 All verified agencies use Pacific/Auckland. Other timezones fail explicitly.
-Departure times use GTFS elapsed service-day seconds; preserving them avoids ambiguous
-wall-clock/UTC conversions on daylight saving days. Blank departure times are reported
+Departure times keep GTFS elapsed service-day seconds. `local_departure` converts them
+from noon minus 12 hours, as GTFS defines, so daylight saving nights stay correct.
+A feed is expired once the earlier of its feed_info end and its last calendar date has
+passed (Pacific/Auckland). Blank departure times are reported
 as untimed; arrival times are not silently substituted. All published shape variants
 are returned regardless of today's calendar; bbox tests segments as well as vertices.
 
