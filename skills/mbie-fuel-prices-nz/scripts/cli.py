@@ -2,6 +2,7 @@
 """MBIE weekly fuel prices, what they are made of, and national fuel stocks."""
 from __future__ import annotations
 
+from collections import Counter
 from datetime import datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -118,10 +119,20 @@ def skipped_weeks(held, start: str | None = None, end: str | None = None) -> lis
     return [text for text in missing if (not start or text >= start) and (not end or text <= end)]
 
 
-def weeks_after(last: str, newest: str) -> list[str]:
-    """Weekly dates due after a file's last one, up to the newest date another file has."""
-    due, end = datetime.fromisoformat(last).date() + timedelta(days=7), datetime.fromisoformat(newest).date()
-    return [(due + timedelta(days=7 * n)).isoformat() for n in range((end - due).days // 7 + 1)]
+def weeks_absent(dates, every) -> list[str]:
+    """Weekly figures one stock file lacks, up to the newest date in any file.
+
+    The weekly figures share a weekday. Extra midweek ones do not stand in for them, but one dated a day or two either side does.
+    """
+    held = [datetime.fromisoformat(text).date() for text in sorted(dates)]
+    days = [datetime.fromisoformat(text).date() for text in sorted(every)]
+    usual = Counter(day.weekday() for day in days).most_common(1)[0][0]
+    due, missing = held[0] + timedelta(days=(usual - held[0].weekday()) % 7), []
+    while due <= days[-1]:
+        if not any(abs((day - due).days) <= 2 for day in held):
+            missing.append(due.isoformat())
+        due += timedelta(days=7)
+    return missing
 
 
 def cmd_breakdown(args):
@@ -215,11 +226,11 @@ def cmd_stocks(args):
     # Each fuel is its own file, so one can be behind the others or miss a week. The source also adds
     # midweek figures for some weeks; a fuel without one of those has not missed a week.
     warnings = []
-    newest = max(max(dates) for dates in held.values())
+    every = set().union(*held.values())
+    newest = max(every)
     for fuel, dates in held.items():
         first, last = min(dates), max(dates)
-        behind = weeks_after(last, newest)
-        absent = [d for d in [*skipped_weeks(dates), *behind] if d >= args.start] if args.start else behind
+        absent = [d for d in weeks_absent(dates, every) if d >= (args.start or last)]
         if absent:
             use = "" if args.start else f" The {fuel} row here is for {last}."
             warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s), about {absent[0]}{f' to {absent[-1]}' if len(absent) > 1 else ''}.{use}")

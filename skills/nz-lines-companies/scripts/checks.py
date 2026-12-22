@@ -131,7 +131,7 @@ def run() -> None:
     for bounds in (("--from", "2024-01-01"), ("--to", "2026-06-30")):
         meta = call(live, "interruptions", "--company", "Northpower", *bounds)[1]["meta"]
         assert meta["complete"] is False and "to 2026-03-31" in meta["warnings"][0], meta
-    assert "warnings" not in call(live, "interruptions", "--company", "Northpower", "--to", "2026-03-31")[1]["meta"]
+    assert "warnings" not in call(live, "interruptions", "--company", "Northpower", "--from", "2025-04-01", "--to", "2026-03-31")[1]["meta"]
     for bad in (["--feeder", "zzz"], ["--cause", "aliens"], ["--from", "2026-02-01", "--to", "2026-01-01"]):
         assert call(live, "interruptions", "--company", "Northpower", *bad)[0] == 2, bad
     print("[PASS] interruption filters, totals, empty answers and withheld details")
@@ -149,6 +149,10 @@ def run() -> None:
 
     code, data = call(no_list, "worst-feeders", "--company", "Northpower")
     assert code == 0 and data["results"] == [] and data["meta"]["complete"] is False and "empty_note" not in data["meta"], data
+    # Regression: another measure's rows were taken as proof that this one was an empty list.
+    no_cuts = source(lambda text: "".join(line for line in text.splitlines(True) if not line.startswith("Northpower,2026,NA,SAIFI")))
+    meta = call(no_cuts, "worst-feeders", "--company", "Northpower", "--measure", "cuts")[1]["meta"]
+    assert meta["complete"] is False and meta["total"] == 0 and "on this measure" in meta["warnings"][0], meta
     assert "no worst-feeder list from Northpower for 2026" in data["meta"]["warnings"][0] and "It has 2025" in data["meta"]["warnings"][0], data
     # A disclosure year that is missing only matters to a question about that year.
     def gap(url: str) -> bytes:
@@ -161,6 +165,11 @@ def run() -> None:
     for bounds, whole in ((("--to", "2025-03-31"), True), ((), False)):
         code, data = call(gap, "interruptions", "--company", "Top Energy", *bounds)
         assert code == 0 and data["meta"]["complete"] is whole, (bounds, data["meta"])
+    # Regression: a company's missing first year went unnoticed, because its own rows set where the file starts.
+    # The fixture has 2025 rows for Top Energy but none for Northpower.
+    for bounds, whole in ((("--to", "2026-03-31"), False), ((), False), (("--from", "2025-04-01"), True)):
+        meta = call(live, "interruptions", "--company", "Northpower", *bounds)[1]["meta"]
+        assert meta["complete"] is whole and (whole or "31 March 2025" in meta["warnings"][0]), (bounds, meta)
     print("[PASS] worst feeders keep the published rank")
 
     assert call(source(page="<html>EDB moved</html>"), "reliability")[0] == 6, "no link on the page"

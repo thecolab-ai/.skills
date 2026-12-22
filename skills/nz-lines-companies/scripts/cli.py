@@ -298,10 +298,11 @@ def cmd_interruptions(args):
     _url, extra, body = download("interruptions")
     wanted = {"planned": "Planned", "unplanned": "Unplanned"}.get(args.type)
     found: dict[str, list[dict[str, str]]] = {}
-    newest = ""
+    known: set[int] = set()
     for row in stream(body, "interruptions file", INTERRUPTION_COLUMNS):
         found.setdefault(row["edb"], []).append(row)
-        newest = max(newest, row["disc_yr"])
+        known.add(int(number(row["disc_yr"], "year")))
+    oldest, newest = min(known), max(known)
     company = one_of(args.company, found, "lines company")
     mine = found[company]
     disclosed = sorted({int(number(row["disc_yr"], "year")) for row in mine})
@@ -341,18 +342,18 @@ def cmd_interruptions(args):
     extra.update(
         latest_data=f"{newest}-03-31",
         units="customers are connections; times are New Zealand local time as published",
-        note="High-voltage interruptions the company disclosed for the years to 31 March 2025 and 2026. A fault on the low-voltage line to a few houses is not listed.",
+        note=f"High-voltage interruptions the company disclosed for the years to 31 March {oldest} to {newest}. A fault on the low-voltage line to a few houses is not listed.",
     )
     causes: dict[str, int] = {}
     for row in rows:
         causes[row["cause"]] = causes.get(row["cause"], 0) + 1
     # A disclosure year runs from 1 April to 31 March.
-    first, last = f"{disclosed[0] - 1}-04-01", f"{disclosed[-1]}-03-31"
+    first, last = f"{oldest - 1}-04-01", f"{newest}-03-31"
     warnings = []
     if (args.start and args.start < first) or (args.end and args.end > last):
-        warnings.append(f"INCOMPLETE: {company}'s disclosed interruptions cover {first} to {last}, so part of the range asked for "
+        warnings.append(f"INCOMPLETE: the disclosed interruptions cover {first} to {last}, so part of the range asked for "
                         f"({args.start or first} to {args.end or last}) is not in these rows or counts.")
-    absent = [str(year) for year in range(disclosed[0], int(newest) + 1) if year not in disclosed
+    absent = [str(year) for year in range(oldest, newest + 1) if year not in disclosed
               and (not args.end or args.end >= f"{year - 1}-04-01") and (not args.start or args.start <= f"{year}-03-31")]
     if absent:
         warnings.append(f"INCOMPLETE: the source has no {company} interruptions for the year(s) to 31 March {', '.join(absent)}.")
@@ -400,11 +401,10 @@ def cmd_worst_feeders(args):
                       "cuts": "power cuts the feeder added to the company's average customer (SAIFI)",
                       "customer-impact": "customer impact as each company's disclosure defines it"}[args.measure]
     warnings = []
-    own = sorted({int(row["disc_yr"]) for row in raw if row["edb"] == company})
-    if year not in own:
-        warnings.append(f"INCOMPLETE: the source has no worst-feeder list from {company} for {year}, so this does not say it had none. It has {', '.join(map(str, own))}.")
-    elif not rows:
-        extra["empty_note"] = f"{company} disclosed no worst feeders for {year} on this measure."
+    if not rows:
+        own = sorted({int(row["disc_yr"]) for row in raw if row["edb"] == company and row["table_description"] == FEEDER_MEASURES[args.measure]})
+        warnings.append(f"INCOMPLETE: the source has no worst-feeder list from {company} for {year} on this measure, so this does not say it had none. "
+                        f"It has {', '.join(map(str, own)) or 'no year'}.")
     return shown, flagged(notes(extra, [company], "Unplanned interruptions only. Companies with several areas rank each one separately."), counts, warnings), (
         "area", "rank", "feeder", "value", "unplanned_interruptions", "most_common_cause", "customers", "length_km")
 

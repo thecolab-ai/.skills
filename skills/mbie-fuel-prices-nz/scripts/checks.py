@@ -115,7 +115,15 @@ def run() -> None:
     assert data["meta"]["complete"] is True and "newest petrol figures are for 2026-12-13" in data["meta"]["warnings"][0], data
     data = call(newer, "stocks", "--from", "2026-12-15")[1]
     assert data["meta"]["complete"] is False and "petrol is not in the answer" in data["meta"]["warnings"][0], data
-    assert cli.weeks_after("2026-12-06", "2026-12-20") == ["2026-12-13", "2026-12-20"] and cli.weeks_after("2026-12-13", "2026-12-16") == []
+    # Regression: extra midweek figures hid a weekly one that was missing, in the middle or at the end.
+    sundays = {"2026-11-29", "2026-12-06", "2026-12-13", "2026-12-20"}
+    extras = {"2026-12-09", "2026-12-16"}
+    for dates, every, missing in ((sundays | extras, sundays | extras, []), (sundays | extras - {"2026-12-13"}, sundays | extras, []),
+                                  ((sundays | extras) - {"2026-12-13"}, sundays | extras, ["2026-12-13"]),
+                                  ((sundays | extras) - {"2026-12-20"}, sundays | extras, ["2026-12-20"]),
+                                  (sundays - {"2026-12-13"}, sundays - {"2026-12-13"}, ["2026-12-13"]),
+                                  ((sundays - {"2026-12-20"}) | {"2026-12-21"}, sundays, []), ({"2026-12-13"}, sundays, ["2026-12-20"])):
+        assert cli.weeks_absent(dates, every) == missing, (sorted(dates), cli.weeks_absent(dates, every))
     # Regression: a week the source skipped was left out without a word.
     def skipped(url: str) -> bytes:
         return stock(url).replace(b"2026-12-13", b"2026-12-20")

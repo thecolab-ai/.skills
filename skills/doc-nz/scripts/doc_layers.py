@@ -206,9 +206,9 @@ def query_layer(
             "geometryType": "esriGeometryPoint",
             "inSR": 4326,
             "spatialRel": "esriSpatialRelIntersects",
-            "distance": round((radius_km or 0) * 1000, 1),
-            "units": "esriSRUnit_Meter",
         }
+        if radius_km is not None:
+            base |= {"distance": round(radius_km * 1000, 1), "units": "esriSRUnit_Meter"}
     endpoint = layer_url(service) + "/query?"
     count = _get(endpoint + urllib.parse.urlencode({**base, "returnCountOnly": "true"})).get("count")
     if not isinstance(count, int):
@@ -252,6 +252,19 @@ def split_list(value: Any) -> list[str]:
 def leading_int(value: Any) -> int | None:
     match = re.match(r"\s*(\d+)\b", str(value or ""))
     return int(match.group(1)) if match else None
+
+
+def covering(service: str, features: list[dict[str, Any]], near: tuple[float, float] | None) -> set[Any]:
+    """Which of these areas the point is in. DOC's server decides, because the outlines we fetch are simplified by about 10 metres."""
+    return {f["attributes"].get("OBJECTID") for f in query_layer(service, near=near)} if features and near is not None else set()
+
+
+def add_inside(record: dict[str, Any], key: str, inside: set[Any]) -> None:
+    record[key] = record["object_id"] in inside
+    if record[key]:
+        record["distance_km"] = 0.0
+    elif record["distance_km"] == 0:
+        record["distance_km"] = 0.01  # just outside: never print a distance that reads as inside
 
 
 def characteristics(attributes: dict[str, Any]) -> dict[str, Any]:
@@ -320,7 +333,7 @@ def lead_agency(value: Any) -> str | None:
     return str(value or "").strip() or None
 
 
-def normalize_block(status: str, feature: dict[str, Any], origin: tuple[float, float] | None) -> dict[str, Any]:
+def normalize_block(status: str, feature: dict[str, Any], origin: tuple[float, float] | None, inside: set[Any]) -> dict[str, Any]:
     a = feature["attributes"]
     need(a, "BlockName", "AreaName", "Pesticide", "PesticideTradeName", "MethodName", "StartDate", "FinishDate", "CautionPeriod", "LeadAgency", "DateOfLastApplicationOrRemoval")
     record = {
@@ -342,11 +355,11 @@ def normalize_block(status: str, feature: dict[str, Any], origin: tuple[float, f
     }
     add_location(record, feature.get("geometry"), origin)
     if origin is not None:
-        record["point_is_inside_block"] = None if record["distance_km"] is None else record["distance_km"] == 0
+        add_inside(record, "point_is_inside_block", inside)
     return record
 
 
-def normalize_hunting(feature: dict[str, Any], origin: tuple[float, float] | None) -> dict[str, Any]:
+def normalize_hunting(feature: dict[str, Any], origin: tuple[float, float] | None, inside: set[Any]) -> dict[str, Any]:
     a = feature["attributes"]
     need(a, "HuntBlockName", "PermitArea", "BlockType", "HuntStatus", "DateConditions", "AccessConditions", "DogConditions", "SpecialConditions", "HuntingWebPage", "ModifiedDate")
     record = {
@@ -364,7 +377,7 @@ def normalize_hunting(feature: dict[str, Any], origin: tuple[float, float] | Non
     }
     add_location(record, feature.get("geometry"), origin)
     if origin is not None:
-        record["point_is_inside_area"] = None if record["distance_km"] is None else record["distance_km"] == 0
+        add_inside(record, "point_is_inside_area", inside)
     return record
 
 
@@ -509,7 +522,8 @@ def pesticides(args: Any) -> dict[str, Any]:
         warnings += _stale_warning(service, edited, PESTICIDE_MAX_AGE_DAYS)
         features = query_layer(service, near=near, radius_km=radius, geometry=near is not None)
         rows[status] = len(features)
-        records += [normalize_block(status, feature, near) for feature in features]
+        inside = covering(service, features, near)
+        records += [normalize_block(status, feature, near, inside) for feature in features]
     if needle:
         known = {fold(f"{r['pesticide']} {r['trade_name']}") for r in records}
         if not any(needle in name for name in known):
@@ -548,7 +562,8 @@ def hunting(args: Any) -> dict[str, Any]:
         unknown = {f["attributes"].get("HuntStatus") for f in features} - {"Permitted", "Restricted", "Prohibited", None}
         if unknown:
             raise LayerError(f"{HUNTING_LAYER}: new hunting status values: {', '.join(map(str, unknown))}", 6)
-    records = [normalize_hunting(feature, near) for feature in features]
+    inside = covering(HUNTING_LAYER, features, near)
+    records = [normalize_hunting(feature, near, inside) for feature in features]
     if args.query:
         records = [r for r in records if matches(args.query, r["name"], r["permit_area"])]
     if args.status:

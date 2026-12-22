@@ -429,9 +429,9 @@ def fake_layers(edited: int = NOW_MS, rows: dict | None = None, page_size: int =
         if "where" not in params:
             return {"editingInfo": {"dataLastEditDate": edited}}
         found = rows[service]
-        if "distance" in params:
+        if "geometry" in params:
             lon, lat = map(float, params["geometry"].split(","))
-            found = [f for f in found if cli.doc_layers.distance_km((lat, lon), f["geometry"]) * 1000 <= float(params["distance"])]
+            found = [f for f in found if cli.doc_layers.distance_km((lat, lon), f["geometry"]) * 1000 <= float(params.get("distance", 0))]
         if params["where"].startswith("OBJECTID IN"):
             wanted = set(map(int, params["where"][13:-1].split(",")))
             found = [f for f in found if f["attributes"]["OBJECTID"] in wanted]
@@ -499,7 +499,7 @@ class DocLayerTests(unittest.TestCase):
     def test_block_without_a_named_poison_survives_the_filter(self):
         block = json.loads(json.dumps(LAYERS["Pesticides_HaveBeenLaid_HFV"][0]))
         block["attributes"].update(Pesticide=None, PesticideTradeName=None)
-        record = cli.doc_layers.normalize_block("laid", block, None)
+        record = cli.doc_layers.normalize_block("laid", block, None, set())
         self.assertEqual(record["pesticide"], "not stated")
         self.assertTrue(cli.doc_layers._is_pesticide(record, "sodium fluoroacetate"))
 
@@ -507,6 +507,12 @@ class DocLayerTests(unittest.TestCase):
         for name in ("TB Free", "Jo Example", "Jo Example c/- Example Quarries Ltd"):
             self.assertEqual(cli.doc_layers.lead_agency(f" {name} "), name)
         self.assertIsNone(cli.doc_layers.lead_agency(" "))
+
+    def test_a_point_just_outside_an_area_is_not_inside(self):
+        """Regression: the distance was rounded to 0.0 km and that was read as inside."""
+        with fake_layers():
+            [block] = [r for r in run_cli_json(["pesticides", "--status", "laid", "--near=-39.149129,176.83708", "--json"])["results"] if r["distance_km"] < 0.1]
+            self.assertEqual((block["point_is_inside_block"], block["distance_km"]), (False, 0.01))
 
     def test_hunting(self):
         with fake_layers():
