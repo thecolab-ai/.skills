@@ -53,6 +53,8 @@ QUARTER_COLUMNS = {
 }
 SA2_NAMES_FILE = pathlib.Path(__file__).resolve().parents[1] / "references" / "sa2-2018-names.csv"
 LICENCE = "CC BY 3.0 NZ (credit the Ministry of Business, Innovation and Employment)"
+# The quarterly file is labelled by first month and runs about five months behind.
+STALE_AFTER_MONTHS = 8
 RENT_UNIT = "NZD per week"
 ONE_BEDROOM_WARNING = (
     "Tenancy Services warns that figures for one-bedroom properties may be wrong: many bonds appear to be "
@@ -637,6 +639,10 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     promised = link_end_month(current["name"])
     if promised and promised != last_period:
         warnings.append(f"The source page says this file runs to {promised}, but its latest rows are for {last_period}.")
+    today = datetime.now(timezone.utc)
+    age = today.year * 12 + today.month - int(last_period[:4]) * 12 - int(last_period[5:])
+    if age > STALE_AFTER_MONTHS:
+        warnings.append(f"Stale: the newest rows are for {last_period}, {age} months ago. The source normally updates monthly or quarterly.")
     if (from_ and from_ > last_period) or (to_ and to_ < first_period):
         raise ValueError(f"invalid period: the current '{args.scope}' file covers {first_period} to {last_period} only")
     if from_ and from_ < first_period:
