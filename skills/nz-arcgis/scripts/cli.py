@@ -12,6 +12,8 @@ from pathlib import Path
 import re
 import sys
 import time
+import unicodedata
+import field_policy
 from provenance import provenance as make_provenance, result_envelope, geojson_envelope, error_envelope, ERROR_TYPES
 import urllib.error
 import urllib.parse
@@ -24,6 +26,8 @@ CATALOGUE = CURATED if isinstance(CURATED, dict) else {'layers': CURATED}
 CURATED = CATALOGUE['layers']
 NZ_CATALOGUE = json.loads((ROOT / 'references/layers-nz.json').read_text()) if (ROOT / 'references/layers-nz.json').exists() else {'layers': []}
 NZ_CURATED = NZ_CATALOGUE['layers']
+REVIEWED = json.loads((ROOT / 'references/reviewed-layers.json').read_text())
+PRESETS = json.loads((ROOT / 'references/presets.json').read_text())
 VERIFICATION = json.loads((ROOT / 'references/verification.json').read_text())
 PUBLISHERS = 'New Zealand public-sector and utility ArcGIS publishers'
 REPO_URL = 'https://github.com/thecolab-ai/.skills/blob/main/skills/nz-arcgis/references/'
@@ -60,9 +64,22 @@ def timestamp(value=None):
         raise ClientError('source schema failure: invalid lastEditDate', 6, 'malformed_response')
 
 
+def layer_key(url):
+    # ArcGIS service names ignore case, so a differently cased URL must not dodge a review.
+    return urllib.parse.unquote(url).lower()
+
+
+REVIEWED_BY_URL = {layer_key(r['source_url']): r for r in REVIEWED}
+
+
 def provenance(url, org, metadata=None):
     info = REGISTRY[org]
     record = next((r for r in CURATED + NZ_CURATED if r['source_url'] == url), {})
+    review = REVIEWED_BY_URL.get(layer_key(url), {})
+    if review.get('licence') or review.get('licence_note'):
+        record = {k: v for k, v in record.items() if k not in {'licence', 'licence_note'}} | review
+    else:
+        record = record | review
     licence = record.get('licence') if record else info.get('licence')
     if licence and UNKNOWN_LICENCE.search(licence):
         licence = None
@@ -71,7 +88,7 @@ def provenance(url, org, metadata=None):
     edited = (metadata.get('editingInfo') or {}).get('lastEditDate')
     if edited is not None:
         result['latest_data'] = timestamp(edited)
-    for key in ('caveat', 'licence_note'):
+    for key in ('caveat', 'licence_note', 'units', 'repeated_rows'):
         if record.get(key):
             result[key] = record[key]
     return result
@@ -144,12 +161,13 @@ def upstream_code(code):
     return 2 if code in {400, 404} else 4 if code in {403, 406, 429, 451, 498, 499} else 5
 
 
-def fetch(url, params=None, kind='layer', query=False, timeout=None):
+def fetch(url, params=None, kind='layer', query=False, timeout=None, operation=None):
     _, url = validate_url(url, kind)
     budget = ACTIVE_BUDGET or RequestBudget(timeout or 10)
     budget.check()
     seconds = timeout or budget.timeout
-    request_url = url + ('/query' if query else '') + '?' + urllib.parse.urlencode({'f': 'json', **(params or {})})
+    operation = '/query' if query else '/identify' if operation == 'identify' else ''
+    request_url = url + operation + '?' + urllib.parse.urlencode({'f': 'json', **(params or {})})
     if len(request_url.encode()) >= 8192:
         raise ClientError('query URL exceeds 8 KB; reduce fields or where expression')
     request = urllib.request.Request(request_url, headers={'User-Agent': 'TheColab-nz-arcgis/1.0', 'Accept': 'application/json'})
@@ -173,7 +191,7 @@ def fetch(url, params=None, kind='layer', query=False, timeout=None):
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         budget.check()
         reason = exc.reason if isinstance(exc, urllib.error.URLError) else exc
-        hint = 'narrow --bbox/--where or raise --timeout' if query else 'raise --timeout or retry later' if kind == 'layer' else 'retry later'
+        hint = 'narrow --bbox/--where or raise --timeout' if operation else 'raise --timeout or retry later' if kind == 'layer' else 'retry later'
         message = f'upstream timed out after {seconds}s; {hint}' if isinstance(reason, TimeoutError) else f'network error: upstream unavailable ({type(reason).__name__})'
         raise ClientError(message, 5, 'upstream_http_failure') from None
     try:
@@ -231,16 +249,44 @@ def fields(value):
     return value
 
 
-def query_fields(org, value):
-    allowed = REGISTRY[org].get('field_allowlist')
+def layer_rule(org, url, metadata=None):
+    """Return (approved fields or None for all, hidden field names), or refuse the layer.
+
+    Called before any request with metadata=None, then again with the metadata.
+    """
+    review = REVIEWED_BY_URL.get(layer_key(url))
+    allowed = REGISTRY[org].get('field_allowlist') or (review and review['fields'])
+    if allowed:
+        if review and metadata and not REGISTRY[org].get('field_allowlist'):
+            # A republished layer may rename its row number. That is a number, never a name.
+            allowed = allowed + [f['name'] for f in metadata.get('fields') or [] if f.get('type') == 'esriFieldTypeOID' and f.get('name') not in allowed]
+        return allowed, set()
+    names = [urllib.parse.unquote(s) for s in url.split('/rest/services/', 1)[-1].split('/') if s not in SERVER_TYPES]
+    fields_seen = []
+    if metadata is not None:
+        names.append(metadata.get('name'))
+        fields_seen = [f for f in metadata.get('fields') or [] if isinstance(f, dict) and isinstance(f.get('name'), str)]
+    if REGISTRY[org].get('reviewed_only') or field_policy.sensitive_name(*names) or field_policy.person_fields(fields_seen):
+        raise ClientError("privacy restriction: this layer's fields have not been reviewed for people's names, so it cannot be read. "
+                          "List reviewed layers with: layers --curated reviewed", 7, 'unreviewed_fields')
+    return None, {f.lower() for f in field_policy.staff_fields(fields_seen)}
+
+
+def query_fields(org, value, allowed=None, hidden=()):
+    strict = REGISTRY[org].get('field_allowlist')
+    allowed = strict or allowed
     if not allowed:
-        return value if value is not None else '*'
-    if value is None:
+        value = value if value is not None else '*'
+        if any(s.strip().lower() in hidden for s in value.split(',')):
+            raise ClientError(f"{org} privacy restriction: staff-name fields ({', '.join(sorted(hidden))}) are withheld")
+        return value
+    if value is None or (value == '*' and not strict):
         return ','.join(allowed)
+    canonical = {f.lower(): f for f in allowed}
     selected = [s.strip().lower() for s in value.split(',')]
-    if any(s not in allowed for s in selected):
-        raise ClientError(f"{org} privacy restriction: --fields must use only {','.join(allowed)}; * and other fields are refused")
-    return ','.join(selected)
+    if any(s not in canonical for s in selected):
+        raise ClientError(f"{org} privacy restriction: --fields must use only {','.join(allowed)}; {'* and ' if strict else ''}other fields are refused")
+    return ','.join(canonical[s] for s in selected)
 
 
 # Conservative tokenizer for --where on field-restricted organisations. Anything
@@ -253,9 +299,11 @@ WHERE_TOKEN = re.compile(r"""\s*(?:
   | (?P<op><>|!=|<=|>=|=|<|>|\(|\)|,)
 )""", re.X | re.A)
 WHERE_KEYWORDS = {'and', 'or', 'not', 'in', 'is', 'null', 'like', 'between', 'date', 'timestamp'}
+# Reviewed layers also take harmless functions and date arithmetic; never SELECT.
+REVIEWED_KEYWORDS = WHERE_KEYWORDS | {'upper', 'lower', 'current_timestamp', 'current_date', 'interval', 'day', 'month', 'year', 'hour'}
 
 
-def query_where(org, value):
+def query_where(org, value, allowed=None, hidden=()):
     """Refuse filters on fields outside a restricted organisation's allowlist.
 
     Filters, like outputs, can disclose private values (e.g. email LIKE 'a%'
@@ -263,19 +311,25 @@ def query_where(org, value):
     and a small keyword set are accepted. Function calls and subqueries are
     refused because their names are not allowlisted identifiers.
     """
-    allowed = REGISTRY[org].get('field_allowlist')
-    if not allowed:
+    strict = REGISTRY[org].get('field_allowlist')
+    if not (strict or allowed):
+        bare = re.sub(r"'(?:[^']|'')*'", ' ', value)
+        if hidden and ("'" in bare or {w.lower() for w in re.findall(r'\w+', bare)} & set(hidden)):
+            raise ClientError(f"{org} privacy restriction: --where may not use staff-name fields ({', '.join(sorted(hidden))})")
         return value
-    refusal = (f"{org} privacy restriction: --where may reference only {','.join(allowed)} "
+    shown = strict or allowed
+    allowed = {f.lower() for f in shown}
+    keywords = WHERE_KEYWORDS if strict else REVIEWED_KEYWORDS
+    refusal = (f"{org} privacy restriction: --where may reference only {','.join(shown)} "
                "with literals, comparison operators, parentheses and AND/OR/NOT/IN/IS/NULL/LIKE/BETWEEN/DATE/TIMESTAMP")
     position, tokens = 0, 0
     text = value.rstrip()
     while position < len(text):
-        match = WHERE_TOKEN.match(text, position)
+        match = WHERE_TOKEN.match(text, position) or (None if strict else re.compile(r'\s*[-+](?!-)').match(text, position))
         if not match or match.end() == position:
             raise ClientError(refusal)
-        ident = match.group('ident')
-        if ident is not None and ident.lower() not in allowed and ident.lower() not in WHERE_KEYWORDS:
+        ident = match.groupdict().get('ident')
+        if ident is not None and ident.lower() not in allowed and ident.lower() not in keywords:
             raise ClientError(refusal)
         position, tokens = match.end(), tokens + 1
     if not tokens:
@@ -283,10 +337,43 @@ def query_where(org, value):
     return value
 
 
-def filter_params(args, org):
-    result = {'where': query_where(org, args.where)}
+def circle(lat, lon, metres):
+    """A polygon just outside the circle, so nothing within the distance is missed (at most 0.4% over)."""
+    phi = math.radians(lat)
+    a, e2 = 6378137.0, 0.00669438
+    w = math.sqrt(1 - e2 * math.sin(phi) ** 2)
+    per_lat = math.radians(a * (1 - e2) / w ** 3)
+    per_lon = math.radians(a / w * math.cos(phi))
+    r = metres / math.cos(math.pi / 36)
+    ring = [[round(lon + r * math.sin(t) / per_lon, 6), round(lat + r * math.cos(t) / per_lat, 6)] for t in (i * math.pi / 18 for i in range(36))]
+    return json.dumps({'rings': [ring + [ring[0]]], 'spatialReference': {'wkid': 4326}}, separators=(',', ':'))
+
+
+def has_point(args):
+    return getattr(args, 'lat', None) is not None
+
+
+def check_spatial(args):
+    lat, lon, distance = (getattr(args, k, None) for k in ('lat', 'lon', 'distance'))
+    if (lat is None) != (lon is None):
+        raise ClientError('--lat and --lon must be used together')
+    if distance is not None and lat is None:
+        raise ClientError('--distance needs --lat and --lon')
+    if lat is not None and getattr(args, 'bbox', None):
+        raise ClientError('use either --bbox or --lat/--lon, not both')
+
+
+def filter_params(args, org, allowed=None, hidden=()):
+    result = {'where': query_where(org, args.where, allowed, hidden)}
     if args.bbox:
         result.update(geometry=args.bbox, geometryType='esriGeometryEnvelope', inSR=4326, spatialRel='esriSpatialRelIntersects')
+    elif has_point(args):
+        if args.distance:
+            # A polygon works on every server; servers without distance support silently ignore distance=.
+            result.update(geometry=circle(args.lat, args.lon, args.distance), geometryType='esriGeometryPolygon')
+        else:
+            result.update(geometry=f'{args.lon},{args.lat}', geometryType='esriGeometryPoint')
+        result.update(inSR=4326, spatialRel='esriSpatialRelIntersects')
     return result
 
 
@@ -393,15 +480,22 @@ def feature_oid(feature, attributes, oid):
 
 def query_layer(args, url, metadata):
     org, url = validate_url(url)
-    args.fields = query_fields(org, args.fields)
-    allowed = REGISTRY[org].get('field_allowlist')
-    params = {**filter_params(args, org), 'outFields': args.fields, 'returnGeometry': 'false' if args.format == 'csv' else 'true', 'outSR': 4326}
+    allowed, hidden = layer_rule(org, url, metadata)
+    defaulted = args.fields in {None, '*'} or args.fields == ','.join(allowed or ['*'])
+    args.fields = query_fields(org, args.fields, allowed, hidden)
+    published = {f['name'].lower() for f in metadata.get('fields') or [] if isinstance(f.get('name'), str)}
+    gone = [f for f in allowed or [] if published and f.lower() not in published]
+    if gone and defaulted:
+        args.fields = ','.join(f for f in args.fields.split(',') if f not in gone)
+        if not args.fields:
+            raise ClientError('source schema failure: none of the reviewed fields are published any more', 6, 'malformed_response')
+    params = {**filter_params(args, org, allowed, hidden), 'outFields': args.fields, 'returnGeometry': 'false' if args.format == 'csv' else 'true', 'outSR': 4326}
     oid = metadata.get('objectIdField') or metadata.get('objectIdFieldName')
     if not oid:
         oid = next((f['name'] for f in metadata.get('fields', []) if f.get('type') == 'esriFieldTypeOID'), None)
     if oid and not FIELD.fullmatch(oid):
         raise ClientError('source schema failure: invalid object ID field', 6)
-    if allowed and oid and oid.lower() not in allowed:
+    if allowed and oid and oid.lower() not in {f.lower() for f in allowed}:
         raise ClientError('source schema failure: object ID field is outside the organisation field allowlist', 6, 'malformed_response')
     if oid and args.fields != '*' and oid.lower() not in {s.strip().lower() for s in args.fields.split(',')}:
         params['outFields'] += ',' + oid
@@ -428,7 +522,9 @@ def query_layer(args, url, metadata):
             if output_fields is not None:
                 # Do not expose extra attributes even if upstream ignores outFields.
                 attributes = {k: v for k, v in attributes.items() if k.lower() in output_fields}
-                feature['properties' if fmt == 'geojson' else 'attributes'] = attributes
+            elif hidden:
+                attributes = {k: v for k, v in attributes.items() if k.lower() not in hidden}
+            feature['properties' if fmt == 'geojson' else 'attributes'] = attributes
             identity = feature_oid(feature, attributes, oid) if oid else None
             if oid and (type(identity) is not int or identity in seen or (requested is not None and identity not in requested)):
                 raise ClientError('source paging repeated, omitted or returned an unexpected object ID', 6, 'paging_failure')
@@ -441,7 +537,7 @@ def query_layer(args, url, metadata):
     try:
         if oid:
             # No outSR on the ID selection: reprojection must not remove IDs.
-            data = fetch(url, {**filter_params(args, org), 'returnIdsOnly': 'true', 'returnGeometry': 'false'}, query=True)
+            data = fetch(url, {**filter_params(args, org, allowed, hidden), 'returnIdsOnly': 'true', 'returnGeometry': 'false'}, query=True)
             ids = data.get('objectIds')
             if ids is None and data.get('objectIdFieldName'):
                 ids = []
@@ -482,7 +578,7 @@ def query_layer(args, url, metadata):
                 more = bool(page.get('exceededTransferLimit') or (page.get('properties') or {}).get('exceededTransferLimit')) or len(batch) == wanted
                 if not more or not supports or not batch:
                     break
-            total = record_count(url, filter_params(args, org))
+            total = record_count(url, filter_params(args, org, allowed, hidden))
             if len(features) < min(total, args.limit):
                 incomplete = True
                 reasons.append('returned fewer features than the count selection')
@@ -506,6 +602,294 @@ def query_layer(args, url, metadata):
         result['warnings'] = ['No object ID field; ordering and duplicate detection are unavailable.']
     if reasons:
         result['truncation_reasons'] = reasons
+    if hidden:
+        result['withheld_fields'] = sorted(hidden)
+    if gone and defaulted:
+        result.setdefault('warnings', []).append('The publisher no longer offers these reviewed fields: ' + ', '.join(gone))
+    return result
+
+
+# Which regional and district council areas a point (or circle) touches.
+AREAS_URL = 'https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Meshblock_Higher_Geographies_2026/FeatureServer/0'
+AREA_FIELDS = {'region': 'REGC2025_V1_00', 'region_name': 'REGC2025_V1_00_NAME', 'district': 'TA2026_V1_00', 'district_name': 'TA2026_V1_00_NAME'}
+
+
+def council_areas(args):
+    spatial = argparse.Namespace(where='1=1', bbox=None, lat=args.lat, lon=args.lon, distance=args.distance)
+    data = fetch(AREAS_URL, {**filter_params(spatial, 'stats'), 'outFields': ','.join(AREA_FIELDS.values()), 'returnDistinctValues': 'true', 'returnGeometry': 'false'}, query=True)
+    rows = [f.get('attributes') for f in list_value(data, 'features')]
+    if data.get('exceededTransferLimit') or not all(isinstance(r, dict) and AREA_FIELDS['region'] in r and AREA_FIELDS['district'] in r for r in rows):
+        raise ClientError('source schema failure: council area lookup is incomplete', 6, 'malformed_response')
+    return [{k: r.get(v) for k, v in AREA_FIELDS.items()} for r in rows]
+
+
+def covers(coverage, areas):
+    return any(a['region'] in coverage.get('regions', []) or a['district'] in coverage.get('districts', []) for a in areas)
+
+
+def project(lat, lon, wkid):
+    """WGS84 to the grids NZ layers declare extents in; None when the grid is not handled."""
+    if wkid in {4326, 4167}:
+        return lon, lat
+    if wkid in {3857, 102100}:
+        return 6378137.0 * math.radians(lon), 6378137.0 * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+    if wkid != 2193:
+        return None
+    a, f, k0 = 6378137.0, 1 / 298.257222101, 0.9996
+    e2 = f * (2 - f)
+    phi, lam = math.radians(lat), math.radians((lon - 173 + 180) % 360 - 180)
+    n = a / math.sqrt(1 - e2 * math.sin(phi) ** 2)
+    t, ep = math.tan(phi) ** 2, e2 / (1 - e2)
+    c, A = ep * math.cos(phi) ** 2, lam * math.cos(phi)
+    m = a * ((1 - e2/4 - 3*e2**2/64 - 5*e2**3/256) * phi - (3*e2/8 + 3*e2**2/32 + 45*e2**3/1024) * math.sin(2*phi)
+             + (15*e2**2/256 + 45*e2**3/1024) * math.sin(4*phi) - (35*e2**3/3072) * math.sin(6*phi))
+    x = 1600000 + k0 * n * (A + (1 - t + c) * A**3/6 + (5 - 18*t + t*t + 72*c - 58*ep) * A**5/120)
+    y = 10000000 + k0 * (m + n * math.tan(phi) * (A*A/2 + (5 - t + 9*c + 4*c*c) * A**4/24 + (61 - 58*t + t*t + 600*c - 330*ep) * A**6/720))
+    return x, y
+
+
+def inside_extent(metadata, args):
+    """True/False against the layer's own published extent, or None when it cannot be checked."""
+    extent = metadata.get('extent') or metadata.get('fullExtent') or {}
+    try:
+        box = [float(extent[k]) for k in ('xmin', 'ymin', 'xmax', 'ymax')]
+        reference = extent.get('spatialReference') or {}
+        xy = project(args.lat, args.lon, reference.get('latestWkid') or reference.get('wkid'))
+        if xy is None or not all(map(math.isfinite, box)) or box[0] > box[2] or box[1] > box[3]:
+            return None
+    except (KeyError, TypeError, ValueError):
+        return None
+    # Pad by the search distance (plus map-projection stretch) so the edge is never called outside.
+    degrees = abs(box[2]) <= 180 and (reference.get('wkid') in {4326, 4167})
+    pad = ((args.distance or 0) + 100) / math.cos(math.radians(args.lat)) / (111000 if degrees else 1)
+    return box[0] - pad <= xy[0] <= box[2] + pad and box[1] - pad <= xy[1] <= box[3] + pad
+
+
+def point_status(args, org, url, metadata, count, areas=None):
+    """Say whether an empty answer is a real 'nothing here' or a place the layer never covered."""
+    coverage = REVIEWED_BY_URL.get(layer_key(url), {}).get('coverage', {})
+    result = {'point': {'lat': args.lat, 'lon': args.lon, 'distance_m': args.distance or 0}}
+    if coverage.get('area'):
+        result['coverage'] = coverage['area']
+    if count:
+        return dict(result, point_status='feature_found')
+    if getattr(args, 'where', None) not in {None, '1=1'}:
+        result['note'] = 'The --where filter also applied, so this place may hold features that did not match it.'
+    try:
+        if coverage.get('regions') or coverage.get('districts'):
+            areas = council_areas(args) if areas is None else areas
+            here = sorted({a['district_name'] or '' for a in areas} | {a['region_name'] or '' for a in areas} - {''})
+            result.update(coverage_basis='council boundary', point_is_in=here)
+            if not covers(coverage, areas):
+                return dict(result, point_status='outside_coverage')
+        else:
+            inside = inside_extent(metadata, args)
+            result['coverage_basis'] = 'not checked: the layer publishes no usable extent' if inside is None else 'layer extent (a rectangle, so a gap inside it can still be unmapped)'
+            if inside is False:
+                return dict(result, point_status='outside_coverage')
+        if coverage.get('not_covered_url'):
+            plain = argparse.Namespace(where='1=1', bbox=None, lat=args.lat, lon=args.lon, distance=args.distance)
+            if record_count(coverage['not_covered_url'], filter_params(plain, org)):
+                return dict(result, point_status='outside_coverage', coverage_basis='the publisher marks this place as not mapped')
+    except ClientError as exc:
+        raise ClientError(f'the layer returned nothing here, but the coverage check failed, so this is not proof of absence: {exc}', exc.code, exc.category) from None
+    return dict(result, point_status='no_feature_at_point')
+
+
+def check_geometry(args, metadata):
+    if (getattr(args, 'bbox', None) or has_point(args)) and (metadata.get('type') == 'Table' or not metadata.get('geometryType')):
+        raise ClientError(('--lat/--lon' if has_point(args) else 'bbox') + ' not supported on tables; use --where')
+    if has_point(args) and not args.distance and metadata.get('geometryType') != 'esriGeometryPolygon':
+        raise ClientError('this layer holds points or lines, which an exact point almost never touches; add --distance METRES')
+
+
+NUMERIC = {'esriFieldTypeInteger', 'esriFieldTypeSmallInteger', 'esriFieldTypeBigInteger', 'esriFieldTypeDouble', 'esriFieldTypeSingle'}
+
+
+def layer_stats(args, org, url, metadata, allowed, hidden):
+    if not (metadata.get('supportsStatistics') or (metadata.get('advancedQueryCapabilities') or {}).get('supportsStatistics')):
+        raise ClientError('this layer does not support server-side statistics', 7)
+    published = {f['name'].lower(): f for f in list_value(metadata, 'fields') if isinstance(f.get('name'), str)}
+    def resolve(value, numeric=False):
+        if value == '*':
+            raise ClientError('name the fields to group by or add up; * is not accepted')
+        names = [n for n in (query_fields(org, value, allowed, hidden) if value else '').split(',') if n]
+        for name in names:
+            field = published.get(name.lower())
+            if name == '*' or not field:
+                raise ClientError(f'unknown field {name}; run describe to list fields')
+            if numeric and field.get('type') not in NUMERIC:
+                raise ClientError(f'cannot sum {name}: it is not a number field')
+        return [published[n.lower()]['name'] for n in names]
+    groups, sums = resolve(args.group_by), resolve(args.sum, True)
+    oid = next((f['name'] for f in published.values() if f.get('type') == 'esriFieldTypeOID'), None) or metadata.get('objectIdField')
+    if not oid:
+        raise ClientError('this layer has no object ID field to count', 7)
+    review = REVIEWED_BY_URL.get(layer_key(url), {})
+    if sums and review.get('sum_allowed') is False:
+        raise ClientError(f"--sum refused: {review['repeated_rows']} The same volume or rate would be added many times.", 7, 'sum_would_double_count')
+    warnings = [review['repeated_rows']] if review.get('repeated_rows') else []
+    if sums and (args.bbox or has_point(args)):
+        warnings.append('Sums use the whole of every feature that touches the search area, not just the part inside it.')
+    wanted = [('row_count', 'count', oid)] + [(f'sum_{i}', 'sum', name) for i, name in enumerate(sums)]
+    params = {**filter_params(args, org, allowed, hidden), 'returnGeometry': 'false', 'outStatistics': json.dumps(
+        [{'statisticType': kind, 'onStatisticField': name, 'outStatisticFieldName': out} for out, kind, name in wanted])}
+    if groups:
+        params.update(groupByFieldsForStatistics=','.join(groups), orderByFields=('sum_0' if sums else 'row_count') + ' DESC')
+    data = fetch(url, params, query=True)
+    rows = []
+    for feature in list_value(data, 'features'):
+        found = {str(k).lower(): v for k, v in (feature.get('attributes') or {}).items()}
+        if any(k.lower() not in found for k in [out for out, _, _ in wanted] + groups) or type(found['row_count']) is not int:
+            raise ClientError('source schema failure: statistics reply lacks the requested columns', 6, 'malformed_response')
+        rows.append({'group': {g: found[g.lower()] for g in groups}, 'count': found['row_count'],
+                     **({'sums': {name: found[f'sum_{i}'] for i, name in enumerate(sums)}} if sums else {})})
+    cut = bool(data.get('exceededTransferLimit'))
+    total = record_count(url, filter_params(args, org, allowed, hidden)) if cut else sum(r['count'] for r in rows)
+    result = dict(matched_count=total, group_count=None if cut else len(rows), returned_groups=min(len(rows), args.top),
+                  truncated=cut or len(rows) > args.top, incomplete=cut)
+    if warnings:
+        result['warnings'] = warnings
+    if cut:
+        result['truncation_reasons'] = ['the server returned only its first groups, so the number of groups is unknown']
+    return rows[:args.top], result
+
+
+def identify_image(args, org, url):
+    allowed, _ = layer_rule(org, url)
+    if args.where:
+        query_where(org, args.where, allowed)  # refuse private filters before any request
+    metadata = fetch(url, kind='service')
+    if 'bandCount' not in metadata:
+        raise ClientError('source schema failure: service has no image bands', 6, 'malformed_response')
+    allowed, hidden = layer_rule(org, url, metadata)
+    where = query_where(org, args.where, allowed, hidden) if args.where else None
+    # Without its own spatial reference the server reads the point in the image grid and answers NoData.
+    params = {'geometry': json.dumps({'x': args.lon, 'y': args.lat, 'spatialReference': {'wkid': 4326}}), 'geometryType': 'esriGeometryPoint',
+              'returnGeometry': 'false', 'returnCatalogItems': 'true'}
+    if where:
+        params['mosaicRule'] = json.dumps({'mosaicMethod': 'esriMosaicNone', 'where': where})
+    data = fetch(url, params, kind='service', operation='identify')
+    if 'value' not in data:
+        raise ClientError('source schema failure: identify reply has no value', 6, 'malformed_response')
+    def number(value):
+        parts = [p.strip() for p in str(value).split(',')]
+        if any(p.lower() in {'nodata', '', 'none'} for p in parts):
+            return None
+        try:
+            parsed = [float(p) for p in parts]
+        except ValueError:
+            raise ClientError('source schema failure: identify returned a value that is not a number', 6, 'malformed_response') from None
+        return parsed[0] if len(parsed) == 1 else parsed
+    items = (data.get('catalogItems') or {}).get('features') or []
+    values = (data.get('properties') or {}).get('Values') or []
+    if items and len(items) != len(values):
+        raise ClientError('source schema failure: image values and rasters do not line up', 6, 'malformed_response')
+    keep = {f.lower() for f in allowed or []}
+    rows = []
+    for item, value in zip(items, values):
+        attributes = item.get('attributes') or {}
+        if attributes.get('Category') not in {None, 0, 1}:
+            continue  # overviews repeat the source rasters
+        shown = {k: v for k, v in attributes.items() if (k.lower() in keep if keep else k.lower() not in hidden)}
+        if number(value) is not None:
+            rows.append({'value': number(value), 'raster': shown})
+    if not items and number(data['value']) is not None:
+        rows = [{'value': number(data['value']), 'raster': {}}]
+    cap = metadata.get('maxRecordCount')
+    cut = isinstance(cap, int) and len(items) >= cap
+    result = dict(matched_count=len(rows), truncated=cut or len(rows) > args.limit, incomplete=cut)
+    status = point_status(args, org, url, metadata, len(rows))
+    status['point_status'] = {'feature_found': 'value_found', 'no_feature_at_point': 'no_value_at_point'}.get(status['point_status'], status['point_status'])
+    if not rows and where and status['point_status'] == 'no_value_at_point':
+        status['note'] = 'No raster matched --where at this point. Check the filter values before reading this as missing data.'
+    return metadata, rows[:args.limit], {**result, **status}
+
+
+def look_up(args, target, distance, areas=None):
+    """One layer's answer at a point, as a record that carries its own source and status."""
+    org, url = validate_url(target)
+    query = argparse.Namespace(where='1=1', bbox=None, lat=args.lat, lon=args.lon, distance=distance or None, fields=None, limit=args.limit, format='csv')
+    review = REVIEWED_BY_URL.get(layer_key(url), {})
+    coverage = review.get('coverage', {})
+    base = dict(layer=review.get('name'), **provenance(url, org))
+    if areas is not None and (coverage.get('regions') or coverage.get('districts')) and not covers(coverage, areas):
+        return dict(base, **point_status(query, org, url, {}, 0, areas), matched_count=0, features=[])
+    layer_rule(org, url)
+    metadata = fetch(url)
+    if metadata.get('type') != 'Feature Layer':
+        raise ClientError(f"not a queryable feature layer (type {metadata.get('type')})", 7)
+    check_geometry(query, metadata)
+    if metadata.get('geometryType') == 'esriGeometryPoint':
+        query.format = 'json'  # coordinates are useful for points; polygons can be megabytes
+    data = query_layer(query, url, metadata)
+    status = point_status(query, org, url, metadata, data['matched_count'], areas)
+    return dict(dict(base, layer=review.get('name') or metadata.get('name')), **provenance(url, org, metadata), **status,
+                **{k: data[k] for k in ('matched_count', 'feature_count', 'truncated', 'incomplete', 'truncation_reasons', 'warnings') if k in data}, features=data['features'])
+
+
+def at_point(args):
+    preset = PRESETS.get(args.target)
+    if not preset and not args.target.startswith('https://'):
+        raise ClientError(f"unknown preset {args.target}; choose {', '.join(PRESETS)} or give a layer URL")
+    if not preset:
+        row = look_up(args, args.target, args.distance)
+        meta = {k: row[k] for k in ('source_url', 'publisher', 'retrieved_at', 'licence', 'licence_note', 'latest_data', 'caveat') if k in row}
+        return dict(result_envelope([row], meta), complete=not row.get('incomplete', False))
+    rows, errors, areas = [], [], None
+    try:
+        areas = council_areas(args)
+    except ClientError as exc:
+        errors.append(exc)
+    for layer in preset['layers']:
+        distance = layer['distance'] if args.distance is None else args.distance
+        try:
+            # The council lookup used the caller's distance; a preset's own distance needs its own check.
+            rows.append(look_up(args, layer['url'], distance, areas if areas is not None and not (distance and args.distance is None) else None))
+        except ClientError as exc:
+            errors.append(exc)
+            org, url = validate_url(layer['url'])
+            review = REVIEWED_BY_URL.get(layer_key(url), {})
+            rows.append(dict(layer=review.get('name'), **provenance(url, org), point_status='request_failed', error=dict(code=exc.code, type=ERROR_TYPES[exc.code], message=str(exc)), features=[]))
+    failed = sum(r['point_status'] == 'request_failed' for r in rows)
+    if failed == len(rows):
+        raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category)
+    result = result_envelope(rows, cached_meta('presets.json', timestamp()))
+    return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(r.get('incomplete') for r in rows))
+
+
+PLACE_NAMES_URL = 'https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Place_Names/FeatureServer/0'
+PLACE_FIELDS = 'name,status,feat_type,land_district,territorial_authority,maori_name,info_origin,info_description,nzgb_ref,crd_latitude,crd_longitude'
+MACRONS = dict(zip('aeiou', 'āēīōū'))
+
+
+def fold(text):
+    return ''.join(c for c in unicodedata.normalize('NFD', str(text)) if not unicodedata.combining(c)).casefold()
+
+
+def place_filter(text):
+    """The Gazetteer search is macron-sensitive ('Taupo' misses 'Taupō'), so ask for both spellings."""
+    plain = re.sub(r'\s+', ' ', fold(text)).strip()
+    if len(plain) < 3 or not re.fullmatch(r"[a-z0-9 '’\-./()]+", plain):
+        raise ClientError('give a place name of at least three letters, without wildcards')
+    spots = [i for i, c in enumerate(plain) if c in MACRONS]
+    variants = ['']
+    for i, c in enumerate(plain):
+        options = [c, MACRONS[c]] if i in spots[:4] else ['_'] if c in MACRONS else [c]
+        variants = [v + o for v in variants for o in options]
+    return plain, ' OR '.join("name LIKE '%" + v.replace("'", "''") + "%'" for v in variants)
+
+
+def find_places(args):
+    plain, where = place_filter(args.name)
+    org, url = validate_url(PLACE_NAMES_URL)
+    metadata = fetch(url)
+    data = query_layer(argparse.Namespace(where=where, bbox=None, lat=None, lon=None, distance=None, fields=PLACE_FIELDS, limit=1000, format='csv'), url, metadata)
+    rows = [f['attributes'] for f in data['features'] if plain in fold(f['attributes'].get('name') or '')]
+    rows.sort(key=lambda r: (fold(r['name']) != plain, not fold(r['name']).startswith(plain), not str(r.get('status')).startswith('Official'), fold(r['name'])))
+    result = dict(result_envelope(rows[:args.limit], provenance(url, org, metadata)), matched_count=len(rows), truncated=data['truncated'] or len(rows) > args.limit, incomplete=data['incomplete'] or data['truncated'])
+    if data['truncated']:
+        result['truncation_reasons'] = [f"{data['matched_count']} names matched and only 1000 were read: use a longer name"]
     return result
 
 
@@ -514,10 +898,27 @@ class Parser(argparse.ArgumentParser):
         raise ClientError(message)
 
 
+def number_between(low, high):
+    def parse(value):
+        try:
+            n = float(value)
+            if not low <= n <= high:
+                raise ValueError
+        except ValueError:
+            raise argparse.ArgumentTypeError(f'must be a number between {low} and {high}') from None
+        return n
+    return parse
+
+
+def add_point(q, required=False):
+    q.add_argument('--lat', type=number_between(-90, 90), required=required, help='latitude in decimal degrees (WGS84), such as -43.53')
+    q.add_argument('--lon', type=number_between(-180, 180), required=required, help='longitude in decimal degrees (WGS84), such as 172.63')
+
+
 def parser():
     p = Parser(description=__doc__)
     sub = p.add_subparsers(dest='command', required=True)
-    for command in ['orgs', 'services', 'layers', 'describe', 'query', 'count', 'search']:
+    for command in ['orgs', 'services', 'layers', 'describe', 'query', 'count', 'search', 'stats', 'at', 'identify', 'presets', 'places']:
         q = sub.add_parser(command)
         q.add_argument('--json', action='store_true', help='emit machine-readable JSON with provenance')
         if command in {'services', 'layers'}:
@@ -527,15 +928,35 @@ def parser():
             q.add_argument('--root', type=int, choices=range(20), help='select a registry root by its zero-based index')
         if command == 'layers':
             q.add_argument('service', nargs='?', help='service name including FeatureServer/MapServer/ImageServer, or allowlisted service URL')
-            q.add_argument('--curated', choices=['akl', 'nz'])
+            q.add_argument('--curated', choices=['akl', 'nz', 'reviewed'], help='akl, nz, or reviewed: every layer whose fields were checked for personal names, with licence')
             q.add_argument('--publisher', choices=sorted(REGISTRY), help='filter a curated selection by organisation code')
+            q.add_argument('--topic', help='filter the reviewed selection by topic or name text, such as "water takes"')
             q.add_argument('--problem', choices=list(TAGS), help='; '.join(k + ': ' + v for k, v in TAGS.items()))
-        if command in {'describe', 'query', 'count'}:
+        if command in {'describe', 'query', 'count', 'stats', 'identify'}:
             q.add_argument('layer_url')
-            q.add_argument('--timeout', type=bounded(60), default=10, metavar='SECONDS', help='request timeout 1–60 seconds (default 10)')
-        if command in {'query', 'count'}:
+            q.add_argument('--timeout', type=bounded(60), default={'stats': 45, 'identify': 30}.get(command, 10), metavar='SECONDS', help='request timeout 1–60 seconds (default %(default)s)')
+        if command in {'query', 'count', 'stats'}:
             q.add_argument('--where', default='1=1', help='ArcGIS read-only SQL attribute filter')
             q.add_argument('--bbox', type=bbox, help='minLon,minLat,maxLon,maxLat (WGS84)')
+        if command in {'query', 'count', 'stats', 'at', 'identify'}:
+            add_point(q, required=command in {'at', 'identify'})
+        if command in {'query', 'count', 'stats', 'at'}:
+            q.add_argument('--distance', type=number_between(1, 50000), metavar='METRES', help='search radius around --lat/--lon, 1 to 50000 m')
+        if command == 'stats':
+            q.add_argument('--group-by', type=fields, help='comma-separated fields to group by')
+            q.add_argument('--sum', type=fields, help='comma-separated number fields to add up')
+            q.add_argument('--top', type=bounded(2000), default=50, help='largest groups to return (default 50); truncation is reported')
+        if command == 'identify':
+            q.set_defaults(distance=None)
+            q.add_argument('--where', help='filter on raster attributes; describe lists them')
+            q.add_argument('--limit', type=bounded(1000), default=100)
+        if command == 'at':
+            q.add_argument('target', help='a preset name (see presets) or a layer URL')
+            q.add_argument('--limit', type=bounded(200), default=20, help='features returned per layer (default 20)')
+            q.add_argument('--timeout', type=bounded(60), default=15, metavar='SECONDS')
+        if command == 'places':
+            q.add_argument('name', help='all or part of a place name, with or without macrons')
+            q.add_argument('--limit', type=bounded(200), default=20)
         if command == 'query':
             q.add_argument('--fields', type=fields, help='comma-separated fields (default *; restricted organisations use their field allowlist)')
             q.add_argument('--limit', type=bounded(10000), default=100)
@@ -551,16 +972,33 @@ def execute(args):
     global ACTIVE_BUDGET
     ACTIVE_BUDGET = RequestBudget(getattr(args, 'timeout', 10))
     command = args.command
+    check_spatial(args)
+    if command == 'presets':
+        return result_envelope([dict(preset=k, description=v['description'], note=v['note'],
+                                     layers=[dict(name=REVIEWED_BY_URL[layer_key(x['url'])]['name'], source_url=x['url'], default_distance_m=x['distance'], coverage=REVIEWED_BY_URL[layer_key(x['url'])]['coverage']['area']) for x in v['layers']])
+                                for k, v in PRESETS.items()], cached_meta('presets.json', max(r['verified_at'] for r in REVIEWED)))
+    if command == 'places':
+        return find_places(args)
+    if command == 'at':
+        return at_point(args)
+    if command == 'identify':
+        org, url = validate_url(args.layer_url, 'service')
+        if not url.endswith('/ImageServer'):
+            raise ClientError('identify needs an ImageServer URL; use at, query or count for feature layers')
+        metadata, rows, extra = identify_image(args, org, url)
+        return dict(result_envelope(rows, provenance(url, org, metadata)), **extra)
     if command == 'orgs':
         verified = max(r['verified_at'] for r in VERIFICATION if r['org'] in REGISTRY and r.get('ok'))
-        records = [dict(org=k, roots=v['roots'], publisher=v['publisher']) for k, v in REGISTRY.items()]
+        records = [dict(org=k, roots=v['roots'], publisher=v['publisher'], reviewed_layers_only=bool(v.get('reviewed_only'))) for k, v in REGISTRY.items()]
         return result_envelope(records, cached_meta('orgs.json', verified))
     if command == 'layers' and args.curated:
         if args.org or args.service:
             raise ClientError('use layers --curated akl without organisation or service arguments')
-        selected = CURATED if args.curated == 'akl' else CURATED + NZ_CURATED
-        rows = [dict(r) for r in selected if (not args.problem or args.problem in r['problem_tags']) and (not args.publisher or args.publisher == r['org'])]
-        meta = cached_meta('layers-auckland.json', max(r['verified_at'] for r in selected))
+        if args.topic and args.curated != 'reviewed':
+            raise ClientError('--topic requires --curated reviewed')
+        selected = {'akl': CURATED, 'nz': CURATED + NZ_CURATED, 'reviewed': REVIEWED}[args.curated]
+        rows = [dict(r) for r in selected if (not args.problem or args.problem in r['problem_tags']) and (not args.publisher or args.publisher == r['org']) and (not args.topic or fold(args.topic) in fold(r['topic'] + ' ' + r['name']))]
+        meta = cached_meta('reviewed-layers.json' if args.curated == 'reviewed' else 'layers-auckland.json', max(r['verified_at'] for r in selected))
         if args.curated == 'nz':
             meta['source_urls'] = [REPO_URL + filename for filename in ('layers-auckland.json', 'layers-nz.json')]
         return dict(result_envelope(rows, meta), curated=args.curated, problem=args.problem, tags=TAGS)
@@ -591,8 +1029,8 @@ def execute(args):
         root = REGISTRY[args.org]['roots'][args.root or 0]
         return dict(result_envelope(rows, provenance(root, args.org)), **result)
     if command == 'layers':
-        if args.problem or args.publisher:
-            raise ClientError('--problem and --publisher require --curated akl or nz')
+        if args.problem or args.publisher or args.topic:
+            raise ClientError('--problem, --publisher and --topic require --curated')
         if not args.org or not args.service:
             raise ClientError('layers requires an organisation and service, or --curated akl')
         url = args.service if args.service.startswith('https://') else REGISTRY[args.org]['roots'][0] + '/' + '/'.join(urllib.parse.quote(s, safe='-_.()') for s in args.service.split('/'))
@@ -606,6 +1044,10 @@ def execute(args):
         if not any(k in metadata for k in ('layers', 'bandCount')):
             raise ClientError('source schema failure: service has no layers or image bands', 6)
         row = dict(name=metadata.get('name') or url.split('/')[-2], kind='service', server_type=url.rsplit('/', 1)[-1], capabilities=metadata.get('capabilities'), extent=metadata.get('fullExtent') or metadata.get('extent'), spatial_reference=metadata.get('spatialReference'), service_item_id=metadata.get('serviceItemId'), tile_only='TilesOnly' in (metadata.get('capabilities') or '').split(','))
+        if 'bandCount' in metadata and metadata.get('fields'):
+            allowed, hidden = layer_rule(org, url, metadata)
+            keep = {f.lower() for f in allowed or []}
+            row['catalogue_fields'] = [{'name': f['name'], 'type': f.get('type')} for f in list_value(metadata, 'fields') if (f['name'].lower() in keep if keep else f['name'].lower() not in hidden)]
         for key in ('layers', 'tables', 'bandCount', 'pixelType', 'pixelSizeX', 'pixelSizeY', 'minValues', 'maxValues'):
             if key in metadata:
                 if key in {'layers', 'tables'}:
@@ -613,33 +1055,55 @@ def execute(args):
                 row[key] = metadata[key]
         return result_envelope([row], provenance(url, org, metadata))
     org, url = validate_url(args.layer_url)
+    allowed, _ = layer_rule(org, url)
     if command == 'query':
-        args.fields = query_fields(org, args.fields)
-    if command in {'query', 'count'}:
+        args.fields = query_fields(org, args.fields, allowed)
+    if command in {'query', 'count', 'stats'}:
         # Refuse private-field filters before any request, including metadata.
-        query_where(org, args.where)
+        query_where(org, args.where, allowed)
+    if command == 'stats':
+        for value in (args.group_by, args.sum):
+            if value:
+                query_fields(org, value, allowed)
     metadata = fetch(url)
     if metadata.get('type') not in {'Feature Layer', 'Table'}:
         raise ClientError(f"not a queryable feature layer (type {metadata.get('type')})", 7)
-    if getattr(args, 'bbox', None) and (metadata.get('type') == 'Table' or not metadata.get('geometryType')):
-        raise ClientError('bbox not supported on tables; use --where')
+    check_geometry(args, metadata)
+    allowed, hidden = layer_rule(org, url, metadata)
     source = provenance(url, org, metadata)
     if command == 'describe':
         oid = metadata.get('objectIdField') or metadata.get('objectIdFieldName')
         described_fields = list_value(metadata, 'fields')
-        allowed = REGISTRY[org].get('field_allowlist')
-        if allowed:
-            described_fields = [f for f in described_fields if f.get('name', '').lower() in allowed]
-            if oid and oid.lower() not in allowed:
+        withheld = sorted(hidden)
+        if allowed or hidden:
+            keep = {f.lower() for f in allowed or []}
+            kept = [f for f in described_fields if (f.get('name', '').lower() in keep if keep else f.get('name', '').lower() not in hidden)]
+            withheld = [f.get('name') for f in described_fields if f not in kept]
+            described_fields = kept
+            if keep and oid and oid.lower() not in keep:
                 raise ClientError('source schema failure: object ID field is outside the organisation field allowlist', 6, 'malformed_response')
         row = dict(name=metadata.get('name'), fields=described_fields, geometry_type=metadata.get('geometryType'), object_id_field=oid, record_count=record_count(url), editingInfo=metadata.get('editingInfo'), max_record_count=metadata.get('maxRecordCount'), supports_pagination=metadata.get('advancedQueryCapabilities', {}).get('supportsPagination', False))
+        if withheld:
+            row['withheld_fields'] = withheld
         result = result_envelope([row], source)
         if not oid:
             result.update(ordering='unordered', warnings=['No object ID field; ordering and duplicate detection are unavailable.'])
         return result
     if command == 'count':
-        return result_envelope([dict(count=record_count(url, filter_params(args, org)))], source)
+        count = record_count(url, filter_params(args, org, allowed, hidden))
+        extra = point_status(args, org, url, metadata, count) if has_point(args) else {}
+        repeated = REVIEWED_BY_URL.get(layer_key(url), {}).get('repeated_rows')
+        if repeated:
+            extra['warnings'] = [repeated]
+        return dict(result_envelope([dict(count=count)], source), **extra)
+    if command == 'stats':
+        rows, extra = layer_stats(args, org, url, metadata, allowed, hidden)
+        if has_point(args):
+            extra.update(point_status(args, org, url, metadata, extra['matched_count']))
+        return dict(result_envelope(rows, source), **extra)
     data = query_layer(args, url, metadata)
+    if has_point(args):
+        data.update(point_status(args, org, url, metadata, data.get('matched_count', data['feature_count'])))
     features = data.pop('features')
     envelope = geojson_envelope(features, source) if args.format == 'geojson' else result_envelope(features, source)
     return dict(envelope, **data)
@@ -669,12 +1133,52 @@ def print_terms(record):
         print(f"  Licence note: {record['licence_note']}")
     if record.get('caveat'):
         print(f"  Caveat: {record['caveat']}")
+    if record.get('units'):
+        print(f"  Units: {record['units']}")
+    if record.get('repeated_rows'):
+        print(f"  Rows: {record['repeated_rows']}")
 
 
 def human_output(command, result):
     rows = result['results']
     meta = result['meta']
-    if command == 'orgs':
+    if command == 'presets':
+        for row in rows:
+            print(f"{row['preset']}: {row['description']}")
+            print(f"  Note: {row['note']}")
+    elif command == 'places':
+        for row in rows:
+            print(f"{row['name']} ({row['feat_type']}, {row['status']}) {row['crd_latitude']},{row['crd_longitude']} {row.get('territorial_authority') or row.get('land_district') or ''}")
+            if row.get('info_origin'):
+                print(f"  Origin: {row['info_origin'][:300]}")
+        print(f"Returned {len(rows)} of {result['matched_count']} names; truncated={result['truncated']}")
+        print_terms(meta)
+    elif command == 'at':
+        for row in rows:
+            print(f"{row['layer']}: {row['point_status']}" + (f" ({row['matched_count']} matched, {len(row['features'])} shown)" if row['features'] else ''))
+            if row.get('error'):
+                print(f"  Error: {row['error']['message']}")
+            for feature in row['features']:
+                print('  ' + json.dumps({k: v for k, v in feature['attributes'].items() if v not in (None, '', ' ')}, ensure_ascii=False, allow_nan=False))
+            print(f"  Source: {row['publisher']} — {row['source_url']}")
+            print_terms(row)
+        if result.get('note'):
+            print(f"Note: {result['note']}")
+        if not result['complete']:
+            print('INCOMPLETE: at least one layer failed or was cut short.')
+        return
+    elif command == 'identify':
+        print(f"{result['point_status']}: {len(rows)} of {result['matched_count']} values; truncated={result['truncated']}")
+        for row in rows:
+            print(f"  {row['value']}  " + json.dumps(row['raster'], ensure_ascii=False, allow_nan=False))
+        print_terms(meta)
+    elif command == 'stats':
+        for row in rows:
+            label = ', '.join('(blank)' if v is None else str(v) for v in row['group'].values()) or 'all rows'
+            print(f"{label}: {row['count']}" + ''.join(f"; sum {k}={v}" for k, v in row.get('sums', {}).items()))
+        print(f"{result['returned_groups']} of {result['group_count'] if result['group_count'] is not None else 'an unknown number of'} groups; {result['matched_count']} rows; truncated={result['truncated']}")
+        print_terms(meta)
+    elif command == 'orgs':
         for row in rows:
             print(f"{row['org']}: {row['publisher']}")
             for i, root in enumerate(row['roots']):
@@ -700,6 +1204,8 @@ def human_output(command, result):
         print_terms(meta)
         for field in row['fields']:
             print(f"  {field['name']}: {field['type']} ({field.get('alias', '')})")
+        if row.get('withheld_fields'):
+            print(f"  Withheld for privacy: {', '.join(row['withheld_fields'])}")
     elif command == 'count':
         print(f"Count: {rows[0]['count']}")
     else:
@@ -707,13 +1213,17 @@ def human_output(command, result):
         print_terms(meta)
         for row in rows[:5]:
             print('  ' + json.dumps(row['attributes'], ensure_ascii=False, allow_nan=False))
+    if command != 'identify' and result.get('point_status'):
+        print(f"At this point: {result['point_status']}")
     print(f"Source: {meta['publisher']} — {meta['source_url']}")
 
 
 def error_meta(args):
+    if args and args.command == 'at' and args.target.startswith('https://'):
+        args.layer_url = args.target
     if args and getattr(args, 'layer_url', None):
         try:
-            kind = 'service' if args.command == 'describe' and args.layer_url.rstrip('/').rsplit('/', 1)[-1] in SERVER_TYPES else 'layer'
+            kind = 'service' if args.command in {'describe', 'identify'} and args.layer_url.rstrip('/').rsplit('/', 1)[-1] in SERVER_TYPES else 'layer'
             org, url = validate_url(args.layer_url, kind, allow_robots_disallowed=True)
             return provenance(url, org)
         except ClientError:
@@ -761,6 +1271,8 @@ def main(argv=None):
         if machine:
             error = error_envelope(exc.code, str(exc), error_meta(args), retry_after=exc.details.get('retry_after'))
             error['error']['reason'] = exc.category
+            if args and has_point(args) and exc.code in {4, 5, 6}:
+                error['point_status'] = 'request_failed'
             print(json.dumps(error, ensure_ascii=False, allow_nan=False))
         else:
             print(str(exc).replace('\n', ' '), file=sys.stderr)
