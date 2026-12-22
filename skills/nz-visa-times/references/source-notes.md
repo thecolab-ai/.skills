@@ -19,7 +19,7 @@ robots.txt allows the pages used here. It disallows `/_visa-search/`, which serv
 - Monthly page: 18 visa types in 4 groups, each with a "last 4 weeks" table and a 6-month table.
 - Weekly pages, under `/process-to-apply/waiting-for-a-visa/processing-a-visa-application/how-long-it-takes-to-process-an-application/`: visitor and NZeTA, work, employer and job check, student, resident. Each says "This page is updated weekly".
 
-One command reads one page.
+One command reads one page. The site's bot check (Incapsula) refuses some automated requests. On 22 December 2026 every command worked at first. About 25 minutes later the site refused this skill from two networks, one of them in New Zealand. The skill reports that as an error (exit code 4) and does not try to get around it.
 
 ## Reading rules
 
