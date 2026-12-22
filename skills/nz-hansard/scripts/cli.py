@@ -176,19 +176,21 @@ def load_sitting(sitting_date: str, stamp: str, daily: dict | None = None) -> di
 def _filter_record(command: str, args: argparse.Namespace, record: dict[str, object]) -> list[dict[str, object]]:
     if command == "speaker":
         wanted = name_tokens(args.name)
-        return [turn for turn in record["turns"] if wanted <= set(re.findall(r"\w+", fold(str(turn["speaker_as_published"]))))]
+        return [turn for turn in record["turns"] if wanted <= name_tokens(turn["speaker"])]
     needles = phrases(args.query)
     texts = ((item, " ".join(fold(f"{item['section']} {item['title']} {' '.join(item['subheadings'])} {item['text']}").split())) for item in record["debates"])
     return [item for item, text in texts if all(needle in text for needle in needles)]
 
 
 def check_speaker(args: argparse.Namespace, found: list) -> list:
-    """No speech is only an answer for a name Hansard knows; otherwise it may be a spelling mistake."""
-    if args.command == "speaker" and not found and not name_tokens(args.name) <= PRESIDING | TITLES:
-        try:
-            resolve_member(args.name, None)
-        except ManyMembers:
-            pass
+    """Check that a bounded speaker query identifies one MP or a presiding role."""
+    if args.command != "speaker" or name_tokens(args.name) <= PRESIDING | TITLES:
+        return found
+    people = {frozenset(name_tokens(turn["speaker"])): turn["speaker"] for turn in found}
+    if len(people) > 1:
+        raise ManyMembers(f"{args.name!r} matches {len(people)} MPs: " + "; ".join(sorted(people.values())[:15]))
+    if not people:
+        resolve_member(args.name, None)
     return found
 
 

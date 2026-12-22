@@ -460,13 +460,17 @@ def add_period(day: dt.date, count: int, unit: str) -> dt.date:
 
 def start_day(when: str, assent: dt.date | None) -> dt.date | None:
     """The calendar day a start phrase means, or None unless the whole phrase is understood."""
-    when = re.sub(r"^on (?:and after |the close of )?", "", when, flags=re.I)
+    close_of_day = re.match(r"^(?:on|at) the close of ", when, re.I)
+    when = when[close_of_day.end():] if close_of_day else re.sub(r"^on (?:and after )?", "", when, flags=re.I)
     if re.fullmatch(DATE, when, re.I):
         day, month, year = re.findall(rf"\d+|{MONTHS}", when, re.I)
         try:
-            return dt.date(int(year), MONTHS.split("|").index(month.title()) + 1, int(day))
-        except ValueError:
+            start = dt.date(int(year), MONTHS.split("|").index(month.title()) + 1, int(day))
+            return start + dt.timedelta(days=1) if close_of_day else start
+        except (ValueError, OverflowError):
             return None
+    if close_of_day:
+        return None
     if not assent:
         return None
     if re.fullmatch(ASSENT, when, re.I):

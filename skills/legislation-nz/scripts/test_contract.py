@@ -219,9 +219,9 @@ def act_xml(*provisions: tuple[str, str, str], assent: str = "2026-12-01") -> ET
     return ET.fromstring(f'<act date.assent="{assent}"><body>{body}</body></act>')
 
 
-def status_of(root: ET.Element, label: str = "10") -> str:
+def status_of(root: ET.Element, label: str = "10", today: dt.date = dt.date(2026, 12, 22)) -> str:
     cli = load_cli()
-    info = cli.commencement_info(root, dt.date(2026, 12, 22))
+    info = cli.commencement_info(root, today)
     whole = {"legal_status": "in_force", "is_latest_version": True}
     status, reason = cli.provision_status(cli.find_section(root, label), root, instrument=whole, commencement=info)
     assert status != "commencement_unconfirmed" or info is None or "commencement" in reason or "own words" in reason, reason
@@ -299,6 +299,17 @@ def check_only_a_settled_start_is_in_force() -> None:
     assert status_of(staged) == "commencement_unconfirmed"
 
 
+def check_end_of_day_commencement() -> None:
+    for phrase in ("on the close of", "at the close of"):
+        root = act_xml(
+            ("2", "Commencement", f"This Act comes into force on 21 December 2026, except that section 10 comes into force {phrase} 22 December 2026."),
+            ("10", "Duty", "A person must comply."),
+        )
+        for day in (21, 22):
+            assert status_of(root, today=dt.date(2026, 12, day)) == "commencement_unconfirmed", (phrase, day)
+        assert status_of(root, today=dt.date(2026, 12, 23)) == "in_force", phrase
+
+
 def check_unsettled_start_is_shown_with_its_text() -> None:
     pages = regulation_pages()
     pages[REG + "latest.xml/"] = fixture("regulation-2020-174-latest.xml")
@@ -347,6 +358,7 @@ CHECKS = [
     check_regulation_by_number_with_status,
     check_status_is_never_guessed,
     check_only_a_settled_start_is_in_force,
+    check_end_of_day_commencement,
     check_unsettled_start_is_shown_with_its_text,
     check_changes_since_date,
     check_agency_published_rules,

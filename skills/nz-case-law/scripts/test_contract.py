@@ -94,10 +94,25 @@ def check_supreme_court_names():
     assert data["coverage"]["complete"] is False, data["coverage"]
 
 
+def check_skipped_judgment_on_an_earlier_page_leaves_recent_incomplete():
+    first = (FIXTURES / "judgments-supreme.html").read_text(encoding="utf-8")
+    last = first.split('            <div class="judgment">', 1)[0] + "</div>"
+    last = last.replace("NZSC 196", "NZSC 179").replace("NZSC-196", "NZSC-179")
+    pages = {"start=10": last, "judgments-supreme": first}
+    code, data, err = run_cli(["recent", "--court", "NZSC", "--limit", "5"], pages)
+    assert code == 0 and data["coverage"] == {"pages_read": 2, "complete": True, "returned": 3}, (data, err)
+    pages["judgments-supreme"] = first.replace("17 December 2026", "Date pending")
+    code, data, err = run_cli(["recent", "--court", "NZSC", "--limit", "5"], pages)
+    assert code == 0 and len(data["data"]) == 2, (data, err)
+    assert data["coverage"] == {"pages_read": 2, "complete": False, "returned": 2}, data
+    assert any("1 judgment card(s)" in note and "could not be read" in note for note in data["warnings"]), data
+
+
 if __name__ == "__main__":
     status = run_contract_test(Path(__file__).resolve().parents[1])
     for check in (check_common_search_is_not_empty, check_empty_result_is_explained, check_a_judgment_on_the_page_read_is_found,
-                  check_clipped_or_unread_cases_are_not_complete, check_supreme_court_names):
+                  check_clipped_or_unread_cases_are_not_complete, check_supreme_court_names,
+                  check_skipped_judgment_on_an_earlier_page_leaves_recent_incomplete):
         try:
             check()
             print(f"[PASS] {check.__name__}")

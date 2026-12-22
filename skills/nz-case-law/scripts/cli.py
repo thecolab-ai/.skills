@@ -169,10 +169,12 @@ def main() -> int:
             page_url = url
             coverage = {"pages_read": 0, "complete": False}
             older = True
+            skipped_total = 0
             for _ in range(MAX_PAGES):
                 document = nzfetch.fetch_text(page_url, timeout=30, allowed_hosts=ALLOWED)
                 page_rows = parse_judgments(document, page_url, stamp, code)
                 skipped = count_judgment_cards(document) - len(page_rows)
+                skipped_total += skipped
                 if skipped:
                     notes.append(f"{skipped} judgment card(s) on {page_url} could not be read and are missing here.")
                 rows.extend(page_rows)
@@ -181,7 +183,7 @@ def main() -> int:
                 following = next_page_url(document, page_url)
                 if not following or len(rows) >= args.limit:
                     older = bool(following) or len(rows) > args.limit
-                    coverage["complete"] = not following and not skipped and len(rows) <= args.limit
+                    coverage["complete"] = not following and not skipped_total and len(rows) <= args.limit
                     break
                 page_url = following
         except nzfetch.RateLimited as exc:

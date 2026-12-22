@@ -293,11 +293,19 @@ def fetch_csv_rows(
         missing = sorted(set(required_columns) - headers)
         if missing:
             die(f"schema error: CSV from {url} missing required columns: {', '.join(missing)}", code=6)
-        rows = [row for row in reader if keep is None or keep(row)]
-        # These rows are added up. One that is not a number would silently make a total too small.
-        bad = next((row["Count"] for row in rows if as_int(row["Count"]) is None), None) if "Count" in headers else None
-        if bad is not None:
-            die(f"schema error: CSV from {url} has a count that is not a number: {bad!r}", code=6)
+        rows = []
+        for row in reader:
+            if "Quarter" in required_columns and row["Quarter"] is None:
+                die(f"schema error: CSV from {url} is missing Quarter on line {reader.line_num}", code=6)
+            if keep is not None and not keep(row):
+                continue
+            # A missing or unreadable count would silently reduce the total.
+            if "Count" in headers and as_int(row["Count"]) is None:
+                die(f"schema error: CSV from {url} has a count that is not a number: {row['Count']!r}", code=6)
+            missing = sorted(column for column in required_columns if row[column] is None)
+            if missing:
+                die(f"schema error: CSV from {url} is missing {', '.join(missing)} on line {reader.line_num}", code=6)
+            rows.append(row)
         return rows, final_url
     except csv.Error as e:
         die(f"invalid CSV from {url}: {e}", code=6)

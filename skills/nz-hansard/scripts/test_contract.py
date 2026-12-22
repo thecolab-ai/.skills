@@ -142,6 +142,23 @@ def test_bounded_modes_keep_full_text() -> None:
     assert code == 0 and [turn["debate_id"] for turn in payload["data"]] == ["2026-09-23-finance"]
 
 
+def test_bounded_speaker_requires_an_unambiguous_name() -> None:
+    transcript = (TRANSCRIPT.replace("RYAN HAMILTON (National—Hamilton East)", "KATIE NIMON (National—Napier)")
+                  .replace("Hon NICOLA WILLIS (Minister of Finance)", "CAMERON LUXTON (ACT)")
+                  .replace("Rt Hon CHRIS HIPKINS", "CAMERON BREWER (National—Upper Harbour)"))
+    for scope in (["--date", "2026-09-23"], ["--sittings", "1"]):
+        code, _, err = run(["speaker", "Cameron", *scope], feed(transcript=transcript))
+        assert code == 2 and "CAMERON LUXTON" in err["message"] and "CAMERON BREWER" in err["message"], err
+        code, _, err = run(["speaker", "Napier", *scope], feed(transcript=transcript))
+        assert code == 2 and "no MP matching" in err["message"], err
+        code, payload, err = run(["speaker", "Cameron Luxton", *scope], feed(transcript=transcript))
+        assert code == 0 and {turn["speaker"] for turn in payload["data"]} == {"CAMERON LUXTON"}, (payload, err)
+        code, payload, err = run(["speaker", "Madam Speaker", *scope], feed(transcript=transcript))
+        assert code == 0 and {turn["speaker"] for turn in payload["data"]} == {"SPEAKER"}, (payload, err)
+    code, _, err = run(["speaker", "Smith", "--date", "2026-09-23"], feed())
+    assert code == 2 and "matches 2 MPs" in err["message"], err
+
+
 def test_quotes_titles_and_punctuation_do_not_hide_matches() -> None:
     day = ["--date", "2026-09-23"]
     want = run(["search", "finance", *day], feed())[1]["total"]
@@ -156,7 +173,7 @@ def test_quotes_titles_and_punctuation_do_not_hide_matches() -> None:
         code, _, err = run(argv, feed())
         assert code == 2 and "no MP matching" in err["message"], (argv, err)
     # Known, or a presiding officer, but silent that day: a real answer of none.
-    for name in ("Craig Foss", "Smith", "Madam Speaker"):
+    for name in ("Craig Foss", "Madam Speaker"):
         code, payload, err = run(["speaker", name, *day], feed())
         assert code == 0, (name, err)
     bill = {**DEBATE, "title": "Children\u2019s Commissioner (2025\u201326) Bill"}

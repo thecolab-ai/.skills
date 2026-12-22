@@ -183,6 +183,21 @@ def test_history_still_works_and_is_dated() -> None:
     assert {i["Gender"]: i["count"] for i in data["breakdown"]} == {"Male": 8800, "Female": 6685}
 
 
+def test_historical_csv_rejects_a_row_truncated_before_count() -> None:
+    class TruncatedMSD(FakeMSD):
+        def __call__(self, url: str, **kwargs):
+            body, content_type, final_url = super().__call__(url, **kwargs)
+            assert body.endswith(b",856\r\n")
+            return body.removesuffix(b",856\r\n"), content_type, final_url
+
+    args = ("main-benefits", "--quarter", "Dec_19")
+    code, data, err = run(FakeMSD(), *args)
+    assert code == 0 and data["total_recipients"] == 15485, (data, err)
+    code, data, err = run(TruncatedMSD(), *args)
+    assert code == 6 and data["results"] == [] and data["error"]["type"] == "schema_failure", (code, data, err)
+    assert "count" in data["error"]["message"], data
+
+
 def test_breakdowns_and_subgroups() -> None:
     _, data, _ = run(FakeMSD(), "main-benefits", "--group", "jobseeker", "--age")
     assert data["breakdown"][0] == {"Age_Group": "18-24 years", "count": 47889}

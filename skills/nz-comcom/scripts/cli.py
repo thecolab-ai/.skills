@@ -527,8 +527,11 @@ def case_page_text(html: str) -> str:
                     collect(value)
 
     for raw in re.findall(r'<project-block\b[^>]*?\bproject="([^"]*)"', main.group(1), re.S):
+        timeline = htmllib.unescape(raw).strip()
+        if not timeline:
+            continue
         try:
-            collect(json.loads(htmllib.unescape(raw)))
+            collect(json.loads(timeline))
         except json.JSONDecodeError as exc:
             raise SchemaError("source schema changed: case timeline could not be read") from exc
     return " ".join(parts)
@@ -611,6 +614,7 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
 
     checked = 0
     unchecked: list[dict[str, Any]] = []
+    notes: list[str] = []
     loose: list[dict[str, Any]] = []
     for hit in hits:
         on_card = keyword_match(card_text(hit), keyword)
@@ -618,8 +622,13 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
             hit["match"] = "card_text"
         elif checked < CASE_MAX_PAGE_CHECKS:
             checked += 1
-            on_page = keyword_match(case_page_text(fetch(hit["url"])), keyword)
-            hit["match"] = "case_page" if on_page == "phrase" else "words_apart" if on_page or on_card else "fuzzy"
+            try:
+                on_page = keyword_match(case_page_text(fetch(hit["url"])), keyword)
+            except ApiError as exc:
+                notes.append(f"Could not check the detail for {hit['title']} ({hit['url']}): {exc}")
+                hit["match"] = "unchecked"
+            else:
+                hit["match"] = "case_page" if on_page == "phrase" else "words_apart" if on_page or on_card else "fuzzy"
         elif on_card:
             hit["match"] = "words_apart"
         else:
@@ -631,7 +640,6 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
     found = [hit for hit in hits if hit["match"] in {"card_text", "case_page", "words_apart"}]
     apart = sum(hit["match"] == "words_apart" for hit in found)
     unread = max(total - cards_read, 0)
-    notes = []
     if apart:
         notes.append(
             f"{apart} case(s) marked words_apart have the words of {keyword!r}, but not together. If it is a name, those cases may "
@@ -643,8 +651,7 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
         )
     if unchecked:
         notes.append(
-            f"{len(unchecked)} more hit(s) do not show {keyword!r} in the title and their pages were not opened, "
-            "so a case that only mentions it in the text could be missing."
+            f"{len(unchecked)} hit(s) could not be fully checked, so a case that only mentions {keyword!r} in the text could be missing."
         )
     if unread:
         notes.append(f"{unread} further site hit(s) were not read, so this list is incomplete.")

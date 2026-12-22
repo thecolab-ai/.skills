@@ -269,6 +269,34 @@ def test_cases_keyword_reports_unread_and_drift() -> None:
                 pass
 
 
+def test_cases_keep_verified_cards_when_a_detail_has_no_timeline_or_fails() -> None:
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    fuzzy = next(card for card in cli.parse_cards(listing, 3) if card["title"].startswith("Ink Power"))
+    empty = '<main><project-block project="" section="" page-type="case-register"></project-block></main>'
+    broken = empty.replace('project=""', 'project="{"')
+
+    def fake_fetch(url):
+        if "/case-register-entries/" not in url:
+            return listing
+        if url == fuzzy["url"]:
+            if isinstance(detail, Exception):
+                raise detail
+            return detail
+        return empty
+
+    for detail in (empty, broken, cli.ApiError("HTTP 503")):
+        buf = io.StringIO()
+        with mock.patch.object(cli, "fetch", side_effect=fake_fetch), redirect_stdout(buf):
+            code = cli.main(["cases", "--keyword", "Tower Insurance", "--limit", "3", "--json"])
+        assert code == 0, code
+        payload = json.loads(buf.getvalue())
+        assert [(hit["title"], hit["match"]) for hit in payload["results"]] == [("Tower Insurance Limited", "card_text")], payload
+        assert payload["complete"] is (detail == empty), payload
+        assert payload["hits_not_checked"] == int(detail != empty), payload
+        if detail != empty:
+            assert any(fuzzy["title"] in note and fuzzy["url"] in note for note in payload["notes"]), payload
+
+
 def test_matches_keyword() -> None:
     for text, keyword in (("Trade Me Limited", "TradeMe"), ("Māui Gas", "maui"), ("Foo Ltd", "Foo Limited"), ("Vector's lines", "vector"), ("Trade Me", "Trade Me Ltd")):
         assert cli.matches_keyword(text, keyword), (text, keyword)
@@ -290,6 +318,7 @@ def main() -> int:
     test_cases_keyword_keeps_real_matches()
     test_cases_words_apart_are_not_a_name()
     test_cases_keyword_reports_unread_and_drift()
+    test_cases_keep_verified_cards_when_a_detail_has_no_timeline_or_fails()
     test_matches_keyword()
     print("[PASS] nz-comcom parser, limit, drift, detail-fixture, and allowed_hosts contract tests")
     return 0
