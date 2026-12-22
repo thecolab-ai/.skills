@@ -204,6 +204,66 @@ def test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host() -> None:
     assert not mocked_fetch.called
 
 
+def _run_cases(keyword: str, listing: str, *extra: str) -> tuple[int, dict]:
+    """Serve trimmed real pages: the listing for any search, the case page for any entry."""
+    pages = {name: (FIXTURES / name).read_text(encoding="utf-8") for name in (listing, "case_tower.html")}
+
+    def fake_fetch(url: str, timeout: int = 20) -> str:
+        return pages["case_tower.html"] if "/case-register-entries/" in url else pages[listing]
+
+    buf = io.StringIO()
+    with mock.patch.object(cli, "fetch", side_effect=fake_fetch), redirect_stdout(buf):
+        rc = cli.main(["cases", "-k", keyword, "--json", *extra])
+    return rc, json.loads(buf.getvalue())
+
+
+def test_cases_keyword_drops_unrelated_companies() -> None:
+    # The site answers "Downer" with Tower Insurance, Ink Power and Trans Power.
+    rc, payload = _run_cases("Downer", "cases_downer.html")
+    assert rc == 0 and payload["results"] == [], f"unrelated companies returned as Downer cases: {payload['results']}"
+    assert payload["site_total"] == 3 and payload["loose_hits_excluded"] == 3, payload
+    assert any("looser hit" in note for note in payload["notes"]), payload["notes"]
+    assert "loose_hits" not in payload, payload
+    rc, payload = _run_cases("Downer", "cases_downer.html", "--include-loose")
+    assert [hit["match"] for hit in payload["loose_hits"]] == ["fuzzy"] * 3, payload
+
+
+def test_cases_keyword_keeps_real_matches() -> None:
+    rc, payload = _run_cases("fonterra", "cases_fonterra.html")
+    assert rc == 0 and payload["count"] == 5 and payload["complete"] is True, payload
+    assert all(row["match"] == "card_text" for row in payload["results"]), payload
+    rc, payload = _run_cases("fonterra", "cases_fonterra.html", "--limit", "2")
+    assert payload["count"] == 2 and payload["matched"] == 5 and payload["complete"] is False, payload
+    # A term that is only in the case page, or only in its document titles, still counts.
+    for term in ("multi-policy discounts", "Settlement agreement"):
+        rc, payload = _run_cases(term, "cases_downer.html")
+        assert payload["results"] and payload["results"][0]["match"] == "case_page", (term, payload)
+
+
+def test_cases_keyword_reports_unread_and_drift() -> None:
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    with mock.patch.object(cli, "fetch", side_effect=lambda url, timeout=20: (
+        (FIXTURES / "case_tower.html").read_text(encoding="utf-8") if "/case-register-entries/" in url
+        else listing.replace(':total="3"', ':total="400"')
+    )):
+        found = cli.find_cases("Downer", 20)
+    assert found["complete"] is False and found["hits_not_checked"] > 0, found
+    for broken in (listing.replace(":total=", ":count="), '<filter-page :total="9"></filter-page>'):
+        with mock.patch.object(cli, "fetch", return_value=broken):
+            try:
+                cli.find_cases("Downer", 20)
+                raise AssertionError("a changed page must not read as an empty register")
+            except cli.SchemaError:
+                pass
+
+
+def test_matches_keyword() -> None:
+    for text, keyword in (("Trade Me Limited", "TradeMe"), ("Māui Gas", "maui"), ("Foo Ltd", "Foo Limited"), ("Vector's lines", "vector")):
+        assert cli.matches_keyword(text, keyword), (text, keyword)
+    for text, keyword in (("Tower Insurance", "Downer"), ("Ink Power", "Downer"), ("CentralPower", "power"), ("x", "---")):
+        assert not cli.matches_keyword(text, keyword), (text, keyword)
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -214,6 +274,10 @@ def main() -> int:
     test_limit_zero_and_negative_rejected_with_exit_2()
     test_empty_search_vs_html_drift_fail_closed()
     test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host()
+    test_cases_keyword_drops_unrelated_companies()
+    test_cases_keyword_keeps_real_matches()
+    test_cases_keyword_reports_unread_and_drift()
+    test_matches_keyword()
     print("[PASS] nz-comcom parser, limit, drift, detail-fixture, and allowed_hosts contract tests")
     return 0
 

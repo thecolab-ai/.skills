@@ -13,9 +13,11 @@ import html as htmllib
 from html.parser import HTMLParser
 import json
 import pathlib
+import datetime as dt
 import re
 import ssl
 import sys
+import unicodedata
 import urllib.parse
 from typing import Any
 
@@ -457,36 +459,208 @@ def parse_detail(html: str, url: str) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
+# Keyword matching
+# ---------------------------------------------------------------------------
+
+_NAME_FORMS = {"ltd": "limited", "co": "company", "corp": "corporation", "inc": "incorporated"}
+
+
+def words(text: str) -> list[str]:
+    """Lower-case words with macrons folded and company suffixes in one form."""
+    folded = unicodedata.normalize("NFKD", text.casefold())
+    folded = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    folded = re.sub(r"['’]s\b|['’]", "", folded)
+    return [_NAME_FORMS.get(word, word) for word in re.findall(r"[a-z0-9]+", folded)]
+
+
+def matches_keyword(text: str, keyword: str) -> bool:
+    """True when every keyword word is in the text as a whole word (or its plural).
+
+    The site's own search is fuzzy: "Downer" also returns Tower and Power.
+    """
+    wanted, have = words(keyword), words(text)
+    if not wanted:
+        return False
+    present = set(have) | {word + "s" for word in have} | {word[:-1] for word in have if word.endswith("s") and len(word) > 3}
+    if all(word in present for word in wanted):
+        return True
+    joined = "".join(wanted)  # "TradeMe" and "Trade Me"
+    return any("".join(have[i:j]) == joined for i in range(len(have)) for j in range(i + 1, min(i + 5, len(have)) + 1))
+
+
+def card_text(card: dict[str, Any]) -> str:
+    return " ".join(str(card.get(key) or "") for key in ("title", "summary", "meta"))
+
+
+def case_page_text(html: str) -> str:
+    """The case's own content without the section menu, plus its timeline entries
+    and document titles, which the page keeps in a JSON attribute."""
+    main = re.search(r"<main\b[^>]*>(.*?)</main>", html, re.I | re.S)
+    if not main:
+        raise SchemaError("source schema changed: case page has no main content")
+    body = re.sub(r"<(script|style|nav)\b.*?</\1>", " ", main.group(1), flags=re.I | re.S)
+    parts = [clean(body)]
+
+    def collect(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                collect(item)
+        elif isinstance(node, dict):
+            for key, value in node.items():
+                if key in {"title", "summary", "text", "File.Title"} and isinstance(value, str):
+                    parts.append(clean(value))
+                else:
+                    collect(value)
+
+    for raw in re.findall(r'<project-block\b[^>]*?\bproject="([^"]*)"', main.group(1), re.S):
+        try:
+            collect(json.loads(htmllib.unescape(raw)))
+        except json.JSONDecodeError as exc:
+            raise SchemaError("source schema changed: case timeline could not be read") from exc
+    return " ".join(parts)
+
+
+def result_total(html: str) -> int | None:
+    match = re.search(r':total="(\d+)"', html)
+    return int(match.group(1)) if match else None
+
+
+# ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
 
 def cmd_search(args: argparse.Namespace) -> int:
     url = f"{BASE}/search/?q=" + urllib.parse.quote(args.query)
-    cards = parse_cards(fetch(url), args.limit)
-    payload = {"query": args.query, "source": url, "count": len(cards), "results": cards}
+    page = fetch(url)
+    cards = parse_cards(page, args.limit)
+    for card in cards:
+        card["match"] = "card_text" if matches_keyword(card_text(card), args.query) else "unconfirmed"
+    payload = {
+        "query": args.query,
+        "source": url,
+        "retrieved_at": now_iso(),
+        "count": len(cards),
+        "site_total": result_total(page),
+        "note": SEARCH_NOTE,
+        "results": cards,
+    }
     if args.json:
         print(_dump_json(payload))
     else:
         print(f"Commerce Commission search for {args.query!r} ({len(cards)})")
         for c in cards:
-            print(f"\n  {c['title']}")
+            print(f"\n  {c['title']}" + ("" if c["match"] == "card_text" else "  [search term not seen in title or summary]"))
             if c.get("summary"):
                 print(f"    {c['summary'][:140]}")
             print(f"    {c['url']}")
+        print(f"\n{SEARCH_NOTE}")
     return 0
 
 
+SEARCH_NOTE = (
+    "The site's search is fuzzy and returns lookalike names. A result marked 'unconfirmed' does not show the search "
+    "term in its title or summary; do not treat it as being about that name. Only the first page is read, and "
+    "file results are not listed."
+)
+CASE_PAGE_SIZE = 50
+CASE_MAX_PAGES = 3
+CASE_MAX_PAGE_CHECKS = 10
+
+
+def now_iso() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def find_cases(keyword: str, limit: int) -> dict[str, Any]:
+    """Case register entries that contain the keyword, with the site's looser hits counted apart."""
+    if not words(keyword):
+        raise InputError("--keyword must contain a letter or number")
+    source = f"{BASE}/case-register/?" + urllib.parse.urlencode({"q": keyword, "size": CASE_PAGE_SIZE})
+    hits: list[dict[str, Any]] = []
+    total: int | None = None
+    cards_read = 0
+    for page_no in range(1, CASE_MAX_PAGES + 1):
+        page = fetch(source + (f"&page={page_no}" if page_no > 1 else ""))
+        total = result_total(page) if page_no == 1 else total
+        if total is None:
+            raise SchemaError("source schema changed: the case register did not state a result total")
+        cards = [] if cards_read >= total else parse_cards(page, CASE_PAGE_SIZE)
+        cards_read += len(cards)
+        known = {hit["url"] for hit in hits}
+        fresh = [card for card in cards if "/case-register/" in card["url"] and card["url"] not in known]
+        hits.extend(fresh)
+        if not fresh or cards_read >= total:
+            break
+    assert total is not None
+    if total and not hits:
+        raise SchemaError(f"source schema changed: the site reports {total} cases but none could be read")
+
+    checked = 0
+    unchecked: list[dict[str, Any]] = []
+    loose: list[dict[str, Any]] = []
+    for hit in hits:
+        if matches_keyword(card_text(hit), keyword):
+            hit["match"] = "card_text"
+        elif checked < CASE_MAX_PAGE_CHECKS:
+            checked += 1
+            hit["match"] = "case_page" if matches_keyword(case_page_text(fetch(hit["url"])), keyword) else "fuzzy"
+        else:
+            hit["match"] = "unchecked"
+        if hit["match"] == "fuzzy":
+            loose.append(hit)
+        elif hit["match"] == "unchecked":
+            unchecked.append(hit)
+    found = [hit for hit in hits if hit["match"] in {"card_text", "case_page"}]
+    unread = max(total - cards_read, 0)
+    notes = []
+    if loose:
+        notes.append(
+            f"The site's search also returned {len(loose)} looser hit(s) that do not contain {keyword!r}. They are left out."
+        )
+    if unchecked:
+        notes.append(
+            f"{len(unchecked)} more hit(s) do not show {keyword!r} in the title and their pages were not opened, "
+            "so a case that only mentions it in the text could be missing."
+        )
+    if unread:
+        notes.append(f"{unread} further site hit(s) were not read, so this list is incomplete.")
+    if not found:
+        notes.append(
+            f"No case register entry containing {keyword!r} was found. Some entries are titled 'Withheld', so this does not "
+            "prove there is no case."
+        )
+    return {
+        "source": source,
+        "site_total": total,
+        "matched": len(found),
+        "loose_hits_excluded": len(loose),
+        "hits_not_checked": len(unchecked) + unread,
+        "complete": not unchecked and not unread and len(found) <= limit,
+        "notes": notes,
+        "results": found[:limit],
+        "loose_hits": [{"title": hit["title"], "url": hit["url"], "match": hit["match"]} for hit in [*loose, *unchecked]],
+    }
+
+
 def cmd_cases(args: argparse.Namespace) -> int:
-    if args.keyword:
-        url = f"{BASE}/search/?q=" + urllib.parse.quote(args.keyword)
-        cards = [
-            c for c in parse_cards(fetch(url), max(50, args.limit)) if "/case-register/" in c["url"]
-        ][: args.limit]
-        source = url
+    if args.keyword is not None:
+        found = find_cases(args.keyword, args.limit)
+        if not args.include_loose:
+            del found["loose_hits"]
     else:
         source = f"{BASE}/case-register/case-register-entries/"
-        cards = parse_cards(fetch(source), args.limit)
-    payload = {"keyword": args.keyword, "source": source, "count": len(cards), "results": cards}
+        page = fetch(source)
+        recent = parse_cards(page, args.limit)
+        total = result_total(page)
+        found = {
+            "source": source,
+            "site_total": total,
+            "complete": total is not None and len(recent) >= total,
+            "notes": ["Most recent entries only (one page)."],
+            "results": recent,
+        }
+    cards = found["results"]
+    payload = {"keyword": args.keyword, "retrieved_at": now_iso(), "count": len(cards), **found}
     if args.json:
         print(_dump_json(payload))
     else:
@@ -497,6 +671,12 @@ def cmd_cases(args: argparse.Namespace) -> int:
             meta = f" — {c['meta']}" if c.get("meta") else ""
             print(f"\n  {status}{c['title']}{meta}")
             print(f"    {c['url']}")
+        for hit in found.get("loose_hits", []):
+            print(f"\n  ({hit['match']}) {hit['title']}\n    {hit['url']}")
+        print()
+        for note in found["notes"]:
+            print(note)
+        print(f"Source: {found['source']} (retrieved {payload['retrieved_at']})")
     return 0
 
 
@@ -564,7 +744,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_search.set_defaults(func=cmd_search)
 
     p_cases = sub.add_parser("cases", help="case register entries (recent, or filtered by keyword)")
-    p_cases.add_argument("-k", "--keyword", help="filter case register by keyword")
+    p_cases.add_argument("-k", "--keyword", help="only entries that contain this keyword")
+    p_cases.add_argument("--include-loose", action="store_true", help="with --keyword, also list the site's looser hits, labelled")
     p_cases.add_argument("--limit", type=positive_int, default=20, help="max entries (default 20)")
     p_cases.add_argument("--json", action="store_true", help="emit JSON")
     p_cases.set_defaults(func=cmd_cases)
