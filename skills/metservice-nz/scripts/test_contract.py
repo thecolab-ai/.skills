@@ -6,7 +6,7 @@ import importlib.util
 import io
 import json
 import sys
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
@@ -74,10 +74,81 @@ def run_warnings_namespace_tests() -> None:
             raise AssertionError("scrape_warnings exited cleanly with zero warnings on wrong XML namespace")
 
 
+def load_cli():
+    spec = importlib.util.spec_from_file_location("metservice_contract_cli", Path(__file__).with_name("cli.py"))
+    assert spec and spec.loader
+    cli = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = cli
+    spec.loader.exec_module(cli)
+    return cli
+
+
+def run_location_tests() -> None:
+    """`now --location -37.0,175.5`, as documented, used to fail in argparse."""
+    cli = load_cli()
+    for argv in (
+        ["now", "--location", "-37.0,175.5"],
+        ["now", "--location=-37.0,175.5"],
+        ["now", "-37.0,175.5"],
+        ["now", "--location", "-37.0, 175.5", "--json"],
+    ):
+        seen = []
+        conditions = lambda loc: seen.append(loc) or {"time": "2026-12-22T01:00:00Z"}  # noqa: E731
+        with patch.object(cli, "fetch_current_conditions", side_effect=conditions), \
+                patch.object(cli, "emit"), redirect_stderr(io.StringIO()):
+            try:
+                cli.main(argv)
+            except SystemExit as exc:
+                raise AssertionError(f"{argv} exited {exc.code}") from exc
+        assert (seen[0]["lat"], seen[0]["lon"]) == (-37.0, 175.5), argv
+
+
+def run_observed_tests() -> None:
+    cli = load_cli()
+    now = cli.dt.datetime.now(cli.dt.timezone.utc)
+
+    def report(station, minutes_ago, **extra):
+        return {
+            "icaoId": station, "obsTime": int(now.timestamp()) - minutes_ago * 60, "temp": 18, "dewp": 8, "wdir": 160,
+            "wspd": 10, "altim": 1013, "rawOb": f"METAR {station} synthetic", **extra,
+        }
+
+    def observed(argv, answer):
+        out, err, code = io.StringIO(), io.StringIO(), 0
+        with patch.object(cli.nzfetch, "fetch_text", return_value=answer), redirect_stdout(out), redirect_stderr(err):
+            try:
+                cli.main(["observed", *argv])
+            except SystemExit as exc:
+                code = exc.code
+        return code, out.getvalue(), err.getvalue()
+
+    feed = json.dumps([report("NZWN", 90, temp=1), report("NZWN", 20, wgst=20), report("NZAA", 170, wdir="VRB", temp=None)])
+    code, out, err = observed(["--json"], feed)
+    assert code == 0, err
+    payload = json.loads(out)
+    rows = {r["station"]: r for r in payload["results"]}
+    assert set(rows) == {"NZWN", "NZAA"} and rows["NZWN"]["temp_c"] == 18, "the newest report must win"
+    assert (rows["NZWN"]["wind_kmh"], rows["NZWN"]["gust_kmh"]) == (18.5, 37.0) and not rows["NZWN"]["stale"]
+    assert rows["NZAA"]["stale"] and rows["NZAA"]["wind_variable"] and rows["NZAA"]["temp_c"] is None
+    assert rows["NZWN"]["observed_at"][-6:] in ("+13:00", "+12:00")
+    assert "Not a MetService forecast" in payload["meta"]["label"] and "NZCH" in payload["meta"]["airports_without_a_report"]
+    code, out, _ = observed(["--location", "-41.3,174.8"], feed)
+    assert code == 0 and "Wellington Airport (NZWN, 3.5 km away)" in out and "Not a MetService forecast" in out, out
+    code, out, err = observed(["NZCH"], feed)
+    assert code == 5 and "no report" in err and not out, "a silent airport must not be answered with another one"
+    for answer, expected in (("", 5), ("[]", 5), ("<html>", 6), ("{}", 6), (json.dumps([{"icaoId": "NZWN"}]), 6)):
+        code, out, _ = observed(["NZWN"], answer)
+        assert code == expected and not out, (answer, code)
+    code, _, err = observed(["atlantis"], feed)
+    assert code != 0 and "Unknown location" in err
+
+
 def main() -> int:
     result = audit_skill(SKILL_DIR)
     try:
         run_warnings_namespace_tests()
+        run_location_tests()
+        run_observed_tests()
     except (AssertionError, Exception) as exc:
         result["ok"] = False
         result["errors"].append(f"parser contract failed: {type(exc).__name__}: {exc}")
