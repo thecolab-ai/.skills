@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keyless, read-only NZ utility outage feeds and Auckland rail calendars."""
+"""Keyless, read-only NZ power, water and rail outage feeds and Auckland rail calendars."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,7 @@ import math
 import pathlib
 import re
 import sys
+import unicodedata
 import urllib.parse
 import zlib
 from datetime import date, datetime, timezone
@@ -20,6 +21,7 @@ from rail_calendar import parse_pdf
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / 'lib'))
 import nzfetch  # noqa: E402
+import power_feeds  # noqa: E402
 
 SOURCES = {
     'watercare': {
@@ -32,7 +34,7 @@ SOURCES = {
     'vector': {
         'publisher': 'Vector Limited', 'source_url': 'https://help.vector.co.nz/',
         'access': 'unsupported', 'coverage': 'Auckland', 'spatial': False,
-        'note': 'Verified public HTML is a client-rendered shell. No keyless outage feed verified; use the official map manually.',
+        'note': 'Verified public HTML is a client-rendered shell. No keyless outage feed verified; use the official map, or the nz-electricity skill.',
     },
     'wellington': {
         'publisher': 'Wellington Electricity Lines Limited',
@@ -69,11 +71,15 @@ SOURCES = {
         'page_url': 'https://app.countiesenergy.co.nz/',
         'access': 'blocked', 'coverage': 'Southern Auckland and northern Waikato', 'spatial': False,
         'licence': 'Proprietary; catalogue notes written permission required to reproduce content',
-        'note': 'Catalogue API probe was HTTP 403; this build also could not access app robots.txt. Fetching disabled.',
+        'note': 'Catalogue API probe was HTTP 403; this build also could not access app robots.txt. Fetching disabled here; the nz-electricity skill has an adapter.',
     },
 }
+SOURCES.update(power_feeds.FEEDS)
+POWER = ('wellington', *power_feeds.FEEDS)
 SOURCE_URL = SOURCES['watercare']['source_url']
 PUBLISHER = 'Watercare, Wellington Electricity and KiwiRail'
+CALENDAR_GONE = ('KiwiRail has taken down its rail closure calendar (it covered January to May 2026). This does not mean '
+                 'trains are running. See Auckland Transport: https://at.govt.nz/RailClosures')
 MAX_RECORDS = 10000
 ALLOWED_HOSTS = {'webapi.watercare.co.nz', 'www.welectricity.co.nz', 'www.kiwirail.co.nz'}
 
@@ -101,6 +107,8 @@ def source_meta(utility):
 def fetch(utility, *, binary=False):
     url = SOURCES[utility]['source_url']
     try:
+        if utility in power_feeds.FEEDS:
+            return power_feeds.fetch(utility)
         if binary:
             return nzfetch.fetch_bytes(url, timeout=10, allowed_hosts=ALLOWED_HOSTS)[0]
         # Wellington declares text/html despite returning valid JSON.
@@ -117,7 +125,11 @@ def fetch(utility, *, binary=False):
         raise SourceError(4, f'network error: {utility} blocked this request') from exc
     except nzfetch.FetchError as exc:
         # Keep messages bounded and avoid returning proxy/configuration details.
-        raise SourceError(5, f'network error: {utility} source unavailable ({type(exc).__name__})') from exc
+        status = re.match(r'HTTP \d{3}', str(exc))
+        if utility == 'kiwirail-calendar' and status and status.group(0) in ('HTTP 404', 'HTTP 410'):
+            raise SourceError(7, CALENDAR_GONE) from exc
+        reason = status.group(0) if status else type(exc).__name__
+        raise SourceError(5, f'network error: {utility} source unavailable ({reason})') from exc
 
 
 def fetch_json(url):
@@ -401,7 +413,9 @@ def load(utility):
     meta = source_meta(utility)
     payload = fetch(utility, binary=utility == 'kiwirail-calendar')
     now = datetime.now(timezone.utc)
-    if utility == 'watercare':
+    if utility in power_feeds.FEEDS:
+        rows = power_feeds.parse(utility, payload, meta, now)
+    elif utility == 'watercare':
         rows = parse_watercare(payload, meta, now)
     elif utility == 'wellington':
         rows = parse_wellington(payload, meta, now)
@@ -410,6 +424,44 @@ def load(utility):
     else:
         rows = parse_calendar(payload, meta)
     return rows, meta
+
+
+def load_power(meta):
+    """Read every keyless power feed. One failed network is named, not hidden and not fatal."""
+    rows, checked, failed, notes = [], [], {}, []
+    errors = []
+    for key in POWER:
+        name = SOURCES[key]['publisher']
+        try:
+            found, source = load(key)
+        except (SourceError, ValueError, TypeError, KeyError) as exc:
+            failed[name] = str(exc) if isinstance(exc, SourceError) else f'source schema failure: {exc}'
+            errors.append(exc)
+            continue
+        checked.append(name)
+        rows.extend(found)
+        if source.get('partial_note'):
+            notes.append(f'{name}: {source["partial_note"]}')
+    if not checked:
+        codes = {exc.code if isinstance(exc, SourceError) else 6 for exc in errors}
+        raise SourceError(codes.pop() if len(codes) == 1 else 5, 'network error: no power network could be read: '
+                          + '; '.join(f'{name}: {why}' for name, why in failed.items()))
+    meta.update(networks_checked=checked, networks_failed=failed, networks_not_covered=power_feeds.NOT_COVERED,
+                complete=not failed and not notes)
+    if notes:
+        meta['partial_notes'] = notes
+    return rows
+
+
+def coverage(meta, utility, rows):
+    """Say what was asked, so an empty list is not read as 'no outage'."""
+    if utility == 'power':
+        names = meta['networks_checked']
+    else:
+        names = meta['networks_checked'] = [SOURCES[key]['publisher'] for key in (('watercare', 'wellington') if utility == 'all' else (utility,))]
+    if not rows:
+        meta['empty_note'] = (f'No matching notice from: {", ".join(names)}. This is not proof that supply is on. '
+                              'Faults may be unlisted, and other networks were not checked.')
 
 
 def near_point(value):
@@ -441,6 +493,11 @@ def iso_date(value):
         raise argparse.ArgumentTypeError('dates must be YYYY-MM-DD') from exc
 
 
+def plain(text):
+    folded = unicodedata.normalize('NFKD', text)
+    return ' '.join(''.join(c for c in folded if not unicodedata.combining(c)).casefold().split())
+
+
 def distance_km(first, second):
     lon1, lat1, lon2, lat2 = map(math.radians, (*first, *second))
     value = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
@@ -448,7 +505,13 @@ def distance_km(first, second):
 
 
 def filter_rows(rows, args, meta):
+    if getattr(args, 'area', None):
+        wanted = plain(args.area)
+        rows = [row for row in rows if wanted in plain(f'{row["area"] or ""} {row["description"] or ""}')]
     if getattr(args, 'status', None):
+        overdue = sum(row['status'] == 'unknown' for row in rows)
+        if overdue:
+            meta['unknown_status_excluded'] = overdue
         rows = [row for row in rows if row['status'] == args.status]
     if getattr(args, 'bbox', None) or args.command == 'near':
         meta['excluded_unlocated'] = sum(row['geometry'] is None for row in rows)
@@ -472,7 +535,9 @@ def build_parser():
     sources = sub.add_parser('sources', help='list verified source coverage, access and limits (no network calls)')
     sources.add_argument('--json', action='store_true', help='emit JSON with provenance')
     outages = sub.add_parser('outages', help='fetch an operator outage feed or KiwiRail work notices')
-    outages.add_argument('--utility', required=True, choices=[key for key in SOURCES if key != 'kiwirail-calendar'])
+    outages.add_argument('--utility', required=True, choices=[*(key for key in SOURCES if key != 'kiwirail-calendar'), 'power'],
+                         help='one operator, or power for every lines company this skill can read')
+    outages.add_argument('--area', help='suburb, town or street text to look for in the notices')
     outages.add_argument('--status', choices=('current', 'planned'), help='filter normalised status')
     outages.add_argument('--json', action='store_true', help='emit JSON with provenance')
     add_spatial_arguments(outages)
@@ -483,7 +548,7 @@ def build_parser():
     nearby = sub.add_parser('near', help='match published point locations within a radius; no geocoding')
     nearby.add_argument('--near', required=True, type=near_point, metavar='lon,lat')
     nearby.add_argument('--radius', type=radius, default=5.0, help='radius in km (default 5)')
-    nearby.add_argument('--utility', choices=('watercare', 'wellington', 'all'), default='watercare', help='default Watercare; all combines the supported spatial feeds')
+    nearby.add_argument('--utility', choices=('watercare', 'wellington', 'all', 'power'), default='watercare', help='default Watercare; all combines Watercare and Wellington; power reads every lines company this skill can')
     nearby.add_argument('--status', choices=('current', 'planned'))
     nearby.add_argument('--json', action='store_true', help='emit JSON with provenance')
     add_spatial_arguments(nearby)
@@ -500,16 +565,21 @@ def main(argv=None):
         if args.command == 'sources':
             meta = provenance(SOURCE_URL, PUBLISHER)
             meta['retrieval_kind'] = 'verified_source_registry'
-            rows = [{'utility': key, **value, **source_meta(key), 'verified_on': '2026-10-08'} for key, value in SOURCES.items()]
+            rows = [{'utility': key, **value, **source_meta(key), 'verified_on': '2026-12-22' if key in power_feeds.FEEDS else '2026-10-08'} for key, value in SOURCES.items()]
         else:
             utility = 'kiwirail-calendar' if args.command == 'rail-closures' else args.utility
-            if utility != 'all':
+            if utility not in ('all', 'power'):
                 meta = source_meta(utility)
+            if getattr(args, 'area', None) is not None and not args.area.strip():
+                raise InputError('--area must not be blank')
             if args.command == 'rail-closures' and args.from_date and args.to_date and args.from_date > args.to_date:
                 raise InputError('--from must be on or before --to')
-            if args.command == 'outages' and args.bbox and not SOURCES[utility]['spatial'] and SOURCES[utility]['access'] == 'supported':
-                raise SourceError(7, 'the KiwiRail adapter reads no coordinates; --bbox cannot filter its work notices')
-            if utility == 'all':
+            if args.command == 'outages' and args.bbox and utility != 'power' and not SOURCES[utility]['spatial'] and SOURCES[utility]['access'] == 'supported':
+                raise SourceError(7, f'the {SOURCES[utility]["publisher"]} adapter reads no coordinates; --bbox cannot filter its notices')
+            if utility == 'power':
+                meta = provenance(SOURCES['wellington']['source_url'], 'NZ lines companies; every record names its own source')
+                rows = load_power(meta)
+            elif utility == 'all':
                 rows = []
                 meta = provenance(SOURCE_URL, 'Watercare and Wellington Electricity')
                 for key in ('watercare', 'wellington'):
@@ -521,6 +591,8 @@ def main(argv=None):
             else:
                 rows, meta = load(utility)
             rows = filter_rows(rows, args, meta)
+            if args.command != 'rail-closures':
+                coverage(meta, utility, rows)
         if getattr(args, 'format', 'json') == 'geojson':
             features = [{'type': 'Feature', 'id': row['utility'] + ':' + row['id'], 'geometry': row['geometry'], 'properties': {key: value for key, value in row.items() if key != 'geometry'}} for row in rows]
             payload = geojson_envelope(features, meta)
@@ -534,7 +606,17 @@ def main(argv=None):
                 if args.command == 'sources':
                     print(f'{row["utility"]}: {row["access"]} — {row["note"]}')
                 else:
-                    print(f'{row["utility"]} {row["id"]}: {row["status"]} {row["kind"]}; {row["start"] or "time unknown"} to {row["end"] or "unknown"}; {row["area"] or "area unknown"}')
+                    print(f'{row["utility"]} {row["id"]}: {row["status"]} {row["kind"]}; {row["start"] or "time unknown"} to {row["end"] or "unknown"}; {row["area"] or "area unknown"}{" (listed, but its expected end has passed)" if row.get("expected_end_passed") else ""}')
+            if meta.get('empty_note'):
+                print(meta['empty_note'])
+            if meta.get('unknown_status_excluded'):
+                print(f'Left out {meta["unknown_status_excluded"]} notices whose expected end has passed with no word of restoration; they may be running late.')
+            for name, why in (meta.get('networks_failed') or {}).items():
+                print(f'Not checked: {name} ({why})')
+            for note in [*meta.get('partial_notes', []), *([meta['partial_note']] if meta.get('partial_note') else [])]:
+                print(f'Partial: {note}')
+            if meta.get('networks_not_covered'):
+                print('Not covered here: ' + '; '.join(f'{", ".join(names)} ({why})' for why, names in meta['networks_not_covered'].items()))
             if meta.get('coverage_end'):
                 print(f'Calendar coverage: {meta["coverage_start"]} to {meta["coverage_end"]}. {meta["note"]}')
             if meta.get('excluded_unlocated'):
