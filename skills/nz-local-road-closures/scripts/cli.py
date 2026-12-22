@@ -420,7 +420,7 @@ def human(rows: list[dict[str, Any]], meta: dict[str, Any]) -> None:
             continue
         where = f" ({row['section']})" if row["section"] else ""
         print(f"{row['road']}{where}, {row['publisher']}: {row['council_status']} [{row['category']}]")
-        if row.get("road_named_in") == "between":
+        if row["between"]:
             print(f"  between {row['between']}")
         if row["description"]:
             print(f"  {row['description']}{'...' if row.get('description_cut_short') else ''}")

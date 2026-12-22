@@ -638,7 +638,7 @@ def bond_row_location(row: dict[str, Any], scope: str, sa2_names: dict[str, str]
 def match_bond_area(wanted: str, location: str, row: dict[str, Any]) -> bool:
     if re.fullmatch(r"-?\d+", wanted):
         return (row.get("Location Id") or "").strip() == wanted
-    return norm(wanted) in norm(location) or norm(wanted) in norm(row.get("Dwelling Type"))
+    return norm(wanted) in norm(location)
 
 
 def is_default_bond_row(row: dict[str, Any], scope: str) -> bool:

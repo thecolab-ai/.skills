@@ -338,6 +338,14 @@ def check_cities() -> None:
         code, payload, _stderr = invoke(["system", "--city", "wellington", "--json"])
         require(code == 6 and "does not match" in payload["error"]["message"], payload)
         require(payload["meta"]["source_url"].endswith("/wellington/system_information.json"), "error lost its city")
+        # Regression: a redirect to another city's feed was shown, and kept, as the city asked for.
+        cli.cache_path(cli.feed_url("vehicles", "wellington")).unlink(missing_ok=True)
+        box["payload"] = vehicles
+        cli.nzfetch.fetch_bytes = lambda url, **kwargs: (*fake(url, **kwargs)[:2], url.replace("wellington", "auckland"))
+        for _ in range(2):
+            code, payload, _stderr = invoke(["vehicles", "--city", "wellington", "--json"])
+            require(code == 6 and payload["results"] == [] and "another city" in payload["error"]["message"], payload)
+        cli.nzfetch.fetch_bytes = fake
         before = len(requested)
         for bad in ("hamilton", "../auckland", "Auckland", ""):
             code, payload, _stderr = invoke(["vehicles", f"--city={bad}", "--json"])

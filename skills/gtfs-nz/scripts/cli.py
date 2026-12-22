@@ -940,7 +940,8 @@ def human(out):
             print(f"{row['feed']}: {row['name']} — {row['status']}; {json.dumps(row.get('latest_data', {}))}")
         elif 'departure_time' in row:
             terminal = ' (terminal arrival)' if row['terminates'] else ''
-            print(f"{row['local_departure'][:16].replace('T', ' ')}  ({row['departure_time']})  {row['route_short_name']}  {row['trip_headsign']}  stop={row['stop_id']}{terminal}")
+            condition = {'2': ' (only if you phone the operator first)', '3': ' (only if you arrange it with the driver)'}.get(row.get('pickup_type'), '')
+            print(f"{row['local_departure'][:16].replace('T', ' ')}  ({row['departure_time']})  {row['route_short_name']}  {row['trip_headsign']}  stop={row['stop_id']}{terminal}{condition}")
         elif 'stop_name' in row:
             print(f"{row['stop_id']}  {row['stop_name']}  {row['stop_lon']},{row['stop_lat']}")
         elif 'route_type' in row:

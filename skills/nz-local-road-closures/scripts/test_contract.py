@@ -123,6 +123,11 @@ def check_rows() -> None:
     check([(r["road"], r["description"]) for r in payload["results"]] == [("Domain Road", "Washout; Pahiatua Track also closed at the junction")], payload["results"])
     for asked, found in (("Main Road", 0), ("Domain Road", 1), ("Domain", 1)):
         check(len(invoke("closures", "--council", "tararua", "--road", asked, server=server)[1]["results"]) == found, asked)
+    # Regression: the named ends of a closure were left out of the text unless the search had matched them.
+    entry.update(start_name="Domain Road", end_name="End of road")
+    for extra in ((), ("--road", "Domain Road")):
+        _code, shown = invoke("closures", "--council", "tararua", *extra, server=server, machine=False)
+        check("between Domain Road and End of road" in shown, shown)
     _code, payload = invoke("closures", "--road", "Nowhere Road")
     check(payload["results"] == [] and any("cut short" in w for w in payload["meta"]["warnings"]), payload["meta"])
     _code, payload = invoke("closures", "--near", "176.35,-40.41", "--radius", "5000")

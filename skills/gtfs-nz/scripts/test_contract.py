@@ -745,6 +745,12 @@ def fixture_checks():
                 result = cli.departures(test, args('departures', '--stop', terminal['stop_id'], '--date', source['service_date']))
                 check(any(r['trip_id'] == first['trip_id'] and r['terminates'] for r in result['results']),
                       'terminal arrivals are explicitly flagged')
+                # Regression: pick-ups that must be arranged first looked like any other in the text answer.
+                for kind, said in (('2', 'phone the operator'), ('3', 'arrange it with the driver'), ('0', '')):
+                    text = io.StringIO()
+                    with contextlib.redirect_stdout(text):
+                        cli.human({**result, 'results': [{**result['results'][0], 'pickup_type': kind}]})
+                    check(said in text.getvalue() and (said or 'only if' not in text.getvalue()), text.getvalue())
             finally:
                 test.close()
             modified_zip(changed, {'frequencies.txt': [dict(frequency, trip_id='synthetic-unrelated-trip')]})

@@ -80,6 +80,9 @@ def quarterly_checks():
     assert code == 0 and data["records"][0]["location"] == "170802" and not data["records"][0]["location_named"]
     code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Atlantis"])
     assert code == 2 and "unknown area" in data["message"], data
+    # Regression: a dwelling type counted as a place name, so "House" gave houses all over the country.
+    code, data = run_cli(["bonds", "--scope", "quarter", "--area", "House"])
+    assert code == 2 and "unknown area" in data["message"], data
     code, data = run_cli(["bonds", "--scope", "quarter", "--from", "2027-01"])
     assert code == 2 and "covers 2026-04 to 2026-09" in data["message"], data
     code, data = run_cli(["bonds", "--scope", "quarter", "--from", "2019-01", "--limit", "1"])

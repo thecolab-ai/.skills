@@ -363,6 +363,9 @@ def retrieve(url: str) -> tuple[int, str, str | None]:
             raise SchemaError("the feed's address or format has changed: " + (f"HTTP {http_error.code}" if http_error else "not JSON")) from exc
         raise UpstreamError("upstream unavailable: network error") from exc
     assert_allowed_url(final_url)
+    city = next(name for name in CITIES if city_feed_url(url, name))
+    if not city_feed_url(final_url, city):
+        raise SchemaError(f"the {CITIES[city]} feed now leads to another city's feed, so its answer was not used")
     if len(body) > MAX_RESPONSE_BYTES:
         raise UpstreamError("upstream response exceeds the safety cap")
     try:

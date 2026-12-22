@@ -136,7 +136,7 @@ columns remain strings; spatial stop coordinates become numbers.
 Departures exclude stops with `pickup_type=1`. Terminal rows remain visible with
 `terminates: true`; these are terminal arrivals, so filter them out for boarding
 analysis. Untimed stop_times are counted and warned about rather than interpolated.
-Conditional pickup fields remain visible. Frequency-based trips serving the selected
+`pickup_type` 2 (phone the operator first) and 3 (arrange with the driver) are kept, and the text answer says so. Frequency-based trips serving the selected
 stop on the service date are unsupported (exit 7); unrelated frequency trips add a
 warning. No journey planning, realtime conditions or frequency expansion is provided.
 
