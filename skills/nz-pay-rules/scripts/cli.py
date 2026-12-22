@@ -176,9 +176,11 @@ def vehicle_rates(year: int | None, today: date) -> tuple[list[dict], dict]:
                      url, page_last_updated=pages.updated(html), latest_data=f"{end - 1}-{end} income year")
     if year is None:
         raise ValueError("no kilometre rate page found for the last three income years; Inland Revenue may have moved it")
-    return [{"status": "not published", "income_year": f"{year - 1}-{year}",
+    status, why = ("not published", "Current-year rates come out after the year ends.") if year >= current else (
+        "not found", "That year has ended, so the rate may be published at another address.")
+    return [{"status": status, "income_year": f"{year - 1}-{year}",
              "note": "Inland Revenue has no kilometre rate page for this income year at the usual address. "
-                     "Current-year rates come out after the year ends. Do not assume last year's rate."}], meta_for(url)
+                     f"{why} Do not assume another year's rate."}], meta_for(url)
 
 
 def plain(text: str) -> str:

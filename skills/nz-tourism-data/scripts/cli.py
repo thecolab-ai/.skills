@@ -185,6 +185,8 @@ def accommodation(args) -> tuple[list[dict], dict]:
     if len(rows) != len(keys):
         raise ValueError("some months are missing for this area; the file may be incomplete")
     meta.update(first_month=months[0], returned=len(rows), months=f"{chosen[0]} to {chosen[-1]}")
+    if args.start and args.start < months[0]:
+        meta.setdefault("warnings", []).append(f"The first month published is {months[0]}; earlier months asked for are not in this file.")
     if args.end and args.end > months[-1]:
         meta.setdefault("warnings", []).append(f"The newest month published is {months[-1]}.")
     return rows, meta

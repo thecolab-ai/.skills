@@ -173,29 +173,65 @@ def parse(body: bytes) -> dict[str, list[dict]]:
 # ---- product codes ------------------------------------------------------------------------
 
 
+ABOVE = re.compile(r"\bexcl\w*\.?\s+(?:(?:of|the|all|any|everything|goods|items?|codes?|those|listed|specified|mentioned)\s+)*above\b", re.I)
+CARVE_OUT = re.compile(r"\bexcl|\bexcept|\bother than\b", re.I)
+
+
 def trade(rows: list[dict]) -> list[dict]:
+    """One sheet's measures, in published order, because "excl above" refers to the earlier rows of the same sheet."""
     output = []
     for row in rows:
         code, chapter = row.get("Harmonised System (HS) Code", ""), row.get("Harmonised System (HS) Chapter", "")
         description = next((v for k, v in row.items() if k.startswith("Summary of the Products")), None)
         applies_to_all = code.casefold().startswith("all items")
-        span = None if applies_to_all else code_span(code, chapter)
-        output.append(compact({
+        qualifier = " ".join(re.findall(r"\((.*?)\)", code))
+        span = None if applies_to_all else code_span(re.sub(r"\(.*?\)", "", code), chapter)
+        record = compact({
             "measure": row.get("Type of Trade Measure"), "description": row.get("Description of Measure"), "country": row.get("Country"),
             "code_as_published": code, "applies_to_all_goods": applies_to_all or None,
             "from_code": span and span[0], "to_code": span and span[1], "unreadable_code": True if not span and not applies_to_all else None,
             "goods": description, "price_cap_usd_per_barrel": float(row["Price Cap (USD per barrel)"]) if row.get("Price Cap (USD per barrel)") else None,
             "in_force_from": sanction_day(row.get("Date Trade Measure Implemented") or row.get("Date of Trade Measure Implemented"), required=True),
-            "expires": sanction_day(row.get("Expiry of Measure")), "note": row.get("Additional Information")}))
-        if not output[-1].get("measure") or not output[-1].get("country"):
+            "expires": sanction_day(row.get("Expiry of Measure")), "note": row.get("Additional Information")})
+        if not record.get("measure") or not record.get("country") or not description:
             raise ValueError(f"a trade measure row is incomplete: {row}")
+        if span:
+            excluded, resolved = [], not ABOVE.sub("", qualifier).strip(" .,;")
+            if ABOVE.search(qualifier) or ABOVE.search(description):
+                excluded, settled = listed_above(record, output)
+                resolved = resolved and settled
+            record.update(compact({"excluded_codes": excluded, "unresolved_exclusion": None if resolved else True}))
+        output.append(record)
     return output
+
+
+def listed_above(record: dict, earlier: list[dict]) -> tuple[list[str], bool]:
+    """Codes that "excl above" leaves out, and whether that is certain. Only narrower rows of the same measure count."""
+    excluded, settled = [], True
+    for row in earlier:
+        if row.get("unreadable_code"):
+            settled = False
+        elif row.get("from_code") and (overlap := covers(record["from_code"], record["to_code"], row["from_code"], row["to_code"])):
+            if overlap == "all" and all(row.get(k) == record.get(k) for k in ("measure", "country")) and not row.get("unresolved_exclusion") \
+                    and covers(row["from_code"], row["to_code"], record["from_code"], record["to_code"]) != "all":
+                excluded.append("-".join(dict.fromkeys((row["from_code"], row["to_code"]))))
+            else:
+                settled = False
+    return excluded, settled and bool(excluded)
+
+
+def covers(low: str, high: str, wanted_low: str, wanted_high: str) -> str | None:
+    """How much of the wanted codes the span low to high takes in: "all", "part" or None."""
+    first, last, start, end = low.ljust(10, "0"), high.ljust(10, "9"), wanted_low.ljust(10, "0"), wanted_high.ljust(10, "9")
+    if end < first or last < start:
+        return None
+    return "all" if first <= start and end <= last else "part"
 
 
 def code_digits(text: str, chapter: str) -> str | None:
     """Digits of one HS code. The workbook stores many codes as numbers, which drops zeros:
     3.06 is 0306, 27.1 is 2710, 2801.3 is 2801.30 and 2402.1999999999998 is 2402.20."""
-    text = re.sub(r"\(.*?\)", "", text).strip()
+    text = text.strip()
     if re.fullmatch(r"\d+\.\d{4,}", text):
         text = f"{float(text):.2f}"
     if match := re.fullmatch(r"(\d{1,2})\.(\d{1,2})", text):
@@ -216,22 +252,48 @@ def code_span(text: str, chapter: str) -> tuple[str, str] | None:
     return ends[0], ends[-1]
 
 
-def goods_by_code(rows: list[dict], code: str) -> list[dict]:
+CODE = re.compile(r"[0-9]{2}[. ]*[0-9]{2}(?:[. ]*[0-9]{2}){0,2}|[0-9]{2}[. ]*[0-9]{2}(?:[. ]*[0-9]{2}){3} ?[A-Za-z]?")
+
+
+def read_code(text: str, rows: list[dict]) -> tuple[str, str] | None:
+    """The codes meant by a typed or pasted code, or None. A published code is read as the workbook's own row was.
+
+    A tariff item has 10 digits and may end in a check letter, as in 7118.90.00.01K.
+    """
+    if CODE.fullmatch(text):
+        digits = re.sub(r"[^0-9]", "", text)
+        return digits, digits
+    spans = {(row["from_code"], row["to_code"]) for row in rows
+             if row.get("from_code") and row["code_as_published"].casefold() == text.casefold()}
+    return spans.pop() if len(spans) == 1 else None
+
+
+def matched(label: str, row: dict) -> dict:
+    carved = CARVE_OUT.search(ABOVE.sub("", row["goods"]))
+    return compact({"match": label, **row, "condition": "The description leaves some goods out. Read it before saying this measure applies."
+                    if carved else None})
+
+
+def goods_by_code(rows: list[dict], span: tuple[str, str]) -> list[dict]:
     found = []
     for row in rows:
         if row.get("applies_to_all_goods"):
-            found.append({"match": "applies to all goods", **row})
-        elif row.get("from_code"):
-            size = min(len(code), len(row["from_code"]))
-            if row["from_code"][:size] <= code[:size] <= row["to_code"][:size]:
-                found.append({"match": "covers this code" if len(code) >= len(row["from_code"])
-                              else "covers part of this code", **row})
+            found.append(matched("applies to all goods", row))
+        elif row.get("from_code") and (extent := covers(row["from_code"], row["to_code"], *span)):
+            left_out = [covers(low, high or low, *span) for low, _, high in (c.partition("-") for c in row.get("excluded_codes", []))]
+            if "all" in left_out:
+                continue
+            part = "part of " if extent == "part" or any(left_out) else ""
+            certain = not row.get("unresolved_exclusion") and not any(left_out)
+            found.append(matched(f"{'covers' if certain else 'may cover'} {part}this code", row))
     return found
 
 
 def goods_by_words(rows: list[dict], words: list[str]) -> list[dict]:
-    return [{"match": "words in the description", **row} for row in rows
-            if all(any(have.startswith(word) for have in tokens(row.get("goods", ""))) for word in words)]
+    """Rows whose description holds every word, after the measures that apply whatever the goods are."""
+    return [matched("applies to all goods", row) for row in rows if row.get("applies_to_all_goods")] + [
+        matched("words in the description", row) for row in rows if not row.get("applies_to_all_goods")
+        and all(any(have.startswith(word) for have in tokens(row["goods"])) for word in words)]
 
 
 # ---- names --------------------------------------------------------------------------------
@@ -239,6 +301,12 @@ def goods_by_words(rows: list[dict], words: list[str]) -> list[dict]:
 
 def valid_imo(value: str) -> bool:
     return bool(re.fullmatch(r"\d{7}", value)) and sum(int(d) * w for d, w in zip(value, range(7, 1, -1))) % 10 == int(value[6])
+
+
+def latin(text: str) -> bool:
+    """Whether every letter is Latin. One look-alike Cyrillic letter is enough to miss a listed name."""
+    return all(unicodedata.name(c, "").startswith("LATIN") for c in unicodedata.normalize("NFKC", text)
+               if unicodedata.category(c) in {"Lu", "Ll", "Lt", "Lo"})
 
 
 def tokens(text: str) -> list[str]:

@@ -16,7 +16,10 @@ FILE_NAME=re.compile(r"""["']([^"']*/jobs-online-all-unadjusted-quarterly-data-c
 MAX_QUARTERS_BACK=8
 def quarters_behind(quarter,today):
  """Whole quarters between a YYYY-MM data quarter and the quarter that last ended."""
- year,month=map(int,quarter.split("-"));return (today.year*12+today.month)//3-(year*12+month)//3
+ year,month=map(int,quarter.split("-"));return last_ended_quarter(today)-(year*12+month)//3
+def last_ended_quarter(today):
+ """Quarters since year 0. A quarter has ended only once its last month is over."""
+ return (today.year*12+today.month-1)//3
 def discover_latest_csv(client,index_url,allowed,today):
  """(body, url, YYYY-MM, how). Index page first; if it cannot be read, try file names newest first.
 
@@ -30,7 +33,7 @@ def discover_latest_csv(client,index_url,allowed,today):
  except client.FetchError:pass
  if links:
   quarter,url=max(links);body,_,_=client.fetch_bytes(url,timeout=45,allowed_hosts=allowed);return body,url,quarter,"index page"
- names=list(MONTHS);last=(today.year*12+today.month)//3
+ names=list(MONTHS);last=last_ended_quarter(today)
  for number in range(last,last-MAX_QUARTERS_BACK,-1):
   year,quarter_index=divmod(number*3-1,12);month=quarter_index+1
   url=f"{FILES}jobs-online-all-unadjusted-quarterly-data-consolidated-{names[month//3-1]}-{year}.csv"

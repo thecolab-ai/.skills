@@ -26,7 +26,7 @@
 - The search filter value is `secondary_legislation` (underscore), while URLs use `secondary-legislation` (hyphen). A wrong filter value is not an error: the site answers "no results".
 - Two versions on one day get a letter suffix, for example `2026-09-30B`.
 - XML files carry no "in force" flag. A clause that has ended has `deletion-status`; a whole instrument that has ended has `date.terminated`. The in-force label comes from `/{work}/en/latest/versions/`, which needs no query string.
-- Provisions that have not commenced look the same in the XML as those that have. Only the commencement clause tells them apart.
+- Provisions that have not commenced look the same in the XML as those that have. Only the commencement clause tells them apart. `act.commencement.settled` is true only if every sentence of it was understood and every start has passed; anything else gives `commencement_unconfirmed`. Some long-standing Acts with staged or purpose-limited starts (for example the Building Act 2004 and Immigration Act 2009) therefore stay unconfirmed.
 
 ## Access caveats
 

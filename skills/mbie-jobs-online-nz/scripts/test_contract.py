@@ -7,6 +7,7 @@ import os
 import stat
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -17,6 +18,7 @@ sys.path.insert(0, str(REPO_ROOT / "lib"))
 sys.path.insert(0, str(SKILL_DIR / "scripts"))
 
 import cli  # noqa: E402
+import jobs_online  # noqa: E402
 from contract_test import audit_skill  # noqa: E402
 
 ENTRY_SCRIPTS = (
@@ -100,6 +102,14 @@ class NewestFile(unittest.TestCase):
     def test_stale_file_is_flagged(self):
         _, payload = self.run_cli("latest", today="2027-08-01")
         self.assertTrue(any(w.startswith("STALE") for w in payload["warnings"]))
+
+    def test_quarters_count_from_the_last_one_that_ended(self):
+        for today, behind, first_try in (("2026-09-30", -1, "june-2026"), ("2026-10-01", 0, "september-2026"), ("2026-12-01", 0, "september-2026"),
+                                         ("2026-12-31", 0, "september-2026"), ("2027-01-01", 1, "december-2026"), ("2027-03-31", 1, "december-2026"),
+                                         ("2027-04-01", 2, "march-2027")):
+            self.assertEqual(jobs_online.quarters_behind("2026-09", date.fromisoformat(today)), behind, today)
+            self.run_cli("latest", today=today)
+            self.assertEqual(self.requested[1], NAME.format(first_try), today)
 
     def test_no_file_or_mislabelled_file_is_an_error(self):
         self.assertEqual(self.run_cli("latest", files=[])[0], 6)

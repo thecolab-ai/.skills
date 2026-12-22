@@ -102,6 +102,9 @@ class PayRules(unittest.TestCase):
                 self.assertEqual(row["status"], "not published")
                 self.assertNotIn("rate_percent", row)
         self.assertEqual(self.one("vehicle-rates", "--year", "2027")["status"], "not published")
+        old = self.one("vehicle-rates", "--year", "2015")
+        self.assertEqual(old["status"], "not found")
+        self.assertIn("another address", old["note"])
         self.assertEqual(self.one("public-holidays", "--year", "2028")["status"], "not published")
 
     def test_page_not_updated_after_a_yearly_review_is_not_current(self):

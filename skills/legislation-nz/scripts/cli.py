@@ -8,6 +8,7 @@ developer API is supported for search when LEGISLATION_NZ_API_KEY is set.
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as dt
 import html
 import json
@@ -428,29 +429,122 @@ def deletion_status(element: ET.Element, parents: dict[ET.Element, ET.Element]) 
 
 
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+DATE = rf"(?:\d{{1,2}} (?:{MONTHS}) \d{{4}}|the \d{{1,2}}(?:st|nd|rd|th) day of (?:{MONTHS}),? \d{{4}})"
+INSTRUMENT = r"(?:this|these) (?:\w+ )?(?:act|regulations|order|rules|notice|code|instrument|determination|standards|warrant)"
+STARTS = r"(?:(?:shall|must|is|are|be|to have|deemed|have) )*(?:(?:comes?|came) into (?:force|operation)|commences?|takes? effect)"
+ASSENT = (r"(?:(?:the )?(?:date of (?:the )?|date (?:on|of) which (?:this act|it) receives (?:the )?|"
+          r"day on which (?:this act|it) receives (?:the )?))?royal assent")
+# A list of provisions and nothing else. Any other word could be a condition or an exception.
+PROVISIONS = re.compile(
+    r"((?:the|following|provisions?|sections?|subsections?|clauses?|regulations?|rules?|parts?|subparts?|schedules?|paragraphs?|"
+    r"items?|of|and|to|in|this act|\d+[a-z]*(?:\([0-9a-z]{1,5}\))*|[a-z]|([a-z])\2|[ivx]+|\([0-9a-z]{1,5}\))(?:\s*[,:;]\s*|\s+|$))+", re.I)
+# "Section 10 comes into force ..." states a start; "after this Act comes into force" only refers to one.
+START_SENTENCE = re.compile(
+    r"(?:^|[.:;]\s+|\b\d+[A-Z]*\s+(?=[A-Z])|\)\s+(?=[A-Z]))(?:(?:Except|Subject|Despite)\b[^.]*?,\s+(?=[a-z]))?"
+    rf"(?:[Tt]his|[Tt]hese|The (?:rest|remainder|following|provisions?)|(?:Sub)?[Ss]ections?|(?:Sub)?[Pp]arts?|Schedules?|Clauses?|Regulations?|Rules?)\b"
+    rf"(?:(?!\b(?:if|when|before|after|until|once|since|applies|means|date|(?:on|at|from) which)\b)[^.;])*?\b{STARTS}\b")
+# A bracketed note on what a provision is about is skipped, unless it names provisions or has wording that could limit the start.
+ASIDE = re.compile(
+    r" ?\((?![0-9A-Za-z]{1,5}\))(?![^)]*(?:\b(?!(?:19|20)\d\d\b)\d|\b(?:this|(?:sub)?sections?|(?:sub)?parts?|(?:sub)?clauses?|schedules?|regulations?|rules?|"
+    r"paragraphs?|provisions?|if|unless|until|when|after|before|from|later|earlier|date|order|force|commenc\w*|start\w*|appoint\w*|"
+    r"in relation|so far|extent|only)\b))[^()]*\)", re.I)
+
+
+def add_period(day: dt.date, count: int, unit: str) -> dt.date:
+    if unit in {"day", "week"}:
+        return day + dt.timedelta(days=count * (7 if unit == "week" else 1))
+    years, month = divmod(day.month - 1 + count * (12 if unit == "year" else 1), 12)
+    year = day.year + years
+    return dt.date(year, month + 1, min(day.day, calendar.monthrange(year, month + 1)[1]))
+
+
+def start_day(when: str, assent: dt.date | None) -> dt.date | None:
+    """The calendar day a start phrase means, or None unless the whole phrase is understood."""
+    when = re.sub(r"^on (?:and after |the close of )?", "", when, flags=re.I)
+    if re.fullmatch(DATE, when, re.I):
+        day, month, year = re.findall(rf"\d+|{MONTHS}", when, re.I)
+        try:
+            return dt.date(int(year), MONTHS.split("|").index(month.title()) + 1, int(day))
+        except ValueError:
+            return None
+    if not assent:
+        return None
+    if re.fullmatch(ASSENT, when, re.I):
+        return assent
+    if re.fullmatch(rf"the day after {ASSENT}", when, re.I):
+        return add_period(assent, 1, "day")
+    if found := re.fullmatch(rf"(?:(?:the )?(?:date|day) that is )?(\d{{1,3}}) (day|week|month|year)s? after {ASSENT}", when, re.I):
+        return add_period(assent, int(found[1]), found[2].lower())
+    return None
+
+
+def commencement_settled(text: str, assent: dt.date | None, today: dt.date) -> bool:
+    """True only if every sentence is understood, every start has passed and the whole instrument is accounted for.
+
+    Anything else (an order to be made, a condition, an exception, new wording) is not settled.
+    """
+    text = ASIDE.sub("", re.sub(r"\s+([,.:;)])", r"\1", normalise_text(text)))
+    text = re.sub(rf"({INSTRUMENT}) may be cited as the [^.]*? and (?={STARTS})", r"\1 ", text, flags=re.I)
+    text = re.sub(rf"(?<=,) (?:and|but) (?=[^,.;:]*{STARTS})|,? except that (?=[^,.;:]*{STARTS})|[:;] (?:and )?(?=[^.;:]*{STARTS})", ". ", text)
+    whole, starts, points_to_subsection = 0, 0, False
+    for sentence in re.split(r"\.\s+", text.rstrip(".:; ")):
+        sentence = re.sub(r"^(?:\(?\d+[A-Z]*\)? (?=[A-Z]))?(?:However, ?\u2014? ?)?", "", sentence.strip(" ,"))
+        if re.fullmatch(rf"{INSTRUMENT} (?:may be cited as|is) the [^.]*? (?:Act|Regulations|Order|Rules|Notice) \d{{4}}", sentence, re.I):
+            continue
+        if re.match(rf"{INSTRUMENT} is divided into parts", sentence, re.I) and not re.search(rf"{STARTS}|{DATE}", sentence, re.I):
+            continue
+        found = re.fullmatch(rf"(?P<subject>.+?),? {STARTS} (?P<when>[^:]+?)(?:: ?(?P<parts>.+))?", sentence, re.I)
+        if not found or (found["parts"] and not PROVISIONS.fullmatch(found["parts"])):
+            return False
+        subject = found["subject"]
+        limited = re.match(r"(?:except as provided (?:in|by)|subject to) subsections? [\d()a-z, ]+?, (?=th)", subject, re.I)
+        if limited:
+            points_to_subsection, subject = True, subject[limited.end():]
+        if re.fullmatch(rf"the (?:rest|remainder) of {INSTRUMENT}", subject, re.I):
+            points_to_subsection, is_whole = True, True
+        else:
+            is_whole = bool(re.fullmatch(INSTRUMENT, subject, re.I))
+        if not is_whole and not PROVISIONS.fullmatch(subject):
+            return False
+        day = start_day(found["when"], assent)
+        if day is None or day > today:
+            return False
+        starts, whole = starts + 1, whole + is_whole
+    return whole == 1 and (starts > 1 or not points_to_subsection)
+
+
+# One start for everything, counted from a day the XML does not give. The label on the whole then settles each part.
+SINGLE_START = (rf"(?:\d+ )?{INSTRUMENT} {STARTS} (?:on )?(?:the (?:day|\d+(?:st|nd|rd|th) day)|\d+ days) after ")
+PUBLISHED = (r"(?:the )?(?:date|day) (?:of (?:its|their) (?:notification|publication)|(?:on|of) which (?:it is|they are) (?:notified|published))"
+             r"(?: in the Gazette| under the Legislation Act 2019)?")
 
 
 def commencement_info(root: ET.Element, today: dt.date) -> dict[str, Any] | None:
-    """Return the instrument's own commencement clause and whether it defers anything."""
+    """Return the instrument's own words on when it starts and whether they settle that all of it has started."""
+    main = root.find("body")  # an amending Act's own clauses can be reprinted after the body
     schedule_provs = {id(prov) for sched in root.iter("schedule") for prov in sched.iter("prov")}
-    body = [prov for prov in root.iter("prov") if id(prov) not in schedule_provs]
-    for prov in body[:4]:
-        if "commencement" not in (child_text(prov, "heading") or "").lower():
-            continue
+    body = [prov for prov in (root if main is None else main).iter("prov") if id(prov) not in schedule_provs]
+    clauses, texts = [], []
+    for index, prov in enumerate(body):
         content = prov.find("prov.body")
-        text = element_text(content if content is not None else prov)
-        dates = [nz_date_to_iso(found) for found in re.findall(rf"\b\d{{1,2}} (?:{MONTHS}) \d{{4}}\b", text)]
-        deferred = bool(
-            re.search(r"Order in Council|Proclamation|Gazette|date (?:to be )?(?:appointed|set)|dates? set by", text, re.I)
-            or any(date and date > today.isoformat() for date in dates)
-        )
-        return {
-            "label": child_text(prov, "label"),
-            "text": text,
-            "defers_some_provisions": deferred,
-            "history_notes": [element_text(note) for note in prov.findall(".//history-note")],
-        }
-    return None
+        text = comparable_text(content if content is not None else prov)
+        named = "commencement" in (child_text(prov, "heading") or "").lower()
+        if (named and index < 4) or ((named or index < 4) and START_SENTENCE.search(text)):
+            clauses.append(prov)
+            texts.append(text)
+    if not clauses:
+        return None
+    raw_assent = nz_date_to_iso(root.attrib.get("date.assent")) or root.attrib.get("date.assent") or ""
+    assent = dt.date.fromisoformat(raw_assent) if re.fullmatch(r"\d{4}-\d\d-\d\d", raw_assent) else None
+    joined = " ".join(texts)
+    tidy = re.sub(r"\s+([,.])", r"\1", joined).rstrip(". ")
+    unknown_day = PUBLISHED if assent else f"(?:{PUBLISHED}|{ASSENT})"
+    return {
+        "label": child_text(clauses[0], "label"),
+        "text": joined,
+        "settled": commencement_settled(joined, assent, today) or bool(re.fullmatch(SINGLE_START + unknown_day, tidy, re.I)),
+        "history_notes": [element_text(note) for prov in clauses for note in prov.findall(".//history-note")],
+    }
 
 
 def provision_status(
@@ -460,7 +554,7 @@ def provision_status(
     instrument: dict[str, Any],
     commencement: dict[str, Any] | None,
 ) -> tuple[str, str]:
-    """Return (status, reason). Anything the source does not settle is 'unknown'."""
+    """Return (status, reason). Anything the source does not settle is not called in force."""
     deleted = deletion_status(prov, parent_map(root))
     if deleted:
         return ("repealed", f"the source marks this provision as {deleted}")
@@ -471,13 +565,19 @@ def provision_status(
         return ("historical_version", "this is an earlier version, not the current text")
     if legal != "in_force":
         return ("unknown", "the source's status for the whole instrument could not be read")
-    if commencement and commencement["defers_some_provisions"]:
+    if commencement and not commencement["settled"]:
         return (
             "commencement_unconfirmed",
-            "the instrument is in force, but its commencement clause leaves some provisions to start later; "
+            "the instrument is in force, but its commencement clause does not settle that every provision has started; "
             "read the commencement text before treating this provision as law in force",
         )
-    return ("in_force", "the instrument is in force and this provision is not marked as repealed")
+    bodies = [found for item in prov.iter("prov") if (found := item.find("prov.body")) is not None] or [prov]
+    if any(START_SENTENCE.search(text) and text not in (commencement or {"text": ""})["text"] for text in map(comparable_text, bodies)):
+        return (
+            "commencement_unconfirmed",
+            "the instrument is in force, but this provision has its own words on when something starts; read its text first",
+        )
+    return ("in_force", "the instrument is in force, its commencement leaves nothing to start later, and this provision is not marked as repealed")
 
 
 def last_change(prov: ET.Element) -> dict[str, Any] | None:
@@ -989,7 +1089,7 @@ def output(data: dict[str, Any], as_json: bool) -> None:
             print(f"note: {act['type_note']}")
         print(section.get("text") or "(the source holds no text for this provision)")
         if section["provision_status"] == "commencement_unconfirmed":
-            print(f"commencement: {act['commencement']['text']}")
+            print(f"commencement: {(act['commencement'] or {}).get('text') or 'see the text above'}")
         for note in section["history_notes"] + section["other_notes"]:
             print(f"history: {note}")
         print(f"source: {section.get('source_url')}")

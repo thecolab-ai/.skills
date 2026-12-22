@@ -117,6 +117,8 @@ class Sanctions(unittest.TestCase):
         self.assertEqual(self.run_cli("search", "Sample Fixturova")[1]["results"][0]["date_of_birth"], "dd/mm/1985")
 
     def test_ship_by_number_and_former_name(self):
+        for text in ("9288693", "IMO9288693", "IMO: 9288693", "imo no. 9288693", "IMO number 9288693"):
+            self.assertEqual(self.run_cli("search", text)[1]["results"][0]["match"], "IMO number", text)
         code, payload = self.run_cli("search", "IMO 9288693")
         self.assertEqual((payload["results"][0]["name"], payload["results"][0]["match"]), ("Andaman Skies", "IMO number"))
         self.assertEqual(self.names("Mirador", "--type", "ship"), [("exact name or alias", "Andaman Skies")])
@@ -127,15 +129,11 @@ class Sanctions(unittest.TestCase):
     def test_codes_stored_as_numbers_are_restored(self):
         for text, chapter, expected in (("3.06", "03", "0306"), ("27.1", "27", "2710"), ("2801.3", "28", "280130"), ("2402.1999999999998", "24", "240220"),
                                         ("22.039999999999999", "22", "2204"), ("7118.90..00.09E", "71", "7118900009"), ("0101.21", "01", "010121"),
-                                        ("2710 (excl above)", "27", "2710"), ("9307.00.00", "93", "93070000")):
+                                        ("9307.00.00", "93", "93070000")):
             self.assertEqual(register.code_digits(text, chapter), expected, text)
         self.assertEqual(register.code_span("3907.21-3907.29", "39"), ("390721", "390729"))
         self.assertIsNone(register.code_digits("see note", "39"))
         self.assertIsNone(register.code_digits("4801", "39"))
-
-    def specific(self, code):
-        rows = self.run_cli("goods", code)[1]["results"]
-        return [(r["match"], r["code_as_published"]) for r in rows if r["match"] != "applies to all goods"]
 
     def test_goods_by_code(self):
         self.assertEqual(self.specific("0306.12"), [("covers this code", "3.06")])
@@ -149,14 +147,66 @@ class Sanctions(unittest.TestCase):
         self.assertEqual((payload["results"][0]["match"], payload["meta"]["result"]), ("applies to all goods", "only measures on all goods"))
         self.assertIn("not clearance", payload["meta"]["note"])
 
-    def test_goods_by_words_and_no_match(self):
-        self.assertEqual(self.run_cli("goods", "wine")[1]["results"][0]["code_as_published"], "22.04")
-        self.assertEqual(self.run_cli("goods", "bananas")[1]["meta"]["result"], "no match")
+    def test_excluded_codes_are_not_covered_by_the_fallback(self):
+        for code in ("2710.12.13", "2710.12.13.00", "2710.12.13.00K"):
+            found = self.specific(code)
+            self.assertIn(("covers this code", "2710.12.13"), found, code)
+            self.assertIn(("covers this code", "27.1"), found, code)  # the import prohibition stands on its own
+            self.assertNotIn("2710 (excl above)", [c for _, c in found], code)
+        self.assertIn(("covers this code", "2710 (excl above)"), self.specific("2710.19.99"))
+        for code in ("2710", "2710.12", "2710 (excl above)"):
+            self.assertIn(("may cover part of this code", "2710 (excl above)"), self.specific(code), code)
+
+    def test_exclusion_worded_elsewhere_or_unclear(self):
+        oil = self.sheets["Trade Measures - Oil Price Cap"]
+        fallback = next(row for row in oil if row["F"] == "2710 (excl above)")
+        fallback["F"] = "2710"  # only the description still says "excl everything listed above"
+        self.assertNotIn("2710", [c for _, c in self.specific("2710.12.13")])
+        for code in ("2710 (part)", "2710 (excl above and biodiesel)", "2710 (excluding goods in Schedule 2)"):
+            fallback["F"] = code
+            self.assertIn(("may cover this code", code), self.specific("2710.19.99"), code)
+        fallback["F"] = "2710 (excl above)"
+        for change in ({"D": "Belarus"}, {"F": "see note"}, {"F": "2710"}):
+            self.sheets = copy.deepcopy(SHEETS)
+            next(row for row in self.sheets["Trade Measures - Oil Price Cap"] if row["F"] == "2710.12.13").update(change)
+            self.assertIn(("may cover this code", "2710 (excl above)"), self.specific("2710.12.13"), change)
+
+    def specific(self, code):
+        with mock.patch.object(cli, "cache_file", lambda: Path(os.devnull) / "none"):
+            code, payload = self.run_cli("goods", code)
+        self.assertEqual(code, 0, payload)
+        return [(r["match"], r["code_as_published"]) for r in payload["results"] if r["match"] != "applies to all goods"]
+
+    def test_code_with_its_check_letter_or_as_published(self):
+        expected = [("covers this code", "7118.90..00.09E")]
+        for code in ("7118.90.00.09", "7118.90.00.09E", "7118.90.00.09 e", "7118.90..00.09E", "7118900009E", "7118 90 00 09E", "7118.90.00.09\u00a0E"):
+            self.assertEqual(self.specific(code), expected, code)
+        for code in ("3.06", "3907.21-3907.29", "8471.2999999999993"):
+            self.assertIn(("covers this code", code), self.specific(code))
+
+    def test_code_like_input_that_cannot_be_read_is_refused(self):
+        for text in ("7118.90.00.01KK", "7118.90.00.01-K", "7118.90.00K", "8471.30A", "8471,30", "847.130", "8471.3", "8471.30/8471.41",
+                     "8471.30-8471.41", "HS 8471.30", "code 8471", "3.07", "84xx", "8471.30.00.00.00", "вино", "wine вино"):
+            code, payload = self.run_cli("goods", text)
+            self.assertEqual((code, payload["results"]), (2, []), text)
+
+    def test_goods_by_words_shows_general_measures(self):
+        payload = self.run_cli("goods", "wine")[1]
+        self.assertEqual([r["match"] for r in payload["results"]], ["applies to all goods", "words in the description"])
+        self.assertEqual(payload["results"][1]["code_as_published"], "22.04")
+        self.assertIn("not every measure", payload["meta"]["search_note"])
+        self.assertEqual(self.run_cli("goods", "bananas")[1]["meta"]["result"], "only measures on all goods")
+
+    def test_goods_left_out_by_the_description_are_flagged(self):
+        rows = {r["code_as_published"]: r for r in self.run_cli("goods", "3907.25")[1]["results"]}
+        self.assertIn("leaves some goods out", rows["3907.21-3907.29"]["condition"])
+        self.assertNotIn("condition", self.run_cli("goods", "8471.30")[1]["results"][1])
 
     def test_unreadable_code_is_reported(self):
         self.sheets["Trade Measures"][3]["F"] = "see schedule"
         meta = self.run_cli("goods", "0402")[1]["meta"]
         self.assertEqual((meta["complete"], meta["unreadable_codes"]), (False, ["see schedule"]))
+        self.assertIn("could not be read and may cover this", meta["note"])
 
     def test_limit_reports_the_total(self):
         code, payload = self.run_cli("search", "Almaz", "--limit", "1")
@@ -202,6 +252,8 @@ class Sanctions(unittest.TestCase):
 
     def test_bad_input(self):
         for argv in (("search", "AO"), ("search", "Путин"), ("search", "9288694"), ("search", "9288693", "--type", "person"),
+                     ("search", "928869"), ("search", "928 8693"), ("search", "New Name IMO 9288693"), ("search", "New Name 9288693"),
+                     ("search", "Sberb\u0430nk"),
                      ("search", "Rostec", "--limit", "0"), ("goods", "03"), ("goods", "84713"), ("goods", "ab"), ()):
             self.assertEqual(self.run_cli(*argv)[0], 2, argv)
 

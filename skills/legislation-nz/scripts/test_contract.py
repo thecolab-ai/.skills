@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
 import contextlib
+import datetime as dt
 import importlib.util
 import io
 import json
+import re
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
@@ -211,6 +213,92 @@ def check_status_is_never_guessed() -> None:
     assert "Order in Council" in data["act"]["commencement"]["text"], data
 
 
+def act_xml(*provisions: tuple[str, str, str], assent: str = "2026-12-01") -> ET.Element:
+    body = "".join(f"<prov><label>{label}</label><heading>{heading}</heading><prov.body><para><text>{text}</text></para></prov.body></prov>"
+                   for label, heading, text in provisions)
+    return ET.fromstring(f'<act date.assent="{assent}"><body>{body}</body></act>')
+
+
+def status_of(root: ET.Element, label: str = "10") -> str:
+    cli = load_cli()
+    info = cli.commencement_info(root, dt.date(2026, 12, 22))
+    whole = {"legal_status": "in_force", "is_latest_version": True}
+    status, reason = cli.provision_status(cli.find_section(root, label), root, instrument=whole, commencement=info)
+    assert status != "commencement_unconfirmed" or info is None or "commencement" in reason or "own words" in reason, reason
+    return status
+
+
+ROYAL = "the date of Royal assent"
+UNSETTLED = [
+    f"This Act comes into force on the day after Royal assent, except that section 10 comes into force 6 months after {ROYAL}.",
+    f"(1) Section 10 comes into force 6 months after {ROYAL}. (2) The rest of this Act comes into force on the day after {ROYAL}.",
+    f"1 Section 10 comes into force on the day that is 28 days after {ROYAL}. 2 The rest of this Act comes into force on the day after {ROYAL}.",
+    f"This Act comes into force 1 month after {ROYAL}.",
+    f"This Act comes into force on the day after {ROYAL}, except section 10, which comes into force six months later.",
+    "This Act, except section 10, comes into force on 2 December 2026.",
+    "This Act (except section 10) comes into force on 2 December 2026.",
+    "This Act (other than section 10) comes into force on 2 December 2026.",
+    "Subject to subsection (2), this Act comes into force on 2 December 2026.",
+    "Subject to section 12, this Act comes into force on 2 December 2026.",
+    "The rest of this Act comes into force on 2 December 2026.",
+    "Part 1 comes into force on 2 December 2026.",
+    "This Part comes into force on 2 December 2026.",
+    "This Act comes into force on 2 December 2026. Section 10 comes into force on 1 March 2027.",
+    "This Act comes into force on 2 December 2026. Section 10 applies on and after 1 March 2027.",
+    "This Act comes into force on the earlier of 1 March 2027 and a date set by Order in Council.",
+    "This Act comes into force on a date appointed by the Governor-General.",
+    "This Act comes into force on 2 December 2026 if the Minister gives notice.",
+    "This Act comes into force on 2 December 2026: section 10 on a later date.",
+    "Section 10 commences when the Minister says so. The rest of this Act comes into force on 2 December 2026.",
+    "Section 10 takes effect at the start of the next financial year. The rest of this Act comes into force on 2 December 2026.",
+    "Sections 4 to 12 come into force at the close of the first election after 2025. The rest of this Act comes into force on 2 December 2026.",
+]
+SETTLED = [
+    f"This Act comes into force on the day after {ROYAL}.",
+    "This Act comes into force on the day after the date on which it receives the Royal assent.",
+    f"Section 10 comes into force 2 weeks after {ROYAL}. The rest of this Act comes into force on the day after {ROYAL}.",
+    "(1) The following provisions come into force on 2 December 2026: (a) section 4: (b) sections 5 and 10(2): "
+    "(2) The rest of this Act comes into force on 3 December 2026.",
+    "Except as provided in subsection (2), this Act comes into force on 2 December 2026. (2) Section 10 comes into force on 3 December 2026.",
+    "This Act may be cited as the Example Act 1962, and shall come into force on the 1st day of April 1962.",
+    "These regulations come into force on the 28th day after the date of their notification in the Gazette.",
+]
+
+
+def check_only_a_settled_start_is_in_force() -> None:
+    for heading in ("Commencement", "Short title and commencement", "Short Title"):
+        for text in UNSETTLED:
+            got = status_of(act_xml(("2", heading, text), ("10", "Duty", "A person must comply.")))
+            assert got == "commencement_unconfirmed", f"{heading}: {text}: {got}"
+        for text in SETTLED:
+            got = status_of(act_xml(("2", heading, text), ("10", "Duty", "A person must comply.")))
+            assert got == "in_force", f"{heading}: {text}: {got}"
+    # A start stated outside the opening clauses, or by the provision itself.
+    start, filler = ("2", "Commencement", SETTLED[0]), [(str(n), "Duty", "A person must comply.") for n in range(3, 10)]
+    late = ("20", "Commencement of Part 3", "Part 3 comes into force 1 year after the date of Royal assent.")
+    assert status_of(act_xml(start, *filler, ("10", "Duty", "A person must comply."), late)) == "commencement_unconfirmed"
+    own = ("10", "Duty", "A person must comply. This section comes into force on 1 July 2027.")
+    assert status_of(act_xml(start, *filler, own)) == "commencement_unconfirmed"
+    assert status_of(act_xml(start, *filler, own), "9") == "in_force"
+    # Referring to a start is not setting one, and an instrument with no clause starts all at once.
+    refers = ("10", "Transitional", "This section applies to a claim made before this Act comes into force.")
+    assert status_of(act_xml(start, *filler, refers)) == "in_force"
+    assert status_of(act_xml(("1", "Title", "This Act is the Example Act 2026."), *filler, refers)) == "in_force"
+    # Without a readable assent date a counted start cannot be worked out.
+    staged = act_xml(("2", "Commencement", SETTLED[2]), ("10", "Duty", "A person must comply."), assent="nulldate")
+    assert status_of(staged) == "commencement_unconfirmed"
+
+
+def check_unsettled_start_is_shown_with_its_text() -> None:
+    pages = regulation_pages()
+    pages[REG + "latest.xml/"] = fixture("regulation-2020-174-latest.xml")
+    pages[REG + "latest.xml/"] = re.sub(rb"come into force on <insertwords>.*?</insertwords>", b"come into force 6 months after a review", pages[REG + "latest.xml/"])
+    code, data = run_cli(["get-section", "2020/174", "26"], pages)
+    assert code == 0 and data["section"]["provision_status"] == "commencement_unconfirmed", data
+    assert data["act"]["commencement"]["settled"] is False, data
+    assert "6 months after a review" in data["act"]["commencement"]["text"], data
+
+
 def check_changes_since_date() -> None:
     code, data = run_cli(["changes", "2020/174", "--since", "2024-06-01", "--text"], regulation_pages())
     assert code == 0 and (data["from_version"], data["to_version"]) == ("2023-09-21", "2026-10-08"), data
@@ -248,6 +336,8 @@ CHECKS = [
     check_search_drift_is_not_an_empty_success,
     check_regulation_by_number_with_status,
     check_status_is_never_guessed,
+    check_only_a_settled_start_is_in_force,
+    check_unsettled_start_is_shown_with_its_text,
     check_changes_since_date,
     check_agency_published_rules,
 ]

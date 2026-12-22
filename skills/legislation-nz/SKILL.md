@@ -83,10 +83,10 @@ Commands:
 
 | `provision_status` | Meaning |
 |---|---|
-| `in_force` | The instrument is labelled in force and the clause is not marked as ended. If `last_change.operation` is `replaced`, this is the replacement text. |
+| `in_force` | The instrument is labelled in force, its commencement clause leaves nothing to start later, and the clause is not marked as ended. If `last_change.operation` is `replaced`, this is the replacement text. |
 | `repealed` | The source marks the clause, or the Part holding it, as repealed or revoked. The text is usually empty. |
 | `not_in_force` | The whole instrument is revoked, repealed or not in force. Clause text can still appear. |
-| `commencement_unconfirmed` | The commencement clause leaves some provisions to a later date or an Order in Council. Read `act.commencement.text`; do not call the clause law in force. |
+| `commencement_unconfirmed` | The start of this clause is not settled: the commencement clause has a future or relative date, an Order in Council, an exception or wording this skill does not read, or the clause states its own start. Quote `act.commencement.text` and work out the start from it; do not call the clause law in force, or say it is not. |
 | `historical_version` | You asked for an earlier `--version`. |
 | `unknown` | The status could not be read. Say so. |
 

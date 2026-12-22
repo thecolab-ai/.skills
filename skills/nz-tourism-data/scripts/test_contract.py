@@ -64,6 +64,13 @@ class Accommodation(unittest.TestCase):
         self.assertIn("newest month published is 2026-10", payload["meta"]["warnings"][-1])
         self.assertEqual(self.run_cli("accommodation", "--from", "2030-01")[0], 2)
 
+    def test_months_before_the_data_are_flagged(self):
+        first = self.run_cli("accommodation", "--to", "2026-10")[1]["meta"]["first_month"]
+        payload = self.run_cli("accommodation", "--from", "2019-01", "--to", "2030-01")[1]
+        self.assertIn(f"first month published is {first}", payload["meta"]["warnings"][-2])
+        self.assertIn("newest month published is 2026-10", payload["meta"]["warnings"][-1])
+        self.assertFalse(any("first month" in w for w in self.run_cli("accommodation", "--from", first)[1]["meta"].get("warnings", [])))
+
     def test_bad_input(self):
         for argv in (("Narnia",), ("Rotorua District", "--property", "hotels"), ("--from", "2026-13"), ("--from", "2026-10", "--to", "2026-09"),
                      ("Queenstown", "--property", "igloos")):

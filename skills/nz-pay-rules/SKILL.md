@@ -49,8 +49,10 @@ python3 skills/nz-pay-rules/scripts/cli.py public-holidays --date 2026-04-27 --j
 ## Answering
 
 - **Give the dates with the rate:** `effective_from` and `effective_to`. An empty end date means the source gives none.
-- **`status: not published` means nobody has published it.** Say that. `latest_published` is the last known rate, not a
-  forecast. `not on this page` means the date is before, or in a gap in, what the source lists.
+- **`status: not published` means the official page this skill read gives nothing for that date.** Say which page
+  (`meta.source_url`) and repeat `note`; do not say that nobody has published it. `latest_published` is the last rate on
+  that page, not a forecast. `not on this page` means the date is before, or in a gap in, what the source lists.
+  `not found` means a finished year's page was not at the usual address, so the rate probably exists elsewhere.
 - The student loan repayment threshold and the interest rate come from different pages and can cover different tax years.
   Check each one's `status`.
 - A holiday with two `observed_dates` is on the first date for people who would normally work that day, and the second

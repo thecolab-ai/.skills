@@ -9,6 +9,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from urllib.parse import urljoin
@@ -25,7 +26,7 @@ HOSTS = {"www.mfat.govt.nz"}
 PUBLISHER = "Ministry of Foreign Affairs and Trade"
 LICENCE = "CC BY 4.0"
 CACHE_SECONDS = 24 * 3600
-CACHE_VERSION = 1
+CACHE_VERSION = 2
 TYPES = {"organisation": "organisations", "person": "people", "ship": "ships"}
 SCOPE = ("This covers New Zealand's Russia sanctions only. It does not cover United Nations, Iran or other countries' sanctions, "
          "terrorist designations, or who owns or controls a name.")
@@ -112,16 +113,23 @@ def bounded(rows: list[dict], limit: int) -> tuple[list[dict], dict]:
     return rows[:limit], {"total": len(rows), "returned": min(limit, len(rows)), "complete": len(rows) <= limit}
 
 
+def clean(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFKC", text).split())
+
+
 def search(args) -> tuple[list[dict], dict]:
     bounded([], args.limit)
-    name = args.name.strip()
-    imo = re.fullmatch(r"(?:IMO\s*)?(\d{7})", name, re.I)
+    name = clean(args.name)
+    imo = re.fullmatch(r"(?:IMO\b)?(?: ?(?:number|no)\b)?[ .:#-]*([0-9]{7})", re.sub(r"(?i)\bimo(?=[0-9])", "IMO ", name), re.I)
     if imo and not register.valid_imo(imo[1]):
         raise InputError(f"{imo[1]} is not a valid IMO ship number; check for a typing mistake")
+    if not register.latin(name) or not re.search(r"[A-Za-z0-9]", name):
+        raise InputError("the register is written in Latin letters; give the whole name in Latin letters")
+    if not imo and (not re.search(r"[A-Za-z]", name) or re.search(r"(?i)\bimo(?:\b|[0-9])", name) and re.search(r"[0-9]", name)
+                    or any(register.valid_imo(n) for n in re.findall(r"(?<![0-9])[0-9]{7}(?![0-9])", name))):
+        raise InputError("this looks like a ship number that could not be read; give the 7 digits alone, and search the name separately")
     if not imo and len("".join(register.tokens(name))) < 3:
         raise InputError("give at least three letters of a name, or a 7-digit IMO number")
-    if not re.search(r"[A-Za-z0-9]", name):
-        raise InputError("the register is written in Latin letters; give the name in Latin letters")
     if imo and args.type not in (None, "ship"):
         raise InputError("an IMO number can only match a ship")
     data, meta = load()
@@ -149,21 +157,31 @@ def search(args) -> tuple[list[dict], dict]:
 
 def goods(args) -> tuple[list[dict], dict]:
     bounded([], args.limit)
-    text = args.code_or_words.strip()
-    digits = re.sub(r"[.\s]", "", text)
-    if digits.isdigit():
-        if len(digits) not in (4, 6, 8, 10):
-            raise InputError("an HS code has 4, 6, 8 or 10 digits; keep any leading zero")
-    elif len("".join(register.tokens(text))) < 3:
-        raise InputError("give an HS code or at least three letters of a goods description")
+    text = clean(args.code_or_words)
+    words = register.tokens(text)
+    # Anything holding a digit is a code: searching it as words would report "no match" for a code that is listed.
+    is_code = any(c.isdigit() for c in text)
+    if is_code and not text[0].isdigit():
+        raise InputError("give the HS code alone, such as 8471.30; leave numbers out of a description search")
+    if not is_code and (len("".join(words)) < 3 or not register.latin(text)):
+        raise InputError("give an HS code or at least three Latin letters of a goods description")
     data, meta = load()
-    found = register.goods_by_code(data["trade"], digits) if digits.isdigit() else register.goods_by_words(data["trade"], register.tokens(text))
+    span = register.read_code(text, data["trade"]) if is_code else None
+    if is_code and not span:
+        raise InputError(f"could not read {text!r} as one HS code; give 4, 6, 8 or 10 digits such as 8471.30, keep any leading zero, "
+                         "and leave numbers out of a description search")
+    found = register.goods_by_code(data["trade"], span) if span else register.goods_by_words(data["trade"], words)
     today = date.today().isoformat()
     for row in found:
         if row.get("expires", today) < today:
             row["past_published_expiry"] = True
     rows, counts = bounded(found, args.limit)
     meta = {**meta, **counts, "scope": SCOPE, "result": "match" if found else "no match"}
+    if span:
+        meta["code_read_as"] = "-".join(dict.fromkeys(span))
+    else:
+        meta["search_note"] = ("This finds the words MFAT used in its descriptions, not every measure on those goods. "
+                               "Look up the HS code for that.")
     unreadable = [row["code_as_published"] for row in data["trade"] if row.get("unreadable_code")]
     if unreadable:
         meta.update(complete=False, unreadable_codes=unreadable)
@@ -172,6 +190,8 @@ def goods(args) -> tuple[list[dict], dict]:
         meta["result"] = "only measures on all goods" if found else "no match"
         meta["note"] = (f"No measure names this code or description on the register dated {meta['register_updated']}. This is not clearance. "
                         "Export controls and the Regulations can still apply. " + SCOPE)
+        if unreadable:
+            meta["note"] = "Some codes on the register could not be read and may cover this. " + meta["note"]
     return rows, meta
 
 
@@ -203,6 +223,10 @@ def show(rows: list[dict], meta: dict) -> None:
         print(f"Result: {meta['result']} ({meta['returned']} of {meta['total']} shown)")
     if meta.get("bans_on_unnamed_ships"):
         print("Ship bans that name no ship: " + "; ".join(meta["bans_on_unnamed_ships"]))
+    if meta.get("unreadable_codes"):
+        print("INCOMPLETE: codes on the register that could not be read: " + "; ".join(meta["unreadable_codes"]))
+    if meta.get("search_note"):
+        print(meta["search_note"])
     print(meta.get("note") or meta.get("scope") or SCOPE)
     print(f"Register updated {meta['register_updated']}; downloaded {meta['retrieved_at']}")
     print(f"Source: {PUBLISHER}, {meta['register_page']}")

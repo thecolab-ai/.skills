@@ -42,7 +42,9 @@ python3 skills/nz-sanctions/scripts/cli.py status
 
 - `search` covers organisations, people and ships. `--type organisation|person|ship` narrows it. Seven digits means an
   IMO ship number.
-- `goods` takes an HS code with 4, 6, 8 or 10 digits (keep the leading zero) or words from the goods description.
+- `goods` takes one HS code with 4, 6, 8 or 10 digits (keep the leading zero; a check letter after 10 digits is fine), a
+  code pasted as the register prints it, or words from the goods description. Input with a digit in it that cannot be
+  read as a code is refused, never reported as no match.
 - The first call downloads about 21 MB. The parsed register is then kept for up to 24 hours in the user's cache folder,
   and dropped as soon as MFAT's page shows a new date.
 
@@ -55,8 +57,11 @@ python3 skills/nz-sanctions/scripts/cli.py status
   Compare date of birth, citizenship and description. `dd/mm/1985` means only the year is published.
 - `measures` shows what each entry is subject to: an asset freeze and a ship ban are different things. A measure that is
   missing was left blank on the register.
-- For goods, `covers part of this code` means only some goods under that heading are caught. Give the published
-  description. A 35% tariff on all Russian imports over NZ$1000 shows with every code.
+- For goods, `covers part of this code` means only some goods under that heading are caught. `may cover` means the
+  register excludes some codes from that measure and this answer cannot settle it: say it is conditional. Repeat
+  `condition` when shown, and give the published description. A 35% tariff on all Russian imports over NZ$1000 shows
+  with every search.
+- A word search finds only MFAT's own wording. It is not a full list of measures on those goods; look up the code for that.
 - `bans_on_unnamed_ships` lists classes of ship banned without being named, such as Russian military ships.
 - Do not say a deal is legal or safe. Point to the
   [Russia Sanctions Regulations 2022](https://www.legislation.govt.nz/regulation/public/2022/0074/latest/whole.html),

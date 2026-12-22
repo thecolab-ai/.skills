@@ -28,6 +28,11 @@ read, the command fails; it does not fall back to the saved copy.
 - **Product codes lose zeros.** Many are stored as numbers: `3.06` is 0306, `27.1` is 2710, `2801.3` is 2801.30 and
   `2402.1999999999998` is 2402.20. Each is restored and checked against the chapter column. A code that cannot be
   restored is listed in `meta.unreadable_codes` and the answer is marked incomplete.
+- **"2710 (excl above)"** covers 2710 except the codes in earlier rows of the same sheet for the same measure and country.
+  Those are kept in `excluded_codes`. If the exclusion is worded another way, or a row above cannot be read, the match says
+  `may cover`. Other measures on the same code, such as the 2710 import prohibition, are unaffected.
+- Exclusions inside a description ("excl. unbleached") are about goods, not codes, so they are flagged in `condition`.
+- 10-digit codes end in a check letter (`7118.90.00.01K`). It is accepted and ignored; `meta.code_read_as` shows the digits used.
 - The price-cap sheet is padded to a million empty rows. Reading stops after 5,000 empty rows in a row.
 - Headings are found by name, not position. The main sheet's are on row 11.
 - Dates are Excel day numbers. Birth dates may be text such as `dd/mm/1985` or `unknown`; those are kept as published.
@@ -37,7 +42,7 @@ read, the command fails; it does not fall back to the saved copy.
 
 Closest first: exact name or alias (ignoring words such as Limited, JSC and Corporation), first and last name, every
 word found, start of a word, register name inside the name given, similar spelling. Names on the register are in Latin
-letters, so Cyrillic input is refused rather than reported as no match.
+letters, so input holding any other letter is refused rather than reported as no match. So is a ship number mixed with a name.
 
 ## People
 
