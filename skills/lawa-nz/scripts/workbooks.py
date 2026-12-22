@@ -476,11 +476,11 @@ def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: 
     record["samples_without_a_figure"] = sum(map(no_figure, in_range))
     record["first_sample"] = in_range[-1]["sampled"] if in_range else None
     record["last_sample"] = in_range[0]["sampled"] if in_range else None
-    # A site can have several different results for its newest date: give them all, never just one.
+    # A site can have several results for its newest day, at one time or several: give them all, never just one.
     latest: dict[str, list[dict[str, Any]]] = {}
     for item in in_range:
         newest = latest.setdefault(item["indicator"], [item])
-        if item["sampled"] == newest[0]["sampled"] and item not in newest:
+        if item["sampled"][:10] == newest[0]["sampled"][:10] and item not in newest:
             newest.append(item)
     record["latest"] = [item for name in sorted(latest) for item in latest[name]]
     if dataset == "air":
@@ -587,8 +587,13 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
             warnings.append(f"INCOMPLETE: {site['site_id']}: LAWA's file has different readings for the same day: {', '.join(repeats[:10])}"
                             + (f" and {len(repeats) - 10} more" if len(repeats) > 10 else "")
                             + ". The yearly averages, highest days and day counts leave those days out")
-        elif dataset != "air" and _repeats(record["latest"]):
-            warnings.append(f"{site['site_id']}: LAWA's file has more than one latest result: {', '.join(_repeats(record['latest']))}. All are listed")
+        elif dataset != "air":
+            days: dict[str, list[dict[str, Any]]] = {}
+            for item in record["latest"]:
+                days.setdefault(item["indicator"], []).append(item)
+            several = [f"{name} on {items[0]['sampled'][:10]} ({' and '.join(s['value'] for s in items)})" for name, items in days.items() if len(items) > 1]
+            if several:
+                warnings.append(f"{site['site_id']}: LAWA's file has more than one result for the latest day: {', '.join(several)}. All are listed")
         if not record["samples_in_range"]:
             warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
         results.append(record)
@@ -636,11 +641,16 @@ def show(dataset: str, data: dict[str, Any]) -> None:
         for item in r.get("trends", []):
             if item["trend"] != "Not assessed":
                 print(f"  trend {item['indicator']}, {item['period_years']} years: {item['trend']}")
+        unassessed = [f"{item['indicator']} ({item['period_years']} years)" for item in r.get("trends", []) if item["trend"] == "Not assessed"]
+        if unassessed:
+            print("  trends LAWA did not assess: " + ", ".join(unassessed))
         if r.get("trophic_level_index"):
-            print("  Trophic Level Index: " + ", ".join(f"{t['year']}: {'not calculated' if t['score'] is None else t['score']}" for t in r["trophic_level_index"][-6:]))
+            print("  Trophic Level Index: " + ", ".join(f"{t['year']}: {'not calculated' if t['score'] is None else t['score']}" for t in r["trophic_level_index"]))
         for item in r.get("samples", []):
             result = f" {item['result']} ({item['sample_type']})" if item.get("result") else ""
             print(f"  sample {item['sampled']} {item['indicator']} {item['value']} {item['units'] or ''}{result}")
+        if r.get("samples_truncated"):
+            print(f"  only the newest {len(r['samples'])} samples are listed; raise --samples for older ones")
     print()
     for warning in meta["warnings"]:
         print(f"! {warning}")

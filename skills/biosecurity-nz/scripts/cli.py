@@ -923,7 +923,8 @@ def emit(result: dict[str, Any], as_json: bool) -> None:
             print(f"- {record.get('pest_name')} (id {record.get('pest_id')})")
             print(f"  type: {record.get('organism_type') or '-'} | {' | '.join(flags)}")
             if record.get("common_names"):
-                print(f"  common: {', '.join(record['common_names'][:5])}")
+                more = len(record["common_names"]) - 5
+                print(f"  common: {', '.join(record['common_names'][:5])}{f' and {more} more (use --json)' if more > 0 else ''}")
             print(f"  url: {record.get('detail_url')}")
     elif kind == "pest":
         print(f"{result.get('title')} (ONZPR id {result.get('pest_id')})")

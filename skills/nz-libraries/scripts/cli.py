@@ -1605,7 +1605,8 @@ def print_book(payload):
         if payload.get(key):
             print(f"{label}: {payload[key]}")
     if payload.get("description"):
-        print(f"Description: {payload['description'][:500]}")
+        more = "... (cut short; use --json for all of it)" if len(payload["description"]) > 500 else ""
+        print(f"Description: {payload['description'][:500]}{more}")
 
 
 def cmd_book(args):

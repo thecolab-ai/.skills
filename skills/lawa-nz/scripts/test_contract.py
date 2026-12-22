@@ -287,10 +287,41 @@ def test_every_result_on_the_latest_day_is_given() -> None:
 
     code, data, _ = _run(cli, ["swim-history", "--site", "EBOP-10040", "--json"], change)
     assert code == 0 and {"green", "red"} <= {item["result"] for item in data["results"][0]["latest"]}, data["results"][0]["latest"]
-    assert any("more than one latest result" in w and "1904" in w for w in data["meta"]["warnings"]), data["meta"]
+    assert any("more than one result for the latest day" in w and "1904" in w for w in data["meta"]["warnings"]), data["meta"]
     # A failed follow-up test is not in the season counts, so the text must say it was left out.
     _, _, text = _run(cli, ["swim-history", "--site", "EBOP-10040"], change)
     assert "(Follow-up test)" in text and "non-routine tests are not in the season counts" in text, text
+
+
+def test_lake_text_keeps_every_result_of_the_latest_day_and_every_year() -> None:
+    cli = _load_cli()
+    book = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "workbooks.json").read_text())["lakes"]
+    sheet = next(name for name in book if name.startswith("MonitoringDataset"))
+    header = book[sheet][0]
+    site, indicator, sampled, value = (header.index(name) for name in ("LawaSiteID", "Indicator", "SampleDateTime", "Value"))
+    newest = max((row for row in book[sheet][1:] if row[site] == "EBOP-00098" and row[indicator] == "Chl-a"), key=lambda row: float(row[sampled]))
+    tli = book["TLI"][0]
+    lake = next(row for row in book["TLI"][1:] if row[tli.index("LawaSiteID")] == "EBOP-00098" and "Rotorua" in row[tli.index("Lake")])
+
+    def change(data):
+        day = int(float(newest[sampled]))
+        for hour, figure in ((9, "3.1"), (15, "7.5")):
+            row = list(newest)
+            row[sampled], row[value] = str(day + 1 + hour / 24), figure
+            data["lakes"][sheet].append(row)
+        for year in range(2001, 2010):
+            row = list(lake)
+            row[tli.index("TLI_hYear")], row[tli.index("TLI_Score")] = str(year), "4.2"
+            data["lakes"]["TLI"].append(row)
+
+    argv = ["lakes", "--site", "EBOP-00098", "--indicator", "Chl-a"]
+    code, data, _ = _run(cli, [*argv, "--json"], change)
+    assert code == 0 and [s["value"] for s in data["results"][0]["latest"]] == ["7.5", "3.1"], data["results"]
+    assert any("more than one result for the latest day" in w and "7.5 and 3.1" in w for w in data["meta"]["warnings"]), data["meta"]
+    _, _, text = _run(cli, [*argv, "--samples", "1"], change)
+    assert "Chl-a: 3.1" in text and "Chl-a: 7.5" in text, text
+    assert all(f"{year}: 4.2" in text for year in range(2001, 2010)), text
+    assert "only the newest 1 samples are listed" in text, text
 
 
 def test_samples_stay_under_the_estuary_they_are_filed_under() -> None:
@@ -543,6 +574,7 @@ if __name__ == "__main__":
     test_a_sample_without_a_figure_is_not_a_measurement()
     test_a_day_with_two_readings_is_one_day()
     test_every_result_on_the_latest_day_is_given()
+    test_lake_text_keeps_every_result_of_the_latest_day_and_every_year()
     test_samples_stay_under_the_estuary_they_are_filed_under()
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
