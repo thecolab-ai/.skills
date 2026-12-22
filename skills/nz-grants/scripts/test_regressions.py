@@ -231,12 +231,13 @@ class ExitCodeRegressionTable(unittest.TestCase):
                 if expected == 4:
                     self.assertIs(json.loads(emitted).get("blocked"), True)
 
-    def test_class4_optional_columns(self):
+    def test_class4_descriptive_columns_stay_optional(self):
         cli = load_cli()
         url = cli.CLASS4_FALLBACK_CSV
         for csv_body, expected in (
-            (b"Status\nAccepted\n", {"Status": "Accepted"}),
-            (b"Organisation_Name\nCommunity Trust\n", {"Organisation_Name": "Community Trust"}),
+            (b"Status,Amount_Requested,Amount_Granted,Amount_Refunded\nAccepted,3,2,1\n", {"Status": "Accepted"}),
+            (b"Organisation_Name,Amount_Requested,Amount_Granted,Amount_Refunded\nCommunity Trust,3,2,1\n",
+             {"Organisation_Name": "Community Trust"}),
         ):
             stdout, stderr = io.StringIO(), io.StringIO()
             with self.subTest(csv=csv_body), \
@@ -245,7 +246,8 @@ class ExitCodeRegressionTable(unittest.TestCase):
                     redirect_stdout(stdout), redirect_stderr(stderr):
                 code = cli.main(["class4", "--json"])
                 self.assertEqual(code, 0, stderr.getvalue())
-                self.assertEqual(json.loads(stdout.getvalue())["records"], [expected])
+                record = json.loads(stdout.getvalue())["records"][0]
+                self.assertEqual({key: value for key, value in record.items() if "Amount" not in key}, expected)
 
 
 if __name__ == "__main__":

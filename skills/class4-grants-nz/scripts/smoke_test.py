@@ -98,6 +98,7 @@ def main() -> None:
     filtered_payload = json.loads(filtered.stdout)
     assert filtered_payload["kind"] == "grants"
     assert filtered_payload["matched"] >= 1
+    assert filtered_payload["total_granted"] > 0 and filtered_payload["total_requested"] > 0
     assert filtered_payload["records"][0]["Status"] == "Accepted"
 
     edge = run(["grants", "--query", "definitely-not-a-real-class4-recipient-xyz", "--limit", "1", "--json"], allow_network_skip=True)
