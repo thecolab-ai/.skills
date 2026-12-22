@@ -191,3 +191,16 @@ health are recorded independently. Static assertion sites are reported as
 diagnostic evidence but are not relabelled as fixture assertions. A smoke test
 that performs zero meaningful assertions reports `gated` or `untested`, never
 `pass`.
+
+The smoke runner separates "blocked from this network" from "broken":
+
+- `gated` means a check could not run here, and `skip_causes` says why, one entry
+  per skip: `blocked` (bot challenge, 403, 406, 429 or 451), `unavailable`
+  (timeout, 5xx, DNS), `credential`, or `other` (deliberate or unexplained).
+- `fail` means the skill or its source changed, so another network would not help:
+  HTTP 404 or 410, a redirect to a host outside the declared allowlist, a schema
+  error, or exit code 6. It applies even when the smoke test printed `[SKIP]`, and
+  the log ends with an `error: broken, not blocked:` line naming the evidence.
+
+A `[SKIP]` line, or the detail lines under it, must therefore carry the real error.
+An outage in one check does not excuse a failure in another.
