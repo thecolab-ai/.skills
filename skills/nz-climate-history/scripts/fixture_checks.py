@@ -75,7 +75,7 @@ def check_daily():
     assert part["summary"]["rain_mm"]["part_day_dates"] == ["2023-01-26"]
     # Regression: one six-hour rain report was called a complete day.
     day = (AUCKLAND, date(2023, 1, 26), date(2023, 1, 26))
-    one_day = [b"\n".join(line for line in body.splitlines() if b'"DATE"' in line or b"2023-01-26" in line) for body in (FLOOD, partial)]
+    one_day = [b"".join(line for line in body.splitlines(True) if b'"DATE"' in line or b"2023-01-26" in line) for body in (FLOOD, partial)]
     whole, part = (climate.parse_daily(body, *day) for body in one_day)
     assert "warning" not in whole["summary"]["rain_mm"] and whole["summary"]["rain_mm"]["days_with_full_day_data"] == 1
     rain = part["summary"]["rain_mm"]
@@ -104,6 +104,10 @@ def check_daily_failures():
     expect(6, climate.parse_daily, FLOOD, "NZ000093844", *span[1:])
     expect(6, climate.parse_daily, FLOOD, AUCKLAND, date(2023, 1, 26), date(2023, 1, 27))
     expect(6, climate.parse_daily, b"<html>down</html>", *span)
+    # Regression: a file cut off part-way gave a day's missing values as gaps in the record, or a traceback.
+    whole = FLOOD.rstrip(b"\n")
+    assert "missing" in expect(6, climate.parse_daily, whole, *span)
+    assert "missing" in expect(6, climate.parse_daily, whole[:whole.rindex(b"\n") + 28], *span)
 
 
 def check_hourly():
@@ -123,7 +127,7 @@ def check_hourly():
     names = lines[0].split("|")
     row = lines[3].split("|")
     row[names.index("temperature_Quality_Code")] = "3"
-    flagged = climate.parse_hourly(["\n".join([lines[0], "|".join(row), lines[4]]).encode()], DUNEDIN, day, day)
+    flagged = climate.parse_hourly(["\n".join([lines[0], "|".join(row), lines[4], ""]).encode()], DUNEDIN, day, day)
     assert flagged["hours"][0]["temperature_c"] is None
     assert flagged["hours"][0]["reported_but_not_used"][0]["quality_code"] == "3"
     assert flagged["summary"]["temperature_c"]["values_not_used"] == 1
@@ -134,6 +138,10 @@ def check_hourly():
     assert spring["coverage"]["hours_in_range"] == 12 * 24 - 1
     assert spring["coverage"]["days_without_any_observation"] == ["2026-09-27/2026-10-07"]
     check_hour_counts()
+    # Regression: the same for an hourly file, cut before the coordinates, in the readings, and at the last character.
+    last = HOURLY.rstrip(b"\n").rindex(b"\n") + 1
+    for cut in (last + 20, last + 120, len(HOURLY.rstrip(b"\n"))):
+        assert "missing" in expect(6, climate.parse_hourly, [HOURLY[:cut]], DUNEDIN, day, day)
     expect(5, climate.parse_hourly, [HOURLY], DUNEDIN, date(2026, 1, 1), date(2026, 1, 2))
     expect(6, climate.parse_hourly, [HOURLY.replace(b"|temperature|", b"|temp|", 1)], DUNEDIN, day, day)
     expect(6, climate.parse_hourly, [HOURLY], AUCKLAND, day, day)
@@ -150,7 +158,7 @@ def hourly_file(station, lat, lon, times):
         for name, value in (("STATION", station), ("LATITUDE", lat), ("LONGITUDE", lon), ("DATE", time.strftime("%Y-%m-%dT%H:%M:%S"))):
             row[names.index(name)] = value
         rows.append("|".join(row))
-    return "\n".join(rows).encode()
+    return ("\n".join(rows) + "\n").encode()
 
 
 def every_hour(first, last):
@@ -245,13 +253,14 @@ def check_cli():
 
     # Regression: a broken reply was kept for a day, so runs went on failing after NOAA had recovered.
     day = ["--station", DUNEDIN, "--from", "2026-10-08", "--to", "2026-10-08", "--json"]
-    for argv in (["stations", "--json"], ["daily", *day], ["hourly", *day]):
+    busy, cut_off = b"<html>busy</html>", HOURLY[:-2000]
+    for argv, bad in ((["stations", "--json"], busy), (["daily", *day], busy), (["hourly", *day], busy), (["hourly", *day], cut_off)):
         asked = []
 
         def broken(url, **_):
             asked.append(url)
             good = argv[0] == "daily" and "/search/" in url
-            return (empty if "-180" in url else SEARCH.replace(b"NZM00093110", DUNEDIN.encode())) if good else b"<html>busy</html>", "", url
+            return (empty if "-180" in url else SEARCH.replace(b"NZM00093110", DUNEDIN.encode())) if good else bad, "", url
 
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), mock.patch.object(support.nzfetch, "fetch_bytes", broken), \
                 mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(io.StringIO()):

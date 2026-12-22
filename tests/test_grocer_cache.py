@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import struct
 import sys
 import tempfile
 import time
@@ -14,7 +15,14 @@ from unittest import mock
 
 CLI_PATH = Path(__file__).resolve().parents[1] / "skills" / "grocer-nz" / "scripts" / "cli.py"
 HOUR = 3600
-NEW = b"PAR1 new PAR1"
+OLD, NEW = b"PAR1 old PAR1", b"PAR1 new PAR1"
+
+
+def database(blocks: int = 2, block_size: int = 4096) -> bytes:
+    """The start of a DuckDB file, then its blocks. The second header is the newer one."""
+    first = (struct.pack("<Q", 0) + b"DUCK").ljust(4096, b"\0")
+    headers = [struct.pack("<6Q", 0, turn, 0, 0, count, block_size).ljust(4096, b"\0") for turn, count in ((1, 1), (2, blocks))]
+    return first + b"".join(headers) + bytes(blocks * (block_size or 262144))
 
 
 def load_cli():
@@ -33,7 +41,7 @@ class GrocerCacheTests(unittest.TestCase):
         self.path = Path(folder.name) / "public_prices_230.parquet"
 
     def cached(self, age_seconds: float) -> None:
-        self.path.write_bytes(b"old")
+        self.path.write_bytes(OLD)
         stamp = time.time() - age_seconds
         os.utime(self.path, (stamp, stamp))
 
@@ -63,6 +71,42 @@ class GrocerCacheTests(unittest.TestCase):
                     self.cli.download("https://assets-prod.grocer.nz/x", self.path)
                 self.assertFalse(self.cli.cache_is_fresh(self.path))
 
+    def test_a_database_cut_short_is_refused_and_a_saved_one_is_replaced(self):
+        """Regression: DuckDB's marker is in the first 12 bytes, so half a file was kept and failed for eight hours."""
+        cli, path = self.cli, self.path.with_name("base.duckdb")
+        whole = database()
+        self.assertTrue(cli.is_data_file(whole, path))
+        self.assertTrue(cli.is_data_file(database(block_size=0), path))
+        for cut in (12, 5000, 12288, len(whole) - 1):
+            with self.subTest(cut=cut), mock.patch.object(cli, "http_get", return_value=whole[:cut]), \
+                 self.assertRaisesRegex(cli.nzfetch.FetchError, "not a complete duckdb file"):
+                cli.download("https://assets-prod.grocer.nz/x", path)
+            self.assertFalse(path.exists())
+        path.write_bytes(whole[:-1])
+        with mock.patch.object(cli, "http_get", return_value=whole) as get:
+            for _ in range(2):
+                cli.download("https://assets-prod.grocer.nz/x", path)
+        self.assertEqual((get.call_count, path.read_bytes()), (1, whole))
+
+    def test_a_file_duckdb_cannot_read_is_an_error_and_is_dropped(self):
+        cli = self.cli
+
+        class IOException(Exception):
+            pass
+
+        self.path.write_bytes(NEW)
+        cli.USED.add(self.path)
+        out = io.StringIO()
+        with mock.patch.object(cli, "duckdb", mock.Mock(IOException=IOException, spec=["IOException"])), \
+             mock.patch.object(cli, "con", side_effect=IOException("Corrupt database file\nmore")), \
+             contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
+            cli.main(["stores", "--json"])
+        self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (5, "source_unavailable"))
+        self.assertFalse(self.path.exists())
+        # Any other fault is still raised as it is.
+        with mock.patch.object(cli, "con", side_effect=KeyError("x")), self.assertRaises(KeyError):
+            cli.main(["stores"])
+
     def test_truncated_download_never_replaces_the_cache(self):
         """Regression: a body cut off at 13 of 100 declared bytes was cached as fresh."""
 
@@ -87,7 +131,7 @@ class GrocerCacheTests(unittest.TestCase):
             build_opener.return_value.open.side_effect = lambda *a, **k: Truncated()
             with self.assertRaisesRegex(nzfetch.FetchError, "incomplete read"):
                 self.cli.download("https://assets-prod.grocer.nz/x", self.path)
-        self.assertEqual(self.path.read_bytes(), b"old")
+        self.assertEqual(self.path.read_bytes(), OLD)
         self.assertFalse(self.cli.cache_is_fresh(self.path))
 
     def test_retrieved_at_is_the_download_time_not_now(self):

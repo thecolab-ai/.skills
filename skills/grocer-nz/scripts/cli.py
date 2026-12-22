@@ -12,6 +12,7 @@ import os
 import pathlib
 import re
 import shutil
+import struct
 import sys
 import time
 from datetime import datetime, timezone
@@ -63,6 +64,8 @@ MAX_ASSET_LINKS = 50
 CACHE_MAX_AGE_SECONDS = 8 * 60 * 60
 # Some retailers' rows lag the daily rebuild; point that out past this many days.
 OLD_PRICE_DAYS = 3
+# Saved files this run has read, so that a damaged one can be dropped.
+USED: set[pathlib.Path] = set()
 
 
 def http_get(url: str, *, headers: dict[str, str] | None = None) -> bytes:
@@ -97,6 +100,12 @@ def _is_missing(err: nzfetch.FetchError) -> bool:
     return "HTTP 403" in msg or "HTTP 404" in msg
 
 
+def is_unreadable(exc: Exception) -> bool:
+    """True when DuckDB could not read a downloaded file, rather than disliking the query."""
+    names = ("IOException", "SerializationException", "FatalException")
+    return duckdb is not None and isinstance(exc, tuple(getattr(duckdb, name) for name in names if hasattr(duckdb, name)))
+
+
 def file_retrieved_at(path: pathlib.Path) -> str:
     """Return when a cached file was downloaded, as ISO 8601 UTC."""
     stamp = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
@@ -114,19 +123,25 @@ def is_data_file(body: bytes, path: pathlib.Path) -> bool:
     """An error page served as a success must not be kept as prices for eight hours."""
     if path.suffix == ".parquet":
         return body[:4] == body[-4:] == b"PAR1"
-    return body[8:12] == b"DUCK"
+    if body[8:12] != b"DUCK" or len(body) < 12288:
+        return False
+    # Two copies of the header follow; the one with the higher iteration is in use. It says how many blocks the file
+    # has, so a copy cut short is noticed: checksum, iteration, metadata block, free list, block count, block size.
+    header = max((struct.unpack_from("<6Q", body, at) for at in (4096, 8192)), key=lambda fields: fields[1])
+    return len(body) >= 12288 + header[4] * (header[5] or 262144)
 
 
 def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    if not force and cache_is_fresh(path):
+    USED.add(path)
+    if not force and cache_is_fresh(path) and is_data_file(path.read_bytes(), path):
         return path
     # An expired copy is never served in place of a failed download.
     body = http_get(url)
     if not body:
         raise nzfetch.FetchError(f"empty response from {url}")
     if not is_data_file(body, path):
-        failure = nzfetch.FetchError(f"the reply from {url} is not a {path.suffix[1:]} file")
+        failure = nzfetch.FetchError(f"the reply from {url} is not a complete {path.suffix[1:]} file")
         failure.retry_after = nzfetch.earlier_wait()
         raise failure
     # Replace in one step so an interrupted write cannot look like a fresh file.
@@ -766,6 +781,8 @@ def cmd_query(args):
         cur = c.execute(statement)
         rows, truncated = fetch_limited(cur, limit)
     except Exception as e:
+        if is_unreadable(e):
+            raise
         raise SystemExit("query error: " + str(e).splitlines()[0])
 
     relations = ["products", "barcodes", "stores", "vendors"]
@@ -917,6 +934,18 @@ def main(argv=None):
         raise SystemExit(4) from exc
     except nzfetch.FetchError as exc:
         fail(args, exc, "source_unavailable")
+        raise SystemExit(5) from exc
+    except Exception as exc:
+        if not is_unreadable(exc):
+            raise
+        # Do not keep the damaged copy, or every run would fail until it expires.
+        for path in USED:
+            path.unlink(missing_ok=True)
+        message = f"a downloaded Grocer file could not be read, so the saved copies were dropped; run again: {str(exc).splitlines()[0]}"
+        if getattr(args, "json", False):
+            print(json.dumps({"error": "source_unavailable", "message": message}), file=sys.stderr)
+        else:
+            note(message)
         raise SystemExit(5) from exc
 
 

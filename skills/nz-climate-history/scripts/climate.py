@@ -6,6 +6,7 @@ import io
 import json
 import math
 import re
+from collections.abc import Iterator
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -44,7 +45,7 @@ def station_zone(lat: float, lon: float) -> str:
 def _float(text: str, label: str) -> float:
     try:
         value = float(text)
-    except ValueError as exc:
+    except (TypeError, ValueError) as exc:
         raise SkillError(6, f"NOAA returned a non-numeric {label}: {text!r}") from exc
     if not math.isfinite(value):
         raise SkillError(6, f"NOAA returned a non-numeric {label}: {text!r}")
@@ -100,6 +101,16 @@ def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 6371 * 2 * math.asin(math.sqrt(half))
 
 
+def whole_rows(reader: csv.DictReader, body: bytes) -> Iterator[dict[str, str]]:
+    """Every line NOAA writes is full and ends the line. Anything else was cut off, and its blanks are not real gaps."""
+    for row in reader:
+        if None in row or None in row.values():
+            raise SkillError(6, "NOAA's file has an incomplete line, so part of it is missing")
+        yield row
+    if not body.endswith(b"\n"):
+        raise SkillError(6, "NOAA's file stops part-way through a line, so part of it is missing")
+
+
 def parse_daily(body: bytes, station: str, start: date, end: date) -> dict[str, Any]:
     reader = csv.DictReader(io.StringIO(body.decode("utf-8", "replace")))
     needed = {"STATION", "DATE"} | set(DAILY_ELEMENTS.values())
@@ -107,7 +118,7 @@ def parse_daily(body: bytes, station: str, start: date, end: date) -> dict[str, 
     if absent:
         raise SkillError(6, f"NOAA daily CSV is missing columns: {', '.join(sorted(absent))}")
     source: dict[str, dict[str, str]] = {}
-    for row in reader:
+    for row in whole_rows(reader, body):
         if row["STATION"] != station:
             raise SkillError(6, f"NOAA returned station {row['STATION']!r}, expected {station}")
         source[row["DATE"]] = row
@@ -211,7 +222,7 @@ def parse_hourly(bodies: list[bytes], station: str, start: date, end: date) -> d
         absent = needed - set(reader.fieldnames or [])
         if absent:
             raise SkillError(6, f"NOAA hourly file is missing columns: {', '.join(sorted(absent)[:5])}")
-        for source in reader:
+        for source in whole_rows(reader, body):
             if source["STATION"] != station:
                 raise SkillError(6, f"NOAA returned station {source['STATION']!r}, expected {station}")
             if zone is None:
