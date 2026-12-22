@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Offline contract, parser and matching tests. Pages in tests/fixtures/pages.json are trimmed real captures."""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any
+
+SKILL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL.parents[1] / "lib"))
+
+from contract_test import run_contract_test  # noqa: E402
+
+import cli  # noqa: E402
+import matching as m  # noqa: E402
+import shops  # noqa: E402
+
+PAGES: dict[str, str] = json.loads((SKILL / "tests" / "fixtures" / "pages.json").read_text(encoding="utf-8"))["pages"]
+
+
+def getter(changes: dict[str, Any] | None = None):
+    """Serve captured pages. ``changes`` maps a URL fragment to replacement text or an exception."""
+    def get(url: str, **_: Any) -> str:
+        for fragment, value in (changes or {}).items():
+            if fragment in url:
+                if isinstance(value, Exception):
+                    raise value
+                return value(PAGES[url]) if callable(value) else value
+        assert url in PAGES, f"unexpected request: {url}"
+        return PAGES[url]
+    return get
+
+
+def pet(changes: dict[str, Any] | None = None, query: str = "royal canin mini adult 8kg") -> dict[str, Any]:
+    return cli.compare(query, kind="pet", limit=2, get=getter(changes))
+
+
+def baby(changes: dict[str, Any] | None = None) -> dict[str, Any]:
+    return cli.compare("skip hop", kind="baby", limit=3, get=getter(changes))
+
+
+def status(data: dict[str, Any], shop: str) -> dict[str, Any]:
+    return next(r for r in data["shops"] if r["shop"] == shop)
+
+
+def shared(data: dict[str, Any]) -> list[dict[str, Any]]:
+    return [g for g in data["results"] if g["matched_by"]]
+
+
+def raises(kind: type[Exception], call: Any) -> str:
+    try:
+        call()
+    except kind as exc:
+        return str(exc)
+    raise AssertionError(f"expected {kind.__name__}")
+
+
+def offer(shop: str, title: str, price: float = 10.0, *, brand: str | None = "Acme", variant: str | None = None, gtin: str | None = None, categories: list[str] | None = None) -> dict[str, Any]:
+    return {"shop": shop, "title": title, "variant": variant, "brand": brand, "pack_size": m.parse_size(title, variant), "price_nzd": price,
+            "gtin": m.valid_gtin(gtin), "categories": categories or []}
+
+
+def same(a: dict[str, Any], b: dict[str, Any]) -> str | None:
+    assert m.match_basis(a, b) == m.match_basis(b, a)
+    return m.match_basis(a, b)
+
+
+def test_sizes() -> None:
+    clear = {
+        "Mini Adult Dry Dog Food - 8kg": (1, 8000, "g"),
+        "4kg (2 x 2kg Bags)": (2, 2000, "g"),
+        "Gravy Pouch 85g x 12": (12, 85, "g"),
+        "Jelly Box 12 x 85g": (12, 85, "g"),
+        "Mousse Wet 195g x24 Bundle": (24, 195, "g"),
+        "Shampoo 1.5 Litre": (1, 1500, "ml"),
+        "Huggies Infant Nappies 4-8kg Size 2 24 Pack": (1, 24, "each"),
+        "Huggies Ultra Dry Nappy Pants Size 6 15+kg 12 Pack": (1, 12, "each"),
+        "Huggies Essential Nappies Size 6 16+kg 40 Pack": (1, 40, "each"),
+        "Huggies Newborn Nappies up to 5kg Size 1 28 Pack": (1, 28, "each"),
+        "Wipes 4 x 20 Pack": (4, 20, "each"),
+    }
+    for text, key in clear.items():
+        assert m.size_key(m.parse_size(text)) == key, (text, m.parse_size(text))
+    for text in ("Mini Ageing 12+ 1.5kg Dry & 12x Wet Bundle", "Pouch 85g 12 Pack", "Mini 2kg Dry Bundle", "Food 2kg and 8kg"):
+        size = m.parse_size(text)
+        assert size and not size["clear"] and size["note"] and m.unit_price(10, size, text) is None, (text, size)
+    for text in ("Car Seat Group 1/2/3", "Noopii Infant Unisex Nappies - Size 2", "Cot 71cm x 131cm"):
+        assert m.parse_size(text) is None, (text, m.parse_size(text))
+    assert m.unit_price(111.19, m.parse_size("8kg"), "dog food") == {"nzd": 13.9, "per": "kg"}
+    assert m.unit_price(33.12, m.parse_size("85g x 12"), "dog food") == {"nzd": 32.47, "per": "kg"}
+    assert m.unit_price(13, m.parse_size("24 Pack"), "nappies") == {"nzd": 0.54, "per": "item"}
+    assert m.unit_price(20, m.parse_size("500ml"), "Oatmeal Dog Shampoo") == {"nzd": 40.0, "per": "L"}
+    assert m.unit_price(20, m.parse_size("260ml"), "Natural Response Bottle") is None  # capacity, not contents
+    print("[PASS] fixture pack sizes: multipacks, nappy weights, bundles, capacities")
+
+
+def test_barcodes() -> None:
+    assert m.show_gtin(m.valid_gtin("816523025075")) == "816523025075"
+    assert m.show_gtin(m.valid_gtin("3182550716888")) == "3182550716888"
+    assert m.valid_gtin("816523025075") == m.valid_gtin("0816523025075")
+    for bad in ("816523025076", "4023285", "2000000000008", "R2819000", "", None, "00000000"):
+        assert m.valid_gtin(bad) is None, bad
+    print("[PASS] fixture barcodes: check digit, shop-only codes")
+
+
+def test_mismatches() -> None:
+    a = offer("A", "Acme Lamb Adult Dry Dog Food 8kg")
+    assert same(a, offer("B", "Lamb Adult Dry Dog Food", variant="8KG")) == "brand_size_name"
+    assert same(offer("A", "Acme Persian Kitten Dry Food 2kg"), offer("B", "Acme Persian Kitten Dry Cat Food 2kg")) == "brand_size_name"
+    different = {
+        "size": offer("B", "Acme Lamb Adult Dry Dog Food 2kg"),
+        "same total, other pack": offer("B", "Acme Lamb Adult Dry Dog Food 2 x 4kg"),
+        "size not stated": offer("B", "Acme Lamb Adult Dry Dog Food"),
+        "unclear size": offer("B", "Acme Lamb Adult Dry Dog Food 8kg Bundle"),
+        "flavour": offer("B", "Acme Chicken Adult Dry Dog Food 8kg"),
+        "life stage": offer("B", "Acme Lamb Adult 7+ Dry Dog Food 8kg"),
+        "animal": offer("B", "Acme Lamb Adult Dry Cat Food 8kg"),
+        "wet or dry": offer("B", "Acme Lamb Adult Wet Dog Food 8kg"),
+        "wet or dry not stated": offer("B", "Acme Lamb Adult Dog Food 8kg"),
+        "brand": offer("B", "Lamb Adult Dry Dog Food 8kg", brand="Other"),
+        "no brand": offer("B", "Lamb Adult Dry Dog Food 8kg", brand=None),
+    }
+    for reason, b in different.items():
+        assert same(a, b) is None, reason
+    assert same(offer("A", "Acme Dry Dog Food 8kg"), offer("B", "Acme Dry Dog Food 8kg")) is None, "nothing names the product"
+    assert same(offer("A", "Acme Nappies Size 2 24 Pack"), offer("B", "Acme Nappies Size 3 24 Pack")) is None, "nappy size"
+    assert same(offer("A", "Acme Tub", variant="Grey 24 pack"), offer("B", "Acme Tub", variant="Blue 24 pack")) is None, "colour"
+    code, other = "816523025075", "3182550716888"
+    assert same(offer("A", "Tub", gtin=code), offer("B", "Moby Bath - Grey", brand=None, gtin=code)) == "barcode"
+    assert same(offer("A", "Acme Lamb Dog 8kg", gtin=code), offer("B", "Acme Lamb Dog 2kg", gtin=code)) is None, "barcode never joins two sizes"
+    assert same(offer("A", "Acme Lamb Dog 8kg", gtin=code), offer("B", "Acme Lamb Dog 8kg", gtin=other)) is None, "different barcodes"
+    # An offer that matches one member of a group but not another must not chain them together.
+    chain = m.group_offers([offer("A", "Acme Lamb Dog 8kg", gtin=code), offer("B", "Acme Lamb Dog 8kg"), offer("C", "Acme Lamb Dog 8kg", gtin=other)])
+    assert [g["shop_count"] for g in chain] == [2, 1], chain
+    reused = [offer("A", "Acme Tub Grey", gtin=code), offer("A", "Acme Tub Blue", gtin=code), offer("B", "Bath", gtin=code)]
+    assert m.drop_shared_barcodes(reused) and [bool(o["gtin"]) for o in reused] == [False, False, True]
+    unbranded = [offer("A", "Acme Tub"), offer("B", "Acme Tub 24 pack", brand=None), offer("C", "Acmeology Tub", brand=None)]
+    m.fill_brands(unbranded)
+    assert [o["brand"] for o in unbranded] == ["Acme", "Acme", None]
+    print("[PASS] fixture mismatched sizes and variants are never one product")
+
+
+def test_pet_comparison() -> None:
+    data = pet()
+    groups = shared(data)
+    assert len(groups) == 1 and groups[0]["matched_by"] == "brand_size_name" and groups[0]["shop_count"] == 3
+    rows = [(o["shop"], o["price_nzd"], o["pack_size"]["text"], o["unit_price"]["nzd"], o["price_type"], o["stock"]) for o in groups[0]["offers"]]
+    assert rows == [("Petdirect", 111.19, "8 kg", 13.9, "member", "in_stock"), ("Petstock", 118.14, "8 kg", 14.77, "standard", "in_stock"),
+                    ("Pet Central", 139.3, "8 kg", 17.41, "standard", "in_stock")], rows
+    for g in data["results"]:
+        for o in g["offers"]:
+            assert o["title"] and o["source_url"].startswith("https://") and re.fullmatch(r"\d{4}-\d\d-\d\dT[\d:]+Z", o["price_time"])
+            assert o["pack_size"]["text"] == "8 kg"
+    assert data["size_filter"]["other_sizes_left_out"] > 0
+    assert any("member" in w for w in data["warnings"])
+    # Without a size the 2 kg and 8 kg packs stay in separate groups.
+    sizes = [{o["pack_size"]["text"] for o in g["offers"]} for g in shared(pet(query="royal canin mini adult"))]
+    assert {"2 kg"} in sizes and {"8 kg"} in sizes and all(len(s) == 1 for s in sizes), sizes
+    # The Warehouse filled this search with Christmas mugs; none may appear.
+    assert status(data, "The Warehouse")["status"] == "no_match" and status(data, "The Warehouse")["other_results_ignored"] == 3
+    assert not any(o["shop"] == "The Warehouse" for g in data["results"] for o in g["offers"])
+    assert status(data, "babycity")["status"] == "not_checked" and not data["all_shops_checked"]
+    assert any(n["shop"] == "Raw Essentials" for n in data["not_covered"])
+    print("[PASS] fixture pet comparison: three shops, one size, unit prices, member price flagged")
+
+
+def test_baby_comparison() -> None:
+    data = baby()
+    groups = shared(data)
+    assert len(groups) == 1 and groups[0]["matched_by"] == "barcode"
+    assert [(o["shop"], o["barcode"], o["stock"]) for o in groups[0]["offers"]] == [("Baby On The Move", "816523025075", "in_stock"), ("babycity", "816523025075", "unknown")]
+    singles = [o for g in data["results"] if not g["matched_by"] for o in g["offers"]]
+    assert any(o["shop"] == "Baby Factory" and o["barcode"] is None for o in singles)  # its "barcode" is an item code
+    assert all(o["unit_price"] is None and o["pack_size_note"] == "not stated by the shop" for o in singles if o["pack_size"] is None)
+    print("[PASS] fixture baby comparison: barcode match, unknown stock stays unknown")
+
+
+def test_blocked_shop() -> None:
+    block = shops.nzfetch.Blocked("https://www.petstock.co.nz/ blocked after 1 attempt(s) (HTTP 403)")
+    data = pet({"petstock": block, "animates": shops.nzfetch.FetchError("HTTP 405 from https://www.animates.co.nz/rest")})
+    assert status(data, "Petstock")["status"] == "blocked" and status(data, "Animates")["status"] == "blocked"
+    assert not data["all_shops_checked"]
+    assert any(w.startswith("Blocked or not fully read: Petstock, Animates.") for w in data["warnings"]), data["warnings"]
+    assert shared(data)[0]["shop_count"] == 2
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.print_comparison(data)
+    assert "Petstock: blocked" in out.getvalue() and "Animates: blocked" in out.getvalue()
+    # Blocked half way through: keep what was read and say it is partial.
+    data = pet({"royal-canin-mini-adult-wet-dog-food": block})
+    assert status(data, "Petstock")["status"] == "partial" and status(data, "Petstock")["offers"] == 2
+    # Baby Factory answered HTTP 200 with this page on 2026-12-22; it is a block, not a changed page.
+    original = shops.nzfetch.fetch_text
+    shops.nzfetch.fetch_text = lambda *a, **k: "<!doctype html><html><head><title>Client Challenge</title></head></html>"
+    try:
+        data = cli.compare("cot", names="babyfactory,babycity")
+    finally:
+        shops.nzfetch.fetch_text = original
+    assert [r["status"] for r in data["shops"][:2]] == ["blocked", "blocked"] and cli.failure(data)[0] == 4
+    print("[PASS] fixture blocked shops are named and never read as no product")
+
+
+def run_main(argv: list[str], changes: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    out, original = io.StringIO(), cli.compare
+    cli.compare = lambda *a, **k: original(*a, **{**k, "get": getter(changes)})
+    try:
+        with contextlib.redirect_stdout(out):
+            code = cli.main([*argv, "--json"])
+    finally:
+        cli.compare = original
+    return code, json.loads(out.getvalue())
+
+
+def test_exit_codes() -> None:
+    blocked, down = shops.nzfetch.Blocked("blocked (HTTP 403)"), shops.nzfetch.FetchError("HTTP 503 from x")
+    ask = ["compare", "skip hop", "--shops", "babycity,naturebaby"]
+    for changes, want, kind in (({"https": blocked}, 4, "blocked"), ({"https": down}, 5, "upstream_unavailable"), ({"https": "<html>new site</html>"}, 6, "schema_failure"),
+                                ({"babycity": blocked, "naturebaby": down}, 4, "blocked")):
+        code, data = run_main(ask, changes)
+        assert code == want and data["error"]["code"] == want and data["error"]["type"] == kind and data["results"] == [], (want, code, data)
+        assert "babycity" in data["error"]["message"] and len(data["shops"]) == len(shops.SHOPS)
+    code, data = run_main(ask, {"babycity": blocked})
+    assert code == 0 and data["results"] == [] and not data["all_shops_checked"] and status(data, "babycity")["status"] == "blocked"
+    for argv in (["compare", "8kg"], ["compare", "9310088012300"], ["compare", "dog food 2kg 8kg"], ["compare", "cot", "--shops", "nope"], ["compare", "cot", "--limit", "0"], ["nope"],
+                 ["compare", "816523025075", "--shops", "petdirect"]):
+        code, data = run_main(argv, {})
+        assert code == 2 and data["error"]["type"] == "invalid_input" and data["results"] == [], (argv, code, data)
+    print("[PASS] fixture exit codes: blocked 4, unreachable 5, changed 6, bad input 2")
+
+
+def test_changed_pages() -> None:
+    def rename(old: str, new: str):
+        return lambda body: body.replace(old, new)
+
+    cases = {
+        "Petdirect": {"petdirect.co.nz/search": rename("__SERVER_STATE__", "__STATE__")},
+        "Petstock": {"petstock.co.nz/products": rename("variants", "skus")},
+        "Animates": {"animates.co.nz/catalog": rename("ld+json", "json")},
+        "Pet Central": {"petcentral.co.nz/search": rename('"products"', '"items"')},
+        "The Warehouse": {"thewarehouse": rename("data-gtm-product", "data-product")},
+    }
+    for shop, change in cases.items():
+        assert status(pet(change), shop)["status"] == "changed", (shop, status(pet(change), shop))
+    assert status(baby({"babyfactory": rename("window.category", "window.items")}), "Baby Factory")["status"] == "changed"
+    assert status(baby({"babycity": rename("oe_currency_value", "money")}), "babycity")["status"] == "changed"
+    # A genuine empty result is not a changed page.
+    assert status(baby({"babycity": "<span>(0 found)</span>"}), "babycity")["status"] == "no_match"
+    empty = "<h1>Search</h1>Sorry, we couldn&apos;t find any products to match your search."
+    assert status(baby({"babyfactory": empty}), "Baby Factory")["status"] == "no_match"
+    # A price that is missing, zero or not a number is counted, never shown as $0.
+    data = pet({"petdirect.co.nz/search": lambda b: re.sub(r'"discountedUnitPrice": \d+', '"discountedUnitPrice": 0', b)})
+    assert status(data, "Petdirect")["offers"] == 0 and status(data, "Petdirect")["results_without_price"] > 0
+    print("[PASS] fixture changed pages, empty results and missing prices are told apart")
+
+
+if __name__ == "__main__":
+    test_sizes()
+    test_barcodes()
+    test_mismatches()
+    test_pet_comparison()
+    test_baby_comparison()
+    test_blocked_shop()
+    test_exit_codes()
+    test_changed_pages()
+    raise SystemExit(run_contract_test(SKILL))
