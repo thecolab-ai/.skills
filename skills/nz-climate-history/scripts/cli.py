@@ -147,8 +147,9 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
     check_range(args)
     if (args.end - args.start).days > 366:
         raise SkillError(2, "hourly covers up to 366 days at a time; the source files are large")
-    # NZ is ahead of UTC, so the first local day starts on the previous UTC date.
-    years = range((args.start - timedelta(days=1)).year, args.end.year + 1)
+    # NZ is ahead of UTC, so the first local day starts on the previous UTC date. The last day's rain can be in a
+    # report timed up to 24 hours after it ends, which is on the next UTC date.
+    years = range((args.start - timedelta(days=1)).year, (args.end + timedelta(days=1)).year + 1)
     files, urls, stamps, absent, waits = [], [], [], [], []
     for year in years:
         url = f"{HOURLY_URL}/{year}/psv/GHCNh_{args.station}_{year}.psv"
@@ -232,8 +233,9 @@ def print_daily(record: dict) -> None:
 def print_hourly(record: dict) -> None:
     coverage = record["coverage"]
     print(f"{record['name']} ({record['station']}), {record['from']} to {record['to']}, {record['time_zone']}: {coverage['status']}")
-    print(f"  {coverage['hours_with_an_observation']} of {coverage['hours_in_range']} hours have an observation, "
-          f"{coverage['first_observation_local']} to {coverage['last_observation_local']}")
+    print(f"  {coverage['hours_with_an_observation']} of {coverage['hours_in_range']} hours have an observation"
+          + (f", {coverage['first_observation_local']} to {coverage['last_observation_local']}" if coverage["first_observation_local"]
+             else ". That means unknown, not calm. Only a later rain report reaches back into the range"))
     if coverage["fields_with_hours_missing"]:
         print(f"  Hours missing for: {', '.join(coverage['fields_with_hours_missing'])}. A lowest or highest there covers only the hours with data")
     if coverage["days_without_any_observation"]:
@@ -242,7 +244,7 @@ def print_hourly(record: dict) -> None:
         print(f"  NOAA has no file for: {', '.join(map(str, record['years_without_a_file']))}")
     for name, entry in record["summary"].items():
         if name == "rain_reports":
-            print(f"  rain: {entry['reports']} reports, {entry['reports_without_a_stated_period']} without a stated period"
+            print(f"  rain: {entry['reports']} reports timed in the range, {entry['reports_without_a_stated_period']} without a stated period"
                   + (f", {entry['values_not_used']} suspect values not used" if entry["values_not_used"] else "")
                   + f"; {entry['hours_covered']} hours covered, {entry['hours_not_covered']} not")
             for report in entry["reports_after_the_range"]:

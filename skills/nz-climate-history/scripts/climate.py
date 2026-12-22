@@ -320,7 +320,7 @@ def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: dat
     later = {time: reports for file in files for time, reports in file["later"].items() if reports}
     name, zone_name, first, last = next(([file[key] for key in ("name", "zone_name", "first", "last")] for file in files if file["name"] is not None), [None] * 4)
     rows = [observations[time] for time in sorted(observations)]
-    if not rows:
+    if not rows and not later:  # a rain report just after the range can still speak for it
         raise SkillError(5, f"NOAA has no hourly observations for {station} from {start} to {end}. That means unknown, not calm or dry")
     hours_in_range = int((last - first).total_seconds() // 3600)
     # Count hours from local midnight, not by UTC hour: Chatham time is 45 minutes off
@@ -356,8 +356,8 @@ def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: dat
             "hours_in_range": hours_in_range,
             "hours_with_an_observation": len({hour_of[row["time_utc"]] for row in rows}),
             "days_without_any_observation": spans(days, {row["time_local"][:10] for row in rows}),
-            "first_observation_local": rows[0]["time_local"],
-            "last_observation_local": rows[-1]["time_local"],
+            "first_observation_local": rows[0]["time_local"] if rows else None,
+            "last_observation_local": rows[-1]["time_local"] if rows else None,
         },
         "summary": summary,
         "hours": rows,

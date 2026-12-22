@@ -207,6 +207,13 @@ def check_rain_coverage(place, day, times):
     assert (rain["hours_covered"], [r["period_hours"] for r in rain["reports_after_the_range"]]) == (6.0, [12]), rain
     assert rained([(26, "precipitation_6_hour", "3")])[1]["hours_covered"] == 0.0, "a suspect value covers nothing"
     assert len(climate.parse_hourly([hourly_file(*place, times)], place[0], day, day)["hours"]) == 25, "no row from after the range"
+    # Regression: with no observation inside the range, the report that speaks for it was thrown away.
+    times = [midnight + timedelta(hours=12)]
+    coverage, rain, text = rained([(1, "precipitation_24_hour", "1")])
+    assert (coverage["status"], coverage["hours_with_an_observation"], coverage["first_observation_local"]) == ("partial", 0, None), coverage
+    assert (rain["reports"], rain["hours_covered"], rain["hours_not_covered"]) == (0, 12.0, 12.0) and "None" not in text, (rain, text)
+    assert "0 of 24 hours have an observation. That means unknown" in text and "also 1.5 mm in the 24 hours to" in text, text
+    assert "not calm or dry" in expect(5, climate.parse_hourly, [hourly_file(*place, times)], place[0], day, day)
 
 
 def check_hour_counts():
@@ -366,6 +373,32 @@ def check_years_one_by_one():
     assert code == 6 and "_2025.psv" in out.getvalue() and not left, (code, out.getvalue(), left)
 
 
+def check_the_last_day_of_a_year():
+    """Regression: 31 December's rain is also in the next year's file, which was not asked for or mentioned."""
+    def year_file(times):
+        lines = hourly_file(DUNEDIN, "-45.9167", "170.1833", times).decode().splitlines()
+        names = lines[0].split("|")
+        for number in range(1, len(lines)):
+            row = lines[number].split("|")
+            row[names.index("precipitation_24_hour")], row[names.index("precipitation_24_hour_Quality_Code")] = "1.3", "1"
+            lines[number] = "|".join(row)
+        return ("\n".join(lines) + "\n").encode()
+
+    files = {"_2024.psv": year_file([datetime(2024, 12, 30, 12, tzinfo=timezone.utc)]), "_2025.psv": year_file([datetime(2025, 1, 1, tzinfo=timezone.utc)])}
+    argv = ["hourly", "--station", DUNEDIN, "--from", "2024-12-31", "--to", "2024-12-31"]
+    code, payload, _ = run(argv, lambda url: files[url[-9:]])
+    record = payload["results"][0]
+    late = record["summary"]["rain_reports"]["reports_after_the_range"]
+    assert code == 0 and [row["time_local"] for row in late] == ["2025-01-01T13:00+13:00"] and len(record["source_files"]) == 2, record
+
+    def none_yet(url):
+        if "_2025" in url:
+            raise support.nzfetch.FetchError(f"HTTP 404 from {url}")
+        return files["_2024.psv"]
+    code, payload, _ = run(argv, none_yet)
+    assert code == 0 and payload["results"][0]["years_without_a_file"] == [2025], payload
+
+
 def check_a_saved_reply_has_no_wait():
     """Regression: a bad saved file for one year was reported with the wait another year's request had been given."""
     def answer(url, **_):  # as nzfetch leaves it when the source asked for a wait, then answered
@@ -387,6 +420,7 @@ def check_a_saved_reply_has_no_wait():
 def check_all():
     check_years_one_by_one()
     check_a_saved_reply_has_no_wait()
+    check_the_last_day_of_a_year()
     for check in CHECKS:
         check()
     return [check.__name__ for check in CHECKS]
