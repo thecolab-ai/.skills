@@ -98,7 +98,7 @@ def main():
     p = subs.add_parser("schedule-version")
     p.add_argument("--limit", type=int, default=20)
     p.add_argument("--json", action="store_true")
-    args = cli_args.parse(parser)
+    args = cli_args.parse(parser, refuse=cli_args.refuse_as_json)
     try:
         if not 1 <= args.limit <= 100:
             raise LookupError("--limit must be between 1 and 100")

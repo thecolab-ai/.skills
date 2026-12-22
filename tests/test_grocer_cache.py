@@ -139,8 +139,14 @@ class GrocerCacheTests(unittest.TestCase):
                      mock.patch.object(cli, "resolve_store_ids", return_value=[]), contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
                     cli.main(argv)
                 self.assertTrue(self.path.exists())
-                if kind == "IOException" or argv[0] == "stores":
-                    self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (1, "local_failure"))
+                self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (1, "local_failure"))
+        # What the user's own query may not read is the query's fault.
+        kinds["PermissionException"] = type("PermissionException", (kinds["Error"],), {})
+        broken.execute.side_effect = lambda sql, *_: (_ for _ in ()).throw(kinds["PermissionException"]("file system operations are disabled")) if sql == "select 1" else mock.DEFAULT
+        with mock.patch.object(cli, "duckdb", mock.Mock(**kinds)), mock.patch.object(cli, "con", return_value=broken), \
+             mock.patch.object(cli, "resolve_store_ids", return_value=[]), self.assertRaises(SystemExit) as caught:
+            cli.main(["query", "select 1", "--json"])
+        self.assertIn("query error", str(caught.exception.code))
         # Only the file DuckDB names is dropped.
         other = self.path.with_name("base.duckdb")
         for path in (self.path, other):
@@ -153,6 +159,21 @@ class GrocerCacheTests(unittest.TestCase):
         # Any other fault is still raised as it is.
         with mock.patch.object(cli, "con", side_effect=KeyError("x")), self.assertRaises(KeyError):
             cli.main(["stores"])
+
+    def test_a_file_that_cannot_be_saved_is_a_local_failure(self):
+        # Regression: a read-only or full cache folder ended in a traceback.
+        cli = self.cli
+        self.path.write_bytes(OLD)
+        for call in ("write_bytes", "mkdir", "replace"):
+            for argv in (["--refresh", "stores", "--json"], ["--refresh", "stores"]):
+                out = io.StringIO()
+                with self.subTest(call=call, argv=argv), mock.patch.object(cli, "http_get", return_value=NEW), mock.patch.object(cli, "is_data_file", return_value=True), \
+                     mock.patch.object(cli, "con", side_effect=lambda force: cli.download("https://assets-prod.grocer.nz/x", self.path, force=force)), \
+                     mock.patch.object(cli.pathlib.Path, call, side_effect=OSError(28, "No space left on device", "/x/y.part")), \
+                     contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
+                    cli.main(argv)
+                self.assertEqual((caught.exception.code, self.path.read_bytes()), (1, OLD))
+                self.assertIn("No space left on device", json.loads(out.getvalue())["message"] if "--json" in argv else out.getvalue())
 
     def test_bad_numbers_are_refused_before_anything_is_read(self):
         cli = self.cli

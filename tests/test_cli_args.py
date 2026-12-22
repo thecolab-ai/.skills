@@ -1,5 +1,6 @@
 """An empty value, usually a variable that was not set, must not widen a question to everything."""
 import argparse
+import json
 import subprocess
 import sys
 import unittest
@@ -51,6 +52,15 @@ class CliArgsTests(unittest.TestCase):
                 with self.subTest(case):
                     self.assertEqual(done.returncode, 2, done.stdout + done.stderr)
                     self.assertIn("empty value", done.stdout + done.stderr)
+
+
+    def test_skills_that_answer_with_json_still_do(self):
+        # Regression: Medsafe recalls and the Pharmac schedule printed argparse usage where callers expect JSON.
+        for skill, argv in (("medsafe-recalls-nz", ["search", "   ", "--json"]), ("medsafe-recalls-nz", ["recall", ""]),
+                            ("pharmac-schedule-nz", ["search", "", "--json"]), ("pharmac-schedule-nz", ["changes", "--from=", "--to", "2026-12"])):
+            done = subprocess.run([sys.executable, str(ROOT / "skills" / skill / "scripts" / "cli.py"), *argv], capture_output=True, text=True, timeout=30, check=False)
+            with self.subTest(skill=skill, argv=argv):
+                self.assertEqual((done.returncode, done.stdout, json.loads(done.stderr)["error"]), (2, "", "invalid_input"))
 
 
 if __name__ == "__main__":

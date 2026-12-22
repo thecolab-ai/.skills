@@ -149,7 +149,6 @@ def is_data_file(body: bytes, path: pathlib.Path) -> bool:
 
 
 def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
     USED.add(path)
     if not force and cache_is_fresh(path) and is_data_file(path.read_bytes(), path):
         return path
@@ -162,12 +161,21 @@ def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Pa
         raise failure
     # Replace in one step so an interrupted write cannot look like a fresh file.
     partial = path.with_name(f"{path.name}.{os.getpid()}.part")
+    path.parent.mkdir(parents=True, exist_ok=True)
     try:
         partial.write_bytes(body)
         partial.replace(path)
     finally:
         partial.unlink(missing_ok=True)
     return path
+
+
+def local_failure(args: argparse.Namespace, message: str) -> None:
+    if getattr(args, "json", False):
+        print(json.dumps({"error": "local_failure", "message": message}), file=sys.stderr)
+    else:
+        note(message)
+    raise SystemExit(1)
 
 
 def note(message: str) -> None:
@@ -811,7 +819,8 @@ def cmd_query(args):
         cur = c.execute(statement)
         rows, truncated = fetch_limited(cur, limit)
     except Exception as e:
-        if is_unreadable(e):
+        # Reading other files is switched off here, so a permission error is about the query, not this computer.
+        if is_unreadable(e) or (is_local(e) and type(e).__name__ != "PermissionException"):
             raise
         raise SystemExit("query error: " + str(e).splitlines()[0])
 
@@ -965,6 +974,11 @@ def main(argv=None):
     except nzfetch.FetchError as exc:
         fail(args, exc, "source_unavailable")
         raise SystemExit(5) from exc
+    except BrokenPipeError:
+        raise
+    except OSError as exc:
+        local_failure(args, f"Grocer's files could not be saved or read on this computer: {exc.strerror or type(exc).__name__}: {exc.filename or CACHE}. "
+                            "Any earlier copy was kept. Free some space, or set GROCER_NZ_CACHE to a folder you can write to.")
     except Exception as exc:
         if duckdb is None or not isinstance(exc, duckdb.Error):
             raise
@@ -977,13 +991,9 @@ def main(argv=None):
                 note(message)
             raise SystemExit(6) from exc
         if is_local(exc):
-            message = ("DuckDB could not finish on this computer (disk space, memory or permissions); the saved files were kept: "
-                       f"{str(exc).splitlines()[0]}. If this repeats, use --refresh to download them again.")
-            if getattr(args, "json", False):
-                print(json.dumps({"error": "local_failure", "message": message}), file=sys.stderr)
-            else:
-                note(message)
-            raise SystemExit(1) from exc
+            advice = "Install a newer duckdb package" if "version number" in str(exc) else "If this repeats, use --refresh to download them again"
+            local_failure(args, "DuckDB could not finish on this computer (disk space, memory, permissions or its version); the saved files were kept: "
+                                f"{str(exc).splitlines()[0]}. {advice}.")
         # Do not keep the damaged copy, or every run would fail until it expires.
         # DuckDB names a bad Parquet file, but not always a bad database.
         for path in [path for path in USED if path.name in str(exc)] or USED:

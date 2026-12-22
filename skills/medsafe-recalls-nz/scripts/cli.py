@@ -257,7 +257,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = cli_args.parse(_parser())
+    args = cli_args.parse(_parser(), refuse=cli_args.refuse_as_json)
     try:
         if not 1 <= args.limit <= 100:
             raise LookupError("--limit must be between 1 and 100")
