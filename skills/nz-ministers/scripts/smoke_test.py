@@ -243,6 +243,21 @@ def test_latest():
 results.append(test("live latest returns government releases (keyless)", test_latest))
 
 
+def test_portfolio():
+    r = run(["portfolio", "health", "--json"])
+    if r.returncode != 0:
+        if r.returncode in (4, 5):
+            print(transient_skip_line(r.stderr))
+            return True
+        print(f"  stderr: {r.stderr[:200]}")
+        return False
+    data = json.loads(r.stdout)
+    return bool(data["results"]) and data["list_date"] >= "2026-12-09" and "acting" in data["results"][0]
+
+
+results.append(test("live portfolio lookup from the Ministerial List", test_portfolio))
+
+
 def test_minister():
     global PROTECTED_UNAVAILABLE
     args = ["minister", MINISTER, "--json"]

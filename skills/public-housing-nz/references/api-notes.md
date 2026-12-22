@@ -48,11 +48,7 @@ Download URL shape:
 
 ## Known gaps / caveats
 
-- The exact current **Public/Social Housing Register** wait-list headcount is
-  published by HUD as **XLSX + HTML**, not clean CSV, and is intentionally not
-  wired. Use `local-stats --series "Change in Housing Register"` for the register
-  trend, or `datasets --query "public housing register"` to find the latest
-  register release resource.
+- The register headcount comes from MSD, not from these CSVs. See below.
 - CSV download URLs are stable per resource ID; new quarterly data refreshes the
   same resource. Use `datasets` to check `metadata_modified` for recency.
 
@@ -61,3 +57,22 @@ Download URL shape:
 - User-Agent: `public-housing-nz-skill/1.0`
 - Read-only; no mutation, auth, cookies, or browser automation
 - Standard library only (`urllib`, `csv`, `json`, `argparse`, `re`)
+
+## MSD workbooks (`register`, `emergency-housing`)
+
+Pages under `https://www.msd.govt.nz/about-msd-and-our-work/publications-resources/statistics/housing/`.
+The newest workbook linked from each page is used; file names are never fixed.
+
+| Page | File name starts | Holds |
+|---|---|---|
+| `housing-register.html` | `housing-register-` | Housing Register, quarterly: council area, Auckland board, priority, bedrooms |
+| `monthly-housing-reporting.html` | `sh-national-monthly-` | Housing, Transfer and Social Housing Register totals |
+| `monthly-housing-reporting.html` | `eh-national-monthly-` | National emergency housing |
+| `emergency-housing.html` | `emergency-housing-grants-tla-` | Emergency housing by council area, one quarter |
+
+- The bedroom, age and region tables in the monthly file describe the Social Housing Register (with transfers),
+  so they do not match the quarterly Housing Register. Only its three totals are used.
+- Some older counts are stored as text (`8,376`). `S` means suppressed.
+- MSD writes "Auckland City" in the register file and "Auckland Super City" in the emergency file. Both names work.
+- Ethnicity, age and duration by council area exist for emergency housing but are mostly suppressed, so they are not returned.
+- A file whose contents do not match its name, or whose sheets disagree on an area's total, exits `6`.

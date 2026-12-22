@@ -116,8 +116,13 @@ def candidate_matches(candidate: str, query: str) -> bool:
     if "," in candidate:
         family, given = candidate.split(",", 1)
         forms.add(normalise_name(f"{given} {family}"))
-    needle = normalise_name(query)
-    tokens = needle.split()
+    tokens = normalise_name(query).split()
+    # The results give names without titles, so "Hon X" or "X MP" must not read as nobody.
+    while len(tokens) > 1 and tokens[0] in {"rt", "hon", "dr", "sir", "dame", "mr", "mrs", "ms", "miss"}:
+        tokens.pop(0)
+    if len(tokens) > 1 and tokens[-1] == "mp":
+        tokens.pop()
+    needle = " ".join(tokens)
     return any(needle in form or all(token in form.split() for token in tokens) for form in forms)
 
 

@@ -169,6 +169,8 @@ def _run(argv: list[str], search_body, detail_bodies: dict | None = None) -> tup
         return body if isinstance(body, str) else json.dumps(body)
 
     def fake_fetch(url: str, **kwargs):
+        if url == cli.feeds.CURRENT_PARLIAMENT_URL:
+            return "55"
         if url == cli.SEARCH_URL:
             assert search_body is not None, "network must not be called"
             return as_text(search_body)
@@ -279,6 +281,167 @@ def test_parliament_qualifier_and_nearby_inputs() -> None:
     assert rc == 2 and out == "" and "matches 2 bills" in err, (rc, out, err)
 
 
+CURRENT = "https://selectcommittees.parliament.nz/api/configuration/currentParliament"
+QUESTION = _load_fixture("written_question.json")
+PETITIONS = _load_fixture("petitions.json")
+
+
+def _run_feed(argv: list[str], fetch) -> tuple[int, dict, dict]:
+    """Run the CLI with the network replaced by ``fetch(url, payload)``."""
+    def fake(url, *, data=None, **_kw):
+        answer = fetch(url, json.loads(data) if data else None)
+        if isinstance(answer, Exception):
+            raise answer
+        return json.dumps(answer)
+
+    out, err = io.StringIO(), io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=fake), redirect_stdout(out), redirect_stderr(err):
+        code = cli.main([*argv, "--json"])
+    return code, json.loads(out.getvalue() or "{}"), json.loads(err.getvalue() or "{}")
+
+
+def test_bills_are_compared_with_the_current_parliament() -> None:
+    row = {"id": GUID_P54_31, "title": "Example Bill", "billNumber": "353-1", "itemType": "Government"}
+    listing = {"results": [{**row, "parliamentNumber": 54}, {**row, "parliamentNumber": 55}, {**row, "parliamentNumber": None}],
+               "totalResults": 92, "page": 1, "pageSize": 3}
+    code, data, _ = _run_feed(["bills", "--limit", "3"], lambda url, _p: 55 if url == CURRENT else listing)
+    assert code == 0 and data["current_parliament"] == 55, data
+    assert [b["from_current_parliament"] for b in data["results"]] == [False, True, None], data["results"]
+    assert data["from_earlier_parliament"] == 1 and data["reinstatement_checked"] is False
+    assert any("reinstated" in w and "not checked" in w for w in data["warnings"]), data["warnings"]
+
+    # The human output must not call an old bill current either.
+    out = io.StringIO()
+    with mock.patch.object(cli, "_request", side_effect=lambda url, payload=None: 55 if url == CURRENT else listing), redirect_stdout(out):
+        assert cli.main(["bills"]) == 0
+    assert "92 current bills" not in out.getvalue() and "Parliament: 54 (earlier than the current one, 55" in out.getvalue(), out.getvalue()
+
+    empty = {"results": [], "totalResults": 92, "page": 99, "pageSize": 0}
+    assert _run_feed(["bills", "--page", "99"], lambda url, _p: 55 if url == CURRENT else empty)[0] == 2
+
+    # Current Parliament unavailable: bills still list, but nothing is called current.
+    code, data, _ = _run_feed(["bills"], lambda url, _p: cli.nzfetch.FetchError("HTTP 503") if url == CURRENT else listing)
+    assert code == 0 and data["current_parliament"] is None
+    assert {b["from_current_parliament"] for b in data["results"]} == {None}
+    assert "could not be confirmed" in data["warnings"][0], data["warnings"]
+
+
+def _questions_feed(rows, total, honoured=("keyword", "dateFrom", "dateTo", "parliament", "ministers", "members")):
+    impossible = cli.feeds.IMPOSSIBLE
+
+    def fetch(url, payload):
+        if url == CURRENT:
+            return 55
+        if url.endswith("searchFilters"):
+            person = {"MemberId": "55d0b7a4-a2c9-4c38-9b77-475311a48a89", "DisplayName": "Brown, Hon Simeon"}
+            other = {"MemberId": "65d0b7a4-a2c9-4c38-9b77-475311a48a89", "DisplayName": "Brown, Jo"}
+            return {"Ministers": {"54": [person]}, "Members": {"53": [{**person, "DisplayName": "Brown, Simeon"}], "54": [person, other]}}
+        if any(payload.get(name) == impossible[name] for name in honoured):
+            return {"value": [], "@odata.count": 0}
+        if set(payload) == {"page", "pageSize"}:
+            return {"value": [QUESTION], "@odata.count": 683552}
+        return {"value": rows if payload["page"] == 1 else [], "@odata.count": total}
+    return fetch
+
+
+def test_written_questions() -> None:
+    code, data, err = _run_feed(["questions", "housing", "--from", "2026-09-01", "--minister", "simeon brown"], _questions_feed([QUESTION], 1))
+    assert code == 0, err
+    assert data["filters_verified"] == ["dateFrom", "keyword", "ministers"] and data["complete"] is True
+    assert data["meta"]["latest_data"] == "2026-09-15" and data["matched_names"] == {"minister": ["Brown, Hon Simeon"]}
+    item = data["results"][0]
+    assert item["asked_by"] == "Chlöe Swarbrick" and item["status"] == "answered" and item["last_modified"].endswith("+13:00")
+
+    # The feed answers an ignored filter with everything: that must be an error.
+    for flag, value, name in (("--from", "2026-09-01", "dateFrom"), ("--to", "2026-09-30", "dateTo"),
+                              ("--parliament", "54", "parliament"), ("--minister", "Simeon Brown", "ministers")):
+        honoured = {"keyword", "dateFrom", "dateTo", "parliament", "ministers", "members"} - {name}
+        code, data, err = _run_feed(["questions", flag, value], _questions_feed([QUESTION], 1, honoured))
+        assert code == 6 and name in err["message"] and not data, (flag, code, err)
+
+    # A row outside the filter, a short page, or an answer with no count is never a success.
+    assert _run_feed(["questions", "--from", "2026-09-20"], _questions_feed([QUESTION], 1))[0] == 6
+    assert _run_feed(["questions", "housing"], _questions_feed([QUESTION], 7))[0] == 6
+    assert _run_feed(["questions", "housing"], lambda url, _p: {"value": []})[0] == 6
+
+    # Unknown or ambiguous filter values are input errors.
+    feed = _questions_feed([QUESTION], 1)
+    for argv in (["--member", "Brown"], ["--member", "Nobody Atall"], ["--minister", "Health"], ["--parliament", "56"],
+                 ["--parliament", "12"], ["--from", "2026-13-01"], ["--from", "2026-02-02", "--to", "2026-01-01"], ["housing", "--page", "9"], [" "]):
+        code, _, err = _run_feed(["questions", *argv], feed)
+        assert code == 2 and err["error"] == "invalid_input", (argv, code, err)
+    assert _run_feed(["questions", "--member", "Simeon Brown", "--parliament", "53"], feed)[0] == 6  # row is from the 54th
+
+    # No match is an honest zero.
+    code, data, _ = _run_feed(["questions", "housing"], _questions_feed([], 0))
+    assert code == 0 and data["total"] == 0 and data["results"] == []
+
+
+def test_single_written_question() -> None:
+    near = {**QUESTION, "questionNumber": 140952, "id": "x"}
+    code, data, _ = _run_feed(["question", "40952", "2026"], lambda url, _p: {"value": [near, QUESTION], "@odata.count": 2})
+    assert code == 0 and data["number"] == 40952 and data["reply"]
+    code, _, err = _run_feed(["question", "40952", "2026"], lambda url, _p: {"value": [near], "@odata.count": 1})
+    assert code == 2 and "no written question" in err["message"]
+
+
+def _petitions_feed(rows, detail=None, honoured=("keyword", "status", "parliament")):
+    def fetch(url, payload):
+        if url == CURRENT:
+            return 55
+        if payload is None:
+            return detail
+        ignored = not any(payload.get(n) == cli.feeds.IMPOSSIBLE[n] or payload.get(n) == "999" for n in honoured)
+        shown = rows[: payload["pageSize"]] if ignored else []
+        return {"results": shown, "totalResults": len(rows) if ignored else 0}
+    return fetch
+
+
+def test_petitions_never_return_or_search_petitioners() -> None:
+    detail = {"request": "That the House fund screening for lung disease", "reason": "Too many people wait."}
+    code, data, err = _run_feed(["petitions", "--sort", "signatures"], _petitions_feed(PETITIONS))
+    assert code == 0, err
+    assert [p["subject"] for p in data["results"]] == ["Fund lung cancer screening", "Keep the local pool open", "Petition 1999/0022"], data
+    assert "Example" not in json.dumps(data), data
+
+    # Label says Open but signing ended: the date decides.
+    closed = data["results"][1]
+    assert closed["status"] == "Closed For Signatures" and closed["status_as_published"] == "Open" and closed["open_for_signatures"] is False
+
+    # On the closing day the feed may already count it as closed: say unknown, do not fail.
+    today = cli.feeds.datetime.now(cli.feeds.NZ).date().isoformat()
+    code, data, err = _run_feed(["petitions", "--status", "closed-for-signatures"], _petitions_feed([{**PETITIONS[1], "iobClosingDate": f"{today}T00:00:00Z"}]))
+    assert code == 0 and data["results"][0]["open_for_signatures"] is None, err
+
+    # A search on a petitioner's name returns nothing; a search on the topic still works.
+    code, data, _ = _run_feed(["petitions", "Alex Example"], _petitions_feed(PETITIONS[:1], detail))
+    assert code == 0 and data["results"] == [] and data["total"] == 0, data
+    code, data, _ = _run_feed(["petitions", "example lung"], _petitions_feed(PETITIONS[:1], {**detail, "request": "An example for lung disease"}))
+    assert code == 0 and data["count"] == 1, data
+
+    assert _run_feed(["petitions", "pool"], _petitions_feed(PETITIONS, honoured=("status",)))[0] == 6
+    assert _run_feed(["petitions", "--status", "open"], _petitions_feed(PETITIONS, honoured=("keyword",)))[0] == 6
+    assert _run_feed(["petitions", "--status", "lapsed"], _petitions_feed(PETITIONS))[0] == 6
+    assert _run_feed(["petitions", "--sort", "signatures"], _petitions_feed(PETITIONS[::-1]))[0] == 6
+    assert _run_feed(["petitions"], _petitions_feed([]))[0] == 6
+    assert _run_feed(["petitions"], _petitions_feed([{**PETITIONS[0], "title": "Alex Example wants screening"}]))[0] == 6
+
+
+def test_petition_detail() -> None:
+    guid = PETITIONS[0]["id"]
+    detail = {"id": guid, "title": PETITIONS[0]["title"], "request": "That the House note Alex Example's request",
+              "reason": "private reasons", "status": {"statusName": "Open", "statusDate": "2026-09-09T00:00:00+12:00"},
+              "statuses": [], "signatureCount": 5, "isClosed": True, "signatureClosingDate": "2026-12-01T00:00:00+13:00",
+              "presentingMember": "Someone", "reports": [{"id": "r1", "title": "Petition of Alex Example", "status": "Final", "presentedDate": None}]}
+    code, data, _ = _run_feed(["petition", guid], lambda url, _p: detail)
+    assert code == 0 and data["status"] == "Closed For Signatures" and data["open_for_signatures"] is False
+    assert "Alex" not in json.dumps(data) and "private reasons" not in json.dumps(data) and "Someone" not in json.dumps(data), data
+    assert _run_feed(["petition", "Alex Example"], lambda url, _p: detail)[0] == 2
+    assert _run_feed(["petition", guid], lambda url, _p: cli.nzfetch.FetchError(f"HTTP 404 from {url}"))[0] == 2
+    assert _run_feed(["petition", guid], lambda url, _p: {**detail, "id": "other"})[0] == 6
+    assert _run_feed(["petition", guid], lambda url, _p: cli.nzfetch.Blocked("challenge"))[0] == 4
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -290,6 +453,11 @@ def main() -> int:
     test_hawk_failing_inputs()
     test_hawk_passing_probe_rows()
     test_parliament_qualifier_and_nearby_inputs()
+    test_bills_are_compared_with_the_current_parliament()
+    test_written_questions()
+    test_single_written_question()
+    test_petitions_never_return_or_search_petitioners()
+    test_petition_detail()
     print("[PASS] nz-parliament resolve_bill, schema drift, validation, and fixture contract tests")
     return 0
 

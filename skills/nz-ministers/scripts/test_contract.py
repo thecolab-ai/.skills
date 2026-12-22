@@ -168,7 +168,8 @@ def test_open_passes_declared_allowed_hosts_and_rejects_disallowed_host() -> Non
     kwargs = captured.get("kwargs")
     assert isinstance(kwargs, dict), captured
     allowed = kwargs.get("allowed_hosts")
-    assert allowed is not None and frozenset(allowed) == declared, (allowed, declared)
+    # Clearance cookies go to beehive only, never to the DPMC host.
+    assert allowed is not None and frozenset(allowed) == {"www.beehive.govt.nz"} < declared, (allowed, declared)
 
     # Disallowed host must be rejected before any outbound network request.
     try:
@@ -179,11 +180,54 @@ def test_open_passes_declared_allowed_hosts_and_rejects_disallowed_host() -> Non
         raise AssertionError("expected _open() to reject off-allowlist host")
 
 
-def test_skill_md_does_not_claim_portfolio_lookup_command() -> None:
-    skill_md = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
-    assert "who is the Minister of <X>" not in skill_md.split("## Do not use this for", 1)[0], (
-        "SKILL.md must not claim reverse portfolio lookup as a supported capability"
-    )
+LIST_HTML = (FIXTURES / "ministerial_list.html").read_text(encoding="utf-8")
+LIST_URL = "https://www.dpmc.govt.nz/our-business-units/cabinet-office/ministers-and-their-portfolios/ministerial-list"
+
+
+def test_portfolio_lookup_shows_acting_and_the_list_date() -> None:
+    rc, out, err = _run(["portfolio", "Minister of Finance", "--json"], {LIST_URL: LIST_HTML})
+    assert rc == 0, err
+    data = json.loads(out)
+    assert data["list_date"] == data["meta"]["latest_data"] == "2026-12-09" and data["meta"]["source_url"] == LIST_URL
+    row = data["results"][0]
+    assert (row["minister"], row["role"], row["acting"]) == ("Rt Hon Christopher Luxon", "Acting Minister of Finance", True), row
+    assert any("Acting arrangements" in note for note in data["notes"]), data["notes"]
+
+    # The human output says both as well.
+    rc, out, _ = _run(["portfolio", "finance"], {LIST_URL: LIST_HTML})
+    assert rc == 0 and "2026-12-09" in out and "Acting Minister of Finance: Rt Hon Christopher Luxon" in out, out
+
+    # Two people can hold one portfolio: the substantive minister comes first, then the acting one.
+    rc, out, _ = _run(["portfolio", "the environment", "--json"], {LIST_URL: LIST_HTML})
+    assert [(r["minister"], r["acting"], r["rank"]) for r in json.loads(out)["results"]] == [
+        ("Hon Nicola Grigg", False, "outside Cabinet"), ("Hon Penny Simmonds", True, "in Cabinet")], out
+    for query, minister in (("prime minister", "Rt Hon Christopher Luxon"), ("rma reform", "Simon Court MP"), ("immigration minister", "Hon Erica Stanford")):
+        rc, out, _ = _run(["portfolio", query, "--json"], {LIST_URL: LIST_HTML})
+        assert rc == 0 and json.loads(out)["results"][0]["minister"] == minister, (query, out)
+    rc, out, err = _run(["portfolio", "Quidditch", "--json"], {LIST_URL: LIST_HTML})
+    assert rc == 2 and out == "" and json.loads(err)["error"] == "invalid_input" and "2026-12-09" in err, err
+
+
+def test_full_list_and_fail_closed() -> None:
+    rc, out, err = _run(["list", "--json"], {LIST_URL: LIST_HTML})
+    data = json.loads(out)
+    assert rc == 0 and data["count"] == 5 and data["results"][4]["party"] == "ACT", err
+    stanford = [r["role"] for r in data["results"][1]["roles"]]
+    assert len(stanford) == 4 and stanford[3].endswith("Historical Abuse in State Care and in the Care of Faith-based Institutions"), stanford
+    for name, page in (
+        ("no date", LIST_HTML.replace("as at 9 December 2026", "")),
+        ("no Prime Minister", LIST_HTML.replace("Prime Minister</a>", "Chief</a>")),
+        ("unknown group", LIST_HTML.replace("Ministers outside Cabinet", "Special Envoys")),
+        ("columns moved", LIST_HTML.replace("<h4>", "<h5>").replace("</h4>", "</h5>")),
+        ("empty", "<html><h1>Ministerial List as at 9 December 2026</h1></html>"),
+    ):
+        rc, out, err = _run(["list", "--json"], {LIST_URL: page})
+        assert rc == 6 and out == "", (name, rc, err)
+    challenge = (FIXTURES / "incapsula_blocked.html").read_text(encoding="utf-8")
+    denied = urllib.error.HTTPError(LIST_URL, 403, "Forbidden", {}, io.BytesIO(b""))
+    for answer in (challenge, denied):
+        rc, out, err = _run(["list", "--json"], {LIST_URL: answer})
+        assert rc == 4 and json.loads(err)["blocked"] is True and "was not read" in err, (rc, err)
 
 
 def test_minister_and_rss_blocks_classify_as_blocked_exit_4() -> None:
@@ -537,7 +581,8 @@ def run_parser_tests() -> None:
         test_parse_latest_diary_resolves_relative_and_preserves_absolute_pdf_url,
         test_parse_rss_with_prolog_doctype_and_entities_and_schema_failure,
         test_open_passes_declared_allowed_hosts_and_rejects_disallowed_host,
-        test_skill_md_does_not_claim_portfolio_lookup_command,
+        test_portfolio_lookup_shows_acting_and_the_list_date,
+        test_full_list_and_fail_closed,
         test_minister_and_rss_blocks_classify_as_blocked_exit_4,
         test_failing_input_rss_html_error_page_exits_6,
         test_failing_input_rss_without_channel_exits_6,
