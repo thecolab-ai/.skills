@@ -1,0 +1,549 @@
+#!/usr/bin/env python3
+"""LAWA's published data workbooks: find the current file, read it, answer from it.
+
+The first use of each dataset downloads its Excel file (1.5 to 20 MB) and keeps a
+small local copy. Later uses only check LAWA's download page for a newer file.
+"""
+from __future__ import annotations
+
+import codecs
+import datetime as dt
+import html
+import os
+import pathlib
+import re
+import sqlite3
+import tempfile
+import unicodedata
+import zipfile
+from typing import Any, Iterator
+
+import nzfetch
+
+SITE = "https://www.lawa.org.nz"
+DOWNLOAD_PAGE = SITE + "/download-data"
+HOSTS = ("www.lawa.org.nz",)
+PUBLISHER = "Land, Air, Water Aotearoa (LAWA) and its partner councils"
+LICENCE = "CC BY 4.0 except where a row says otherwise; credit LAWA and the council named in 'agency'"
+MAX_SHEET_BYTES = 600 * 1024 * 1024
+NOT_STATED = {"", "na", "n/a", "none", "not stated", "unstated", "no"}
+NOT_CALCULATED = -99  # LAWA's marker for a Trophic Level Index it did not work out
+
+# For each dataset: how to spot its file, then sheet -> output column -> source header.
+# Only the columns named here are ever read, stored or shown.
+DATASETS: dict[str, dict[str, Any]] = {
+    "air": {
+        "file": r"air-quality",
+        "sheets": {
+            "samples": (r"monitoring dataset", {
+                "region": "Region", "agency": "Agency", "town": "Town", "site": "Site Name", "site_id": "LAWA Site ID",
+                "latitude": "Latitude", "longitude": "Longitude", "site_type": "Site Type", "indicator": "Indicator",
+                "sampled": "Sample Date", "value": "Concentration (µg/m3)"}),
+            "trends": (r"ten-year trends", {
+                "site_id": "Lawa ID", "indicator": "Indicator", "to_year": r"re:10-year trend date", "trend": "10-Year Trend Result"}),
+        },
+        "note": "Daily averages. LAWA says many sites were chosen because air was thought to be poor there, so they do not represent the whole town, region or country.",
+    },
+    "lakes": {
+        "file": r"lake-quality",
+        "sheets": {
+            "samples": (r"monitoringdataset", {
+                "region": "Region", "agency": "Agency", "site": "SiteID", "site_id": "LawaSiteID", "latitude": "Latitude",
+                "longitude": "Longitude", "indicator": "Indicator", "sampled": "SampleDateTime", "time_zone": "Timezone",
+                "censor": "Censor_Symbol", "value": "Value", "units": "Units", "licence": "DataLicensing"}),
+            "state": (r"state", {
+                "site_id": "LawaSiteID", "to_year": "hYear", "indicator": "Indicator", "attribute": "Attribute",
+                "units": "Units", "band": "AttributeBand", "median": "Median"}),
+            "trends": (r"trend", {
+                "site_id": "LawaSiteID", "indicator": "Indicator", "period_years": "TrendPeriod_years", "trend": "TrendDescription"}),
+            "tli": (r"tli", {"lake": "Lake", "site_id": "LawaSiteID", "year": "TLI_hYear", "score": "TLI_Score"}),
+        },
+        "note": "State, trend and Trophic Level Index use data to the water year ending June of the year shown. A higher Trophic Level Index means more nutrients and algae.",
+    },
+    "groundwater": {
+        "file": r"groundwater-quality",
+        # The source's SiteID and CouncilSiteID can name the landowner or give a street address. Never read them.
+        "sheets": {
+            "samples": (r"monitoringdata", {
+                "region": "Region", "agency": "Agency", "zone": "GroundwaterQualityZone", "site_id": "LAWASiteID",
+                "latitude": "Latitude", "longitude": "Longitude", "indicator": "Indicator", "sampled": "SampleDateTime",
+                "value": "Value", "units": "Units", "licence": "DataLicensing"}),
+            "state": (r"state", {"site_id": "LAWASiteID", "indicator": "Indicator", "units": "Units", "median": "State"}),
+            "trends": (r"trend", {
+                "site_id": "LawaSiteID", "indicator": "Indicator", "period_years": "TrendPeriod", "trend": "Trend Description"}),
+        },
+        "note": "Monitoring bores only; this is not a test of any household supply. Council site names are left out because some name the landowner, and positions are rounded to about 1 km.",
+    },
+    "estuaries": {
+        "file": r"estuary-health",
+        "sheets": {
+            "samples": (r"data$", {
+                "region": "Region", "agency": "Agency", "estuary": "Estuary name", "site": "Site name", "site_id": "LAWA Site ID",
+                "latitude": "Latitude", "longitude": "Longitude", "indicator": "Indicator", "sampled": "Date sampled",
+                "value": "Indicator value", "units": "Units"}),
+        },
+        "note": "LAWA leaves some Canterbury results, including the Avon-Heathcote Estuary/Ihutai, out of this file because of licensing; ask Christchurch City Council.",
+    },
+    "swim-history": {
+        "file": r"recreational-water-quality",
+        "sheets": {
+            "samples": (r"monitoringdata", {
+                "region": "Region", "agency": "Agency", "site": "SiteID", "site_id": "LAWASiteID", "water": "Site Type",
+                "latitude": "Latitude", "longitude": "Longitude", "indicator": "Indicator", "units": "IndicatorUnit",
+                "sampled": "SampleDate", "censor": "Censor_Symbol", "value": "Value", "result": "SwimmingIconResult",
+                "result_text": "SwimGuidelinesDescription", "sample_type": "SampleType", "licence": "Data Licensing"}),
+        },
+        "note": "Past test results, not today's conditions. Auckland Council data are not in this file (see Safeswim). For current advice use `swim-sites` or https://www.lawa.org.nz/explore-data/swimming",
+    },
+}
+
+
+class WorkbookError(Exception):
+    def __init__(self, message: str, code: int):
+        super().__init__(message)
+        self.code = code
+
+
+def fold(value: Any) -> str:
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).casefold().replace("'", "").replace("’", "")
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
+# --- Excel reading ----------------------------------------------------------
+
+_CELL = re.compile(r'<c r="([A-Z]+)\d+"([^>]*?)(?:/>|>(.*?)</c>)', re.S)
+_TEXT = re.compile(r"<t(?: [^>]*)?>(.*?)</t>", re.S)
+_VALUE = re.compile(r"<v(?: [^>]*)?>(.*?)</v>", re.S)
+
+
+def _column(letters: str) -> int:
+    number = 0
+    for letter in letters:
+        number = number * 26 + ord(letter) - 64
+    return number - 1
+
+
+def _read(book: zipfile.ZipFile, name: str) -> str:
+    return book.read(name).decode("utf-8")
+
+
+def sheet_paths(book: zipfile.ZipFile) -> dict[str, str]:
+    rels = {}
+    for tag in re.findall(r"<Relationship\b[^>]*>", _read(book, "xl/_rels/workbook.xml.rels")):
+        rels[re.search(r'\bId="([^"]+)"', tag).group(1)] = re.search(r'\bTarget="([^"]+)"', tag).group(1)
+    out = {}
+    for tag in re.findall(r"<sheet\b[^>]*>", _read(book, "xl/workbook.xml")):
+        name = html.unescape(re.search(r'\bname="([^"]*)"', tag).group(1)).strip()
+        target = rels[re.search(r'\br:id="([^"]+)"', tag).group(1)].lstrip("/")
+        out[name] = target if target.startswith("xl/") else "xl/" + target
+    return out
+
+
+def iter_rows(book: zipfile.ZipFile, path: str, strings: list[str]) -> Iterator[dict[int, str]]:
+    """Yield {column number: text} for each row. Cells the pattern misses are an error."""
+    if book.getinfo(path).file_size > MAX_SHEET_BYTES:
+        raise WorkbookError(f"{path} is larger than this tool will read", 6)
+    pending = ""
+    with book.open(path) as raw:
+        decoder = codecs.getincrementaldecoder("utf-8")()
+        while True:
+            chunk = raw.read(4 * 1024 * 1024)
+            pending += decoder.decode(chunk, final=not chunk)
+            pieces = pending.split("</row>")
+            pending = pieces.pop()
+            for piece in pieces:
+                start = piece.find("<row")
+                body = piece[start:]
+                row: dict[int, str] = {}
+                seen = 0
+                for letters, attributes, content in _CELL.findall(body):
+                    seen += 1
+                    if not content:
+                        continue
+                    if 't="inlineStr"' in attributes:
+                        row[_column(letters)] = html.unescape("".join(_TEXT.findall(content)))
+                        continue
+                    value = _VALUE.search(content)
+                    if value:
+                        text = value.group(1)
+                        row[_column(letters)] = strings[int(text)] if 't="s"' in attributes else html.unescape(text)
+                if seen != body.count("<c "):
+                    raise WorkbookError(f"{path} has cells this tool cannot read", 6)
+                yield row
+            if not chunk:
+                return
+
+
+def read_sheet(book: zipfile.ZipFile, path: str, strings: list[str], columns: dict[str, str]) -> Iterator[list[str | None]]:
+    rows = iter_rows(book, path, strings)
+    header = {fold(text): number for number, text in next(rows, {}).items()}
+    positions = []
+    for source in columns.values():
+        if source.startswith("re:"):
+            found = [number for text, number in header.items() if text.startswith(fold(source[3:]))]
+        else:
+            found = [header[fold(source)]] if fold(source) in header else []
+        if len(found) != 1:
+            raise WorkbookError(f"LAWA changed its file: column {source!r} is missing", 6)
+        positions.append(found[0])
+    for row in rows:
+        if row:
+            yield [(row.get(position) or "").strip() or None for position in positions]
+
+
+# --- fetching and the local copy --------------------------------------------
+
+def _fetch(url: str, accept: str) -> bytes:
+    try:
+        return nzfetch.fetch_bytes(url, accept=accept, timeout=60, expect_json=False, allowed_hosts=HOSTS)[0]
+    except nzfetch.Blocked as exc:
+        raise WorkbookError(f"network error: LAWA refused this network, which it often does outside New Zealand: {exc}", 4) from exc
+    except nzfetch.FetchError as exc:
+        raise WorkbookError(f"network error: LAWA download failed: {exc}", 5) from exc
+
+
+def current_file(dataset: str, page: str) -> str:
+    """File names change with every release, so read the link from the page each time."""
+    links = {html.unescape(link) for link in re.findall(r'href="(/media/[^"]+\.xlsx)"', page, re.I)}
+    found = [link for link in links if re.search(DATASETS[dataset]["file"], link.rsplit("/", 1)[-1], re.I)]
+    if len(found) != 1:
+        raise WorkbookError(f"expected one {dataset} file on LAWA's download page, found {len(found)}", 6)
+    return SITE + found[0]
+
+
+def cache_dir() -> pathlib.Path:
+    return pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "thecolab-lawa-nz"
+
+
+def build(dataset: str, workbook: pathlib.Path, target: pathlib.Path, url: str, retrieved_at: str) -> None:
+    with zipfile.ZipFile(workbook) as book, sqlite3.connect(target) as db:
+        strings: list[str] = []
+        if "xl/sharedStrings.xml" in book.namelist():
+            text = re.sub(r"<si\s*/>", "<si></si>", _read(book, "xl/sharedStrings.xml"))
+            strings = [html.unescape("".join(_TEXT.findall(item))) for item in re.findall(r"<si>(.*?)</si>", text, re.S)]
+        paths = sheet_paths(book)
+        for table, (pattern, columns) in DATASETS[dataset]["sheets"].items():
+            found = [path for name, path in paths.items() if re.match(pattern, name, re.I)]
+            if len(found) != 1:
+                raise WorkbookError(f"LAWA changed its {dataset} file: expected one {pattern!r} sheet, found {len(found)}", 6)
+            db.execute(f"CREATE TABLE {table} ({', '.join(columns)})")
+            cursor = db.executemany(
+                f"INSERT INTO {table} VALUES ({', '.join('?' * len(columns))})", read_sheet(book, found[0], strings, columns)
+            )
+            if cursor.rowcount < 1:
+                raise WorkbookError(f"LAWA's {dataset} file has an empty {table} sheet", 6)
+        db.execute("CREATE INDEX samples_site ON samples (site_id)")
+        db.execute("CREATE TABLE about (url, retrieved_at)")
+        db.execute("INSERT INTO about VALUES (?, ?)", (url, retrieved_at))
+    db.close()
+
+
+def open_dataset(dataset: str) -> sqlite3.Connection:
+    url = current_file(dataset, _fetch(DOWNLOAD_PAGE, "text/html").decode("utf-8", "replace"))
+    folder = cache_dir()
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise WorkbookError(f"cannot use the cache folder {folder}: {exc}", 5) from exc
+    key = re.sub(r"[^A-Za-z0-9.-]+", "_", url.split("/media/")[1])
+    target = folder / f"{dataset}__{key}.v2.sqlite"
+    if not target.exists():
+        body = _fetch(url, "*/*")
+        now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        with tempfile.TemporaryDirectory(dir=folder) as work:
+            workbook, partial = pathlib.Path(work) / "file.xlsx", pathlib.Path(work) / "file.sqlite"
+            workbook.write_bytes(body)
+            try:
+                build(dataset, workbook, partial, url, now)
+            except (zipfile.BadZipFile, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
+                raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
+            for old in folder.glob(f"{dataset}__*.sqlite"):
+                old.unlink(missing_ok=True)
+            partial.replace(target)
+    db = sqlite3.connect(target)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+# --- values -----------------------------------------------------------------
+
+def when(serial: Any, with_time: bool = False) -> str:
+    """Excel stores dates as days since 1899-12-30."""
+    try:
+        moment = dt.datetime(1899, 12, 30) + dt.timedelta(seconds=round(float(serial) * 86400))
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise WorkbookError(f"LAWA sample date is not readable: {serial!r}", 6) from exc
+    if not 1990 <= moment.year <= dt.date.today().year + 1:
+        raise WorkbookError(f"LAWA sample date is out of range: {moment.date()}", 6)
+    return moment.isoformat(timespec="minutes") if with_time else moment.date().isoformat()
+
+
+def number(value: Any) -> float | None:
+    try:
+        return round(float(value), 9)
+    except (TypeError, ValueError):
+        return None
+
+
+def stated(value: Any) -> Any:
+    return None if str(value or "").strip().casefold() in NOT_STATED else value
+
+
+def plain(value: float) -> str:
+    text = f"{value:.9f}".rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
+def reading(row: sqlite3.Row) -> dict[str, Any]:
+    """Keep '<' and '>' with the number: '<0.002' means below what the lab can measure."""
+    raw = str(row["value"] or "").strip()
+    symbol = str(row["censor"] or "").strip() if "censor" in row.keys() else ""
+    if raw[:1] in "<>" and raw:
+        symbol, raw = raw[0], raw[1:].strip()
+    value = number(raw)
+    text = raw if value is None else plain(value)
+    symbol = symbol if symbol in ("<", ">") else ""
+    return {"value": (symbol + text) or "not stated", "number": value, "limit": {"<": "below", ">": "above"}.get(symbol)}
+
+
+def sample(row: sqlite3.Row, dataset: str) -> dict[str, Any]:
+    keys = row.keys()
+    record = {
+        "indicator": row["indicator"],
+        "sampled": when(row["sampled"], with_time=dataset in ("lakes", "groundwater")),
+        **reading(row),
+        "units": "µg/m³" if dataset == "air" else stated(row["units"]),
+    }
+    if dataset == "lakes":
+        record["time_zone"] = row["time_zone"]
+    if "result" in keys:
+        record |= {"result": row["result"], "result_text": row["result_text"], "sample_type": row["sample_type"]}
+    return record
+
+
+# --- answering --------------------------------------------------------------
+
+def _region(db: sqlite3.Connection, dataset: str, wanted: str) -> set[str]:
+    regions = [row[0] for row in db.execute("SELECT DISTINCT region FROM samples ORDER BY 1") if row[0]]
+    found = {region for region in regions if fold(region) == fold(wanted)}
+    if not found:
+        note = f" {DATASETS[dataset]['note']}" if dataset in ("swim-history", "estuaries") else ""
+        raise WorkbookError(f"LAWA's {dataset} file has no region {wanted!r}; it has: {', '.join(regions)}.{note}", 2)
+    return found
+
+
+def _sites(db: sqlite3.Connection, dataset: str, args: Any) -> list[dict[str, Any]]:
+    named = [c for c in ("site", "town", "estuary", "zone") if c in DATASETS[dataset]["sheets"]["samples"][1]]
+    extra = [c for c in ("site_type", "water") if c in DATASETS[dataset]["sheets"]["samples"][1]]
+    fields = ["site_id", "region", "agency", *named, "latitude", "longitude", *extra]
+    sites: dict[str, dict[str, Any]] = {}
+    for row in db.execute(f"SELECT DISTINCT {', '.join(fields)} FROM samples"):
+        if not row["site_id"]:
+            raise WorkbookError(f"LAWA's {dataset} file has rows without a site id", 6)
+        sites.setdefault(row["site_id"], dict(row))
+    chosen = list(sites.values())
+    if args.region:
+        regions = _region(db, dataset, args.region)
+        chosen = [site for site in chosen if site["region"] in regions]
+    if args.site:
+        tokens = fold(args.site).split()
+        chosen = [
+            site for site in chosen
+            if fold(site["site_id"]) == fold(args.site) or all(t in fold(" ".join(str(site[c] or "") for c in named)).split() for t in tokens)
+        ] or [
+            site for site in chosen if tokens and all(t in fold(" ".join(str(site[c] or "") for c in named)) for t in tokens)
+        ]
+        if not chosen:
+            raise WorkbookError(f"no site in LAWA's {dataset} file matches {args.site!r}. Use --region to list sites. {DATASETS[dataset]['note']}", 2)
+    digits = 2 if dataset == "groundwater" else 6
+    for site in chosen:
+        for axis in ("latitude", "longitude"):
+            value = number(site[axis])
+            site[axis] = None if value is None else round(value, digits)
+    return sorted(chosen, key=lambda site: (site["region"], *(str(site[c] or "") for c in named), site["site_id"]))
+
+
+def _indicator(db: sqlite3.Connection, wanted: str | None) -> set[str] | None:
+    if not wanted:
+        return None
+    known = [row[0] for row in db.execute("SELECT DISTINCT indicator FROM samples ORDER BY 1") if row[0]]
+    exact = {name for name in known if fold(name).replace(" ", "") == fold(wanted).replace(" ", "")}
+    found = exact or {name for name in known if fold(wanted) in fold(name)}
+    if not found:
+        raise WorkbookError(f"unknown indicator {wanted!r}; this file has: {', '.join(known)}", 2)
+    return found
+
+
+def _trends(db: sqlite3.Connection, dataset: str, site_id: str) -> list[dict[str, Any]]:
+    rows = [dict(row) for row in db.execute("SELECT * FROM trends WHERE site_id = ?", (site_id,))]
+    if dataset == "air":  # one row per end year; the newest is the current trend
+        newest: dict[str, dict[str, Any]] = {}
+        for row in rows:
+            if row["indicator"] not in newest or int(row["to_year"]) > int(newest[row["indicator"]]["to_year"]):
+                newest[row["indicator"]] = row
+        return [{"indicator": r["indicator"], "period_years": 10, "to_year": int(r["to_year"]), "trend": r["trend"]} for r in newest.values()]
+    return [
+        {"indicator": r["indicator"], "period_years": int(r["period_years"]), "trend": r["trend"]}
+        for r in sorted(rows, key=lambda r: (r["indicator"], int(r["period_years"])))
+    ]
+
+
+def _season(day: str) -> str:
+    year = int(day[:4]) - (day[5:7] < "07")
+    return f"{year}/{(year + 1) % 100:02d}"
+
+
+def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: list[sqlite3.Row], args: Any) -> dict[str, Any]:
+    samples = [sample(row, dataset) for row in rows]
+    samples.sort(key=lambda s: s["sampled"], reverse=True)
+    in_range = [s for s in samples if (not args.from_date or s["sampled"][:10] >= args.from_date) and (not args.to_date or s["sampled"][:10] <= args.to_date)]
+    record = {key: value for key, value in site.items()}
+    if "licence" in (rows[0].keys() if rows else ()):
+        record["row_licences"] = sorted({str(stated(row["licence"]) or "not stated") for row in rows})
+    record["samples_in_range"] = len(in_range)
+    record["first_sample"] = in_range[-1]["sampled"] if in_range else None
+    record["last_sample"] = in_range[0]["sampled"] if in_range else None
+    latest: dict[str, dict[str, Any]] = {}
+    for item in in_range:
+        latest.setdefault(item["indicator"], item)
+    record["latest"] = [latest[name] for name in sorted(latest)]
+    if dataset == "air":
+        years: dict[tuple[str, str], list[dict[str, Any]]] = {}
+        for item in in_range:
+            years.setdefault((item["indicator"], item["sampled"][:4]), []).append(item)
+        record["by_year"] = []
+        for (indicator, year), group in sorted(years.items()):
+            values = [s for s in group if s["number"] is not None]
+            if not values:
+                continue
+            peak = max(values, key=lambda s: s["number"])
+            record["by_year"].append({
+                "indicator": indicator, "year": int(year), "days_measured": len(values),
+                "average": round(sum(s["number"] for s in values) / len(values), 1),
+                "highest_day": peak["number"], "highest_day_date": peak["sampled"], "units": "µg/m³",
+            })
+    if dataset == "swim-history":
+        counted = [s for s in in_range if args.include_non_routine or s["sample_type"] == "Routine"]
+        record["non_routine_left_out"] = len(in_range) - len(counted)
+        seasons: dict[tuple[str, str], dict[str, int]] = {}
+        for item in counted:
+            if item["result"] not in ("green", "amber", "red"):
+                raise WorkbookError(f"LAWA uses a new swimming result: {item['result']!r}", 6)
+            tally = seasons.setdefault((_season(item["sampled"]), item["indicator"]), {"green": 0, "amber": 0, "red": 0})
+            tally[item["result"]] += 1
+        record["by_season"] = [
+            {"season": season, "indicator": indicator, "tests": sum(tally.values()), **tally} for (season, indicator), tally in sorted(seasons.items())
+        ]
+        in_range = [s for s in counted if not args.result or s["result"] == args.result]
+    if dataset == "lakes":
+        record["state"] = [
+            {"indicator": r["indicator"], "attribute": r["attribute"], "band": stated(r["band"]) or "not graded", "median": number(r["median"]), "units": r["units"], "to_year": int(r["to_year"])}
+            for r in db.execute("SELECT * FROM state WHERE site_id = ? ORDER BY indicator", (site["site_id"],))
+        ]
+        # The sheet repeats rows, and files some lakes under another lake's id, so match on the name too.
+        scores: dict[int, float | None] = {}
+        for r in db.execute("SELECT DISTINCT * FROM tli WHERE site_id = ?", (site["site_id"],)):
+            if fold(r["lake"]) != fold(site["site"]):
+                continue
+            score = number(r["score"])
+            score = None if score == NOT_CALCULATED else score
+            if scores.setdefault(int(r["year"]), score) != score:
+                raise WorkbookError(f"LAWA gives two Trophic Level Index scores for {site['site']} in {r['year']}", 6)
+        record["trophic_level_index"] = [{"year": year, "score": scores[year]} for year in sorted(scores)]
+    if dataset == "groundwater":
+        record["state"] = [
+            {"indicator": r["indicator"], "median": number(r["median"]), "median_text": r["median"], "units": r["units"]}
+            for r in db.execute("SELECT * FROM state WHERE site_id = ? ORDER BY indicator", (site["site_id"],))
+        ]
+    if "trends" in DATASETS[dataset]["sheets"]:
+        record["trends"] = _trends(db, dataset, site["site_id"])
+    if args.samples:
+        record["samples"] = in_range[: args.samples]
+        record["samples_truncated"] = len(in_range) > args.samples
+    return record
+
+
+def answer(dataset: str, args: Any) -> dict[str, Any]:
+    if not args.site and not args.region:
+        raise WorkbookError("give --site NAME or --region NAME", 2)
+    for name in ("from_date", "to_date"):
+        value = getattr(args, name)
+        if value:
+            try:
+                dt.date.fromisoformat(value)
+            except ValueError:
+                raise WorkbookError(f"--{name.split('_')[0]} must be a date like 2025-06-01", 2) from None
+    if args.limit < 1 or args.samples < 0:
+        raise WorkbookError("--limit must be at least 1 and --samples cannot be negative", 2)
+    db = open_dataset(dataset)
+    try:
+        about = db.execute("SELECT * FROM about").fetchone()
+        newest = when(db.execute("SELECT MAX(CAST(sampled AS REAL)) FROM samples").fetchone()[0])
+        indicators = _indicator(db, args.indicator)
+        sites = _sites(db, dataset, args)
+        warnings = [DATASETS[dataset]["note"]]
+        age = (dt.date.today() - dt.date.fromisoformat(newest)).days
+        warnings.append(f"LAWA updates this file about once a year. Its newest sample anywhere is {newest}, {age} days ago; check each site's own last_sample")
+        if age > 730:
+            warnings.append(f"STALE: no sample in this file is newer than {newest}")
+        results = []
+        for site in sites[: args.limit]:
+            rows = db.execute("SELECT * FROM samples WHERE site_id = ?", (site["site_id"],)).fetchall()
+            rows = [row for row in rows if indicators is None or row["indicator"] in indicators]
+            record = _describe(db, dataset, site, rows, args)
+            if indicators:
+                for part in ("state", "trends"):
+                    if part in record:
+                        record[part] = [r for r in record[part] if any(fold(r["indicator"]).startswith(fold(name)) or fold(name).startswith(fold(r["indicator"])) for name in indicators)]
+            if not record["samples_in_range"]:
+                warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
+            results.append(record)
+        if len(sites) > len(results):
+            warnings.append(f"Only {len(results)} of {len(sites)} matching sites are shown; raise --limit or narrow --site")
+        meta = {
+            "source_url": about["url"],
+            "download_page": DOWNLOAD_PAGE,
+            "publisher": PUBLISHER,
+            "retrieved_at": about["retrieved_at"],
+            "licence": LICENCE,
+            "latest_data": newest,
+            "total_matches": len(sites),
+            "returned": len(results),
+            "truncated": len(results) < len(sites),
+            "warnings": warnings,
+        }
+        return {"meta": meta, "results": results}
+    finally:
+        db.close()
+
+
+def show(dataset: str, data: dict[str, Any]) -> None:
+    meta = data["meta"]
+    print(f"LAWA {dataset}: {meta['returned']} of {meta['total_matches']} sites")
+    for r in data["results"]:
+        name = " / ".join(str(r[c]) for c in ("estuary", "town", "site", "zone") if r.get(c)) or r["site_id"]
+        print(f"\n{name}, {r['region']} [{r['site_id']}] {r['first_sample']} to {r['last_sample']}")
+        for item in r["latest"]:
+            result = f" -> {item['result']}: {item['result_text']}" if item.get("result") else ""
+            print(f"  {item['sampled']}  {item['indicator']}: {item['value']} {item['units'] or ''}{result}")
+        for item in r.get("by_year", []):
+            print(f"  {item['year']} {item['indicator']}: average {item['average']}, highest day {item['highest_day']} on {item['highest_day_date']} ({item['days_measured']} days)")
+        for item in r.get("by_season", []):
+            print(f"  {item['season']} {item['indicator']}: {item['tests']} tests, {item['green']} suitable, {item['amber']} caution, {item['red']} unsuitable")
+        for item in r.get("state", []):
+            grade = f"band {item['band'].strip()}, " if item.get("band") else ""
+            median = item.get("median_text") if item["median"] is None else plain(item["median"])
+            print(f"  state {item['indicator']}: {grade}median {median or 'not stated'} {item['units'] if median else ''}".rstrip())
+        for item in r.get("trends", []):
+            if item["trend"] != "Not assessed":
+                print(f"  trend {item['indicator']}, {item['period_years']} years: {item['trend']}")
+        if r.get("trophic_level_index"):
+            print("  Trophic Level Index: " + ", ".join(f"{t['year']}: {'not calculated' if t['score'] is None else t['score']}" for t in r["trophic_level_index"][-6:]))
+        for item in r.get("samples", []):
+            result = f" {item['result']} ({item['sample_type']})" if item.get("result") else ""
+            print(f"  sample {item['sampled']} {item['indicator']} {item['value']} {item['units'] or ''}{result}")
+    print()
+    for warning in meta["warnings"]:
+        print(f"! {warning}")
+    print(f"Source: {meta['source_url']} (downloaded {meta['retrieved_at']})")
