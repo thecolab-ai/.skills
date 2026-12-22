@@ -8,6 +8,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from unittest import mock
 from typing import Any
 
 SKILL = Path(__file__).resolve().parents[1]
@@ -138,6 +139,16 @@ def test_mismatches() -> None:
     assert [g["shop_count"] for g in chain] == [2, 1], chain
     reused = [offer("A", "Acme Tub Grey", gtin=code), offer("A", "Acme Tub Blue", gtin=code), offer("B", "Bath", gtin=code)]
     assert m.drop_shared_barcodes(reused) and [bool(o["gtin"]) for o in reused] == [False, False, True]
+    # Regression: asking for one size hid that a shop had the same barcode on another, and two products became one.
+    found = [offer("A", "Acme Lamb Dry Dog Food 2kg", gtin=code), offer("A", "Acme Lamb Dry Dog Food 8kg", gtin=code),
+             offer("B", "Acme Lamb Senior Dry Dog Food 8kg", gtin=code)]
+    record = {"status": "ok", "message": None, "more_results": False, "source_url": "", "retrieved_at": "2026-12-22T00:00:00Z"}
+    for item in found:
+        item["price_type"] = "standard"
+    replies = {"petdirect": ({**record, "shop": "A", "offers": 2}, found[:2]), "petstock": ({**record, "shop": "B", "offers": 1}, found[2:])}
+    with mock.patch.object(cli, "read_shop", lambda shop, *_: replies[shop.key]), mock.patch.object(cli, "public_offer", dict):
+        data = cli.compare("Acme Lamb Dry Dog Food 8kg", names="petdirect,petstock")
+    assert [g["matched_by"] for g in data["results"]] == [None, None] and "more than one product or size" in data["warnings"][0], data
     unbranded = [offer("A", "Acme Tub"), offer("B", "Acme Tub 24 pack", brand=None), offer("C", "Acmeology Tub", brand=None)]
     m.fill_brands(unbranded)
     assert [o["brand"] for o in unbranded] == ["Acme", "Acme", None]

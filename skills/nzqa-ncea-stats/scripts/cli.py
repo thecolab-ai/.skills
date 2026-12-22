@@ -166,7 +166,7 @@ def missing_years(rows: list[dict[str, str]], span: tuple[int, int], args: argpa
     """A warning for each series (rows alike in these columns) that lacks a year asked for.
 
     rows holds every year, so a series with nothing in the years asked for still shows. When no first year
-    was asked for, a series is only expected from the first year it has.
+    was asked for, a series is only expected from the first year it has, unless that is after the last year asked for.
     """
     if not rows:
         return [f"INCOMPLETE: NZQA's file has no rows in any year for what was asked. That is not a zero.{why}"]
@@ -176,7 +176,8 @@ def missing_years(rows: list[dict[str, str]], span: tuple[int, int], args: argpa
     asked_from = args.year or args.from_year
     gaps = []
     for name, years in sorted(held.items()):
-        absent = [year for year in range(span[0] if asked_from else max(span[0], min(years)), span[1] + 1) if year not in years]
+        start = span[0] if asked_from or min(years) > span[1] else min(years)
+        absent = [year for year in range(start, span[1] + 1) if year not in years]
         if absent:
             label = ", ".join(f"Year {part}" if column == "Year Level" else part for column, part in zip(columns, name))
             gaps.append(f"{label or 'New Zealand'} ({', '.join(map(str, absent))})")

@@ -136,6 +136,12 @@ def run() -> None:
         meta = call(live, "interruptions", "--company", "Northpower", *bounds)[1]["meta"]
         assert meta["complete"] is False and "to 2026-03-31" in meta["warnings"][0], meta
     assert "warnings" not in call(live, "interruptions", "--company", "Northpower", "--from", "2025-04-01", "--to", "2026-03-31")[1]["meta"]
+    # Regression: an interruption with no start time was counted as falling inside any range of dates.
+    no_start = source(lambda t: t.replace("2025/04/04 00:12:22", "NA"))
+    for bounds, warned in ((("--from", "2025-04-01", "--to", "2025-04-30"), True), (("--from", "2026-01-01"), False), ((), False)):
+        data = call(no_start, "interruptions", "--company", "Northpower", *bounds)[1]
+        assert any(row["start"] is None for row in data["results"]) is (not bounds), (bounds, data["results"])
+        assert any("no start time" in text for text in data["meta"].get("warnings", [])) is warned, (bounds, data["meta"])
     for bad in (["--feeder", "zzz"], ["--cause", "aliens"], ["--from", "2026-02-01", "--to", "2026-01-01"]):
         assert call(live, "interruptions", "--company", "Northpower", *bad)[0] == 2, bad
     print("[PASS] interruption filters, totals, empty answers and withheld details")

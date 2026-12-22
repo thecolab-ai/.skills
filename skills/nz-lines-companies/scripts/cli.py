@@ -317,11 +317,16 @@ def cmd_interruptions(args):
     if args.location:
         mine = [row for row in mine if fold(args.location) in fold(row["circuit_location"])]
     rows = []
+    undated = 0
     for row in mine:
         begin, finish = stamp(row["start_datetime"], "start time"), stamp(row["end_datetime"], "end time")
         if wanted and row["planned_or_unplanned"] != wanted:
             continue
         if begin and ((args.start and begin.date().isoformat() < args.start) or (args.end and begin.date().isoformat() > args.end)):
+            continue
+        if not begin and (args.start or args.end):
+            # Without a start time it cannot be placed in the range, unless it was over before the range began.
+            undated += not (args.start and finish and finish.date().isoformat() < args.start)
             continue
         hit, lost = value(row["number_of_icps_interrupted"], "customers"), value(row["icp_interruption_minutes"], "minutes")
         rows.append({
@@ -362,6 +367,9 @@ def cmd_interruptions(args):
               and (not args.end or args.end >= f"{year - 1}-04-01") and (not args.start or args.start <= f"{year}-03-31")]
     if absent:
         warnings.append(f"INCOMPLETE: the source has no {company} interruptions for the year(s) to 31 March {', '.join(absent)}.")
+    if undated:
+        warnings.append(f"INCOMPLETE: {undated} matching {company} interruption(s) have no start time in the source, so they are left out and may "
+                        "belong to the dates asked for. Run without --from and --to to see them.")
     extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
     if not rows:
         extra["empty_note"] = f"No disclosed {company} interruption matches. This does not prove there was no power cut."

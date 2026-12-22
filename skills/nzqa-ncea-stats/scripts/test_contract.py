@@ -81,6 +81,11 @@ class NceaTests(unittest.TestCase):
         self.assertEqual((code, data["results"], data["meta"]["complete"]), (0, [], False))
         self.assertIn("no rows in any year", " ".join(data["meta"]["warnings"]))
 
+        # Regression: so was a subject whose first year is after the last year asked for.
+        code, data = run(["subject", "Physics, Earth and Space Science", "--to", "2024"])
+        self.assertEqual((code, data["results"], data["meta"]["complete"]), (0, [], False))
+        self.assertIn("Physics, Earth and Space Science, Level 1 (", " ".join(data["meta"]["warnings"]))
+
         def drop(files):
             for name, rows in files.items():
                 if name.startswith("Enrolment") and "Region" in "".join(rows[0]):

@@ -115,15 +115,15 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
             records.append({"shop": shop.name, "id": shop.key, "status": "not_checked", "message": "not selected for this search", "offers": 0,
                             "more_results": False, "source_url": shop.home, "retrieved_at": None})
 
-    warnings = []
+    # Before the size filter, which would hide that a shop uses one barcode for several sizes.
+    fill_brands(offers)
+    warnings = drop_shared_barcodes(offers)
     size_filter = None
     if wanted_size:
         same = [o for o in offers if size_key(o["pack_size"]) == size_key(wanted_size)]
         unclear = sum(size_key(o["pack_size"]) is None for o in offers)
         size_filter = {"pack_size": wanted_size["text"], "other_sizes_left_out": len(offers) - len(same) - unclear, "unclear_sizes_left_out": unclear}
         offers = same
-    fill_brands(offers)
-    warnings += drop_shared_barcodes(offers)
     groups = group_offers(offers)
     skipped = [r["shop"] for r in records if r["status"] == "not_checked"]
     unread = [r["shop"] for r in records if r["status"] not in {"ok", "no_match", "not_checked"}]
