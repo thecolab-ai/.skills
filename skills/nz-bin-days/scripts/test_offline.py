@@ -24,6 +24,7 @@ def linz(address_id: int, number: str, road: str, suburb: str, town: str, counci
             "address_id": address_id, "full_address": f"{number} {road}, {suburb}, {town}", "full_address_number": number,
             "full_road_name_ascii": road, "suburb_locality_ascii": suburb, "town_city_ascii": town,
             "territorial_authority": council, "territorial_authority_ascii": council,
+            "address_lifecycle": "Current",
         },
         "geometry": {"x": 176.0, "y": -38.0},
     }
@@ -326,6 +327,11 @@ def test_matching_text_is_checked_on_the_map_too() -> None:
     for shown, fine in (("1 Example Street Marewa", True), ("1 Example Street", True), ("1 Example Street Taradale", False), ("2 Example Street Marewa", False), (None, False)):
         got = bins(NAPIER, marewa, [("1 Example Street", "")], on_map=[(shown, "Lot 1 DP 1")])
         assert ("collections" in got) == fine, (shown, got)
+    # Regression: 3/1 was confirmed by a map that only showed 2/1.
+    flat = [example("Marewa", "Napier", NAPIER, number="3/1")]
+    for shown, fine in ((["2/1 Example Street Marewa"], False), (["3/1 Example Street Marewa"], True), (["2/1 Example Street Marewa", "3/1 Example Street Marewa"], True), (["1 Example Street Marewa"], True)):
+        got = bins(NAPIER, flat, [("3/1 Example Street", "")], on_map=[(text, "Lot 1 DP 1") for text in shown])
+        assert ("collections" in got) == fine, (shown, got)
 
 
 def test_a_neighbours_record_is_not_this_address() -> None:
@@ -343,7 +349,7 @@ def test_a_neighbours_record_is_not_this_address() -> None:
         ("3/1", ("2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin", "1 Example Street Dunedin"), {"Tuesday"}),
         ("3/1", ("2 - 1 Example Street Dunedin", "1 Example Street Dunedin"), {"Tuesday"}),
         ("1", ("2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin"), {"Monday", "Tuesday"}),
-        ("1", (None,), {"Monday"}),
+        ("1", (None,), set()),  # a day on a record with no address could be a neighbour's
     ):
         got = ask(number, *texts)
         assert {c["regular_day"] for c in got.get("collections", [])} == days, (number, texts, got)
@@ -421,6 +427,20 @@ def test_an_unchecked_postcode_is_always_mentioned() -> None:
         for web_there in (Web([here], {"success": True}, do_search=search), Web([example("Epsom", "Auckland", "Auckland")]), Web([example("Kaikoura", "", "Kaikoura District")])):
             code, body = run_cli(web_there, "next", typed.replace("Napier", ""))
             assert code == 0 and "collections" not in body["results"][0] and ("was not checked" in body["results"][0]["message"]) == said, (typed, body)
+
+
+def test_an_address_that_is_not_current_is_flagged() -> None:
+    """Regression: an address_id for a proposed address was answered as if people lived there."""
+    row = [{"Rubbish": "Friday", "WheelieBin": "1", "GlassCrate": "2"}]
+    dunedin = [{"collectionDay": "Monday", "fmtaddress": "2 Other Street Dunedin", "pickWeek": "1", "CurrentWeek": "n"}]
+    for council, answer, status in (("Masterton District", row, "holiday_not_checked"), ("Auckland", None, "other_skill"), ("Kaikoura District", None, "not_covered"), ("Dunedin City", dunedin, "address_not_confirmed")):
+        for state, said in (("Proposed", True), (None, True), ("Current", False)):
+            address = linz(1, "1", "Example Street", "Kelburn", "", council)
+            address["attributes"]["address_lifecycle"] = state
+            code, body = run_cli(Web([address], answer), "next", "--address-id", "1")
+            record = body["results"][0]
+            assert code == 0 and record["status"] == status, (council, record)
+            assert ("may not be built or in use" in json.dumps(record)) == said, (council, state, record)
 
 
 def test_western_bay_private_fields_stay_out() -> None:

@@ -136,6 +136,7 @@ def arcgis_query(layer: str, publisher: str, fields: list[str], **params: Any) -
 ADDRESS_FIELDS = [
     "address_id", "full_address", "full_address_number", "full_road_name_ascii", "suburb_locality_ascii",
     "town_city_ascii", "territorial_authority", "territorial_authority_ascii",
+    "address_lifecycle",
 ]
 
 
@@ -161,6 +162,14 @@ def postcode_note(query: str) -> str:
     return f"The postcode you gave ({dropped[-1]}) was not checked." if dropped else ""
 
 
+def lifecycle_note(record: dict[str, Any]) -> str:
+    """A text search only finds current addresses, but an address_id can be for any."""
+    state = record["lifecycle"]
+    if state == "Current":
+        return ""
+    return f"LINZ lists this address as {str(state or 'unknown').lower()}, not current, so it may not be built or in use."
+
+
 def address_record(feature: dict[str, Any]) -> dict[str, Any]:
     a, g = feature["attributes"], feature.get("geometry") or {}
     try:
@@ -171,7 +180,7 @@ def address_record(feature: dict[str, Any]) -> dict[str, Any]:
         "address": a["full_address"], "address_id": a["address_id"], "council": a["territorial_authority"],
         "number": fold(a["full_address_number"]), "road": a["full_road_name_ascii"] or "",
         "places": [a["suburb_locality_ascii"], a["town_city_ascii"]], "council_key": a["territorial_authority_ascii"],
-        "lon": lon, "lat": lat,
+        "lon": lon, "lat": lat, "lifecycle": a["address_lifecycle"],
     }
 
 
@@ -406,7 +415,7 @@ def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], f
     two properties the same text ("1826 State Highway 2 HAWKES BAY"). A missing description confirms nothing.
     With known_text the row's text already fits this address, so the map need only show the same number and road on
     the same legal description, because flats can share one parcel. Napier's search gives no legal description or
-    suburb, so there the map's own address must fit instead.
+    suburb, so there the map's own address must fit instead, and another flat there does not.
     """
     here = [f["attributes"] for f in arcgis_query(
         HAWKES_BAY_PROPERTIES, "Hastings District Council", ["PropertyAddress", "LegalDescription"],
@@ -416,7 +425,7 @@ def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], f
     for row in rows:
         text, legal = tokens(row[field]), tokens(row.get("legal_description"))
         if known_text and "legal_description" not in row:
-            if any(same_street_number(record, p["PropertyAddress"]) and describes(place_words(record, clean(p["PropertyAddress"])), record) for p in here):
+            if any(names_this_address(record, p["PropertyAddress"]) and describes(place_words(record, clean(p["PropertyAddress"])), record) for p in here):
                 found.append(row)
         elif legal and any(tokens(p["LegalDescription"]) == legal and (tokens(p["PropertyAddress"]) == text or known_text and same_street_number(record, p["PropertyAddress"])) for p in here):
             found.append(row)
@@ -520,7 +529,7 @@ def layer_fields(cfg: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(fields))
 
 
-def own_records(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+def own_records(record: dict[str, Any], rows: list[dict[str, Any]], field: str, day: str) -> list[dict[str, Any]]:
     """The land at a point can carry its neighbours' records too. Keep this address's; refuse if there are only others."""
     named = [r for r in rows if clean(r[field])]
     ours = [r for r in named if names_this_address(record, r[field])]
@@ -528,6 +537,8 @@ def own_records(record: dict[str, Any], rows: list[dict[str, Any]], field: str) 
         listed = sorted({str(clean(r[field])) for r in named})
         more = f" and {len(listed) - 6} more" if len(listed) > 6 else ""
         raise UnconfirmedAddress(f"the council's records for this land are for {'; '.join(listed[:6])}{more}")
+    if not named and any(clean(r[day]) for r in rows):
+        raise UnconfirmedAddress("the council's record for this land gives no address")
     exact = [r for r in ours if record["number"].lower() in council_numbers(record, r[field])]
     return exact or ours or rows
 
@@ -544,7 +555,7 @@ def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: da
     if not area:
         rows = [r for r in rows if tokens(r[cfg["road"]]) == tokens(record["road"])]
     if "council_address" in cfg:
-        rows = own_records(record, rows, cfg["council_address"])
+        rows = own_records(record, rows, cfg["council_address"], cfg["day"])
     found: list[dict[str, Any]] = []
     for row in rows:
         details = {label: clean(row[field]) for field, label in cfg["details"].items() if clean(row[field])}
@@ -729,6 +740,10 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         message = f"Not looked up: {why}. Choose the right one and run next --address-id with its address_id. {unchecked}".strip()
         return [{"status": status, **public_address(r), "message": message} for r in found], linz
     record = found[0]
+    not_current = lifecycle_note(record)
+    if unchecked and not_current:
+        unchecked = f"{unchecked} {not_current}"
+    unchecked = unchecked or not_current
     base = {"address": record["address"], "address_id": record["address_id"], "council": record["council"]}
     key = council_key(record)
     if record["council"] in OTHER_SKILLS:

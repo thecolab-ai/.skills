@@ -247,10 +247,11 @@ def parse_address(text: str) -> dict[str, Any]:
     if not match:
         raise CliError(2, "give a street number and road, for example '40 Gillies Avenue, Epsom'; use the place command for a place name")
     rest = match["rest"]
-    postcode = re.search(r"[\s,]+(\d{4})$", rest)
-    if postcode and not re.search(r"(?:highway|\bsh)[\s,]+\d{4}$", rest, re.IGNORECASE):
-        notes.append(f"Ignored postcode {postcode.group(1)}: the source has no postcodes.")
-        rest = rest[:postcode.start()]
+    # A postcode can sit anywhere after the road ("Gillies Avenue, 1023 Epsom"). No LINZ road name has a four-digit number.
+    postcode = r"(?<!highway)(?<!\bhwy)(?<!\bsh)(?<![\s,])[\s,]+(\d{4})(?![^\s,])"
+    for dropped in re.findall(postcode, rest, re.IGNORECASE):
+        notes.append(f"Ignored postcode {dropped}: the source has no postcodes.")
+    rest = re.sub(postcode, "", rest, flags=re.IGNORECASE)
     typed = tokens(rest)
     if not typed:
         raise CliError(2, "give a road name after the street number")
