@@ -313,13 +313,15 @@ def babycity(s: Search) -> None:
     if not cards and not (found and found.group(1) == "0"):
         raise PageChanged("search page has neither products nor a zero count")
     s.more = bool(found) and int(found.group(1)) > len(cards)
+    if cards and not any('class="oe_currency_value">' in card for card in cards):
+        raise PageChanged("no search result has a price")
     for card in cards:
         link = re.search(r'<a[^>]*itemprop="name"[^>]*title="([^"]+)"[^>]*href="(/shop/[^"]+)"', card)
         price = re.search(r'class="oe_currency_value">([\d,.]+)<', card)
-        if not link or not price:
-            raise PageChanged("a search result has no title or price")
+        if not link:
+            raise PageChanged("a search result has no title")
         code = re.search(r'alt="\[(\d+)\]', card)
-        s.add(title=link.group(1), price=money(price.group(1)), barcode=code.group(1) if code else None, url=s.shop.home + html.unescape(link.group(2)))
+        s.add(title=link.group(1), price=money(price.group(1)) if price else None, barcode=code.group(1) if code else None, url=s.shop.home + html.unescape(link.group(2)))
 
 
 def warehouse(s: Search) -> None:

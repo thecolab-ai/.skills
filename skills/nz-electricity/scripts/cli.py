@@ -509,7 +509,10 @@ def fetch_report_csv_rows(url: str, timeout: int = 60) -> tuple[list[dict[str, s
     for idx, line in enumerate(lines):
         if line.startswith("Period start,"):
             try:
-                return list(csv.DictReader(lines[idx:], strict=True)), final_url
+                rows = list(csv.DictReader(lines[idx:], strict=True))
+                if any(None in row or None in row.values() for row in rows):
+                    die(f"report CSV from {url} has a broken row, so part of it may be missing", 6)
+                return rows, final_url
             except csv.Error as e:
                 die(f"invalid report CSV from {url}: {e}", 6)
     die(f"could not find report CSV header in response from {url}")
@@ -636,12 +639,24 @@ def cmd_spot(args: argparse.Namespace) -> None:
     if not all(type(item.get("grid_zone_id")) is int for item in items):
         die(f"unexpected JSON from {EM6_BASE}/region/price/: a price has no region", code=6)
     region_id = resolve_region(args.region, items)
+    newest = max(str(item.get("timestamp") or "") for item in items)
+    missing = sorted(set(REGION_ALIASES.values()) - {item["grid_zone_id"] for item in items}) if region_id is None else []
     if region_id is not None:
         items = [item for item in items if int(item.get("grid_zone_id", -1)) == region_id]
     if region_id is not None and not items:
         die(f"no EM6 spot price returned for region {args.region}")
     need_reading(items, "price", "/region/price/")
     items = sorted(items, key=lambda x: int(x.get("grid_zone_id", 0)))
+    warnings = []
+    names = {number: name.title() for name, number in reversed(REGION_ALIASES.items())}
+    if missing:
+        warnings.append("EM6 left out: " + ", ".join(names[number] for number in missing))
+    unpriced = [str(item.get("grid_zone_name")) for item in items if as_float(item.get("price")) is None]
+    if unpriced:
+        warnings.append("EM6 gives no price for: " + ", ".join(unpriced))
+    older = [f"{item.get('grid_zone_name')} ({item.get('timestamp') or 'no time given'})" for item in items if str(item.get("timestamp") or "") != newest]
+    if older:
+        warnings.append(f"Not as recent as the newest price, {newest}: " + ", ".join(older))
     data = {
         "source": "EM6 Current Regional Price API",
         "source_url": EM6_BASE + "/region/price/",
@@ -657,6 +672,9 @@ def cmd_spot(args: argparse.Namespace) -> None:
             }
             for item in items
         ],
+        "latest_timestamp": newest or None,
+        "complete": not warnings,
+        "warnings": warnings,
     }
     emit(data, args.json, render_spot)
 
@@ -706,6 +724,16 @@ def demand_report_url(start: dt.date, end: dt.date, region_type: str) -> str:
     return EMI_DEMAND_REPORT + "?" + urllib.parse.urlencode(params)
 
 
+def trading_periods(day: dt.date) -> int:
+    """Half hours in a New Zealand day: 48, but 46 or 50 when the clocks change."""
+    try:
+        zone = ZoneInfo("Pacific/Auckland")
+    except ZoneInfoNotFoundError:
+        return 48
+    first, last = (dt.datetime.combine(d, dt.time(), zone).timestamp() for d in (day, day + dt.timedelta(days=1)))
+    return round((last - first) / 1800)
+
+
 def cmd_demand(args: argparse.Namespace) -> None:
     today = nz_today()
     start = parse_date(args.from_date) if args.from_date else today
@@ -717,13 +745,17 @@ def cmd_demand(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     url = demand_report_url(start, end, region_type)
     rows, source_url = fetch_report_csv_rows(url)
-    demand = []
+    demand, blank = [], []
+    listed: dict[str, int] = {}
     for row in rows:
         if region_id and row.get("Region ID") != region_id:
             continue
+        day = nz_datetime(row.get("Period start", ""))[:10]
+        listed[day] = listed.get(day, 0) + 1
         value = as_float(row.get("Demand (GWh)"))
         cost = as_float(row.get("Demand ($)"))
         if value is None:
+            blank.append(nz_datetime(row.get("Period start", "")))
             continue
         demand.append(
             {
@@ -737,6 +769,21 @@ def cmd_demand(args: argparse.Namespace) -> None:
             }
         )
 
+    warnings = []
+    if blank:
+        warnings.append(f"EMI gives no demand for {len(blank)} trading period(s), left out of the total and peak: "
+                        + ", ".join(blank[:5]) + (f" and {len(blank) - 5} more" if len(blank) > 5 else ""))
+    short = []
+    for offset in range((min(end, today) - start).days + 1):
+        day = start + dt.timedelta(days=offset)
+        found, whole = listed.get(day.isoformat(), 0), trading_periods(day)
+        if found < whole:
+            short.append(f"{day} has {found} of {whole}" + (" so far" if day == today else ""))
+    if short:
+        warnings.append("The total and peak cover only the trading periods published: " + "; ".join(short[:5])
+                        + (f"; and {len(short) - 5} more days" if len(short) > 5 else ""))
+    if end > today:
+        warnings.append(f"The dates asked for run past today, {today}")
     values = [row["demand_gwh"] for row in demand]
     peak = max(demand, key=lambda row: row["demand_gwh"]) if demand else None
     data = {
@@ -749,13 +796,15 @@ def cmd_demand(args: argparse.Namespace) -> None:
         "timezone": "Pacific/Auckland local time as reported by EMI",
         "count": len(demand),
         "summary": {
-            "total_gwh": round(sum(values), 3) if values else 0,
+            "total_gwh": round(sum(values), 3) if values else None,
             "average_gwh_per_period": round(statistics.fmean(values), 3) if values else None,
             "peak_gwh": round(peak["demand_gwh"], 3) if peak else None,
             "peak_average_mw": peak["average_mw"] if peak else None,
             "peak_period_start": peak["period_start"] if peak else None,
         },
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
+        "complete": not warnings,
+        "warnings": warnings,
         "demand": demand,
     }
     emit(data, args.json, render_demand)
@@ -828,8 +877,8 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
         reader = csv.DictReader(lines[header_idx:], strict=True)
         rows = []
         for row in reader:
-            if not row or not row.get("Month end"):
-                continue
+            if None in row or None in row.values() or not row.get("Month end"):
+                die(f"GUEHMT CSV from {source_url} has a broken row, so part of it may be missing", 6)
             month_end = iso_date_from_emi(row.get("Month end", ""))
             rows.append(
                 {
@@ -847,7 +896,7 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
                 }
             )
     except csv.Error as e:
-        die(f"invalid GUEHMT CSV from {source_url}: {e}")
+        die(f"invalid GUEHMT CSV from {source_url}: {e}", 6)
 
     return {"metadata": metadata, "rows": rows}
 
@@ -2110,17 +2159,21 @@ def render_spot(data: dict[str, Any]) -> str:
     prices = data.get("prices") or []
     if not prices:
         return "No regional spot prices returned."
-    first = prices[0]
-    lines = [
-        f"EM6 regional spot prices: {len(prices)} region(s) ({data.get('elapsed_ms')} ms)",
-        f"Timestamp: {first.get('timestamp')}  TP{first.get('trading_period')}",
-        "",
-    ]
+    def when(item: dict[str, Any]) -> str:
+        return f"{item.get('timestamp')}  TP{item.get('trading_period')}"
+
+    together = len({when(item) for item in prices}) == 1
+    lines = [f"EM6 regional spot prices: {len(prices)} region(s) ({data.get('elapsed_ms')} ms)"]
+    if together:
+        lines.append(f"Timestamp: {when(prices[0])}")
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
+    lines.append("")
     for item in prices:
         lines.append(
             f"{str(item.get('grid_zone_id')).rjust(2)}  "
             f"{str(item.get('grid_zone_name')).ljust(14)} "
-            f"{money(item.get('dollars_per_mwh'))}/MWh"
+            + (f"{money(item.get('dollars_per_mwh'))}/MWh" if as_float(item.get("dollars_per_mwh")) is not None else "no price")
+            + ("" if together else f"  at {when(item)}")
         )
     return "\n".join(lines)
 
@@ -2153,6 +2206,7 @@ def render_demand(data: dict[str, Any]) -> str:
             f"peak {summary.get('peak_gwh')} GWh ({summary.get('peak_average_mw')} MW avg) "
             f"at {summary.get('peak_period_start')}"
         )
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
     lines.append("")
     for item in rows[:24]:
         lines.append(

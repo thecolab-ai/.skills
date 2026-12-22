@@ -278,7 +278,7 @@ def test_nearby_valid_numeric_inputs() -> None:
     rc, out, _, _ = _run(["prices", "--node", "OTA2201", "--from", "2026-11-03", "--json"], lambda u: csv_body)
     summary = json.loads(out)["summary"]
     assert rc == 0 and summary["max"] == 1234.5 and summary["min"] == -0.01, out
-    rc, out, _, _ = _run(["demand", "--from", "2026-11-03"], lambda u: _demand_csv(("1.5", "1,000"), ("", "5")))
+    rc, out, _, _ = _run(["demand", "--from", "2026-11-03"], lambda u: _demand_csv(("1.5", '"1,000"'), ("", "5")))
     assert rc == 0 and out.strip(), (rc, out)
     rc, out, _, _ = _run(["spot"], lambda u: _spot_json("1e2"))
     assert rc == 0 and "Northland" in out, (rc, out)
@@ -466,6 +466,48 @@ def test_no_em6_readings_is_a_failure() -> None:
     assert ask("carbon", {"nz_carbon_gkwh": 0})[0] == 0
 
 
+def test_spot_shows_which_prices_are_old_or_missing() -> None:
+    """Regression: one time was shown over all rows, though some were hours older, and lost zones went unsaid."""
+    names = ["Northland", "Auckland", "Hamilton", "Edgecumbe", "Hawkes Bay", "Taranaki", "Bunnythorpe", "Wellington",
+             "Nelson", "Christchurch", "Canterbury", "West Coast", "Otago", "Southland"]
+    zones = [{"timestamp": "2026-12-22T07:30:00Z", "trading_period": 42, "grid_zone_id": n, "grid_zone_name": name, "price": 10 + n} for n, name in enumerate(names, 1)]
+
+    def ask(items: list, *extra: str) -> tuple:
+        rc, out, _, _ = _run(["spot", *extra], lambda u: json.dumps({"items": items}).encode())
+        assert rc == 0, out
+        return json.loads(out) if "--json" in extra else out
+
+    whole = ask(zones, "--json")
+    assert whole["complete"] is True and whole["warnings"] == [], whole
+    assert "WARNING" not in ask(zones) and ask(zones).count("TP42") == 1
+    old = [*zones[:1], {**zones[1], "timestamp": "2026-12-22T01:30:00Z", "trading_period": 30}, *zones[2:]]
+    text = ask(old)
+    assert "Not as recent" in text and "at 2026-12-22T01:30:00Z  TP30" in text and "Timestamp:" not in text, text
+    assert "Not as recent" in ask(old, "--region", "auckland") and "WARNING" not in ask(old, "--region", "otago")
+    gap = ask([{**zones[0], "price": None}, *zones[1:13]], "--json")
+    assert gap["complete"] is False and "Southland" in gap["warnings"][0] and "Northland" in gap["warnings"][1], gap
+    assert "Northland      no price" in ask([{**zones[0], "price": None}, *zones[1:]])
+
+
+def test_demand_says_which_periods_are_missing() -> None:
+    """Regression: periods without a figure were dropped and the total read as the whole day."""
+    def ask(body: bytes, *extra: str) -> tuple:
+        return _run(["demand", "--from", "2026-11-03", *extra], lambda u: body)[:2]
+
+    head = _demand_csv().decode().split("Demand ($)\n")[0]
+    whole = "".join(f"03/11/2026 {n // 2:02d}:{n % 2 * 30:02d}:00,x,NZ,New Zealand,1.5,100\n" for n in range(48))
+    data = json.loads(ask((head + "Demand ($)\n" + whole).encode(), "--json")[1])
+    assert data["complete"] is True and data["count"] == 48 and data["summary"]["total_gwh"] == 72, data["warnings"]
+    blank = whole.replace("12:00:00,x,NZ,New Zealand,1.5", "12:00:00,x,NZ,New Zealand,")
+    data = json.loads(ask((head + "Demand ($)\n" + blank).encode(), "--json")[1])
+    assert data["complete"] is False and data["count"] == 47 and "2026-11-03T12:00:00" in data["warnings"][0], data["warnings"]
+    code, text = ask((head + "Demand ($)\n" + "".join(whole.splitlines(True)[:40])).encode())
+    assert code == 0 and "WARNING" in text and "40 of 48" in text, text
+    # A line that was cut off is not a period without a figure.
+    assert ask((head + "Demand ($)\n" + whole + "04/11/2026 00:00:00,x,NZ").encode(), "--json")[0] == 6
+    assert [cli.trading_periods(dt.date(2026, *d)) for d in ((4, 5), (9, 27), (12, 22))] == [50, 46, 48]
+
+
 def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
     """Regression: an ArcGIS error sent with HTTP 200 was reported as no outages."""
     failed = b'{"error":{"code":500,"message":"Error performing query operation","details":[]}}'
@@ -512,6 +554,8 @@ def main() -> int:
     test_energy_margin_adds_rpca_margins()
     test_empty_outage_answer_names_networks_and_claims_nothing()
     test_no_em6_readings_is_a_failure()
+    test_spot_shows_which_prices_are_old_or_missing()
+    test_demand_says_which_periods_are_missing()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_rate_limited_outage_feed_exits_4()
     print("[PASS] nz-electricity prices, market share, margins, demand, NZ date, Powerco/Unison filters, and fail-closed contract tests")

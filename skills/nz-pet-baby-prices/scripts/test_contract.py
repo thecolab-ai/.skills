@@ -271,6 +271,14 @@ def test_changed_pages() -> None:
         assert status(pet(change), shop)["status"] == "changed", (shop, status(pet(change), shop))
     assert status(baby({"babyfactory": rename("window.category", "window.items")}), "Baby Factory")["status"] == "changed"
     assert status(baby({"babycity": rename("oe_currency_value", "money")}), "babycity")["status"] == "changed"
+    # Regression: one product without a price stopped the shop being read, so the barcode it shares was not seen.
+    def add_unpriced(page: str) -> str:
+        first = '<div class="col tp-product-item' + page.split('<div class="col tp-product-item')[1]
+        return page + re.sub(r'<span class="oe_currency_value">[^<]*</span>', "", first).replace("Tub - Grey", "Tub - Pink")
+    data = baby({"babycity": add_unpriced})
+    shop = status(data, "babycity")
+    assert shop["status"] != "changed" and shop["offers"] > 0 and shop["results_without_price"] == 1, shop
+    assert not any(g["matched_by"] == "barcode" for g in data["results"]) and any("more than one product" in w for w in data["warnings"]), data["warnings"]
     # A genuine empty result is not a changed page.
     assert status(baby({"babycity": "<span>(0 found)</span>"}), "babycity")["status"] == "no_match"
     empty = "<h1>Search</h1>Sorry, we couldn&apos;t find any products to match your search."
