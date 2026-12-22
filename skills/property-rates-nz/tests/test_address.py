@@ -156,6 +156,47 @@ class AddressTests(unittest.TestCase):
                               ("13 Hobson Street", "different"), ("2/13 Other Road", "different"), ("Hobson Street", "unknown"), (None, "unknown")):
             self.assertEqual(councils.compare_address(base, shown), answer, shown)
 
+    def test_a_dash_can_split_a_flat_from_its_number(self):
+        # Regression: "2 - 1 Green Street" is how Dunedin and New Plymouth write 2/1, and it was read as another address.
+        flat = {"address_number": 1, "unit": "2", "road_name": "Green"}
+        for shown, answer in (("2 - 1 Green Street Mosgiel", "same"), ("3 - 1 Green Street Mosgiel", "different"), ("2 - 1 A Green Street", "different"),
+                              ("1 Green Street Mosgiel", "different"), ("2/1 Green Street", "same"), ("Unit 2 - 1 Green Street", "same"), ("Unit 2, 1 Green Street", "same")):
+            for dash_is_unit in (True, False):
+                self.assertEqual(councils.compare_address(flat, shown, dash_is_unit), answer, shown)
+        lettered = {"address_number": 71, "unit": "51L", "road_name": "Barrett"}
+        self.assertEqual(councils.compare_address(lettered, "51 L - 71 Barrett Road, NEW PLYMOUTH", True), "same")
+        # The whole of number 16 is not flat 12's, whichever way the council writes it.
+        whole = {"address_number": 16, "road_name": "Union"}
+        self.assertEqual(councils.compare_address(whole, "12 - 16 Union Street", True), "different")
+        self.assertEqual(councils.compare_address(whole, "12 - 16 Union Street"), "unknown")
+        self.assertEqual(councils.compare_address(whole, "12-16 Union Street"), "same")
+        self.assertEqual(councils.compare_address({**whole, "unit": "12"}, "12 - 16 Union Street"), "same")
+        both = {"address_number": 136, "address_number_high": 138, "road_name": "High", "full_address": "136-138 High Street, Hawera"}
+        self.assertEqual(councils.compare_address(both, "136 - 138 High Street, Hawera 4610"), "same")
+        found = place(area="Dunedin City", number=1, road="Green", unit="2")
+        data = json.loads(run([{**DUNEDIN, "Formatted_address": "2 - 1 Green Street Mosgiel      "}], found)[1])
+        self.assertEqual((data["lookup_status"], data["results"][0]["address_check"]), ("found", "same"))
+
+    def test_letters_on_a_range_count(self):
+        row = {"address_number": 1, "address_number_suffix": "A", "address_number_high": 7, "road_name": "Puka", "full_address": "1A-7A Puka Place, Inglewood"}
+        for shown, answer in (("1A-7A Puka Place", "same"), ("1A-7B Puka Place", "different"), ("1A-7 Puka Place", "different"), ("1-7 Puka Place", "different")):
+            self.assertEqual(councils.compare_address(row, shown), answer, shown)
+        for (number, suffix), shown, answer in (((33, None), "33-33A Achilles Street", "same"), ((33, "A"), "33-33A Achilles Street", "same"),
+                                                ((33, "B"), "33-33A Achilles Street", "different"), ((11, "A"), "7-11A Achilles Street", "same"),
+                                                ((9, "A"), "7-11 Achilles Street", "different")):
+            row = {"address_number": number, "address_number_suffix": suffix, "road_name": "Achilles"}
+            self.assertEqual(councils.compare_address(row, shown), answer, shown)
+
+    def test_a_blank_row_does_not_confirm_another_addresses_value(self):
+        # Regression: a row with no address and no values turned "different_address" into "found".
+        blank, part = dict.fromkeys(STRATFORD), {**STRATFORD, "Property_Address": "63 Miranda Street"}
+        whole = {**STRATFORD, "Property_Address": "63-65 Miranda Street"}
+        for rows, status in (([part, blank], "different_address"), ([whole, blank], "found"), ([whole, part], "found"),
+                             ([{**whole, "Capital_Value": 0, "Land_Value": 0}, part], "different_address"),
+                             ([{**STRATFORD, "Property_Address": None}], "unconfirmed_address"), ([{**STRATFORD, "Property_Address": None}, part], "unconfirmed_address")):
+            self.assertEqual(json.loads(run(rows, place(high=65))[1])["lookup_status"], status)
+        self.assertIn("ADDRESS NOT CONFIRMED", run([{**STRATFORD, "Property_Address": None}], argv=("rates", "--address", "x"))[1])
+
     def test_one_square_metre_land_area_is_flagged(self):
         raw = {"capitalValue": "16000000", "area": "1"}
         out = io.StringIO()

@@ -109,6 +109,15 @@ class AddressTests(unittest.TestCase):
         self.assertEqual((data["match_status"], data["results"]), ("no_match", []))
         self.assertTrue(data["similar"])
 
+    def test_the_letter_on_the_upper_end_of_a_range_counts(self):
+        # Regression: 1A-7B and 1A-7 were both answered with 1A-7A as an exact match.
+        row = {"address_id": 1, "full_address": "1A-7A Puka Place, Inglewood", "unit": None, "address_number": 1, "address_number_suffix": "A", "address_number_high": 7,
+               "full_road_name": "Puka Place", "road_name": "Puka", "suburb_locality": "Inglewood", "town_city": None, "territorial_authority": "New Plymouth District",
+               "address_lifecycle": "Current"}
+        for text, count in (("1A-7A Puka Place", 1), ("1a - 7a Puka Pl, Inglewood", 1), ("1A-7B Puka Place", 0), ("1A-7 Puka Place", 0), ("1-7A Puka Place", 0)):
+            matches, similar = cli.match_addresses(cli.parse_address(text), [row])
+            self.assertEqual((len(matches), len(similar)), (count, 1 - count), text)
+
     def test_wrong_suburb_is_not_quietly_matched(self):
         _, data, _ = run("address", "40 Gillies Avenue, Newmarket", "--json")
         self.assertEqual((data["match_status"], data["results"]), ("no_match", []))

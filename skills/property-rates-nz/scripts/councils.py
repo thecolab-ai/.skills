@@ -82,7 +82,7 @@ COUNCILS: tuple[dict[str, Any], ...] = (
     {
         "name": "New Plymouth District Council", "areas": ("New Plymouth District",),
         "url": "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services/OpenData_Cadastral/FeatureServer/0",
-        "terms": CC_BY, "note": "annual_rates is the council's figure for rates_year.",
+        "terms": CC_BY, "dash_is_unit": True, "note": "annual_rates is the council's figure for rates_year.",
         "fields": {
             "council_address": ("full_address", text), "valuation_reference": ("AS_ASSESS_NO", text),
             "capital_value": ("capital_value", number), "land_value": ("land_value", number),
@@ -107,7 +107,7 @@ COUNCILS: tuple[dict[str, Any], ...] = (
     {
         "name": "Dunedin City Council", "areas": ("Dunedin City",),
         "url": "https://apps.dunedin.govt.nz/arcgis/rest/services/Public/Rates/FeatureServer/0",
-        "terms": "No reuse licence is stated.",
+        "terms": "No reuse licence is stated.", "dash_is_unit": True,  # "2 - 1 Green Street" is flat 2 at number 1
         "note": "One rating valuation only: the source doesn't say whether it is a capital value. The layer's own description calls it 'Proto'.",
         "fields": {
             "council_address": ("Formatted_address", text), "valuation_reference": ("VGNumber", text),
@@ -180,20 +180,59 @@ def words(value: str | None) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", plain.lower().replace("'", "")))
 
 
-def compare_address(address: dict[str, Any], council_address: str | None) -> str:
-    """Does the council's address for this land agree with the one asked for? 'same', 'different' or 'unknown'."""
-    shown = re.match(r"^(?:(?:unit|flat|apt|apartment)\s+)?(?:(?P<unit>[a-z0-9]+)\s*/\s*)?(?P<low>\d+)\s?(?P<suffix>[a-z](?![a-z]))?(?:\s*-\s*(?P<high>\d+))?",
-                     (council_address or "").strip(), re.IGNORECASE)
-    if not shown or not address.get("address_number"):
-        return "unknown"
+# "2/13", "2/13-15", "Unit 2 - 13", "Unit 2, 13" or, without a unit word, "2 - 13".
+NUMBER = r"(?P<{0}>\d+)\s?(?P<{0}_suffix>[a-z](?![a-z0-9]))?(?![a-z0-9])"
+UNIT_WORD = r"(?:unit|flat|apartment|apt)\s+"
+UNIT = r"(?P<unit>[a-z]?\d+(?:\s?[a-z](?![a-z0-9]))?|[a-z])"
+RANGE = NUMBER.format("low") + r"(?:\s*-\s*" + NUMBER.format("high") + ")?"
+SLASH_RE = re.compile(rf"(?:{UNIT_WORD})?(?P<unit>[a-z0-9]+)\s*/\s*{RANGE}", re.IGNORECASE)
+WORD_RE = re.compile(rf"{UNIT_WORD}{UNIT}(?:\s*-\s*|[\s,]+){NUMBER.format('low')}", re.IGNORECASE)
+DASH_RE = re.compile(rf"{UNIT}\s+-\s+{NUMBER.format('low')}", re.IGNORECASE)
+RANGE_RE = re.compile(RANGE, re.IGNORECASE)
+End = tuple[int, str]
+
+
+def high_suffix(address: dict[str, Any]) -> str:
+    """LINZ gives the letter on the upper end of a range ("1A-7A") only in the full address."""
+    found = re.search(rf"-\s*{address.get('address_number_high')}([A-Za-z])\b", address.get("full_address") or "")
+    return found[1].upper() if found else ""
+
+
+def covers(shown: re.Match | None, unit: str, first: End, last: End) -> bool:
+    """Does this reading of the council's address take in the whole address asked for?"""
+    if not shown:
+        return False
+    parts = shown.groupdict()
+    if re.sub(r"\s", "", parts.get("unit") or "").upper() != unit:
+        return False
+    low = (int(parts["low"]), (parts["low_suffix"] or "").upper())
+    high = (int(parts["high"]), (parts["high_suffix"] or "").upper()) if parts.get("high") else low
     # A range has to be covered from end to end: the value of 63 alone is not the value of 63-65.
-    low, wanted = int(shown["low"]), address["address_number"]
-    high, wanted_high = int(shown["high"] or low), address.get("address_number_high") or wanted
-    same = low <= wanted <= wanted_high <= high \
-        and (shown["suffix"] or "").upper() == (address.get("address_number_suffix") or "").upper() \
-        and (shown["unit"] or "").upper() == (address.get("unit") or "").upper() \
-        and f" {words(address.get('road_name'))} " in f" {words(council_address)} "
-    return "same" if same else "different"
+    if not low <= first <= last <= high:
+        return False
+    # A lettered number inside a range of plain ones, or the reverse, may be a different property.
+    return low[0] == high[0] or all(end in (low, high) or not (end[1] or low[1]) for end in (first, last))
+
+
+def compare_address(address: dict[str, Any], council_address: str | None, dash_is_unit: bool = False) -> str:
+    """Does the council's address for this land agree with the one asked for? 'same', 'different' or 'unknown'."""
+    shown = (council_address or "").strip()
+    slash, word, dash, plain = (pattern.match(shown) for pattern in (SLASH_RE, WORD_RE, DASH_RE, RANGE_RE))
+    if not (slash or word or dash or plain) or not address.get("address_number"):
+        return "unknown"
+    if f" {words(address.get('road_name'))} " not in f" {words(council_address)} ":
+        return "different"
+    first = (address["address_number"], (address.get("address_number_suffix") or "").upper())
+    last = (address["address_number_high"], high_suffix(address)) if address.get("address_number_high") else first
+    asked = (re.sub(r"\s", "", address.get("unit") or "").upper(), first, last)
+    if slash or word or not dash or dash_is_unit:
+        return "same" if covers(slash or word or dash or plain, *asked) else "different"
+    # "12 - 16 Union Street" can be flat 12 at number 16, or numbers 12 to 16: some councils write both that way.
+    if covers(dash, *asked):
+        return "same"
+    if not covers(plain, *asked):
+        return "different"
+    return "same" if last != first else "unknown"
 
 
 def valuations(address: dict[str, Any], council: dict[str, Any], die: Fail) -> dict[str, Any]:
@@ -215,7 +254,7 @@ def valuations(address: dict[str, Any], council: dict[str, Any], die: Fail) -> d
         zeros = [k for k, v in record.items() if v == 0 and k.endswith(("_value", "_rates", "_valuation"))]
         record.update({k: None for k in zeros})
         record["zero_in_source"] = zeros
-        record["address_check"] = compare_address(address, record["council_address"])
+        record["address_check"] = compare_address(address, record["council_address"], council.get("dash_is_unit", False))
         if record not in records:
             records.append(record)
     records.sort(key=lambda r: (r["address_check"] != "same", r["council_address"] or "", r["valuation_reference"] or ""))
@@ -246,11 +285,16 @@ def lookup(query: str, die: Fail) -> dict[str, Any]:
         die(f"no open valuation layer for {area or 'this council'}. Covered: {covered}. Try that council's own rates search.", 7)
     result = valuations(address, council, die)
     records, notes = result["records"], list(found["notes"]) + [council["note"]]
-    status = "found" if any(r[k] is not None for r in records for k in r if k.endswith(("_value", "_valuation"))) \
+    # Only rows that carry a value count: a blank row says nothing about whose value the others hold.
+    checks = {r["address_check"] for r in records if any(r[k] is not None for k in r if k.endswith(("_value", "_valuation")))}
+    status = "found" if checks \
         else "found_without_values" if records else "no_rating_unit"
-    if status == "found" and all(r["address_check"] == "different" for r in records):
+    if checks == {"different"}:
         status = "different_address"
         notes.insert(0, "NOT THIS ADDRESS: the land here is listed by the council only under another address, or under part of this one. Don't give its value as this address's value.")
+    elif checks and "same" not in checks:
+        status = "unconfirmed_address"
+        notes.insert(0, "ADDRESS NOT CONFIRMED: the council's own address for this land is missing or can be read two ways. Confirm it before giving any value as this address's value.")
     if not records:
         notes.append("The council layer has no rating unit at this address point. That means not found here, not a value of zero.")
     if status == "found_without_values":

@@ -94,7 +94,7 @@ UNIT_WORDS = r"(?:unit|flat|apartment|apt|suite|shop|villa|townhouse)"
 ADDRESS_RE = re.compile(
     rf"^(?:{UNIT_WORDS}\s*(?P<unit1>[a-z]?\d+[a-z]?|[a-z])\s*[,/\s]\s*)?"
     r"(?:(?P<unit2>[a-z0-9]+)\s*/\s*)?"
-    r"(?P<number>\d{1,6})(?P<suffix>[a-z])?(?:\s*-\s*(?P<high>\d{1,6})[a-z]?)?[\s,]+(?P<rest>\S.*)$",
+    r"(?P<number>\d{1,6})(?P<suffix>[a-z])?(?:\s*-\s*(?P<high>\d{1,6})(?P<high_suffix>[a-z])?)?[\s,]+(?P<rest>\S.*)$",
     re.IGNORECASE,
 )
 
@@ -263,7 +263,8 @@ def parse_address(text: str) -> dict[str, Any]:
     unit = match["unit1"] or match["unit2"]
     return {
         "number": int(match["number"]), "suffix": (match["suffix"] or "").upper(),
-        "high": int(match["high"]) if match["high"] else None, "unit": (unit or "").upper(),
+        "high": int(match["high"]) if match["high"] else None,
+        "high_suffix": (match["high_suffix"] or "").upper(), "unit": (unit or "").upper(),
         "first_word": re.findall(r"[A-Za-z0-9']+", rest)[0], "tokens": typed, "notes": notes,
     }
 
@@ -313,6 +314,12 @@ def norm_unit(value: str | None) -> str:
     return re.sub(rf"^{UNIT_WORDS}\s*", "", value or "", flags=re.IGNORECASE).replace(" ", "").upper()
 
 
+def high_suffix(row: dict[str, Any]) -> str:
+    """The letter on the upper end of a range ("1A-7A"). The source gives it only in the full address."""
+    found = re.search(rf"-\s*{row['address_number_high']}([A-Za-z])\b", row["full_address"] or "")
+    return found[1].upper() if found else ""
+
+
 def match_addresses(parsed: dict[str, Any], candidates: list[dict[str, Any]]) -> tuple[list, list]:
     """Split candidates into matches and near misses, without ever choosing between places."""
     groups: dict[tuple, dict[str, list]] = {}
@@ -329,7 +336,7 @@ def match_addresses(parsed: dict[str, Any], candidates: list[dict[str, Any]]) ->
         same_number = row["address_number"] == parsed["number"]
         exact = (same_number and norm_unit(row["unit"]) == parsed["unit"]
                  and (row["address_number_suffix"] or "").upper() == parsed["suffix"]
-                 and row["address_number_high"] == parsed["high"])
+                 and row["address_number_high"] == parsed["high"] and high_suffix(row) == parsed["high_suffix"])
         group["exact" if exact else "variant"].append(row)
     bare = not parsed["unit"] and not parsed["suffix"] and parsed["high"] is None
     matches = []
