@@ -493,6 +493,28 @@ def test_addresses_go_to_linz_in_the_request_body() -> None:
     assert urllib.parse.urlsplit(url).query == ""
 
 
+def test_a_fortnightly_bin_gets_no_date_unless_the_council_gives_one() -> None:
+    address = [linz(1, "1", "Example Street", "Rolleston", "Rolleston", "Selwyn District")]
+    row = {"COLLECTION_DAY": "Friday", "Address_full": "1 Example Street, Rolleston"}
+    rows = [{**row, "ChargeType": "recycling", "COLLECTION_FREQUENCY": "Fortnightly", "COLLECTION_SCHEDULE": "2"},
+            {**row, "ChargeType": "rubbish 80 litre", "COLLECTION_FREQUENCY": "Weekly", "COLLECTION_SCHEDULE": "2"}]
+    for today, friday in ((date(2026, 12, 1), "2026-12-04"), (date(2026, 12, 8), "2026-12-11")):
+        code, body = run_cli(Web(address, rows), "next", "1 Example Street, Rolleston", today=today)
+        recycling, rubbish = body["results"][0]["collections"]
+        assert code == 0 and recycling["dates"] == [] and recycling["regular_day"] == "Friday", recycling
+        assert "fortnightly" in recycling["dates_note"], recycling
+        assert [d["date"] for d in rubbish["dates"]] == [friday] and "dates_note" not in rubbish, rubbish
+    out = io.StringIO()
+    with mock.patch.object(cli, "request", Web(address, rows)), mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 1)), contextlib.redirect_stdout(out):
+        assert cli.main(["next", "1 Example Street, Rolleston"]) == 0
+    assert "No date given: the council says fortnightly" in out.getvalue() and out.getvalue().count("2026-12-04") == 1, out.getvalue()
+
+
+def test_the_country_can_be_abbreviated_with_spaces() -> None:
+    for text in ("9 Richmond Avenue, Taupo, N. Z.", "9 Richmond Avenue, Taupo, N Z 3330", "9 Richmond Avenue, Taupo, N.Z."):
+        assert cli.split_address(text)[2] == cli.split_address("9 Richmond Avenue, Taupo, NZ")[2], text
+
+
 def run() -> int:
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_") and callable(value)]
     for test in tests:

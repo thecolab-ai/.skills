@@ -256,7 +256,7 @@ def parse_address(text: str) -> dict[str, Any]:
 
     rest = re.sub(r"(?<!\w)(?<!\d[-/])\d{4}(?!\w)(?![-/]\d)", drop, rest)
     # After the postcode is gone, because the country can stand on either side of it.
-    rest = re.sub(r"[\W_]+(?:(?:new[\W_]+zealand|n\.?z|aotearoa)(?!\w)[\W_]*)+$", "", rest, flags=re.IGNORECASE)
+    rest = re.sub(r"[\W_]+(?:(?:new[\W_]+zealand|n[\W_]*z|aotearoa)(?!\w)[\W_]*)+$", "", rest, flags=re.IGNORECASE)
     typed = tokens(rest)
     if not typed:
         raise CliError(2, "give a road name after the street number")

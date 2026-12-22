@@ -83,7 +83,7 @@ When a clock hour repeats in autumn, `--time` means its first pass, so the secon
 `--calendar-day` looks back one service date only: a departure time of 48:00 or later is not found on its clock day.
 A feed is expired once the earlier of its feed_info end and its last calendar date has
 passed (Pacific/Auckland). Blank departure times are reported
-as untimed; arrival times are not silently substituted. All published shape variants
+as untimed, on every calendar day the trip's timed stops either side allow; arrival times are not silently substituted. All published shape variants
 are returned regardless of today's calendar; bbox tests segments as well as vertices.
 
 ## Fixtures

@@ -76,7 +76,7 @@ class AddressTests(unittest.TestCase):
                      "40 Gillies Avenue, Epsom 1023.", "40 Gillies Avenue, Epsom (1023)", "40 Gillies Avenue, Epsom 1023!", "40 Gillies Avenue, Epsom [1023]",
                      "40 Gillies Avenue, Epsom - 1023", "40 Gillies Avenue, Epsom-1023", "40 Gillies Avenue, Epsom \"1023\"",
                      "40 Gillies Avenue, Epsom /1023", "40 Gillies Avenue, Epsom/1023", "40 Gillies Avenue/1023 Epsom", "40 Gillies Avenue, Epsom, New Zealand 1023",
-                     "40 Gillies Avenue, Epsom, 1023, New Zealand.", "40 Gillies Avenue, Epsom, NZ 1023", "40 Gillies Avenue, Epsom, N.Z. 1023.", "40 Gillies Avenue, Epsom 1023 (New Zealand)",
+                     "40 Gillies Avenue, Epsom, 1023, New Zealand.", "40 Gillies Avenue, Epsom, NZ 1023", "40 Gillies Avenue, Epsom, N.Z. 1023.", "40 Gillies Avenue, Epsom/1023, N. Z.", "40 Gillies Avenue, Epsom, N. Z. 1023", "40 Gillies Avenue, Epsom 1023 N Z", "40 Gillies Avenue, Epsom 1023 (New Zealand)",
                      "40 Gillies Avenue, Epsom, Auckland, Aotearoa New Zealand 1023", "40 Gillies Avenue, Epsom, Auckland-1023-NZ", "40 Gillies Avenue, 1023, Epsom, New  Zealand"):
             _, data, _ = run("address", text, "--no-areas", "--json")
             self.assertEqual([r["full_address"] for r in data["results"]], ["40 Gillies Avenue, Epsom, Auckland"], text)

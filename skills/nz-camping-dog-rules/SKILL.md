@@ -42,7 +42,7 @@ Give a WGS84 latitude and longitude. For a place name, get coordinates from `osm
 
 - **Never tell the user they can camp, or that dogs are allowed.** Quote the `rule` and `details`, name the area, and give the bylaw link and date. The user decides.
 - Several areas can cover one point. Report them all.
-- `match: at_point` covers the point. `match: nearby` does not. Say so. When a council has a `point_note`, the point is outside that council's area: quote it too.
+- `match: at_point` covers the point. `match: nearby` does not. Say so. A `point_note` says the point is outside that source's boundary: quote it too. It does not cancel a separate `at_point` rule.
 - If `cites_replaced_bylaw` is true, the area names an older bylaw. Prefer areas that cite the newer one, and say the older one is still on the map.
 - `map_check` compares the map with the bylaw in force on the date shown. If it is `may_be_out_of_date`, tell the user why and send them to the bylaw.
 - `source_description` is the map owner's own text and can hold general rules, such as Hurunui's two-night limit.

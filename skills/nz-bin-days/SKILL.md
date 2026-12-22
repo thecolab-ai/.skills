@@ -57,6 +57,7 @@ python3 skills/nz-bin-days/scripts/cli.py councils --json
 
 - `available: false` on one bin means the council says it does not collect that bin here, even when `status` is `ok`. `council_text` has its words, which may name a drop-off place.
 - `basis: published_by_council` is a date the council gave. `next_regular_weekday` is only the next time that weekday comes round.
+- `dates_note` replaces the date for a bin the council collects less than weekly without saying which weeks, such as Selwyn's fortnightly recycling. Give the weekday and frequency, and never work out a date.
 - `holiday_week: true` means a national holiday falls in the same Monday to Sunday week, so the date may move.
 - `holiday_check.notice` is the council's own text. **It overrides the dates.** In December 2026 the Waikato District and Western Bay of Plenty services still listed collections on Christmas Day that their notices had moved. Councils differ: some collect a day later, some a day earlier, and some move the whole week.
 - Many councils publish "week 1" and "week 2" without saying which calendar week is which. Do not guess which recycling bin goes out. Palmerston North's `this_week` text does say.

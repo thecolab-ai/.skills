@@ -148,6 +148,7 @@ def split_address(query: str) -> tuple[str, int, list[str]]:
         text = f"{unit.group(1)}/{text[unit.end():]}"
     # LINZ writes these roads in full: "SH2" and "SH 2" are "State Highway 2".
     text = re.sub(r"(?<=[\s,])(?:sh|state\s+(?:highway|hwy))[\s-]*(\d+[a-z]?)\b", r"state highway \1", text)
+    text = re.sub(r"\bn[\W_]+z\b", "nz", text)
     match = re.match(r"((?:\w+\s*/\s*)?(\d+)[a-z]?(?:-\d+[a-z]?)?)\b[\s,]+(.+)", text)
     if not match:
         raise InputError("give a street number and road, for example: 9 Richmond Avenue, Taupō")
@@ -696,6 +697,9 @@ def finish_dates(items: list[dict[str, Any]], today: date) -> bool:
                 if day < today:
                     entry["already_past"] = past = True
                 entries.append((day, entry))
+        elif regular and (often := str(item.get("details", {}).get("frequency") or "weekly")).lower() != "weekly":
+            # The weekday comes round every week, but this bin does not. A date would be wrong every other time.
+            item["dates_note"] = f"No date given: the council says {often.lower()} and does not say which weeks. Check with the council."
         else:
             for weekday in regular:
                 day = today + timedelta(days=(weekday - today.weekday()) % 7)
@@ -835,6 +839,8 @@ def print_human(command: str, results: list[dict[str, Any]], meta: dict[str, str
                 bits += [d[k] for k in ("council_text", "public_holiday") if d.get(k)]
                 bits += [label for k, label in (("differs_from_regular_day", "not the usual day"), ("already_past", "already past")) if d.get(k)]
                 print(f"    {d['weekday']} {d['date']} ({'; '.join(bits)})")
+            if c.get("dates_note"):
+                print(f"    {c['dates_note']}")
             if c.get("this_week"):
                 week = c["this_week"]
                 print(f"    Week starting {week['week_starting']}: {week['council_text'] or 'council text is out of date'}")

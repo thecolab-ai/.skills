@@ -629,6 +629,35 @@ def trips(feed, args):
     return feed.output(records, total, route_id=route['route_id'])
 
 
+def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, calendar_day):
+    """Count pick-ups with no published time: (in this answer's window, only possibly on this calendar day).
+
+    A blank time lies between the trip's timed stops on either side. That is enough to tell whether a trip of
+    a neighbouring service date can be here on this calendar day, without inventing a time.
+    """
+    if not blanks:
+        return 0, 0
+    timed = {trip_id: [] for trip_id, _ in blanks}
+    for row in feed.rows('stop_times.txt'):
+        if row['trip_id'] in timed and (row['departure_time'] or row.get('arrival_time')):
+            timed[row['trip_id']].append((int(row['stop_sequence']), seconds(row['departure_time'] or row['arrival_time'])))
+    here = other = 0
+    for trip_id, sequence in blanks:
+        low = max((when for at, when in timed[trip_id] if at <= sequence), default=0)
+        high = min((when for at, when in timed[trip_id] if at >= sequence), default=None)
+        for service_day, ids in active.items():
+            if trip_index[trip_id]['service_id'] not in ids:
+                continue
+            latest = None if high is None else local_clock(service_day, high)
+            possible = local_clock(service_day, low).date() <= day and (
+                latest is None or latest.date() >= day and latest.timestamp() >= from_instant)
+            if possible if calendar_day else service_day == day:
+                here += 1
+            elif possible and not calendar_day:
+                other += 1
+    return here, other
+
+
 def departures(feed, args):
     day = date.fromisoformat(args.date) if args.date else nz_today()
     threshold = seconds(args.time)
@@ -665,7 +694,7 @@ def departures(feed, args):
                   ('trip_id', 'route_id', 'service_id', 'trip_headsign', 'direction_id')}
                   for r in feed.rows('trips.txt') if r['service_id'] in set().union(*active.values())}
     frequency_ids = {r['trip_id'] for r in feed.rows('frequencies.txt', optional=True)}
-    last_sequence = {}
+    last_sequence, blanks = {}, []
     for row in feed.rows('stop_times.txt'):
         if row['trip_id'] not in trip_index:
             continue
@@ -673,10 +702,13 @@ def departures(feed, args):
             raise GTFSFailure('Frequency-based departures at this stop are unsupported', 7)
         sequence = int(row['stop_sequence'])
         last_sequence[row['trip_id']] = max(sequence, last_sequence.get(row['trip_id'], sequence))
-    untimed = after_midnight = night_before = 0
+        if row['stop_id'] in included and not row['departure_time'] and row.get('pickup_type') != '1':
+            blanks.append((row['trip_id'], sequence))
+    untimed, untimed_other = untimed_pickups(feed, blanks, trip_index, active, day, from_instant, args.calendar_day)
+    after_midnight = night_before = 0
 
     def matching():
-        nonlocal untimed, after_midnight, night_before
+        nonlocal after_midnight, night_before
         for row in feed.rows('stop_times.txt'):
             if row['stop_id'] not in included or row['trip_id'] not in trip_index:
                 continue
@@ -684,7 +716,6 @@ def departures(feed, args):
                 continue  # No passenger boarding at this stop.
             trip = trip_index[row['trip_id']]
             if not row['departure_time']:
-                untimed += trip['service_id'] in services
                 continue  # No invented interpolation for intermediate stops.
             when = seconds(row['departure_time'])
             route = route_index.get(trip['route_id'])
@@ -721,6 +752,8 @@ def departures(feed, args):
     if not services:
         warnings.append(f'The timetable has no services at all on service date {day.isoformat()}'
                         + (' (removed by calendar exceptions, as on a public holiday).' if '2' in exceptions else '.'))
+    elif not total and untimed:
+        warnings.append('Services run on this date, but none has a published departure time at this stop from the requested time.')
     elif not total:
         warnings.append('Services run on this date, but none is scheduled to pick up at this stop from the requested time.')
     if after_midnight:
@@ -737,7 +770,11 @@ def departures(feed, args):
     if frequency_ids:
         out['meta']['warnings'].append('Feed has frequency-based trips elsewhere; no frequency expansion applied.')
     if untimed:
-        out['meta']['warnings'].append(f'{untimed} stop_times have no departure_time; no interpolation applied.')
+        out['meta']['warnings'].append(f'{untimed} stop_times have no departure_time; no interpolation applied. '
+                                       'Those trips may pick up here but are not listed.')
+    if untimed_other:
+        out['meta']['warnings'].append(f'{untimed_other} stop_times of a neighbouring service date have no departure_time and may fall on '
+                                       f'{day.isoformat()}; they are not listed. Add --calendar-day to count them for that date.')
     return out
 
 

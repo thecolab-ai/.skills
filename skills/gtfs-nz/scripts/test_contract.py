@@ -169,6 +169,8 @@ def regional_checks(source, check):
             out = ask('--date', '2026-10-09', '--calendar-day')
             check([r['service_date'] for r in out['results']] == ['2026-10-08', '2026-10-08'],
                   "a cancelled day still shows the night before's late trips")
+            out = ask('--date', '2026-10-09', '--calendar-day', '--time', '00:30')
+            check(out['meta']['untimed_stop_times'] == 0, 'timed trips are not counted as untimed')
             out = ask('--date', '2026-10-05', '--calendar-day')
             check(any('are unknown' in w for w in out['meta']['warnings']),
                   'after-midnight trips before the feed starts are reported unknown')
@@ -181,11 +183,42 @@ def regional_checks(source, check):
                     raise AssertionError('out-of-range service date must fail')
         finally:
             feed.close()
+        untimed_checks(source, check, tmp, weekday, trips)
         # Daylight saving starts 2026-09-27: 26:30 on the 26th is noon minus 12 h plus 26.5 h.
         check(cli.local_clock(day(2026, 9, 26), 95400).isoformat() == '2026-09-27T03:30:00+13:00' and
               cli.local_clock(day(2026, 9, 27), 28800).isoformat() == '2026-09-27T08:00:00+13:00',
               'daylight saving nights keep GTFS elapsed time')
         daylight_saving_checks(source, check, tmp)
+
+
+def untimed_checks(source, check, tmp, weekday, trips):
+    """A blank departure time on the previous night's trip is disclosed on the calendar day it can fall on."""
+    def ask(before, after, *flags):
+        base = dict(trip_id=trips[0]['trip_id'], pickup_type='0', drop_off_type='0')
+        times = [dict(base, stop_sequence=n, stop_id=stop, arrival_time=when, departure_time=when)
+                 for n, stop, when in ((1, 'before', before), (2, source['stop_id'], ''), (3, 'after', after))]
+        changed = tmp / 'untimed.zip'
+        modified_zip(changed, {'trips.txt': trips[:1], 'stop_times.txt': times, 'calendar.txt': [dict(weekday, **{d: '0' for d in (
+            'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')})],
+            'calendar_dates.txt': [dict(service_id=weekday['service_id'], date='20261006', exception_type='1')]})
+        feed = cli.Feed(changed, 'at', source['retrieved_at'])
+        try:
+            out = cli.departures(feed, args('departures', '--stop', source['stop_id'], *flags))
+            return out['meta']['untimed_stop_times'], ' '.join(out['meta']['warnings'])
+        finally:
+            feed.close()
+
+    late, morning = ('24:50:00', '25:10:00'), ('08:00:00', '09:00:00')
+    count, warnings = ask(*late, '--date', '2026-10-07', '--calendar-day')
+    check(count == 1 and 'may pick up here but are not listed' in warnings, "calendar-day counts last night's untimed pick-up")
+    count, warnings = ask(*late, '--date', '2026-10-07')
+    check(count == 0 and 'may fall on 2026-10-07' in warnings, "a service-date answer names last night's untimed pick-up")
+    check(ask('23:50:00', '24:10:00', '--date', '2026-10-07', '--calendar-day')[0] == 1 and
+          ask('23:50:00', '24:10:00', '--date', '2026-10-06', '--calendar-day')[0] == 1, 'a time that may fall on either side of midnight counts on both days')
+    check(ask(*late, '--date', '2026-10-06', '--calendar-day')[0] == 0 and
+          ask(*late, '--date', '2026-10-07', '--calendar-day', '--time', '02:00')[0] == 0 and
+          ask(*morning, '--date', '2026-10-07', '--calendar-day')[0] == 0 and
+          'may fall on' not in ask(*morning, '--date', '2026-10-07')[1], 'untimed pick-ups that cannot be in the window are not counted')
 
 
 def daylight_saving_checks(source, check, tmp):
