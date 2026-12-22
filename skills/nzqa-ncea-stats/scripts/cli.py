@@ -168,6 +168,8 @@ def missing_years(rows: list[dict[str, str]], span: tuple[int, int], args: argpa
     rows holds every year, so a series with nothing in the years asked for still shows. When no first year
     was asked for, a series is only expected from the first year it has.
     """
+    if not rows:
+        return [f"INCOMPLETE: NZQA's file has no rows in any year for what was asked. That is not a zero.{why}"]
     held: dict[tuple[str, ...], set[int]] = {}
     for row in rows:
         held.setdefault(tuple(row[column] for column in columns), set()).add(int(row["Academic Year"]))

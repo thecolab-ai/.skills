@@ -131,7 +131,7 @@ def run() -> None:
     # Regression: dates wholly outside the file gave no rows and called that complete.
     for bounds, words in ((("--from", "2030-01-01"), "(from 2030-01-01)"), (("--to", "2020-01-01"), "(to 2020-01-01)"), (("--from", "2030-01-01", "--to", "2030-02-01"), "(from 2030-01-01 to 2030-02-01)")):
         meta = call(live, "interruptions", "--company", "Northpower", *bounds)[1]["meta"]
-        assert meta["complete"] is False and "none of the time asked for " + words in meta["warnings"][0], meta
+        assert meta["complete"] is False and "does not cover the time asked for " + words in meta["warnings"][0], meta
     for bounds in (("--from", "2024-01-01"), ("--to", "2026-06-30")):
         meta = call(live, "interruptions", "--company", "Northpower", *bounds)[1]["meta"]
         assert meta["complete"] is False and "to 2026-03-31" in meta["warnings"][0], meta

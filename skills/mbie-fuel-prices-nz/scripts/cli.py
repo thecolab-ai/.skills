@@ -198,7 +198,16 @@ def cmd_history(args):
 
 
 def stock_file(fuel: str) -> list[dict[str, str]]:
-    return read_csv(decode(fetch(STOCK_BASE + STOCKS[fuel][0], HOSTS), f"{fuel} stock file"), f"{fuel} stock file", ("DATE", "STOCK CATEGORY"))
+    rows = read_csv(decode(fetch(STOCK_BASE + STOCKS[fuel][0], HOSTS), f"{fuel} stock file"), f"{fuel} stock file", ("DATE", "STOCK CATEGORY"))
+    if not any((row["DATE"] or "").strip() for row in rows):
+        raise SkillError(6, f"the {fuel} stock file has no dated rows")
+    return rows
+
+
+def dated(week: str, every) -> str:
+    """The date the files that have this week gave it, which can be a day or two off the usual one."""
+    due = datetime.fromisoformat(week).date()
+    return max((text for text in every if abs((datetime.fromisoformat(text).date() - due).days) <= 2), default=week)
 
 
 def cmd_stocks(args):
@@ -240,7 +249,8 @@ def cmd_stocks(args):
     newest = max(every)
     for fuel, dates in held.items():
         first, last = min(dates), max(dates)
-        absent = [d for d in weeks_absent(dates, every) if d >= (args.start or (datetime.fromisoformat(last) - timedelta(days=6)).date().isoformat())]
+        since = args.start or (datetime.fromisoformat(last) - timedelta(days=6)).date().isoformat()
+        absent = [week for week in weeks_absent(dates, every) if dated(week, every) >= since]
         if absent:
             use = "" if args.start else f" The {fuel} row here is for {last}."
             warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s), about {absent[0]}{f' to {absent[-1]}' if len(absent) > 1 else ''}.{use}")

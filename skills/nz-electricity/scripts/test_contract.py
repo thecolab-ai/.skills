@@ -327,6 +327,8 @@ def test_power_prices_and_market_share() -> None:
         rc, out, _, _ = _run(["power-prices", *argv, "--json"], prices)
         meta = json.loads(out)["meta"]
         assert rc == 0 and meta["complete"] is False and any("no figures at all" in w and "Manawat\u016b (Powerco), Standard user" in w for w in meta["warnings"]), out
+    rc, out, _, _ = _run(["power-prices", "--region", "manawatu", "--user", "standard", "--json"], prices)
+    assert rc == 2 and "no standard user figures at all for Manawat" in json.loads(out)["error"]["message"], out
     # Default month only; the January row needs --from.
     rc, out, _, _ = _run(["power-prices", "--json"], prices)
     assert {r["month_end"] for r in json.loads(out)["results"]} == {"2026-05-31"}, out

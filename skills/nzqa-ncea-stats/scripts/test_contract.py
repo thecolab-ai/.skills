@@ -76,6 +76,11 @@ class NceaTests(unittest.TestCase):
         code, data = run(["attainment", "--level", "2", "--region", "northland", "--year", "2025"])
         self.assertEqual((code, data["meta"]["complete"]), (0, True), data["meta"])
 
+        # Regression: a level the subject never had in this file was an empty answer called complete.
+        code, data = run(["subject", "Physics, Earth and Space Science", "--level", "2", "--year", "2025"])
+        self.assertEqual((code, data["results"], data["meta"]["complete"]), (0, [], False))
+        self.assertIn("no rows in any year", " ".join(data["meta"]["warnings"]))
+
         def drop(files):
             for name, rows in files.items():
                 if name.startswith("Enrolment") and "Region" in "".join(rows[0]):

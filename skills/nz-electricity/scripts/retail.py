@@ -243,6 +243,8 @@ def bills(region: str | None, load: str, since: str | None, today: dt.date) -> t
                 "average_monthly_use_kwh": number(row["MonthlyNetworkMeankWh"], "use"),
             }
         )
+    if not held:
+        raise RetailError(2, f"the source has no {'' if load == 'all' else kinds[load].lower() + ' '}figures at all for {', '.join(sorted(keep or ['any region']))}")
     if not rows:
         raise RetailError(2, f"no figures for that choice from {since or latest[:7]}: the newest month published is {latest[:7]}")
     rows.sort(key=lambda r: (r["month_end"], r["region"], r["user_type"]))

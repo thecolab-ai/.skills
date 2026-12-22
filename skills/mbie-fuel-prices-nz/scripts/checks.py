@@ -138,6 +138,23 @@ def run() -> None:
 
     data = call(alone, "stocks", "--fuel", "jet")[1]
     assert len(data["results"]) == 1 and data["meta"]["complete"] is None and "petrol and diesel stock file could not be read" in data["meta"]["warnings"][0], data
+    # Regression: the missing week was dated a day late by the other files, after --from, but judged by its usual date before it.
+    def late(url: str) -> bytes:
+        return stock(url).replace(b"2026-12-13", b"2026-12-16" if "jet" in url else b"2026-12-14")
+
+    for start, whole in (("2026-12-14", False), ("2026-12-15", True)):
+        for extra in ((), ("--fuel", "jet")):
+            data = call(late, "stocks", "--from", start, *extra)[1]
+            assert any("no jet figures" in w for w in data["meta"].get("warnings", [])) is not whole and (extra == () or data["meta"]["complete"] is whole), (start, extra, data)
+
+    # Regression: a file with headings and no dates crashed, or passed as checked.
+    def hollow(url: str) -> bytes:
+        return b"DATE,PETROL,STOCK CATEGORY\n,,\n" if "petrol" in url else stock(url)
+
+    assert call(hollow, "stocks", "--fuel", "petrol")[0] == call(hollow, "stocks")[0] == 6
+    data = call(hollow, "stocks", "--fuel", "jet")[1]
+    assert data["meta"]["complete"] is None and "petrol stock file could not be read" in data["meta"]["warnings"][0], data
+
     # Regression: a newer midweek row hid the missing week just before it.
     def leap(url: str) -> bytes:
         return newer(url) if "jet" not in url else stock(url).replace(b"2026-12-13", b"2026-12-16")

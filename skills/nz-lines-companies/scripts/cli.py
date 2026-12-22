@@ -351,11 +351,13 @@ def cmd_interruptions(args):
     first, last = f"{oldest - 1}-04-01", f"{newest}-03-31"
     warnings = []
     if (args.start and args.start > last) or (args.end and args.end < first):
-        warnings.append(f"INCOMPLETE: the disclosed interruptions cover {first} to {last}, so none of the time asked for "
-                        f"({f'from {args.start}' if args.start else ''}{' ' if args.start and args.end else ''}{f'to {args.end}' if args.end else ''}) is covered.")
+        # The file also holds a few interruptions dated just outside its own years.
+        strays = f" It also holds {len(rows)} matching interruption(s) dated then, which are not a full list." if rows else ""
+        warnings.append(f"INCOMPLETE: the interruptions are disclosed for {first} to {last}, which does not cover the time asked for "
+                        f"({f'from {args.start}' if args.start else ''}{' ' if args.start and args.end else ''}{f'to {args.end}' if args.end else ''}).{strays}")
     elif (args.start and args.start < first) or (args.end and args.end > last):
         warnings.append(f"INCOMPLETE: the disclosed interruptions cover {first} to {last}, so part of the range asked for "
-                        f"({args.start or first} to {args.end or last}) is not in these rows or counts.")
+                        f"({args.start or first} to {args.end or last}) is not covered.")
     absent = [str(year) for year in range(oldest, newest + 1) if year not in disclosed
               and (not args.end or args.end >= f"{year - 1}-04-01") and (not args.start or args.start <= f"{year}-03-31")]
     if absent:
