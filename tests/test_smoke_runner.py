@@ -100,6 +100,83 @@ metadata:
             result = run_one(skill, 10)
             self.assertEqual(result["status"], "fail")
 
+    def smoke_result(self, stdout: str, stderr: str = "", code: int = 0) -> dict[str, object]:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = self.make_skill(
+                Path(tmp),
+                f"import sys\nprint({stdout!r})\nprint({stderr!r}, file=sys.stderr)\nraise SystemExit({code})\n",
+            )
+            return run_one(skill, 10)
+
+    # Trimmed from the nightly runs of 19 to 21 December 2026, all recorded as "gated".
+    BROKEN_NIGHTLY_LOGS = {
+        "comcom-connectivity-map: dead link": (
+            "[PASS] fixture parser extracts annual report years\n"
+            "[SKIP] providers returns provider workbook rows or fails closed on upstream error\n"
+            '  "error": "dead_link",\n'
+            '  "message": "HTTP 404 from https://www.comcom.govt.nz/assets/Uploads/Provider-List.xlsx"\n'
+            "[PASS] providers flags unsupported map years", "", 0),
+        "nz-mps-electorates: moved to a host the skill refuses": (
+            '[SKIP] Parliament source unavailable: {"error": "source_unavailable", "message": '
+            "\"outbound URL host is not in the declared allowlist: 'www.parliament.nz'\"}", "", 0),
+        "class4-grants-nz: renamed column behind a fixture's network error": (
+            "[PASS] fixture grant CSV money normalisation\n[PASS] live DIA society websites list",
+            "class4-grants-nz: network error downloading grants CSV: blocked HTML response\n"
+            "class4-grants-nz: unexpected grants CSV schema: missing required column(s): Amount_Granted_Final", 6),
+        "nz-recycling-locator: real failure excused by another source's timeout": (
+            "[PASS] live ecycle\n[FAIL] live branz: BRANZ ArcGIS features are missing\n[PASS] live crc\n"
+            "[SKIP] tyrewise: network error: https://www.tyrewise.co.nz/ unavailable (read operation timed out)\n"
+            "[PASS] live repair", "", 1),
+    }
+
+    def test_broken_skills_are_not_reported_as_gated(self) -> None:
+        for name, (stdout, stderr, code) in self.BROKEN_NIGHTLY_LOGS.items():
+            with self.subTest(name):
+                self.assertEqual(self.smoke_result(stdout, stderr, code)["status"], "fail")
+
+    def test_schema_exit_code_and_404_are_failures_without_a_status_line(self) -> None:
+        for stderr, code in (("network error; see above", 6), ("network error calling x: HTTP 404 from x", 5)):
+            with self.subTest(code=code):
+                self.assertEqual(self.smoke_result("[PASS] fixture ok", stderr, code)["status"], "fail")
+
+    def test_outage_detail_printed_before_the_failure_line_still_gates(self) -> None:
+        result = self.smoke_result(
+            "[PASS] fixture ok\n  stderr: https://x unavailable (network error: refused)\n"
+            "[FAIL] facilities returns rows\n1 test(s) failed.", "", 1)
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["unavailable"]))
+
+    def test_failure_log_names_the_evidence(self) -> None:
+        result = self.smoke_result(*self.BROKEN_NIGHTLY_LOGS["comcom-connectivity-map: dead link"])
+        self.assertIn('error: broken, not blocked: "error": "dead_link"', str(result["log"]))
+        self.assertEqual(result["skip_causes"], ["broken"])
+
+    def test_skip_causes_separate_blocked_from_other_reasons(self) -> None:
+        for line, cause in (
+            ("[SKIP] FENZ unavailable: https://x blocked after 1 attempt(s) (bot-challenge interstitial)", "blocked"),
+            ("[SKIP] Hansard redirected to bot-challenge host: outbound URL host is not in the declared "
+             "allowlist: 'validate.perfdrive.com'", "blocked"),
+            ("[SKIP] live datasets: upstream blocked or unavailable (exit 4)", "blocked"),
+            ("[SKIP] live product: upstream http 429: https://x", "blocked"),
+            ("[SKIP] Overpass fetch failed: HTTP 502 from https://x", "unavailable"),
+            ("[SKIP] upstream unavailable", "unavailable"),
+            ("[SKIP] requires EXAMPLE_API_KEY", "credential"),
+            ("[SKIP] live projections probe: intentionally not run (54 MB download)", "other"),
+        ):
+            with self.subTest(line):
+                result = self.smoke_result(line)
+                self.assertEqual((result["status"], result["skip_causes"]), ("gated", [cause]))
+
+    def test_blocked_run_without_a_skip_line_is_labelled_blocked(self) -> None:
+        result = self.smoke_result("[PASS] fixture ok", "x: network error: https://x blocked after 1 attempt(s)", 4)
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["blocked"]))
+
+    def test_deliberate_fixture_errors_on_stderr_do_not_break_a_skip(self) -> None:
+        result = self.smoke_result(
+            "[PASS] fixture schema guard\n[SKIP] live check requires operator-supplied personal credentials",
+            "error: unexpected Akahu /transactions response schema: expected object with items list",
+        )
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["credential"]))
+
     def test_zero_assertion_success_is_untested(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = self.make_skill(Path(tmp), "raise SystemExit(0)\n")

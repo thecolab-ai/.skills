@@ -56,6 +56,71 @@ NETWORK_MARKER = re.compile(
 # exit-76 session limit is broken, not an outage: never gate it on network words.
 TRACEBACK_MARKER = re.compile(r"traceback|syntaxerror|browser_launch_failed", re.I)
 
+# Evidence that the skill or its source has changed, so no other network would help.
+BROKEN_MARKER = re.compile(
+    r"\bhttp(?:\s+error)?\s*(?:404|410)\b|\bdead_link\b|declared allowlist|"
+    r"schema_failure|schema_changed|source schema|unexpected\b.*\bschema\b|"
+    r"missing (?:required|amount) column|\bexit(?: code)? 6\b|\"code\":\s*6\b",
+    re.I,
+)
+# A redirect to one of these fails the allowlist check, but it is a bot block.
+CHALLENGE_MARKER = re.compile(
+    r"bot[- ]?challenge|perfdrive\.com|captcha-delivery\.com|challenges\.cloudflare\.com",
+    re.I,
+)
+# Why a check was skipped, tested in this order after BROKEN_MARKER.
+SKIP_CAUSES = (
+    ("credential", re.compile(CREDENTIAL_MARKER.pattern + r"|credential|authentication required", re.I)),
+    ("blocked", re.compile(
+        CHALLENGE_MARKER.pattern + r"|\bblocked\b|bot_protection|rate[- _]?limited|"
+        r"\bhttp\s*(?:403|406|429|451)\b|\bexit(?: code)? 4\b", re.I)),
+    ("unavailable", re.compile(
+        NETWORK_MARKER.pattern + r"|unavailable|timeout|\bexit(?: code)? 5\b", re.I)),
+)
+SCHEMA_EXIT_CODE = 6
+
+
+def broken_evidence(text: str) -> str:
+    """Return the first line showing a fault that is not a network block, or ''."""
+    return next(
+        (
+            line.strip()
+            for line in text.splitlines()
+            if BROKEN_MARKER.search(line) and not CHALLENGE_MARKER.search(line)
+        ),
+        "",
+    )
+
+
+def skip_cause(block: str) -> str:
+    """Name why a check was skipped; `other` covers deliberate and unexplained skips."""
+    if broken_evidence(block):
+        return "broken"
+    return next((name for name, marker in SKIP_CAUSES if marker.search(block)), "other")
+
+
+def result_blocks(streams: tuple[str, ...]) -> list[tuple[str, str]]:
+    """Group each status line with the detail lines printed under it.
+
+    Streams stay separate: stderr often holds messages from deliberate fixture
+    failures, which must not be read as the detail of the last skip on stdout.
+    """
+    blocks: list[tuple[str, str]] = []
+    for stream in streams:
+        kind, lines = "none", []
+        for line in stream.splitlines():
+            found = next(
+                (name for name, marker in (("fail", FAIL_LINE), ("skip", SKIP_LINE), ("pass", PASS_LINE))
+                 if marker.search(line)),
+                None,
+            )
+            if found:
+                blocks.append((kind, "\n".join(lines)))
+                kind, lines = found, []
+            lines.append(line)
+        blocks.append((kind, "\n".join(lines)))
+    return [(kind, text) for kind, text in blocks if text.strip()]
+
 
 def assertion_kind(line: str) -> str | None:
     match = ASSERTION_KIND.search(line)
@@ -152,6 +217,7 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
             "live_assertions": 0,
             "static_assertion_sites": 0,
             "skips": [],
+            "skip_causes": [],
             "source_health": "untested",
             "declared_source_health": metadata.get("thecolab.health", "untested"),
             "raw_exit_code": 1,
@@ -171,19 +237,19 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
             check=False,
             env=environment,
         )
-        log = "\n".join(
-            part
-            for part in (completed.stdout.strip(), completed.stderr.strip())
-            if part
-        )
+        streams = (completed.stdout.strip(), completed.stderr.strip())
         exit_code = completed.returncode
     except subprocess.TimeoutExpired as exc:
-        log = f"smoke timeout after {timeout}s: {exc}"
+        streams = (f"smoke timeout after {timeout}s: {exc}",)
         exit_code = 5
 
-    log = redact_log(log)
+    streams = tuple(redact_log(stream) for stream in streams)
+    log = "\n".join(stream for stream in streams if stream)
     lines = log.splitlines()
-    skips = [line.strip() for line in lines if SKIP_LINE.search(line)]
+    blocks = result_blocks(streams)
+    skip_blocks = [text for kind, text in blocks if kind == "skip"]
+    skips = [block.splitlines()[0].strip() for block in skip_blocks]
+    skip_causes = [skip_cause(block) for block in skip_blocks]
     pass_candidates = [
         (index, line)
         for index, line in enumerate(lines)
@@ -209,21 +275,43 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
     static_count = static_assertions(smoke)
 
     explicit_failure_lines = [line for line in lines if FAIL_LINE.search(line)]
-    network_failure_context = bool(NETWORK_MARKER.search(log))
-    deterministic_failure = bool(TRACEBACK_MARKER.search(log)) or any(
+    # A timeout that one check already skipped for does not excuse another's failure.
+    # Unlabelled lines still count: some smokes print the error before their [FAIL].
+    network_failure_context = any(
+        NETWORK_MARKER.search(line)
+        for line in lines
+        if not SKIP_LINE.search(line) and not PASS_LINE.search(line)
+    )
+    broken = [
+        evidence
+        for kind, text in blocks
+        if kind in {"skip", "fail"} and (evidence := broken_evidence(text))
+    ]
+    # The last line of a failed run is normally the error it stopped on.
+    last_line = lines[-1] if exit_code != 0 and lines else ""
+    if result_blocks((last_line,)) == [("none", last_line)] and broken_evidence(last_line):
+        broken.append(last_line.strip())
+    elif exit_code == SCHEMA_EXIT_CODE:
+        broken.append(f"exit code {SCHEMA_EXIT_CODE} is a source schema or parser failure")
+    deterministic_failure = bool(broken) or bool(TRACEBACK_MARKER.search(log)) or any(
         (kind := failure_kind(line)) in {"fixture", "schema", "parser", "contract"}
         or (kind == "live" and not network_failure_context)
         or (kind is None and exit_code == 0)
         for line in explicit_failure_lines
     )
     outage_only = (
-        exit_code != 0 and NETWORK_MARKER.search(log) and not deterministic_failure
+        exit_code != 0 and network_failure_context and not deterministic_failure
     )
     if deterministic_failure:
         status = "fail"
+        # Say so in the log, which is what the nightly issue shows.
+        log += "".join(f"\nerror: broken, not blocked: {reason}" for reason in broken)
     elif outage_only:
         status = "gated"
         skips.append("upstream outage prevented live assertions")
+        blocked = any(skip_cause(text) == "blocked" for kind, text in blocks if kind == "fail")
+        blocked = blocked or skip_cause(last_line) == "blocked"
+        skip_causes.append("blocked" if blocked else "unavailable")
     elif exit_code != 0:
         status = "fail"
     elif not live_passes and skips:
@@ -251,6 +339,7 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
         "live_assertions": len(live_passes),
         "static_assertion_sites": static_count,
         "skips": skips,
+        "skip_causes": skip_causes,
         "source_health": observed_health,
         "declared_source_health": metadata.get("thecolab.health", "untested"),
         "raw_exit_code": exit_code,
@@ -269,14 +358,15 @@ def write_summary(results: list[dict[str, object]]) -> None:
     lines = [
         "## Skill smoke results",
         "",
-        "| Skill | Status | Fixtures | Contract | Live | Skips |",
-        "|---|---:|---:|---:|---:|---:|",
+        "| Skill | Status | Fixtures | Contract | Live | Skips | Why skipped |",
+        "|---|---:|---:|---:|---:|---:|---|",
     ]
     lines.extend(
         "| "
         f"`{result['skill']}` | {result['status']} | "
         f"{result['fixture_assertions']} | {result['contract_assertions']} | "
-        f"{result['live_assertions']} | {len(result['skips'])} |"
+        f"{result['live_assertions']} | {len(result['skips'])} | "
+        f"{', '.join(sorted(set(result['skip_causes'])))} |"
         for result in results
     )
     lines.extend(
@@ -379,6 +469,7 @@ def main() -> int:
                 f"fixtures={result['fixture_assertions']} "
                 f"contract={result['contract_assertions']} "
                 f"live={result['live_assertions']} skips={len(result['skips'])}"
+                + (f" why={','.join(sorted(set(result['skip_causes'])))}" if result["skips"] else "")
             )
             if result["status"] == "fail":
                 print(result["log"])
