@@ -133,7 +133,11 @@ def cmd_waits(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     absent = sorted({str(getattr(row, args.by)) for row in inside} - {str(getattr(row, args.by)) for row in chosen})
     if absent:
         meta["no_row_in_source_for"] = absent
-    return explain_gaps(limit_rows(source.group(args.type, month, chosen, args.by, fixed, regions), args.limit, meta), meta)
+    records = source.group(args.type, month, chosen, args.by, fixed, regions)
+    doubt = source.ranking_warning(records, args.by, args.limit)
+    if doubt:
+        meta.setdefault("warnings", []).append(doubt)
+    return explain_gaps(limit_rows(records, args.limit, meta), meta)
 
 
 def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, Any]]:
@@ -162,7 +166,7 @@ def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
         meta.setdefault("warnings", []).append(
             f"PARTIAL: {expected - len(records)} of the {expected} month(s) asked for are not in the file, which starts at {months[0]:%Y-%m}."
         )
-    if len({tuple(record.get("districts_without_row", [])) for record in records if not record["status"].startswith("no row")}) > 1:
+    if len({tuple(record.get("districts_without_row", [])) for record in records}) > 1:
         meta.setdefault("warnings", []).append(
             "The months do not all cover the same districts (see districts_without_row), so part of a change between them may be that."
         )

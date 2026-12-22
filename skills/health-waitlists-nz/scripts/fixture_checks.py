@@ -88,6 +88,9 @@ def totals_and_labels() -> None:
         assert row["districts_without_row"] == ["West Coast"], (by, row)
     _, payload = ask(["waits", "--type", "fsa", "--specialty", "cardiology"], files)
     assert payload["results"][0]["districts_without_row"] == ["Wairarapa", "West Coast"], payload["results"]
+    # With no row at all, the districts are still named.
+    _, payload = ask(["waits", "--type", "fsa", "--region", "te ikaroa", "--specialty", "cardiology"])
+    assert payload["results"][0]["total_waiting"] is None and payload["results"][0]["districts_without_row"] == ["Wairarapa"], payload["results"]
     # A total nothing is missing from, or for one district, says nothing about it.
     for extra in ([], ["--region", "waipounamu"], ["--district", "west coast"]):
         _, payload = ask(["waits", "--type", "fsa", *extra])
@@ -126,6 +129,38 @@ def small_and_hidden_counts() -> None:
     assert "waitlist-detail-extract-q1-2026-27.xlsx" in payload["meta"]["warnings"][0]
     _, payload = ask(["waits", "--type", "elective", "--district", "wairarapa", "--ethnicity", "pacific"], {Q4_URL: Q4})
     assert payload["results"][0]["total_waiting"] == "<5"
+
+
+def hidden_counts_can_change_the_ranking() -> None:
+    # Regression: Capital and Coast (132) was given as the longest queue when Waikato's hidden total was 130 to 133. It was 133.
+    def rows(**districts: list[object]) -> dict[str, Any]:
+        book = copy.deepcopy(Q4)
+        book["Elective Waitlist"][1:] = [
+            ["Elective Waitlist", 46203, "North", name, "Neurosurgery", f"Group {number}", 0, total]
+            for name, totals in districts.items() for number, total in enumerate(totals)
+        ]
+        return {Q4_URL: book}
+
+    def doubt(files: dict[str, Any], *extra: str) -> tuple[list[str], str]:
+        code, payload = ask(["waits", "--type", "elective", "--by", "district", *extra], files)
+        assert code == 0, payload
+        found = [w for w in payload["meta"].get("warnings", []) if w.startswith("RANKING UNCERTAIN")]
+        assert len(found) <= 1, found
+        return [r["district"] for r in payload["results"]], found[0] if found else ""
+
+    close = rows(Capital=[132], Waikato=[129, "<5"], Taranaki=[100, "<5"])
+    order, warning = doubt(close, "--limit", "1")
+    assert order == ["Capital"] and "Waikato (130 to 133, not shown)" in warning and "Taranaki" not in warning, warning
+    order, warning = doubt(close)
+    assert order == ["Capital", "Waikato", "Taranaki"] and "Waikato (130 to 133)." in warning, warning
+    # A tie at best is not a longer queue, and published totals are never in doubt.
+    assert doubt(rows(Capital=[133], Waikato=[129, "<5"]), "--limit", "1") == (["Capital"], "")
+    assert doubt(rows(Capital=[133], Waikato=[133], Taranaki=[2]))[1] == ""
+    # The row on top can be the hidden one, and a lone <5 can be 1 to 4.
+    assert "Waikato (129 to 132, not shown)" in doubt(rows(Capital=[129, "<5"], Waikato=[128, "<5"]), "--limit", "1")[1]
+    assert "Waikato (1 to 4)" in doubt(rows(Capital=[3], Waikato=["<5"]))[1]
+    # Below the cut, order among rows nobody sees doesn't matter.
+    assert doubt(rows(Capital=[500], Waikato=[100], Taranaki=[97, "<5", "<5"]), "--limit", "1")[1] == ""
 
 
 def each_count_is_hidden_on_its_own() -> None:
@@ -232,4 +267,4 @@ def quarter_names() -> None:
     assert waitlists.previous_quarter((2026, 1)) == (2025, 4) and Q4_URL.endswith("q4-2025-26.xlsx")
 
 
-CHECKS = (totals_and_labels, small_and_hidden_counts, each_count_is_hidden_on_its_own, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, quarter_names)
+CHECKS = (totals_and_labels, small_and_hidden_counts, hidden_counts_can_change_the_ranking, each_count_is_hidden_on_its_own, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, quarter_names)

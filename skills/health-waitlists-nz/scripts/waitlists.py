@@ -200,9 +200,13 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row], 
         "unit": "people waiting (count)",
         "threshold": "120 days",
     }
+    absent = [] if "district" in labels else sorted(
+        {name for name, region in regions.items() if labels.get("region", region) == region} - {row.district for row in rows}
+    )
     if not rows:
         return {
             **record,
+            **({"districts_without_row": absent} if absent else {}),
             "total_waiting": None,
             "waiting_under_120_days": None,
             "waiting_120_days_or_more": None,
@@ -239,16 +243,40 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row], 
             record["status"] = "partly unknown: the source hides one or more counts under 5"
     else:
         record["status"] = "published"
-    if "district" not in labels:
-        absent = sorted({name for name, region in regions.items() if labels.get("region", region) == region} - {row.district for row in rows})
-        if absent:
-            record["districts_without_row"] = absent
-            record["status"] += f"; leaves out {len(absent)} district(s) with no row in the source"
+    if absent:
+        record["districts_without_row"] = absent
+        record["status"] += f"; leaves out {len(absent)} district(s) with no row in the source"
     return record
 
 
 def district_regions(rows: list[Row]) -> dict[str, str]:
     return {row.district: row.region for row in rows}
+
+
+def bounds(record: dict[str, Any]) -> tuple[int, int]:
+    """The least and most a total can be, given the counts the source hides."""
+    total = record["total_waiting"]
+    if total == SMALL:
+        return 1, 4
+    low, high = record["total_waiting_range"] if total is None else (total, total)
+    return low, high
+
+
+def ranking_warning(records: list[dict[str, Any]], by: str, shown: int) -> str | None:
+    """Name the queues that could be longer than one ranked above them, whether or not --limit keeps them.
+
+    Records come longest first by the least each total can be, so only a hidden total can be out of place.
+    """
+    spans = [bounds(record) for record in records]
+    lowest_above = [min((low for low, _ in spans[:min(place, shown)]), default=None) for place in range(len(spans))]
+    doubtful = [
+        f"{records[place][by]} ({low} to {high}{'' if place < shown else ', not shown'})"
+        for place, (low, high) in enumerate(spans)
+        if lowest_above[place] is not None and high > lowest_above[place]
+    ]
+    if not doubtful:
+        return None
+    return f"RANKING UNCERTAIN: the source hides counts of 1 to 4, so these could rank higher than they do here: {'; '.join(doubtful)}."
 
 
 def group(kind: str, month: date, rows: list[Row], by: str, fixed: dict[str, str], regions: dict[str, str]) -> list[dict[str, Any]]:
@@ -258,10 +286,7 @@ def group(kind: str, month: date, rows: list[Row], by: str, fixed: dict[str, str
     records = [total_rows(kind, month, {**fixed, by: name}, members, regions) for name, members in groups.items()]
 
     def rank(record: dict[str, Any]) -> tuple[int, str]:
-        value = record["total_waiting"]
-        if value is None:
-            value = record["total_waiting_range"][0]
-        return (-(value if isinstance(value, int) else 1), str(record[by]))
+        return (-bounds(record)[0], str(record[by]))
 
     return sorted(records, key=rank)
 
