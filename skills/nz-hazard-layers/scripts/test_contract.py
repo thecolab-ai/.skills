@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Offline contract and parser tests for nz-hazard-layers."""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import unittest
+import urllib.parse
+from pathlib import Path
+from unittest import mock
+
+SKILL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL.parents[1] / "lib"))
+import cli  # noqa: E402
+import layers as registry  # noqa: E402
+from contract_test import audit_skill  # noqa: E402
+
+FIXTURE = json.loads((SKILL / "tests" / "fixtures" / "map-answers.json").read_text(encoding="utf-8"))
+NAMES = {row["url"]: row["expect"] for row in registry.LAYERS} | {
+    registry.TSUNAMI: "Aotearoa_Tsunami_Evacuation_Zones", registry.FAULT_TRACES: "1:250 000 Active Faults",
+    registry.FAULT_AVOIDANCE: "Fault Avoidance Zones", registry.FAULT_AWARENESS: "Fault Awareness Areas"}
+CCC_FLOOD = next(row for row in registry.LAYERS if row["publisher"] == "Christchurch City Council")
+HORIZONS_FLOOD = next(row for row in registry.LAYERS if row["layer"].startswith("Modelled flood extent"))
+WELLINGTON_LIQUEFACTION = next(row for row in registry.LAYERS if row["region"] == "Wellington" and row["hazard"] == "liquefaction")
+
+
+class HazardLayers(unittest.TestCase):
+    def setUp(self):
+        cli._down.clear()
+        self.requests = []
+
+    def run_cli(self, *argv, region="Wellington Region", district="Lower Hutt City", at=None, names=None, extra=None):
+        """Run main() offline. `at` maps a layer URL to its rows, a count, or an exception."""
+        answers = {registry.REGIONS: [{"REGC2025_V1_00_NAME": region}], registry.DISTRICTS: [{"TA2025_V1_00_NAME": district}],
+                   registry.FAULT_COVERAGE: [{"label": "High-res available"}], registry.TSUNAMI: FIXTURE["tsunami_petone"], **(at or {})}
+
+        def fetch(url, **_kwargs):
+            base, _, query = url.partition("?")
+            self.requests.append(url)
+            layer = base.removesuffix("/query")
+            answer = answers.get(layer, [])
+            if isinstance(answer, Exception):
+                raise answer
+            if not base.endswith("/query"):
+                return {"name": (names or NAMES)[layer], "editingInfo": {"dataLastEditDate": 1791158400000}}
+            if "returnCountOnly" in query:
+                return {"count": answer if isinstance(answer, int) else len(answer)}
+            wanted = urllib.parse.parse_qs(query)["outFields"][0].split(",")
+            return {"features": [{"attributes": {k: v for k, v in row.items() if k in wanted}} for row in answer], **(extra or {})}
+
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=fetch), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(list(argv))
+        return code, out.getvalue(), err.getvalue()
+
+    def at(self, hazard, **kwargs):
+        argv = ["at", "--lat", "-41.227", "--lon", "174.873", "--json"] + (["--hazard", hazard] if hazard else [])
+        code, out, _ = self.run_cli(*argv, **kwargs)
+        payload = json.loads(out)
+        self.assertEqual(code, payload.get("error", {}).get("code", 0))
+        return payload
+
+    def test_every_result_has_an_allowed_status_and_provenance(self):
+        payload = self.at(None)
+        self.assertEqual({row["hazard"] for row in payload["results"]}, set(registry.HAZARDS))
+        for row in payload["results"]:
+            self.assertIn(row["result"], (cli.MAPPED, cli.NOT_MAPPED, cli.NO_MAP))
+            self.assertTrue(row["reason"])
+            if row["layer"]:
+                self.assertTrue(row["source_url"] and row["layer_url"] and row["date"] and row["licence"] and row["publisher"])
+
+    def test_never_says_no_hazard_or_gives_an_overall_rating(self):
+        for region, district in (("Wellington Region", "Lower Hutt City"), ("West Coast Region", "Westland District")):
+            for extra in ((), ("--json",)):
+                _, out, _ = self.run_cli("at", "--lat", "-41.2", "--lon", "174.8", *extra, region=region, district=district, at={registry.TSUNAMI: []})
+                for phrase in ("no hazard", "no risk", "low risk", "is safe.", "overall", "score"):
+                    self.assertNotIn(phrase, out.lower().replace("none of these says a place is safe.", ""))
+
+    def test_overlapping_tsunami_zones_use_the_evacuation_zone(self):
+        """Petone returns "Inland, you do not need to evacuate" first and ORANGE second."""
+        row = self.at("tsunami")["results"][0]
+        self.assertEqual((row["result"], [e["zone"] for e in row["entries"]]), (cli.MAPPED, ["Orange"]))
+        self.assertNotIn("do not need to evacuate", json.dumps(row))
+        self.assertIn("Inland", row["reason"])
+
+    def test_tsunami_not_yet_defined_beats_inland(self):
+        """Nelson-Tasman labels an undefined area "Inland"."""
+        row = self.at("tsunami", at={registry.TSUNAMI: FIXTURE["tsunami_nelson_undefined"]})["results"][0]
+        self.assertEqual(row["result"], cli.NO_MAP)
+
+    def test_tsunami_inland_offshore_empty_and_new_zone(self):
+        inland, marine = FIXTURE["tsunami_petone"][0], FIXTURE["tsunami_marine"][0]
+        for rows, expected in (([inland], cli.NOT_MAPPED), ([marine, inland], cli.NOT_MAPPED), ([marine], cli.NO_MAP), ([], cli.NO_MAP)):
+            self.assertEqual(self.at("tsunami", at={registry.TSUNAMI: rows})["results"][0]["result"], expected)
+        payload = self.at("tsunami", at={registry.TSUNAMI: [{**inland, "Zones": "Teal"}]})
+        self.assertEqual(payload["error"]["code"], 6)
+
+    def test_empty_layer_with_unknown_extent_is_no_map_found(self):
+        rows = {r["layer"]: r for r in self.at("landslide")["results"]}
+        self.assertEqual(rows["Slope failure in an earthquake"]["result"], cli.NO_MAP)
+
+    def test_empty_layer_that_covers_the_region_is_not_mapped_here(self):
+        self.assertEqual(self.at("liquefaction")["results"][0]["result"], cli.NOT_MAPPED)
+
+    def test_low_category_is_shown_not_judged(self):
+        row = self.at("liquefaction", at={WELLINGTON_LIQUEFACTION["url"]: [{"Liquefaction": "Low", "Simplified": " ", "Source": "QMap"}]})["results"][0]
+        self.assertEqual((row["result"], row["entries"]), (cli.MAPPED, [{"category": "Low", "geology_source": "QMap"}]))
+
+    def test_unmodelled_areas_are_not_reported_as_covered(self):
+        cases = ((CCC_FLOOD, "Canterbury Region", "Christchurch City", 1, cli.NO_MAP), (CCC_FLOOD, "Canterbury Region", "Christchurch City", 0, cli.NOT_MAPPED),
+                 (HORIZONS_FLOOD, "Manawatū-Whanganui Region", "Manawatu District", 0, cli.NO_MAP),
+                 (HORIZONS_FLOOD, "Manawatū-Whanganui Region", "Manawatu District", 1, cli.NOT_MAPPED))
+        for layer, region, district, count, expected in cases:
+            with self.subTest(layer=layer["layer"], count=count):
+                payload = self.at("flood", region=region, district=district, at={layer["covers"][1]: count})
+                self.assertEqual(payload["results"][0]["result"], expected)
+
+    def test_christchurch_map_is_not_used_outside_the_city(self):
+        """The unmodelled-area polygons stop at the city, so Timaru would look modelled."""
+        payload = self.at("flood", region="Canterbury Region", district="Timaru District")
+        self.assertEqual([(r["layer"], r["result"]) for r in payload["results"]], [(None, cli.NO_MAP)])
+        self.assertFalse(any(CCC_FLOOD["url"] in url for url in self.requests))
+
+    def test_fault_coverage_label_decides_between_not_mapped_and_no_map(self):
+        """The coverage layer has polygons for both states; counting any hit as a gap is wrong."""
+        for label, traces, zones in (("High-res available", cli.NOT_MAPPED, cli.NOT_MAPPED), ("No high-res data yet", cli.NOT_MAPPED, cli.NO_MAP),
+                                     ("No data coming", cli.NO_MAP, cli.NO_MAP)):
+            rows = self.at("fault", at={registry.FAULT_COVERAGE: [{"label": label}]})["results"]
+            self.assertEqual([r["result"] for r in rows], [traces, zones], label)
+        self.assertEqual(self.at("fault", at={registry.FAULT_COVERAGE: [{"label": "Maybe"}]})["error"]["code"], 6)
+
+    def test_fault_results_carry_the_non_commercial_licence(self):
+        for row in self.at("fault")["results"]:
+            self.assertIn("Non-commercial", row["licence"])
+
+    def test_one_failed_map_makes_the_answer_partial_not_empty(self):
+        payload = self.at(None, at={registry.TSUNAMI: cli.nzfetch.FetchError("timed out")})
+        self.assertTrue(payload["meta"]["partial"])
+        self.assertEqual(payload["meta"]["could_not_check"][0]["hazard"], "tsunami")
+        self.assertNotIn("tsunami", {row["hazard"] for row in payload["results"]})
+        _, out, _ = self.run_cli("at", "--lat", "-41.2", "--lon", "174.8", at={registry.TSUNAMI: cli.nzfetch.FetchError("timed out")})
+        self.assertIn("PARTIAL ANSWER", out)
+
+    def test_a_dead_server_is_tried_once(self):
+        wellington = {row["url"]: cli.nzfetch.FetchError("timed out") for row in registry.LAYERS if row["region"] == "Wellington"}
+        payload = self.at(None, at=wellington)
+        self.assertEqual(len(payload["meta"]["could_not_check"]), 4)
+        self.assertEqual(sum("mapping.gw.govt.nz" in url for url in self.requests), 1)
+
+    def test_total_failure_blocked_and_region_lookup_failure_are_errors(self):
+        self.assertEqual(self.at("tsunami", at={registry.TSUNAMI: cli.nzfetch.Blocked("403")})["error"]["code"], 4)
+        self.assertEqual(self.at(None, at={registry.REGIONS: cli.nzfetch.FetchError("down")})["error"]["code"], 5)
+
+    def test_renamed_layer_missing_field_or_partial_answer_is_refused(self):
+        renamed = {**NAMES, registry.TSUNAMI: "Something else"}
+        self.assertEqual(self.at("tsunami", names=renamed)["error"]["code"], 6)
+        dropped = [{k: v for k, v in row.items() if k != "E_Action"} for row in FIXTURE["tsunami_petone"]]
+        self.assertEqual(self.at("tsunami", at={registry.TSUNAMI: dropped})["error"]["code"], 6)
+        self.assertEqual(self.at("tsunami", extra={"exceededTransferLimit": True})["error"]["code"], 6)
+
+    def test_chathams_and_open_sea_still_answer(self):
+        payload = self.at(None, region="Area Outside Region", district="Chatham Islands Territory")
+        self.assertIsNone(payload["meta"]["region"])
+        self.assertEqual({row["hazard"] for row in payload["results"]}, set(registry.HAZARDS))
+
+    def test_bad_input_is_refused(self):
+        for argv in (("at", "--lat", "174.8", "--lon", "-41.2"), ("at", "--lat", "nan", "--lon", "174"), ("at", "--lat", "-41", "--lon", "151"),
+                     ("layers", "--region", "Atlantis"), ("at", "--lat", "-41", "--lon", "174", "--hazard", "volcano")):
+            self.assertEqual(self.run_cli(*argv, "--json")[0], 2, argv)
+        self.assertFalse(self.requests)
+
+    def test_layer_list_is_complete_and_filters(self):
+        _, out, _ = self.run_cli("layers", "--json")
+        self.assertEqual(json.loads(out)["meta"]["count"], len(registry.LAYERS) + 3)
+        _, out, _ = self.run_cli("layers", "--region", "manawatu-whanganui", "--hazard", "flood", "--json")
+        self.assertEqual([row["layer"] for row in json.loads(out)["results"]], [HORIZONS_FLOOD["layer"]])
+
+    def test_registry_never_asks_for_staff_or_owner_fields(self):
+        for row in registry.LAYERS:
+            self.assertFalse([f for f in row["fields"] if any(bad in f.lower() for bad in ("user", "owner", "valuation", "creat"))], row["layer"])
+
+
+def main() -> int:
+    result = audit_skill(SKILL)
+    outcome = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(HazardLayers))
+    result["fixture_assertions"] = int(result.get("fixture_assertions", 0)) + outcome.testsRun
+    result["checks"].append("hazard_layer_fixtures")
+    result["errors"].extend(f"{case.id()}: {trace.strip().splitlines()[-1]}" for case, trace in outcome.failures + outcome.errors)
+    result["ok"] = not result["errors"]
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
