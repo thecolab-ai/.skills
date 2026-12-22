@@ -110,9 +110,13 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
+def fetch_page(url: str, timeout: int = 30) -> str:
+    return polite.fetch(url, ttl=polite.CATALOGUE_TTL, timeout=timeout, expect_json=False).body.decode("utf-8", "replace")
+
+
 def read_url_text(url: str, timeout: int = 30) -> str:
     try:
-        return polite.fetch(url, ttl=polite.CATALOGUE_TTL, timeout=timeout, expect_json=False).body.decode("utf-8", "replace")
+        return fetch_page(url, timeout)
     except SourceError as e:
         die(e.message)
 
@@ -138,8 +142,7 @@ def fetch_csv_rows(
         die(f"invalid CSV from {url}: {e}")
 
 
-def page_view_data(url: str) -> dict[str, Any]:
-    text = read_url_text(url)
+def parse_page_view(text: str, url: str) -> dict[str, Any]:
     patterns = [
         r'<div id="pageViewData"[^>]*data-value="(.*?)"',
         r"<div id='pageViewData'[^>]*data-value='(.*?)'",
@@ -150,8 +153,16 @@ def page_view_data(url: str) -> dict[str, Any]:
             try:
                 return json.loads(html.unescape(match.group(1)))
             except json.JSONDecodeError as e:
-                die(f"invalid embedded pageViewData JSON from {url}: {e}")
-    die(f"could not find pageViewData JSON in {url}")
+                raise SourceError(6, f"invalid embedded pageViewData JSON from {url}: {e}", url) from e
+    raise SourceError(6, f"could not find pageViewData JSON in {url}", url)
+
+
+def page_view_data(url: str) -> dict[str, Any]:
+    text = read_url_text(url)
+    try:
+        return parse_page_view(text, url)
+    except SourceError as e:
+        die(e.message)
 
 
 def next_data(url: str) -> dict[str, Any]:
@@ -179,8 +190,19 @@ def absolute_stats_url(path: str) -> str:
     return urllib.parse.urljoin(STATS_BASE, path)
 
 
+def release_documents() -> list[dict[str, str]]:
+    """The catalogue for commands that report failures as typed errors."""
+    docs = documents_in(parse_page_view(fetch_page(CSV_PAGE), CSV_PAGE))
+    if not docs:
+        raise SourceError(6, "the Stats NZ catalogue page lists no files; its layout has changed", CSV_PAGE)
+    return docs
+
+
 def catalog_documents() -> list[dict[str, str]]:
-    data = page_view_data(CSV_PAGE)
+    return documents_in(page_view_data(CSV_PAGE))
+
+
+def documents_in(data: dict[str, Any]) -> list[dict[str, str]]:
     docs: list[dict[str, str]] = []
     for block in data.get("PageBlocks", []):
         for doc in block.get("BlockDocuments") or []:
@@ -780,9 +802,10 @@ def in_range(period: str, start: str | None, end: str | None) -> bool:
 
 
 def cmd_series(args: argparse.Namespace) -> None:
-    matches = releases.get_series(args.id, catalog_documents(), args.release)
-    # A bad date must fail before the range check can hide it.
-    period_arg(args.from_date), period_arg(args.to_date, end=True)
+    for raw in (args.from_date, args.to_date):
+        if raw and not re.fullmatch(r"\d{4}([.-](0?[1-9]|1[0-2])(-\d{2})?)?", raw):
+            raise SourceError(2, f"date must be YYYY, YYYY-MM or YYYY.MM, got {raw!r}", CSV_PAGE)
+    matches = releases.get_series(args.id, release_documents(), args.release)
     kept, gaps = [], []
     for match in matches:
         chosen = [o for o in match["observations"] if in_range(o["period"], args.from_date, args.to_date)]
@@ -823,7 +846,7 @@ def cmd_series(args: argparse.Namespace) -> None:
 
 
 def cmd_releases(args: argparse.Namespace) -> None:
-    docs = catalog_documents()
+    docs = release_documents()
     rows = []
     for release in releases.RELEASES:
         files = releases.newest_files(release, docs)
@@ -848,7 +871,7 @@ def cmd_releases(args: argparse.Namespace) -> None:
 
 
 def cmd_series_search(args: argparse.Namespace) -> None:
-    found, searched, failed = releases.search_series(args.query, catalog_documents(), args.release)
+    found, searched, failed = releases.search_series(args.query, release_documents(), args.release)
     meta: dict[str, Any] = provenance(CSV_PAGE, "Stats NZ", licence=releases.LICENCE)
     meta.update(
         {
@@ -875,7 +898,7 @@ def cmd_emissions(args: argparse.Namespace) -> None:
     if args.by == "region" and args.seasonal != "both":
         raise SourceError(2, "regional figures are annual, so --seasonal applies only to --by industry", CSV_PAGE)
     payload = emissions.query(
-        catalog_documents(), releases.release_date, args.by, region=args.region, industry=args.industry, gas=args.gas,
+        release_documents(), releases.release_date, args.by, region=args.region, industry=args.industry, gas=args.gas,
         adjustment=args.seasonal, parts=args.parts, start=args.from_date, end=args.to_date, last=args.last,
     )
 

@@ -143,6 +143,16 @@ class SeriesTests(Offline):
         self.assertIn("prefix ZZZQ", self.run_cli("series", "ZZZQ.S1")[1]["error"]["message"])
         self.assertIn("covers 2024.12 to 2026.09", self.run_cli("series", "ECTQ.S4AXP", "--from", "2030")[1]["error"]["message"])
 
+    def test_bad_dates_and_catalogue_failures_are_typed(self):
+        self.assertEqual(self.run_cli("series", "ECTQ.S4AXP", "--to", "2026-13")[1]["error"]["code"], 2)
+        self.bodies[CATALOGUE] = b"<html>New design</html>"
+        for command in (("series", "ECTQ.S4AXP"), ("releases",), ("emissions", "--by", "region")):
+            with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+                self.assertEqual(self.run_cli(*command)[1]["error"]["type"], "schema_failure")
+        with mock.patch.object(nzfetch, "fetch_bytes", side_effect=nzfetch.Blocked("wall")), \
+                tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+            self.assertEqual(self.run_cli("series", "ECTQ.S4AXP")[1]["error"]["type"], "blocked")
+
     def test_release_without_series_is_an_error(self):
         code, data = self.run_cli("series-search", "spend", "--release", "research and development")
         self.assertEqual((code, data["error"]["code"]), (6, 6))

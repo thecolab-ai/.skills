@@ -132,7 +132,7 @@ python3 skills/stats-nz/scripts/cli.py infoshare get "Variable by Regional Counc
 
 ## Limits
 
-- **Speed:** Stats NZ's robots.txt asks for 10 seconds between requests. The skill waits that long between requests to the same Stats NZ host, and shares the wait between runs. `series` takes about 15 seconds, and an Infoshare table about 45
+- **Speed:** Stats NZ's robots.txt asks for 10 seconds between requests. The skill waits that long between requests to the same Stats NZ host, and shares the wait between runs. `series` takes about 15 seconds, and an Infoshare table 45 to 60
 - **Cache:** pages are kept for one hour and release files for one day, in `$XDG_CACHE_HOME/thecolab-stats-nz` (default `~/.cache`). `retrieved_at` is the original download time
 - **Infoshare ends:** [Stats NZ plans to replace Infoshare in 2027](https://www.stats.govt.nz/tools/we-are-changing-our-data-tools). `infoshare` and `farm` depend on it. The code is all in `scripts/infoshare.py`. Other commands do not use it
 - **Not covered:** Aotearoa Data Explorer (needs a key), and release files without a `Series_reference` column. Use `search` to get those files' links
