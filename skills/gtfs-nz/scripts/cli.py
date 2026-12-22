@@ -381,9 +381,10 @@ def cache_is_ours(key, target, sidecar):
     if not any(os.path.lexists(path) for path in (target, sidecar)):
         return True
     try:
-        meta = json.loads(sidecar.read_text(encoding='utf-8'))
         with target.open('rb') as stream:
             identity = fingerprint(stream)
+        # Read last: hashing takes a while, and the sidecar may be replaced meanwhile.
+        meta = json.loads(sidecar.read_text(encoding='utf-8'))
         return meta['source_url'] == FEEDS[key]['source_url'] and all(meta[k] == v for k, v in identity.items())
     except (OSError, ValueError, TypeError, KeyError):
         return False

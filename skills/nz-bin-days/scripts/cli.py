@@ -55,6 +55,10 @@ class InputError(ValueError):
     pass
 
 
+class UnconfirmedAddress(Exception):
+    """The council lists this street address only in places that are not this address's."""
+
+
 class ArgumentParser(argparse.ArgumentParser):
     def error(self, message: str) -> None:
         raise InputError(message)
@@ -287,10 +291,20 @@ def from_waikato(record: dict[str, Any], cfg: dict[str, Any], name: str, today: 
 
 
 def nearest_town(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
-    """Keep rows naming this address's suburb or town; keep all of them when none do."""
+    """Keep rows naming this address's suburb or town, else rows naming no place at all.
+
+    A row that names only somewhere else is another property on a road of the
+    same name, so its collection day must never be given for this address.
+    """
     places = [set(tokens(p)) for p in record["places"] if p]
-    named = [r for r in rows if any(place <= set(tokens(r[field])) for place in places)]
-    return named or rows
+    street = len([record["number"], *tokens(record["road"])])
+    # What follows the street, without postcodes.
+    elsewhere = {id(r): {t for t in tokens(re.sub(r"\([^)]*\)", " ", r[field]))[street:] if not t.isdigit()} for r in rows}
+    named = [r for r in rows if any(place <= elsewhere[id(r)] for place in places)]
+    kept = named or [r for r in rows if not elsewhere[id(r)]]
+    if rows and not kept:
+        raise UnconfirmedAddress("; ".join(sorted({str(clean(r[field])) for r in rows})[:6]))
+    return kept
 
 
 def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
@@ -569,7 +583,11 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         return [{"status": "not_covered", **base, "message": "This skill has no source for this council. That does not mean there is no collection."}], linz
     cfg = COUNCILS[key]
     name = f"{key} Council"
-    items = SOURCES[cfg["kind"]](record, cfg, name, today)
+    try:
+        items = SOURCES[cfg["kind"]](record, cfg, name, today)
+    except UnconfirmedAddress as exc:
+        message = f"No day given: the council lists this street and number only as {exc}. Check with the council: {cfg['page']}"
+        return [{"status": "address_not_confirmed", **base, "message": message}], linz
     retrieved = utc_now()
     warnings = list(cfg.get("notes", []))
     data_date = None

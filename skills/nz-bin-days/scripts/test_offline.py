@@ -112,6 +112,19 @@ def test_council_notice_is_quoted_beside_a_christmas_day_date() -> None:
     assert "holiday notice" in record["message"]
 
 
+def test_another_town_never_answers_for_this_address() -> None:
+    """Regression: the council lists 12 Great South Road only in Ngaruawahia, and Huntly got its day."""
+    row = lambda place: {"address": f"12 Great South Road{place}", "collections": [{"collectionDay": "Tuesday", "nextDate": "2026-12-29T00:00:00"}]}  # noqa: E731
+    address = [linz(1, "12", "Great South Road", "Huntly", "Huntly", "Waikato District")]
+    code, body = run_cli(Web(address, [row(" NGARUAWAHIA")], "<p></p>"), "next", "12 Great South Road, Huntly")
+    record = body["results"][0]
+    assert code == 0 and record["status"] == "address_not_confirmed" and "collections" not in record, record
+    assert "NGARUAWAHIA" in record["message"] and "Tuesday" not in json.dumps(record)
+    for rows in ([row(" NGARUAWAHIA"), row(" HUNTLY")], [row(" NGARUAWAHIA"), row("")], [row(" HUNTLY 3700")], [row(" 3700")]):
+        record = run_cli(Web(address, rows, "<p></p>"), "next", "12 Great South Road, Huntly")[1]["results"][0]
+        assert len(record["collections"]) == 1 and "NGARUAWAHIA" not in json.dumps(record), record
+
+
 def test_old_changed_or_blocked_notice_is_not_checked() -> None:
     address = [linz(1, "1", "Example Street", "Raglan", "Raglan", "Waikato District")]
     rows = [{"address": "1 Example Street RAGLAN", "collections": [{"collectionDay": "Friday", "nextDate": "2026-12-25T00:00:00"}]}]

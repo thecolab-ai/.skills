@@ -519,6 +519,17 @@ def fixture_checks():
                     check(code == 5 and payload['error']['code'] == 5 and 'at' in payload['error']['message'] and
                           payload['meta']['retrieved_at'].endswith('Z') and payload['results'] == [],
                           'total registry outage exits 5 with provenance and per-feed messages')
+            # A sidecar replaced while the old ZIP is hashed is no longer proof that the pair is ours.
+            pair = Path(tmp) / 'swapped'
+            pair.mkdir()
+            zipped, noted = pair / 'at.zip', pair / 'at.json'
+            zipped.write_bytes(b'zip')
+            with zipped.open('rb') as stream:
+                noted.write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], **cli.fingerprint(stream)}))
+            check(cli.cache_is_ours('at', zipped, noted), 'own cache pair is recognised')
+            hashed = cli.fingerprint
+            with mock.patch.object(cli, 'fingerprint', side_effect=lambda f: (noted.write_text('{"mine": 1}'), hashed(f))[1]):
+                check(not cli.cache_is_ours('at', zipped, noted), 'a sidecar swapped during hashing is left alone')
             rest = [5] * (len(cli.FEEDS) - 4)
             for codes, expected in [([4, 5, 5, 5, *rest], 4), ([6, 5, 7, 5, *rest], 6)]:
                 with mock.patch.object(cli, 'get_feed', side_effect=[cli.GTFSFailure('synthetic failure', c) for c in codes]):

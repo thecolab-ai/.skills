@@ -167,7 +167,7 @@ def smoke_label_checks():
         rent = {"kind": "tenancy_market_rent", "records": [{"median_rent": 680}]}
         quarter = {"scope": "quarter", "returned": 3, "records": [{"time_frame": "2026-07", "location": "Avondale"}] * 3}
         return 0, "market-rent" if args == ["--help"] else json.dumps({
-            "datasets": {"kind": "tenancy_bond_datasets", "tenancy_asset_datasets": [1, 2, 3]},
+            "datasets": {"kind": "tenancy_bond_datasets", "tenancy_asset_datasets": [1, 2, 3], "complete": True, "ckan_count": 0, "ckan_error": None},
             "areas": {"kind": "tenancy_market_rent_areas", "areas": [1] * 5},
             "bonds": quarter if "quarter" in args else {"kind": "tenancy_bond_series", "records": [1] * 6},
             "market-rent": rent}[args[0]])
@@ -183,6 +183,11 @@ def smoke_label_checks():
     assert not any("PASS" in r for r in rows if "live" in r) and "All smoke tests passed" not in rows, rows
     code, rows = lines(lambda args: good(args) if args == ["--help"] else (0, "{}"))
     assert code == 1 and sum(run_smoke_tests.failure_kind(r) == "live" for r in rows) == 5, rows
+    for error, expected in (("blocked", 0), ("schema_failure", 1)):
+        partial = {"kind": "tenancy_bond_datasets", "tenancy_asset_datasets": [1, 2, 3], "complete": False, "ckan_count": None,
+                   "ckan_error": {"error": error, "message": "HTTP 403" if error == "blocked" else "no results list"}}
+        code, rows = lines(lambda args: (0, json.dumps(partial)) if args[0] == "datasets" else good(args))
+        assert code == expected and kinds(rows).count("live") == 4 and not any("PASS" in r and "CKAN" in r for r in rows), rows
     print("[PASS] fixture smoke labels count live lookups and never count a skip as a pass")
 
 

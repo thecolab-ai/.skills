@@ -237,6 +237,11 @@ def _run_zone_contracts() -> tuple[int, list[str]]:
                 path.write_bytes(mine)
                 body = ez.fetch_zip()[0]
                 check(body == ZONE_ZIP and path.read_bytes() == mine, "a file the skill didn't write was replaced")
+            # The same if a file arrives at the cache's path during the download.
+            path.write_bytes(written)
+            arrive = lambda url, **_kw: (path.write_bytes(b"my file"), (ZONE_ZIP, "application/zip", url))[1]  # noqa: E731
+            with patch.object(ez, "CACHE_SECONDS", 0), patch.object(cli.nzfetch, "fetch_bytes", arrive):
+                check(ez.fetch_zip()[0] == ZONE_ZIP and path.read_bytes() == b"my file", "a file that arrived mid-download was replaced")
         check([p.name for p in path.parent.iterdir()] == [path.name], "temporary cache files were left behind")
 
     # Overlapping zones, checked against the same point in a published GIS copy.

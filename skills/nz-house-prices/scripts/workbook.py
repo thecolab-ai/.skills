@@ -28,6 +28,8 @@ REL_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}i
 MAX_PART_BYTES = 400 * 1024 * 1024
 # Each cached edition is a folder: the workbook, and a record that proves who wrote it.
 WRITER, PREFIX, WORKBOOK, RECORD = "nz-house-prices", "edition-", "workbook.xlsx", "record.json"
+# What the commands read; an edition without it is never kept.
+NEEDED = {"Sales": ("median_sale_price", "residential_sales"), "House Price Index": ("house_price_index_all_quartiles",)}
 KEY_COLUMNS = ("stat_type", "area_type", "area", "period")
 SERIES = {1: "Monthly", 3: "3-Month rolling", 12: "12-Month rolling"}
 
@@ -148,6 +150,13 @@ def get_workbook() -> tuple[Path, str, str]:
     _check_workbook(body, url)
     root.mkdir(parents=True, exist_ok=True)
     saved = _save_edition(root, url, body, retrieved_at)
+    try:
+        for sheet, columns in NEEDED.items():
+            if not any(True for _row in read_sheet(saved / WORKBOOK, sheet, columns)):
+                raise SourceChanged(f"sheet '{sheet}' has no figures")
+    except BaseException:
+        _remove_edition(saved)
+        raise
     # Older editions go only now that the new one is checked and on disk.
     for folder in root.glob(PREFIX + "*"):
         record = _owned(folder)

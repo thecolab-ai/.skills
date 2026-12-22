@@ -69,7 +69,16 @@ def test_datasets() -> bool | Skip:
         print(result.stderr)
         return False
     data = is_json(result)
-    return data.get("kind") == "tenancy_bond_datasets" and len(data["tenancy_asset_datasets"]) >= 3
+    if data.get("kind") != "tenancy_bond_datasets" or len(data["tenancy_asset_datasets"]) < 3:
+        return False
+    if data.get("complete") is True:
+        return isinstance(data.get("ckan_count"), int)
+    # Tenancy answered but data.govt.nz did not: an outage is a skip, a changed reply is a failure.
+    problem = data.get("ckan_error") or {}
+    if problem.get("error") in {"blocked", "upstream_unavailable"}:
+        return Skip(f"data.govt.nz {problem['error']}: {problem.get('message')}")
+    print(f"data.govt.nz: {problem.get('message') or 'incomplete answer without a reason'}")
+    return False
 
 
 def test_areas() -> bool | Skip:

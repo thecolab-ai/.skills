@@ -218,6 +218,10 @@ def ownership_checks():
         for body in (b"<html>maintenance</html>", EXCERPT[: len(EXCERPT) // 2], bytes(damaged), empty.getvalue()):
             code, data = run(["areas"], body=body, page=newer, cache=folder)
             assert code == 6 and "did not return an Excel workbook" in data["error"]["message"], data
+        # Nor does a real workbook the commands can no longer read, and it is not kept to fail again.
+        renamed = edited("xl/workbook.xml", b'name="Sales"', b'name="Property Sales"')
+        code, data = run(["areas"], body=renamed, page=newer, cache=folder)
+        assert code == 6 and "no sheet named 'Sales'" in data["error"]["message"], data
         with patch.object(Path, "write_text", side_effect=OSError("disk full")):
             assert run(["areas"], page=newer, cache=folder)[0] == 5
         assert sorted(root.rglob("*")) == before and unchanged()

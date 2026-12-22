@@ -104,7 +104,8 @@ def fetch_zip() -> tuple[bytes, str, str]:
     now = time.time()
     retrieved_at = datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     saved = {"time": now, "url": url, "retrieved_at": retrieved_at, "sha256": hashlib.sha256(body).hexdigest()}
-    if cached or not os.path.lexists(path):  # never replace a file this skill can't prove it wrote
+    # Look again after the download: never replace a file this skill can't prove it wrote.
+    if read_cache(path) or not os.path.lexists(path):
         write_cache(path, saved, body)
     return body, url, retrieved_at
 
