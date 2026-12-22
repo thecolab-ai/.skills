@@ -503,10 +503,10 @@ class DocLayerTests(unittest.TestCase):
         self.assertEqual(record["pesticide"], "not stated")
         self.assertTrue(cli.doc_layers._is_pesticide(record, "sodium fluoroacetate"))
 
-    def test_lead_agency_never_names_a_person(self):
-        self.assertEqual(cli.doc_layers.lead_agency("TB Free"), "TB Free")
-        for name in ("Jo Example", "Jo Example c/- Example Quarries Ltd"):
-            self.assertTrue(cli.doc_layers.lead_agency(name).startswith("not shown"))
+    def test_lead_agency_is_shown_as_published(self):
+        for name in ("TB Free", "Jo Example", "Jo Example c/- Example Quarries Ltd"):
+            self.assertEqual(cli.doc_layers.lead_agency(f" {name} "), name)
+        self.assertIsNone(cli.doc_layers.lead_agency(" "))
 
     def test_hunting(self):
         with fake_layers():
