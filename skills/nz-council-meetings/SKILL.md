@@ -54,7 +54,7 @@ python3 scripts/cli.py coverage --json
 - **A gap is not a cancellation.** Councils list a meeting only once its papers are out, usually a few working days ahead. Most do not meet over December and January. For dates further ahead, send the user to the council's own meeting calendar.
 - `status` is `cancelled` or `postponed` only when the council's page says so, with its words in `status_text`. Otherwise it is `upcoming`, `today` or `past`, worked out from the date. `past` does not prove the meeting went ahead.
 - `start` carries the NZ offset. It is null when the council gives no clock time (Dunedin, Southland, Waimate and Wairoa never do); use `date` and `time_text`.
-- `time_note_withheld: true` means the time column held extra words. They are left out because they sometimes name a licence or consent applicant.
+- `time_note` holds any other words the council put in the time column, such as the licence application being heard, as published.
 - `entry_type` is `supplementary` for late papers to a meeting listed separately, so do not count those as extra meetings. `released_document` is a report Christchurch published later, not a meeting.
 - Agendas hold staff recommendations. Only minutes record decisions, and they may be unconfirmed until the next meeting; the document `title` says so where the council does.
 - `livestream_page` is the council's general page. Only Christchurch links one here. The platform has no link for each meeting's stream.

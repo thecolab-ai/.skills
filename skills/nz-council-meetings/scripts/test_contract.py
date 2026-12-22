@@ -105,11 +105,11 @@ def test_status_words() -> None:
     assert status(when="Not cancelled")["status"] is None
 
 
-def test_applicant_text_is_withheld() -> None:
+def test_time_column_words_are_returned() -> None:
     record = ic._meeting("1 Dec 2026", "11 am Example Applicant Liquor", "District Licensing Committee", "", [])
-    assert record["start"] and record["time_note_withheld"] and "Example Applicant" not in json.dumps(record)
+    assert record["start"] and record["time_note"] == "Example Applicant Liquor"
     record = ic._meeting("1 Dec 2026", "Example Applicant Liquor", "District Licensing Committee", "", [])
-    assert record["time_text"] is None and "Example Applicant" not in json.dumps(record)
+    assert record["time_text"] is None and record["time_note"] == "Example Applicant Liquor"
 
 
 def test_changed_layouts_fail() -> None:
