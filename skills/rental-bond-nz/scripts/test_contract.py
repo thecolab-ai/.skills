@@ -102,6 +102,8 @@ def file_discovery_checks():
     code, data = run_cli(["bonds", "--limit", "1"], both)
     assert code == 0 and "january-2027" in data["source_url"], data
     assert any("runs to 2026-11" in w for w in data["warnings"]), data["warnings"]
+    with patch.object(cli, "STALE_AFTER_MONTHS", -1000):
+        assert any(w.startswith("Stale") for w in run_cli(["bonds", "--limit", "1"])[1]["warnings"])
     code, data = run_cli(["bonds"], {DATA_PAGE: b"<html>redesigned</html>"})
     assert code == 6 and data["error"] == "schema_failure", data
     renamed = monthly.replace(b'"Median Rent"', b'"Typical Rent"')
