@@ -4,7 +4,9 @@ import argparse,json,re,sys,pathlib,urllib.parse,html
 from html.parser import HTMLParser
 from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import nzfetch  # noqa: E402
+import workbooks  # noqa: E402
 BASE='https://www.lawa.org.nz'
 ALLOWED_HOSTS=('www.lawa.org.nz',)
 UA='Mozilla/5.0'
@@ -83,11 +85,40 @@ def cmd_ind(a):
     if a.lawa_id: rows=[r for r in rows if str(r.get('LawaId','')).lower()==a.lawa_id.lower()]
     if a.parameter: rows=[r for r in rows if str(r.get('Parameter','')).lower()==a.parameter.lower()]
     out({'kind':'indicators','source':'lawa-nz','source_url':[url1,url2],'lawa_id':a.lawa_id,'parameter':a.parameter,'indicators':rows[:a.limit]},a.json)
+WORKBOOK_HELP={
+    'air':'daily PM10 and PM2.5 by town: yearly averages, highest days, 10-year trend',
+    'lakes':'lake water samples, graded state, trends and Trophic Level Index',
+    'groundwater':'groundwater samples (nitrate, E. coli and others), medians and trends',
+    'estuaries':'estuary mud, metals and seabed-life results',
+    'swim-history':'past swimming-water tests, 2020 onwards, with results by season',
+}
+ERROR_TYPES={2:'invalid_input',4:'blocked',5:'upstream_unavailable',6:'schema_failure'}
+def cmd_workbook(a):
+    try: data=workbooks.answer(a.cmd,a)
+    except workbooks.WorkbookError as e:
+        if a.json:
+            now=workbooks.dt.datetime.now(workbooks.dt.timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')
+            print(json.dumps({'meta':{'source_url':workbooks.DOWNLOAD_PAGE,'publisher':workbooks.PUBLISHER,'retrieved_at':now},'results':[],'error':{'code':e.code,'type':ERROR_TYPES[e.code],'message':str(e)}},indent=2,ensure_ascii=False))
+        die(str(e),e.code)
+    if a.json: print(json.dumps(data,indent=2,ensure_ascii=False,allow_nan=False))
+    else: workbooks.show(a.cmd,data)
 def main():
     p=argparse.ArgumentParser(description='Query LAWA public environmental data')
     sub=p.add_subparsers(dest='cmd',required=True)
     s=sub.add_parser('river-sites'); s.add_argument('--query'); s.add_argument('--limit',type=int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_river)
     s=sub.add_parser('swim-sites'); s.add_argument('--query'); s.add_argument('--limit',type=int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_swim)
     s=sub.add_parser('indicators'); s.add_argument('--lawa-id'); s.add_argument('--parameter'); s.add_argument('--limit',type=int,default=20); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_ind)
+    for name,text in WORKBOOK_HELP.items():
+        s=sub.add_parser(name,help=text,description=text)
+        s.add_argument('--site',help='words in the site, town, lake, estuary or aquifer-zone name, or a LAWA site id')
+        s.add_argument('--region',help='region name, for example Canterbury')
+        s.add_argument('--indicator',help='for example PM2.5, E. coli, nitrate')
+        s.add_argument('--from',dest='from_date',help='first sample date, YYYY-MM-DD'); s.add_argument('--to',dest='to_date',help='last sample date, YYYY-MM-DD')
+        s.add_argument('--samples',type=int,default=0,metavar='N',help='also list the newest N samples for each site')
+        s.add_argument('--limit',type=int,default=10,help='maximum sites to show')
+        if name=='swim-history':
+            s.add_argument('--result',choices=('green','amber','red'),help='with --samples, list only these results')
+            s.add_argument('--include-non-routine',action='store_true',help='count follow-up tests as well as routine ones')
+        s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_workbook)
     a=p.parse_args(); a.func(a)
 if __name__=='__main__': main()

@@ -3,7 +3,7 @@
 - Primary source: https://www.comcom.govt.nz
 - Declared outbound hosts: comcom.emtel.co.nz, www.comcom.govt.nz
 - Authentication: none
-- Last verified: 2026-07-19
+- Last verified: 2026-12-22
 
 ## Public Sources
 
@@ -48,3 +48,12 @@ them as source documents, but does not text-extract tables from them.
 The provider list is an XLSX workbook. The CLI includes a small standard-library
 XLSX preview so agents can confirm the workbook shape without adding
 dependencies.
+
+When that file is missing (HTTP 404), the CLI reads the newest
+`20XX-Telecommunication-Industry-Questionnaire-*.xlsx` on the annual monitoring
+page and lists the names under "Sheet X respondents".
+
+`series` reads the newest `Time-series-of-telecommunications-industry-questionnaire-results-*.xlsx`
+from the same page (sheet `Time Series`, header row starting `Ref`). The cover
+sheet says some answers are estimated or later revised, results are rounded, and
+retail and wholesale totals may not match.

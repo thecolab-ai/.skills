@@ -20,7 +20,7 @@ def run(args: list) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         cwd=str(SKILL_DIR),
-        timeout=30,
+        timeout=90,
     )
 
 
@@ -416,6 +416,23 @@ def test_live_solar_regions():
 
 
 results.append(test("live solar-regions keeps a positive New Zealand residential ICP count", test_live_solar_regions))
+
+
+
+def test_live_household_prices_and_share():
+    for command in (["power-prices", "--region", "Dunedin", "--json"], ["power-prices", "--source", "advertised", "--region", "Dunedin", "--json"], ["retailers", "--region", "Dunedin", "--json"]):
+        result = run(command)
+        if result.returncode != 0:
+            print(result.stdout[:400])
+            return False
+        data = json.loads(result.stdout)
+        if not data["results"] or not data["meta"].get("latest_data") or not data["meta"]["complete"]:
+            print(f"  {command}: {result.stdout[:300]}")
+            return False
+    return True
+
+
+results.append(test("live household prices and retailer share for Dunedin", test_live_household_prices_and_share))
 
 if all(results):
     print("All tests passed.")

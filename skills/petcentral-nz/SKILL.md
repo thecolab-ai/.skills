@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://petcentral.co.nz"
   thecolab.allowed_domains: "petcentral.co.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -27,6 +27,12 @@ metadata:
 # Pet Central NZ
 
 Use this skill for live public Pet Central catalogue snapshots. It uses bounded unauthenticated Shopify GET requests only.
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- Every command worked from New Zealand and overseas. CI is sometimes rate-limited (HTTP 429).
 
 ## Commands
 

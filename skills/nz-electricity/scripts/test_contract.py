@@ -284,6 +284,139 @@ def test_nearby_valid_numeric_inputs() -> None:
     assert rc == 0 and "Northland" in out, (rc, out)
 
 
+BLOB_LIST = b"""<?xml version="1.0"?><EnumerationResults><Blobs>
+<Blob><Name>Datasets/Retail/%s/20260228_%s</Name></Blob><Blob><Name>Datasets/Retail/%s/20260531_%s</Name></Blob>
+</Blobs><NextMarker /></EnumerationResults>"""
+
+
+def _blob(folder: bytes, name: bytes, body: bytes):
+    def route(url):
+        if "comp=list" in url:
+            return BLOB_LIST % (folder, name, folder, name)
+        assert "20260531_" in url, f"did not pick the newest file: {url}"
+        return body
+    return route
+
+
+PRICE_HEAD = (
+    "MonthEnd,NetworkReportingRegionCode,NetworkReportingRegion,LoadType,FixedDollarPerDayInclGST,VariableDollarPerkWhInclGST,"
+    "MonthlyNetworkMeankWh,TotalMonthlyBillDollarsInclGST,NetworkMonthlyChargeDollarsInclGST\n"
+)
+PRICE_ROWS = (  # trimmed Electricity Authority rows, CC BY 4.0
+    "2025-01-31,1,Bay of Islands (Top Energy),Low user,1.1660,0.4385,367,197.19,85.15\n"
+    "2026-05-31,39,Invercargill (Electricity Invercargill),Standard user,2.7241,0.2724,850,313.30,109.03\n"
+    "2026-05-31,21,Manawat\u016b (Powerco),Low user,1.7434,0.3629,429,208.09,95.00\n"
+)
+SHARE = (
+    "Month ended,Region,Participant code,Entity name,ICP count,ICP share (%)\n"
+    "2026-10-31,Dunedin (Aurora Energy),CTCT,Contact Energy,10,100\n"
+    "2026-11-30,Dunedin (Aurora Energy),CTCT,Contact Energy,300,75\n"
+    "2026-11-30,Dunedin (Aurora Energy),GENE,Genesis Energy,100,25\n"
+    "2026-11-30,Queenstown (Aurora Energy),GENE,Genesis Energy,600,100\n"
+)
+
+
+def test_power_prices_and_market_share() -> None:
+    prices = _blob(b"RegionalPowerPrices", b"AveragePowerUseAndCosts.csv", (PRICE_HEAD + PRICE_ROWS).encode())
+    rc, out, _, _ = _run(["power-prices", "--region", "manawatu", "--json"], prices)
+    payload = json.loads(out)
+    assert rc == 0 and [r["average_monthly_bill_nzd"] for r in payload["results"]] == [208.09], out
+    assert payload["meta"]["latest_data"] == "2026-05-31" and payload["meta"]["complete"], out
+    # Default month only; the January row needs --from.
+    rc, out, _, _ = _run(["power-prices", "--json"], prices)
+    assert {r["month_end"] for r in json.loads(out)["results"]} == {"2026-05-31"}, out
+    rc, out, _, _ = _run(["power-prices", "--region", "Atlantis", "--json"], prices)
+    assert rc == 2 and json.loads(out)["results"] == [] and "Invercargill" in json.loads(out)["error"]["message"], out
+    rc, out, _, _ = _run(["power-prices", "--from", "2027-01", "--json"], prices)
+    assert rc == 2, out
+    renamed = _blob(b"RegionalPowerPrices", b"AveragePowerUseAndCosts.csv", (PRICE_HEAD + PRICE_ROWS).replace("LoadType", "Load").encode())
+    rc, out, _, _ = _run(["power-prices", "--json"], renamed)
+    assert rc == 6 and "LoadType" in out, (rc, out)
+    rc, out, _, _ = _run(["power-prices", "--json"], _fail_503)
+    assert rc == 5, (rc, out)
+
+    share = _blob(b"MarketStructure", b"MarketShareTrendsByNetworkReportingRegion.csv", SHARE.encode())
+    rc, out, _, _ = _run(["retailers", "--region", "Dunedin", "--json"], share)
+    rows = json.loads(out)["results"]
+    assert [(r["retailer"], r["connections"], r["share_percent"]) for r in rows] == [("Contact Energy", 300, 75.0), ("Genesis Energy", 100, 25.0)], out
+    rc, out, _, _ = _run(["retailers", "--json"], share)
+    rows = json.loads(out)["results"]
+    assert [(r["region"], r["retailer"], r["share_percent"]) for r in rows] == [("New Zealand", "Genesis Energy", 70.0), ("New Zealand", "Contact Energy", 30.0)], out
+    rc, out, _, _ = _run(["retailers", "--limit", "1", "--json"], share)
+    meta = json.loads(out)["meta"]
+    assert (meta["total"], meta["returned"], meta["complete"]) == (2, 1, False), out
+
+
+def _survey_book(sections: tuple[str, ...]) -> bytes:
+    import zipfile
+
+    main_ns = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel_ns = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    rows, line = "", 0
+    for offset, title in enumerate(sections):
+        # 46249 = 15 Aug 2026, 46341 = 15 Nov 2026. The blank B cell checks reading by cell reference.
+        for label, old, new in ((title, 46249, 46341), ("Blenhiem", 0, 40.123 + offset), ("Nelson", None, 36.65)):
+            line += 1
+            rows += f'<row r="{line}"><c r="A{line}" t="inlineStr"><is><t>{label}</t></is></c>'
+            rows += "" if old is None else f'<c r="B{line}"><v>{old}</v></c>'
+            rows += f'<c r="C{line}"><v>{new}</v></c></row>'
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as book:
+        book.writestr("xl/workbook.xml", f'<workbook xmlns="{main_ns}" xmlns:r="{rel_ns}"><sheets><sheet name="RawData" r:id="r1"/></sheets></workbook>')
+        book.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="r1" Target="worksheets/sheet1.xml"/></Relationships>')
+        book.writestr("xl/worksheets/sheet1.xml", f'<worksheet xmlns="{main_ns}"><sheetData>{rows}</sheetData></worksheet>')
+    return buffer.getvalue()
+
+
+def test_advertised_price_survey() -> None:
+    titles = ("Retail (c/kWh)", "Lines Component (c/kWh)", "Energy and Other Comp (c/kWh)*")
+
+    def route(url):
+        if "15Nov2026" in url:
+            raise cli.nzfetch.FetchError(f"HTTP 404 from {url}")
+        assert "15Aug2026" in url, url
+        return _survey_book(titles)
+
+    argv = ["power-prices", "--source", "advertised", "--from", "2026-01", "--json"]
+    rc, out, _, seen = _run([*argv, "--region", "blenheim"], route)
+    payload = json.loads(out)
+    assert rc == 0 and len(seen) == 2, (out, seen)
+    # The source's zero for an unsurveyed quarter is not a price.
+    assert [(r["date"], r["retail_cents_per_kwh"]) for r in payload["results"]] == [("2026-11-15", 40.12)], out
+    rc, out, _, _ = _run([*argv, "--region", "nelson"], route)
+    assert [r["date"] for r in json.loads(out)["results"]] == ["2026-11-15"], out
+    rc, out, _, _ = _run(argv, lambda u: _survey_book(titles[:2]))
+    assert rc == 6, out
+    rc, out, _, seen = _run(argv, lambda u: (_ for _ in ()).throw(cli.nzfetch.FetchError(f"HTTP 404 from {u}")))
+    assert rc == 5 and len(seen) == 5, (out, seen)
+
+
+def test_energy_margin_adds_rpca_margins() -> None:
+    def route(url):
+        if "by-retailer" in url:
+            return b"ReportingPeriodStart,ParticipantShortName,MarginDollarsPerMegawattHour\n2026-07-01,Contact Energy,13.87\n2026-07-01,Genesis Energy,-17.38\n"
+        if "by-brand" in url:
+            return b"ReportingPeriodStart,CustomerSegment,BrandName,ParticipantShortName,MarginDollarsPerMegawattHour\n2026-07-01,New,Contact,Contact Energy,44.64\n"
+        return b"ReportingPeriodStart,NetworkReportingRegion,Margin\n2026-07-01,Dunedin (Aurora Energy),2.33\n"
+
+    with mock.patch.object(cli, "energy_margin_checks", return_value=[]):
+        rc, out, _, _ = _run(["energy-margin", "--company", "genesis", "--json"], route)
+        data = json.loads(out)
+        assert rc == 0 and data["count"] == 0 and data["energy_margins"] == [], out
+        extra = data["retail_margins"]
+        assert [(r["retailer"], r["margin_nzd_per_mwh"]) for r in extra["by_retailer"]] == [("Genesis Energy", -17.38)], out
+        assert extra["status"] == "partial" and "by_region" in extra["errors"][0], out
+        rc, out, _, _ = _run(["energy-margin", "--company", "nova", "--json"], lambda u: route("by-brand") if "brand" in u else route(u))
+        assert json.loads(out)["retail_margins"]["by_retailer"] == [], out
+
+
+def test_empty_outage_answer_names_networks_and_claims_nothing() -> None:
+    rc, out, _, _ = _run(["outages", "--company", "powerco"], lambda u: b'{"features": []}')
+    assert rc == 0 and "Powerco" in out and "does not show that the power is on" in out, out
+    rc, out, _, _ = _run(["outages", "--company", "northpower", "--json"], _fail_503)
+    assert rc == 7 and "nz-utility-outages" in json.loads(out)["errors"][0], (rc, out)
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -294,7 +427,11 @@ def main() -> int:
     test_non_finite_upstream_values_exit_6()
     test_review_probe_rows_still_pass()
     test_nearby_valid_numeric_inputs()
-    print("[PASS] nz-electricity demand, NZ date, Powerco/Unison filters, and fail-closed contract tests")
+    test_power_prices_and_market_share()
+    test_advertised_price_survey()
+    test_energy_margin_adds_rpca_margins()
+    test_empty_outage_answer_names_networks_and_claims_nothing()
+    print("[PASS] nz-electricity prices, market share, margins, demand, NZ date, Powerco/Unison filters, and fail-closed contract tests")
     return 0
 
 

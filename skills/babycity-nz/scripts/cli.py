@@ -218,7 +218,7 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
             "price_min": price,
             "price_max": price,
             "compare_at_price_min": None,
-            "available": True,
+            "available": None,  # search cards carry no stock state
             "image": image_url,
             "template_id": template_id,
         })
@@ -255,7 +255,9 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
             image_urls.append(src)
     if not image_urls:
         image_urls = []
-    available = "Add to Cart" in html and "disabled" not in html.lower()
+    # The page footer always holds an "Add to Cart" bar, so only the main control counts.
+    # It shows the item can be ordered; the page does not publish a stock level.
+    available = bool(re.search(r'<(?:a|button)\b[^>]*\bid="add_to_cart"', html))
     canonical_match = re.search(r'rel="canonical" href="([^"]+)"', html)
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()
@@ -395,7 +397,7 @@ def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
         "price_min": price_min,
         "price_max": amount(raw.get("price_max", raw.get("price"))),
         "compare_at_price_min": compare_at if compare_at and compare_at > 0 else None,
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "image_url": raw.get("image"),
     }
@@ -517,7 +519,7 @@ def emit(payload: dict[str, Any], json_output: bool) -> None:
                 if high is None or low == high
                 else f"NZ${low:.2f}–{high:.2f}"
             )
-            status = "available online" if item["available_online"] else "unavailable online"
+            status = {True: "available online", False: "unavailable online"}.get(item["available_online"], "stock not shown in search")
             print(f"- {item['title']} — {price}; {status}\n  {item['url']}")
     elif "product" in payload:
         item = payload["product"]

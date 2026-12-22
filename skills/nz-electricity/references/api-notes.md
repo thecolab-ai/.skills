@@ -215,6 +215,7 @@ Implemented feeds:
   - `dg-trends` filtered row counts and summary changes
   - `dg-latest` latest-month row selection
   - `dg-summary` overall and year-by-year changes
+  - `retailers` share percentages and New Zealand totals
   - No gentailer energy-margin values are currently derived or copied by this CLI
 
 ## Sources checked but not shipped
@@ -223,5 +224,5 @@ Implemented feeds:
 - EMI Azure API products for real-time prices and dispatch require subscription-key access, so they are out of scope for this no-login skill.
 - Electricity Authority gentailer energy-margin dashboard/article surfaces were checked for official per-company machine-readable rows. The linked Tableau Public workbook currently appears removed or renamed through both the profile app and VizQL render path, so the `energy-margin` command reports an explicit unavailable state instead of returning a derived reconstruction.
 - Powerswitch plan comparison was skipped because it requires user-specific inputs and is not suitable for a stateless read-only market-data CLI.
-- Northpower outage data was checked at `https://northpower.com/electricity/current-outages` and `https://outages.northpower.nz`. The public app renders Livewire snapshots and uses Livewire websocket/update calls with snapshot and CSRF state. No clean stable unauthenticated JSON or ArcGIS FeatureServer feed was found, so `outages --company northpower` reports a warning instead of scraping the rendered app state. The page says the outage list refreshes at least every 15 minutes.
-- Bonus distributors from the follow-up list (Mainpower, Marlborough Lines, Network Tasman, Electra, Westpower, Network Waitaki) were not investigated in this pass after nine of the top-ten target companies were wired.
+- Northpower, MainPower, Network Tasman, Electra and Network Waitaki outages are read by the `nz-utility-outages` skill, not here.
+- Westpower refuses automated access and no readable Marlborough Lines feed was found (checked 22 December 2026).

@@ -1,0 +1,174 @@
+{
+ "kea": [
+  {
+   "report": {
+    "model": {
+     "name": "Birds 2021 (Robertson et al. 2021)",
+     "yearAssessed": 2021,
+     "yearPublished": 2021,
+     "publishedStatus": "CURRENT",
+     "unlistedField": "synthetic-extra",
+     "privateNotes": "synthetic private note"
+    }
+   },
+   "assessment": {
+    "model": {
+     "assessmentId": 118913,
+     "category": {
+      "code": "NE",
+      "description": "A. Small population (natural or unnatural) that has a low to high ongoing or predicted decline, or B. Small stable population (unnatural), or C. Moderate population and high ongoing or predicted decline. Prior to 2008, A: Small population and moderate to high recent or predicted decline; B: Small to moderate population and high recent or predicted decline.",
+      "title": "Nationally Endangered",
+      "umbrellaCategory": "Threatened"
+     },
+     "qualifiers": [
+      {
+       "active": null,
+       "code": "CI",
+       "description": "The taxon is adversely affected by long-term climate trends and/or extreme climatic events.\nVariations from ‘normal climatic conditions’ may be extended periods (e.g. a month, season or year) of higher-than-normal rainfall or below-normal sunshine hours, a short duration extreme (i.e. rare) event such as an intense tropical storm or 10-day cold spell, or gradual long-term changes to sea level or average temperature due to climate change.",
+       "objectId": null,
+       "title": "Climate Impact"
+      },
+      {
+       "active": null,
+       "code": "CD",
+       "description": "The taxon is likely to move to a worse conservation status if current management ceases. The term ‘management’ can include indirect actions that benefit taxa, such as island biosecurity.",
+       "objectId": null,
+       "title": "Conservation Dependent"
+      },
+      {
+       "active": null,
+       "code": "CR",
+       "description": "Causes of decline and/or solutions for recovery are poorly understood and research is required.",
+       "objectId": null,
+       "title": "Conservation Research needed"
+      }
+     ],
+     "populationSize": {
+      "code": "S07",
+      "description": "The total population size is 1000–5000 mature individuals.",
+      "title": "MATIND=1000-5000"
+     },
+     "populationTrend": {
+      "code": "T14",
+      "description": "There is an ongoing or predicted decline of 50–70% in the total population due to existing threats, taken over the next 10 years or three generations, whichever is longer.",
+      "title": "DEC 50-70%"
+     },
+     "statusChange": {
+      "active": null,
+      "code": "NCH",
+      "description": null,
+      "objectId": null,
+      "title": "No change"
+     },
+     "changeReason": {
+      "active": null,
+      "code": "NCH",
+      "description": null,
+      "objectId": null,
+      "title": "No change"
+     },
+     "speciesId": 11232,
+     "publicNotes": "synthetic note"
+    }
+   }
+  },
+  {
+   "report": {
+    "model": {
+     "name": "Birds 2016 (Robertson et al. 2017)",
+     "yearAssessed": 2016,
+     "yearPublished": 2017,
+     "publishedStatus": "ARCHIVED",
+     "unlistedField": "synthetic-extra",
+     "privateNotes": "synthetic private note"
+    }
+   },
+   "assessment": {
+    "model": {
+     "assessmentId": 31702,
+     "category": {
+      "code": "NE",
+      "description": "A. Small population (natural or unnatural) that has a low to high ongoing or predicted decline, or B. Small stable population (unnatural), or C. Moderate population and high ongoing or predicted decline. Prior to 2008, A: Small population and moderate to high recent or predicted decline; B: Small to moderate population and high recent or predicted decline.",
+      "title": "Nationally Endangered",
+      "umbrellaCategory": "Threatened"
+     },
+     "qualifiers": [],
+     "populationSize": {
+      "code": "S07",
+      "description": "The total population size is 1000–5000 mature individuals.",
+      "title": "MATIND=1000-5000"
+     },
+     "populationTrend": {
+      "code": "T14",
+      "description": "There is an ongoing or predicted decline of 50–70% in the total population due to existing threats, taken over the next 10 years or three generations, whichever is longer.",
+      "title": "DEC 50-70%"
+     },
+     "statusChange": {
+      "active": null,
+      "code": "NCH",
+      "description": null,
+      "objectId": null,
+      "title": "No change"
+     },
+     "changeReason": {
+      "active": null,
+      "code": "NCH",
+      "description": null,
+      "objectId": null,
+      "title": "No change"
+     },
+     "speciesId": 11232,
+     "publicNotes": "synthetic note"
+    }
+   }
+  }
+ ],
+ "facets": {
+  "scientificName": [
+   [
+    "Nestor notabilis Gould, 1856",
+    1771
+   ],
+   [
+    "Petroica macrocephala (Gmelin, 1789)",
+    900
+   ],
+   [
+    "Petroica macrocephala macrocephala (Gmelin, 1789)",
+    7
+   ],
+   [
+    "Naultinus gemmeus (McCann, 1955)",
+    4
+   ],
+   [
+    "Fringilla coelebs Linnaeus, 1758",
+    300
+   ],
+   [
+    "Apteryx Shaw, 1813",
+    34
+   ]
+  ],
+  "vague": [
+   [
+    "Naultinus gemmeus (McCann, 1955)",
+    4
+   ],
+   [
+    "Nestor notabilis Gould, 1856",
+    2
+   ]
+  ],
+  "license": [
+   [
+    "CC_BY_NC_4_0",
+    2000
+   ],
+   [
+    "CC_BY_4_0",
+    1016
+   ]
+  ]
+ }
+}

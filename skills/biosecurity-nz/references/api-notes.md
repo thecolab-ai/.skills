@@ -57,6 +57,14 @@ Probed on 2026-07-05 from the Codex runner.
 - Legislation source:
   `https://www.legislation.govt.nz/regulation/public/2016/0073/latest/whole.html`
 
+## Marine And Freshwater Restrictions Layer
+
+- `GET https://services2.arcgis.com/28amRQMPTiEvaF1p/arcgis/rest/services/Marine_and_Freshwater_Biosecurity_Restrictions_(PUBLIC_VIEW)/FeatureServer/0` (owner `MPIGeospatialManagement`), keyless.
+- 17 areas on 22 December 2026; last edited 4 July 2025. Combines MPI notices with Environment Southland areas.
+- No reuse licence is stated. MPI's own note: the activities described are "an indication and reference may need to be made to the relevant legal document".
+- Species are stored by scientific name; the CLI maps common names such as gold clam. One area is filed under "Various" and is always kept.
+- One `Restriction_URL` has a browser add-on's address wrapped around the real one; the CLI removes it.
+
 ## Access Caveats
 
 - `www.mpi.govt.nz`, `www.biosecurity.govt.nz`, `onzpr.mpi.govt.nz`, `pierpestregister.mpi.govt.nz`, and `piersearch.mpi.govt.nz` use Imperva/Incapsula.

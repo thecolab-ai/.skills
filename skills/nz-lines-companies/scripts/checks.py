@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Offline checks: the real CLI run against small trimmed source files."""
+from __future__ import annotations
+
+import io
+import json
+import pathlib
+import sys
+from contextlib import redirect_stderr, redirect_stdout
+from unittest import mock
+
+import cli
+import support
+
+FIXTURES = pathlib.Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+
+
+def call(route, *argv: str) -> tuple[int, dict]:
+    """Run a command with route(url) -> bytes in place of the network."""
+    out = io.StringIO()
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (route(url), "", url)), redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    data = json.loads(out.getvalue())
+    assert data["meta"]["source_url"].startswith("https://") and data["meta"]["retrieved_at"].endswith("Z")
+    assert (code == 0) == ("error" not in data) and (code == 0 or data["results"] == []), data
+    # The plain-text form must work, or fail, the same way.
+    with mock.patch.object(support.nzfetch, "fetch_bytes", side_effect=lambda url, **_: (route(url), "", url)), \
+            redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        assert cli.main(list(argv)) == code
+    return code, data
+
+
+def raises(error):
+    def route(_url):
+        raise error
+    return route
+
+
+def check_source_failures(*argv: str) -> None:
+    """Blocked, missing, timed-out and web-page answers are errors, never an empty result."""
+    fetch = support.nzfetch
+    assert call(raises(fetch.Blocked("HTTP 403")), *argv)[0] == 4
+    code, data = call(raises(fetch.RateLimited("HTTP 429", retry_after="60")), *argv)
+    assert code == 4 and data["error"]["retry_after"] == "60"
+    assert call(raises(fetch.FetchError("HTTP 404 from x")), *argv)[0] == 5
+    assert call(raises(fetch.FetchError("network error: timed out")), *argv)[0] == 5
+    assert call(lambda _: b"<html>maintenance</html>", *argv)[0] == 6
+    assert call(lambda _: b"", *argv)[0] == 6
+
+
+LIVE_PROBES = [(["compare", "Top Energy", "Northpower"], 2), (["interruptions", "--company", "Aurora"], 25), (["worst-feeders", "--company", "Northpower"], 1)]
+NAMES = {"EDB_PAT": "performance.csv", "10a_interruptions": "interruptions.csv", "10vi_worst": "feeders.csv"}
+
+
+def source(edit=None, page=None, squash=True):
+    import gzip
+
+    links = "".join(f'<a href="/assets/{name}">x</a>' for name in (
+        "EDB_PAT_amp_2026-12-1-csv.gz", "EDB_PAT_2026.12.1.xlsx", "Uploads/EDB_ID_10a_interruptions_2026.09.1.csv.gz",
+        "Uploads/EDB_ID_10vi_worst_feeders_2026.09.1.csv.gz"))
+
+    def route(url: str) -> bytes:
+        if not url.endswith(".gz"):
+            return (links if page is None else page).encode()
+        text = (FIXTURES / next(file for part, file in NAMES.items() if part in url)).read_text(encoding="utf-8")
+        body = (edit(text) if edit else text).encode()
+        return gzip.compress(body) if squash else gzip.compress(body)[:-200]
+    return route
+
+
+def run() -> None:
+    live = source()
+    code, data = call(live, "compare", "top energy", "NORTHPOWER")
+    top, north = data["results"]
+    assert code == 0 and (top["unplanned_minutes"], top["planned_minutes"], top["minutes_without_power"]) == (1308.1, 202.5, 1510.8), top
+    assert north["customers"] == 65166 and data["meta"]["latest_data"] == "2026-03-31" and data["meta"]["file_release"] == "2026-12"
+    assert top["return_on_investment_percent"] == 3.17 and top["line_charge_revenue_per_customer_nzd"] == 1576, top
+    assert call(live, "compare", "Top Energy", "top energy")[0] == 2 and call(live, "compare", "Top Energy", "Gotham Power")[0] == 2
+    code, data = call(live, "reliability", "--company", "Nelson", "--from", "2025")
+    assert [r["year"] for r in data["results"]] == [2025, 2026] and "acquired" in data["meta"]["note"]
+    code, data = call(live, "reliability")
+    assert [r["company"] for r in data["results"]] == ["Top Energy", "Northpower", "Nelson Electricity"], "forecast years are not results"
+    code, data = call(live, "reliability", "--company", "Northpower", "--by-cause")
+    assert abs(sum(r["minutes"] for r in data["results"]) - 581.1) < 0.5, "causes add up to the published total"
+    assert call(live, "reliability", "--by-cause")[0] == 2 and call(live, "reliability", "--year", "1999")[0] == 2
+    print("[PASS] reliability and finance figures match the disclosed totals, results only")
+
+    code, data = call(live, "interruptions", "--company", "Northpower", "--cause", "vegetation")
+    row = data["results"][0]
+    assert (row["feeder"], row["customers_affected"], row["start"]) == ("Maungaturoto CB2", 1115, "2025-04-04 00:12"), row
+    assert "explanation" not in row
+    code, data = call(live, "interruptions", "--company", "Northpower", "--location", "hakaru")
+    assert data["results"][0]["location"] == "Sample Road, Hakaru", "house numbers are dropped"
+    code, data = call(live, "interruptions", "--company", "Northpower", "--limit", "3", "--sort", "largest")
+    assert data["results"][0]["cause"] == "Human error" and data["meta"]["complete"] is False and data["meta"]["total"] == 11, data["meta"]
+    code, data = call(live, "interruptions", "--company", "Northpower", "--from", "2030-01-01")
+    assert code == 0 and data["results"] == [] and "does not prove" in data["meta"]["empty_note"]
+    for bad in (["--feeder", "zzz"], ["--cause", "aliens"], ["--from", "2026-02-01", "--to", "2026-01-01"]):
+        assert call(live, "interruptions", "--company", "Northpower", *bad)[0] == 2, bad
+    print("[PASS] interruption filters, totals, empty answers and withheld details")
+
+    code, data = call(live, "worst-feeders", "--company", "Northpower", "--measure", "cuts")
+    assert [(r["rank"], r["feeder"]) for r in data["results"]] == [(1, "Ngunguru CB1032"), (2, "Maungaturoto CB2")]
+    assert call(live, "worst-feeders", "--company", "Northpower", "--year", "2020")[0] == 2
+    print("[PASS] worst feeders keep the published rank")
+
+    assert call(source(page="<html>EDB moved</html>"), "reliability")[0] == 6, "no link on the page"
+    assert call(source(lambda t: t.replace("selection", "choice", 1)), "reliability")[0] == 6
+    assert call(source(lambda t: t.replace("Regulatory profit", "Profit")), "reliability")[0] == 6
+    assert call(source(lambda t: t.split("\n")[0] + "\n"), "reliability")[0] == 6
+    assert call(source(squash=False), "reliability")[0] == 6, "a cut-off download is not a short list"
+    assert call(source(lambda t: t.replace("2025/04/04 00:12:22", "4 April")), "interruptions", "--company", "Northpower")[0] == 6
+    check_source_failures("reliability")
+    print("[PASS] moved, changed, empty and cut-off files are errors")
+
+
+if __name__ == "__main__":
+    run()

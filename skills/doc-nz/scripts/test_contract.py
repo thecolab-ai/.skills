@@ -10,6 +10,7 @@ import io
 import json
 import sys
 import unittest
+import urllib.parse
 from pathlib import Path
 from unittest.mock import patch
 
@@ -354,9 +355,190 @@ class DocNzRegressionTests(unittest.TestCase):
                 cli.request_booking_json("search/getgreatwalkplaces/false/isCashier")
             self.assertEqual(ctx.exception.code, 6)
 
+    def test_both_live_alert_index_variants_list_regions(self):
+        """DOC serves two versions of the index; the old parser failed on variant A."""
+        want = [
+            (slug, f"https://www.doc.govt.nz/parks-and-recreation/places-to-go/{slug}/alerts/")
+            for slug in ("northland", "coromandel", "fiordland")
+        ]
+        for variant in ("a", "b"):
+            with self.subTest(variant=variant), contextlib.redirect_stderr(io.StringIO()):
+                regions = cli.parse_alert_regions(read_fixture(f"alerts-index-variant-{variant}.html"))
+                self.assertEqual([(r["slug"], r["url"]) for r in regions], want)
+                self.assertEqual(regions[1]["title"], "Coromandel alerts")
+                self.assertEqual(regions[1]["name"], "Coromandel")
+
+    def test_region_alerts_fail_closed_and_report_everything(self):
+        region = {"name": "Fiordland", "title": "Fiordland alerts", "slug": "fiordland", "url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/alerts/"}
+        group = {"name": "Hut", "staticLink": "/x/", "alerts": [{"summary": "Closed", "description": ""}], "isGeneral": False}
+
+        def run(payload, page="region-alerts.html", url=region["url"], argv=()):
+            with (
+                patch.object(cli, "resolve_region", return_value=region),
+                patch.object(cli, "request_text", return_value=(read_fixture(page), url)),
+                patch.object(cli, "request_doc_json", return_value=payload),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                return run_cli_json(["alerts", "--region", "fiordland", "--json", *argv])
+
+        # The old default showed 20 groups and counted only those alerts.
+        data = run([group] * 25)
+        self.assertEqual((data["returned_groups"], data["total_alerts"], data["truncated"]), (25, 25, False))
+        self.assertTrue(run([group] * 25, argv=("--limit", "5"))["truncated"])
+        self.assertEqual(run([])["total_alerts"], 0)
+        for bad in ([{"name": "Hut", "alerts": None}], [group, {"name": "Hut"}], [{"title": "renamed field"}], [{**group, "alerts": [{"text": "x"}]}], ["x"], {}):
+            with self.subTest(bad=bad), self.assertRaises(SystemExit) as ctx, contextlib.redirect_stdout(io.StringIO()):
+                run(bad)
+            self.assertEqual(ctx.exception.code, 6)
+        # No alerts component, or a redirect to another page, is not "no alerts".
+        for kwargs in ({"page": "alerts-index-variant-a.html"}, {"url": "https://www.doc.govt.nz/parks-and-recreation/places-to-go/"}):
+            with self.assertRaises(SystemExit) as ctx, contextlib.redirect_stdout(io.StringIO()):
+                run([], **kwargs)
+            self.assertEqual(ctx.exception.code, 6)
+
+    def test_track_page_without_alerts_component_is_unknown(self):
+        page = "<title>Some Track</title><main><h1>Some Track</h1></main>"
+        with patch.object(cli, "request_text", return_value=(page, "https://www.doc.govt.nz/x")):
+            summary = cli.summarize_doc_page("https://www.doc.govt.nz/x")
+        self.assertEqual((summary["alerts_status"], summary["alerts_count"]), ("unknown", None))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.print_track({"page": summary, "match": {}, "query": "x"})
+        self.assertIn("UNKNOWN", out.getvalue())
+
+    def test_region_names(self):
+        with patch.object(cli, "request_text", return_value=(read_fixture("alerts-index-variant-a.html"), cli.ALERTS_INDEX)), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cli.resolve_region("Coromandel alerts")["slug"], "coromandel")
+            for bad in ("land", "atlantis", " "):  # ambiguous, unknown, empty
+                with self.assertRaises(SystemExit) as ctx:
+                    cli.resolve_region(bad)
+                self.assertEqual(ctx.exception.code, 2)
+
+
+NOW_MS = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+LAYERS = json.loads(read_fixture("doc-layers.json"))
+
+
+def fake_layers(edited: int = NOW_MS, rows: dict | None = None, page_size: int = 2000):
+    """Serve the fixture layers the way ArcGIS does, one page at a time."""
+    rows = LAYERS if rows is None else {**LAYERS, **rows}
+
+    def fetch(url, **_kwargs):
+        service = url.split("/services/")[1].split("/")[0]
+        params = {k: v[0] for k, v in urllib.parse.parse_qs(urllib.parse.urlparse(url).query).items()}
+        if "where" not in params:
+            return {"editingInfo": {"dataLastEditDate": edited}}
+        found = rows[service]
+        if "distance" in params:
+            lon, lat = map(float, params["geometry"].split(","))
+            found = [f for f in found if cli.doc_layers.distance_km((lat, lon), f["geometry"]) * 1000 <= float(params["distance"])]
+        if params["where"].startswith("OBJECTID IN"):
+            wanted = set(map(int, params["where"][13:-1].split(",")))
+            found = [f for f in found if f["attributes"]["OBJECTID"] in wanted]
+        if params.get("returnCountOnly") == "true":
+            return {"count": len(found)}
+        start = int(params["resultOffset"])
+        return {"features": found[start : start + page_size]}
+
+    return patch.object(nzfetch, "fetch_json", side_effect=fetch)
+
+
+class DocLayerTests(unittest.TestCase):
+    def fail_code(self, argv: list[str]) -> int:
+        out = io.StringIO()
+        with contextlib.redirect_stderr(io.StringIO()), contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as ctx:
+            cli.main([*argv, "--json"])
+        payload = json.loads(out.getvalue())
+        self.assertEqual(payload["results"], [])
+        self.assertEqual(payload["error"]["code"], ctx.exception.code)
+        return ctx.exception.code
+
+    def test_places(self):
+        with fake_layers(page_size=1):  # also proves every page is read
+            hut = run_cli_json(["places", "--type", "hut", "--query", "pinnacles main", "--json"])["results"][0]
+            self.assertEqual((hut["name"], hut["bunks"], hut["status"]), ("Pinnacles Main Hut", 80, "open"))
+            near = run_cli_json(["places", "--near", "-37.04,175.71", "--radius-km", "5", "--type", "hut", "--json"])
+            self.assertEqual([r["name"] for r in near["results"]], ["Pinnacles Main Hut"])
+            self.assertAlmostEqual(near["results"][0]["distance_km"], 0.33, 1)
+            camp = run_cli_json(["places", "--type", "campsite", "--json"])["results"][0]
+            self.assertEqual((camp["dogs"], camp["unpowered_sites"]), ("No Dogs", 12))
+            dogs = run_cli_json(["places", "--dogs", "--json"])["results"]
+            self.assertEqual({r["dogs"] for r in dogs}, {"Dogs allowed - under control"})
+            self.assertEqual(self.fail_code(["places", "--type", "hut", "--dogs"]), 7)
+            for bad in ("175.7,-37.0", "x", "nan,175", "51.5,0.1"):
+                self.assertEqual(self.fail_code(["places", "--near", bad]), 2)
+            self.assertEqual(self.fail_code(["places", "--radius-km", "5"]), 2)
+            self.assertEqual(self.fail_code(["places", "--near", "-37.0,175.7", "--radius-km", "500"]), 2)
+
+    def test_unclear_status_is_not_open(self):
+        track = json.loads(json.dumps(LAYERS["DOC_Tracks_Open_Data"][0]))
+        for raw in ("INIT", "REMD TSI", None):
+            track["attributes"]["CharValue2"] = raw
+            self.assertEqual(cli.doc_layers.normalize_place("track", track, None)["status"], "unknown")
+        track["attributes"]["CharValue2"] = "CLSD"
+        self.assertEqual(cli.doc_layers.normalize_place("track", track, None)["status"], "closed")
+
+    def test_1080_is_found_and_empty_is_not_an_all_clear(self):
+        with fake_layers():
+            found = run_cli_json(["pesticides", "--near=-37.97,176.6", "--pesticide", "1080", "--json"])
+            self.assertEqual(found["results"][0]["pesticide"], "Sodium fluoroacetate")
+            self.assertEqual(found["results"][0]["common_name"], "1080")
+            empty = run_cli_json(["pesticides", "--near=-41.29,174.78", "--radius-km", "1", "--json"])
+            self.assertEqual(empty["results"], [])
+            self.assertEqual(empty["meta"]["finding"], "none_listed")
+            self.assertIn("NOT mean the area is free of poison", empty["meta"]["finding_meaning"])
+            self.assertEqual(empty["meta"]["statuses_checked"], ["laid", "planned", "proposed"])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["pesticides", "--near=-41.29,174.78", "--radius-km", "1"])
+            self.assertTrue(out.getvalue().startswith("NONE LISTED - NOT AN ALL-CLEAR"))
+            self.assertEqual(self.fail_code(["pesticides", "--pesticide", "bananas"]), 2)
+            # Known poison, none in this status: an empty answer, not "unknown poison".
+            self.assertEqual(run_cli_json(["pesticides", "--pesticide", "brodifacoum", "--status", "planned", "--json"])["results"], [])
+
+    def test_block_without_a_named_poison_survives_the_filter(self):
+        block = json.loads(json.dumps(LAYERS["Pesticides_HaveBeenLaid_HFV"][0]))
+        block["attributes"].update(Pesticide=None, PesticideTradeName=None)
+        record = cli.doc_layers.normalize_block("laid", block, None)
+        self.assertEqual(record["pesticide"], "not stated")
+        self.assertTrue(cli.doc_layers._is_pesticide(record, "sodium fluoroacetate"))
+
+    def test_lead_agency_is_shown_as_published(self):
+        for name in ("TB Free", "Jo Example", "Jo Example c/- Example Quarries Ltd"):
+            self.assertEqual(cli.doc_layers.lead_agency(f" {name} "), name)
+        self.assertIsNone(cli.doc_layers.lead_agency(" "))
+
+    def test_hunting(self):
+        with fake_layers():
+            data = run_cli_json(["hunting", "--query", "kaimanawa", "--json"])
+            self.assertEqual(data["results"][0]["hunting_status"], "Permitted")
+            self.assertIn("permit first", " ".join(data["meta"]["warnings"]))
+            self.assertEqual(self.fail_code(["hunting"]), 2)
+
+    def test_layers_fail_closed(self):
+        renamed = json.loads(json.dumps(LAYERS["DOC_Huts_Open_Data"]).replace("USER_STATUS", "STATE"))
+        dropped = json.loads(json.dumps(LAYERS["Pesticides_WillBeLaid_HFV"]).replace('"Pesticide"', '"Poison"'))
+        for rows, argv in (
+            ({"DOC_Huts_Open_Data": renamed}, ["places", "--type", "hut"]),
+            ({"Pesticides_WillBeLaid_HFV": dropped}, ["pesticides"]),
+            ({"Pesticides_HaveBeenLaid_HFV": []}, ["pesticides"]),  # a whole layer empty
+        ):
+            with fake_layers(rows=rows):
+                self.assertEqual(self.fail_code(argv), 6)
+        with fake_layers(page_size=0):  # count says rows exist, pages are empty
+            self.assertEqual(self.fail_code(["pesticides"]), 6)
+        for error, code in ((nzfetch.Blocked("403"), 4), (nzfetch.FetchError("HTTP 503"), 5)):
+            with patch.object(nzfetch, "fetch_json", side_effect=error):
+                self.assertEqual(self.fail_code(["pesticides"]), code)
+        with patch.object(nzfetch, "fetch_json", return_value={"error": {"code": 400, "message": "bad"}}):
+            self.assertEqual(self.fail_code(["pesticides"]), 5)
+        with fake_layers(edited=NOW_MS - 30 * 86400000):
+            data = run_cli_json(["pesticides", "--json"])
+            self.assertTrue(data["meta"]["warnings"][0].startswith("STALE"))
+
 
 def main() -> int:
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(DocNzRegressionTests)
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(case) for case in (DocNzRegressionTests, DocLayerTests))
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     audit = run_contract_test(SKILL_DIR)
     return 0 if audit == 0 and result.wasSuccessful() else 1

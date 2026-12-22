@@ -1,0 +1,197 @@
+pat_uid,tab,section,edb,year,source,schedule,category,selection,sub_selection,index,units,value,is_calc,disclosures_uid
+108823,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Adverse environment,NA,NA,minutes per customer,0,FALSE,2429119
+108824,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Adverse weather,NA,NA,minutes per customer,0,FALSE,2429117
+108825,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Cause unknown,NA,NA,minutes per customer,0,FALSE,2429131
+108826,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Defective equipment,NA,NA,minutes per customer,0,FALSE,2429127
+108827,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Human error,NA,NA,minutes per customer,0,FALSE,2429125
+108828,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Lightning,NA,NA,minutes per customer,0,FALSE,2429113
+108829,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Other cause,NA,NA,minutes per customer,0,FALSE,2429129
+108830,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Planned interruption,NA,NA,minutes per customer,14.2787259058681,FALSE,2429095
+108831,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Third party interference,NA,NA,minutes per customer,0,FALSE,2429121
+108832,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Vegetation,NA,NA,minutes per customer,0,FALSE,2429115
+108833,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIDI,Wildlife,NA,NA,minutes per customer,0,FALSE,2429123
+108834,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Adverse environment,NA,NA,interruptions per customer,0,FALSE,2429118
+108835,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Adverse weather,NA,NA,interruptions per customer,0,FALSE,2429116
+108836,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Cause unknown,NA,NA,interruptions per customer,0,FALSE,2429130
+108837,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Defective equipment,NA,NA,interruptions per customer,0,FALSE,2429126
+108838,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Human error,NA,NA,interruptions per customer,0,FALSE,2429124
+108839,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Lightning,NA,NA,interruptions per customer,0,FALSE,2429112
+108840,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Other cause,NA,NA,interruptions per customer,0,FALSE,2429128
+108841,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Planned interruption,NA,NA,interruptions per customer,0.0361278369615563,FALSE,2429094
+108842,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Third party interference,NA,NA,interruptions per customer,0,FALSE,2429120
+108843,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Vegetation,NA,NA,interruptions per customer,0,FALSE,2429114
+108844,Actual reliability,Reliability by cause,Nelson Electricity,2025,ID,10(ii),SAIFI,Wildlife,NA,NA,interruptions per customer,0,FALSE,2429122
+109409,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Adverse environment,NA,NA,minutes per customer,0,FALSE,2641915
+109410,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Adverse weather,NA,NA,minutes per customer,0,FALSE,2641913
+109411,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Cause unknown,NA,NA,minutes per customer,1.73735119047619,FALSE,2641927
+109412,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Defective equipment,NA,NA,minutes per customer,0.464073129249176,FALSE,2641923
+109413,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Human error,NA,NA,minutes per customer,0,FALSE,2641921
+109414,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Lightning,NA,NA,minutes per customer,0,FALSE,2641909
+109415,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Other cause,NA,NA,minutes per customer,0,FALSE,2641925
+109416,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Planned interruption,NA,NA,minutes per customer,12.433354592415,FALSE,2641887
+109417,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Third party interference,NA,NA,minutes per customer,0,FALSE,2641917
+109418,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Vegetation,NA,NA,minutes per customer,0,FALSE,2641911
+109419,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIDI,Wildlife,NA,NA,minutes per customer,0,FALSE,2641919
+109420,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Adverse environment,NA,NA,interruptions per customer,0,FALSE,2641914
+109421,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Adverse weather,NA,NA,interruptions per customer,0,FALSE,2641912
+109422,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Cause unknown,NA,NA,interruptions per customer,0.00563350340136054,FALSE,2641926
+109423,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Defective equipment,NA,NA,interruptions per customer,0.00446428571428571,FALSE,2641922
+109424,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Human error,NA,NA,interruptions per customer,0,FALSE,2641920
+109425,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Lightning,NA,NA,interruptions per customer,0,FALSE,2641908
+109426,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Other cause,NA,NA,interruptions per customer,0,FALSE,2641924
+109427,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Planned interruption,NA,NA,interruptions per customer,0.0550595238095238,FALSE,2641886
+109428,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Third party interference,NA,NA,interruptions per customer,0,FALSE,2641916
+109429,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Vegetation,NA,NA,interruptions per customer,0,FALSE,2641910
+109430,Actual reliability,Reliability by cause,Nelson Electricity,2026,ID,10(ii),SAIFI,Wildlife,NA,NA,interruptions per customer,0,FALSE,2641918
+133862,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Adverse environment,NA,NA,minutes per customer,0.942413299822793,FALSE,2437029
+133863,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Adverse weather,NA,NA,minutes per customer,33.8501357224584,FALSE,2437027
+133864,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Cause unknown,NA,NA,minutes per customer,14.9695237866793,FALSE,2437041
+133865,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Defective equipment,NA,NA,minutes per customer,47.7895037010489,FALSE,2437037
+133866,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Human error,NA,NA,minutes per customer,1.00206781670487,FALSE,2437035
+133867,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Lightning,NA,NA,minutes per customer,13.7240131613275,FALSE,2437023
+133868,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Other cause,NA,NA,minutes per customer,0.336241380669304,FALSE,2437039
+133869,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Planned interruption,NA,NA,minutes per customer,197.707983786041,FALSE,2437001
+133870,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Third party interference,NA,NA,minutes per customer,23.4004502942823,FALSE,2437031
+133871,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Vegetation,NA,NA,minutes per customer,21.7475012474758,FALSE,2437025
+133872,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIDI,Wildlife,NA,NA,minutes per customer,5.5569377304079,FALSE,2437033
+133873,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Adverse environment,NA,NA,interruptions per customer,0.0181763809931235,FALSE,2437028
+133874,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Adverse weather,NA,NA,interruptions per customer,0.173323904968997,FALSE,2437026
+133875,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Cause unknown,NA,NA,interruptions per customer,0.855110853154067,FALSE,2437040
+133876,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Defective equipment,NA,NA,interruptions per customer,0.642709272218613,FALSE,2437036
+133877,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Human error,NA,NA,interruptions per customer,0.00821027720407269,FALSE,2437034
+133878,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Lightning,NA,NA,interruptions per customer,0.285255882350669,FALSE,2437022
+133879,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Other cause,NA,NA,interruptions per customer,0.00398898932265934,FALSE,2437038
+133880,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Planned interruption,NA,NA,interruptions per customer,0.684439255440328,FALSE,2437000
+133881,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Third party interference,NA,NA,interruptions per customer,0.362612699340107,FALSE,2437030
+133882,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Vegetation,NA,NA,interruptions per customer,0.359640841622531,FALSE,2437024
+133883,Actual reliability,Reliability by cause,Northpower,2025,ID,10(ii),SAIFI,Wildlife,NA,NA,interruptions per customer,0.115656334214683,FALSE,2437032
+134563,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Adverse environment,NA,NA,minutes per customer,5.14006814623814,FALSE,2651074
+134564,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Adverse weather,NA,NA,minutes per customer,79.4033520601013,FALSE,2651072
+134565,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Cause unknown,NA,NA,minutes per customer,12.351293892015,FALSE,2651086
+134566,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Defective equipment,NA,NA,minutes per customer,141.353799047824,FALSE,2651082
+134567,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Human error,NA,NA,minutes per customer,3.20172434177981,FALSE,2651080
+134568,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Lightning,NA,NA,minutes per customer,32.7567584754817,FALSE,2651068
+134569,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Other cause,NA,NA,minutes per customer,0.0824094578589893,FALSE,2651084
+134570,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Planned interruption,NA,NA,minutes per customer,154.338746146788,FALSE,2651046
+134571,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Third party interference,NA,NA,minutes per customer,37.2294629523447,FALSE,2651076
+134572,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Vegetation,NA,NA,minutes per customer,105.561797457085,FALSE,2651070
+134573,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIDI,Wildlife,NA,NA,minutes per customer,9.66994247794026,FALSE,2651078
+134574,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Adverse environment,NA,NA,interruptions per customer,0.0195076280811616,FALSE,2651073
+134575,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Adverse weather,NA,NA,interruptions per customer,0.86932168725281,FALSE,2651071
+134576,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Cause unknown,NA,NA,interruptions per customer,0.768406636995095,FALSE,2651085
+134577,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Defective equipment,NA,NA,interruptions per customer,1.21477082264505,FALSE,2651081
+134578,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Human error,NA,NA,interruptions per customer,0.0546094405959818,FALSE,2651079
+134579,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Lightning,NA,NA,interruptions per customer,0.810545972837073,FALSE,2651067
+134580,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Other cause,NA,NA,interruptions per customer,0.00179583027457869,FALSE,2651083
+134581,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Planned interruption,NA,NA,interruptions per customer,0.551805671046167,FALSE,2651045
+134582,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Third party interference,NA,NA,interruptions per customer,0.386590040106752,FALSE,2651075
+134583,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Vegetation,NA,NA,interruptions per customer,0.93477548472043,FALSE,2651069
+134584,Actual reliability,Reliability by cause,Northpower,2026,ID,10(ii),SAIFI,Wildlife,NA,NA,interruptions per customer,0.304172910026508,FALSE,2651077
+194121,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Adverse environment,NA,NA,minutes per customer,0.0511273153968653,FALSE,2464284
+194122,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Adverse weather,NA,NA,minutes per customer,24.8058000167631,FALSE,2464282
+194123,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Cause unknown,NA,NA,minutes per customer,38.7232978515352,FALSE,2464296
+194124,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Defective equipment,NA,NA,minutes per customer,66.0726678400805,FALSE,2464292
+194125,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Human error,NA,NA,minutes per customer,8.26480037996256,FALSE,2464290
+194126,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Lightning,NA,NA,minutes per customer,4.63389489564999,FALSE,2464278
+194127,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Other cause,NA,NA,minutes per customer,0,FALSE,2464294
+194128,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Planned interruption,NA,NA,minutes per customer,246.1700053083,FALSE,2464256
+194129,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Third party interference,NA,NA,minutes per customer,47.4583577794541,FALSE,2464286
+194130,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Vegetation,NA,NA,minutes per customer,42.637415137038,FALSE,2464280
+194131,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIDI,Wildlife,NA,NA,minutes per customer,25.4153884837818,FALSE,2464288
+194132,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Adverse environment,NA,NA,interruptions per customer,4.19076355712011e-4,FALSE,2464283
+194133,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Adverse weather,NA,NA,interruptions per customer,0.272511384907663,FALSE,2464281
+194134,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Cause unknown,NA,NA,interruptions per customer,0.6868940854357,FALSE,2464295
+194135,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Defective equipment,NA,NA,interruptions per customer,0.64364540552622,FALSE,2464291
+194136,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Human error,NA,NA,interruptions per customer,0.166736512725952,FALSE,2464289
+194137,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Lightning,NA,NA,interruptions per customer,0.105104350012572,FALSE,2464277
+194138,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Other cause,NA,NA,interruptions per customer,0,FALSE,2464293
+194139,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Planned interruption,NA,NA,interruptions per customer,1.10739530075713,FALSE,2464255
+194140,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Third party interference,NA,NA,interruptions per customer,0.315285111614003,FALSE,2464285
+194141,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Vegetation,NA,NA,interruptions per customer,0.674573240577766,FALSE,2464279
+194142,Actual reliability,Reliability by cause,Top Energy,2025,ID,10(ii),SAIFI,Wildlife,NA,NA,interruptions per customer,0.470538932193446,FALSE,2464287
+194812,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Adverse environment,NA,NA,minutes per customer,20.9609627740933,FALSE,2681229
+194813,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Adverse weather,NA,NA,minutes per customer,106.162446913055,FALSE,2681227
+194814,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Cause unknown,NA,NA,minutes per customer,54.4288864579972,FALSE,2681241
+194815,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Defective equipment,NA,NA,minutes per customer,459.792447284444,FALSE,2681237
+194816,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Human error,NA,NA,minutes per customer,10.0038656838601,FALSE,2681235
+194817,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Lightning,NA,NA,minutes per customer,16.8861769697635,FALSE,2681223
+194818,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Other cause,NA,NA,minutes per customer,2.31213531320897,FALSE,2681239
+194819,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Planned interruption,NA,NA,minutes per customer,202.484455554882,FALSE,2681201
+194820,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Third party interference,NA,NA,minutes per customer,38.8072595842041,FALSE,2681231
+194821,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Vegetation,NA,NA,minutes per customer,589.056802570644,FALSE,2681225
+194822,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIDI,Wildlife,NA,NA,minutes per customer,9.67264892186961,FALSE,2681233
+194823,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Adverse environment,NA,NA,interruptions per customer,0.0841734987812985,FALSE,2681228
+194824,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Adverse weather,NA,NA,interruptions per customer,0.232190339020607,FALSE,2681226
+194825,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Cause unknown,NA,NA,interruptions per customer,0.898543097717704,FALSE,2681240
+194826,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Defective equipment,NA,NA,interruptions per customer,2.57323288278307,FALSE,2681236
+194827,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Human error,NA,NA,interruptions per customer,0.472468424551296,FALSE,2681234
+194828,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Lightning,NA,NA,interruptions per customer,0.386272989142477,FALSE,2681222
+194829,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Other cause,NA,NA,interruptions per customer,0.128157544870374,FALSE,2681238
+194830,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Planned interruption,NA,NA,interruptions per customer,1.08093286062486,FALSE,2681200
+194831,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Third party interference,NA,NA,interruptions per customer,0.378046753822291,FALSE,2681230
+194832,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Vegetation,NA,NA,interruptions per customer,2.55245956126745,FALSE,2681224
+194833,Actual reliability,Reliability by cause,Top Energy,2026,ID,10(ii),SAIFI,Wildlife,NA,NA,interruptions per customer,0.152919344116995,FALSE,2681232
+195465,Forecast reliability,Reliability forecast,Top Energy,2027,AMP2026,12d,SAIDI,Class B,NA,NA,minutes per customer,172.76,FALSE,2583037
+195466,Forecast reliability,Reliability forecast,Top Energy,2027,AMP2026,12d,SAIDI,Class C,NA,NA,minutes per customer,289,FALSE,2583043
+195467,Forecast reliability,Reliability forecast,Top Energy,2027,AMP2026,12d,SAIFI,Class B,NA,NA,interruptions per customer,1.2,FALSE,2583049
+195468,Forecast reliability,Reliability forecast,Top Energy,2027,AMP2026,12d,SAIFI,Class C,NA,NA,interruptions per customer,4.08,FALSE,2583055
+251164,Summary data,Summary,Nelson Electricity,2025,ID,10(i),NA,SAIDI,NA,NA,value,14.2787259058681,FALSE,NA
+251165,Summary data,Summary,Nelson Electricity,2025,ID,10(i),NA,SAIFI,NA,NA,value,0.0361278369615563,FALSE,NA
+251166,Summary data,Summary,Nelson Electricity,2025,ID,2(i),NA,Return on investment,NA,NA,proportion,0.0478001304377365,FALSE,2640246
+251167,Summary data,Summary,Nelson Electricity,2025,ID,3(i),NA,Line charge revenue,NA,NA,$,9188570.3063708,FALSE,2427974
+251168,Summary data,Summary,Nelson Electricity,2025,ID,3(i),NA,Regulatory profit,NA,NA,$,2612035.72776564,FALSE,2427984
+251169,Summary data,Summary,Nelson Electricity,2025,ID,4(i),NA,Regulatory asset base,NA,NA,$,50299000,FALSE,2640405
+251170,Summary data,Summary,Nelson Electricity,2025,ID,6a(i),NA,Capital expenditure,NA,NA,$,2487528.17,FALSE,2428301
+251171,Summary data,Summary,Nelson Electricity,2025,ID,6b(i),NA,Operating expenditure,NA,NA,$,2757055.2899999996,FALSE,2428347
+251172,Summary data,Summary,Nelson Electricity,2025,ID,8(i),NA,Customer numbers,NA,NA,No.,9353,FALSE,2502752
+251179,Summary data,Summary,Nelson Electricity,2025,ID,NA,NA,Total line length,NA,NA,km,297.6321,TRUE,NA
+251180,Summary data,Summary,Nelson Electricity,2026,ID,10(i),NA,SAIDI,NA,NA,value,14.63477891214037,FALSE,NA
+251181,Summary data,Summary,Nelson Electricity,2026,ID,10(i),NA,SAIFI,NA,NA,value,0.0651573129251701,FALSE,NA
+251182,Summary data,Summary,Nelson Electricity,2026,ID,2(i),NA,Return on investment,NA,NA,proportion,0.0732876654587937,FALSE,2640247
+251183,Summary data,Summary,Nelson Electricity,2026,ID,3(i),NA,Line charge revenue,NA,NA,$,10972000,FALSE,2640340
+251184,Summary data,Summary,Nelson Electricity,2026,ID,3(i),NA,Regulatory profit,NA,NA,$,3781859.9955831403,FALSE,2640352
+251185,Summary data,Summary,Nelson Electricity,2026,ID,4(i),NA,Regulatory asset base,NA,NA,$,50598000,FALSE,2640406
+251186,Summary data,Summary,Nelson Electricity,2026,ID,6a(i),NA,Capital expenditure,NA,NA,$,2203000,FALSE,2640742
+251187,Summary data,Summary,Nelson Electricity,2026,ID,6b(i),NA,Operating expenditure,NA,NA,$,2672000,FALSE,2640811
+251188,Summary data,Summary,Nelson Electricity,2026,ID,8(i),NA,Customer numbers,NA,NA,No.,9422,FALSE,2721755
+251195,Summary data,Summary,Nelson Electricity,2026,ID,NA,NA,Total line length,NA,NA,km,248.89607999999998,TRUE,NA
+251740,Summary data,Summary,Northpower,2025,ID,10(i),NA,SAIDI,NA,NA,value,361.026771926918,FALSE,NA
+251741,Summary data,Summary,Northpower,2025,ID,10(i),NA,SAIFI,NA,NA,value,3.5091246908298483,FALSE,NA
+251742,Summary data,Summary,Northpower,2025,ID,2(i),NA,Return on investment,NA,NA,proportion,0.0359357782114792,FALSE,2648143
+251743,Summary data,Summary,Northpower,2025,ID,3(i),NA,Line charge revenue,NA,NA,$,78634389.7150674,FALSE,2434352
+251744,Summary data,Summary,Northpower,2025,ID,3(i),NA,Regulatory profit,NA,NA,$,16391214.6247434,FALSE,2434364
+251745,Summary data,Summary,Northpower,2025,ID,4(i),NA,Regulatory asset base,NA,NA,$,414549470.766984,FALSE,2648278
+251746,Summary data,Summary,Northpower,2025,ID,6a(i),NA,Capital expenditure,NA,NA,$,53906498,FALSE,2434711
+251747,Summary data,Summary,Northpower,2025,ID,6b(i),NA,Operating expenditure,NA,NA,$,37165760,FALSE,2434787
+251748,Summary data,Summary,Northpower,2025,ID,8(i),NA,Customer numbers,NA,NA,No.,64477,FALSE,2506265
+251755,Summary data,Summary,Northpower,2025,ID,NA,NA,Total line length,NA,NA,km,6244.06568,TRUE,NA
+251756,Summary data,Summary,Northpower,2026,ID,10(i),NA,SAIDI,NA,NA,value,581.089354455458,FALSE,NA
+251757,Summary data,Summary,Northpower,2026,ID,10(i),NA,SAIFI,NA,NA,value,5.916302124581607,FALSE,NA
+251758,Summary data,Summary,Northpower,2026,ID,2(i),NA,Return on investment,NA,NA,proportion,0.0569732900582504,FALSE,2648144
+251759,Summary data,Summary,Northpower,2026,ID,3(i),NA,Line charge revenue,NA,NA,$,92311381.5528787,FALSE,2648223
+251760,Summary data,Summary,Northpower,2026,ID,3(i),NA,Regulatory profit,NA,NA,$,25550142.3223136,FALSE,2648234
+251761,Summary data,Summary,Northpower,2026,ID,4(i),NA,Regulatory asset base,NA,NA,$,444749043.634939,FALSE,2648279
+251762,Summary data,Summary,Northpower,2026,ID,6a(i),NA,Capital expenditure,NA,NA,$,65883403.00000001,FALSE,2648583
+251763,Summary data,Summary,Northpower,2026,ID,6b(i),NA,Operating expenditure,NA,NA,$,39918306.86,FALSE,2648655
+251764,Summary data,Summary,Northpower,2026,ID,8(i),NA,Customer numbers,NA,NA,No.,65166,FALSE,2725790
+251771,Summary data,Summary,Northpower,2026,ID,NA,NA,Total line length,NA,NA,km,6270.549999999999,TRUE,NA
+253084,Summary data,Summary,Top Energy,2025,ID,10(i),NA,SAIDI,NA,NA,value,504.232755007962,FALSE,NA
+253085,Summary data,Summary,Top Energy,2025,ID,10(i),NA,SAIFI,NA,NA,value,4.44310340010616,FALSE,NA
+253086,Summary data,Summary,Top Energy,2025,ID,2(i),NA,Return on investment,NA,NA,proportion,0.0197941370714951,FALSE,2678061
+253087,Summary data,Summary,Top Energy,2025,ID,3(i),NA,Line charge revenue,NA,NA,$,47344270.011286095,FALSE,2461449
+253088,Summary data,Summary,Top Energy,2025,ID,3(i),NA,Regulatory profit,NA,NA,$,9405815.5148661,FALSE,2461461
+253089,Summary data,Summary,Top Energy,2025,ID,4(i),NA,Regulatory asset base,NA,NA,$,378644452.67,FALSE,2678286
+253090,Summary data,Summary,Top Energy,2025,ID,6a(i),NA,Capital expenditure,NA,NA,$,31368071.85,FALSE,2461870
+253091,Summary data,Summary,Top Energy,2025,ID,6b(i),NA,Operating expenditure,NA,NA,$,26778584.2633787,FALSE,2461966
+253092,Summary data,Summary,Top Energy,2025,ID,8(i),NA,Customer numbers,NA,NA,No.,34386.5,FALSE,2523403
+253099,Summary data,Summary,Top Energy,2025,ID,NA,NA,Total line length,NA,NA,km,4276.307,TRUE,NA
+253100,Summary data,Summary,Top Energy,2026,ID,10(i),NA,SAIDI,NA,NA,value,1510.7709741348222,FALSE,NA
+253101,Summary data,Summary,Top Energy,2026,ID,10(i),NA,SAIFI,NA,NA,value,8.940089740748949,FALSE,NA
+253102,Summary data,Summary,Top Energy,2026,ID,2(i),NA,Return on investment,NA,NA,proportion,0.0317187126599503,FALSE,2678062
+253103,Summary data,Summary,Top Energy,2026,ID,3(i),NA,Line charge revenue,NA,NA,$,54600580.5087999,FALSE,2678221
+253104,Summary data,Summary,Top Energy,2026,ID,3(i),NA,Regulatory profit,NA,NA,$,13882108.7488367,FALSE,2678233
+253105,Summary data,Summary,Top Energy,2026,ID,4(i),NA,Regulatory asset base,NA,NA,$,401809114.43,FALSE,2678287
+253106,Summary data,Summary,Top Energy,2026,ID,6a(i),NA,Capital expenditure,NA,NA,$,28484086.52,FALSE,2678652
+253107,Summary data,Summary,Top Energy,2026,ID,6b(i),NA,Operating expenditure,NA,NA,$,29043724.6729213,FALSE,2678753
+253108,Summary data,Summary,Top Energy,2026,ID,8(i),NA,Customer numbers,NA,NA,No.,34643,FALSE,2749550
+253115,Summary data,Summary,Top Energy,2026,ID,NA,NA,Total line length,NA,NA,km,4175,TRUE,NA

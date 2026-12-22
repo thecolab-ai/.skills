@@ -1,10 +1,18 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
+import contextlib
 import importlib.util
+import io
+import json
+import os
+import re
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
+from xml.sax.saxutils import escape
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
@@ -83,11 +91,168 @@ def test_commands_fail_closed_on_unexpected_json_shapes() -> None:
             raise AssertionError("cmd_ind failed open on dict payload")
 
 
+GROUNDWATER_SITE = "LAWA-102083"
+
+FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+FILES = {
+    "air": "lawa-air-quality_download-data_v2.xlsx",
+    "lakes": "lawa-lake-quality-dataset_2nov2026.xlsx",
+    "groundwater": "lawa-groundwater-quality-dataset_27oct2026.xlsx",
+    "estuaries": "lawa-estuary-health-monitoring-dataset_oct2026.xlsx",
+    "swim-history": "lawa-recreational-water-quality-monitoring-data-2020-2026_3nov2026.xlsx",
+}
+
+
+def _xlsx(sheets: dict) -> bytes:
+    """Write rows the way Excel does: shared strings, plain numbers, missing blanks."""
+    strings: dict[str, int] = {}
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as book:
+        tags, rels = [], []
+        for number, (name, rows) in enumerate(sheets.items(), 1):
+            lines = []
+            for r, row in enumerate(rows, 1):
+                cells = []
+                for c, value in enumerate(row):
+                    if value is None:
+                        continue
+                    ref = f"{chr(65 + c)}{r}"
+                    if re.fullmatch(r"-?\d+(\.\d+)?(E-?\d+)?", value):
+                        cells.append(f'<c r="{ref}"><v>{value}</v></c>')
+                    else:
+                        cells.append(f'<c r="{ref}" t="s"><v>{strings.setdefault(value, len(strings))}</v></c>')
+                lines.append(f'<row r="{r}">{"".join(cells)}</row>')
+            book.writestr(f"xl/worksheets/sheet{number}.xml", f'<worksheet><sheetData>{"".join(lines)}</sheetData></worksheet>')
+            tags.append(f'<sheet name="{escape(name)}" sheetId="{number}" r:id="rId{number}"/>')
+            rels.append(f'<Relationship Id="rId{number}" Target="worksheets/sheet{number}.xml"/>')
+        book.writestr("xl/workbook.xml", f'<workbook><sheets>{"".join(tags)}</sheets></workbook>')
+        book.writestr("xl/_rels/workbook.xml.rels", f'<Relationships>{"".join(rels)}</Relationships>')
+        book.writestr("xl/sharedStrings.xml", "<sst>" + "".join(f"<si><t>{escape(s)}</t></si>" for s in strings) + "</sst>")
+    return out.getvalue()
+
+
+def _run(cli, argv: list[str], change=None, page: str | None = None) -> tuple[int, dict, str]:
+    """Run a workbook command offline. change may edit the fixture sheets first."""
+    data = json.loads((FIXTURES / "workbooks.json").read_text(encoding="utf-8"))
+    if change:
+        change(data)
+    listing = page or "".join(f'<a href="/media/abc/{name}">Download</a>' for name in FILES.values())
+
+    def fetch(url, _accept):
+        if url.endswith("/download-data"):
+            return listing.encode()
+        return _xlsx(data[next(key for key, name in FILES.items() if url.endswith(name))])
+
+    out, err = io.StringIO(), io.StringIO()
+    with (
+        tempfile.TemporaryDirectory() as cache,
+        mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}),
+        mock.patch.object(cli.workbooks, "_fetch", side_effect=fetch),
+        mock.patch.object(sys, "argv", ["cli.py", *argv]),
+        contextlib.redirect_stdout(out),
+        contextlib.redirect_stderr(err),
+    ):
+        try:
+            cli.main()
+            code = 0
+        except SystemExit as exc:
+            code = int(exc.code or 0)
+    text = out.getvalue()
+    return code, json.loads(text) if "--json" in argv and text else {}, text
+
+
+def test_workbook_commands() -> None:
+    cli = _load_cli()
+    code, data, _ = _run(cli, ["air", "--site", "timaru", "--samples", "2", "--json"])
+    site = data["results"][0]
+    assert code == 0 and site["region"] == "Canterbury" and site["last_sample"] == "2016-01-03", site
+    assert site["by_year"][0] == {"indicator": "PM10", "year": 2016, "days_measured": 3, "average": 14.3, "highest_day": 16.071, "highest_day_date": "2016-01-01", "units": "µg/m³"}, site["by_year"]
+    assert site["samples_truncated"] is True and site["trends"][0]["to_year"] == 2025, site
+    assert "do not represent the whole town" in data["meta"]["warnings"][0]
+
+    code, data, _ = _run(cli, ["lakes", "--site", "rotorua", "--json"])
+    lake = data["results"][0]
+    assert code == 0 and lake["latest"][0]["time_zone"] == "UTC" and "T" in lake["latest"][0]["sampled"], lake["latest"][0]
+    assert [t["year"] for t in lake["trophic_level_index"]] == [2011, 2025], lake["trophic_level_index"]  # source repeats rows
+    # Lake Forsyth's id also carries two other sites, with -99 for "not calculated".
+    code, data, _ = _run(cli, ["lakes", "--site", "ECAN-00347", "--json"])
+    assert data["results"][0]["trophic_level_index"][0] == {"year": 2011, "score": 5.8}, data["results"][0]["trophic_level_index"]
+    assert "-99" not in json.dumps(data["results"])
+
+    code, data, text = _run(cli, ["groundwater", "--site", GROUNDWATER_SITE, "--samples", "50", "--json"])
+    assert code == 0 and "Landowner" not in text, "a council site name reached the output"
+    low = [s for s in data["results"][0]["samples"] if s["limit"] == "below"]
+    assert low and low[0]["value"].startswith("<") and low[0]["number"] > 0, data["results"][0]["samples"]
+
+    code, data, _ = _run(cli, ["estuaries", "--site", "tamaki", "--json"])  # Tāmaki
+    mud = next(s for s in data["results"][0]["latest"] if s["indicator"] == "Mud_content")
+    assert code == 0 and mud["units"] == "%", mud
+
+    code, data, _ = _run(cli, ["swim-history", "--site", "hikuwai", "--json"])
+    season = data["results"][0]["by_season"][0]
+    assert code == 0 and season["season"] == "2020/21" and season["tests"] == season["green"] + season["amber"] + season["red"], season
+    assert "not today's conditions" in data["meta"]["warnings"][0]
+    code, data, _ = _run(cli, ["swim-history", "--site", "akaroa", "--samples", "9", "--result", "red", "--json"])
+    assert any(s["value"] == ">24200" and s["limit"] == "above" for s in data["results"][0]["samples"]), data["results"][0]["samples"]
+
+
+def test_workbook_commands_fail_closed() -> None:
+    cli = _load_cli()
+
+    def rename(data):
+        data["air"]["Monitoring dataset"][0][-1] = "Concentration"
+
+    def drop_sheet(data):
+        del data["lakes"]["Trend"]
+
+    def empty(data):
+        del data["air"]["Monitoring dataset"][1:]
+
+    def text_date(data):
+        data["air"]["Monitoring dataset"][1][10] = "last week"
+
+    def new_result(data):
+        rows = data["swim-history"]["MonitoringData 2020-26"]
+        rows[1][rows[0].index("SwimmingIconResult")] = "purple"
+
+    cases = (
+        (["air", "--site", "timaru"], rename, 6),
+        (["lakes", "--site", "rotorua"], drop_sheet, 6),
+        (["air", "--site", "timaru"], empty, 6),
+        (["air", "--site", "timaru"], text_date, 6),
+        (["swim-history", "--site", "hikuwai"], new_result, 6),
+        (["air"], None, 2),
+        (["air", "--site", "atlantis"], None, 2),
+        (["air", "--region", "Atlantis"], None, 2),
+        (["air", "--site", "timaru", "--indicator", "ozone"], None, 2),
+        (["air", "--site", "timaru", "--from", "yesterday"], None, 2),
+        (["swim-history", "--region", "Auckland"], None, 2),
+    )
+    for argv, change, expected in cases:
+        code, data, _ = _run(cli, [*argv, "--json"], change)
+        assert code == expected and data["error"]["code"] == expected and data["results"] == [], (argv, code, data)
+    assert "Auckland Council data are not in this file" in data["error"]["message"]
+    code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"], page="<html>moved</html>")
+    assert code == 6, data
+    # A date range with no samples must say so.
+    code, data, _ = _run(cli, ["air", "--site", "timaru", "--from", "2030-01-01", "--json"])
+    assert code == 0 and data["results"][0]["samples_in_range"] == 0 and "no samples match" in data["meta"]["warnings"][-1], data
+
+    with mock.patch.object(cli.workbooks.nzfetch, "fetch_bytes", side_effect=cli.workbooks.nzfetch.Blocked("HTTP 403")):
+        try:
+            cli.workbooks._fetch(cli.workbooks.DOWNLOAD_PAGE, "text/html")
+            raise AssertionError("a blocked download did not fail")
+        except cli.workbooks.WorkbookError as exc:
+            assert exc.code == 4
+
+
 if __name__ == "__main__":
     rc = run_contract_test(Path(__file__).resolve().parents[1])
     if rc != 0:
         raise SystemExit(rc)
     test_card_parser_multi_p_and_state_reset()
     test_commands_fail_closed_on_unexpected_json_shapes()
+    test_workbook_commands()
+    test_workbook_commands_fail_closed()
     print("[PASS] contract lawa-nz CardParser state reset and schema fail-closed")
     raise SystemExit(0)

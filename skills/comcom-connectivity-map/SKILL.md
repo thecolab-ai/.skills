@@ -1,6 +1,6 @@
 ---
 name: comcom-connectivity-map
-description: "Inspect Commerce Commission Telecommunications Connectivity Map public metadata, provider-list workbooks, annual monitoring report links, and source caveats for rural broadband coverage research. Use when the task involves ComCom connectivity map data, rural broadband coverage, provider supplied coverage, annual telecommunications monitoring reports, or distinguishing coverage from address-level orderability."
+description: "New Zealand broadband and mobile numbers from the Commerce Commission: how many homes use fibre, copper, fixed wireless or satellite (Starlink-type) broadband, 3G/4G/5G coverage share, mobile subscribers and data use by year since 2006. Also the Telecommunications Connectivity Map: coverage date, named telecoms providers, monitoring report links and caveats for rural broadband research. National totals only; it does not check an address, compare plans or test speeds."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.comcom.govt.nz"
   thecolab.allowed_domains: "comcom.emtel.co.nz,www.comcom.govt.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -28,8 +28,9 @@ metadata:
 
 ## Goal
 
-Inspect public Commerce Commission Telecommunications Connectivity Map sources
-with a standard-library, keyless CLI. The skill reports what can be fetched
+Return the Commerce Commission's national broadband and mobile numbers, and inspect
+its public Telecommunications Connectivity Map sources, with a standard-library,
+keyless CLI. The skill reports what can be fetched
 directly, what is only available as a linked PDF/workbook, and when a source is
 blocked rather than dead.
 
@@ -39,9 +40,11 @@ blocked rather than dead.
   provider-supplied connectivity-map data in New Zealand.
 - A For Good workflow needs repeatable source metadata for ComCom
   Telecommunications Connectivity Map research.
+- A user asks how many people use fibre, copper, fixed wireless or satellite
+  broadband, how that has changed, or how far 5G reaches.
 - You need the annual telecommunications monitoring report years and source
   URLs.
-- You need ComCom's provider-list workbook metadata and a small row preview.
+- You need the names of the telecoms companies that report to ComCom.
 - You need to distinguish public coverage-map evidence from practical
   availability or orderability at a specific address.
 
@@ -67,7 +70,11 @@ blocked rather than dead.
 4. Run `layer-metadata --year YYYY --json` to report public GIS/map layer URLs
    directly discoverable from the ComCom page, or a `not_discovered` state when
    the page only exposes the embedded map.
-5. If JSON returns `blocked_by_upstream`, report that as bot/Incapsula-style
+5. Run `series --topic satellite --json` for yearly national numbers. Topics:
+   `broadband` (default), `fibre`, `copper`, `wireless`, `satellite`, `cable`,
+   `mobile`, `3g`, `4g`, `5g`, `data`. Use `--search TEXT` or `--code A-S14` for
+   any other series in the workbook, and `--from 2020` to shorten it.
+6. If JSON returns `blocked_by_upstream`, report that as bot/Incapsula-style
    blocking. If it returns `dead_link`, treat that separately as a broken source.
 
 ## CLI
@@ -77,6 +84,8 @@ python3 skills/comcom-connectivity-map/scripts/cli.py list-years --json
 python3 skills/comcom-connectivity-map/scripts/cli.py coverage-summary --year 2025 --json
 python3 skills/comcom-connectivity-map/scripts/cli.py providers --year 2025 --limit 25 --json
 python3 skills/comcom-connectivity-map/scripts/cli.py layer-metadata --year 2025 --json
+python3 skills/comcom-connectivity-map/scripts/cli.py series --topic satellite --from 2020 --json
+python3 skills/comcom-connectivity-map/scripts/cli.py series --search eSIM
 ```
 
 ## Output Notes
@@ -85,8 +94,18 @@ python3 skills/comcom-connectivity-map/scripts/cli.py layer-metadata --year 2025
   fetched without a browser or API key.
 - `coverage_date` comes from ComCom's page text, not from private provider
   systems.
-- `provider_list` is a workbook link/preview, not a full address-level coverage
-  export.
+- `provider_list` is ComCom's workbook link. On 22 December 2026 the page still
+  linked a file that ComCom's server no longer had. `providers` then returns
+  `status: partial` with the companies named as respondents in ComCom's annual
+  questionnaire (`provider_source: questionnaire_respondents`). That is a
+  different list: a name missing from it is not proof the company is off the map.
+- `series` years end 30 June and counts are as at 30 June. A null `value` always
+  has a `missing_reason`, either the source's own word (`Confidential`) or not
+  published. Definitions change between years, so pass on `notes`.
+- Coverage shares are 0 to 1, not percentages.
+- Licence: CC BY 4.0 unless ComCom says otherwise on an item
+  (<https://www.comcom.govt.nz/using-our-website/copyright/>). Attribute to the
+  Commerce Commission.
 - `layer-metadata` only reports URLs visible from public page HTML. If none are
   present, it returns `status: not_discovered` rather than guessing.
 - Source details and caveats are in `references/source-notes.md`.

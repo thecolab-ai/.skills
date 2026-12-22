@@ -1,0 +1,369 @@
+{
+ "locations": {
+  "results": [
+   "AKAROA",
+   "CENTRAL"
+  ],
+  "pagination": {
+   "count": 2
+  }
+ },
+ "entities": {
+  "locations": {
+   "AKAROA": {
+    "id": "AKAROA",
+    "name": "Akaroa Library",
+    "isHidden": false,
+    "sortedHours": [
+     {
+      "day": "monday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "monday",
+        "openTime": "T10:00",
+        "closeTime": "T16:30",
+        "id": "69bb3b8967801235ed730b77"
+       }
+      ]
+     },
+     {
+      "day": "tuesday",
+      "isToday": true,
+      "hours": [
+       {
+        "timeRef": "tuesday",
+        "openTime": "T10:00",
+        "closeTime": "T16:30",
+        "id": "69bb3b8967801235ed730b76"
+       }
+      ]
+     },
+     {
+      "day": "wednesday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "wednesday",
+        "openTime": "T10:00",
+        "closeTime": "T16:30",
+        "id": "69bb3b8967801235ed730b7a"
+       }
+      ]
+     },
+     {
+      "day": "thursday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "thursday",
+        "openTime": "T10:00",
+        "closeTime": "T16:30",
+        "id": "69bb3b8967801235ed730b79"
+       }
+      ]
+     },
+     {
+      "day": "friday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "friday",
+        "openTime": "T10:00",
+        "closeTime": "T16:30",
+        "id": "69bb3b8967801235ed730b78"
+       }
+      ]
+     },
+     {
+      "day": "saturday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "saturday",
+        "openTime": "T10:00",
+        "closeTime": "T13:00",
+        "id": "69bb3b8967801235ed730b75"
+       }
+      ]
+     },
+     {
+      "day": "sunday",
+      "isToday": false,
+      "hours": null
+     }
+    ],
+    "address": {
+     "country": "NZ",
+     "zip": "7520",
+     "state": "",
+     "city": "Akaroa",
+     "street": "Selwyn Avenue",
+     "number": "2"
+    },
+    "branchContacts": [
+     {
+      "contactType": "email",
+      "rawValue": "library@ccc.govt.nz",
+      "label": "Email",
+      "globalValue": "library@ccc.govt.nz",
+      "value": "library@ccc.govt.nz",
+      "id": "69bb3b8967801235ed730b7c"
+     },
+     {
+      "contactType": "phone",
+      "rawValue": "+64 3 941-7923",
+      "label": "Phone",
+      "value": "03-941 7923",
+      "globalValue": "+64-3-941-7923",
+      "id": "69bb3b8967801235ed730b7b"
+     }
+    ],
+    "facilities": [
+     {
+      "typeId": "54593bb45eba328d3f00000e",
+      "id": "69bb3b8967801235ed730b71",
+      "url": null
+     },
+     {
+      "url": "http://my.christchurchcitylibraries.com/faq/facilities/#printing",
+      "typeId": "54593bb45eba328d3f000015",
+      "id": "69bb3b8967801235ed730b70"
+     },
+     {
+      "url": "http://my.christchurchcitylibraries.com/faq/computers/",
+      "typeId": "54593bb45eba328d3f000016",
+      "id": "69bb3b8967801235ed730b6f"
+     }
+    ],
+    "specialHoursIds": [
+     "6a18d27ff56bd86e00b2e579",
+     "6a18d287f56bd86e00b2e57a",
+     "6a18d166c7d3cd58005c780e"
+    ],
+    "webUrl": "https://my.christchurchcitylibraries.com/locations/AKAROA"
+   },
+   "CENTRAL": {
+    "id": "CENTRAL",
+    "name": "Tūranga",
+    "isHidden": false,
+    "sortedHours": [
+     {
+      "day": "monday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "monday",
+        "openTime": "T09:00",
+        "closeTime": "T20:00",
+        "id": "69cdc88de2a2952aed0c20c0"
+       }
+      ]
+     },
+     {
+      "day": "tuesday",
+      "isToday": true,
+      "hours": [
+       {
+        "timeRef": "tuesday",
+        "openTime": "T09:00",
+        "closeTime": "T20:00",
+        "id": "69cdc88de2a2952aed0c20c4"
+       }
+      ]
+     },
+     {
+      "day": "wednesday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "wednesday",
+        "openTime": "T09:00",
+        "closeTime": "T20:00",
+        "id": "69cdc88de2a2952aed0c20c3"
+       }
+      ]
+     },
+     {
+      "day": "thursday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "thursday",
+        "openTime": "T09:00",
+        "closeTime": "T20:00",
+        "id": "69cdc88de2a2952aed0c20c2"
+       }
+      ]
+     },
+     {
+      "day": "friday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "friday",
+        "openTime": "T09:00",
+        "closeTime": "T20:00",
+        "id": "69cdc88de2a2952aed0c20c1"
+       }
+      ]
+     },
+     {
+      "day": "saturday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "saturday",
+        "openTime": "T10:00",
+        "closeTime": "T17:00",
+        "id": "69cdc88de2a2952aed0c20bf"
+       }
+      ]
+     },
+     {
+      "day": "sunday",
+      "isToday": false,
+      "hours": [
+       {
+        "timeRef": "sunday",
+        "openTime": "T10:00",
+        "closeTime": "T17:00",
+        "id": "69cdc88de2a2952aed0c20be"
+       }
+      ]
+     }
+    ],
+    "address": {
+     "country": "NZ",
+     "zip": "8011",
+     "state": "Christchurch",
+     "city": "Central Christchurch",
+     "street": "Cathedral Square",
+     "number": "60"
+    },
+    "branchContacts": [],
+    "facilities": [
+     {
+      "url": "https://my.christchurchcitylibraries.com/turanga/turanga-spaces-and-facilities/turanga-toilets-lockers-drinking-water/",
+      "typeId": "54593bb45eba328d3f00000e",
+      "id": "69cdc88de2a2952aed0c20b8"
+     },
+     {
+      "url": "https://my.christchurchcitylibraries.com/turanga/turanga-transport/#cycling",
+      "typeId": "54593bb45eba328d3f00000f",
+      "id": "69cdc88de2a2952aed0c20b7"
+     },
+     {
+      "url": "https://my.christchurchcitylibraries.com/turanga/turanga-spaces-and-facilities/turanga-foundation-cafe/",
+      "typeId": "54593bb45eba328d3f000010",
+      "id": "69cdc88de2a2952aed0c20b6"
+     }
+    ],
+    "specialHoursIds": [
+     "6b1718a9dd58e81bd1679d7d",
+     "6a18d27ff56bd86e00b2e579",
+     "6a18d287f56bd86e00b2e57a"
+    ],
+    "webUrl": "https://my.christchurchcitylibraries.com/locations/CENTRAL"
+   }
+  },
+  "facilityTypes": {
+   "54593bb45eba328d3f00000e": {
+    "label": "Baby changing",
+    "id": "54593bb45eba328d3f00000e",
+    "isHidden": false,
+    "defaultUrl": ""
+   },
+   "54593bb45eba328d3f000015": {
+    "label": "Printing & copying",
+    "id": "54593bb45eba328d3f000015",
+    "isHidden": false,
+    "defaultUrl": ""
+   },
+   "54593bb45eba328d3f000016": {
+    "label": "Public computers & WiFi",
+    "id": "54593bb45eba328d3f000016",
+    "isHidden": false,
+    "defaultUrl": ""
+   },
+   "54593bb45eba328d3f00000f": {
+    "label": "Bike stands",
+    "id": "54593bb45eba328d3f00000f",
+    "isHidden": false,
+    "defaultUrl": ""
+   },
+   "54593bb45eba328d3f000010": {
+    "label": "Café",
+    "id": "54593bb45eba328d3f000010",
+    "isHidden": false,
+    "defaultUrl": ""
+   }
+  },
+  "specialHours": {
+   "6a18d27ff56bd86e00b2e579": {
+    "id": "6a18d27ff56bd86e00b2e579",
+    "name": "Christmas",
+    "startDate": "2026-12-25",
+    "endDate": "2026-12-25",
+    "allLocations": true,
+    "locationIds": []
+   },
+   "6a18d287f56bd86e00b2e57a": {
+    "id": "6a18d287f56bd86e00b2e57a",
+    "name": "Boxing Day",
+    "startDate": "2026-12-26",
+    "endDate": "2026-12-26",
+    "allLocations": true,
+    "locationIds": []
+   },
+   "6a18d166c7d3cd58005c780e": {
+    "id": "6a18d166c7d3cd58005c780e",
+    "name": "Boxing Day (observed)",
+    "startDate": "2026-12-28",
+    "endDate": "2026-12-28",
+    "allLocations": false,
+    "locationIds": [
+     "AKAROA",
+     "ARANUI",
+     "DIAMONDHBR",
+     "FENDALTON",
+     "FINGERTIP",
+     "LINWOOD",
+     "LITTLERIVR",
+     "LYTTELTON",
+     "HORNBY",
+     "SUMNER",
+     "OSN",
+     "NEWBRIGHTN",
+     "BISHOPDALE",
+     "PAPANUI",
+     "PARKLANDS",
+     "REDWOOD",
+     "SHIRLEY",
+     "SOUTH",
+     "MOBILE1",
+     "SPREYDON",
+     "HALSWELL",
+     "UPPERRICC"
+    ]
+   },
+   "6b1718a9dd58e81bd1679d7d": {
+    "id": "6b1718a9dd58e81bd1679d7d",
+    "name": "Christmas Eve: Thursday 24 December closing early 6pm",
+    "startDate": "2026-12-24",
+    "endDate": "2026-12-24",
+    "openTime": null,
+    "closeTime": "T18:00",
+    "allLocations": false,
+    "locationIds": [
+     "FENDALTON",
+     "LINWOOD",
+     "SOUTH",
+     "HALSWELL",
+     "CENTRAL",
+     "UPPERRICC"
+    ]
+   }
+  }
+ }
+}

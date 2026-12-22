@@ -1,0 +1,74 @@
+{
+ "entities": {
+  "availabilities": {
+   "S37C1160": {
+    "metadataId": "S37C1160",
+    "bibType": "PHYSICAL",
+    "availabilityLocationType": "NA",
+    "status": "UNAVAILABLE",
+    "circulationType": "REQUEST",
+    "libraryUseOnly": false,
+    "heldCopies": 16,
+    "availableCopies": 0,
+    "totalCopies": 5,
+    "onOrderCopies": 0,
+    "volumesCount": 0,
+    "localisedStatus": "UNAVAILABLE",
+    "eresourceDescription": null,
+    "eresourceUrl": null,
+    "singleBranch": false,
+    "statusType": "UNAVAILABLE"
+   }
+  },
+  "bibItems": {
+   "1160|248|1": {
+    "collection": "Fiction",
+    "callNumber": "SCIENCE FICTION",
+    "itemId": "1160|248|1",
+    "copy": null,
+    "volume": null,
+    "dueDate": "2026-12-30",
+    "branch": {
+     "name": "Fendalton Library",
+     "code": "FENDALTON"
+    },
+    "inSiteScope": true,
+    "availability": {
+     "status": "CHECKED_OUT",
+     "circulationType": "REQUEST",
+     "libraryUseOnly": false,
+     "libraryStatus": "On Loan (ON_LOAN)",
+     "group": "NOT_AVAILABLE_ITEMS",
+     "statusType": "UNAVAILABLE"
+    },
+    "branchName": "Fendalton Library",
+    "local": false,
+    "requestFormUrl": null
+   },
+   "1160|240|1": {
+    "collection": "Fiction",
+    "callNumber": "SCIENCE FICTION",
+    "itemId": "1160|240|1",
+    "copy": null,
+    "volume": null,
+    "dueDate": "2027-01-08",
+    "branch": {
+     "name": "Linwood Library",
+     "code": "LINWOOD"
+    },
+    "inSiteScope": true,
+    "availability": {
+     "status": "CHECKED_OUT",
+     "circulationType": "REQUEST",
+     "libraryUseOnly": false,
+     "libraryStatus": "On Loan (ON_LOAN)",
+     "group": "NOT_AVAILABLE_ITEMS",
+     "statusType": "UNAVAILABLE"
+    },
+    "branchName": "Linwood Library",
+    "local": false,
+    "requestFormUrl": null
+   }
+  }
+ }
+}
