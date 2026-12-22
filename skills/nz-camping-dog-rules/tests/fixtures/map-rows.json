@@ -1,0 +1,51 @@
+{
+ "about": "Trimmed real map rows, read 2026-12-22. The proposed, repealed and blank cases in the tests are edits of these.",
+ "christchurch_camping": {
+  "ServiceStatus": "Effective",
+  "Classification": "Two nights in certified self-contained vehicles only",
+  "LocationName": "Diamond Harbour Restricted Area",
+  "ClassificationDescription": "Only certified self-contained vehicles are permitted to camp in this area, for a maximum stay of 2 nights in any 30-day period.",
+  "LocationDescription": "Diamond Harbour – All Council-owned and/or -managed land within the Diamond Harbour area, excluding the prohibited area in Purau Bay.",
+  "LastEditDate": 1720505722000
+ },
+ "christchurch_dogs_2016": {
+  "ServiceStatus": "In Effect",
+  "ImposedControl": "Prohibited",
+  "Regulation": "Dog Control Policy and Bylaw 2016",
+  "SiteName": "New Brighton Pier",
+  "RestrictionDescription": "High pedestrian area. Dogs are prohibited for health and safety reasons.",
+  "EffectiveFromDate": 1472644800000,
+  "RepealDate": null,
+  "LastEditDate": 1716938064000
+ },
+ "christchurch_dogs_2025": {
+  "ServiceStatus": "In Effect",
+  "ImposedControl": "Prohibited",
+  "Regulation": "Dog Control Policy and Bylaw 2025",
+  "SiteName": "New Brighton Pier",
+  "RestrictionDescription": "High pedestrian area. Dogs are prohibited for health and safety reasons.",
+  "EffectiveFromDate": 1761822000000,
+  "RepealDate": null,
+  "LastEditDate": 1762120000000
+ },
+ "taupo_open": {
+  "Status": "Open",
+  "Site_Name": "Whakamaru Recreation Reserve",
+  "record_edited_date": 1795753421330
+ },
+ "taupo_dogs": {
+  "Status": "Current",
+  "FromDate": 1625097600000,
+  "ToDate": 1935273600000,
+  "Schedule": "1b",
+  "Location": "The Two-Mile Bay Reserve and beach area (excluding the walkway).",
+  "When_": "From 1 December to 31 March inclusive from the hours 9am to 7pm inclusive."
+ },
+ "waitaki_camping": {
+  "Area": null,
+  "Status": "PROHIBITED",
+  "Notes": "Proposed Prohibited Freedom Camping",
+  "DateEffective": null,
+  "DateRemoved": null
+ }
+}
