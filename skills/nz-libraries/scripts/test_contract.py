@@ -433,6 +433,12 @@ def test_christchurch_parsers() -> None:
     assert akaroa["special_hours"][0]["name"] == "Christmas" and cli.special_hours_text(akaroa["special_hours"][0]).endswith("(closed)")
     assert cli.branch_score(turanga["name"], "turanga") == 100
     assert later[0]["special_hours"] == []  # past closures are dropped
+    # Regression: the list of branches printed only the first four, so New Year's Day looked like a usual Friday.
+    many = [{"from": f"2027-01-0{n}", "to": f"2027-01-0{n}", "name": "Holiday", "opens": None, "closes": None} for n in range(1, 8)]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.print_branches({"branches": [{**turanga, "special_hours": many}]})
+    assert all(f"{day['from']}: Holiday (closed)" in out.getvalue() for day in many), out.getvalue()
 
     search = json.loads(_read_fixture("christchurch_search.json"))
     with mock.patch.object(cli, "request_json", return_value=search):

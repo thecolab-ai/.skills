@@ -525,14 +525,17 @@ def fetch_csv_rows(
         absent = sorted(columns - set(reader.fieldnames or []))
         if absent:
             die(f"schema failure: CSV from {url} has no column(s) {', '.join(absent)}", 6)
-        rows = []
+        rows, empty = [], True
         for row in reader:
+            empty = False
             if None in row or None in row.values():
                 die(f"CSV from {url} has a broken row, so part of it may be missing", 6)
             if keep(row):
                 rows.append(row)
     except csv.Error as e:
         die(f"invalid CSV from {url}: {e}", 6)
+    if empty:  # not the same as a file that lacks the node asked for
+        raise nzfetch.FetchError(f"a data file with headings but no rows from {url}")
     return rows, final_url
 
 
@@ -1270,12 +1273,44 @@ def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) 
     return rows, source, {day for day, periods in days.items() if len(periods) >= trading_periods(day)}
 
 
-def price_rows_from_day(node: str, day: dt.date) -> tuple[list[dict[str, str]], str | None, bool]:
-    """The node's rows, their source, and whether a file for the day may exist but could not be read."""
+def period_of(row: dict[str, str]) -> float | None:
+    return as_float(row.get("TradingPeriod"))
+
+
+def priced_periods(rows: list[dict[str, str]]) -> set[float | None]:
+    return {period_of(row) for row in rows if as_float(row.get("DollarsPerMegawattHour")) is not None}
+
+
+def all_priced(rows: list[dict[str, str]], day: dt.date) -> bool:
+    return priced_periods(rows).issuperset(range(1, trading_periods(day) + 1))
+
+
+def combine_prices(better: list[dict[str, str]], other: list[dict[str, str]]) -> list[dict[str, str]]:
+    """One day's rows from two files. A price in the better file wins, but its blank never replaces a price in the other."""
+    ours, theirs = priced_periods(better), priced_periods(other)
+    listed = {period_of(row) for row in better}
+    return ([row for row in better if period_of(row) in ours or period_of(row) not in theirs]
+            + [row for row in other if period_of(row) not in ours and (period_of(row) in theirs or period_of(row) not in listed)])
+
+
+def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]]) -> tuple[list[dict[str, str]], list[str], bool]:
+    """The day's rows with the month file's, the day files read, and whether another may exist but could not be read.
+
+    The final file is read first. The interim one is read only while a trading period still lacks a price.
+    """
     def keep(row: dict[str, str]) -> bool:
         return row.get("PointOfConnection", "").upper() == node and emi_date(row.get("TradingDate"), "trading date") == day
 
-    return try_csv_rows(price_source_urls(day), keep, PRICE_COLUMNS)
+    rows, sources, unsure = month_rows, [], False
+    for url in price_source_urls(day):
+        found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS)
+        unsure = unsure or doubt
+        if source:
+            rows = combine_prices(rows, found) if sources else combine_prices(found, rows)
+            sources.append(source)
+        if all_priced(rows, day):
+            return rows, sources, False
+    return rows, sources, unsure
 
 
 def cmd_prices(args: argparse.Namespace) -> None:
@@ -1310,20 +1345,16 @@ def cmd_prices(args: argparse.Namespace) -> None:
             if day.year != year or day.month != month:
                 continue
             month_day_rows = by_day[day]
-            month_periods = {as_float(row.get("TradingPeriod")) for row in month_day_rows}
-            if month_periods.issuperset(range(1, trading_periods(day) + 1)):
+            if all_priced(month_day_rows, day):
                 rows.extend(month_day_rows)
                 continue
             # The daily file can have this node even when the month file covers other nodes.
-            day_rows, day_source, unsure = price_rows_from_day(node, day)
-            if day_source:
-                sources.append(day_source)
-            elif not month_day_rows and day not in whole_days:
+            day_rows, day_sources, unsure = price_rows_from_day(node, day, month_day_rows)
+            sources.extend(day_sources)
+            if not day_sources and not month_day_rows and day not in whole_days:
                 missing_sources.append(day.isoformat())
             elif unsure:
                 unchecked.append(day.isoformat())
-            day_periods = {as_float(row.get("TradingPeriod")) for row in day_rows}
-            rows.extend(row for row in month_day_rows if as_float(row.get("TradingPeriod")) not in day_periods)
             rows.extend(day_rows)
 
     if not sources:
@@ -1369,7 +1400,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
         warnings.append("No price file could be read for: " + ", ".join(missing_sources[:10])
                         + (f" and {len(missing_sources) - 10} more days" if len(missing_sources) > 10 else ""))
     if unchecked:
-        warnings.append(f"The month's file lacks some or all prices for {node} on these days, and the day's own file, which may have them, could not be read. Try again later: "
+        warnings.append(f"Some or all prices for {node} are missing on these days, and a file that may have them could not be read. Try again later: "
                         + ", ".join(unchecked[:10]) + (f" and {len(unchecked) - 10} more days" if len(unchecked) > 10 else ""))
     if not found and len(missing_sources) + len(unchecked) < (end - start).days + 1:
         warnings.append(f"The files that were read have no prices for {node}. Check the point of connection code")

@@ -427,9 +427,13 @@ def print_payload(payload: dict[str, Any], as_json: bool) -> None:
         print(f"Sheet: {payload.get('sheet')} ({payload.get('row_count', len(payload['rows']))} rows)")
         for row in payload["rows"][:20]:
             print("  " + " | ".join(str(cell) for cell in row))
+        if len(payload["rows"]) > 20:
+            print(f"  ... {len(payload['rows']) - 20} more rows; use --json for all of them")
     if payload.get("records"):
         for row in payload["records"][:10]:
             print(row)
+        if len(payload["records"]) > 10:
+            print(f"... {len(payload['records']) - 10} more records; use --json for all of them")
 
 
 def is_blocked_payload(payload: dict[str, Any]) -> bool:

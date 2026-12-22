@@ -1700,7 +1700,7 @@ def print_branches(payload):
         if branch.get("hours"):
             hours = "; ".join([f"{day[:3]} {branch['hours'].get(day)}" for day in DAYS if branch["hours"].get(day)])
             print(f"  {hours}")
-        for item in (branch.get("special_hours") or [])[:4]:
+        for item in branch.get("special_hours") or []:  # all of them: a date left out would seem to have its usual hours
             print(f"  {special_hours_text(item)}")
     for item in payload.get("errors") or []:
         print(f"NOT LISTED: {NETWORKS[item['network']]['name']}: {item['error']}")

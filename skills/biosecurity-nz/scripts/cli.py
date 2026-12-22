@@ -937,8 +937,11 @@ def emit(result: dict[str, Any], as_json: bool) -> None:
         print(f"PIER import requirements for {result.get('commodity')}")
         if result.get("country"):
             print(f"country: {result['country']}")
-        for choice in result.get("type_choices", [])[:10]:
+        choices = result.get("type_choices", [])
+        for choice in choices[:10]:
             print(f"- type {choice['id']}: {choice['type']} / {choice['name']}")
+        if len(choices) > 10:
+            print(f"  and {len(choices) - 10} more types (use --json)")
         for match in result.get("country_matches", []):
             if match.get("status") == "blocked":
                 print(f"  blocked: {match.get('source_url')} ({match.get('reason')})")

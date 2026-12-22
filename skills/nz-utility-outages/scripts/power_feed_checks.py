@@ -143,6 +143,22 @@ def run():
         assert waipa(unclear) == ('unknown', None, True, True), unclear
     assert waipa('Estimated restoration 1:00am Fri 1 January. ', onset='2026-12-31T21:00:00+13:00') == ('planned', '2026-12-31T12:00:00Z', False, False)
     assert waipa('Estimated restoration 2pm Tue 22 December. ', event='Unplanned power outage')[0] == 'current', 'a listed fault stays current'
+    # Regression: a cancellation, which need not repeat the details, stopped every other notice being read.
+    def alerts(kind, refers, *, sent='2026-12-22T10:00:00+13:00', info=''):
+        feed = cap_payload(3)
+        links = list(feed['details'])
+        for n, link in enumerate(links):
+            feed['details'][link] = feed['details'][link].replace('<sent>', f'<identifier>job-{n}</identifier><sender>op</sender><sent>')
+        feed['details'][links[2]] = (f'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><identifier>msg</identifier><sender>op</sender><sent>{sent}</sent>'
+                                     f'<status>Actual</status><msgType>{kind}</msgType><references>{refers}</references>{info}</alert>')
+        return {row['id']: row['status'] for row in parsed('waipa', feed)}
+    job = 'op,job-0,2026-12-20T10:00:00+13:00'
+    assert alerts('Cancel', job) == {'0': 'cancelled', '1': 'unknown'}
+    assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00') == {'0': 'unknown', '1': 'unknown', '2': 'cancelled'}
+    assert alerts('Cancel', job, sent='2026-12-19T10:00:00+13:00') == {'0': 'unknown', '1': 'unknown', '2': 'cancelled'}, 'the notice was sent again later'
+    assert alerts('Ack', job) == {'0': 'unknown', '1': 'unknown'}
+    block = next(iter(cap_payload()['details'].values()))
+    assert alerts('Update', job, info=block[block.index('<info>'):block.index('</alert>')]) == {'1': 'unknown', '2': 'unknown'}, 'an update replaces the old notice'
     # Regression: only the first of several published places could match a search nearby.
     wide = copy.deepcopy(PAYLOADS)
     plan = lambda lat, lon: {'properties': {'Lat': lat, 'Lon': lon}}

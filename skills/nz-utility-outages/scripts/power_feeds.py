@@ -228,22 +228,56 @@ def restoration(text, start):
     return None
 
 
+def read_alerts(details):
+    """Every alert that is a real notice, with those a later Cancel or Update in the feed refers to marked."""
+    alerts = []
+    for link, text in details.items():
+        try:
+            alert = ET.fromstring(text)
+        except ET.ParseError as exc:
+            raise ValueError(f'CAP alert is not XML: {exc}') from exc
+        if alert.tag != f'{CAP}alert':
+            raise ValueError('CAP alert layout changed')
+        # Test and exercise alerts are not outages; Ack and Error only answer another message.
+        if alert.findtext(f'{CAP}status') == 'Actual' and alert.findtext(f'{CAP}msgType') not in ('Ack', 'Error'):
+            alerts.append((link, alert))
+    named = lambda alert: (alert.findtext(f'{CAP}sender'), alert.findtext(f'{CAP}identifier'))
+    sent = lambda alert: when(alert.findtext(f'{CAP}sent')) or ''
+    found, matched = {}, set()
+    for link, alert in alerts:
+        kind = alert.findtext(f'{CAP}msgType')
+        if kind not in ('Cancel', 'Update'):
+            continue
+        about = {tuple(item.split(',')[:2]) for item in (alert.findtext(f'{CAP}references') or '').split()}
+        for other, older in alerts:
+            # An operator can send a notice again under the same name, so only an earlier one is replaced.
+            if other != link and named(older) in about and sent(older) <= sent(alert):
+                matched.add(link)
+                if found.get(other) != 'Cancel':
+                    found[other] = kind
+    return [(link, alert, found.get(link), link in matched) for link, alert in alerts]
+
+
 def parse_cap(utility, payload, meta, now):
     links = cap_links(payload['index'])
     meta['latest_data'] = ET.fromstring(payload['index']).findtext(f'{ATOM}updated')
     if len(links) > len(payload['details']):
         meta['partial_note'] = f'{len(links)} notices listed; only the first {len(payload["details"])} were read.'
     rows = []
-    for link, text in payload['details'].items():
-        try:
-            alert = ET.fromstring(text)
-        except ET.ParseError as exc:
-            raise ValueError(f'CAP alert is not XML: {exc}') from exc
+    for link, alert, replaced_by, matched in read_alerts(payload['details']):
         info = alert.find(f'{CAP}info')
-        if alert.tag != f'{CAP}alert' or info is None:
+        cancels = alert.findtext(f'{CAP}msgType') == 'Cancel'
+        if replaced_by == 'Update' or (cancels and matched):
+            continue  # The newer notice, or the notice now marked cancelled, is listed instead.
+        if cancels and info is None:
+            # A cancellation need not repeat the details. The notice it cancels has left the feed.
+            about = ', '.join(item.split(',')[1] for item in (alert.findtext(f'{CAP}references') or '').split() if ',' in item)
+            rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), 'cancelled', source_status='Cancel',
+                             description=f'Cancels notice {about or "(not named)"}. The feed gives no other details.',
+                             planned=None, updated=alert.findtext(f'{CAP}sent')))
+            continue
+        if info is None:
             raise ValueError('CAP alert layout changed')
-        if alert.findtext(f'{CAP}status') != 'Actual':
-            continue  # Test and exercise alerts are not outages.
         event = info.findtext(f'{CAP}event') or ''
         planned = 'planned' in event.lower() and 'unplanned' not in event.lower()
         # The alert's own expiry is not an end: once work starts it is moved to an hour after each request.
@@ -253,7 +287,7 @@ def parse_cap(utility, payload, meta, now):
         areas = [node.findtext(f'{CAP}areaDesc') or '' for node in info.findall(f'{CAP}area')]
         rings = [[tuple(map(float, pair.split(','))) for pair in node.text.split()] for node in info.findall(f'{CAP}area/{CAP}polygon') if node.text]
         centre = spots((sum(p[1] for p in ring) / len(ring), sum(p[0] for p in ring) / len(ring)) for ring in rings if ring)
-        status = 'cancelled' if alert.findtext(f'{CAP}msgType') == 'Cancel' else window(start, end, now) if planned else 'current'
+        status = 'cancelled' if cancels or replaced_by == 'Cancel' else window(start, end, now) if planned else 'current'
         notes = {}
         begin = datetime.fromisoformat(start.replace('Z', '+00:00')).astimezone(NZ) if start else None
         date_only = planned and begin is not None and (begin.hour, begin.minute) == (0, 0)

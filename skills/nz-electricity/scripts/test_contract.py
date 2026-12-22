@@ -741,6 +741,33 @@ def test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read() -> None
     assert (rc, out) == (6, "") and "PointOfConnection" in err, (rc, err)
 
 
+def test_prices_keep_looking_until_every_period_has_a_price() -> None:
+    """Regression: a file with no rows ended the search, and a blank price hid the price in another file."""
+    date = "2025-12-31"
+    def rows(node: str = "OTA2201", periods=range(1, 49), blank=(), price: str = "100") -> list[tuple[str, str, str, str]]:
+        return [(date, str(n), node, "" if n in blank else price) for n in periods]
+    def ask(month, final, interim) -> dict:
+        def route(url: str) -> bytes:
+            body = month if "/ByMonth/" in url else interim if url.endswith("_I.csv") else final
+            return _price_csv(*body) if body is not None else _fail_404(url)
+        rc, out, err, _ = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], route)
+        assert rc == 0, err
+        return json.loads(out)
+    others = rows("BEN2201")
+    for files in ((others, [], rows()), (rows(blank=(5,)), rows(), None), (rows(periods=(1, 2)), rows(blank=(1,)), None),
+                  (others, rows(blank=(7,)), rows()), (others, others, rows()), ([], [], rows())):
+        data = ask(*files)
+        assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, 100), (data["warnings"], data["sources"])
+    # The final daily price wins, then the month's, then the interim one.
+    data = ask(rows(periods=(1, 2), price="50"), rows(periods=(1,), price="70"), rows(price="90"))
+    assert [row["dollars_per_mwh"] for row in data["prices"]] == [70, 50] + [90] * 46 and data["complete"] is True, data["warnings"]
+    # Blank everywhere is still a gap, and an empty file is not proof that the node code is wrong.
+    data = ask(rows(blank=(5,)), rows(blank=(5,)), rows(blank=(5,)))
+    assert data["complete"] is False and "47 of 48" in data["warnings"][0], data["warnings"]
+    data = ask(others, [], None)
+    assert data["unchecked_dates"] == [date] and "Check the point of connection" not in " ".join(data["warnings"]), data["warnings"]
+
+
 def test_prices_merge_monthly_and_daily_periods() -> None:
     date = "2025-12-31"
     month = [(date, str(period), "OTA2201", "100") for period in range(1, 48)]
@@ -771,7 +798,8 @@ def test_prices_keep_month_rows_when_daily_lacks_the_node() -> None:
         assert rc == 0, err
         data = json.loads(out)
         assert data["count"] == 2 and data["summary"]["average"] == 100, (data["warnings"], seen)
-        assert data["missing_dates"] == [] and "2025-12-31 has 2 of 48" in data["warnings"][0], data["warnings"]
+        assert data["missing_dates"] == [] and "2025-12-31 has 2 of 48" in data["warnings"][-1], data["warnings"]
+        assert data["unchecked_dates"] == ([] if len(daily_body) > 100 else [date]), "a day file with no rows may still be filled in"
 
 
 def test_generation_counts_every_plant_of_a_fuel() -> None:
@@ -896,6 +924,7 @@ def main() -> int:
     test_prices_use_a_day_file_when_the_month_file_lacks_the_day()
     test_prices_try_daily_when_month_covers_only_another_node()
     test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read()
+    test_prices_keep_looking_until_every_period_has_a_price()
     test_prices_merge_monthly_and_daily_periods()
     test_prices_keep_month_rows_when_daily_lacks_the_node()
     test_generation_counts_every_plant_of_a_fuel()

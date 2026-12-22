@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 import urllib.parse
 from typing import Any
 
@@ -12,7 +13,7 @@ from support import ArgumentParser, SkillError, decode, fetch, number, run
 
 API = "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc"
 HOSTS = ("re.jrc.ec.europa.eu",)
-OUT_OF_SERVICE = "https://joint-research-centre.ec.europa.eu/temporary-unavailability-services"  # where PVGIS redirects when it is off
+OUT_OF_SERVICE = "https://joint-research-centre.ec.europa.eu/temporary-unavailability-services_en"  # where PVGIS redirects when it is off
 PUBLISHER = "European Commission, Joint Research Centre (PVGIS)"
 LICENCE = (
     "Free with no restriction on use; acknowledge PVGIS © European Union, Joint Research Centre: "
@@ -60,10 +61,12 @@ def ask(args, bearing: float) -> tuple[str, dict[str, Any]]:
     try:
         text = decode(fetch(url, HOSTS, timeout=30), "PVGIS answer")
     except SkillError as exc:
-        if exc.code == 5 and "HTTP 400" in str(exc):
+        # After "slow down", an HTTP 400 says nothing about the point.
+        if exc.code == 5 and "HTTP 400" in str(exc) and not getattr(exc.__cause__, "limited", False):
             raise SkillError(2, "PVGIS has no land data at that point; it may be over the sea. Try a point slightly inland") from exc
-        if (getattr(exc.__cause__, "refused_redirect", None) or "").startswith(OUT_OF_SERVICE):
-            raise SkillError(5, f"PVGIS is temporarily unavailable. Its notice may say until when: {OUT_OF_SERVICE}_en") from exc
+        sent_to = getattr(exc.__cause__, "refused_redirect", None) or ""
+        if re.sub(r"_[a-z]{2}/?$", "", sent_to) == OUT_OF_SERVICE.removesuffix("_en"):
+            raise SkillError(5, f"PVGIS is temporarily unavailable. Its notice may say until when: {OUT_OF_SERVICE}") from exc
         raise
     try:
         data = json.loads(text)
