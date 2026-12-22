@@ -65,11 +65,14 @@ def local_time(raw, fmt):
 
 
 def parse_arrivals(text):
-    reader = csv.DictReader(io.StringIO(text.lstrip('\ufeff')))
+    try:
+        rows = list(reader := csv.DictReader(io.StringIO(text.lstrip('\ufeff')), strict=True))
+    except csv.Error as exc:
+        raise SkillError(f'Source schema error: damaged Auckland arrivals CSV: {exc}') from exc
     if reader.fieldnames != CSV_FIELDS:
         raise SkillError('Source schema error: expected the 13-column Auckland arrivals CSV')
     records = []
-    for row in reader:
+    for row in rows:
         if None in row or any(value is None for value in row.values()) or not row['Vessel'].strip():
             raise SkillError('Source schema error: malformed Auckland vessel row')
         records.append({

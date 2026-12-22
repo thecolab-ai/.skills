@@ -247,7 +247,7 @@ class Feed:
                 return
             raise GTFSFailure(f'GTFS ZIP is missing {name}')
         with self.z.open(name) as raw, io.TextIOWrapper(raw, encoding='utf-8-sig', newline='') as stream:
-            reader = csv.DictReader(stream)
+            reader = csv.DictReader(stream, strict=True)
             if not reader.fieldnames or not set(FIELDS[name]).issubset(reader.fieldnames):
                 raise GTFSFailure(f'GTFS table {name} has missing required headers')
             for row in reader:
@@ -657,7 +657,7 @@ def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, thresho
                 latest is None or latest.date() >= day and latest.timestamp() >= from_instant)
             if possible if calendar_day else service_day == day and (high is None or high >= threshold):
                 here += 1
-            elif possible and not calendar_day:
+            elif possible and service_day != day and not calendar_day:
                 other += 1
     return here, other
 

@@ -136,6 +136,12 @@ def cut_off_checks():
     whole = (FIXTURES / "detailed-monthly-tla-tenancy-december-2026-excerpt.csv").read_bytes().rstrip()
     code, data = run_cli(["bonds"], {ASSETS + name: whole[: whole.rindex(b",")]})
     assert code == 6, data
+    # Regression: a quote that is never closed took the rows after it into one cell, and they were not missed.
+    lines = whole.split(b"\n")
+    first = lines[1].rstrip(b"\r").rsplit(b",", 1)
+    quoted = b"\n".join([lines[0], first[0] + b',"' + first[1], *lines[2:]]) + b"\n"
+    code, data = run_cli(["bonds"], {ASSETS + name: quoted})
+    assert code == 6 and "not a readable CSV" in data["message"], data
 
 
 def market_rent_checks():

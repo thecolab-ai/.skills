@@ -150,7 +150,7 @@ def parse_row(key: str, raw: dict[str, Any]) -> dict[str, Any] | None:
         parts = [f"{int(float(raw[f]))} m" if text(raw[f]) else None for f in ("start_m", "end_m")]
         names = [text(raw["start_name"]), text(raw["end_name"])]
         record = {"council_status": text(raw["Stats_Text"]) or code, "kind": None, "cause": None,
-                  "description": text(raw["issue"]) or text(raw["notes"]),
+                  "description": "; ".join(dict.fromkeys(t for t in (text(raw["issue"]), text(raw["notes"])) if t)) or None,
                   "section": " to ".join(p for p in parts if p) or None,
                   "between": " and ".join(n for n in names if n) or None,
                   "starts": None, "expected_end": None, "listed_on": day(moment(raw["added_on"]))}
@@ -275,7 +275,7 @@ def road_words(value: str) -> str:
 
 def names_road(wanted: str, row: dict[str, Any]) -> str | None:
     """Where an entry names this road: its own "road" field, or only the council's other text. One entry can close several roads."""
-    if road_words(wanted) in road_words(row["road"]):
+    if f" {road_words(wanted)}" in f" {road_words(row['road'])}":  # from the start of a word: "Main Road" is not "Domain Road"
         return "road"
     for field in ("description", "between", "section"):
         if f" {road_words(wanted)} " in f" {road_words(row[field] or '')} ":
@@ -420,6 +420,8 @@ def human(rows: list[dict[str, Any]], meta: dict[str, Any]) -> None:
             continue
         where = f" ({row['section']})" if row["section"] else ""
         print(f"{row['road']}{where}, {row['publisher']}: {row['council_status']} [{row['category']}]")
+        if row.get("road_named_in") == "between":
+            print(f"  between {row['between']}")
         if row["description"]:
             print(f"  {row['description']}{'...' if row.get('description_cut_short') else ''}")
         dates = [f"{label} {row[key]}" for label, key in (("from", "starts"), ("expected to end", "expected_end"),

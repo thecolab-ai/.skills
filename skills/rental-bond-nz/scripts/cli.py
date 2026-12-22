@@ -193,11 +193,14 @@ def fetch_json(url: str, timeout: int, headers: dict[str, str] | None = None) ->
 def fetch_csv_rows(url: str, timeout: int, required: set[str]) -> tuple[list[dict[str, str]], str]:
     raw, final_url = fetch_bytes(url, timeout=timeout)
     with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8-sig", errors="replace", newline="") as text:
-        reader = csv.DictReader(text)
-        missing = sorted(required - set(reader.fieldnames or []))
-        if missing:
-            raise SourceChanged(f"source schema changed: {final_url} has no column(s) {', '.join(missing)}")
-        rows = list(reader)
+        try:
+            reader = csv.DictReader(text, strict=True)
+            missing = sorted(required - set(reader.fieldnames or []))
+            if missing:
+                raise SourceChanged(f"source schema changed: {final_url} has no column(s) {', '.join(missing)}")
+            rows = list(reader)
+        except csv.Error as exc:
+            raise SourceChanged(f"source schema changed: {final_url} is not a readable CSV: {exc}") from exc
     if not rows:
         raise SourceChanged(f"source schema changed: {final_url} has no data rows")
     if any(None in row or None in row.values() for row in rows):

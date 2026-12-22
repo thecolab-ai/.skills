@@ -115,6 +115,14 @@ def check_rows() -> None:
     _code, payload = invoke("closures", "--council", "waitaki", "--road", "Short St")
     check([(r["road"], r["road_named_in"]) for r in payload["results"]] == [("BRIDGE ROAD", "description")], payload["results"])
     check(any("filed under another road" in w for w in payload["meta"]["warnings"]), payload["meta"])
+    # Regression: Tararua's notes were dropped when it also gave an issue, and "Main Road" matched "Domain Road".
+    server = Server()
+    entry = server.data["tararua"]["features"][0]["attributes"]
+    entry.update(road_name="Domain Road", issue="Washout", notes="Pahiatua Track also closed at the junction")
+    _code, payload = invoke("closures", "--council", "tararua", "--road", "Pahiatua Track", server=server)
+    check([(r["road"], r["description"]) for r in payload["results"]] == [("Domain Road", "Washout; Pahiatua Track also closed at the junction")], payload["results"])
+    for asked, found in (("Main Road", 0), ("Domain Road", 1), ("Domain", 1)):
+        check(len(invoke("closures", "--council", "tararua", "--road", asked, server=server)[1]["results"]) == found, asked)
     _code, payload = invoke("closures", "--road", "Nowhere Road")
     check(payload["results"] == [] and any("cut short" in w for w in payload["meta"]["warnings"]), payload["meta"])
     _code, payload = invoke("closures", "--near", "176.35,-40.41", "--radius", "5000")

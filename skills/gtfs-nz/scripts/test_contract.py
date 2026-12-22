@@ -223,6 +223,9 @@ def untimed_checks(source, check, tmp, weekday, trips):
     # Regression: a service-date answer counted a pick-up that was over before the time asked for.
     passed = lambda time: ask('07:30:00', '07:50:00', '--date', '2026-10-06', '--time', time, leaves='08:10:00')[0]
     check([passed(time) for time in ('07:00', '07:45', '08:00')] == [1, 1, 0], 'an untimed pick-up before --time is not counted on a service date')
+    # Regression: when the clocks go back, a trip of the date asked for was said to belong to a neighbouring date.
+    count, warnings = ask('01:00:00', '01:15:00', '--date', '2026-04-05', '--time', '01:30', runs='20260405', starts='20260401')
+    check(count == 0 and 'neighbouring' not in warnings, 'a trip of the date asked for is never called a neighbouring one')
     # Regression: a bus that reaches the next timed stop at 23:55 and waits there until 00:05 was counted for the next day.
     check([ask('23:30:00', '23:55:00', '--date', f'2026-10-0{on}', '--calendar-day', leaves='24:05:00')[0] for on in (6, 7)] == [1, 0],
           'an untimed pick-up is over before the bus arrives at the next timed stop, not before it leaves')
