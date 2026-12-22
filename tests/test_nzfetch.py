@@ -984,10 +984,11 @@ class NzfetchTests(unittest.TestCase):
 
     def test_allowlist_redirect_handler_rejects_undeclared_host(self):
         handler = nzfetch._AllowlistRedirectHandler(frozenset({"example.test"}))
-        with self.assertRaisesRegex(nzfetch.FetchError, "declared allowlist"):
+        with self.assertRaisesRegex(nzfetch.FetchError, "declared allowlist") as caught:
             handler.redirect_request(
                 object(), None, 302, "Found", {}, "https://attacker.example/collect"
             )
+        self.assertEqual(caught.exception.refused_redirect, "https://attacker.example/collect")
 
     def test_allowlist_redirect_handler_rejects_credentials_on_origin_change(self):
         handler = nzfetch._AllowlistRedirectHandler(

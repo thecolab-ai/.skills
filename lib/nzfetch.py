@@ -138,12 +138,15 @@ class FetchError(Exception):
     could not be reached or timed out, not when its reply could not be used.
     ``limited`` is True when any attempt was told to slow down, even if that wait is
     over by now: a 404 on the retry is then no proof that the file is missing.
+    ``refused_redirect`` is where the source tried to send the request when that host is
+    not declared, so a skill can recognise its source's own "out of service" page.
     """
 
     status: int | None = None
     retry_after: str | None = None
     no_answer: bool = False
     asked_to_wait: bool = False
+    refused_redirect: str | None = None
 
     @property
     def limited(self) -> bool:
@@ -589,7 +592,11 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if self.allowed_hosts is not None:
-            _validate_outbound_url(newurl, self.allowed_hosts)
+            try:
+                _validate_outbound_url(newurl, self.allowed_hosts)
+            except FetchError as exc:
+                exc.refused_redirect = newurl
+                raise
         old = urllib.parse.urlparse(req.full_url)
         new = urllib.parse.urlparse(newurl)
         old_scheme = old.scheme.lower()

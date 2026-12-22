@@ -115,6 +115,12 @@ def run() -> None:
     assert call(change("meta", "outputs", "totals", "variables", "E_y", "units", value="MWh/y"), *ask)[0] == 6
     assert call(change("outputs", value={}), *ask)[0] == 6
     check_source_failures(*ask)
+    for page, said in (("temporary-unavailability-services_en", True), ("new-pvgis_en", False)):  # only its notice is an outage
+        moved = support.nzfetch.FetchError("outbound URL host is not in the declared allowlist: 'joint-research-centre.ec.europa.eu'")
+        moved.refused_redirect = f"https://joint-research-centre.ec.europa.eu/{page}"
+        code, data = call(raises(moved), *ask)
+        message = data["error"]["message"]
+        assert code == 5 and ("temporarily unavailable" in message, "allowlist" in message) == (said, not said), message
     print("[PASS] an answer for different inputs, or in another shape, is an error")
 
 

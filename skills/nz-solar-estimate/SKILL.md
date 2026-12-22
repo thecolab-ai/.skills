@@ -67,6 +67,6 @@ you assumed.
   PVGIS – © European Union, Joint Research Centre" with the results
   (<https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/general-information/usage-conditions-data-protection_en>).
 
-Exit codes: 2 bad input or a point over the sea, 4 blocked, 5 source down, 6 source
-changed. See [references/source-notes.md](references/source-notes.md). Check with
+Exit codes: 2 bad input or a point over the sea, 4 blocked, 5 source down (PVGIS
+sends requests to a notice page while it is out of service), 6 source changed. See [references/source-notes.md](references/source-notes.md). Check with
 `scripts/test_contract.py` (offline) and `scripts/smoke_test.py` (live).

@@ -12,6 +12,7 @@ from support import ArgumentParser, SkillError, decode, fetch, number, run
 
 API = "https://re.jrc.ec.europa.eu/api/v5_3/PVcalc"
 HOSTS = ("re.jrc.ec.europa.eu",)
+OUT_OF_SERVICE = "https://joint-research-centre.ec.europa.eu/temporary-unavailability-services"  # where PVGIS redirects when it is off
 PUBLISHER = "European Commission, Joint Research Centre (PVGIS)"
 LICENCE = (
     "Free with no restriction on use; acknowledge PVGIS © European Union, Joint Research Centre: "
@@ -61,6 +62,8 @@ def ask(args, bearing: float) -> tuple[str, dict[str, Any]]:
     except SkillError as exc:
         if exc.code == 5 and "HTTP 400" in str(exc):
             raise SkillError(2, "PVGIS has no land data at that point; it may be over the sea. Try a point slightly inland") from exc
+        if (getattr(exc.__cause__, "refused_redirect", None) or "").startswith(OUT_OF_SERVICE):
+            raise SkillError(5, f"PVGIS is temporarily unavailable. Its notice may say until when: {OUT_OF_SERVICE}_en") from exc
         raise
     try:
         data = json.loads(text)
