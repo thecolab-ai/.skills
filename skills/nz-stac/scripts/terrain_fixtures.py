@@ -235,13 +235,19 @@ def checks(auckland_dem, offline):
     old, new, undated = ({"start_datetime": "2010-01-01T00:00:00Z", "end_datetime": "2010-02-01T00:00:00Z"},
                          {"start_datetime": "2020-12-14T11:00:00Z", "end_datetime": "2024-01-29T11:00:00Z"}, {})
 
-    def national_point(selector, local, height, own=sheet_dates):
+    def national_point(selector, local, height, own=sheet_dates, neighbour=None):
         surveys = {f"{base}a/s{i}/dem_1m/2193/BA31_10000_0505.json": {"properties": props} for i, props in enumerate(local)}
         item = {"properties": own, "links": [{"rel": "derived_from", "href": u.replace(base, "s3://nz-elevation/")} for u in surveys]}
         dated = lambda: {"latest_data": "2025-05-05T00:00:00Z"}
         found = {"command": "tiles", "collection": selector, "bbox": [174.72, -36.9] * 2, "count": 1, "truncated": False,
                  "latest_data": "2026-05-02T12:00:00Z", "source_url": base,
                  "tiles": [{"id": "BA31", "collection": selector, "source_url": base + "a/own/BA31.json", **dated(), "cog_assets": [{"url": base + "BA31.tiff", **dated()}]}]}
+        if neighbour is not None:
+            neighbour_url = base + "a/own/BA32.json"
+            surveys[neighbour_url] = {"properties": neighbour, "links": []}
+            found["tiles"].append({"id": "BA32", "collection": selector, "source_url": neighbour_url,
+                                   **dated(), "cog_assets": [{"url": base + "BA32.tiff", **dated()}]})
+            found["count"] = 2
         run = lambda *extra: ["cli.py", "point", "--lon", "174.72", "--lat", "-36.9", "--collection", selector, *extra]
         texts = []
         for argv in (run("--json"), run("--format", "geojson"), run()):
@@ -251,6 +257,8 @@ def checks(auckland_dem, offline):
                     patch.object(dem, "Cog") as cog, patch("sys.argv", argv), contextlib.redirect_stdout(out):
                 cog.return_value.value.return_value = height
                 check(cli.main() == 0, "point runs")
+                if neighbour is not None:
+                    cog.assert_called_once_with(base + "BA31.tiff")
             texts.append(out.getvalue())
         record, shape = json.loads(texts[0]), json.loads(texts[1])
         check(shape["latest_data"] == shape["features"][0]["properties"]["latest_data"] == record["latest_data"], "GeoJSON gives the same date as JSON")
@@ -278,6 +286,18 @@ def checks(auckland_dem, offline):
         check(record["latest_data"] == record["local_latest_survey"] == record["tiles"][0]["latest_data"] == latest and record["local_capture_certain"] == bool(latest)
               and record["collection_latest_data"] == "2026-05-02T12:00:00Z", "a regional tile is dated by itself, never by its collection")
 
+    earlier = {"datetime": "2021-01-01T00:00:00Z"}
+    for own, latest in ((earlier, earlier["datetime"]), (undated, None)):
+        record, text = national_point(region, [], 5.374, own, neighbour=new)
+        check(record["sampling_status"] == "sampled" and record["elevation"] == 5.374
+              and record["tiles"][1]["latest_data"] == newest, "the newer touching tile remains visible")
+        check(record["latest_data"] == record["local_latest_survey"] == latest
+              and record["local_capture_certain"] == (latest is not None),
+              "only the tile that supplied the height can date the cell")
+        if latest is None:
+            check("dates are incomplete" in record["local_capture_note"] and record["local_capture_note"] in text,
+                  "an undated sampled tile has an uncertainty reason")
+
     # Point elevation: read, missing, unsupported and unreachable are four different answers.
     class Fake:
         answer = 47.287
@@ -295,6 +315,14 @@ def checks(auckland_dem, offline):
         Fake.answer = None
         point = cli.point_result(auckland_dem, 174.72, -36.9)
         check(point["sampling_status"] == "nodata" and point["elevation"] is None, "point nodata is not a height")
+        Fake.answer = dem.RasterError("Elevation file does not use LERC compression", 7)
+        point = cli.point_result(auckland_dem, 174.72, -36.9)
+        check(point["sampling_status"] == "sampling_required" and point["elevation"] is None
+              and "gdallocationinfo" in point["tiles"][0]["gdal_command"], "unsupported compression offers GDAL sampling")
+        check(point["latest_data"] is None and point["local_capture_certain"] is False
+              and "still needs sampling" in point["local_capture_note"], "an unsampled cell has no confirmed capture date")
+        check(point["survey_dates_complete"] and point["local_latest_survey"] == point["surveys"][0]["capture_end"]
+              == "2024-06-26T12:00:00Z", "capture evidence is available before sampling")
         Fake.answer = dem.RasterError("network error: down", 5)
         fails(lambda: cli.point_result(auckland_dem, 174.72, -36.9), 5, "unreachable elevation file is an error")
         out = io.StringIO()

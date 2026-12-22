@@ -635,6 +635,8 @@ def local_capture(status, surveys, complete):
     if status in ("no_tile", "nodata"):
         return False, None, "This collection has no height at this point, so there is no capture date for one."
     newest = max((s["capture_end"] for s in surveys if s["capture_end"]), default=None)
+    if status == "sampling_required":
+        return False, newest, "The cell still needs sampling before its capture date can be assigned."
     if len(surveys) == 1 and complete:
         return True, newest, f"The one survey here was captured {surveys[0]['capture_start']} to {newest}."
     reasons = []
@@ -657,10 +659,12 @@ def point_result(value, lon, lat):
     national = summary["collection"] == NATIONAL_DEM
     east, north = nztm(lon, lat)
     status, elevation, note, parts = "no_tile", None, "No tile in this collection touches the point.", []
+    sampled_part = None
     for tile in result["tiles"]:
         cog = tile["cog_assets"][0]["url"]
         tile["gdal_command"] = f"gdallocationinfo -valonly -wgs84 {shlex.quote('/vsicurl/' + cog)} {lon} {lat}"
-        parts.append(tile_surveys(tile, east, north))
+        part = tile_surveys(tile, east, north)
+        parts.append(part)
         if elevation is not None:
             continue
         try:
@@ -673,11 +677,12 @@ def point_result(value, lon, lat):
             continue
         if found is not None:
             status, elevation = "sampled", round(found, 3)
+            sampled_part = part
             note = "Value of the single source cell that contains the point; no interpolation."
         elif status == "no_tile":
             status = "nodata"
             note = "The tile has no elevation at this point. No coarser map was substituted."
-    surveys, complete = merge_surveys(parts)
+    surveys, complete = merge_surveys([sampled_part] if sampled_part is not None else parts)
     certain, newest, capture_note = local_capture(status, surveys, complete)
     # The collection's own date is its newest survey anywhere in the country, so it cannot date this cell.
     return {**result, "latest_data": newest if certain else None, "collection_latest_data": result["latest_data"],

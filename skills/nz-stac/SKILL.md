@@ -85,12 +85,14 @@ Every data command supports `--json`. `tiles`, `point` and `pairs` also support
 
 ## Point dates
 
-- `latest_data` is the end of the survey that supplied the cell. It is null when
-  that is not certain or there is no height.
-- `local_capture_certain` is true only when one dated survey covers the point.
-  Otherwise pass on `local_capture_note`, which says why.
-- `local_latest_survey` is the newest known survey end at the point. When capture
-  is uncertain, the height may come from another survey in `surveys`.
+- `latest_data` is the capture end for a sampled cell with a single known,
+  dated source survey. If the cell still needs sampling, has no height, or
+  has uncertain survey attribution, `latest_data` is null and
+  `local_capture_certain` is false. Pass on the reason in `local_capture_note`.
+- For a sampled cell, `surveys` describes the source surveys for the tile that
+  supplied the height. `local_latest_survey` is the newest known end among them.
+  When sampling is required, these fields retain capture evidence from the
+  touching tiles.
 - `collection_latest_data` is the newest survey anywhere in the collection, and
   `sheet_latest_data` the newest on that map sheet. Never quote either as the
   date of the height.
