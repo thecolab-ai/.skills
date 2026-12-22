@@ -197,6 +197,47 @@ RANGE_RE = re.compile(RANGE, re.IGNORECASE)
 End = tuple[int, str]
 
 
+# One spelling for each kind of road, so "Rd" is "Road" but "Miranda Road" is not "Miranda Street".
+SHORT = {
+    "alley": "aly", "avenue": "ave", "av": "ave", "boulevard": "blvd", "circle": "cir", "close": "cl", "court": "ct", "crescent": "cres",
+    "cr": "cres", "drive": "dr", "drv": "dr", "esplanade": "esp", "gardens": "gdns", "grove": "gr", "grv": "gr", "heights": "hts", "highway": "hwy",
+    "lane": "ln", "mount": "mt", "parade": "pde", "place": "pl", "quay": "qy", "road": "rd", "saint": "st", "square": "sq", "street": "st",
+    "str": "st", "terrace": "tce", "ter": "tce", "terr": "tce", "track": "trk", "walk": "wlk",
+    "north": "n", "nth": "n", "south": "s", "sth": "s", "east": "e", "west": "w", "upper": "upr", "lower": "lwr", "extension": "extn", "ext": "extn",
+}
+ROAD_TYPES = {"aly", "ave", "blvd", "cir", "cl", "ct", "cres", "dr", "esp", "gdns", "gr", "hts", "hwy", "ln", "pde", "pl", "qy", "rd", "sq", "st",
+              "tce", "trk", "wlk", "way", "rise", "mews", "row", "view", "bank", "beach", "pass", "steps", "mile", "cove", "line", "parkway", "bay"}
+ROAD_ENDS = {"n", "s", "e", "w", "upr", "lwr", "extn", "central"}
+
+
+def road_words(value: str | None) -> list[str]:
+    text = re.sub(r"\b(?:sh|state (?:highway|hwy)) ?(?=\d)", "sh ", words(value))
+    return [SHORT.get(word, word) for word in text.split()]
+
+
+def compare_road(address: dict[str, Any], council_address: str) -> str:
+    """Is the council's address on this road? The whole name counts: Main Road South is not Main Road."""
+    base, full = road_words(address.get("road_name")), road_words(address.get("full_road_name"))
+    if not full or full[:len(base)] != base:  # "Te Ara Karoiroa" is filed under "Karoiroa"
+        base = full or base
+    kind = full[len(base):]
+    shown = road_words(council_address)
+    # The road starts at the first word that isn't part of the number: "Unit 2 - 13", "51 L - 71", "1/349 & 329".
+    start = next((n for n, word in enumerate(shown) if not (word.isdigit() or re.fullmatch(r"[a-z]?\d+[a-z]?|unit|flat|apartment|apt", word)
+                                                          or (len(word) == 1 and shown[n:n + len(base)] != base))), len(shown))
+    if not base or shown[start:start + len(base)] != base:
+        return "different"
+    after = shown[start + len(base):]
+    places = [road_words(part) for field in ("suburb_locality", "town_city", "territorial_authority")
+              for part in (address.get(field) or "").split("/") if part]
+    if after[:len(kind)] == kind:
+        after = after[len(kind):]
+        # "Main Road South Dunedin" can be Main Road in South Dunedin; "Main Road South" cannot be told from another road.
+        another = bool(after) and after[0] in ROAD_ENDS | (set() if kind else ROAD_TYPES)
+        return "unknown" if another and not any(after[:len(place)] == place for place in places) else "same"
+    return "different" if kind and after and after[0] in ROAD_TYPES and after[0] != kind[0] else "unknown"
+
+
 def high_suffix(address: dict[str, Any]) -> str:
     """LINZ gives the letter on the upper end of a range ("1A-7A") only in the full address."""
     found = re.search(rf"-\s*{address.get('address_number_high')}([A-Za-z])\b", address.get("full_address") or "")
@@ -221,12 +262,19 @@ def covers(shown: re.Match | None, unit: str, first: End, last: End) -> bool:
 
 def compare_address(address: dict[str, Any], council_address: str | None, dash_is_unit: bool = False) -> str:
     """Does the council's address for this land agree with the one asked for? 'same', 'different' or 'unknown'."""
+    number = compare_number(address, council_address, dash_is_unit)
+    if number is None:
+        return "unknown"
+    checks = {number, compare_road(address, council_address or "")}
+    return "different" if "different" in checks else "unknown" if "unknown" in checks else "same"
+
+
+def compare_number(address: dict[str, Any], council_address: str | None, dash_is_unit: bool) -> str | None:
+    """The same for the number alone, or None when either side has no number."""
     shown = (council_address or "").translate(PLAIN).strip()
     slash, word, dash, plain = (pattern.match(shown) for pattern in (SLASH_RE, WORD_RE, DASH_RE, RANGE_RE))
     if not (slash or word or dash or plain) or not address.get("address_number"):
-        return "unknown"
-    if f" {words(address.get('road_name'))} " not in f" {words(council_address)} ":
-        return "different"
+        return None
     first = (address["address_number"], (address.get("address_number_suffix") or "").upper())
     last = (address["address_number_high"], high_suffix(address)) if address.get("address_number_high") else first
     asked = (re.sub(r"\s", "", address.get("unit") or "").upper(), first, last)

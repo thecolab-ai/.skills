@@ -69,7 +69,7 @@ Waimate and part of Waitaki. Any other council is an error that lists the covere
 - `different_address`: the council lists that land only under another address, for example a neighbouring flat, or one number of a range such as 63-65. Don't
   give that value as the answer. `address_check` shows this row by row.
 - `unconfirmed_address`: the council's row has no address, or one that can be read two ways ("12 - 16 Union Street" may be flat 12 at
-  number 16, or numbers 12 to 16). Confirm it before giving the value.
+  number 16, or numbers 12 to 16), or its road name can't be told from another ("Main Road" and "Main Road South"). Confirm it before giving the value.
 - A value listed in `zero_in_source` was 0 in the source. That can mean exempt or not loaded, so report it as unknown.
 - `found_without_values` and `no_rating_unit` mean unknown, not zero. The status is about valuations: a row can still give rates, so
   check its `address_check` before using them.

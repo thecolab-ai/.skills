@@ -212,6 +212,7 @@ class Feed:
         self.cached = cached
         self._validity = None
         self.not_cached = None
+        self.unreadable = None
         self.z = zipfile.ZipFile(path)
         try:
             names = self.z.namelist()
@@ -482,7 +483,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
         except (UnicodeError, csv.Error) as exc:
             raise GTFSFailure('Could not parse GTFS tables; expected UTF-8 CSV', 6) from exc
         identity = fingerprint(candidate.z.fp)
-        problem = candidate.problem()
+        problem = candidate.unreadable = candidate.problem()
         if problem:
             candidate.not_cached = f'The download was not cached, because part of it cannot be read: {problem}'
         elif not cache_is_ours(key, target, sidecar):
@@ -852,6 +853,8 @@ def feed_status(args):
             try:
                 meta.update(feed.provenance())
                 feed.require_current()
+                if feed.unreadable:
+                    raise GTFSFailure(f'Part of this feed cannot be read: {feed.unreadable}. Commands that need that part fail; others may still answer')
                 meta.update(status='available', cached=feed.cached,
                             zip_bytes=os.fstat(feed.z.fp.fileno()).st_size,
                             tables=feed.z.namelist(), warnings=feed.warnings())
@@ -938,6 +941,8 @@ def human(out):
     for row in out['results']:
         if 'status' in row:
             print(f"{row['feed']}: {row['name']} — {row['status']}; {json.dumps(row.get('latest_data', {}))}")
+            for warning in row.get('warnings', []):
+                print('  Warning: ' + warning)
         elif 'departure_time' in row:
             terminal = ' (terminal arrival)' if row['terminates'] else ''
             condition = {'2': ' (only if you phone the operator first)', '3': ' (only if you arrange it with the driver)'}.get(row.get('pickup_type'), '')

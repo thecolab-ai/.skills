@@ -148,7 +148,7 @@ ADDRESS_FIELDS = [
 UNIT_WORDS = r"(?:flat|unit|apartment|apt)"
 # Everything before the first real word: numbers, dashes, slashes and letters standing alone.
 HEAD_RE = re.compile(rf"(?:{UNIT_WORDS}(?![a-z]))?(?:[^a-z]|(?<![a-z])[a-z](?![a-z]))*")
-DASH_UNIT_RE = re.compile(rf"(?P<word>{UNIT_WORDS}\s*)?(?P<unit>[a-z]?\d+[a-z]?|[a-z])(?P<dash>\s*-\s*)(?=(?P<number>\d+))")
+DASH_UNIT_RE = re.compile(rf"(?:{UNIT_WORDS}\s*)?(?P<unit>[a-z]?\d+[a-z]?|[a-z])\s*-\s*(?=\d)")
 
 
 def readings(query: str) -> list[tuple[str, int, list[str]]]:
@@ -159,9 +159,8 @@ def readings(query: str) -> list[tuple[str, int, list[str]]]:
     spellings = [text, joined]
     for spelling in (text, joined):
         dash = DASH_UNIT_RE.match(spelling)
-        # "12-16" is a range. With spaces round the dash, a unit word or the higher number first, it can be a flat.
-        if dash and (dash["word"] or dash["dash"] != "-" or dash["unit"].isalpha()
-                     or int(re.sub(r"\D", "", dash["unit"])) > int(dash["number"])):
+        # "12-16" can be a range or flat 12 at number 16. Both are looked up, and a note says when the flat was found.
+        if dash:
             spellings.append(f"{dash['unit']}/{spelling[dash.end():]}")
     out: list[tuple[str, int, list[str]]] = []
     failure = None
@@ -199,7 +198,8 @@ def split_address(query: str) -> tuple[str, int, list[str]]:
 def postcode_note(query: str) -> str:
     """LINZ addresses have no postcode, so one that was typed is dropped. Say so wherever it was written."""
     text = fold(query).strip()
-    dropped = [w for w in tokens(text)[1:] if re.fullmatch(r"\d{4}", w)]
+    after_number = text[len(HEAD_RE.match(text)[0]):]  # "Flat 2, 1000 Main Road" has a street number, not a postcode
+    dropped = [w for w in tokens(after_number) if re.fullmatch(r"\d{4}", w)]
     return f"The postcode you gave ({dropped[-1]}) was not checked." if dropped else ""
 
 
@@ -246,6 +246,9 @@ def road_length(words: list[str], name: str) -> int:
     if road and words[: len(road)] == road:
         return len(road)
     if "'" in name.translate(PLAIN):  # "D Urville" and "O' Connell" are D'Urville and O'Connell
+        split = tokens(name.translate(PLAIN).replace("'", " "))  # "Nor East" is Nor'East, though "east" is shortened to "e"
+        if words[: len(split)] == split:
+            return len(split)
         for count in range(1, len(words) + 1):
             if "".join(words[:count]) == "".join(road):
                 return count

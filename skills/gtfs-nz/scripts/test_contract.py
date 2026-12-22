@@ -495,6 +495,13 @@ def fixture_checks():
                             test = cli.get_feed('at', folder)
                         check(not test.cached, 'a damaged saved copy is downloaded again')
                         test.close()
+            # Regression: a feed with one damaged table was listed as available, and the text gave no hint.
+            broken = damaged_zip(current_bytes(), 'shapes.txt')
+            with tempfile.TemporaryDirectory() as fresh, mock.patch.object(cli.OPENER, 'open', side_effect=lambda *_a, **_k: io.BytesIO(broken)):
+                for argv, wanted in ((['feeds', '--feed', 'at'], 6), (['feeds', '--feed', 'at', '--json'], 6), (['stops', '--feed', 'at', '--json'], 0)):
+                    with contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()) as failed:
+                        code = cli.main([*argv, '--cache-dir', fresh])
+                    check(code == wanted and 'cannot be read' in shown.getvalue() + failed.getvalue(), f'damaged shapes.txt: {" ".join(argv)} is exit {wanted} and says so')
             with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())) as transport:
                 test = cli.get_feed('at', cached, max_age=0)
                 try:

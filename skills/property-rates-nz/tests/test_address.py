@@ -25,11 +25,16 @@ STRATFORD = {"Property_Address": "63 Miranda Street STRATFORD", "Assessment": "1
 
 def place(status="one_match", area="Stratford District", number=63, road="Miranda", unit=None, suffix=None, high=None):
     row = {"full_address": f"{number}{f'-{high}' if high else ''} {road} Street", "address_number": number, "address_number_high": high, "address_number_suffix": suffix, "unit": unit,
-           "road_name": road, "territorial_authority": area, "lat": -39.34, "lon": 174.28}
+           "road_name": road, "full_road_name": road if road == "The Octagon" else f"{road} Street", "territorial_authority": area, "lat": -39.34, "lon": 174.28}
     count = {"one_match": 1, "several_matches": 2, "no_match": 0}[status]
     return {"meta": {"source_url": "https://services.arcgis.com/", "publisher": "LINZ", "retrieved_at": "2026-12-22T00:00:00Z"},
             "results": [row] * count, "match_status": status, "total_matches": count, "similar": [] if count else [row],
             "total_similar": 0 if count else 1, "notes": []}
+
+
+def compare(address, shown, dash_is_unit=False):
+    """The LINZ row always has the full road name. These tests are about the rest, so it is filled in."""
+    return councils.compare_address({"full_road_name": f"{address['road_name']} Street", **address}, shown, dash_is_unit)
 
 
 def run(rows, found=None, code=0, argv=("rates", "--address", "63 Miranda Street, Stratford", "--json"), **layer):
@@ -154,7 +159,7 @@ class AddressTests(unittest.TestCase):
         base = {"address_number": 13, "address_number_suffix": None, "unit": "2", "road_name": "Hobson"}
         for shown, answer in (("2/13 Hobson Street", "same"), ("Unit 2/13 Hobson St", "same"), ("3/13 Hobson Street", "different"),
                               ("13 Hobson Street", "different"), ("2/13 Other Road", "different"), ("Hobson Street", "unknown"), (None, "unknown")):
-            self.assertEqual(councils.compare_address(base, shown), answer, shown)
+            self.assertEqual(compare(base, shown), answer, shown)
 
     def test_a_dash_can_split_a_flat_from_its_number(self):
         # Regression: "2 - 1 Green Street" is how Dunedin and New Plymouth write 2/1, and it was read as another address.
@@ -162,35 +167,55 @@ class AddressTests(unittest.TestCase):
         for shown, answer in (("2 - 1 Green Street Mosgiel", "same"), ("2 \u2013 1 Green Street Mosgiel", "same"), ("3 - 1 Green Street Mosgiel", "different"), ("2 - 1 A Green Street", "different"),
                               ("1 Green Street Mosgiel", "different"), ("2/1 Green Street", "same"), ("Unit 2 - 1 Green Street", "same"), ("Unit 2, 1 Green Street", "same")):
             for dash_is_unit in (True, False):
-                self.assertEqual(councils.compare_address(flat, shown, dash_is_unit), answer, shown)
-        lettered = {"address_number": 71, "unit": "51L", "road_name": "Barrett"}
-        self.assertEqual(councils.compare_address(lettered, "51 L - 71 Barrett Road, NEW PLYMOUTH", True), "same")
+                self.assertEqual(compare(flat, shown, dash_is_unit), answer, shown)
+        lettered = {"address_number": 71, "unit": "51L", "road_name": "Barrett", "full_road_name": "Barrett Road"}
+        self.assertEqual(compare(lettered, "51 L - 71 Barrett Road, NEW PLYMOUTH", True), "same")
         # The whole of number 16 is not flat 12's, whichever way the council writes it.
         whole = {"address_number": 16, "road_name": "Union"}
-        self.assertEqual(councils.compare_address(whole, "12 - 16 Union Street", True), "different")
-        self.assertEqual(councils.compare_address(whole, "12 - 16 Union Street"), "unknown")
-        self.assertEqual(councils.compare_address(whole, "12-16 Union Street"), "same")
-        self.assertEqual(councils.compare_address({**whole, "unit": "12"}, "12 - 16 Union Street"), "same")
+        self.assertEqual(compare(whole, "12 - 16 Union Street", True), "different")
+        self.assertEqual(compare(whole, "12 - 16 Union Street"), "unknown")
+        self.assertEqual(compare(whole, "12-16 Union Street"), "same")
+        self.assertEqual(compare({**whole, "unit": "12"}, "12 - 16 Union Street"), "same")
         both = {"address_number": 136, "address_number_high": 138, "road_name": "High", "full_address": "136-138 High Street, Hawera"}
-        self.assertEqual(councils.compare_address(both, "136 - 138 High Street, Hawera 4610"), "same")
+        self.assertEqual(compare(both, "136 - 138 High Street, Hawera 4610"), "same")
         found = place(area="Dunedin City", number=1, road="Green", unit="2")
         data = json.loads(run([{**DUNEDIN, "Formatted_address": "2 - 1 Green Street Mosgiel      "}], found)[1])
         self.assertEqual((data["lookup_status"], data["results"][0]["address_check"]), ("found", "same"))
 
     def test_a_council_can_leave_out_the_apostrophe(self):
-        address = place(number=4, road="D'Urville")["results"][0]
+        address = {**place(number=4, road="D'Urville")["results"][0], "full_road_name": "D'Urville Place"}
         for shown, check in (("4 DURVILLE PLACE", "same"), ("4 Durham Place", "different")):
-            self.assertEqual(councils.compare_address(address, shown), check, shown)
+            self.assertEqual(compare(address, shown), check, shown)
+
+    def test_the_whole_road_name_has_to_agree(self):
+        # Regression: only "Miranda" was compared, so 63 Miranda Road confirmed a value for 63 Miranda Street.
+        def check(name, full, shown, **area):
+            return councils.compare_address({"address_number": 63, "road_name": name, "full_road_name": full, **area}, shown)
+
+        for name, full, shown, answer in (
+                ("Miranda", "Miranda Street", "63 Miranda Road", "different"), ("Miranda", "Miranda Street", "63 Miranda St STRATFORD", "same"),
+                ("Miranda", "Miranda Street", "63 Miranda", "unknown"), ("Miranda", "Miranda Street", "63 Upper Miranda Street", "different"),
+                ("Main", "Main Road", "63 Main Road South", "unknown"), ("Main", "Main Road", "63 Main Rd Sth", "unknown"),
+                ("Main", "Main Road South", "63 Main Road", "unknown"), ("Main", "Main Road South", "63 MAIN RD STH LEVIN", "same"),
+                ("The Octagon", "The Octagon", "63 The Octagon Dunedin", "same"), ("Broadway", "Broadway", "63 Broadway Avenue", "unknown"),
+                ("Karoiroa", "Te Ara Karoiroa", "63 Te Ara Karoiroa", "same"), ("3", "State Highway 3", "63 SH3", "same"), ("3", "State Highway 3", "63 State Highway 45", "different"),
+                ("Saint Johns", "Saint Johns Road", "63 St Johns Rd", "same"), ("Mount Eden", "Mount Eden Road", "63 Mt Eden Rd", "same")):
+            self.assertEqual(check(name, full, shown), answer, (full, shown))
+        self.assertEqual(check("Main", "Main Road", "63 Main Road South Dunedin", suburb_locality="South Dunedin"), "same")
+        self.assertEqual(check("High", "High Street", "63 High Street LOWER HUTT", town_city="Lower Hutt"), "same")
+        self.assertEqual(councils.compare_address({"address_number": 63, "road_name": "Miranda"}, "63 Miranda Street"), "unknown")
+        data = json.loads(run([{**STRATFORD, "Property_Address": "63 Miranda Road STRATFORD"}])[1])
+        self.assertEqual(data["lookup_status"], "different_address")
 
     def test_letters_on_a_range_count(self):
-        row = {"address_number": 1, "address_number_suffix": "A", "address_number_high": 7, "road_name": "Puka", "full_address": "1A-7A Puka Place, Inglewood"}
+        row = {"address_number": 1, "address_number_suffix": "A", "address_number_high": 7, "road_name": "Puka", "full_road_name": "Puka Place", "full_address": "1A-7A Puka Place, Inglewood"}
         for shown, answer in (("1A-7A Puka Place", "same"), ("1A-7B Puka Place", "different"), ("1A-7 Puka Place", "different"), ("1-7 Puka Place", "different")):
-            self.assertEqual(councils.compare_address(row, shown), answer, shown)
+            self.assertEqual(compare(row, shown), answer, shown)
         for (number, suffix), shown, answer in (((33, None), "33-33A Achilles Street", "same"), ((33, "A"), "33-33A Achilles Street", "same"),
                                                 ((33, "B"), "33-33A Achilles Street", "different"), ((11, "A"), "7-11A Achilles Street", "same"),
                                                 ((9, "A"), "7-11 Achilles Street", "different")):
             row = {"address_number": number, "address_number_suffix": suffix, "road_name": "Achilles"}
-            self.assertEqual(councils.compare_address(row, shown), answer, shown)
+            self.assertEqual(compare(row, shown), answer, shown)
 
     def test_a_blank_row_does_not_confirm_another_addresses_value(self):
         # Regression: a row with no address and no values turned "different_address" into "found".

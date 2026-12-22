@@ -138,12 +138,14 @@ class AddressTests(unittest.TestCase):
         for dash in "\u2010\u2011\u2012\u2013\u2014\u2212":
             self.assertEqual(found(f"2 {dash} 1 Green Street", flat)["match_status"], "one_match", dash)
         self.assertEqual(found("30 A Green Street", {**lettered, "unit": None})["match_status"], "one_match")
-        # Without spaces "12-16" is a range only; with them, both readings are listed when both exist.
+        # "12-16" can be a range or flat 12 at 16. Both are listed when both exist. Regression: "2-38 Geddis Street" hid flat 2/38.
         span = {"full_address": "12-16 Green Street, Mosgiel", "address_number": 12, "address_number_high": 16}
         unit = {"full_address": "12/16 Green Street, Mosgiel", "unit": "12", "address_number": 16}
-        self.assertEqual(found("12-16 Green Street", unit)["match_status"], "no_match")
-        self.assertEqual(found("12-16 Green Street", span, unit)["total_matches"], 1)
-        self.assertEqual(found("12 - 16 Green Street", span, unit)["match_status"], "several_matches")
+        for text in ("12-16 Green Street", "12 - 16 Green Street"):
+            self.assertEqual(found(text, span, unit)["total_matches"], 2, text)
+            self.assertIn("unit or flat 12 at number 16", found(text, unit)["notes"][0], text)
+            alone = found(text, span)
+            self.assertEqual((alone["match_status"], [n for n in alone["notes"] if "more than one way" in n]), ("one_match", []), text)
 
         # The number itself, in the town asked for, is listed ahead of the same road elsewhere.
         near = found("1 - 183 Green Street, Mosgiel", *({"full_address": f"1 Green Street, A{n}", "address_number": 1, "suburb_locality": f"A{n}", "territorial_authority": "Auckland"} for n in range(30)),
@@ -154,7 +156,7 @@ class AddressTests(unittest.TestCase):
         # Regression: only O'... and ...'s were tried, so "DUrville" found nothing.
         for text, road in (("4 DUrville Place", "D'Urville Place"), ("4 D Urville Pl", "D'Urville Place"), ("4 d\u2019urville place", "D'Urville Place"), ("4 D\u00b4Urville Place", "D'Urville Place"), ("3 Tonu\u02bbu Court", "Tonu'u Court"),
                            ("3 O Connell St", "O'Connell Street"), ("3 O' Connell St", "O'Connell Street"), ("3 Bacons Lane", "Bacon's Lane"),
-                           ("3 NorEast Drive", "Nor'East Drive"), ("3 Tonuu Court", "Tonu'u Court"), ("3 Peep O'Day Road", "Peep O' Day Road")):
+                           ("3 NorEast Drive", "Nor'East Drive"), ("3 Nor East Dr", "Nor'East Drive"), ("3 Tonuu Court", "Tonu'u Court"), ("3 Peep O'Day Road", "Peep O' Day Road")):
             parsed = cli.parse_address(text)
             source = road.replace("'", "''").lower()
             self.assertTrue(any(source.startswith(p.lower()) for p in cli.road_prefixes(parsed)), text)

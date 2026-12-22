@@ -99,7 +99,7 @@ ADDRESS_RE = re.compile(
 )
 # Everything before the first real word: numbers, dashes, slashes and letters standing alone.
 HEAD_RE = re.compile(rf"^(?:{UNIT_WORDS}(?![a-z]))?(?:[^a-z]|(?<![a-z])[a-z](?![a-z']))*", re.IGNORECASE)
-DASH_UNIT_RE = re.compile(rf"^(?P<word>{UNIT_WORDS}\s*)?(?P<unit>[a-z]?\d+[a-z]?|[a-z])(?P<dash>\s*-\s*)(?=(?P<number>\d+))", re.IGNORECASE)
+DASH_UNIT_RE = re.compile(rf"^(?:{UNIT_WORDS}\s*)?(?P<unit>[a-z]?\d+[a-z]?|[a-z])\s*-\s*(?=\d)", re.IGNORECASE)
 
 
 class CliError(Exception):
@@ -285,9 +285,8 @@ def readings(text: str) -> list[dict[str, Any]]:
     spellings = [text, joined]
     for spelling in (clean, joined):
         dash = DASH_UNIT_RE.match(spelling)
-        # "12-16" is a range. With spaces round the dash, a unit word or the higher number first, it can be a flat.
-        if dash and (dash["word"] or dash["dash"] != "-" or dash["unit"].isalpha()
-                     or int(re.sub(r"\D", "", dash["unit"])) > int(dash["number"])):
+        # "12-16" can be a range or flat 12 at number 16. Both are looked up, and a note says when the flat was found.
+        if dash:
             spellings.append(f"{dash['unit']}/{spelling[dash.end():]}")
     out: list[dict[str, Any]] = []
     failure = None
@@ -336,6 +335,9 @@ def road_length(typed: list[str], row: dict[str, Any]) -> int:
         if road and typed[:len(road)] == road:
             return len(road)
         if "'" in fold(name or ""):  # "D Urville" and "O' Connell" are D'Urville and O'Connell
+            split = tokens(fold(name).replace("'", " "))  # word by word, because some words are shortened
+            if typed[:len(split)] == split:
+                return len(split)
             for count in range(1, len(typed) + 1):
                 if "".join(typed[:count]) == "".join(road):
                     return count

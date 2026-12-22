@@ -440,6 +440,13 @@ def test_the_council_saying_no_is_not_a_collection() -> None:
     assert "available" not in ask("No collection on Christmas Day. Every Monday", recycling)["collections"][0]
 
 
+def test_a_street_number_is_not_a_postcode() -> None:
+    for text in ("Flat 2, 1000 Main Road", "2/1000 Main Road", "2 - 1000 Main Road", "1000 Main Road", ""):
+        assert cli.postcode_note(text) == "", text
+    for text in ("Flat 2, 1000 Main Road, Levin 5510", "1000 Main Road 5510 Levin"):
+        assert "(5510)" in cli.postcode_note(text), text
+
+
 def test_an_unchecked_postcode_is_always_mentioned() -> None:
     """Regression: ", New Zealand" after the postcode hid the warning, and lists of candidates never had it."""
     here, there = example("Marewa", "Napier", NAPIER), example("Taradale", "Napier", NAPIER, address_id=2)
@@ -551,9 +558,14 @@ def test_a_councils_spelling_of_a_flat_or_letter_is_found() -> None:
     for text in ("15 - 30 A Green Street", "15 - 30 A, Green Street, Mosgiel", "15/30a Green Street"):
         assert [r["status"] for r in found(text, "15/30A")["results"]] == ["match"], text
     assert [r["status"] for r in found("30 A Green Street", "30A", "30")["results"]] == ["match"]
-    # "12-16" is a range; with spaces it can be either, so both are listed and neither is looked up.
-    assert [r["address_id"] for r in found("12-16 Green Street", "12-16", "12/16")["results"]] == [1]
-    assert {r["status"] for r in found("12 - 16 Green Street", "12-16", "12/16")["results"]} == {"ambiguous_address"}
+    # "12-16" can be a range or flat 12 at 16. When LINZ has both, both are listed and neither is looked up.
+    for text in ("12-16 Green Street", "12 - 16 Green Street"):
+        rows = found(text, "12-16", "12/16")["results"]
+        assert [(r["status"], r["address_id"]) for r in rows] == [("ambiguous_address", 1), ("ambiguous_address", 2)], rows
+        only = found(text, "12", "16", "12-16")["results"]
+        assert [(r["status"], r["address_id"]) for r in only] == [("match", 3)] and "message" not in only[0], only
+        flat = found(text, "12", "16", "12/16")["results"]  # regression: "2-38 Geddis Street" hid flat 2/38
+        assert [(r["status"], r["address_id"]) for r in flat] == [("match", 3)] and "read as 12/16" in flat[0]["message"], flat
     # `next` says how it read the number.
     code, body = run_cli(Web([linz(1, "2/1", "Green Street", "Mosgiel", "Mosgiel", "Nowhere District")]), "next", "2 - 1 Green Street")
     assert code == 0 and "read as 2/1" in body["results"][0]["message"], body
@@ -562,7 +574,7 @@ def test_a_councils_spelling_of_a_flat_or_letter_is_found() -> None:
 def test_an_apostrophe_can_be_left_out() -> None:
     # Regression: "4 D Urville Place" was refused, and so was any road with the apostrophe after the second letter.
     for text, road in (("4 D Urville Place", "D'Urville Place"), ("4 DUrville Pl", "D'Urville Place"), ("4 D\u2019Urville Place", "D'Urville Place"),
-                       ("4 O' Connell St", "O'Connell Street"), ("4 NorEast Drive", "Nor'East Drive"), ("4 Bacons Lane", "Bacon's Lane"), ("4 A Street", "A Street")):
+                       ("4 O' Connell St", "O'Connell Street"), ("4 NorEast Drive", "Nor'East Drive"), ("4 Nor East Dr", "Nor'East Drive"), ("4 Nor' East Drive", "Nor'East Drive"), ("4 Bacons Lane", "Bacon's Lane"), ("4 A Street", "A Street")):
         web = Web([linz(1, "4", road, "Kelvin Grove", "Palmerston North", "Palmerston North City"), linz(2, "4", "Durham Street", "Kelvin Grove", "Palmerston North", "Palmerston North City")])
         rows = run_cli(web, "lookup", text + ", Palmerston North")[1]["results"]
         assert [(r["status"], r["address_id"]) for r in rows] == [("match", 1)], text
