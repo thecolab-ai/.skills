@@ -1,0 +1,193 @@
+"""Offline checks of LERC decoding, boundary selection, slope and point elevation."""
+from __future__ import annotations
+
+import base64
+import contextlib
+import copy
+import io
+import json
+import math
+import struct
+import tempfile
+import zlib
+from pathlib import Path
+from unittest.mock import patch
+
+import boundary
+import cli
+import dem
+
+FIXTURES = Path(__file__).resolve().parents[1] / "tests/fixtures"
+
+
+class Sheet:
+    """A stand-in 1 m sheet whose heights come from a function of whole-metre east, north."""
+    pixel = 1
+
+    def __init__(self, west, north, width, height, value):
+        self.west, self.north, self.width, self.height, self.value_at = west, north, width, height, value
+
+    def rows(self, row0, row1, col0, col1):
+        for row in range(max(row0, 0), min(row1, self.height)):
+            cols = range(max(col0, 0), min(col1, self.width))
+            if cols:
+                yield row, cols[0], [self.value_at(self.west + c, self.north - 1 - row) for c in cols]
+
+
+def checks(auckland_dem, offline):
+    passed = []
+
+    def check(condition, name):
+        if not condition:
+            raise AssertionError(name)
+        passed.append(name)
+
+    def fails(action, code, name):
+        try:
+            action()
+        except (dem.RasterError, cli.SourceError) as exc:
+            check(exc.code == code, name)
+        except boundary.BoundaryError:
+            check(code == 2, name)
+        else:
+            raise AssertionError(name)
+
+    # A real LINZ LERC tile, against values from a separate decoder.
+    sample = json.loads((FIXTURES / "lerc-tile.json").read_text())
+    blob, size = base64.b64decode(sample["blob"]), sample["size"]
+    full = dem.decode_lerc2(blob, size)
+    land = [v for v in full if v > -1000]
+    check(len(land) == sample["land_cells"] and abs(sum(land) - sample["sum_m"]) < .01
+          and all(abs(full[i] - v) < 1e-3 for i, v in sample["samples"]), "real LERC2 elevation tile decodes to reference values")
+    part = dem.decode_lerc2(blob, size, (100, 140, 200, 260))
+    check(all(part[r * size + c] == full[r * size + c] for r in range(100, 140) for c in range(200, 260))
+          and None in part, "windowed LERC decode equals the full decode inside the window")
+    fails(lambda: dem.decode_lerc2(blob[:-5], size), 6, "truncated LERC tile is an error")
+    broken = bytearray(blob)
+    broken[len(blob) // 2] ^= 255
+    broken[len(blob) // 2 + 40] ^= 255
+    try:
+        changed = dem.decode_lerc2(bytes(broken), size) != full
+    except dem.RasterError as exc:
+        changed = exc.code == 6
+    check(changed, "corrupt LERC bytes never raise an untyped failure")
+    fails(lambda: dem.decode_lerc2(b"\x89PNG" + blob, size), 7, "other compression is unsupported, not guessed")
+
+    # The research cross-check: 4 ha Southland block, against Environment Southland's own slope service.
+    block = json.loads((FIXTURES / "southland-slope.json").read_text())
+    window = tuple(block["window"])
+    width = window[2] - window[0]
+    raw = zlib.decompress(base64.b64decode(block["zlib_int16"]))
+    values = []
+    for i, step in enumerate(struct.unpack(f"<{len(raw) // 2}h", raw)):
+        values.append(step + (values[i - 1] if i % width else values[i - width] if i else block["base_mm"]))
+    heights = {(window[0] + i % width, window[1] + i // width): v / 1000 for i, v in enumerate(values)}
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "block.geojson"
+        path.write_text(json.dumps(block["boundary"]))
+        polygons = [[[cli.nztm(*p) for p in ring] for ring in rings] for rings in boundary.load(path)]
+        for name, doc in (("open ring", {"type": "Polygon", "coordinates": [[[170, -45], [170.1, -45], [170.1, -45.1], [170, -45.1]]]}),
+                          ("two paddocks", {"type": "FeatureCollection", "features": [{}, {}]}),
+                          ("projected metres", {"type": "Polygon", "coordinates": [[[1247842, 4877959], [1248042, 4877959], [1248042, 4878159], [1247842, 4877959]]]}),
+                          ("line", {"type": "LineString", "coordinates": []}), ("empty", {"type": "MultiPolygon", "coordinates": []}),
+                          ("not an object", [1])):
+            path.write_text(json.dumps(doc))
+            fails(lambda: boundary.load(path), 2, f"boundary file rejected: {name}")
+    grid = dem.empty_grid(window)
+    south = Sheet(window[0], window[3], width, window[3] - window[1], lambda e, n: heights[e, n])
+    dem.add_sheet(grid, window, south)
+    found = dem.terrain(grid, window, polygons, 10)
+    fine, council = found["slope_deg"]["1m"], block["council_check"]
+    check((fine["mean"], fine["median"], fine["max"]) == (6.64, 6.26, 49.99) and fine["cells"] == council["cells"] == 40000
+          and round(100 * fine["share_over_threshold"], 1) == 11.2, "Southland block repeats the research slope figures")
+    check(abs(fine["mean"] - council["mean"]) < .01 and abs(fine["median"] - council["median"]) < .15
+          and abs(fine["max"] - council["max"]) < .3, "Southland block matches the council slope service")
+    check(found["slope_deg"]["10m"]["share_over_threshold"] < .05 and found["downslope_aspect"]["overall_direction"] == "NE",
+          "smoothing changes the steep share, and aspect is north-east")
+
+    # A plane falling to the south-west, split between two sheets, then with one sheet missing.
+    drop = math.tan(math.radians(12)) / math.sqrt(2)
+    plane = lambda e, n: 500 + drop * (e - 1000) + drop * (n - 1000)
+    ring = [(1010, 1010), (1090, 1010), (1090, 1090), (1010, 1090), (1010, 1010)]
+    window = (980, 980, 1120, 1120)
+    west, east = Sheet(900, 1200, 150, 300, plane), Sheet(1050, 1200, 150, 300, plane)
+    grid = dem.empty_grid(window)
+    dem.add_sheet(grid, window, west)
+    half = dem.terrain(copy.deepcopy(grid), window, [[ring]], 10)
+    check(half["valid_cells"] == 80 * 39 and half["expected_cells"] == 6400, "a missing sheet lowers the valid cell count")
+    dem.add_sheet(grid, window, east)
+    joined = dem.terrain(grid, window, [[ring]], 10)
+    check(joined["valid_cells"] == 6400 and all(abs(joined["slope_deg"][k][m] - 12) < .01 for k in ("1m", "5m", "10m") for m in ("mean", "max")),
+          "a block across two sheets has no seam")
+    check(joined["downslope_aspect"]["overall_bearing_deg"] == 225 and joined["downslope_aspect"]["share_by_direction"]["SW"] == 1,
+          "aspect is the downhill compass direction")
+    hole = [(1030, 1030), (1050, 1030), (1050, 1050), (1030, 1050), (1030, 1030)]
+    check(dem.terrain(grid, window, [[ring, hole]], 10)["expected_cells"] == 6000, "holes in a boundary are left out")
+    level = dem.empty_grid(window)
+    dem.add_sheet(level, window, Sheet(900, 1200, 300, 300, lambda e, n: 5.0))
+    flat = dem.terrain(level, window, [[ring]], 10)["downslope_aspect"]
+    check(flat["overall_bearing_deg"] is None and flat["share_flat_under_2deg"] == 1, "flat ground gets no invented direction")
+
+    # Area rules and the no-fallback rule, with only the national 1 m catalogue available.
+    national = cli.collection_url(cli.NATIONAL_DEM)
+    catalogue = {"type": "Collection", "id": "x", "title": "New Zealand LiDAR 1m DEM", "license": "CC-BY-4.0", "gsd": 1,
+                 "links": [{"rel": "item", "href": "./AS21.json"}]}
+    asked = []
+
+    def only_national(url):
+        asked.append(url)
+        return copy.deepcopy(catalogue)
+
+    square = lambda side, tall=None: [[[(1500000, 5200000), (1500000 + side, 5200000), (1500000 + side, 5200000 + (tall or side)),
+                                       (1500000, 5200000 + (tall or side)), (1500000, 5200000)]]]
+    with patch.object(cli, "fetch_json", side_effect=only_national):
+        record = cli.slope_result(square(100), 10, {})["results"][0]
+        check(record["status"] == "no_data" and record["valid_share"] == 0 and record["slope_deg"]["1m"] is None and record["warning"]
+              and asked == [national], "no LiDAR gives no_data and never reads the 8 m map")
+        asked.clear()
+        fails(lambda: cli.slope_result(square(1100), 10, {}), 7, "area limit")
+        sliver = [[[(1500000, 5200000), (1503000, 5203000), (1503020, 5203000), (1500000, 5200000)]]]
+        fails(lambda: cli.slope_result(sliver, 10, {}), 7, "long thin boundary limited by its box")
+        bow = [[[(0, 0), (100, 100), (100, 0), (0, 90), (0, 0)]]]
+        fails(lambda: cli.slope_result(bow, 10, {}), 2, "crossing boundary edges")
+        check(not asked, "area limits apply before any request")
+        catalogue["gsd"] = 8
+        fails(lambda: cli.slope_result(square(100), 10, {}), 6, "a changed national resolution is an error")
+
+    derived = {"links": [{"rel": "derived_from", "href": "s3://nz-elevation/a/old_2010/dem_1m/2193/BA31_10000_0505.json"},
+                         {"rel": "derived_from", "href": "s3://nz-elevation/a/new_2024/dem_1m/2193/BA31_10000_0505.json"},
+                         {"rel": "derived_from", "href": "s3://nz-elevation/a/new_2024/dem_1m/2193/BA31_10000_0101.json"}]}
+    dates = lambda url: {"properties": {"start_datetime": "2024-01-01T00:00:00Z", "end_datetime": "2024-02-01T00:00:00Z"} if "new" in url else {}}
+    with patch.object(cli, "fetch_json", side_effect=dates) as fetched:
+        surveys, complete = cli.merge_surveys([cli.survey_dates(derived, (1752000, 5911000, 1752100, 5911100))])
+    check(fetched.call_count == 2 and len(surveys) == 2 and not complete and surveys[0]["capture_end"] == "2024-02-01T00:00:00Z"
+          and surveys[1]["capture_end"] is None, "every overlapping survey is listed and unknown dates stay unknown")
+
+    # Point elevation: read, missing, unsupported and unreachable are four different answers.
+    class Fake:
+        answer = 47.287
+
+        def __init__(self, url):
+            if isinstance(self.answer, Exception):
+                raise self.answer
+
+        def value(self, east, north):
+            return self.answer
+
+    with patch.object(cli, "fetch_json", side_effect=offline), patch.object(dem, "Cog", Fake):
+        point = cli.point_result(auckland_dem, 174.72, -36.9)
+        check(point["sampling_status"] == "sampled" and point["elevation"] == 47.287 and point["value_units"] == "metres", "point returns a real elevation")
+        Fake.answer = None
+        point = cli.point_result(auckland_dem, 174.72, -36.9)
+        check(point["sampling_status"] == "nodata" and point["elevation"] is None, "point nodata is not a height")
+        Fake.answer = dem.RasterError("network error: down", 5)
+        fails(lambda: cli.point_result(auckland_dem, 174.72, -36.9), 5, "unreachable elevation file is an error")
+        out = io.StringIO()
+        with patch("sys.argv", ["cli.py", "point", "--lon", "174.72", "--lat", "-36.9", "--collection", auckland_dem, "--json"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            code = cli.main()
+        check(code == 5 and json.loads(out.getvalue())["ok"] is False, "CLI reports an unreachable file with exit 5")
+    with patch.object(dem.nzfetch, "fetch_bytes", return_value=(b"short", "", "")):
+        fails(lambda: dem.exact_range("https://nz-elevation.s3.ap-southeast-2.amazonaws.com/x.tiff", 0, 10), 5, "short range is an error")
+        fails(lambda: dem.Cog("https://nz-elevation.s3.ap-southeast-2.amazonaws.com/x.tiff"), 7, "a non-TIFF body is an error")
+    return passed

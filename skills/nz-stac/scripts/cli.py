@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import pathlib
 import re
 import shlex
 import sys
@@ -15,6 +16,10 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlparse
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import boundary  # noqa: E402
+import dem  # noqa: E402
+
 ROOTS = {
     "elevation": "https://nz-elevation.s3.ap-southeast-2.amazonaws.com/catalog.json",
     "imagery": "https://nz-imagery.s3.ap-southeast-2.amazonaws.com/catalog.json",
@@ -24,6 +29,11 @@ HOSTS = {urlparse(url).hostname for url in ROOTS.values()}
 PUBLISHER = "Toitū Te Whenua Land Information New Zealand"
 MAX_JSON_BYTES = 16 * 1024 * 1024
 MAX_CANDIDATES = 100
+NATIONAL_DEM = "elevation:new-zealand/new-zealand/dem_1m/2193"
+NATIONAL_DATUM = "NZVD2016"  # LINZ dataset page for the national LiDAR 1 m DEM
+SLOPE_MAX_HA = 100
+SLOPE_MAX_WINDOW_HA = 300
+MAX_SURVEY_TILES = 12
 PAIR_MAX_CANDIDATES = 12
 PAIR_MAX_BBOX_SPAN = 0.02
 PAIR_MIN_AREA = 1e-14  # square degrees, excluding edge contact and rounding artefacts
@@ -534,18 +544,62 @@ def paired_geojson(result):
 
 
 def emit_source_error(args, exc):
-    if args.command == "pairs":
-        if args.json or args.format == "geojson":
+    if args.command in ("pairs", "slope"):
+        if args.json or getattr(args, "format", "json") == "geojson":
             error = {"code": exc.code, "type": ERROR_TYPES[exc.code - 2], "message": str(exc)}
             if exc.retry_after is not None:
                 error["retry_after"] = exc.retry_after
-            print(json.dumps({"meta": source_metadata(ROOTS["imagery"]), "results": [], "error": error}))
+            root = ROOTS["imagery" if args.command == "pairs" else "elevation"]
+            print(json.dumps({"meta": source_metadata(root), "results": [], "error": error}))
     elif args.json:
         print(json.dumps({"ok": False, "error": str(exc), "exit_code": exc.code,
                           "retry_after": exc.retry_after,
                           **provenance(ROOTS.get(getattr(args, "kind", "elevation"), ROOTS["elevation"]))}))
     print(f"Error: {exc}", file=sys.stderr)
     return exc.code
+
+
+def survey_dates(item, bbox):
+    """Capture dates of the source survey tiles LINZ lists under one national sheet, near a bbox."""
+    base = ROOTS["elevation"].removesuffix("catalog.json")
+    urls = set()
+    for link in links(item, "derived_from"):
+        path = link["href"].removeprefix("s3://nz-elevation/")
+        name = path.rsplit("/", 1)[-1].removesuffix(".json")
+        if path == link["href"]:
+            raise SourceError("Source schema error: unexpected survey link in the national elevation sheet")
+        if intersects(grid_bounds(name), bbox):
+            urls.add(safe_url(base + path))
+    surveys, complete = {}, len(urls) <= MAX_SURVEY_TILES and bool(urls)
+    for url in sorted(urls)[:MAX_SURVEY_TILES]:
+        try:
+            props = fetch_json(url).get("properties", {})
+        except SourceError as exc:
+            if exc.code != 2:
+                raise
+            props = {}  # a linked survey tile that has gone leaves its dates unknown
+        window = capture_window(props.get("start_datetime"), props.get("end_datetime"))
+        if window is None:
+            complete = False
+        name = url.removeprefix(base).rsplit("/", 1)[0]
+        entry = surveys.setdefault(name, {"survey": "elevation:" + name, "capture_start": None, "capture_end": None,
+                                          "source_url": url.rsplit("/", 1)[0] + "/collection.json"})
+        if window:
+            entry["capture_start"] = min(filter(None, (entry["capture_start"], window[1])))
+            entry["capture_end"] = max(filter(None, (entry["capture_end"], window[2])))
+    return surveys, complete
+
+
+def merge_surveys(parts):
+    merged, complete = {}, bool(parts)
+    for surveys, whole in parts:
+        complete = complete and whole
+        for name, entry in surveys.items():
+            kept = merged.setdefault(name, dict(entry))
+            for key, pick in (("capture_start", min), ("capture_end", max)):
+                values = [v for v in (kept[key], entry[key]) if v]
+                kept[key] = pick(values) if values else None
+    return [merged[k] for k in sorted(merged)], complete
 
 
 def point_result(value, lon, lat):
@@ -556,13 +610,124 @@ def point_result(value, lon, lat):
     if summary["kind"] != "elevation" or summary["product"] not in ("DEM", "DSM"):
         raise SourceError("point requires an elevation DEM or DSM collection", 2)
     result = find_tiles(value, [lon, lat, lon, lat], limit=4)
+    national = summary["collection"] == NATIONAL_DEM
+    east, north = nztm(lon, lat)
+    status, elevation, note, parts = "no_tile", None, "No tile in this collection touches the point.", []
     for tile in result["tiles"]:
         cog = tile["cog_assets"][0]["url"]
         tile["gdal_command"] = f"gdallocationinfo -valonly -wgs84 {shlex.quote('/vsicurl/' + cog)} {lon} {lat}"
-    return {**result, "command": "point", "longitude": lon, "latitude": lat,
-            "sampling_status": "sampling_required" if result["tiles"] else "no_tile", "elevation": None,
-            "sampling_note": "The stdlib CLI locates tiles only. Run the supplied GDAL command with GDAL installed to sample band 1 using HTTP range reads; check nodata and the source vertical datum.",
-            "value_units": "Consult collection documentation"}
+        if national:
+            parts.append(survey_dates(fetch_json(tile["source_url"]), (east, north, east, north)))
+        if elevation is not None:
+            continue
+        try:
+            found = dem.Cog(cog).value(east, north)
+        except dem.RasterError as exc:
+            if exc.code != 7:
+                raise
+            status = "sampling_required"
+            note = f"{exc}. Run the supplied GDAL command with GDAL installed; check nodata and the vertical datum."
+            continue
+        if found is not None:
+            status, elevation = "sampled", round(found, 3)
+            note = "Value of the single source cell that contains the point; no interpolation."
+        elif status == "no_tile":
+            status = "nodata"
+            note = "The tile has no elevation at this point. No coarser map was substituted."
+    output = {**result, "command": "point", "longitude": lon, "latitude": lat,
+              "sampling_status": status, "elevation": elevation, "sampling_note": note,
+              "value_units": "metres", "vertical_datum": NATIONAL_DATUM if national else None,
+              "product": summary["product"], "resolution_m": summary["resolution_m"]}
+    if national:
+        output["surveys"], output["survey_dates_complete"] = merge_surveys(parts)
+    return output
+
+
+def slope_result(polygons, threshold, described):
+    """Slope and aspect from the national 1 m LiDAR DEM only."""
+    boundary.check_simple(polygons)
+    hectares = boundary.area(polygons) / 10000
+    if hectares > SLOPE_MAX_HA:
+        raise SourceError(f"Area is {hectares:.1f} ha; slope accepts up to {SLOPE_MAX_HA} ha. Split the block", 7)
+    west, south, east, north = boundary.bounds(polygons)
+    # Whole 10 m blocks, plus neighbours for the 3x3 slope window.
+    window = (math.floor(west / 10) * 10 - dem.MARGIN, math.floor(south / 10) * 10 - dem.MARGIN,
+              math.floor(east / 10) * 10 + 10 + dem.MARGIN, math.floor(north / 10) * 10 + 10 + dem.MARGIN)
+    if (window[2] - window[0]) * (window[3] - window[1]) > SLOPE_MAX_WINDOW_HA * 10000:
+        raise SourceError(f"The box around this boundary exceeds {SLOPE_MAX_WINDOW_HA} ha; split the block", 7)
+    url = collection_url(NATIONAL_DEM)
+    doc = fetch_json(url)
+    summary = collection_summary(doc, url)
+    if summary["product"] != "DEM" or summary["resolution_m"] != 1:
+        raise SourceError("Source schema error: national elevation collection is no longer a 1 m DEM")
+    grid, sheets, parts = dem.empty_grid(window), [], []
+    for link in links(doc, "item"):
+        item_url = safe_url(urljoin(url, link["href"]))
+        area = grid_bounds(urlparse(item_url).path.rsplit("/", 1)[-1].removesuffix(".json"))
+        if not (area[0] < window[2] and area[2] > window[0] and area[1] < window[3] and area[3] > window[1]):
+            continue
+        item = fetch_json(item_url)
+        record = tile_record(item, item_url, summary)
+        cog_url = record["cog_assets"][0]["url"]
+        dem.add_sheet(grid, window, dem.Cog(cog_url))
+        # A sheet that only supplies margin cells is read, but does not date the area.
+        if area[0] < east and area[2] > west and area[1] < north and area[3] > south:
+            parts.append(survey_dates(item, (west, south, east, north)))
+        sheets.append({"sheet": record["id"], "url": cog_url})
+    found = dem.terrain(grid, window, polygons, threshold)
+    expected, valid = found.pop("expected_cells"), found.pop("valid_cells")
+    if not expected:
+        raise SourceError("Area is too small to contain a 1 m cell", 2)
+    status = "no_data" if not valid else "complete" if valid == expected else "partial"
+    surveys, dated = merge_surveys(parts)
+    ends = [s["capture_end"] for s in surveys if s["capture_end"]]
+    record = {"status": status, "area": described, "area_ha": round(hectares, 3),
+              "valid_share": math.floor(valid / expected * 10000) / 10000, "cells_1m": expected, "valid_cells_1m": valid,
+              "threshold_deg": threshold, **found, "method": dem.METHOD, "vertical_datum": NATIONAL_DATUM,
+              "resolution_m": 1, "sheets": sheets, "surveys": surveys, "survey_dates_complete": dated}
+    if status != "complete":
+        record["warning"] = ("LINZ publishes no 1 m LiDAR elevation for part or all of this area. "
+                             "Missing cells are left out and the 8 m contour map was not substituted.")
+    meta = {**source_metadata(url), "licence": summary["licence"], "collection": NATIONAL_DEM}
+    if ends:
+        meta["latest_data"] = max(ends)
+    return {"meta": meta, "results": [record]}
+
+
+def slope_command(args):
+    if args.boundary:
+        if args.lon is not None or args.lat is not None or args.radius is not None:
+            raise SourceError("Use either --boundary, or --lon and --lat with an optional --radius", 2)
+        polygons = [[[nztm(*p) for p in ring] for ring in rings] for rings in boundary.load(args.boundary)]
+        return slope_result(polygons, args.over, {"type": "boundary"})
+    if args.lon is None or args.lat is None:
+        raise SourceError("Give --boundary, or both --lon and --lat", 2)
+    boundary.check_nz(args.lon, args.lat)
+    radius = 50.0 if args.radius is None else args.radius
+    if not 10 <= radius <= 560:
+        raise SourceError("--radius must be between 10 and 560 metres", 2)
+    return slope_result(boundary.circle(*nztm(args.lon, args.lat), radius), args.over,
+                        {"type": "circle", "longitude": args.lon, "latitude": args.lat, "radius_m": radius})
+
+
+def print_slope(result):
+    record = result["results"][0]
+    print(f"{record['status']} | {record['area_ha']} ha | {record['valid_share']:.2%} valid 1 m cells")
+    if record.get("warning"):
+        print(record["warning"])
+    if record["elevation_m"]:
+        print("Elevation {min} to {max} m, mean {mean} m (NZVD2016)".format(**record["elevation_m"]))
+    for label, row in record["slope_deg"].items():
+        if row:
+            print(f"Slope at {label} cells: mean {row['mean']}°, median {row['median']}°, p90 {row['p90']}°, "
+                  f"max {row['max']}°, {row['share_over_threshold']:.1%} over {record['threshold_deg']}°")
+    aspect = record["downslope_aspect"]
+    if aspect:
+        print(f"Overall it falls towards {aspect['overall_direction'] or 'no clear direction'}"
+              f" ({aspect['overall_bearing_deg']}°); {aspect['share_flat_under_2deg']:.0%} is under 2°")
+    for row in record["surveys"]:
+        print(f"Survey {row['survey']} | {row['capture_start']} to {row['capture_end']}")
+    print(f"Method: {record['method']}\nSource: {result['meta']['source_url']} | {result['meta']['licence']}")
 
 
 def geojson(result):
@@ -596,6 +761,16 @@ def bounded_int(low, high):
     return parse
 
 
+def angle(value):
+    try:
+        number = float(value)
+        if 0 <= number < 90:
+            return number
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("must be from 0 to below 90 degrees")
+
+
 def parser():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
@@ -610,16 +785,22 @@ def parser():
     t.add_argument("--limit", type=bounded_int(1, 50), default=20)
     i = sub.add_parser("info", help="collection capture dates, licence, providers and extent")
     i.add_argument("collection")
-    point = sub.add_parser("point", help="locate an elevation tile and return a GDAL range-read sampling command")
+    point = sub.add_parser("point", help="read the elevation of the source cell at a point")
     point.add_argument("--lon", required=True, type=float)
     point.add_argument("--lat", required=True, type=float)
-    point.add_argument("--collection", required=True)
+    point.add_argument("--collection", default=NATIONAL_DEM, help="elevation DEM or DSM; default is the national LiDAR 1 m DEM")
+    slope = sub.add_parser("slope", help="slope and aspect of a circle or drawn boundary from the national LiDAR 1 m DEM")
+    slope.add_argument("--lon", type=float)
+    slope.add_argument("--lat", type=float)
+    slope.add_argument("--radius", type=float, help="circle radius in metres, 10 to 560; default 50")
+    slope.add_argument("--boundary", help=f"GeoJSON file with one Polygon or MultiPolygon, up to {SLOPE_MAX_HA} ha")
+    slope.add_argument("--over", type=angle, default=10.0, help="report the share of cells steeper than this many degrees; default 10")
     pair = sub.add_parser("pairs", help="find common coverage for two aerial surveys with separate capture windows")
     pair.add_argument("first", help="published imagery collection selector or collection.json HTTPS URL")
     pair.add_argument("second", help="another published imagery collection selector or collection.json HTTPS URL")
     pair.add_argument("--bbox", required=True, help="minLon,minLat,maxLon,maxLat in WGS84")
     pair.add_argument("--limit", type=bounded_int(1, 50), default=20)
-    for command in (c, t, i, point, pair):
+    for command in (c, t, i, point, slope, pair):
         command.add_argument("--json", action="store_true", help="emit machine-readable JSON with provenance")
     for command in (t, point, pair):
         command.add_argument("--format", choices=("json", "geojson"), default="json")
@@ -638,6 +819,8 @@ def main():
             result = find_tiles(args.collection, args.bbox, args.limit)
         elif args.command == "pairs":
             result = paired_coverage(args.first, args.second, args.bbox, args.limit)
+        elif args.command == "slope":
+            result = slope_command(args)
         else:
             result = point_result(args.collection, args.lon, args.lat)
         if getattr(args, "format", "json") == "geojson":
@@ -650,6 +833,8 @@ def main():
             print(f"{result['count']} of {result['matched']} collections; truncated={result['truncated']}")
         elif args.command == "info":
             print(f"{result['title']}\n{result['collection']}\n{result['tile_count']} tiles | {result['licence']} | capture ends {result['latest_data']}\n{result['source_url']}")
+        elif args.command == "slope":
+            print_slope(result)
         elif args.command == "pairs":
             for pair in result["results"]:
                 for tile in (pair["earlier"], pair["later"]):
@@ -665,15 +850,21 @@ def main():
                 print(f"{r['id']} | {r['cog_assets'][0]['url']}")
                 if r.get("gdal_command"):
                     print(r["gdal_command"])
-            if result.get("sampling_note"):
+            if args.command == "point":
+                print(f"{result['sampling_status']}: elevation {result['elevation']} {result['value_units']}"
+                      f" ({result['vertical_datum'] or 'datum: see the collection documentation'})")
                 print(result["sampling_note"])
             print(f"{result['count']} tiles; truncated={result['truncated']}")
         return 0
     except SourceError as exc:
         return emit_source_error(args, exc)
+    except dem.RasterError as exc:
+        return emit_source_error(args, SourceError(str(exc), exc.code, exc.retry_after))
+    except boundary.BoundaryError as exc:
+        return emit_source_error(args, SourceError(str(exc), 2))
     except (AttributeError, KeyError, TypeError, ValueError, IndexError, OverflowError) as exc:
         message = f"Source schema error: invalid STAC fields ({type(exc).__name__})"
-        if args.command == "pairs":
+        if args.command in ("pairs", "slope"):
             return emit_source_error(args, SourceError(message))
         if args.json:
             print(json.dumps({"ok": False, "error": message, **provenance(ROOTS["elevation"])}))
