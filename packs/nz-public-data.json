@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 151,
+  "skill_count": 152,
   "skills": [
     "acc-injury-claims-nz",
     "akl-housing-capacity",
@@ -120,6 +120,7 @@
     "nzbn-register",
     "nzpost",
     "nzqa-ncea-stats",
+    "nzqa-qualifications",
     "nzta-crash-data-nz",
     "nzta-highway-info",
     "oia-statistics-nz",

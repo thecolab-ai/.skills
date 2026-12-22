@@ -16,7 +16,7 @@ metadata:
   thecolab.cache_ttl: "none"
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
-  thecolab.pack: "nz-commercial-web"
+  thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.nzqa.govt.nz/nzqf/search/index.do"
   thecolab.allowed_domains: "www.nzqa.govt.nz,www2.nzqa.govt.nz"
   thecolab.last_verified: "2026-12-22"

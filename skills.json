@@ -5730,7 +5730,7 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
-      "pack": "nz-commercial-web",
+      "pack": "nz-public-data",
       "allowed_domains": [
         "www.nzqa.govt.nz",
         "www2.nzqa.govt.nz"
