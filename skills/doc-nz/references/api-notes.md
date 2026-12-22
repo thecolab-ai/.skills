@@ -58,6 +58,7 @@ Generic booking detail endpoint `GET /search/details/{placeId}/startdate/{date}/
 
 - Alerts index page: `GET https://www.doc.govt.nz/parks-and-recreation/know-before-you-go/alerts/`
   - The CLI scrapes public `doc-standard-product-card`/`doc-summary-card` region links.
+  - DOC serves two versions of this page at random. One links `/places-to-go/coromandel/alerts/`; the other links `/places-to-go/coromandel/` and adds five cards that are not regions. The CLI accepts both.
 
 - Region page HTML, for example `GET https://www.doc.govt.nz/parks-and-recreation/places-to-go/fiordland/alerts/`
   - Contains a `doc-alerts` component with a public GUID.
