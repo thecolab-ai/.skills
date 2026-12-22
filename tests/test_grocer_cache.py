@@ -91,18 +91,34 @@ class GrocerCacheTests(unittest.TestCase):
     def test_a_file_duckdb_cannot_read_is_an_error_and_is_dropped(self):
         cli = self.cli
 
-        class IOException(Exception):
-            pass
+        kinds = {"Error": type("Error", (Exception,), {})}
+        for name in ("IOException", "SerializationException", "FatalException", "ParserException"):
+            kinds[name] = type(name, (kinds["Error"],), {})
+        broken = mock.MagicMock()
+        for name, argv, dropped in (
+            ("Error", ["stores", "--json"], True),  # what DuckDB 2.0.1 raises for a bad checksum or Parquet footer
+            ("IOException", ["stores", "--json"], True),
+            ("Error", ["query", "select 1", "--json"], True),
+            ("ParserException", ["query", "select 1", "--json"], False),
+        ):
+            def execute(sql, *_, name=name, argv=argv):
+                if argv[0] == "stores" or sql == "select 1":
+                    raise kinds[name]("Corrupt database file\nmore")
+                return mock.DEFAULT
 
-        self.path.write_bytes(NEW)
-        cli.USED.add(self.path)
-        out = io.StringIO()
-        with mock.patch.object(cli, "duckdb", mock.Mock(IOException=IOException, spec=["IOException"])), \
-             mock.patch.object(cli, "con", side_effect=IOException("Corrupt database file\nmore")), \
-             contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
-            cli.main(["stores", "--json"])
-        self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (5, "source_unavailable"))
-        self.assertFalse(self.path.exists())
+            broken.execute.side_effect = execute
+            self.path.write_bytes(NEW)
+            cli.USED.add(self.path)
+            out = io.StringIO()
+            with self.subTest(name=name, argv=argv), mock.patch.object(cli, "duckdb", mock.Mock(**kinds)), \
+                 mock.patch.object(cli, "con", return_value=broken), mock.patch.object(cli, "resolve_store_ids", return_value=[]), \
+                 contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
+                cli.main(argv)
+            self.assertEqual(self.path.exists(), not dropped)
+            if dropped:
+                self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (5, "source_unavailable"))
+            else:
+                self.assertIn("query error", str(caught.exception.code))
         # Any other fault is still raised as it is.
         with mock.patch.object(cli, "con", side_effect=KeyError("x")), self.assertRaises(KeyError):
             cli.main(["stores"])

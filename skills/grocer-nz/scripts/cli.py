@@ -101,9 +101,11 @@ def _is_missing(err: nzfetch.FetchError) -> bool:
 
 
 def is_unreadable(exc: Exception) -> bool:
-    """True when DuckDB could not read a downloaded file, rather than disliking the query."""
-    names = ("IOException", "SerializationException", "FatalException")
-    return duckdb is not None and isinstance(exc, tuple(getattr(duckdb, name) for name in names if hasattr(duckdb, name)))
+    """True when DuckDB could not read a downloaded file, rather than disliking the user's query.
+
+    A bad checksum or file footer comes as a plain duckdb.Error; a mistake in the query has its own subclass.
+    """
+    return type(exc) is duckdb.Error or isinstance(exc, (duckdb.IOException, duckdb.SerializationException, duckdb.FatalException))
 
 
 def file_retrieved_at(path: pathlib.Path) -> str:
@@ -936,7 +938,8 @@ def main(argv=None):
         fail(args, exc, "source_unavailable")
         raise SystemExit(5) from exc
     except Exception as exc:
-        if not is_unreadable(exc):
+        # The user's own SQL is handled in cmd_query, so here DuckDB failed on the downloaded files.
+        if duckdb is None or not isinstance(exc, duckdb.Error):
             raise
         # Do not keep the damaged copy, or every run would fail until it expires.
         for path in USED:
