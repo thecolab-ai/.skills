@@ -673,8 +673,13 @@ def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: da
                 item["_dates"] = dated_text(row, cfg, name)
             if "this_week" in cfg and what != "Rubbish bag":
                 item["this_week"] = this_week(row, cfg, name, today)
-                if fold(item["this_week"]["council_text"]).startswith("no "):
-                    item.update(regular_day=None, available=False, council_text=item["this_week"]["council_text"])
+                said = fold(item["this_week"]["council_text"])
+                if fold(row[field]).strip() == "none":
+                    # A day of "None" is the standing answer, in the route's words. The text is about one week, but it can contradict it.
+                    item.update(regular_day=None, available=False, council_text=details.get(cfg["standing_text"]) or "None")
+                    if said and not said.startswith("no "):
+                        del item["available"]
+                        item["dates_note"] = "No date given: the council's map lists no collection day here, but its text for this week lists a collection. Check with the council."
             if "week_group" in cfg and re.search(r"[1-9]", str(row[cfg["week_group"]] or "")):
                 item["_week_group"] = True
             if cfg.get("source_note") and clean(row[cfg["source_note"]]):
@@ -709,6 +714,22 @@ def this_week(row: dict[str, Any], cfg: dict[str, Any], name: str, today: date) 
         "week_starting": start.isoformat(), "status": "current" if current else "out_of_date",
         "council_text": clean(row[cfg["this_week"]["text"]]) if current else None,
     }
+
+
+def said_for_week(week: dict[str, Any], day: date) -> str | None:
+    """What the council's text says goes out in the week of this date. None when it does not cover that week.
+
+    The text is written for one week: "Bin this week / Crate Next week", "Bin and Crate every week", "No Recycle collection".
+    """
+    text = week["council_text"] or ""
+    ahead = (day - date.fromisoformat(week["week_starting"])).days // 7
+    if ahead not in (0, 1) or not text or fold(text).startswith("no "):
+        return None
+    for part in text.split("/"):
+        match = re.fullmatch(r"(?i)\s*(.+?)\s+(this|next|every) week\s*", part)
+        if match and match.group(2).lower() in (("this", "every") if ahead == 0 else ("next", "every")):
+            return match.group(1)
+    return None
 
 
 def layer_edit_date(cfg: dict[str, Any], name: str) -> str | None:
@@ -807,7 +828,16 @@ def finish_dates(items: list[dict[str, Any]], today: date) -> bool:
         else:
             for weekday in regular:
                 day = today + timedelta(days=(weekday - today.weekday()) % 7)
-                entries.append((day, {"date": day.isoformat(), "weekday": DAYS[weekday], "basis": "next_regular_weekday"}))
+                entry = {"date": day.isoformat(), "weekday": DAYS[weekday], "basis": "next_regular_weekday"}
+                if "this_week" in item:
+                    goes_out = said_for_week(item["this_week"], day)
+                    if not goes_out:
+                        week = item["this_week"]
+                        text = f'says "{week["council_text"]}"' if week["council_text"] else "is out of date"
+                        item["dates_note"] = f"No date given: the council's text for the week starting {week['week_starting']} {text}, and nothing says what happens on {DAYS[weekday]} {day.isoformat()}. Check with the council."
+                        continue
+                    entry["council_text"] = goes_out
+                entries.append((day, entry))
         for day, entry in entries:
             if day in names:
                 entry["public_holiday"] = names[day]

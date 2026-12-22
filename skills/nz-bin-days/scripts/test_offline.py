@@ -188,9 +188,14 @@ def test_palmerston_north_week_text_expires() -> None:
     _, body = run_cli(Web(address, [SAMPLES["palmerston_north_row"]]), "next", "32 The Square, Palmerston North")
     bag, recycling = body["results"][0]["collections"]
     assert "this_week" not in bag and recycling["this_week"]["council_text"] == "Bin this week / Crate Next week"
+    # Monday the 21st has gone, so the next one is in the text's "next week".
+    assert [(d["date"], d["council_text"]) for d in recycling["dates"]] == [("2026-12-28", "Crate")], recycling
     _, body = run_cli(Web(address, [SAMPLES["palmerston_north_row"]]), "next", "32 The Square", today=date(2026, 12, 28))
     week = body["results"][0]["collections"][1]["this_week"]
     assert week["status"] == "out_of_date" and week["council_text"] is None
+    # Regression: text for a week that has ended still gave a recycling date.
+    bag, recycling = body["results"][0]["collections"]
+    assert bag["dates"] and recycling["regular_day"] == "Monday" and recycling["dates"] == [] and "out of date" in recycling["dates_note"], recycling
 
 
 def test_every_ambiguous_address_is_returned_and_none_looked_up() -> None:
@@ -585,8 +590,28 @@ def test_a_week_group_alone_gives_no_date() -> None:
 def test_a_council_saying_no_recycling_is_not_a_recycling_day() -> None:
     address = [linz(1, "1", "Example Street", "Central", "Palmerston North", "Palmerston North City")]
     row = {"BAG_DAY": "Monday", "RECYCLE_DAY": "Monday", "DESCRIPTION": "x", "CollectionDate": 1797764400000, "CollDescr": "No Recycle collection"}
-    bag, recycling = run_cli(Web(address, [row]), "next", "1 Example Street")[1]["results"][0]["collections"]
-    assert bag["dates"] and recycling["dates"] == [] and recycling["available"] is False and recycling["council_text"] == "No Recycle collection", recycling
+
+    def ask(**change: object) -> dict:
+        bag, recycling = run_cli(Web(address, [{**row, **change}]), "next", "1 Example Street", today=date(2026, 12, 22))[1]["results"][0]["collections"]
+        assert bag["dates"], bag
+        return recycling
+
+    # Regression: "No Recycle collection" is about one week, and was given as the council never collecting recycling here.
+    item = ask()
+    assert item["dates"] == [] and item["regular_day"] == "Monday" and "available" not in item and "No Recycle collection" in item["dates_note"], item
+    # A day field of "None" is the standing answer.
+    item = ask(RECYCLE_DAY="None", DESCRIPTION="Collect Bag Every Week - No Recycling")
+    assert item["dates"] == [] and item["regular_day"] is None and item["available"] is False and "No Recycling" in item["council_text"], item
+    # One live area says both "None" and "Crate this week", so neither can be passed on as the answer.
+    item = ask(RECYCLE_DAY="None", CollDescr="Crate this week / Bin Next week")
+    assert item["dates"] == [] and item["regular_day"] is None and "available" not in item and "Check with the council" in item["dates_note"], item
+    for text, day, want in (
+        ("Bin this week / Crate Next week", "Monday", "Crate"), ("Bin this week / Crate Next week", "Friday", "Bin"),
+        ("Crate this week / Bin Next week", "Friday", "Crate"), ("Bin and Crate every week", "Monday", "Bin and Crate"),
+        ("Bin and Crate every week", "Friday", "Bin and Crate"), ("Bin this week", "Friday", "Bin"), ("Bin this week", "Monday", None), ("See website", "Friday", None),
+    ):
+        item = ask(CollDescr=text, RECYCLE_DAY=day)
+        assert [d["council_text"] for d in item["dates"]] == ([want] if want else []) and ("dates_note" in item) == (want is None), (text, day, item)
 
 
 def test_the_country_can_be_abbreviated_with_spaces() -> None:

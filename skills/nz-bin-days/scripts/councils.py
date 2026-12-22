@@ -57,6 +57,7 @@ COUNCILS: dict[str, dict[str, Any]] = {
         "days": {"BAG_DAY": "Rubbish bag", "RECYCLE_DAY": "Recycling bin or glass crate"},
         "details": {"DESCRIPTION": "route"},
         "this_week": {"date": "CollectionDate", "text": "CollDescr"},
+        "standing_text": "route",
         "page": "https://www.pncc.govt.nz/",
         "licence": "CC BY 4.0, subject to the council's terms (stated on the layer)",
     },
