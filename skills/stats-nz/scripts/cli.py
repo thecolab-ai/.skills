@@ -2,7 +2,8 @@
 """Stats NZ public-data CLI.
 
 Read-only stdlib wrapper around public Stats NZ CSV releases and pages.
-No login, API key, browser automation, cache, or data mutation.
+No login, API key, browser automation, or data mutation. Every request waits for
+the 10-second crawl delay in Stats NZ's robots.txt; downloads are cached for a day.
 """
 from __future__ import annotations
 
@@ -20,7 +21,12 @@ from typing import Any, Callable, Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import emissions  # noqa: E402
+import infoshare  # noqa: E402
 import nzfetch  # noqa: E402
+import polite  # noqa: E402
+import releases  # noqa: E402
+from polite import SourceError  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
 STATS_BASE = "https://www.stats.govt.nz"
@@ -106,11 +112,9 @@ def die(message: str, code: int = 1) -> None:
 
 def read_url_text(url: str, timeout: int = 30) -> str:
     try:
-        return nzfetch.fetch_text(url, timeout=timeout)
-    except nzfetch.Blocked as e:
-        die(f"network error: {e}")
-    except nzfetch.FetchError as e:
-        die(str(e))
+        return polite.fetch(url, ttl=polite.CATALOGUE_TTL, timeout=timeout, expect_json=False).body.decode("utf-8", "replace")
+    except SourceError as e:
+        die(e.message)
 
 
 def fetch_csv_rows(
@@ -119,11 +123,10 @@ def fetch_csv_rows(
     timeout: int = 90,
 ) -> tuple[list[dict[str, str]], str]:
     try:
-        body, _ct, final_url = nzfetch.fetch_bytes(url, timeout=timeout)
-    except nzfetch.Blocked as e:
-        die(f"network error: {e}")
-    except nzfetch.FetchError as e:
-        die(str(e))
+        item = polite.fetch(url, ttl=polite.FILE_TTL, timeout=timeout)
+    except SourceError as e:
+        die(e.message)
+    body, final_url = item.body, item.final_url
     try:
         reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig", "replace"), newline=""))
         rows = []
@@ -770,57 +773,195 @@ def cmd_gdp(args: argparse.Namespace) -> None:
     output(payload, args.json, render)
 
 
-def cmd_series(args: argparse.Namespace) -> None:
-    requested = args.id.strip().upper()
-    dataset_loaders = [
-        ("cpi", cpi_doc),
-        ("gdp", gdp_doc),
-    ]
-    matches = []
-    found_series = False
-    for dataset_key, doc_func in dataset_loaders:
-        doc = doc_func()
-        rows, final_url = fetch_csv_rows(doc["url"], lambda row: row.get("Series_reference", "").upper() == requested)
-        if rows:
-            found_series = True
-            rows.sort(key=lambda row: period_tuple(row["Period"]))
-            rows = filter_period_rows(rows, args.from_date, args.to_date)
-            if args.limit:
-                rows = rows[-args.limit :]
-            if rows:
-                matches.append({"dataset_key": dataset_key, "doc": doc, "url": final_url, "rows": rows})
-    if not matches:
-        if found_series:
-            die("no observations matched the supplied date range")
-        die(f"series {requested} was not found in wired CPI/GDP CSV releases")
+def in_range(period: str, start: str | None, end: str | None) -> bool:
+    key = period_tuple(period, end=True)
+    low, high = period_arg(start), period_arg(end, end=True)
+    return not ((low and key < low) or (high and key > high))
 
-    first_row = matches[0]["rows"][-1] if matches[0]["rows"] else {}
+
+def cmd_series(args: argparse.Namespace) -> None:
+    matches = releases.get_series(args.id, catalog_documents(), args.release)
+    # A bad date must fail before the range check can hide it.
+    period_arg(args.from_date), period_arg(args.to_date, end=True)
+    kept, gaps = [], []
+    for match in matches:
+        chosen = [o for o in match["observations"] if in_range(o["period"], args.from_date, args.to_date)]
+        chosen = chosen[-args.limit :]
+        if chosen:
+            missing = releases.find_gaps([o["period"] for o in chosen])
+            gaps += missing
+            kept.append({**match, "latest_period": match["observations"][-1]["period"], "missing_periods": missing[: releases.MAX_GAPS],
+                         "missing_period_count": len(missing), "observations": chosen})
+    if not kept:
+        spans = "; ".join(f"{m['observations'][0]['period']} to {m['observations'][-1]['period']}" for m in matches)
+        raise SourceError(2, f"no observations in that date range; the series covers {spans}", matches[0]["url"])
+    first = kept[0]
+    meta = releases.series_meta(first["url"], first["retrieved_at"], first["latest_period"])
+    meta["complete"] = not gaps
     payload = {
         "source": "Stats NZ",
-        "series_id": requested,
-        "series_title": series_title(first_row) if first_row else "",
-        "matches": [
-            {
-                "dataset": match["doc"]["title"],
-                "dataset_key": match["dataset_key"],
-                "url": match["url"],
-                "observations": [serialize_series_row(row) for row in match["rows"]],
-            }
-            for match in matches
-        ],
+        "meta": meta,
+        "series_id": args.id.strip().upper(),
+        "series_title": first["series_title"],
+        "matches": kept,
     }
 
     def render(p: dict[str, Any]) -> None:
         print(f"Stats NZ series {p['series_id']}")
-        if p.get("series_title"):
-            print(p["series_title"])
         for match in p["matches"]:
-            print(f"Source: {match['dataset']}")
+            print(match["series_title"])
+            print(f"Source: {match['dataset']}\nSeasonal adjustment: {match['seasonal_adjustment']}")
             for item in match["observations"]:
-                print(f"{item['period']}: {fmt_number(item['value'])} {item.get('units') or ''}".rstrip())
+                value = "no value" if item["value"] is None else fmt_number(item["value"])
+                print(f"{item['period']}: {value} {item['units_label']} [{item['status_label']}]")
+            if match["missing_period_count"]:
+                print(f"Missing periods ({match['missing_period_count']}): {', '.join(match['missing_periods'])}")
             print(match["url"])
+        print(f"Retrieved {p['meta']['retrieved_at']}. {p['meta']['licence']}")
 
     output(payload, args.json, render)
+
+
+def cmd_releases(args: argparse.Namespace) -> None:
+    docs = catalog_documents()
+    rows = []
+    for release in releases.RELEASES:
+        files = releases.newest_files(release, docs)
+        rows.append(
+            {
+                "release": release.key,
+                "topics": release.topics,
+                "series_prefixes": list(release.prefixes),
+                "files": [{"title": doc["title"], "size": doc["size"], "url": doc["url"]} for doc in files],
+                "available": bool(files),
+            }
+        )
+    meta = provenance(CSV_PAGE, "Stats NZ", licence=releases.LICENCE)
+
+    def render(p: dict[str, Any]) -> None:
+        for row in p["results"]:
+            print(f"{row['release']}: {row['topics']} ({', '.join(row['series_prefixes'])})")
+            print("  " + ("; ".join(f["title"] for f in row["files"]) or "not listed by Stats NZ now"))
+        print(p["meta"]["source_url"])
+
+    output(result_envelope(rows, meta), args.json, render)
+
+
+def cmd_series_search(args: argparse.Namespace) -> None:
+    found, searched, failed = releases.search_series(args.query, catalog_documents(), args.release)
+    meta: dict[str, Any] = provenance(CSV_PAGE, "Stats NZ", licence=releases.LICENCE)
+    meta.update(
+        {
+            "query": args.query, "series_found": len(found), "series_returned": min(len(found), args.limit),
+            "files_searched": searched, "files_not_searched": failed, "complete": not failed and len(found) <= args.limit,
+        }
+    )
+
+    def render(p: dict[str, Any]) -> None:
+        info = p["meta"]
+        for row in p["results"]:
+            print(f"{row['series_id']}  {row['series_title']}")
+            print(f"    {row['units']}; {row['seasonal_adjustment']}; {row['first_period']} to {row['last_period']}; release {row['release']}")
+        print(f"{info['series_returned']} of {info['series_found']} series, from {len(info['files_searched'])} files.")
+        for item in info["files_not_searched"]:
+            print(f"Not searched: {item['release']} ({item['reason']})")
+
+    output(result_envelope(found[: args.limit], meta), args.json, render)
+
+
+def cmd_emissions(args: argparse.Namespace) -> None:
+    if args.by == "industry" and args.region:
+        raise SourceError(2, "the quarterly industry file has no regions; use --by region", CSV_PAGE)
+    if args.by == "region" and args.seasonal != "both":
+        raise SourceError(2, "regional figures are annual, so --seasonal applies only to --by industry", CSV_PAGE)
+    payload = emissions.query(
+        catalog_documents(), releases.release_date, args.by, region=args.region, industry=args.industry, gas=args.gas,
+        adjustment=args.seasonal, parts=args.parts, start=args.from_date, end=args.to_date, last=args.last,
+    )
+
+    def render(p: dict[str, Any]) -> None:
+        info = p["meta"]
+        print(f"{info['dataset']}\n{info['units']}; {info['period_type']}")
+        for row in p["results"]:
+            name = ", ".join(str(row[k]) for k in ("region", "industry", "industry_part", "household_use") if row.get(k))
+            adjusted = "" if "region" in row else f"; {row['seasonal_adjustment'].lower()}"
+            value = "no value" if row["value"] is None else f"{row['value']:,.2f}".rstrip("0").rstrip(".")
+            print(f"{row['period']}  {name}: {value} [{row['row_type']}{adjusted}] {row['gas']}")
+        for gap in info["missing"]:
+            print(f"Missing: {gap['series']}: {', '.join(gap['missing_periods'])}")
+        print(info["totals_note"])
+        print(info["basis_note"])
+        print(info["provisional_note"])
+        print(f"{info['source_url']} (retrieved {info['retrieved_at']}). {info['licence']}")
+
+    output(payload, args.json, render)
+
+
+def render_infoshare(p: dict[str, Any]) -> None:
+    info = p["meta"]
+    print(f"{info['table']}\n{info['path']}; units: {info['units']}")
+    fixed = {"period", "value", "available", "status", "provisional", "units"}
+    for row in p["results"]:
+        name = ", ".join(str(v) for k, v in row.items() if k not in fixed)
+        value = "not available" if row["value"] is None else fmt_number(row["value"])
+        print(f"{row['period']}  {name}: {value} [{row['status']}]")
+    print(f"Seasonal adjustment: {info['seasonal_adjustment']}")
+    for note in info["footnotes"]:
+        print(f"Note: {note}")
+    print(info["note"])
+    print(f"Table updated {info['last_updated']}, retrieved {info['retrieved_at']}. Source: Stats NZ Infoshare, {info['source_url']}")
+
+
+def infoshare_dates(args: argparse.Namespace) -> dict[str, Any]:
+    return {"start": args.from_date, "end": args.to_date, "last": args.last}
+
+
+def cmd_infoshare_search(args: argparse.Namespace) -> None:
+    total, tables, page = infoshare.search(args.query, limit=args.limit, discontinued=args.discontinued)
+    meta: dict[str, Any] = provenance(infoshare.SEARCH_URL, "Stats NZ", licence=infoshare.LICENCE, retrieved_at=page.retrieved_at)
+    meta.update({"query": args.query, "tables_found": total, "tables_returned": len(tables), "complete": len(tables) == total})
+
+    def render(p: dict[str, Any]) -> None:
+        for row in p["results"]:
+            print(f"{row['table']}\n    {row['path']}; updated {row['last_updated']}")
+        print(f"{p['meta']['tables_returned']} of {p['meta']['tables_found']} Infoshare tables.")
+
+    output(result_envelope([table.record() for table in tables], meta), args.json, render)
+
+
+def cmd_infoshare_options(args: argparse.Namespace) -> None:
+    ref, page, variables = infoshare.open_table(args.table, args.path)
+    newest = max((label for _, label in variables[-1].options), key=infoshare.period_key)
+    meta: dict[str, Any] = provenance(
+        infoshare.SEARCH_URL, "Stats NZ", licence=infoshare.LICENCE, latest_data=newest, retrieved_at=page.retrieved_at
+    )
+    meta.update(ref.record())
+    rows = [{"variable": v.name, "count": len(v.options), "choices": [label for _, label in v.options]} for v in variables]
+
+    def render(p: dict[str, Any]) -> None:
+        print(f"{p['meta']['table']} (updated {p['meta']['last_updated']})")
+        for row in p["results"]:
+            print(f"{row['variable']} ({row['count']}):")
+            choices = row["choices"] if row["variable"] != "Time" else [row["choices"][-1], "...", row["choices"][0]]
+            for choice in choices:
+                print(f"  {choice}")
+
+    output(result_envelope(rows, meta), args.json, render)
+
+
+def cmd_infoshare_get(args: argparse.Namespace) -> None:
+    dates = infoshare_dates(args)
+    if not any(dates.values()):
+        dates["last"] = 12
+    payload = infoshare.get_table(args.table, infoshare.parse_selects(args.select or []), path=args.path, **dates)
+    output(payload, args.json, render_infoshare)
+
+
+def cmd_farm(args: argparse.Namespace) -> None:
+    payload = infoshare.farm_table(
+        args.topic, items=args.item, regions=getattr(args, "region", None), farm_types=getattr(args, "farm_type", None), **infoshare_dates(args)
+    )
+    output(payload, args.json, render_infoshare)
 
 
 def cmd_search(args: argparse.Namespace) -> None:
@@ -1056,13 +1197,14 @@ def parse_place_travel_html(text: str, *, url: str, address: str) -> list[dict[s
 
 def fetch_place_html(url: str) -> tuple[str, str]:
     try:
-        body, _content_type, final_url = nzfetch.fetch_bytes(
-            url,
-            timeout=PLACE_TRAVEL_TIMEOUT,
-            accept="text/html",
-            allowed_hosts=frozenset({PLACE_HOST}),
-            max_bytes=PLACE_TRAVEL_MAX_BYTES,
-        )
+        with polite.paced(url):
+            body, _content_type, final_url = nzfetch.fetch_bytes(
+                url,
+                timeout=PLACE_TRAVEL_TIMEOUT,
+                accept="text/html",
+                allowed_hosts=frozenset({PLACE_HOST}),
+                max_bytes=PLACE_TRAVEL_MAX_BYTES,
+            )
     except nzfetch.RateLimited as exc:
         raise PlaceTravelError(4, f"upstream unavailable: HTTP 429 {exc}", url, exc.retry_after) from exc
     except nzfetch.ResponseTooLarge as exc:
@@ -1190,13 +1332,76 @@ def build_parser() -> argparse.ArgumentParser:
     gdp.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     gdp.set_defaults(func=cmd_gdp)
 
-    series = sub.add_parser("series", help="Fetch a wired Stats NZ Series_reference")
+    series = sub.add_parser("series", help="Observations for any Series_reference in the published release files")
     series.add_argument("id", help="Stats NZ Series_reference, for example CPIQ.SE9A")
     series.add_argument("--from", dest="from_date", help="Start period as YYYY-MM, YYYY-MM-DD, or YYYY.MM")
     series.add_argument("--to", dest="to_date", help="End period as YYYY-MM, YYYY-MM-DD, or YYYY.MM")
     series.add_argument("--limit", type=int, default=12, help="Maximum observations to print from the end of the range")
+    series.add_argument("--release", help="Read this release: a key from the releases command, or words from a catalogue title")
     series.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     series.set_defaults(func=cmd_series)
+
+    release_list = sub.add_parser("releases", help="List the release files that hold series, with their topics and id prefixes")
+    release_list.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    release_list.set_defaults(func=cmd_releases)
+
+    series_search = sub.add_parser("series-search", help="Find series ids by words in their titles")
+    series_search.add_argument("query", help="Words that must all appear in the series title or id")
+    series_search.add_argument("--release", help="Search one release: a key from the releases command, or words from a catalogue title")
+    series_search.add_argument("--limit", type=int, default=25, help="Maximum series to print")
+    series_search.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    series_search.set_defaults(func=cmd_series_search)
+
+    emission = sub.add_parser("emissions", help="Greenhouse gas emissions by region (year ended) or industry (quarterly)")
+    emission.add_argument("--by", choices=("region", "industry"), required=True, help="Regional annual file or industry quarterly file")
+    emission.add_argument("--region", help="One region")
+    emission.add_argument("--industry", help="One industry, or all (default: the published total)")
+    emission.add_argument("--gas", default=emissions.DEFAULT_GAS, help="Gas (default: carbon dioxide equivalents, all gases)")
+    emission.add_argument("--seasonal", choices=("actual", "adjusted", "both"), default="both", help="Quarterly rows to show")
+    emission.add_argument("--parts", action="store_true", help="Include the published split of an industry or of households")
+    emission.add_argument("--from", dest="from_date", help="Start as YYYY or YYYY-MM")
+    emission.add_argument("--to", dest="to_date", help="End as YYYY or YYYY-MM")
+    emission.add_argument("--last", type=int, default=1, help="Number of newest periods when no dates are given")
+    emission.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    emission.set_defaults(func=cmd_emissions)
+
+    def table_dates(command: argparse.ArgumentParser) -> None:
+        command.add_argument("--from", dest="from_date", help="Start as YYYY or YYYY-MM")
+        command.add_argument("--to", dest="to_date", help="End as YYYY or YYYY-MM")
+        command.add_argument("--last", type=int, help="Keep this many newest periods")
+        command.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+
+    info = sub.add_parser("infoshare", help="Search, list and read Infoshare tables (Stats NZ plans to replace Infoshare in 2027)")
+    info_sub = info.add_subparsers(dest="action", required=True)
+    info_search = info_sub.add_parser("search", help="Find tables by words in their names, groups or choices")
+    info_search.add_argument("query", help="Words that must all match")
+    info_search.add_argument("--discontinued", action="store_true", help="Include discontinued tables")
+    info_search.add_argument("--limit", type=int, default=20, help="Maximum tables")
+    info_search.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    info_search.set_defaults(func=cmd_infoshare_search)
+    info_options = info_sub.add_parser("options", help="List a table's variables and choices")
+    info_options.add_argument("table", help="Full table name from infoshare search")
+    info_options.add_argument("--path", help="Part of the table path, when several tables share a name")
+    info_options.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    info_options.set_defaults(func=cmd_infoshare_options)
+    info_get = info_sub.add_parser("get", help="Read table cells (default: newest 12 periods)")
+    info_get.add_argument("table", help="Full table name from infoshare search")
+    info_get.add_argument("--select", action="append", metavar="VARIABLE=CHOICE;CHOICE", help="Choices for one variable, or VARIABLE=all")
+    info_get.add_argument("--path", help="Part of the table path, when several tables share a name")
+    table_dates(info_get)
+    info_get.set_defaults(func=cmd_infoshare_get)
+
+    farm = sub.add_parser("farm", help="Farm statistics from Infoshare: slaughter, stock numbers by region, input costs")
+    farm_sub = farm.add_subparsers(dest="topic", required=True)
+    slaughter = farm_sub.add_parser("slaughter", help="Livestock slaughter, national, monthly, head")
+    stock = farm_sub.add_parser("stock", help="Farm stock numbers by region at 30 June")
+    stock.add_argument("--region", action="append", help="Region, or all; repeat for more (default: Total New Zealand)")
+    costs = farm_sub.add_parser("costs", help="Farm expense price index, quarterly")
+    costs.add_argument("--farm-type", action="append", choices=infoshare.FARM_TYPES, help="Farm type; repeat for more (default: All farms)")
+    for command, example in ((slaughter, "Lambs"), (stock, "Total Sheep"), (costs, "Fertiliser")):
+        command.add_argument("--item", action="append", help=f"Published label such as {example!r}; repeat for more")
+        table_dates(command)
+        command.set_defaults(func=cmd_farm)
 
     search = sub.add_parser("search", help="Search the Stats NZ CSV catalogue")
     search.add_argument("query", help="Search terms")
@@ -1228,7 +1433,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if hasattr(args, "limit") and args.limit is not None and args.limit < 1:
         die("--limit must be at least 1")
-    args.func(args)
+    if getattr(args, "last", None) is not None and args.last < 1:
+        die("--last must be at least 1", 2)
+    try:
+        args.func(args)
+    except SourceError as exc:
+        if args.json:
+            meta = provenance(exc.source_url, "Stats NZ")
+            emit_json(error_envelope(exc.code, exc.message, meta, retry_after=exc.retry_after))
+        else:
+            print(f"stats-nz: {exc.message}", file=sys.stderr)
+        return exc.code
     return 0
 
 

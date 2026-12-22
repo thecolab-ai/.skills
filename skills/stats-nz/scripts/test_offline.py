@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Offline tests with trimmed Stats NZ files. No network, no waiting."""
+from __future__ import annotations
+
+import contextlib
+import html
+import io
+import json
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parents[2] / "lib")]
+
+import cli  # noqa: E402
+import nzfetch  # noqa: E402
+
+FIXTURES = HERE.parent / "tests" / "fixtures"
+CATALOGUE = "https://www.stats.govt.nz/large-datasets/csv-files-for-download/"
+CARDS = "/assets/electronic-card-transactions-november-2026.zip"
+FILES = {
+    "Consumers price index: September 2026 quarter – index numbers – CSV": "/assets/cpi.csv",
+    "Gross domestic product: September 2026 quarter – CSV": "/assets/gdp.csv",
+    "Electronic card transactions: November 2026 – CSV": CARDS,
+    "Greenhouse gas emissions (industry and household): June 2026 quarter – intensity – CSV": "/assets/intensity.csv",
+    "Greenhouse gas emissions (industry and household): June 2026 quarter – CSV": "/assets/industry.csv",
+    "Greenhouse gas emissions by region (industry and household): Year ended 2025 – CSV": "/assets/region.csv",
+    "Research and development survey: 2025 – CSV": "/assets/rnd.csv",
+}
+
+
+def fixture(name: str) -> str:
+    return (FIXTURES / name).read_text(encoding="utf-8")
+
+
+def catalogue(files: dict[str, str] = FILES) -> bytes:
+    documents = [
+        {"Title": title, "DocumentLink": link, "DocumentExtension": link.rsplit(".", 1)[1], "DocumentSize": "1 KB"} for title, link in files.items()
+    ]
+    data = html.escape(json.dumps({"PageBlocks": [{"BlockDocuments": documents}]}))
+    return f'<div id="pageViewData" data-value="{data}"></div>'.encode()
+
+
+def zipped(text: str) -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        archive.writestr("table.csv", text)
+    return out.getvalue()
+
+
+SERIES_HEADER = "Series_reference,Period,Data_value,STATUS,UNITS,Subject,Group,Series_title_1\n"
+
+
+class Offline(unittest.TestCase):
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.waits: list[float] = []
+        cli.polite._last_request.clear()
+        self.requests: list[str] = []
+        self.bodies: dict[str, bytes] = {
+            CATALOGUE: catalogue(),
+            "/assets/cpi.csv": (SERIES_HEADER + "CPIQ.SE9A,2026.06,1360,FINAL,Index,CPI,CPI All Groups,All groups\nCPIQ.SE9A,2026.09,1368,FINAL,Index,CPI,CPI All Groups,All groups\n").encode(),
+            "/assets/gdp.csv": (SERIES_HEADER + "SNEQ.X,2026.09,1,FINAL,Dollars,GDP,Chain volume,Total\n").encode(),
+            CARDS: zipped(fixture("cards.csv")),
+            "/assets/industry.csv": fixture("emissions-industry.csv").encode(),
+            "/assets/region.csv": fixture("emissions-region.csv").encode(),
+            "/assets/rnd.csv": b"Variable,Year,Value\nSpend,2025,1\n",
+        }
+        patches = [
+            mock.patch.dict(os.environ, {"XDG_CACHE_HOME": folder.name}),
+            mock.patch("time.sleep", self.waits.append),
+            mock.patch.object(nzfetch, "fetch_bytes", self.serve),
+        ]
+        for patch in patches:
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def serve(self, url: str, **_options) -> tuple[bytes, str, str]:
+        self.requests.append(url)
+        body = self.bodies.get(url) or self.bodies.get(url.replace("https://www.stats.govt.nz", ""))
+        if body is None:
+            raise nzfetch.FetchError(f"HTTP 404 from {url}")
+        return body, "text/csv", url
+
+    def run_cli(self, *argv: str) -> tuple[int, dict]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()) as err:
+            try:
+                code = cli.main([*argv, "--json"])
+            except SystemExit as stop:
+                code = stop.code
+        text = out.getvalue()
+        return code, json.loads(text) if text else {"stderr": err.getvalue()}
+
+
+class SeriesTests(Offline):
+    def test_card_series_outside_cpi_and_gdp(self):
+        """Regression: this id failed with 'not found in wired CPI/GDP CSV releases'."""
+        code, data = self.run_cli("series", "ECTQ.S4AXP", "--limit", "2")
+        self.assertEqual(code, 0, data)
+        match = data["matches"][0]
+        self.assertEqual([(o["period"], o["value"]) for o in match["observations"]], [("2026.06", 29.6), ("2026.09", 28.9)])
+        self.assertEqual(match["observations"][0]["units"], "Percent")
+        self.assertIs(match["observations"][0]["provisional"], False)
+        self.assertEqual(match["seasonal_adjustment"], "Not seasonally adjusted")
+        self.assertEqual(data["meta"]["latest_data"], "2026.09")
+
+    def test_old_output_fields_stay(self):
+        code, data = self.run_cli("series", "cpiq.se9a", "--limit", "1")
+        self.assertEqual(code, 0)
+        self.assertEqual((data["source"], data["series_id"], data["matches"][0]["dataset_key"]), ("Stats NZ", "CPIQ.SE9A", "cpi"))
+        self.assertLessEqual({"period", "value", "status", "units"}, set(data["matches"][0]["observations"][0]))
+
+    def test_columns_are_found_by_name(self):
+        rows = fixture("cards.csv").splitlines()
+        moved = "\n".join(",".join([*line.split(",", 3)[1:3], line.split(",")[0], line.split(",", 3)[3]]) for line in rows)
+        self.bodies[CARDS] = zipped(moved)
+        code, data = self.run_cli("series", "ECTQ.S4AXP", "--limit", "1")
+        self.assertEqual((code, data["matches"][0]["observations"][0]["value"]), (0, 28.9))
+
+    def test_renamed_columns_fail(self):
+        for old, new in (("Data_value", "Amount"), ("Period", "When"), ("Series_reference", "Id")):
+            with self.subTest(old), tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+                self.bodies[CARDS] = zipped(fixture("cards.csv").replace(old, new, 1))
+                code, data = self.run_cli("series", "ECTQ.S4AXP")
+                self.assertEqual((code, data["error"]["type"]), (6, "schema_failure"))
+
+    def test_missing_period_is_reported(self):
+        self.bodies[CARDS] = zipped("\n".join(line for line in fixture("cards.csv").splitlines() if ",2025.12," not in line))
+        code, data = self.run_cli("series", "ECTQ.S4AXP")
+        self.assertEqual(code, 0)
+        self.assertEqual(data["matches"][0]["missing_periods"], ["2025.12"])
+        self.assertIs(data["meta"]["complete"], False)
+
+    def test_unknown_ids_and_dates(self):
+        self.assertEqual(self.run_cli("series", "ECTQ.NOPE")[1]["error"]["type"], "invalid_input")
+        self.assertIn("prefix ZZZQ", self.run_cli("series", "ZZZQ.S1")[1]["error"]["message"])
+        self.assertIn("covers 2024.12 to 2026.09", self.run_cli("series", "ECTQ.S4AXP", "--from", "2030")[1]["error"]["message"])
+
+    def test_release_without_series_is_an_error(self):
+        code, data = self.run_cli("series-search", "spend", "--release", "research and development")
+        self.assertEqual((code, data["error"]["code"]), (6, 6))
+
+    def test_dropped_release_is_not_called_unknown_series(self):
+        self.bodies[CATALOGUE] = catalogue({k: v for k, v in FILES.items() if "card" not in k})
+        self.assertEqual(self.run_cli("series", "ECTQ.S4AXP")[0], 6)
+
+    def test_search_reports_files_it_could_not_read(self):
+        code, data = self.run_cli("series-search", "debit card proportion")
+        self.assertEqual((code, [r["series_id"] for r in data["results"]]), (0, ["ECTQ.S4AXP"]))
+        self.assertIs(data["meta"]["complete"], False)
+        self.assertTrue(data["meta"]["files_not_searched"])
+        code, data = self.run_cli("series-search", "debit card proportion", "--release", "cards")
+        self.assertIs(data["meta"]["complete"], True)
+        self.assertEqual((data["results"][0]["first_period"], data["results"][0]["last_period"]), ("2024.12", "2026.09"))
+
+    def test_adjustment_labels(self):
+        for title, want in {
+            "Rents - Actual rentals for housing - Flow": "Not stated in the file",
+            "Hours Seasonally Adjusted and Trend Series - Total - Trend": "Trend",
+            "Series, GDP(P), Chain volume, Seasonally adjusted, Total": "Seasonally adjusted",
+            "Series, GDP(P), Chain volume, Actual, Total": "Not seasonally adjusted",
+        }.items():
+            self.assertEqual(cli.releases.adjustment(title), want)
+
+    def test_october_without_its_zero(self):
+        self.assertEqual([cli.releases.tidy_period(p) for p in ("2025.1", "2025.01", "2026Q3")], ["2025.10", "2025.01", "2026.09"])
+
+
+class PaceTests(Offline):
+    def test_ten_seconds_between_requests_and_cache(self):
+        self.run_cli("series", "ECTQ.S4AXP")
+        self.assertEqual(len(self.requests), 2)
+        self.assertEqual(len(self.waits), 1)
+        self.assertGreater(self.waits[0], 9)
+        first = self.run_cli("series", "ECTQ.S4AXP")[1]["meta"]["retrieved_at"]
+        self.assertEqual(len(self.requests), 2, "a second run must use the cache")
+        self.assertTrue(first.endswith("Z"))
+
+    def test_pace_is_shared_between_processes(self):
+        with cli.polite.paced(CATALOGUE):
+            pass
+        cli.polite._last_request.clear()  # what a new process would start with
+        with cli.polite.paced(CATALOGUE):
+            pass
+        self.assertGreater(self.waits[-1], 9)
+
+
+class EmissionsTests(Offline):
+    def test_region_totals_and_overlap(self):
+        code, data = self.run_cli("emissions", "--by", "region")
+        self.assertEqual(code, 0)
+        self.assertEqual([(r["region"], r["value"]) for r in data["results"][:2]], [("Waikato", 13970.37), ("Auckland", 11336.38)])
+        self.assertEqual({r["row_type"] for r in data["results"]}, {"total"})
+        self.assertIn("Never add", data["meta"]["totals_note"])
+        self.assertEqual((data["results"][0]["period"], data["results"][0]["period_type"]), ("2025", "year ended"))
+
+    def test_quarterly_keeps_actual_and_adjusted_apart(self):
+        code, data = self.run_cli("emissions", "--by", "industry")
+        self.assertEqual({r["seasonal_adjustment"] for r in data["results"]}, {"Actual", "Seasonally adjusted"})
+        self.assertEqual({r["period"] for r in data["results"]}, {"2026-06"})
+        rows = self.run_cli("emissions", "--by", "industry", "--industry", "all", "--seasonal", "actual")[1]["results"]
+        self.assertEqual({r["industry"]: r["row_type"] for r in rows}["Agriculture"], "part")
+        self.assertEqual({r["industry"]: r["row_type"] for r in rows}["Agriculture, forestry, and fishing"], "subtotal")
+
+    def test_missing_year_is_reported(self):
+        code, data = self.run_cli("emissions", "--by", "region", "--region", "Auckland", "--industry", "all")
+        self.assertEqual(code, 0)
+        self.assertIs(data["meta"]["complete"], False)
+        self.assertEqual(data["meta"]["missing"], [{"series": "Auckland, Government and defence, education and health care", "missing_periods": ["2025"]}])
+
+    def test_renamed_column_and_new_units_fail(self):
+        for old, new in (("data_val", "amount"), ("Kilotonnes", "Tonnes")):
+            with self.subTest(old), tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+                self.bodies["/assets/region.csv"] = fixture("emissions-region.csv").replace(old, new).encode()
+                self.assertEqual(self.run_cli("emissions", "--by", "region")[0], 6)
+
+    def test_bad_choices(self):
+        self.assertIn("several", self.run_cli("emissions", "--by", "region", "--region", "nelso")[1]["error"]["message"])
+        self.assertEqual(self.run_cli("emissions", "--by", "region", "--region", "Atlantis")[0], 2)
+        self.assertEqual(self.run_cli("emissions", "--by", "industry", "--region", "Otago")[0], 2)
+        self.assertEqual(self.run_cli("emissions", "--by", "region", "--from", "2040")[0], 2)
+
+
+class InfoshareTests(Offline):
+    def setUp(self) -> None:
+        super().setUp()
+        self.table = fixture("infoshare-final.csv")
+        self.forms: list[str] = []
+        self.search_page = fixture("infoshare-search.html")
+        self.select_page = fixture("infoshare-select.html")
+
+    def serve(self, url: str, **options) -> tuple[bytes, str, str]:
+        form = (options.get("data") or b"").decode()
+        self.forms.append(form)
+        if "btnGo.x" in form:
+            return self.table.encode(), "text/csv", url
+        if "btnOptions.x" in form:
+            page = '<input type="hidden" name="__VIEWSTATE" value="s" /><input name="ctl00$MainContent$cbShowStatusFlags" />'
+            return page.encode(), "text/html", url
+        body = self.search_page if not form or "btnSearch.x" in form else self.select_page
+        return body.encode(), "text/html", url
+
+    def stock(self, *extra: str) -> tuple[int, dict]:
+        return self.run_cli("farm", "stock", "--region", "waikato", "--region", "Southland", "--item", "Total Beef Cattle", "--item", "sheep", *extra)
+
+    def test_farm_stock(self):
+        code, data = self.stock()
+        self.assertEqual(code, 0, data)
+        self.assertEqual(len(data["results"]), 12)
+        last = data["results"][-1]
+        self.assertEqual((last["period"], last["Regions"], last["Observations"], last["value"]), ("2025", "Southland Region", "Total Sheep", 3043981))
+        self.assertEqual((last["units"], last["status"], last["provisional"]), ("Number", "Final", False))
+        self.assertEqual(data["meta"]["last_updated"], "16 April 2026 10:45am")
+        self.assertIn("cbShowStatusFlags=on", self.forms[-1])
+        self.assertEqual(len(self.waits), 4, "five form steps, each paced")
+
+    def test_provisional_flags_and_unavailable_cells(self):
+        rows, info = cli.infoshare.parse_table_csv(
+            fixture("infoshare-flagged.csv"),
+            [["Total New Zealand"], ["Number", "Weight"], ["Total Kill"], ["Cows - Dairy", "Total All Sheep"]],
+            ["Regional Councils", "Unit", "Kill Type", "Observations"], ["2025M10", "2026M09", "2026M10"],
+        )
+        self.assertEqual((rows[0]["value"], rows[0]["status"], rows[0]["provisional"]), (28707, "Provisional", True))
+        self.assertEqual((rows[2]["value"], rows[2]["available"], rows[2]["status"]), (None, False, "Not available"))
+
+    def test_missing_period_fails(self):
+        self.table = "\n".join(line for line in self.table.splitlines() if not line.startswith("2024"))
+        code, data = self.stock()
+        self.assertEqual(code, 6)
+        self.assertIn("2024", data["error"]["message"])
+
+    def test_changed_headings_fail(self):
+        for old, new in (("Total Sheep", "Total Goats"), ('"Table information:"', '"Info"'), ("1378422", "about a million")):
+            with self.subTest(old):
+                self.table = fixture("infoshare-final.csv").replace(old, new, 1)
+                self.assertEqual(self.stock()[0], 6)
+
+    def test_choices_are_never_guessed(self):
+        self.assertIn("several", self.run_cli("farm", "stock", "--region", "Nelson")[1]["error"]["message"])
+        self.assertIn("no choice", self.run_cli("farm", "stock", "--region", "Atlantis")[1]["error"]["message"])
+        code, data = self.run_cli("infoshare", "get", "Variable by Regional Council (Annual-Jun)", "--select", "Regions=all")
+        self.assertIn("choose at least one 'Observations'", data["error"]["message"])
+        self.assertEqual(self.run_cli("infoshare", "get", "Another table")[0], 2)
+        self.assertEqual(self.stock("--from", "2050")[0], 2)
+
+    def test_search_states(self):
+        code, data = self.run_cli("infoshare", "search", "sheep")
+        self.assertEqual((code, data["meta"]["tables_found"], data["results"][0]["path"]), (0, 1, "Industry sectors\\Agriculture - AGR"))
+        self.search_page = '<input type="hidden" name="__VIEWSTATE" value="s" />Your search did not return any results.'
+        self.assertEqual(self.run_cli("infoshare", "search", "zzz")[1]["meta"]["tables_found"], 0)
+        self.search_page = '<input type="hidden" name="__VIEWSTATE" value="s" />New design'
+        self.assertEqual(self.run_cli("infoshare", "search", "zzz")[0], 6)
+
+    def test_ended_session_is_an_outage(self):
+        with mock.patch.object(nzfetch, "fetch_bytes", lambda url, **_: (b"", "text/html", url + "?RedirectReason=fatal_error")):
+            code, data = self.run_cli("infoshare", "search", "sheep")
+        self.assertEqual((code, data["error"]["type"]), (5, "upstream_unavailable"))
+
+
+if __name__ == "__main__":
+    unittest.main()
