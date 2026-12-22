@@ -30,6 +30,7 @@ from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+import retail  # noqa: E402
 
 EM6_BASE = "https://api.em6.co.nz/ords/em6/data_api"
 EMI_DATASETS = "https://www.emi.ea.govt.nz/Wholesale/Datasets"
@@ -1798,16 +1799,25 @@ OUTAGE_COMPANY_ALIASES = {
     "topenergy": "top",
 }
 
+_OTHER_SKILL = "not read by this command; use the nz-utility-outages skill: outages --utility {}"
 OUTAGE_UNSUPPORTED = {
-    "northpower": "Northpower renders outage data through Livewire snapshots and websocket/update calls; no clean stable public JSON endpoint was found.",
-    "mainpower": "not investigated in this pass",
-    "marlborough": "not investigated in this pass",
-    "marlborough-lines": "not investigated in this pass",
-    "network-tasman": "not investigated in this pass",
-    "electra": "not investigated in this pass",
-    "westpower": "not investigated in this pass",
-    "network-waitaki": "not investigated in this pass",
+    "northpower": _OTHER_SKILL.format("northpower"),
+    "mainpower": _OTHER_SKILL.format("mainpower"),
+    "network-tasman": _OTHER_SKILL.format("networktasman"),
+    "electra": _OTHER_SKILL.format("electra"),
+    "network-waitaki": _OTHER_SKILL.format("networkwaitaki"),
+    "waipa": _OTHER_SKILL.format("waipa"),
+    "alpine": _OTHER_SKILL.format("alpine"),
+    "ea-networks": _OTHER_SKILL.format("eanetworks"),
+    "firstlight": _OTHER_SKILL.format("firstlight"),
+    "marlborough": "no readable outage feed found; check the company's own site",
+    "marlborough-lines": "no readable outage feed found; check the company's own site",
+    "westpower": "its outage page refuses automated access; check the company's own site",
 }
+OUTAGE_GAP_NOTE = (
+    "This covers only the networks named here and only what they publish. It does not show that the power is on anywhere. "
+    "Other networks are in the nz-utility-outages skill or have no readable feed."
+)
 
 
 def resolve_outage_company(raw: str) -> str:
@@ -1859,9 +1869,10 @@ def cmd_outages(args: argparse.Namespace) -> None:
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
                 "outages": [],
                 "errors": [f"{args.company}: {OUTAGE_UNSUPPORTED[company_key]}"],
+                "coverage_note": OUTAGE_GAP_NOTE,
             }
             emit(data, args.json, render_outages)
-            return
+            raise SystemExit(7)
         if company_key not in OUTAGE_FETCHERS:
             valid = ", ".join(sorted(OUTAGE_FETCHERS))
             die(f"unknown outage company '{args.company}'. Supported companies: {valid}")
@@ -1889,6 +1900,7 @@ def cmd_outages(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "outages": outages,
         "errors": errors,
+        "coverage_note": OUTAGE_GAP_NOTE,
     }
     emit(data, args.json, render_outages)
     if company_keys and len(errors) == len(company_keys):
@@ -1990,6 +2002,7 @@ def cmd_energy_margin(args: argparse.Namespace) -> None:
             valid = ", ".join(sorted(ENERGY_MARGIN_COMPANIES))
             die(f"unknown energy-margin company '{args.company}'. Supported companies: {valid}")
 
+    retail_margins = retail.margins(company_filter)
     checks = energy_margin_checks(args.timeout)
     tableau_view = next((item for item in checks if item.get("url") == TABLEAU_ENERGY_MARGIN_VIEW), {})
     profile_api = next((item for item in checks if item.get("url") == TABLEAU_ENERGY_MARGIN_PROFILE_API), {})
@@ -2029,6 +2042,7 @@ def cmd_energy_margin(args: argparse.Namespace) -> None:
         "guidance": ENERGY_MARGIN_GUIDANCE,
         "aggregate_energy_margin": ENERGY_MARGIN_AGGREGATE,
         "alternatives": alternatives,
+        "retail_margins": retail_margins,
         "source_checks": checks,
         "caveats": [
             "This command does not reconstruct margins from prices and generation volumes.",
@@ -2246,8 +2260,8 @@ def render_outages(data: dict[str, Any]) -> str:
     mode = "current, scheduled, and recent" if data.get("include_scheduled") else "current"
     if not outages:
         lines = [
-            f"No {mode} outages returned from {len(data.get('companies_queried') or [])} supported company feed(s)"
-            f" ({data.get('elapsed_ms')} ms)."
+            f"No {mode} outages listed by the networks that answered. Asked: "
+            f"{', '.join(data.get('companies_queried') or []) or 'none'} ({data.get('elapsed_ms')} ms)."
         ]
     else:
         lines = [
@@ -2279,7 +2293,19 @@ def render_outages(data: dict[str, Any]) -> str:
         lines.append("")
         lines.append("Warnings:")
         lines.extend(str(error) for error in data["errors"])
+    if data.get("coverage_note"):
+        lines.extend(["", data["coverage_note"]])
     return "\n".join(lines).rstrip()
+
+
+def render_retail_margins(data: dict[str, Any]) -> list[str]:
+    lines = ["", f"{data.get('measure')} ({data.get('units')}): {data.get('status')}", str(data.get("note") or "")]
+    for key in ("by_retailer", "by_brand", "by_region"):
+        for row in data.get(key) or []:
+            name = " / ".join(str(row[k]) for k in ("retailer", "brand", "customer_segment", "region") if row.get(k))
+            lines.append(f"  {row['period_start']}  {name}: {row['margin_nzd_per_mwh']:.2f}")
+    lines.extend(f"  {error}" for error in data.get("errors") or [])
+    return lines
 
 
 def render_energy_margin(data: dict[str, Any]) -> str:
@@ -2299,6 +2325,7 @@ def render_energy_margin(data: dict[str, Any]) -> str:
             )
     else:
         lines.append(data.get("reason") or "No official energy-margin rows returned.")
+        lines.extend(render_retail_margins(data.get("retail_margins") or {}))
         if data.get("guidance"):
             lines.append("")
             lines.append(data["guidance"])
@@ -2699,6 +2726,65 @@ def cmd_solar_streets(args: argparse.Namespace) -> None:
     emit_solar(args, SOLAR_STREET_URL, selected, matched, "street")
 
 
+def retail_command(args: argparse.Namespace, source_url: str, load: Callable[[], Any], columns: tuple[str, ...]) -> None:
+    """Run a retail.py query and print the standard envelope, table or error."""
+    try:
+        url, extra, rows = load()
+    except retail.RetailError as exc:
+        if args.json:
+            meta = provenance(source_url, "Electricity Authority" if "emidata" in source_url else "MBIE")
+            print(json.dumps(error_envelope(exc.code, str(exc), meta), indent=2, ensure_ascii=False))
+            raise SystemExit(exc.code) from exc
+        die(str(exc), code=exc.code)
+    meta = provenance(url, extra.pop("publisher"), licence=extra.pop("licence", None), latest_data=extra.pop("latest_data"))
+    shown = rows[: args.limit] if args.limit else rows
+    meta.update(extra, total=len(rows), returned=len(shown), complete=len(shown) == len(rows))
+    if args.json:
+        print(json.dumps(result_envelope(shown, meta), indent=2, ensure_ascii=False, allow_nan=False))
+        return
+    print(f"{meta['publisher']}, newest data {meta['latest_data']}. {meta['units']}.")
+    print(" | ".join(columns))
+    for row in shown:
+        print(" | ".join("-" if row[c] is None else str(row[c]) for c in columns))
+    if not meta["complete"]:
+        print(f"Showing {len(shown)} of {len(rows)} rows; raise --limit for the rest.")
+    for key in ("stale_warning", "note"):
+        if meta.get(key):
+            print(meta[key])
+    print(f"Source: {url} (retrieved {meta['retrieved_at']})")
+
+
+def cmd_power_prices(args: argparse.Namespace) -> None:
+    if args.source == "advertised":
+        if args.user != "all":
+            die("--user applies only to --source bills; the MBIE survey models one low-user household", code=2)
+        retail_command(
+            args,
+            retail.MBIE_SURVEY.rsplit("/", 1)[0],
+            lambda: retail.advertised(args.region, args.from_month, nz_today()),
+            ("date", "town", "retail_cents_per_kwh", "lines_cents_per_kwh", "energy_and_other_cents_per_kwh"),
+        )
+        return
+    retail_command(
+        args,
+        f"{retail.BLOB}/Datasets/Retail/RegionalPowerPrices/",
+        lambda: retail.bills(args.region, args.user, args.from_month, nz_today()),
+        (
+            "month_end", "region", "user_type", "average_monthly_bill_nzd", "lines_part_of_bill_nzd",
+            "daily_charge_nzd", "unit_rate_nzd_per_kwh", "average_monthly_use_kwh",
+        ),
+    )
+
+
+def cmd_retailers(args: argparse.Namespace) -> None:
+    retail_command(
+        args,
+        f"{retail.BLOB}/Datasets/Retail/MarketStructure/",
+        lambda: retail.retailers(args.region, args.from_month, nz_today()),
+        ("month_end", "region", "retailer", "connections", "share_percent"),
+    )
+
+
 def emit(data: dict[str, Any], as_json: bool, render: Callable[[dict[str, Any]], str]) -> None:
     # Serialise in both modes so a non-finite number that slipped past the
     # parsers (e.g. an overflowing sum) fails closed as schema exit 6 rather
@@ -2815,6 +2901,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_solar_streets)
+
+    sp = sub.add_parser("power-prices", help="what households pay for power, by region")
+    sp.add_argument("--source", choices=("bills", "advertised"), default="bills",
+                    help="bills: Electricity Authority average bills by network region; advertised: MBIE quarterly survey by town")
+    sp.add_argument("--region", help="region, lines company or town, e.g. Dunedin")
+    sp.add_argument("--user", choices=("all", "low", "standard"), default="all", help="low or standard user plans (bills only)")
+    sp.add_argument("--from", dest="from_month", help="first month YYYY-MM; default is the newest month only")
+    sp.add_argument("--limit", type=positive_int, help="maximum rows; default all")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_power_prices)
+
+    sp = sub.add_parser("retailers", help="power company market share by region")
+    sp.add_argument("--region", help="region or lines company, e.g. Dunedin; default all of New Zealand")
+    sp.add_argument("--from", dest="from_month", help="first month YYYY-MM; default is the newest month only")
+    sp.add_argument("--limit", type=positive_int, help="maximum rows; default all")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_retailers)
 
     sp = sub.add_parser("energy-margin", help="probe official EA gentailer energy-margin source availability")
     sp.add_argument("--company", help="Contact, Genesis, Manawa, Mercury, Meridian, or Nova")
