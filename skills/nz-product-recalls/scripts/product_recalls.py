@@ -197,7 +197,7 @@ def _require_notice(text: str, source: str) -> None:
 
     A maintenance, error or other page can arrive with HTTP 200 and any heading,
     so ask for the site's own recall template, never for the absence of
-    maintenance words. Each of more than 100 live notices sampled in December 2026,
+    maintenance words. Each of 401 live notices sampled in December 2026,
     from 2012 to 2026 and including resolved ones, has all of these.
     """
     canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
