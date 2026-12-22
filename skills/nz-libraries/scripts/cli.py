@@ -4,16 +4,19 @@
 from __future__ import annotations
 
 import argparse
+import datetime
 import html as html_lib
 import http.client
 import json
 import pathlib
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
 from http.cookiejar import CookieJar
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -57,8 +60,8 @@ NETWORKS = {
         "catalogue": "https://christchurch.bibliocommons.com/",
         "catalogue_search": True,
         "branch_hours": True,
-        "availability": "BiblioCommons bib-level status and copy counts; branch-level item table not exposed by this lightweight parser",
-        "notes": "BiblioCommons catalogue plus public locations fragment.",
+        "availability": "Branch-level copies, due dates and status from the public BiblioCommons JSON",
+        "notes": "BiblioCommons catalogue and branch list, with holiday closures.",
     },
     "hamilton": {
         "name": "Hamilton City Libraries",
@@ -98,6 +101,26 @@ NETWORKS = {
     },
 }
 
+# How each source answered when last tested from an overseas server and from New Zealand.
+ACCESS_CHECKED = "2026-12-22"
+KOTUI_BLOCKED = "The shared catalogue host (ent.kotui.org.nz) refuses this tool with a 'Checking your connection' page, in New Zealand and overseas. Open the catalogue link in a browser."
+ACCESS = {
+    "auckland": ("working", "Catalogue works. The branch and opening-hours page may refuse connections from outside New Zealand."),
+    "wellington": ("restricted", "Works from New Zealand. The catalogue refuses some overseas networks."),
+    "christchurch": ("working", "Catalogue, branch availability and opening hours work."),
+    "hamilton": ("blocked", KOTUI_BLOCKED),
+    "dunedin": ("blocked", KOTUI_BLOCKED),
+    "tauranga": ("blocked", KOTUI_BLOCKED),
+}
+CATALOGUE_SEARCH_LINKS = {
+    "auckland": "https://discover.aucklandlibraries.govt.nz/search?query={q}",
+    "wellington": "https://catalogue.wcl.govt.nz/cgi-bin/spydus.exe/ENQ/OPAC/BIBENQ?ENTRY={q}&ENTRY_NAME=BS&ENTRY_TYPE=K",
+    "christchurch": "https://christchurch.bibliocommons.com/v2/search?query={q}&searchType=smart",
+    "hamilton": "https://ent.kotui.org.nz/client/en_AU/hamilton/search/results?qu={q}",
+    "dunedin": "https://ent.kotui.org.nz/client/en_AU/dunedin/search/results?qu={q}",
+    "tauranga": "https://ent.kotui.org.nz/client/en_AU/tauranga/search/results?qu={q}",
+}
+
 ALIASES = {}
 for key, cfg in NETWORKS.items():
     ALIASES[key] = key
@@ -117,6 +140,8 @@ WCL_CATALOGUE = "https://catalogue.wcl.govt.nz"
 BIBLIO_COMMONS = {
     "christchurch": "christchurch.bibliocommons.com",
 }
+# The JSON source the BiblioCommons pages load from. The pages themselves now sit behind a bot check.
+BIBLIO_COMMONS_API = "https://gateway.bibliocommons.com/v2/libraries/"
 
 
 EXIT_INVALID_INPUT = 2
@@ -135,6 +160,7 @@ ALLOWED_HOSTS = frozenset(
         "christchurchcitylibraries.com",
         "discover.aucklandlibraries.govt.nz",
         "ent.kotui.org.nz",
+        "gateway.bibliocommons.com",
         "hamiltonlibraries.co.nz",
         "library.tauranga.govt.nz",
         "www.aucklandlibraries.govt.nz",
@@ -441,6 +467,7 @@ def print_networks(payload) -> None:
     for item in payload["networks"]:
         print(f"{item['key']:13} {item['name']} ({item['backend']})")
         print(f"  catalogue: {'yes' if item['catalogue_search'] else 'no'} | branches/hours: {'yes' if item['branch_hours'] else 'no'}")
+        print(f"  access ({item['access_checked']}): {item['access'].upper()} - {item['access_detail']}")
         print(f"  catalogue URL: {item['catalogue']}")
 
 
@@ -457,6 +484,9 @@ def cmd_networks(args) -> None:
                 "branch_hours": cfg["branch_hours"],
                 "availability": cfg["availability"],
                 "notes": cfg["notes"],
+                "access": ACCESS[key][0],
+                "access_detail": ACCESS[key][1],
+                "access_checked": ACCESS_CHECKED,
             }
             for key, cfg in NETWORKS.items()
         ]
@@ -684,25 +714,12 @@ def parse_auckland_branches():
     return branches
 
 
-def bibliocommons_state(domain: str, path: str):
-    url = f"https://{domain}{path}"
-    text = request_text(url)
-    match = re.search(r'<script type="application/json" data-iso-key="_0">(.*?)</script>', text, re.S)
-    if not match:
-        raise SkillError(f"{url} did not expose BiblioCommons application JSON", code=EXIT_SCHEMA_FAILURE)
-    state = loads_strict_json(match.group(1), f"{url} exposed invalid BiblioCommons JSON")
-    if not isinstance(state, dict):
-        raise SkillError(f"{url} exposed unexpected BiblioCommons JSON shape", code=EXIT_SCHEMA_FAILURE)
-    return state
-
-
-def bibliocommons_bibs(state):
-    bibs = {}
-    for container in (state.get("entities") or {}, state.get("bibs") or {}, state.get("catalogBibs") or {}):
-        value = container.get("bibs") if isinstance(container, dict) else None
-        if isinstance(value, dict):
-            bibs.update(value)
-    return bibs
+def bibliocommons_json(network: str, path: str) -> dict:
+    url = f"{BIBLIO_COMMONS_API}{network}/{path}"
+    payload = request_json(url, headers={"Accept": "application/json"})
+    if not isinstance(payload, dict) or not isinstance(payload.get("entities"), dict):
+        raise SkillError(f"{url} returned an unexpected BiblioCommons JSON shape", code=EXIT_SCHEMA_FAILURE)
+    return payload
 
 
 def normalize_bibliocommons_bib(network: str, bib_id: str, bib):
@@ -736,45 +753,55 @@ def normalize_bibliocommons_bib(network: str, bib_id: str, bib):
         "availability": " - ".join([p for p in [status, ", ".join(copies)] if p]),
         "availability_detail": availability,
         "url": f"https://{BIBLIO_COMMONS[network]}/v2/record/{bib_id}",
-        "source": "BiblioCommons SSR JSON",
+        "source": "BiblioCommons public catalogue JSON",
     }
 
 
 def bibliocommons_search(network: str, query: str, limit: int):
-    domain = BIBLIO_COMMONS[network]
-    state = bibliocommons_state(domain, f"/v2/search?query={urllib.parse.quote(query)}&searchType=smart")
-    results = ((state.get("search") or {}).get("catalogSearch") or {}).get("results") or []
-    bibs = bibliocommons_bibs(state)
+    payload = bibliocommons_json(network, f"bibs/search?query={urllib.parse.quote(query)}&searchType=smart&locale=en-NZ")
+    search = payload.get("catalogSearch")
+    results = search.get("results") if isinstance(search, dict) else None
+    count = (search.get("pagination") or {}).get("count") if isinstance(search, dict) else None
+    bibs = payload["entities"].get("bibs")
+    if not isinstance(results, list) or not isinstance(count, int) or not isinstance(bibs, dict) or (count and not results):
+        raise SkillError(f"{NETWORKS[network]['name']} search returned an unexpected JSON shape", code=EXIT_SCHEMA_FAILURE)
     items = []
-    seen = set()
-    for result in results:
+    for result in results[:limit]:
         candidate_ids = [result.get("representative")] + (result.get("manifestations") or [])
-        for bib_id in candidate_ids:
-            if bib_id and bib_id in bibs and bib_id not in seen:
-                items.append(normalize_bibliocommons_bib(network, bib_id, bibs[bib_id]))
-                seen.add(bib_id)
-                break
-        if len(items) >= limit:
-            break
-    return {"network": network, "total_results": len(results), "results": items}
+        bib_id = next((c for c in candidate_ids if c in bibs), None)
+        if bib_id is None:
+            raise SkillError(f"{NETWORKS[network]['name']} search listed a title without its details", code=EXIT_SCHEMA_FAILURE)
+        items.append(normalize_bibliocommons_bib(network, bib_id, bibs[bib_id]))
+    return {"network": network, "total_results": count, "results": items}
 
 
 def bibliocommons_book(network: str, raw_id: str):
-    domain = BIBLIO_COMMONS[network]
-    state = bibliocommons_state(domain, f"/v2/record/{urllib.parse.quote(raw_id)}")
-    bibs = bibliocommons_bibs(state)
-    bib = bibs.get(raw_id)
-    if not bib and bibs:
-        bib = next(iter(bibs.values()))
-        raw_id = bib.get("id") or raw_id
-    if not bib:
-        raise SkillError(f"{NETWORKS[network]['name']} did not return bib {raw_id}", code=EXIT_SCHEMA_FAILURE)
-    return normalize_bibliocommons_bib(network, raw_id, bib)
+    bibs = bibliocommons_json(network, f"bibs?metadataIds={urllib.parse.quote(raw_id)}&locale=en-NZ")["entities"].get("bibs")
+    if not isinstance(bibs, dict):
+        raise SkillError(f"{NETWORKS[network]['name']} returned an unexpected JSON shape", code=EXIT_SCHEMA_FAILURE)
+    if raw_id not in bibs:
+        raise SkillError(f"{NETWORKS[network]['name']} has no record {raw_id}", code=EXIT_INVALID_INPUT)
+    return normalize_bibliocommons_bib(network, raw_id, bibs[raw_id])
 
 
 def bibliocommons_availability(network: str, raw_id: str):
     book = bibliocommons_book(network, raw_id)
-    availability = book.get("availability_detail") or {}
+    entities = bibliocommons_json(network, f"bibs/{urllib.parse.quote(raw_id)}/availability?locale=en-NZ")["entities"]
+    availability = (entities.get("availabilities") or {}).get(raw_id)
+    items = entities.get("bibItems")
+    if not isinstance(availability, dict) or not isinstance(items, dict):
+        raise SkillError(f"{NETWORKS[network]['name']} returned an unexpected availability shape", code=EXIT_SCHEMA_FAILURE)
+    locations = [
+        {
+            "branch": (item.get("branch") or {}).get("name") or item.get("branchName"),
+            "collection": item.get("collection"),
+            "call_number": item.get("callNumber"),
+            "status": (item.get("availability") or {}).get("libraryStatus") or (item.get("availability") or {}).get("status"),
+            "available": (item.get("availability") or {}).get("statusType") == "AVAILABLE",
+            "due_date": item.get("dueDate"),
+        }
+        for item in items.values()
+    ]
     return {
         "network": network,
         "id": scoped_id(network, raw_id),
@@ -787,58 +814,79 @@ def bibliocommons_availability(network: str, raw_id: str):
         "held_copies": availability.get("heldCopies"),
         "on_order_copies": availability.get("onOrderCopies"),
         "single_branch": availability.get("singleBranch"),
-        "locations": [],
-        "note": "BiblioCommons SSR JSON exposes title-level copy counts here; this lightweight CLI does not fetch the authenticated-style item drawer.",
-        "source": "BiblioCommons record SSR JSON",
+        "locations": sorted(locations, key=lambda item: (not item["available"], item["branch"] or "")),
+        "source": "BiblioCommons public catalogue JSON",
     }
 
 
-def parse_christchurch_branches():
-    text = request_text("https://christchurch.bibliocommons.com/locations/locations?limit=0&fragment=true")
+def bibliocommons_clock(value) -> str:
+    match = re.fullmatch(r"T(\d{2}):(\d{2})", str(value or ""))
+    if not match:
+        raise SkillError(f"BiblioCommons opening time has an unexpected format: {value!r}", code=EXIT_SCHEMA_FAILURE)
+    hour, minute = int(match.group(1)), match.group(2)
+    return f"{(hour + 11) % 12 + 1}:{minute}{'am' if hour < 12 else 'pm'}"
+
+
+def bibliocommons_hours(location: dict) -> dict[str, str]:
+    days = location.get("sortedHours")
+    if not isinstance(days, list):
+        raise SkillError("BiblioCommons no longer lists opening hours by day", code=EXIT_SCHEMA_FAILURE)
+    hours = {}
+    for day in days:
+        spans = day.get("hours") or []
+        text = ", ".join(f"{bibliocommons_clock(span.get('openTime'))} - {bibliocommons_clock(span.get('closeTime'))}" for span in spans)
+        hours[str(day.get("day")).capitalize()] = text or "Closed"
+    return hours
+
+
+def parse_christchurch_branches(today: datetime.date | None = None):
+    today = (today or datetime.datetime.now(ZoneInfo("Pacific/Auckland")).date()).isoformat()
+    payload = bibliocommons_json("christchurch", "locations?limit=100&locale=en-NZ")
+    listing = payload.get("locations") if isinstance(payload.get("locations"), dict) else {}
+    entities = payload["entities"]
+    locations = entities.get("locations")
+    ids = listing.get("results")
+    if not isinstance(ids, list) or not ids or not isinstance(locations, dict) or len(ids) != (listing.get("pagination") or {}).get("count"):
+        raise SkillError("Christchurch branch list is missing or incomplete", code=EXIT_SCHEMA_FAILURE)
+    facility_types = entities.get("facilityTypes") or {}
+    special = entities.get("specialHours") or {}
     branches = []
-    for match, _, attrs in iter_open_tags(text, {"li"}):
-        if "location-information" not in attr_tokens(attrs, "class"):
+    for location_id in ids:
+        location = locations.get(location_id)
+        if not isinstance(location, dict) or not location.get("name"):
+            raise SkillError(f"Christchurch branch {location_id} has no details", code=EXIT_SCHEMA_FAILURE)
+        if location.get("isHidden"):
             continue
-        extracted = extract_balanced_element(text, match.start(), "li")
-        if extracted is None:
-            continue
-        block = match.group(0) + extracted[0] + "</li>"
-        name_match = re.search(r'itemprop="name"[^>]*>(.*?)</a>', block, re.I | re.S)
-        if not name_match:
-            continue
-        href_match = re.search(r'<a[^>]+href="([^"]+)"[^>]*itemprop="name"', block, re.I | re.S)
-        address_parts = []
-        for prop in ("streetAddress", "addressLocality", "addressRegion", "postalCode"):
-            match = re.search(rf'itemprop="{prop}"[^>]*>(.*?)</span>', block, re.I | re.S)
-            part = clean_text(match.group(1)) if match else ""
-            if part:
-                address_parts.append(part)
-        hours = {}
-        for day, cell in re.findall(
-            r'<tr[^>]*>\s*<th[^>]*class="weekday-label"[^>]*>([^<:]+):</th>.*?<td[^>]*class="weekday-hours"[^>]*>(.*?)</td>',
-            block,
-            re.I | re.S,
-        ):
-            hours[day.strip().capitalize()] = clean_text(cell)
-        facilities = []
-        for title in ("Facilities", "Features"):
-            match = re.search(rf'<ul[^>]+title="{title}"[^>]*>(.*?)</ul>', block, re.I | re.S)
-            if match:
-                facilities.extend([clean_text(li) for li in re.findall(r"<li[^>]*>(.*?)</li>", match.group(1), re.I | re.S)])
-        phone_match = re.search(r'itemprop="telephone"[^>]*>(.*?)</', block, re.I | re.S)
-        email_match = re.search(r'href="mailto:([^"]+)"', block, re.I)
-        status_match = re.search(r'<div[^>]+status-indicator[^>]*>(.*?)</div>', block, re.I | re.S)
+        address = location.get("address") or {}
+        contacts = {c.get("contactType"): c.get("value") for c in location.get("branchContacts") or []}
+        street = " ".join(p for p in (address.get("number"), address.get("street")) if p)
+        exceptions = [
+            {
+                "name": clean_text(entry.get("name")),
+                "from": entry.get("startDate"),
+                "to": entry.get("endDate"),
+                "opens": entry.get("openTime") and bibliocommons_clock(entry["openTime"]),
+                "closes": entry.get("closeTime") and bibliocommons_clock(entry["closeTime"]),
+            }
+            for entry in (special.get(i) for i in location.get("specialHoursIds") or [])
+            if entry and str(entry.get("endDate") or "") >= today
+        ]
         branches.append(
             {
                 "network": "christchurch",
-                "name": clean_text(name_match.group(1)),
-                "address": ", ".join(address_parts),
-                "hours": hours,
-                "status": clean_text(status_match.group(1)) if status_match else "",
-                "phone": clean_text(phone_match.group(1)) if phone_match else "",
-                "email": email_match.group(1) if email_match else "",
-                "facilities": [f for f in facilities if f],
-                "url": urllib.parse.urljoin("https://christchurch.bibliocommons.com", html_lib.unescape(href_match.group(1))) if href_match else "",
+                "name": clean_text(location["name"]),
+                "address": ", ".join(p for p in (street, address.get("city"), address.get("zip")) if p),
+                "hours": bibliocommons_hours(location),
+                "special_hours": sorted(exceptions, key=lambda e: e["from"] or ""),
+                "status": clean_text(location.get("hoursNote")),
+                "phone": contacts.get("phone") or "",
+                "email": contacts.get("email") or "",
+                "facilities": [
+                    facility_types[f["typeId"]]["label"]
+                    for f in location.get("facilities") or []
+                    if f.get("typeId") in facility_types and not facility_types[f["typeId"]].get("isHidden")
+                ],
+                "url": location.get("webUrl") or "",
                 "source": "https://christchurch.bibliocommons.com/locations/",
             }
         )
@@ -1367,8 +1415,23 @@ def unsupported_branch_payload(network: str):
         "network_name": NETWORKS[network]["name"],
         "supported": False,
         "branches": [],
-        "message": f"Branch locations/hours are not wired for {NETWORKS[network]['name']}; catalogue search is supported.",
+        "message": f"Branch locations/hours are not wired for {NETWORKS[network]['name']}. See {NETWORKS[network]['homepage']}",
     }
+
+
+def search_failure(network: str, exc: SkillError, query: str) -> dict:
+    return {
+        "network": network,
+        "network_name": NETWORKS[network]["name"],
+        "status": "blocked" if exc.code == EXIT_BLOCKED else "failed",
+        "error": str(exc),
+        "search_link": CATALOGUE_SEARCH_LINKS[network].format(q=urllib.parse.quote(query)),
+    }
+
+
+def print_search_failures(failures: list[dict], stream) -> None:
+    for item in failures:
+        print(f"NOT SEARCHED: {item['network_name']} ({item['status']}). Search it yourself: {item['search_link']}", file=stream)
 
 
 def print_search(payload):
@@ -1381,6 +1444,9 @@ def print_search(payload):
             print(f"  {detail}")
         if result.get("availability"):
             print(f"  {result['availability']}")
+    if not payload["results"]:
+        print(f"No match in: {', '.join(payload['networks_searched'])}")
+    print_search_failures(payload["errors"], sys.stdout)
 
 
 def cmd_search(args):
@@ -1394,14 +1460,26 @@ def cmd_search(args):
             data = search_network(key, args.query, args.limit)
             results.extend(data["results"])
         except SkillError as exc:
-            errors.append({"network": key, "error": str(exc)})
+            errors.append(search_failure(key, exc, args.query))
             error_codes.append(exc.code)
-    payload = {"query": args.query, "network": network, "count": len(results), "results": results, "errors": errors}
+    failed = {item["network"] for item in errors}
+    payload = {
+        "query": args.query,
+        "network": network,
+        "count": len(results),
+        "complete": not errors,
+        "networks_searched": [key for key in networks if key not in failed],
+        "networks_not_searched": [key for key in networks if key in failed],
+        "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "results": results,
+        "errors": errors,
+    }
     if errors and len(errors) == len(networks):
         code = classify_failure_code(error_codes)
         if args.json:
             print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
             raise SystemExit(code)
+        print_search_failures(errors, sys.stderr)
         msg = "; ".join(f"{e['network']}: {e['error']}" for e in errors) if len(errors) > 1 else errors[0]["error"]
         die(msg, code)
     emit(payload, args.json, print_search)
@@ -1478,6 +1556,12 @@ def cmd_availability(args):
     emit(payload, args.json, print_availability)
 
 
+def special_hours_text(item: dict) -> str:
+    dates = item["from"] if item["from"] == item["to"] else f"{item['from']} to {item['to']}"
+    times = " ".join(f"{label} {item[key]}" for key, label in (("opens", "opens"), ("closes", "closes")) if item[key])
+    return f"{dates}: {item['name']} ({times or 'closed'})"
+
+
 def print_branches(payload):
     if not payload.get("supported", True):
         print(payload["message"])
@@ -1491,6 +1575,10 @@ def print_branches(payload):
         if branch.get("hours"):
             hours = "; ".join([f"{day[:3]} {branch['hours'].get(day)}" for day in DAYS if branch["hours"].get(day)])
             print(f"  {hours}")
+        for item in (branch.get("special_hours") or [])[:4]:
+            print(f"  {special_hours_text(item)}")
+    for item in payload.get("errors") or []:
+        print(f"NOT LISTED: {NETWORKS[item['network']]['name']}: {item['error']}")
 
 
 def cmd_branches(args):
@@ -1520,8 +1608,10 @@ def cmd_branches(args):
 
 
 def branch_score(name: str, query: str) -> int:
-    n = name.lower()
-    q = query.lower()
+    n, q = (
+        "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
+        for text in (name, query)
+    )
     if n == q:
         return 100
     if q in n:
@@ -1544,6 +1634,8 @@ def print_branch(payload):
         for day in DAYS:
             if branch["hours"].get(day):
                 print(f"  {day}: {branch['hours'][day]}")
+    for item in branch.get("special_hours") or []:
+        print(f"  {special_hours_text(item)}")
     if branch.get("facilities"):
         print("Facilities: " + ", ".join(branch["facilities"]))
 

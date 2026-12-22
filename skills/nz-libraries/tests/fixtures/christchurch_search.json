@@ -1,0 +1,97 @@
+{
+ "catalogSearch": {
+  "pagination": {
+   "count": 165,
+   "limit": 25,
+   "page": 1,
+   "pages": 7,
+   "pageForSolr": 0
+  },
+  "results": [
+   {
+    "representative": "S37C1160",
+    "manifestations": [
+     "S37C1160"
+    ]
+   },
+   {
+    "representative": "S37C1454033",
+    "manifestations": [
+     "S37C1454033"
+    ]
+   }
+  ]
+ },
+ "entities": {
+  "bibs": {
+   "S37C1160": {
+    "id": "S37C1160",
+    "briefInfo": {
+     "title": "Dune",
+     "subtitle": "",
+     "format": "BK",
+     "callNumber": "SCIENCE FICTION",
+     "authors": [
+      "Herbert, Frank, 1920-1986"
+     ],
+     "publicationDate": "1968",
+     "isbns": [
+      "9781529347852"
+     ],
+     "description": ""
+    },
+    "availability": {
+     "metadataId": "S37C1160",
+     "bibType": "PHYSICAL",
+     "availabilityLocationType": "NA",
+     "status": "UNAVAILABLE",
+     "circulationType": "REQUEST",
+     "libraryUseOnly": false,
+     "heldCopies": 16,
+     "availableCopies": 0,
+     "totalCopies": 5,
+     "onOrderCopies": 0,
+     "volumesCount": 0,
+     "localisedStatus": "UNAVAILABLE",
+     "eresourceDescription": null,
+     "eresourceUrl": null,
+     "singleBranch": false,
+     "statusType": "UNAVAILABLE"
+    }
+   },
+   "S37C1454033": {
+    "id": "S37C1454033",
+    "briefInfo": {
+     "title": "Dune",
+     "subtitle": "Part Two",
+     "format": "DVD",
+     "callNumber": "FILM",
+     "authors": [
+      "Herbert, Frank, 1920-1986"
+     ],
+     "publicationDate": "2024",
+     "isbns": [],
+     "description": ""
+    },
+    "availability": {
+     "metadataId": "S37C1454033",
+     "bibType": "PHYSICAL",
+     "availabilityLocationType": "NA",
+     "status": "UNAVAILABLE",
+     "circulationType": "REQUEST",
+     "libraryUseOnly": false,
+     "heldCopies": 4,
+     "availableCopies": 0,
+     "totalCopies": 4,
+     "onOrderCopies": 0,
+     "volumesCount": 0,
+     "localisedStatus": "UNAVAILABLE",
+     "eresourceDescription": null,
+     "eresourceUrl": null,
+     "singleBranch": false,
+     "statusType": "UNAVAILABLE"
+    }
+   }
+  }
+ }
+}
