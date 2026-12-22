@@ -130,11 +130,13 @@ class FetchError(Exception):
 
     ``status`` is the HTTP status when the source answered with an error, and
     ``retry_after`` its raw Retry-After header, which a 503 can carry too.
-    Both are None when the source did not answer.
+    Both are None for any other failure. ``no_answer`` is True only when the source
+    could not be reached or timed out, not when its reply could not be used.
     """
 
     status: int | None = None
     retry_after: str | None = None
+    no_answer: bool = False
 
 
 class ResponseTooLarge(FetchError):
@@ -689,7 +691,9 @@ def fetch_bytes(
     last_status = None
     last_retry_after = None
     last_was_block = False
+    last_no_answer = False
     for opener in openers:
+        last_no_answer = False
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             resp = (
@@ -732,12 +736,14 @@ def fetch_bytes(
             raise failure from e
         except urllib.error.URLError as e:
             last = f"network error: {e.reason}"
+            last_no_answer = True
             last_status = None
             last_retry_after = None
             last_was_block = False
             continue
         except (TimeoutError, OSError) as e:  # bare socket timeout / connection reset
             last = f"network error: {e}"
+            last_no_answer = True
             last_status = None
             last_retry_after = None
             last_was_block = False
@@ -782,7 +788,9 @@ def fetch_bytes(
             f"blocking this network; use an official fallback or configure FETCH_PROXY "
             f"for bounded proxy retries."
         )
-    raise FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
+    failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
+    failure.no_answer = last_no_answer
+    raise failure
 
 
 def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:

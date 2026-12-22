@@ -222,10 +222,18 @@ class NzfetchTests(unittest.TestCase):
             with self.assertRaises(nzfetch.FetchError) as caught:
                 nzfetch.fetch_bytes("https://example.test/data")
             self.assertEqual((caught.exception.status, caught.exception.retry_after), (503, wait))
-        urlopen.side_effect = TimeoutError("timed out")
+            self.assertFalse(caught.exception.no_answer)
+        for failure in (TimeoutError("timed out"), urllib.error.URLError("no route")):
+            urlopen.side_effect = failure
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual((caught.exception.status, caught.exception.retry_after, caught.exception.no_answer), (None, None, True))
+        # A reply that arrived but can't be used is not silence.
+        urlopen.side_effect = None
+        urlopen.return_value = FakeResponse(b'{"error":', "application/json")
         with self.assertRaises(nzfetch.FetchError) as caught:
-            nzfetch.fetch_bytes("https://example.test/data")
-        self.assertEqual((caught.exception.status, caught.exception.retry_after), (None, None))
+            nzfetch.fetch_json("https://example.test/data")
+        self.assertFalse(caught.exception.no_answer)
 
     @mock.patch("nzfetch.urllib.request.build_opener")
     @mock.patch("nzfetch.urllib.request.urlopen")

@@ -16,7 +16,7 @@ from provenance import error_envelope, geojson_envelope, parse_bbox, provenance,
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_failures import combine, describe, ranked  # noqa: E402
+from source_failures import combine, describe, ranked, with_wait  # noqa: E402
 
 HOST = "firms.modaps.eosdis.nasa.gov"
 BASE = f"https://{HOST}/data/active_fire"
@@ -189,7 +189,7 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
                      + f": {row['satellite']}, confidence {row['confidence']}, {row['fire_radiative_power_mw']:g} MW, {row['day_or_night']}")
     for info in files:
         lines.append(f"{info['satellite']}: Australia and New Zealand file runs from {info['oldest_detection_in_file']} to {info['newest_detection_in_file']}. {info['source_url']}")
-    lines += [f"PARTIAL: {gap['satellite']} not checked: {gap['error']}" for gap in failed]
+    lines += [f"PARTIAL: {gap['satellite']} not checked: {with_wait(gap)}" for gap in failed]
     if past_edge:
         note = "the search circle reaches east of 180 degrees, which the Australia and New Zealand file does not cover"
         meta["area_not_covered"] = note

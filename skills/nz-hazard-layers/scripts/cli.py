@@ -10,15 +10,16 @@ import pathlib
 import sys
 import unicodedata
 import urllib.parse
+from collections import Counter
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 import layers as registry
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
-from source_failures import combine, describe, ranked  # noqa: E402
+from source_failures import combine, describe, ranked, with_wait  # noqa: E402
 
 MAPPED = "mapped here"
 NOT_MAPPED = "not mapped here"
@@ -39,7 +40,9 @@ EVACUATION_ZONES = {"Red", "Orange", "Yellow", "Purple", "Blue Inundation", "Bet
 OUTSIDE_ZONES = {"Inland", "Outside Inland", "Safe"}
 
 
-_down: set[str] = set()  # hosts that did not answer during this run, so one dead server costs one timeout
+# Requests each host left unanswered during this run. Two mean a dead server; one can be a single slow map.
+_unanswered: Counter[str] = Counter()
+DEAD_AFTER = 2
 
 
 class SkillError(Exception):
@@ -69,7 +72,7 @@ def cites_url(read):
 def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     full = f"{url}?{urllib.parse.urlencode({**params, 'f': 'json'})}"
     host = urllib.parse.urlparse(url).hostname or ""
-    if host in _down:
+    if _unanswered[host] >= DEAD_AFTER:
         raise SkillError(5, f"network error: skipped, {host} did not answer earlier in this check", meta={"requested": False})
     try:
         data = nzfetch.fetch_json(full, timeout=25, allowed_hosts=SOURCE_HOSTS)
@@ -78,8 +81,8 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     except nzfetch.Blocked as exc:
         raise SkillError(4, f"network error: {exc}") from exc
     except nzfetch.FetchError as exc:
-        if exc.status is None:  # an HTTP error is about one layer; the server's other maps may still work
-            _down.add(host)
+        if exc.no_answer:  # an error or an unusable reply is about one layer; the server's other maps may still work
+            _unanswered[host] += 1
         raise SkillError(5, f"network error: {exc}", exc.retry_after) from exc
     if not isinstance(data, dict):
         raise SkillError(6, "map service did not return an object")
@@ -213,50 +216,72 @@ def check_tsunami(point: tuple[float, float]) -> dict[str, Any]:
                   caveat="Zone colours and what they mean differ between regions. This is not a live tsunami warning.")
 
 
-def check_faults(point: tuple[float, float], which: str) -> dict[str, Any]:
-    """`which` is 'traces' (national) or 'zones' (high-resolution mapping)."""
-    # Coverage polygons: "High-res available", "No high-res data yet" (land) or "No data coming" (sea).
+def ask_once(read: Callable[[], Any]) -> Callable[[], Any]:
+    """Remember the answer, or the failure, so maps that share a request don't repeat it."""
+    known: list[tuple[Any, SkillError | None]] = []
+
+    def answer() -> Any:
+        if not known:
+            try:
+                known.append((read(), None))
+            except SkillError as exc:
+                known.append((None, exc))
+        value, exc = known[0]
+        if exc:
+            raise SkillError(exc.code, str(exc), exc.retry_after, meta=dict(exc.meta)) from exc
+        return value
+    return answer
+
+
+def fault_coverage(point: tuple[float, float]) -> set[str]:
+    """How far GNS has mapped here: "High-res available", "No high-res data yet" (land) or "No data coming" (sea)."""
     labels = {row["label"] for row in at_point(registry.FAULT_COVERAGE, point, ["label"])[0]}
     if labels - {"High-res available", "No high-res data yet", "No data coming"}:
         raise SkillError(6, f"unrecognised fault coverage label {sorted(labels)}", meta={"source_url": registry.FAULT_COVERAGE})
-    base = {"publisher": "GNS Science (Earth Sciences New Zealand)", "date": f"{NOT_STATED}; updated from time to time without notice",
-            "licence": registry.GNS_LICENCE}
-    if which == "traces":
-        layer_date(registry.FAULT_TRACES, "1:250 000 Active Faults")
-        names = {"name": "fault", "acc": "position_accuracy", "slip_type": "movement", "slip_rate": "slip_rate",
-                 "rec_interval": "recurrence_interval_class", "last_event": "last_event"}
-        rows, source_url = at_point(registry.FAULT_TRACES, point, list(names), TRACE_METRES)
-        if rows:
-            status, reason = MAPPED, f"{len(rows)} mapped trace section(s) within {TRACE_METRES // 1000} km of the point"
-        elif labels & {"High-res available", "No high-res data yet"}:
-            status, reason = NOT_MAPPED, "the national map covers the mainland and shows no trace within 1 km"
-        else:
-            status, reason = NO_MAP, "the national fault map does not cover this point"
-        entries: list[dict[str, Any]] = []
-        for entry in (clean(row, names) for row in rows):
-            if entry not in entries:
-                entries.append(entry)
-        return result("fault", "Active fault traces within 1 km (national, 1:250,000)", status, reason, entries=entries,
-                      source_url=source_url, layer_url=registry.FAULT_TRACES, **base,
-                      caveat="Too coarse for one property: GNS says not to use it at a finer scale than 1:100,000. Unmapped faults exist.")
-    entries = []
-    urls = []
-    for url, expect, kind, extra in ((registry.FAULT_AVOIDANCE, "Fault Avoidance Zones", "fault avoidance zone", {"fault_complexity": "fault_complexity"}),
-                                     (registry.FAULT_AWARENESS, "Fault Awareness Areas", "fault awareness area", {"certainty": "certainty"})):
-        layer_date(url, expect)
-        names = {"fault_name": "fault", **extra, "ri_class": "recurrence_interval_class", "report": "report", "councilsitelink": "report_link"}
-        rows, source_url = at_point(url, point, list(names))
-        urls.append(source_url)
-        entries += [{"zone": kind, **clean(row, names)} for row in rows]
-    if entries:
-        status, reason = MAPPED, " and ".join(sorted({entry["zone"] for entry in entries})) + " at this point"
-    elif "High-res available" in labels:
-        status, reason = NOT_MAPPED, "GNS marks this area as having high-resolution fault mapping, and it shows no zone here"
+    return labels
+
+
+FAULT_BASE = {"publisher": "GNS Science (Earth Sciences New Zealand)", "date": f"{NOT_STATED}; updated from time to time without notice",
+              "licence": registry.GNS_LICENCE}
+TRACES_LAYER = "Active fault traces within 1 km (national, 1:250,000)"
+# (layer name, url, the layer's own name, what an entry is, its extra field)
+FAULT_ZONES = (("Fault avoidance zones (high resolution)", registry.FAULT_AVOIDANCE, "Fault Avoidance Zones", "fault avoidance zone", "fault_complexity"),
+               ("Fault awareness areas (high resolution)", registry.FAULT_AWARENESS, "Fault Awareness Areas", "fault awareness area", "certainty"))
+
+
+# Coverage is only asked for when a map is empty: a mapped fault is an answer without it.
+def check_fault_traces(point: tuple[float, float], coverage: Callable[[], set[str]]) -> dict[str, Any]:
+    layer_date(registry.FAULT_TRACES, "1:250 000 Active Faults")
+    names = {"name": "fault", "acc": "position_accuracy", "slip_type": "movement", "slip_rate": "slip_rate",
+             "rec_interval": "recurrence_interval_class", "last_event": "last_event"}
+    rows, source_url = at_point(registry.FAULT_TRACES, point, list(names), TRACE_METRES)
+    if rows:
+        status, reason = MAPPED, f"{len(rows)} mapped trace section(s) within {TRACE_METRES // 1000} km of the point"
+    elif coverage() & {"High-res available", "No high-res data yet"}:
+        status, reason = NOT_MAPPED, "the national map covers the mainland and shows no trace within 1 km"
+    else:
+        status, reason = NO_MAP, "the national fault map does not cover this point"
+    entries: list[dict[str, Any]] = []
+    for entry in (clean(row, names) for row in rows):
+        if entry not in entries:
+            entries.append(entry)
+    return result("fault", TRACES_LAYER, status, reason, entries=entries, source_url=source_url, layer_url=registry.FAULT_TRACES, **FAULT_BASE,
+                  caveat="Too coarse for one property: GNS says not to use it at a finer scale than 1:100,000. Unmapped faults exist.")
+
+
+def check_fault_zones(point: tuple[float, float], coverage: Callable[[], set[str]], zone: tuple[str, ...]) -> dict[str, Any]:
+    layer, url, expect, kind, extra = zone
+    layer_date(url, expect)
+    names = {"fault_name": "fault", extra: extra, "ri_class": "recurrence_interval_class", "report": "report", "councilsitelink": "report_link"}
+    rows, source_url = at_point(url, point, list(names))
+    if rows:
+        status, reason = MAPPED, f"{kind} at this point"
+    elif "High-res available" in coverage():
+        status, reason = NOT_MAPPED, f"GNS marks this area as having high-resolution fault mapping, and it shows no {kind} here"
     else:
         status, reason = NO_MAP, "GNS has no high-resolution fault mapping for this area yet"
-    return result("fault", "Fault avoidance zones and awareness areas (high resolution)", status, reason, entries=entries, source_url=urls[0],
-                  layer_url=registry.FAULT_AVOIDANCE, also_checked=urls[1], **base,
-                  caveat="Council terms may also apply to the reports.")
+    return result("fault", layer, status, reason, entries=[{"zone": kind, **clean(row, names)} for row in rows], source_url=source_url,
+                  layer_url=url, **FAULT_BASE, caveat="Council terms may also apply to the reports.")
 
 
 def fold(text: str) -> str:
@@ -285,9 +310,9 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
     if "tsunami" in hazards:
         checks.append(("tsunami", "Tsunami evacuation zones (national)", registry.TSUNAMI, lambda: check_tsunami(point)))
     if "fault" in hazards:
-        checks.append(("fault", "Active fault traces within 1 km (national, 1:250,000)", registry.FAULT_TRACES, lambda: check_faults(point, "traces")))
-        checks.append(("fault", "Fault avoidance zones and awareness areas (high resolution)", registry.FAULT_AVOIDANCE,
-                       lambda: check_faults(point, "zones")))
+        coverage = ask_once(lambda: fault_coverage(point))
+        checks.append(("fault", TRACES_LAYER, registry.FAULT_TRACES, lambda: check_fault_traces(point, coverage)))
+        checks += [("fault", zone[0], zone[1], lambda zone=zone: check_fault_zones(point, coverage, zone)) for zone in FAULT_ZONES]
     for row in registry.LAYERS:
         if row["hazard"] in hazards and row["region"] == region and (not row["districts"] or district in row["districts"]):
             checks.append((row["hazard"], row["layer"], row["url"], lambda row=row: check_council_layer(row, point)))
@@ -322,7 +347,7 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
         if row.get("caveat"):
             lines.append(f"  Note: {row['caveat']}")
     if failed:
-        lines += ["", "PARTIAL ANSWER. These maps could not be checked:", *(f"  - {f['hazard']}: {f['layer']}: {f['error']}" for f in failed)]
+        lines += ["", "PARTIAL ANSWER. These maps could not be checked:", *(f"  - {f['hazard']}: {f['layer']}: {with_wait(f)}" for f in failed)]
     return results, meta, [*lines, "", NOTICE]
 
 
@@ -330,10 +355,10 @@ def cmd_layers(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], lis
     national = [
         {"hazard": "tsunami", "region": "New Zealand", "layer": "Tsunami evacuation zones (national)", "publisher": "National Emergency Management Agency",
          "layer_url": registry.TSUNAMI, "licence": registry.NEMA_LICENCE, "can_show_not_mapped": True},
-        {"hazard": "fault", "region": "New Zealand", "layer": "Active fault traces within 1 km (national, 1:250,000)", "publisher": "GNS Science",
+        {"hazard": "fault", "region": "New Zealand", "layer": TRACES_LAYER, "publisher": "GNS Science",
          "layer_url": registry.FAULT_TRACES, "licence": registry.GNS_LICENCE, "can_show_not_mapped": True},
-        {"hazard": "fault", "region": "New Zealand", "layer": "Fault avoidance zones and awareness areas (high resolution)", "publisher": "GNS Science",
-         "layer_url": registry.FAULT_AVOIDANCE, "licence": registry.GNS_LICENCE, "can_show_not_mapped": True},
+        *({"hazard": "fault", "region": "New Zealand", "layer": name, "publisher": "GNS Science", "layer_url": url,
+           "licence": registry.GNS_LICENCE, "can_show_not_mapped": True} for name, url, *_ in FAULT_ZONES),
     ]
     council = [{"hazard": row["hazard"], "region": row["region"], "layer": row["layer"], "publisher": row["publisher"], "layer_url": row["url"],
                 "licence": row["licence"], "can_show_not_mapped": bool(row["covers"]),

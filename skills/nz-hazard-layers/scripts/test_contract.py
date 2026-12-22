@@ -26,9 +26,24 @@ HORIZONS_FLOOD = next(row for row in registry.LAYERS if row["layer"].startswith(
 WELLINGTON_LIQUEFACTION = next(row for row in registry.LAYERS if row["region"] == "Wellington" and row["hazard"] == "liquefaction")
 
 
+def no_answer(message="timed out"):
+    failure = cli.nzfetch.FetchError(message)
+    failure.no_answer = True
+    return failure
+
+
+def http_error(status, retry_after=None):
+    failure = cli.nzfetch.FetchError(f"HTTP {status}")
+    failure.status, failure.retry_after = status, retry_after
+    return failure
+
+
+ZONE = [{"fault_name": "Wellington Fault", "fault_complexity": "Well defined", "certainty": "Definite", "ri_class": "I", "report": None, "councilsitelink": None}]
+
+
 class HazardLayers(unittest.TestCase):
     def setUp(self):
-        cli._down.clear()
+        cli._unanswered.clear()
         self.requests = []
 
     def run_cli(self, *argv, region="Wellington Region", district="Lower Hutt City", at=None, names=None, extra=None):
@@ -129,7 +144,7 @@ class HazardLayers(unittest.TestCase):
         for label, traces, zones in (("High-res available", cli.NOT_MAPPED, cli.NOT_MAPPED), ("No high-res data yet", cli.NOT_MAPPED, cli.NO_MAP),
                                      ("No data coming", cli.NO_MAP, cli.NO_MAP)):
             rows = self.at("fault", at={registry.FAULT_COVERAGE: [{"label": label}]})["results"]
-            self.assertEqual([r["result"] for r in rows], [traces, zones], label)
+            self.assertEqual([r["result"] for r in rows], [traces, zones, zones], label)
         self.assertEqual(self.at("fault", at={registry.FAULT_COVERAGE: [{"label": "Maybe"}]})["error"]["code"], 6)
 
     def test_fault_results_carry_the_non_commercial_licence(self):
@@ -144,11 +159,11 @@ class HazardLayers(unittest.TestCase):
         _, out, _ = self.run_cli("at", "--lat", "-41.2", "--lon", "174.8", at={registry.TSUNAMI: cli.nzfetch.FetchError("timed out")})
         self.assertIn("PARTIAL ANSWER", out)
 
-    def test_a_dead_server_is_tried_once(self):
-        wellington = {row["url"]: cli.nzfetch.FetchError("timed out") for row in registry.LAYERS if row["region"] == "Wellington"}
+    def test_a_dead_server_is_tried_twice(self):
+        wellington = {row["url"]: no_answer() for row in registry.LAYERS if row["region"] == "Wellington"}
         payload = self.at(None, at=wellington)
         self.assertEqual(len(payload["meta"]["could_not_check"]), 4)
-        self.assertEqual(sum("mapping.gw.govt.nz" in url for url in self.requests), 1)
+        self.assertEqual(sum("mapping.gw.govt.nz" in url for url in self.requests), 2)
 
     def test_total_failure_blocked_and_region_lookup_failure_are_errors(self):
         self.assertEqual(self.at("tsunami", at={registry.TSUNAMI: cli.nzfetch.Blocked("403")})["error"]["code"], 4)
@@ -157,26 +172,45 @@ class HazardLayers(unittest.TestCase):
     def test_mixed_failures_keep_every_cause_and_the_retry_time(self):
         """Regression: the first map's message went out with the last map's code, and the retry time was lost."""
         limited, down = cli.nzfetch.RateLimited("HTTP 429", retry_after="120"), cli.nzfetch.FetchError("HTTP 503")
-        payload = self.at("fault", at={registry.FAULT_TRACES: limited, registry.FAULT_AVOIDANCE: down})
+        payload = self.at("fault", at={registry.FAULT_TRACES: limited, registry.FAULT_AVOIDANCE: down, registry.FAULT_AWARENESS: down})
         self.assertEqual((payload["error"]["code"], payload["error"]["retry_after"]), (4, "120"))
         self.assertIn("429", payload["error"]["message"])
         self.assertIn("503", payload["error"]["message"])
         gaps = {gap["layer_url"]: gap for gap in payload["meta"]["could_not_check"]}
-        self.assertEqual({url: gap["code"] for url, gap in gaps.items()}, {registry.FAULT_TRACES: 4, registry.FAULT_AVOIDANCE: 5})
+        self.assertEqual({url: gap["code"] for url, gap in gaps.items()}, {registry.FAULT_TRACES: 4, registry.FAULT_AVOIDANCE: 5, registry.FAULT_AWARENESS: 5})
         self.assertEqual(gaps[payload["meta"]["source_url"]]["retry_after"], "120")
         # The same detail is kept when another map did answer.
-        cli._down.clear()
         payload = self.at("fault", at={registry.FAULT_TRACES: limited})
         self.assertEqual([gap.get("retry_after") for gap in payload["meta"]["could_not_check"]], ["120"])
+        _, out, _ = self.run_cli("at", "--lat", "-41.2", "--lon", "174.8", "--hazard", "fault", at={registry.FAULT_TRACES: http_error(503, "780")})
+        self.assertIn("HTTP 503 (retry after: 780)", out)
 
     def test_a_missing_layer_does_not_hide_another_map_on_the_same_server(self):
-        """Regression: a 404 on one fault layer stopped the other fault map being asked, so a mapped zone was lost."""
-        missing = cli.nzfetch.FetchError("HTTP 404")
-        missing.status = 404
-        zone = [{"fault_name": "Wellington Fault", "fault_complexity": "Well defined", "ri_class": "I", "report": None, "councilsitelink": None}]
-        payload = self.at("fault", at={registry.FAULT_TRACES: missing, registry.FAULT_AVOIDANCE: zone})
-        self.assertEqual([row["result"] for row in payload["results"]], ["mapped here"])
-        self.assertEqual([gap["source_url"] for gap in payload["meta"]["could_not_check"]], [registry.FAULT_TRACES])
+        """Regression: one fault layer's failure stopped the others being asked, or threw away a zone already found."""
+        layers = (registry.FAULT_TRACES, registry.FAULT_AVOIDANCE, registry.FAULT_AWARENESS)
+        trace = [{"name": "Wellington Fault", "acc": "Accurate", "slip_type": "dextral", "slip_rate": "5", "rec_interval": "I", "last_event": None}]
+        for failure in (http_error(404), http_error(503, "780"), cli.nzfetch.FetchError("invalid JSON"), no_answer()):
+            for broken in layers:
+                with self.subTest(failure=str(failure), broken=broken):
+                    cli._unanswered.clear()
+                    answers = {url: trace if url == registry.FAULT_TRACES else ZONE for url in layers} | {broken: failure}
+                    payload = self.at("fault", at=answers)
+                    self.assertEqual({row["layer_url"]: row["result"] for row in payload["results"]}, {url: cli.MAPPED for url in layers if url != broken})
+                    self.assertEqual([gap["source_url"] for gap in payload["meta"]["could_not_check"]], [broken])
+
+    def test_a_coverage_outage_never_hides_a_mapped_fault(self):
+        """Regression: coverage was asked first, so its outage suppressed every fault map."""
+        for failure in (http_error(502), cli.nzfetch.FetchError("invalid JSON"), no_answer()):
+            with self.subTest(failure=str(failure)):
+                cli._unanswered.clear()
+                payload = self.at("fault", at={registry.FAULT_COVERAGE: failure, registry.FAULT_AWARENESS: ZONE})
+                self.assertEqual([(row["layer_url"], row["result"]) for row in payload["results"]], [(registry.FAULT_AWARENESS, cli.MAPPED)])
+                # The empty maps stay unknown: without coverage nobody can say "not mapped here".
+                self.assertEqual({gap["layer_url"]: gap["source_url"] for gap in payload["meta"]["could_not_check"]},
+                                 {registry.FAULT_TRACES: registry.FAULT_COVERAGE, registry.FAULT_AVOIDANCE: registry.FAULT_COVERAGE})
+                self.requests.clear()
+        self.at("fault")
+        self.assertEqual(sum(url.startswith(registry.FAULT_COVERAGE) for url in self.requests), 1)
 
     def test_errors_cite_the_layer_that_was_asked_for(self):
         """Regression: a coverage layer's outage was blamed on two maps that were never requested."""
@@ -190,10 +224,10 @@ class HazardLayers(unittest.TestCase):
         self.assertEqual((payload["error"]["code"], payload["meta"]["source_url"]), (6, registry.FAULT_COVERAGE))
         payload = self.at("fault", at={registry.DISTRICTS: limited})
         self.assertEqual(payload["meta"]["source_url"], registry.DISTRICTS)
-        # The second check is skipped after a timeout, and says it was not requested.
-        payload = self.at("fault", at={registry.FAULT_COVERAGE: cli.nzfetch.FetchError("timed out")})
+        # The third check is skipped after two timeouts, and says it was not requested.
+        payload = self.at("fault", at={registry.FAULT_TRACES: no_answer(), registry.FAULT_AVOIDANCE: no_answer()})
         self.assertEqual([gap.get("requested", True) for gap in payload["meta"]["could_not_check"]].count(False), 1)
-        self.assertEqual(payload["meta"]["source_url"], registry.FAULT_COVERAGE)
+        self.assertEqual(payload["meta"]["source_url"], registry.FAULT_TRACES)
 
     def test_renamed_layer_missing_field_or_partial_answer_is_refused(self):
         renamed = {**NAMES, registry.TSUNAMI: "Something else"}
@@ -215,7 +249,7 @@ class HazardLayers(unittest.TestCase):
 
     def test_layer_list_is_complete_and_filters(self):
         _, out, _ = self.run_cli("layers", "--json")
-        self.assertEqual(json.loads(out)["meta"]["count"], len(registry.LAYERS) + 3)
+        self.assertEqual(json.loads(out)["meta"]["count"], len(registry.LAYERS) + 4)
         _, out, _ = self.run_cli("layers", "--region", "manawatu-whanganui", "--hazard", "flood", "--json")
         self.assertEqual([row["layer"] for row in json.loads(out)["results"]], [HORIZONS_FLOOD["layer"]])
 

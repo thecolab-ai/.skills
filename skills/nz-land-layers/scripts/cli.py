@@ -18,7 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
-from source_failures import combine, describe, ranked  # noqa: E402
+from source_failures import combine, describe, ranked, with_wait  # noqa: E402
 
 CC_BY = "CC BY 4.0"
 DRAINAGE_ZIP = ("https://datastore.landcareresearch.co.nz/dataset/486076fc-878a-42af-b245-889e4dc3ad1e/resource/"
@@ -396,7 +396,7 @@ def show(record):
         if record.get(key):
             print(f"  {key.replace('_', ' ')}: {record[key]['name'] or 'unnamed'} {record[key]['type']}, {record[key]['distance_m']} m")
     if record.get("error"):
-        print("  " + record["error"])
+        print("  " + with_wait(record))
     print(f"  {record['scale']} | {record['data_date']} | {record['licence']} | {record['publisher']}")
     print(f"  {record['caution']}\n  {record['landing_page']}")
 
