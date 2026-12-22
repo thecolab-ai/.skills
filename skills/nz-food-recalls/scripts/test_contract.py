@@ -29,15 +29,16 @@ def test_clean_strips_scripts_before_unescape() -> None:
 
 def test_sections_and_parse_list_do_not_leak_footer_or_related() -> None:
     detail_html = (
-        "<html><body><nav>Site Nav</nav><main>"
-        "<h1>Milk Recall</h1>"
-        "<h2>Product information</h2><p>Batch ABC &lt;500g&gt;.</p>"
+        f'<html><link rel="canonical" href="{cli.BASE}/milk"><body><nav>Site Nav</nav><main>'
+        '<h1>Milk Recall</h1><div class="strapline-intro">Recalled on 1 July 2026 by Acme Foods.</div>'
+        "<h2>Product information</h2><p>Batch ABC &lt;500g&gt;, use by 9 July.</p>"
+        "<h2>Consumer advice</h2><p>Do not consume.</p>"
         "<h2>Who to contact</h2><p>Acme Foods.</p>"
         "</main><footer><p>Copyright MPI</p><script>var js='LEAK';</script></footer></body></html>"
     )
     d = mfr.parse_detail(detail_html, cli.BASE + "/milk", STAMP)
     assert d["contact"] == "Acme Foods.", repr(d["contact"])
-    assert d["product_information"] == "Batch ABC <500g>.", repr(d["product_information"])
+    assert d["product_information"] == "Batch ABC <500g>, use by 9 July.", repr(d["product_information"])
     assert "Copyright" not in (d["contact"] or "") and "LEAK" not in (d["contact"] or "")
 
     list_html = (
@@ -130,6 +131,51 @@ def test_holding_page_is_not_a_recall() -> None:
     assert "source_schema_failure" in err.getvalue()
 
 
+def recall(ident: str, page: str) -> tuple[int, str, str]:
+    out, err = io.StringIO(), io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_text", return_value=page), \
+            mock.patch.object(sys, "argv", ["cli.py", "recall", ident, "--json"]), redirect_stdout(out), redirect_stderr(err):
+        code = cli.main()
+    return code, out.getvalue(), err.getvalue()
+
+
+def test_generic_headings_do_not_make_a_recall() -> None:
+    """Regression: "Who to contact" on a maintenance page was enough to publish a recall."""
+    canonical = f'<link rel="canonical" href="{cli.BASE}/example-brand-product">'
+    sections = (
+        "<h2>Product information</h2><p>Batch details are unavailable.</p><h2>Consumer advice</h2><p>Try later.</p>"
+        "<h2>What to do if you bought the product</h2><p>Try later.</p><h2>Who to contact</h2><p>MPI.</p>"
+    )
+    intro = '<div class="strapline-intro">{}</div>'
+    dated = intro.format("22 December 2026: food recalls are being updated.")
+    detail = (FIXTURES / "mpi-recall-detail.html").read_text(encoding="utf-8")
+    pages = {
+        "generic headings": f"<h1>Scheduled maintenance</h1>{sections}",
+        "same address": f"{canonical}<h1>Food recalls</h1>{sections}",
+        "undated intro": f"{canonical}<h1>Food recalls</h1>{intro.format('Food recalls are unavailable.')}{sections}",
+        "no product": f"{canonical}<h1>Food recalls</h1>{dated}{sections}",
+        "no advice": detail.replace("What to do if you bought the product", "More"),
+        "another notice": detail.replace("/example-brand-product", "/other-product"),
+        "the list page": detail.replace("/example-brand-product", ""),
+        "no canonical address": detail[detail.index("<h1>"):],
+    }
+    for name, page in pages.items():
+        code, out, err = recall("example-brand-product", page)
+        assert code == 6 and not out and "source_schema_failure" in err, (name, code, out, err)
+
+
+def test_real_notices_from_2016_and_2026_still_parse() -> None:
+    for year, slug, text in (
+        ("2016", "eta-brand-chocolate-raisins", "Eta brand Chocolate Raisins"),
+        ("2026", "pams-brand-simmer-sauces-recalled-as-the-products-may-cause-injury-due-to-a-packaging-fault-damaged-glass-jar",
+         "damaged glass jar"),
+    ):
+        code, out, err = recall(slug, (FIXTURES / f"mpi-notice-{year}.html").read_text(encoding="utf-8"))
+        assert code == 0, err
+        record = json.loads(out)["data"][0]
+        assert text in record["title"] and "0800" in record["contact"], record
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -140,6 +186,8 @@ def main() -> int:
     test_recall_rejects_dotdot_and_traversal()
     test_empty_and_blocked_never_read_as_no_recall()
     test_holding_page_is_not_a_recall()
+    test_generic_headings_do_not_make_a_recall()
+    test_real_notices_from_2016_and_2026_still_parse()
     print("[PASS] nz-food-recalls parser, scoping, search, traversal, and human output contract tests")
     return 0
 

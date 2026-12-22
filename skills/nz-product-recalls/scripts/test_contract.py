@@ -36,7 +36,9 @@ class FakeSite:
         if parsed.path != "/recalls":
             if "missing" in parsed.path:
                 raise cli.nzfetch.FetchError(f"HTTP 404 from {url}")
-            return str(self.quirks.get("detail", DETAIL_PAGE))
+            if "detail" in self.quirks:
+                return str(self.quirks["detail"])
+            return DETAIL_PAGE.replace("/recalls/small-car-toy", parsed.path, 1)
         params = dict(urllib.parse.parse_qsl(parsed.query))
         term, start = params.get("q"), int(params.get("start", 0))
         total, slug = (self.total, "heater") if term or "category" in params else (1641, "newest-toy")
@@ -146,6 +148,45 @@ def test_holding_page_is_not_a_recall() -> None:
         assert code == 6 and "source_schema_failure" in err, (argv, code, err)
     code, result, err = run(FakeSite(), "recall", "small-car-toy", "--json")
     assert code == 0 and result["data"][0]["hazard"] and result["data"][0]["remedy"], err
+
+
+def test_generic_headings_do_not_make_a_recall() -> None:
+    """Regression: "What to do" on a maintenance page was enough to publish a recall."""
+    source = f"{cli.BASE}/small-car-toy"
+    canonical = f'<link rel="canonical" href="{source}">'
+    sections = (
+        '<div class="recall__date">22 December 2026</div><h2>Hazard</h2><p>Recalls are unavailable.</p>'
+        "<h2>What to do</h2><p>Try again later.</p><h2>Supplier Contact</h2><p>MBIE</p>"
+    )
+    template = ('<div class="recall__info recall__info--hazard"><h2>The Hazard!</h2><p>Fire.</p></div>'
+                '<div class="recall__info recall__info--whattodo"><h2>What to do...</h2><p>Stop.</p></div>')
+    recall_body = '<body data-pagetype="recallpage">'
+    pages = {
+        "generic headings": f"<h1>Scheduled maintenance</h1>{sections}",
+        "same address": f"{canonical}<h1>Recalled products</h1>{sections}",
+        "ordinary page type": f'{canonical}<body data-pagetype="page"><h1>Small car toy</h1>{sections}{template}',
+        "recall type, generic headings": f"{canonical}{recall_body}<h1>Small car toy</h1>{sections}",
+        "empty template": f"{canonical}{recall_body}<h1>Small car toy</h1>{sections}{template}".replace("<p>Fire.</p>", ""),
+        "no date": f"{canonical}{recall_body}<h1>Small car toy</h1>{template}",
+        "another notice": DETAIL_PAGE.replace("/recalls/small-car-toy", "/recalls/other-toy"),
+        "the listing": SEARCH_PAGE,
+    }
+    for name, page in pages.items():
+        code, result, err = run(FakeSite(detail=page), "recall", "small-car-toy", "--json")
+        assert code == 6 and not result.get("data") and "source_schema_failure" in err, (name, code, result, err)
+
+
+def test_real_notices_from_2014_and_2026_still_parse() -> None:
+    for year, slug, hazard in (
+        ("2014", "dulux-paint-metalshield-spraypak-etch-primer", "incorrect risk statements"),
+        ("2026", "stoney-creek-kids-towel-hoodie-sold-at-various-retailers", "potential fire hazard"),
+    ):
+        page = (FIXTURES / f"notice-{year}.html").read_text(encoding="utf-8")
+        code, result, err = run(FakeSite(detail=page), "recall", slug, "--json")
+        assert code == 0, err
+        record = result["data"][0]
+        assert record["published"].endswith(year) and hazard in record["hazard"], record
+        assert record["remedy"] and record["product_identifiers"], record
 
 
 def test_real_listing_fixture() -> None:

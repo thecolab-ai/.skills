@@ -76,26 +76,20 @@ def _z(stamp: datetime) -> str:
     return stamp.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def _step_hours(data: Any) -> int:
-    """Hours a step stands for: its shortest precipitation period, 0 for the last instant.
+def _covers(rows: list[dict[str, Any]], start: datetime, end: datetime) -> bool:
+    """True when the returned rows leave no hour between start and end without a forecast.
 
-    MET Norway gives hourly steps (with next_1_hours) for the first days, then
-    6-hourly steps, and its final step carries no period at all.
+    A row stands for the hours its rain amount covers: 1, then 6 in the later
+    days. A row missing any value, such as MET Norway's final step, which has no
+    period, covers nothing.
     """
-    if not isinstance(data, dict):
-        return 0
-    return next((hours for hours in (1, 6, 12) if data.get(f"next_{hours}_hours") is not None), 0)
-
-
-def _covers(steps: list[tuple[datetime, Any]], start: datetime, end: datetime) -> bool:
-    """True when the steps leave no hour between start and end without a forecast."""
     covered_to = start
-    for time, data in sorted(steps, key=lambda step: step[0]):
-        if time >= end:
-            break
+    for row in sorted(rows, key=lambda row: _utc(row["time_utc"])):
+        time = _utc(row["time_utc"])
         if time > covered_to:
             return False
-        covered_to = max(covered_to, time + timedelta(hours=_step_hours(data)))
+        if None not in row.values():
+            covered_to = max(covered_to, time + timedelta(hours=row["precipitation_period_hours"]))
     return covered_to >= end
 
 
@@ -146,7 +140,7 @@ def parse_forecast(body: bytes, hours: int, zone: str, now: datetime) -> dict[st
         "time_zone": zone,
         "requested_hours": hours,
         "coverage": {
-            "status": "complete" if _covers(steps, start, end) else "partial",
+            "status": "complete" if _covers(rows, start, end) else "partial",
             "steps": len(rows),
             "first_step_utc": rows[0]["time_utc"],
             "last_step_utc": rows[-1]["time_utc"],

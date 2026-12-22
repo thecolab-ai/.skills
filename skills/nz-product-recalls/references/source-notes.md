@@ -38,5 +38,9 @@ offered as `--include-resolved` and is not relabelled as active or closed.
 Fixtures cover list metadata, the stated total, the category form, and detail-only supplier, identifier, hazard and
 remedy sections. Layout changes fail closed with exit code 6.
 
+A detail page counts as a notice only if its canonical address is the notice asked for, the site marks it `recallpage`, and
+it has a recall date and filled-in hazard and what-to-do blocks. More than 100 notices sampled on 2026-12-22, from 2012 to 2026
+and including resolved ones, all do. Anything else served with HTTP 200, such as a maintenance page, exits 6.
+
 Source-owner expectations: bounded, sequential, read-only access; no accounts, submission, notification, booking,
 payment, mutation, private-data enrichment, or automated contact flows.

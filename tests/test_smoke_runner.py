@@ -199,6 +199,69 @@ metadata:
                 result = self.smoke_result("[FAIL] live earthquake fetch", stderr, 4)
                 self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["blocked"]))
 
+    BLOCKED = "x: https://x blocked after 1 attempt(s) (bot-challenge interstitial)"
+
+    def test_outage_does_not_excuse_another_failure(self) -> None:
+        """Regression: any outage in the run, or exit 4, gated every failure in it."""
+        blocked, missing = self.BLOCKED, "[FAIL] live result omitted required source URL"
+        cases = {
+            "unlabelled schema error above a skip": (
+                "source schema error: missing coordinates\n[SKIP] other probe timed out", "", 4),
+            "the same on stderr": ("[SKIP] other probe timed out", "source schema error: missing coordinates", 4),
+            "another wording": ("parse error: missing coordinates\n[SKIP] other probe timed out", "", 4),
+            "assertion, then a blocked skip": (f"{missing}\n[SKIP] list: {blocked}", "", 4),
+            "blocked skip, then assertion": (f"[SKIP] list: {blocked}\n{missing}", "", 4),
+            "blocked skip, detail on stderr": (f"[SKIP] other probe timed out\n{missing}", blocked, 4),
+            "blocked failure first": (f"[FAIL] live list: {blocked}\n{missing}", "", 4),
+            "blocked failure last": (f"{missing}\n[FAIL] live list: {blocked}", "", 1),
+            "detail below the blocked failure": (f"[FAIL] live list\n  stderr: {blocked}\n{missing}", "", 4),
+            "detail above the blocked failure": (f"  stderr: {blocked}\n[FAIL] live list\n{missing}", "", 4),
+            "two failures, one error on stderr": (f"[FAIL] live list\n{missing}", blocked, 4),
+            "blocked failure and an unlabelled error": (
+                f"[FAIL] live list: {blocked}\nerror: response is missing coordinates", "", 4),
+            "unlabelled blocked line and error": (f"{blocked}\nerror: response is missing coordinates", "", 4),
+            "error below the skip": ("[SKIP] other probe timed out\nparse error: missing coordinates", "", 4),
+            "a fault with no error word": ("rows had no coordinates\n[SKIP] other probe timed out", "", 4),
+            "one child error for two failed commands": (
+                "[FAIL] a Command 'x' returned non-zero exit status 1.\n"
+                "[FAIL] b Command 'y' returned non-zero exit status 1.", blocked, 1),
+        }
+        for name, (stdout, stderr, code) in cases.items():
+            with self.subTest(name):
+                result = self.smoke_result("[PASS] fixture ok\n" + stdout, stderr, code)
+                self.assertEqual(result["status"], "fail", result["log"])
+                self.assertRegex(str(result["log"]), "error: (no outage explains|broken, not blocked): ")
+
+    def test_outage_that_explains_every_failure_stays_gated(self) -> None:
+        blocked, refused = self.BLOCKED, "x: https://x unavailable (network error: refused)"
+        cases = {
+            "challenge alone": ("", blocked, 4, "blocked"),
+            "challenge on stdout": (blocked, "", 4, "blocked"),
+            "skip alone, exit 4": (f"[SKIP] list: {blocked}", "", 4, "blocked"),
+            "each error above": (f"  {refused}\n[FAIL] a\n  {refused}\n[FAIL] b\n2 test(s) failed.", "", 1, "unavailable"),
+            "each error below": (f"[FAIL] a\n  {refused}\n[FAIL] b\n  {refused}", "", 1, "unavailable"),
+            "one child error each on stderr": (
+                "[FAIL] a Command 'x' returned non-zero exit status 1.\n"
+                "[FAIL] b Command 'y' returned non-zero exit status 1.", f"{refused}\n{refused}", 1, "unavailable"),
+        }
+        for name, (stdout, stderr, code, cause) in cases.items():
+            with self.subTest(name):
+                result = self.smoke_result("[PASS] fixture ok\n" + stdout, stderr, code)
+                self.assertEqual(result["status"], "gated", result["log"])
+                self.assertIn(cause, result["skip_causes"])
+
+    def test_reported_live_failure_is_never_a_pass(self) -> None:
+        result = self.smoke_result("[PASS] fixture ok\n[FAIL] live list: HTTP 503 from https://x", "", 0)
+        self.assertEqual(result["status"], "gated")
+
+    def test_runner_timeout_keeps_output_the_smoke_did_not_flush(self) -> None:
+        for line in ("[FAIL] fixture parser rejected expected source row", "[FAIL] live result omitted its source URL"):
+            with self.subTest(line), tempfile.TemporaryDirectory() as tmp:
+                skill = self.make_skill(Path(tmp), f"import time\nprint({line!r})\ntime.sleep(30)\n")
+                result = run_one(skill, 2)
+                self.assertEqual(result["status"], "fail", result["log"])
+                self.assertIn(line, str(result["log"]))
+
     def test_runner_timeout_keeps_a_fixture_failure_already_printed(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = self.make_skill(

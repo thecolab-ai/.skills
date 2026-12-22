@@ -83,6 +83,12 @@ SKIP_CAUSES = (
     ("unavailable", re.compile(
         NETWORK_MARKER.pattern + r"|unavailable|timeout|\bexit(?: code)? 5\b", re.I)),
 )
+# An unlabelled line that reports a fault rather than progress.
+ERROR_LINE = re.compile(
+    r"\berrors?\b|exception\b|\bassert|\bmissing\b|\bmismatch|\binvalid\b|\bunexpected\b|\bunrecognised\b", re.I)
+JSON_KEY = re.compile(r'"\w+"\s*:')
+CHILD_EXIT = re.compile(r"\breturned non-zero exit status \d+", re.I)
+OUTAGE_ONLY_WORDS = re.compile(r"\breturned non-zero exit status [45]\b|\bunreachable\b", re.I)
 SCHEMA_EXIT_CODE = 6
 BLOCKED_EXIT_CODE = 4
 
@@ -127,6 +133,80 @@ def result_blocks(streams: tuple[str, ...]) -> list[tuple[str, str]]:
             lines.append(line)
         blocks.append((kind, "\n".join(lines)))
     return [(kind, text) for kind, text in blocks if text.strip()]
+
+
+def shows_outage(line: str) -> bool:
+    return bool(
+        NETWORK_MARKER.search(line) or BLOCK_CONTEXT_MARKER.search(line) or OUTAGE_ONLY_WORDS.search(line)
+    )
+
+
+def reports_unexplained_error(line: str) -> bool:
+    """Whether an unlabelled line names an error without saying it was an outage."""
+    return (
+        bool(ERROR_LINE.search(JSON_KEY.sub("", line)))
+        and skip_cause(line) not in {"blocked", "unavailable"}
+        and not TRACEBACK_MARKER.search(line)  # already a failure in its own right
+    )
+
+
+def unexplained_failures(streams: tuple[str, ...], exit_code: int, timed_out: bool) -> tuple[list[str], bool]:
+    """Return the failures no outage accounts for, and whether any outage was seen.
+
+    Each failure needs its own evidence, on its line or in the unlabelled lines
+    beside it. Smokes print those lines either all above or all below their
+    [FAIL], so one layout must fit a whole stream: evidence is never shared, and
+    one blocked probe cannot excuse another check. Evidence that names no check
+    (exit code 4, or a line on the other stream) counts only when nothing else
+    could account for it.
+    """
+    failed: list[str] = []
+    errors: list[str] = []
+    unlabelled: list[str] = []
+    explained = claimed = False
+    loose = 0
+    for stream in streams:
+        above = False
+        no_evidence_above: list[str] = []
+        no_evidence_below: list[str] = []
+        failures = 0
+        for kind, text in result_blocks((stream,)):
+            lines = text.splitlines()
+            head, detail = ("", lines) if kind == "none" else (lines[0].strip(), lines[1:])
+            outages = sum(shows_outage(line) for line in detail)
+            if exit_code != 0:
+                errors.extend(line.strip() for line in detail if reports_unexplained_error(line))
+            if kind == "skip":
+                claimed = claimed or skip_cause(text) in {"blocked", "unavailable"}
+                above = False
+                continue
+            if kind == "fail":
+                failures += 1
+                if not shows_outage(head):
+                    if not above:
+                        no_evidence_above.append(head)
+                    if not outages:
+                        no_evidence_below.append(head)
+            else:
+                loose += outages
+                unlabelled.extend(line.strip() for line in detail if line.strip() and not shows_outage(line))
+            above = bool(outages)
+        stream_failed = min(no_evidence_below, no_evidence_above, key=len)
+        explained = explained or failures > len(stream_failed)
+        failed.extend(stream_failed)
+    outage_seen = bool(explained or loose or exit_code == BLOCKED_EXIT_CODE)
+    if not (explained or claimed):
+        if len(failed) == 1 and not errors and outage_seen:
+            return [], True
+        if len(errors) == 1 and not failed and not loose and exit_code == BLOCKED_EXIT_CODE:
+            return [], True
+        # A smoke that lets its child commands write to stderr prints one error each.
+        if failed and not errors and loose >= len(failed) and all(CHILD_EXIT.search(line) for line in failed):
+            return [], True
+    if claimed and exit_code != 0 and not (timed_out or failed or errors or explained or loose):
+        # A skipped check does not end a run, so something else these lines describe did.
+        return unlabelled, outage_seen
+    return failed + errors, outage_seen
 
 
 def assertion_kind(line: str) -> str | None:
@@ -235,6 +315,8 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
         environment.setdefault(
             "UV_CACHE_DIR", str(Path(tempfile.gettempdir()) / "thecolab-uv-cache")
         )
+        # Otherwise output the smoke has not flushed is lost if it is stopped.
+        environment["PYTHONUNBUFFERED"] = "1"
         completed = subprocess.run(
             smoke_command(smoke),
             cwd=REPO_ROOT,
@@ -246,6 +328,7 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
         )
         streams = (completed.stdout.strip(), completed.stderr.strip())
         exit_code = completed.returncode
+        timed_out = False
     except subprocess.TimeoutExpired as exc:
         # Keep what the smoke printed before it was stopped: a failure it already
         # reported is still a failure. The partial output is bytes even in text mode.
@@ -254,6 +337,7 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
             for part in (exc.stdout, exc.stderr)
         ) + (f"smoke timeout after {timeout}s: {exc}",)
         exit_code = 5
+        timed_out = True
 
     streams = tuple(redact_log(stream) for stream in streams)
     log = "\n".join(stream for stream in streams if stream)
@@ -287,14 +371,8 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
     static_count = static_assertions(smoke)
 
     explicit_failure_lines = [line for line in lines if FAIL_LINE.search(line)]
-    # A timeout that one check already skipped for does not excuse another's failure.
-    # Unlabelled lines still count: some smokes print the error before their [FAIL].
-    # Exit code 4 is the contract's "access blocked", whatever words came with it.
-    network_failure_context = exit_code == BLOCKED_EXIT_CODE or any(
-        NETWORK_MARKER.search(line) or BLOCK_CONTEXT_MARKER.search(line)
-        for line in lines
-        if not SKIP_LINE.search(line) and not PASS_LINE.search(line)
-    )
+    # The runner's own timeout explains a run that reported no failure, nothing more.
+    unexplained, outage_seen = unexplained_failures(streams[:2], exit_code, timed_out)
     broken = [
         evidence
         for kind, text in blocks
@@ -306,19 +384,24 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
         broken.append(last_line.strip())
     elif exit_code == SCHEMA_EXIT_CODE:
         broken.append(f"exit code {SCHEMA_EXIT_CODE} is a source schema or parser failure")
-    deterministic_failure = bool(broken) or bool(TRACEBACK_MARKER.search(log)) or any(
+    deterministic_failure = bool(broken or unexplained) or bool(TRACEBACK_MARKER.search(log)) or any(
         (kind := failure_kind(line)) in {"fixture", "schema", "parser", "contract"}
-        or (kind == "live" and not network_failure_context)
         or (kind is None and exit_code == 0)
         for line in explicit_failure_lines
     )
+    # A reported failure is never a pass, even when the smoke exits 0.
     outage_only = (
-        exit_code != 0 and network_failure_context and not deterministic_failure
+        not deterministic_failure
+        and (exit_code != 0 or bool(explicit_failure_lines))
+        and (outage_seen or timed_out)
     )
     if deterministic_failure:
         status = "fail"
         # Say so in the log, which is what the nightly issue shows.
         log += "".join(f"\nerror: broken, not blocked: {reason}" for reason in broken)
+        log += "".join(
+            f"\nerror: no outage explains: {reason}" for reason in unexplained if reason not in broken
+        )
     elif outage_only:
         status = "gated"
         skips.append("upstream outage prevented live assertions")

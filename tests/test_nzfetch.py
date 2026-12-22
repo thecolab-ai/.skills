@@ -1,3 +1,4 @@
+import email.message
 import gzip
 import http.server
 import importlib
@@ -60,21 +61,24 @@ def http_error(status, retry_after=None):
 
 
 @contextmanager
-def local_server_closing_early(declared: int, sent: bytes):
-    """Serve a body that stops before its declared Content-Length."""
+def local_server(headers: list, sent: bytes, status: int = 200):
+    """Serve exactly these framing headers and bytes, then close the connection."""
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format, *args):
             pass
 
         def do_GET(self):
-            self.send_response(200)
-            self.send_header("Content-Type", "application/octet-stream")
-            self.send_header("Content-Length", str(declared))
+            self.send_response(status)
+            self.send_header("Content-Type", "text/csv")
+            for name, value in headers:
+                self.send_header(name, value)
             self.end_headers()
             self.wfile.write(sent)
             self.wfile.flush()
             self.close_connection = True
+
+        do_HEAD = do_GET
 
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -85,6 +89,11 @@ def local_server_closing_early(declared: int, sent: bytes):
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)
+
+
+def local_server_closing_early(declared: int, sent: bytes):
+    """Serve a body that stops before its declared Content-Length."""
+    return local_server([("Content-Length", str(declared))], sent)
 
 
 @contextmanager
@@ -227,11 +236,14 @@ class NzfetchTests(unittest.TestCase):
             "chunked": ({"Content-Length": "9", "Transfer-Encoding": "chunked"}, {}),
             "malformed": ({"Content-Length": "9x"}, {}),
             "negative": ({"Content-Length": "-9"}, {}),
-            "contradictory": ({"Content-Length": "9, 4"}, {}),
+            "contradictory but chunked": ({"Content-Length": "9, 4", "Transfer-Encoding": "chunked"}, {}),
+            "contradictory reply to head": ({"Content-Length": "9, 4"}, {"_method": "HEAD"}),
+            "huge but chunked": ({"Content-Length": "9" * 4400, "Transfer-Encoding": "chunked"}, {}),
             "no content": ({"Content-Length": "9"}, {"status": 204}),
             "not modified": ({"Content-Length": "9"}, {"status": 304}),
             "head": ({"Content-Length": "9"}, {"_method": "HEAD"}),
             "repeated equal": ({"Content-Length": "3, 3"}, {}),
+            "repeated equal with a leading zero": ({"Content-Length": "3, 03"}, {}),
         }
         for name, (headers, attributes) in cases.items():
             with self.subTest(name):
@@ -244,6 +256,44 @@ class NzfetchTests(unittest.TestCase):
         response.headers.update({"Content-Length": "4", "Content-Encoding": "gzip"})
         with self.assertRaises(nzfetch.IncompleteResponse):
             nzfetch._read_response_limited(response)
+
+    def test_contradictory_lengths_are_rejected_when_http_client_reads_the_first(self):
+        # Regression: older http.client reads only to the first length, so a CSV lost its last row.
+        # Newer versions refuse the reply themselves; the next test covers whichever is installed.
+        for lengths in (("15", "19"), ("19", "15"), ("15, 19",), ("19", "19x"), ("9" * 4400,)):
+            response = FakeResponse(body=b"id,name\n1,aa\n2")
+            response.headers = email.message.Message()
+            for value in lengths:
+                response.headers["Content-Length"] = value
+            with self.subTest(lengths=[value[:12] for value in lengths]), mock.patch(
+                "nzfetch.urllib.request.urlopen", return_value=response
+            ), self.assertRaisesRegex(nzfetch.FetchError, "Content-Length"):
+                nzfetch.fetch_bytes("https://example.test/data.csv")
+
+    def test_contradictory_or_implausible_lengths_are_a_typed_failure(self):
+        rows = b"id,name\n1,aa\n2,bbb\n"
+        for lengths in (("15", "19"), ("19", "15"), ("15, 19",), ("19", "19", "15"), ("19", "19x"), ("9" * 4400,), ("9" * 19,)):
+            with self.subTest(lengths=[value[:12] for value in lengths]), local_server(
+                [("Content-Length", value) for value in lengths], rows
+            ) as url:
+                with self.assertRaises(nzfetch.FetchError):
+                    nzfetch.fetch_bytes(url, timeout=5)
+        with local_server([("Content-Length", "15"), ("Content-Length", "19"), ("Transfer-Encoding", "identity")], rows) as url:
+            with self.assertRaises(nzfetch.FetchError):
+                nzfetch.fetch_bytes(url, timeout=5)
+        with local_server([("Content-Length", "19"), ("Content-Length", "19")], rows) as url:
+            self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], rows)
+
+    def test_reply_without_a_body_may_name_an_encoding(self):
+        headers = [("Content-Encoding", "gzip"), ("Content-Length", "120")]
+        with local_server(headers, b"") as url:
+            body, content_type, _ = nzfetch.fetch_bytes(url, method="HEAD", timeout=5)
+        self.assertEqual((body, content_type), (b"", "text/csv"))
+        with local_server([("Content-Encoding", "gzip")], b"", status=204) as url:
+            self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], b"")
+        with local_server([("Content-Encoding", "gzip"), ("Content-Length", "0")], b"") as url:
+            with self.assertRaises(nzfetch.InvalidCompressedBody):
+                nzfetch.fetch_bytes(url, timeout=5)
 
     @mock.patch("nzfetch.urllib.request.urlopen")
     def test_invalid_caller_limit_is_rejected_before_network(self, urlopen):

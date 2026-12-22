@@ -82,6 +82,7 @@ SEC_CH_UA = f'"Google Chrome";v="{CHROME_VERSION}", "Chromium";v="{CHROME_VERSIO
 MAX_COMPRESSED_RESPONSE_BYTES = 32 * 1024 * 1024
 MAX_DECOMPRESSED_RESPONSE_BYTES = 64 * 1024 * 1024
 MAX_GZIP_MEMBERS = 100
+MAX_CONTENT_LENGTH_DIGITS = 18
 READ_CHUNK_BYTES = 64 * 1024
 SENSITIVE_REDIRECT_HEADERS = frozenset(
     {
@@ -226,23 +227,30 @@ def _minimal_headers(accept: str) -> dict:
     }
 
 
+def _has_no_body(response) -> bool:
+    """True for responses that never carry a body: 1xx, 204, 304 and replies to HEAD."""
+    status = getattr(response, "status", None)
+    if isinstance(status, int) and (100 <= status < 200 or status in (204, 304)):
+        return True
+    return str(getattr(response, "_method", "") or "").upper() == "HEAD"
+
+
 def _declared_body_length(response) -> int | None:
     """Return the Content-Length that frames *response*'s body, if any.
 
-    ``None`` when the header is absent, malformed or contradictory, when
+    ``None`` when the header is absent or not a number, when chunked
     Transfer-Encoding frames the body instead (http.client raises
     ``IncompleteRead`` for a cut-off chunked body), and for responses that
-    carry no body: 1xx, 204, 304 and replies to HEAD.
+    carry no body. Raises ``FetchError`` when the declared lengths contradict
+    each other: http.client reads only as far as the first one, so the body it
+    returns may be missing its end. The same goes for a length too large to be
+    real, which ``int()`` may refuse to parse.
     """
     headers = getattr(response, "headers", None)
-    if headers is None:
+    if headers is None or _has_no_body(response):
         return None
-    if headers.get("Transfer-Encoding"):
-        return None
-    status = getattr(response, "status", None)
-    if isinstance(status, int) and (100 <= status < 200 or status in (204, 304)):
-        return None
-    if str(getattr(response, "_method", "") or "").upper() == "HEAD":
+    # http.client ignores any other Transfer-Encoding and uses Content-Length.
+    if str(headers.get("Transfer-Encoding") or "").strip().lower() == "chunked":
         return None
     get_all = getattr(headers, "get_all", None)
     values = get_all("Content-Length") if callable(get_all) else [headers.get("Content-Length")]
@@ -252,11 +260,17 @@ def _declared_body_length(response) -> int | None:
         if value is not None
         for part in str(value).split(",")
     }
-    if len(declared) != 1:
-        return None
-    (value,) = declared
+    declared = {
+        value.lstrip("0") or "0" if value and all("0" <= char <= "9" for char in value) else value
+        for value in declared
+    }
+    if len(declared) > 1:
+        raise FetchError("contradictory Content-Length values; the response body may be cut off")
+    value = next(iter(declared), "")
     if not value or not all("0" <= char <= "9" for char in value):
         return None
+    if len(value) > MAX_CONTENT_LENGTH_DIGITS:
+        raise FetchError(f"implausible Content-Length of {len(value)} digits")
     return int(value)
 
 
@@ -266,14 +280,15 @@ def _read_response_limited(response, max_bytes: int | None = None) -> bytes:
     ``HTTPResponse.read(amt)`` returns a short body without raising when the
     connection closes early, so a body shorter than its valid Content-Length
     raises ``IncompleteResponse`` instead of being returned as complete.
+    Contradictory lengths raise ``FetchError`` before anything is read.
     """
     limit = MAX_COMPRESSED_RESPONSE_BYTES if max_bytes is None else max_bytes
+    declared = _declared_body_length(response)
     chunks: list[bytes] = []
     total = 0
     while True:
         chunk = response.read(min(READ_CHUNK_BYTES, limit + 1 - total))
         if not chunk:
-            declared = _declared_body_length(response)
             if declared is not None and total < declared:
                 raise IncompleteResponse(
                     f"connection closed after {total} of {declared} declared bytes"
@@ -676,11 +691,12 @@ def fetch_bytes(
             final_url = resp.geturl()
             if allowed is not None:
                 _validate_outbound_url(final_url, allowed)
-            body = _decompress(
-                _read_response_limited(resp, wire_limit),
-                resp.headers.get("Content-Encoding"),
-                decoded_limit,
-            )
+            body = _read_response_limited(resp, wire_limit)
+            # A HEAD or 204 reply describes an encoding without sending a body.
+            if body or not _has_no_body(resp):
+                body = _decompress(
+                    body, resp.headers.get("Content-Encoding"), decoded_limit
+                )
             content_type = (resp.headers.get("Content-Type") or "").lower()
         except urllib.error.HTTPError as e:
             # WAF bot-walls: 403/429 classic, 406 is Akamai's "Not Acceptable"
@@ -714,6 +730,9 @@ def fetch_bytes(
             last_retry_after = None
             last_was_block = False
             continue
+        except ValueError as e:
+            # http.client may raise this itself for a Content-Length too long to parse.
+            raise FetchError(f"invalid URL or response header from {url}: {str(e)[:200]}") from e
         except http.client.HTTPException as e:
             # A truncated / malformed response body — most often
             # http.client.IncompleteRead when a chunked response is cut off

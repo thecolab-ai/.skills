@@ -29,4 +29,9 @@ The source does not consistently publish an active/closed field. `active` return
 
 Fixtures cover yearly listing, batch/date text, milk-allergen retrieval, distribution and consumer action. Layout changes fail closed with exit code 6.
 
+A detail page counts as a notice only if its canonical address is the notice asked for, its introduction is a dated recall
+statement, it identifies the product (an identification table or a product information section with batch or date marks), and
+it gives consumer advice. All 88 notices sampled on 2026-12-22, from every year since 2016, do. Anything else served with
+HTTP 200, such as a maintenance page, exits 6.
+
 Source-owner expectations: bounded, read-only access; no accounts, submission, notification, booking, payment, mutation, private-data enrichment, or automated contact flows.

@@ -103,6 +103,26 @@ def check_forecast():
     del late["properties"]["timeseries"][0]
     assert weather.parse_forecast(json.dumps(late).encode(), 5, "Pacific/Auckland", NOW)["coverage"]["status"] == "partial"
 
+    # Regression: coverage came from a 00:00 step that starts before the range, so it is not returned.
+    outside = copy.deepcopy(raw)
+    outside["properties"]["timeseries"] = [
+        {"time": f"2026-12-22T{hour:02d}:00:00Z", "data": six_hourly} for hour in (0, 6)
+    ]
+    got = weather.parse_forecast(json.dumps(outside).encode(), 6, "Pacific/Auckland", NOW)
+    assert [row["time_utc"] for row in got["steps"]] == ["2026-12-22T06:00:00Z"]
+    assert got["coverage"]["status"] == "partial", got["coverage"]
+    # Regression: a period or an instant with no values still counted as a forecast for its hours.
+    for period in ({}, {"details": {}}, {"details": {"precipitation_amount": None}}, {"summary": {"symbol_code": "rain"}}):
+        hollow = copy.deepcopy(raw)
+        hollow["properties"]["timeseries"] = [{
+            "time": "2026-12-22T01:00:00Z", "data": {"instant": six_hourly["instant"], "next_6_hours": period},
+        }]
+        got = weather.parse_forecast(json.dumps(hollow).encode(), 6, "Pacific/Auckland", NOW)["coverage"]
+        assert (got["status"], got["steps_without_precipitation"]) == ("partial", 1), (period, got)
+    blank = copy.deepcopy(mixed)
+    blank["properties"]["timeseries"][2]["data"]["instant"] = {"details": {}}
+    assert weather.parse_forecast(json.dumps(blank).encode(), 5, "Pacific/Auckland", NOW)["coverage"]["status"] == "partial"
+
     stale = datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
     assert "stale" in expect(5, weather.parse_forecast, body, 48, "Pacific/Auckland", stale)
     changed = copy.deepcopy(raw)

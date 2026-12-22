@@ -203,4 +203,9 @@ The smoke runner separates "blocked from this network" from "broken":
   the log ends with an `error: broken, not blocked:` line naming the evidence.
 
 A `[SKIP]` line, or the detail lines under it, must therefore carry the real error.
-An outage in one check does not excuse a failure in another.
+An outage in one check does not excuse a failure in another: each `[FAIL]` needs its
+own outage evidence, on its line or in the detail lines directly above or below it.
+Print those lines on the same side of every `[FAIL]`, and print a check that could
+not run because an earlier one failed as `[SKIP]`. Exit code 4, or an error on the
+other stream, excuses only a single failure. Anything else is `fail`, and the log
+names it after `error: no outage explains:`.

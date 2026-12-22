@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import html
 import re
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlsplit
 
 
 _STRIP_BLOCKS_RE = re.compile(r"(?is)<(script|style|noscript|svg)\b[^>]*>.*?</\1\s*>")
@@ -83,13 +83,45 @@ def _first(sections: dict[str, str], *names: str) -> str | None:
     return None
 
 
-_NOTICE_HEADINGS = (
-    "who to contact",
-    "consumer advice",
-    "what to do if you bought",
-    "product information",
-    "reason for the recall",
+# "7 June 2016: X is recalling ...", "Recalled on 9 June 2026 by X", "Update on 18 February 2020: This recall ..."
+_RECALL_STATEMENT_RE = re.compile(
+    r"(?:recalled on |updated? (?:on )?)?\d{1,2} (?:January|February|March|April|May|June|July|August|September"
+    r"|October|November|December) 20\d{2}\b",
+    re.I,
 )
+# Row labels in the "Product identification" table used until 2025.
+_PRODUCT_LABELS = (
+    "product type", "name of product", "batch", "date marking", "package size", "packaging description", "distribution",
+)
+_PRODUCT_MARK_RE = re.compile(r"\bthis recall\b|\b(?:best before|use by|packed on|batch)\b[^.]{0,60}\d", re.I)
+
+
+def _require_notice(text: str, scoped: str, sections: dict[str, str], source: str) -> None:
+    """Raise unless the page proves it is the recall notice at *source*.
+
+    A maintenance, error or other page can arrive with HTTP 200 and any heading,
+    so ask for what only a notice has, never for the absence of maintenance
+    words. All 88 live notices sampled in December 2026, from 2016 to 2026, have
+    all four of these.
+    """
+    canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
+    parts = [unquote(part).casefold() for part in urlsplit(canonical.group(1)).path.split("/")] if canonical else []
+    wanted = unquote(urlsplit(source).path).rstrip("/").split("/")[-1].casefold()
+    if parts[-2:] != ["recalled-food-products", wanted]:
+        named = f"names itself {html.unescape(canonical.group(1))}" if canonical else "does not name itself"
+        raise ValueError(f"MPI page {named}, not the recall notice asked for ({wanted})")
+    intro = re.search(r'(?is)<div\b[^>]*\bclass="[^"]*\bstrapline-intro\b[^"]*"[^>]*>(.*?)</div>', scoped)
+    statement = clean(intro.group(1)) if intro else ""
+    if not (_RECALL_STATEMENT_RE.match(statement) and re.search(r"\brecall", statement, re.I)):
+        raise ValueError("MPI page has no dated recall statement, so it is not a recall notice")
+    first_cells = [
+        clean(cell).casefold() for cell in re.findall(r"(?is)<tr\b[^>]*>\s*<t[dh]\b[^>]*>(.*?)</t[dh]>", scoped)
+    ]
+    labels = sum(any(cell.startswith(label) for cell in first_cells) for label in _PRODUCT_LABELS)
+    if labels < 3 and not _PRODUCT_MARK_RE.search(_first(sections, "product information") or ""):
+        raise ValueError("MPI page does not identify a recalled product, so it is not a recall notice")
+    if not _first(sections, "consumer advice", "what to do if you bought"):
+        raise ValueError("MPI page has no consumer advice, so it is not a recall notice")
 
 
 def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]:
@@ -98,11 +130,7 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
     if not heading:
         raise ValueError("MPI recall detail missing title")
     sections = _sections(scoped)
-    # Every live notice sampled in December 2026 has "Who to contact" and either
-    # "Consumer advice" or "What to do if you bought the product". A page with
-    # none of these is a holding, maintenance or error page served with HTTP 200.
-    if _first(sections, *_NOTICE_HEADINGS) is None:
-        raise ValueError("MPI page has no recall notice sections, so it is not a recall notice")
+    _require_notice(text, scoped, sections, source)
     plain = clean(scoped)
     reviewed = re.search(r"Last reviewed:\s*(\d{1,2}[./ -](?:\d{1,2}|[A-Za-z]+)[./ -]\d{4})", plain, re.I)
     if re.search(r"(?:recall|notice) (?:is |has been )?(?:closed|ended|withdrawn|no longer active)", plain, re.I):

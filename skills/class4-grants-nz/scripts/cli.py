@@ -123,13 +123,20 @@ def norm(text: Any) -> str:
 # The source leaves some amounts empty and writes NULL in 2,271 refund cells:
 # both mean "not stated". Any other text that is not a plain number is unreadable.
 BLANK_AMOUNTS = {"", "null"}
-AMOUNT_TEXT = re.compile(r"-?\d*\.?\d+|-?\d+\.")
+# Commas count only as thousands separators: "1,2,3" and "1 2" are not amounts.
+AMOUNT_TEXT = re.compile(r"(-?)(?:\$ ?)?(-?)([1-9][0-9]{0,2}(?:,[0-9]{3})+(?:\.[0-9]*)?|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+MAX_AMOUNT = 1e12  # Far above any grant; larger text is a data error, or infinity.
 
 
 def money(value: Any) -> float | None:
     """Return a source amount, or None when it is blank or unreadable: never a guessed $0."""
-    text = re.sub(r"[$,\s]", "", str(value or ""))
-    return float(text) if AMOUNT_TEXT.fullmatch(text) else None
+    match = AMOUNT_TEXT.fullmatch(str(value or "").strip())
+    if not match or (match[1] and match[2]):
+        return None
+    amount = float(match[3].replace(",", ""))
+    if amount > MAX_AMOUNT:
+        return None
+    return -amount if amount and (match[1] or match[2]) else amount
 
 
 def amount_is_blank(value: Any) -> bool:

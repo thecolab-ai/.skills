@@ -4,7 +4,7 @@ from __future__ import annotations
 import html
 from html.parser import HTMLParser
 import re
-from urllib.parse import urljoin
+from urllib.parse import unquote, urljoin, urlsplit
 
 _CHROME_TAGS = frozenset({"header", "footer", "nav", "aside", "script", "style"})
 
@@ -187,10 +187,41 @@ def matches_filter(row: dict[str, object], command: str, term: str) -> bool:
     return needle in haystack.casefold()
 
 
+_NOTICE_DATE_RE = re.compile(
+    r"\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December) 20\d{2}", re.I
+)
+
+
+def _require_notice(text: str, source: str) -> None:
+    """Raise unless the page proves it is the recall notice at *source*.
+
+    A maintenance, error or other page can arrive with HTTP 200 and any heading,
+    so ask for the site's own recall template, never for the absence of
+    maintenance words. Each of more than 100 live notices sampled in December 2026,
+    from 2012 to 2026 and including resolved ones, has all of these.
+    """
+    canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
+    parts = [unquote(part).casefold() for part in urlsplit(canonical.group(1)).path.split("/")] if canonical else []
+    wanted = unquote(urlsplit(source).path).rstrip("/").split("/")[-1].casefold()
+    if parts[-2:] != ["recalls", wanted]:
+        named = f"names itself {html.unescape(canonical.group(1))}" if canonical else "does not name itself"
+        raise ValueError(f"Product Safety page {named}, not the recall notice asked for ({wanted})")
+    if not re.search(r'(?i)<body\b[^>]*\bdata-pagetype="recallpage"', text):
+        raise ValueError("Product Safety page is not marked as a recall page")
+    dated = re.search(r'(?is)<(time|div)\b[^>]*\bclass="[^"]*\brecall__date\b[^"]*"[^>]*>(.*?)</\1>', text)
+    if not (dated and _NOTICE_DATE_RE.fullmatch(clean(dated.group(2)))):
+        raise ValueError("Product Safety page has no recall date, so it is not a recall notice")
+    for name in ("hazard", "whattodo"):
+        block = _extract_div_by_class(text, f"recall__info--{name}")
+        if not clean(re.sub(r"(?is)<h[1-6]\b.*?</h[1-6]>", " ", block or "")):
+            raise ValueError(f"Product Safety page has no {name} section, so it is not a recall notice")
+
+
 def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]:
     title = re.search(r'<h1\b[^>]*class="[^"]*\brecall__title\b[^"]*"[^>]*>(.*?)</h1>', text, re.S | re.I) or re.search(r'<h1\b[^>]*>(.*?)</h1>', text, re.S | re.I)
     if not title:
         raise ValueError("Product Safety detail missing title")
+    _require_notice(text, source)
     date_match = re.search(r'<(?:time|div)\b([^>]*\bclass="[^"]*\brecall__date\b[^"]*"[^>]*)>(.*?)</(?:time|div)>', text, re.S | re.I)
     published = None
     if date_match:
@@ -205,13 +236,7 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
         status, active = "published", None
     hazard_html = _extract_div_by_class(text, "recall__info--hazard")
     action_html = _extract_div_by_class(text, "recall__info--whattodo")
-    hazard = clean(hazard_html) if hazard_html is not None else _section(text, "Hazard")
-    remedy = clean(action_html) if action_html is not None else _section(text, "What to do")
-    # Every live notice sampled from 2012 to 2026 states both its hazard and what
-    # to do; supplier and identifier sections are sometimes empty. A page with
-    # neither is a holding, maintenance or error page served with HTTP 200.
-    if not (hazard or remedy):
-        raise ValueError("Product Safety page has no hazard or remedy section, so it is not a recall notice")
+    hazard, remedy = clean(hazard_html or ""), clean(action_html or "")
     return {
         "id": source.rstrip("/").split("/")[-1], "title": clean(title.group(1)),
         "published": published,

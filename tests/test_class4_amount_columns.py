@@ -110,7 +110,8 @@ class Class4AmountColumnTests(unittest.TestCase):
 
     def test_unreadable_amount_is_null_counted_and_left_out_of_totals(self):
         # Regression: "N/A" became a numeric $0 that added nothing to unreadable_amounts.
-        for text in ("N/A", "na", "-", "..", "NaN", "Infinity", "1e3", "NZD6670.04"):
+        for text in ("N/A", "na", "-", "..", "NaN", "Infinity", "1e3", "NZD6670.04",
+                     '"1,2,3"', "1 2", '"12,34"', '"1,2345"', '"0,123"', "1.2.3", "9" * 400, "9" * 20):
             body = HEADER.format(*NEW) + ROWS.replace("6670.04,6670.04", f"6670.04,{text}")
             for skill, command in COMMANDS[:2]:
                 with self.subTest(text=text, skill=skill):
@@ -122,6 +123,20 @@ class Class4AmountColumnTests(unittest.TestCase):
             with self.subTest(text=text, totals=True):
                 self.assertEqual(totals("nz-grants", body), (8414.03, 0.0, 19.6))
                 self.assertEqual(totals("class4-grants-nz", body), (8414.03, 0.0, 19.6))
+
+    def test_valid_grouping_and_real_zeroes_are_still_read(self):
+        for text, amount in (
+            ("6670.04", 6670.04), ('"6,670.04"', 6670.04), ('"$1,234,567.50"', 1234567.5), ("$ 12", 12.0),
+            ("-$5.50", -5.5), ("$-5.50", -5.5), (" 7. ", 7.0), (".5", 0.5), ("007", 7.0),
+            ("0", 0.0), ("0.00", 0.0), ("$0", 0.0), ("-0", 0.0),
+        ):
+            body = HEADER.format(*NEW) + ROWS.replace("6670.04,6670.04", f"6670.04,{text}")
+            for skill, command in COMMANDS[:2]:
+                with self.subTest(text=text, skill=skill):
+                    code, out, err = run(skill, body, command, "--json")
+                    payload = json.loads(out)
+                    self.assertEqual((code, payload["unreadable_amounts"]), (0, 0), err)
+                    self.assertEqual(payload["records"][0]["Amount_Granted_Final_Number"], amount)
 
     def test_blank_amount_is_null_not_a_real_zero(self):
         for text in ("", "NULL", "null"):
