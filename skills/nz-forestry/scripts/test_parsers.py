@@ -190,7 +190,13 @@ class CommandTests(unittest.TestCase):
 
         code, got = harvest(SHEETS["national"], "3")
         self.assertEqual((code, [r["year_ended_31_march"] for r in got["results"]]), (0, [2024, 2025, 2026]))
+        self.assertIs(got["meta"]["complete"], True)
         self.assertEqual(harvest(SHEETS["national"], "4")[0], 6)
+        # Regression: asking for more years than the table holds gave a short answer without a word.
+        recent = {r: c for r, c in SHEETS["national"].items() if cli.footnoted(c.get(1)) != 1951}
+        code, got = harvest(recent, "50")
+        self.assertEqual((code, len(got["results"]), got["meta"]["complete"], got["meta"]["first_year"]), (0, 3, False, 2024))
+        self.assertIn("3 of the 50 years", " ".join(got["meta"]["notes"]))
         row = next(r for r, cells in SHEETS["national"].items() if cli.footnoted(cells.get(1)) == 2025)
         last = next(r for r, cells in SHEETS["national"].items() if cli.footnoted(cells.get(1)) == 2026)
         for label in ("2026 (provisional)", None):

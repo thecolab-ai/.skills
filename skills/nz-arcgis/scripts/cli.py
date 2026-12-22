@@ -636,11 +636,14 @@ def query_layer(args, url, metadata):
                 reasons.append('returned fewer features than the count selection')
             truncated = incomplete or total > len(features)
     except ClientError as exc:
-        # With no count and no features, nothing is known: an empty answer would read as 'nothing there'.
-        if exc.category != 'resource_limit' or (total is None and not features):
+        # Features that did arrive are kept when a later request fails. With none, and no count, nothing is
+        # known: an empty answer would read as 'nothing there'.
+        cut_short = exc.category == 'resource_limit'
+        if not (cut_short or exc.code in {4, 5}) or (not features and not (cut_short and total is not None)):
             raise
         incomplete = truncated = True
-        reasons.append(str(exc))
+        wait = exc.details.get('retry_after')
+        reasons.append(str(exc) + (f' (retry after: {wait})' if wait else ''))
         if expected is not None:
             missing = len(set(expected)-seen)
     if oid:

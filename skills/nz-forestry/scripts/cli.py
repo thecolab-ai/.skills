@@ -166,9 +166,13 @@ def cmd_harvest(args) -> Answer:
     gaps = sorted(set(range(latest - args.years + 1, latest + 1)) & set(range(min(years), latest + 1)) - years)
     if gaps:
         raise SkillError(6, f"source format changed: the harvest table has no row for {', '.join(map(str, gaps))}")
+    short = latest - args.years + 1 < min(years)
+    if short:
+        notes = (f"PARTIAL: this table runs from {min(years)} to {latest}, so it holds {len(years)} of the {args.years} years asked for.", *notes)
     records = [r for r in records if r["year_ended_31_march"] > latest - args.years]
     return Answer(records, url, retrieved, f"year ended 31 March {latest}",
-                  ("Estimated from wood processing and log exports, not measured at the stump.",) + notes)
+                  ("Estimated from wood processing and log exports, not measured at the stump.", *notes),
+                  {"first_year": min(years), "years_requested": args.years, "complete": not short})
 
 
 def footnoted(value) -> int | None:

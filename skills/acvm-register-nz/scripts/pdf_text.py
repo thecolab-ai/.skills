@@ -611,7 +611,7 @@ class PageReader:
         self.run(body, doc.map(page.get("Resources")), {
             "ctm": IDENTITY, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0,
             "clips": clips, "w": 1.0, "fill": (0.0, 0.0, 0.0), "stroke": (0.0, 0.0, 0.0), "fill space": None, "stroke space": None,
-            "ca": 1.0, "CA": 1.0, "mask": False, "solid stroke": True}, 0)
+            "ca": 1.0, "CA": 1.0, "mask": False, "blend": False, "solid stroke": True}, 0)
         for note in notes:
             self.annotate(note)
 
@@ -782,6 +782,8 @@ class PageReader:
         ink = [i for i in ink if (state["ca" if i == "fill" else "CA"] or 0) >= 0.3]
         if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or not ink:
             return "too faint"
+        if state["blend"]:
+            return "blended"
         lost = [self.backdrop(box, state[i]) for i in ink]
         return lost[0] if all(lost) else None
 
@@ -820,7 +822,9 @@ class PageReader:
             if not any(marked) and alpha != 0:
                 # This reader does not establish coverage within individual dashes.
                 solid = not options.get("outline") or state["solid stroke"]
-                self.cover(shape, state["clips"], colour, opaque=solid and alpha == 1 and not state["mask"] and not holes, **options)
+                # What a blended shape looks like depends on what is under it, so its colour is not known.
+                self.cover(shape, state["clips"], None if state["blend"] else colour,
+                           opaque=solid and alpha == 1 and not state["mask"] and not state["blend"] and not holes, **options)
 
         def picture(image: Any = None, stencil: bool = False) -> None:
             self.images += 1
@@ -988,6 +992,10 @@ class PageReader:
                     if "D" in entry:
                         dash = self.doc.list(entry["D"])
                         state["solid stroke"] = len(dash) == 2 and self.doc.get(dash[0]) == []
+                    if "BM" in entry:
+                        modes = self.doc.get(entry["BM"])
+                        modes = [self.doc.get(m) for m in modes] if isinstance(modes, list) else [modes]
+                        state["blend"] = modes[:1] not in (["Normal"], ["Compatible"])
                     if "SMask" in entry:
                         state["mask"] = self.doc.get(entry["SMask"]) != "None"
                 elif token == "Do":

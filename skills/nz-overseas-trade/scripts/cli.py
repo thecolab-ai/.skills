@@ -139,6 +139,7 @@ class Cell:
     units: set[str] = field(default_factory=set)
     statuses: set[str] = field(default_factory=set)
     withheld: int = 0  # records whose value Stats NZ left blank
+    disclosed: int = 0  # records with a value
     months: set[str] = field(default_factory=set)
 
     def add(self, other: "Cell") -> None:
@@ -149,6 +150,7 @@ class Cell:
         self.statuses |= other.statuses
         self.months |= other.months
         self.withheld += other.withheld
+        self.disclosed += other.disclosed
 
 
 def text_of(markup: str) -> str:
@@ -331,7 +333,7 @@ def collect(files: dict[str, list[TradeFile]], flow: str, months: list[str], pro
                 cell.add(
                     Cell(
                         value or 0, float(quantity or 0), value if value and quantity else 0,
-                        {unit} if unit else set(), {status}, int(value is None), {month},
+                        {unit} if unit else set(), {status}, int(value is None), int(value is not None), {month},
                     )
                 )
         out.sources.append({"url": source.url, "updated": source.updated, "retrieved_at": item.retrieved_at, "months": len(wanted)})
@@ -348,7 +350,7 @@ def measures(cell: Cell | None) -> dict[str, Any]:
     # Quantities in different units cannot be added, and a mean over them means nothing.
     counted = bool(unit and cell.quantity > 0)
     out = {
-        "value_nzd": cell.value,
+        "value_nzd": cell.value if cell.disclosed else None,  # all withheld is unknown, not zero
         "quantity": (int(cell.quantity) if cell.quantity.is_integer() else round(cell.quantity, 3)) if counted else None,
         "quantity_unit": UNITS.get(unit, unit) if unit else ("mixed units" if cell.units else "none published"),
         "average_value_nzd_per_unit": round(cell.value_with_quantity / cell.quantity, 3) if counted else None,
@@ -507,7 +509,7 @@ def cmd_trade(args: argparse.Namespace) -> dict[str, Any]:
             if args.by == "code":
                 row["description"] = found.codes["p"][label][0]
             rows.append({**row, **measures(add_up(members))})
-        rows.sort(key=lambda row: (-row["value_nzd"], row.get("hs_code") or row["country"]))
+        rows.sort(key=lambda row: (-(row["value_nzd"] or 0), row["value_nzd"] is None, row.get("hs_code") or row["country"]))
     kept = rows if args.by in {"month", "total"} else rows[: args.limit]
     recorded = {key[1] for key in cells}
     meta = build_meta(
@@ -573,11 +575,12 @@ def cmd_codes(args: argparse.Namespace) -> dict[str, Any]:
     if not months:
         raise SourceError(2, f"files cover {available[0]} to {available[-1]}", PAGE_URL)
     found = collect(files, flow, months, {"p": product})
-    values: dict[str, int] = defaultdict(int)
+    values: dict[str, int | None] = {}
     for (_, _, code, _), cell in found.cells.items():
-        values[code] += cell.value
+        if cell.disclosed:
+            values[code] = (values.get(code) or 0) + cell.value
     rows = [
-        {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published", "value_nzd": values[code]}
+        {"hs_code": code, "description": description, "quantity_unit": UNITS.get(unit, unit) or "none published", "value_nzd": values.get(code)}
         for code, (description, unit) in sorted(found.codes["p"].items())
     ]
     meta = build_meta(
@@ -598,7 +601,8 @@ def cmd_products(args: argparse.Namespace) -> dict[str, Any]:
 
 def show(measure: dict[str, Any]) -> str:
     if measure["value_nzd"] is None:
-        return measure["status"]
+        held = measure.get("records_with_value_withheld")
+        return f"value withheld by Stats NZ ({held} records) [{measure['status']}]" if held else measure["status"]
     parts = [f"NZ${measure['value_nzd']:,}"]
     if measure["quantity"] is not None:
         parts.append(f"{measure['quantity']:,} {measure['quantity_unit']}")
@@ -619,7 +623,7 @@ def render(payload: dict[str, Any], command: str) -> None:
     print(f"New Zealand goods {meta['flow']}: {meta.get('product', 'farm products')}, {meta['period']}" + (f", {rows[0]['country']}" if command == "trade" and rows and meta["country"] else ""))
     for row in rows:
         if command == "codes":
-            print(f"{row['hs_code']}  {row['description']} [{row['quantity_unit']}] NZ${row['value_nzd']:,}")
+            print(f"{row['hs_code']}  {row['description']} [{row['quantity_unit']}] " + ("value withheld" if row["value_nzd"] is None else f"NZ${row['value_nzd']:,}"))
         elif command == "farm":
             change = row["average_value_change_percent"]
             print(f"{row['product']}: {show(row)}")

@@ -129,6 +129,22 @@ class TradeTests(unittest.TestCase):
         self.assertIs(data["meta"]["complete"], False)
         self.assertIn("too low", data["meta"]["withheld_note"])
 
+    def test_a_value_withheld_in_full_is_not_zero(self):
+        """Regression: a code with every value withheld came back as NZ$0."""
+        for argv in (("trade", "--by", "total"), ("trade", "--by", "country"), ("trade", "--by", "code")):
+            when = ("--from", "2026-09", "--to", "2026-09")
+            self.bodies[PORT] = self.port_zip()
+            code, data = self.run_cli(*argv, "--flow", "exports", "--hs", "9809000000", *when)
+            self.assertEqual(code, 0, data)
+            self.assertTrue(data["results"])
+            for row in [*data["results"], data["meta"]["total"]]:
+                self.assertEqual((row["value_nzd"], bool(row["records_with_value_withheld"])), (None, True), row)
+            self.assertIn("withheld by Stats NZ", cli.show(data["meta"]["total"]))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main([*argv, "--flow", "exports", "--hs", "9809000000", *when])
+            self.assertNotIn("NZ$0", out.getvalue())
+
     def test_missing_month_fails(self):
         self.bodies[PORT] = self.port_zip(skip="Oct")
         code, data = self.run_cli("trade", "--product", "butter", "--months", "3")
