@@ -72,6 +72,37 @@ def check_forecast():
     # The forecast ends before the 240 hours asked for.
     assert result["coverage"]["status"] == "partial"
 
+    # Regression: six hours asked of a forecast holding only its first hourly row read as complete.
+    first_only = copy.deepcopy(raw)
+    first_only["properties"]["timeseries"] = raw["properties"]["timeseries"][:1]
+    one = weather.parse_forecast(json.dumps(first_only).encode(), 6, "Pacific/Auckland", NOW)
+    assert (one["coverage"]["status"], one["coverage"]["steps"]) == ("partial", 1), one["coverage"]
+    # Two hourly rows cover two hours, not three; the trimmed gap after them is missing data.
+    assert weather.parse_forecast(body, 2, "Pacific/Auckland", NOW)["coverage"]["status"] == "complete"
+    assert weather.parse_forecast(body, 3, "Pacific/Auckland", NOW)["coverage"]["status"] == "partial"
+    # Hourly steps, then 6-hourly ones: a 6-hourly step stands for the six hours after it.
+    series = [
+        {"time": f"2026-12-22T{hour:02d}:00:00Z", "data": {**raw["properties"]["timeseries"][0]["data"]}}
+        for hour in range(1, 6)
+    ]
+    for step in series:
+        step["data"].pop("next_12_hours")
+    six_hourly = {key: value for key, value in raw["properties"]["timeseries"][4]["data"].items()}
+    series += [{"time": f"2026-12-22T{hour:02d}:00:00Z", "data": six_hourly} for hour in (6, 12)]
+    series.append({"time": "2026-12-22T18:00:00Z", "data": {"instant": six_hourly["instant"]}})
+    mixed = copy.deepcopy(raw)
+    mixed["properties"]["timeseries"] = series
+    mixed_body = json.dumps(mixed).encode()
+    for hours, status in ((5, "complete"), (11, "complete"), (17, "complete"), (18, "partial")):
+        got = weather.parse_forecast(mixed_body, hours, "Pacific/Auckland", NOW)["coverage"]["status"]
+        assert got == status, (hours, got, status)
+    gap = copy.deepcopy(mixed)
+    del gap["properties"]["timeseries"][2]
+    assert weather.parse_forecast(json.dumps(gap).encode(), 5, "Pacific/Auckland", NOW)["coverage"]["status"] == "partial"
+    late = copy.deepcopy(mixed)
+    del late["properties"]["timeseries"][0]
+    assert weather.parse_forecast(json.dumps(late).encode(), 5, "Pacific/Auckland", NOW)["coverage"]["status"] == "partial"
+
     stale = datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
     assert "stale" in expect(5, weather.parse_forecast, body, 48, "Pacific/Auckland", stale)
     changed = copy.deepcopy(raw)

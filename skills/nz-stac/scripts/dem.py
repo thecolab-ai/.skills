@@ -12,6 +12,9 @@ import nzfetch  # noqa: E402
 import boundary  # noqa: E402
 
 HEADER_BYTES = 32768
+# LINZ elevation files use 512-pixel tiles. Anything over 1024 is refused before a
+# tile's cells are allocated.
+MAX_TILE_SIDE = 1024
 CELL_SIZES = (1, 5, 10)
 MARGIN = 20  # metres of real terrain kept around the area so edge cells have neighbours
 FLAT_BELOW = 2.0
@@ -62,18 +65,26 @@ def _bits(data, pos, count, width):
     return out, pos + (count * width + 7) // 8
 
 
-def _unstuff(data, pos, wanted):
+def _unstuff(data, pos, expected):
+    """Decode one bit-stuffed block of `expected` values; with expected None, only skip it.
+
+    The count is checked before anything is allocated: a corrupt block can claim billions."""
     head = data[pos]
     size = {0: 4, 1: 2, 2: 1}[head >> 6]
     width = head & 31
     count = int.from_bytes(data[pos + 1:pos + 1 + size], "little")
     pos += 1 + size
+    if expected is not None and count != expected:
+        raise RasterError("Source schema error: LERC block has the wrong cell count")
     if not head & 32:
-        if not wanted:
+        if expected is None:
             return None, count, pos + (count * width + 7) // 8
         values, pos = _bits(data, pos, count, width) if width else ([0] * count, pos)
         return values, count, pos
     entries = data[pos] - 1
+    if expected is None:
+        pos += 1 + (entries * width + 7) // 8
+        return None, count, pos + (count * entries.bit_length() + 7) // 8
     table, pos = _bits(data, pos + 1, entries, width)
     index, pos = _bits(data, pos, count, entries.bit_length())
     table = [0, *table]
@@ -84,6 +95,8 @@ def decode_lerc2(data, size, window=None):
     """Decode a single-band float32 LERC2 tile to size*size values, None where invalid.
 
     window is (row0, row1, col0, col1), end exclusive. Blocks outside it are skipped and stay None."""
+    if not 0 < size <= MAX_TILE_SIDE:
+        raise RasterError(f"Elevation tiles of {size} pixels are larger than LINZ uses", 7)
     try:
         return _decode_lerc2(data, size, window or (0, size, 0, size))
     except (struct.error, IndexError, KeyError) as exc:
@@ -113,12 +126,14 @@ def _decode_lerc2(data, size, window):
     total = size * size
     mask = None
     if mask_bytes:
-        raw, at = bytearray(), pos
+        raw, at, mask_size = bytearray(), pos, (total + 7) // 8
         while True:
             run = struct.unpack_from("<h", data, at)[0]
             at += 2
             if run == -32768:
                 break
+            if len(raw) + abs(run) > mask_size:
+                raise RasterError("Source schema error: LERC validity mask is longer than the tile")
             if run > 0:
                 raw += data[at:at + run]
                 at += run
@@ -176,7 +191,7 @@ def _decode_lerc2(data, size, window):
                     for i in cells:
                         out[i] = offset
                 else:
-                    steps, count, pos = _unstuff(data, pos, wanted)
+                    steps, count, pos = _unstuff(data, pos, len(cells) if wanted else None)
                     if wanted:
                         if count != len(cells) or len(steps) != count:
                             raise RasterError("Source schema error: LERC block has the wrong cell count")
@@ -210,6 +225,8 @@ class Cog:
             self.size = self._tag(322)[0]
             if self._tag(323)[0] != self.size:
                 raise RasterError("Elevation file tiles are not square", 7)
+            if not 16 <= self.size <= MAX_TILE_SIDE or self.size % 16:
+                raise RasterError(f"Elevation file tiles of {self.size} pixels are not a size LINZ uses", 7)
             scale, tie = self._tag(33550), self._tag(33922)
             if scale[0] != scale[1] or tie[:2] != (0, 0):
                 raise RasterError("Elevation file is not a north-up grid", 7)

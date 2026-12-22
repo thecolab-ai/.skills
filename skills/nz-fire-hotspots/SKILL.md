@@ -54,8 +54,9 @@ python3 skills/nz-fire-hotspots/scripts/cli.py detections --bbox 171,-44.5,173.5
 - **It is not live.** Give `detected_at` in New Zealand time as well as UTC. The newest
   pass over New Zealand can be many hours old.
 - If someone may be in danger, tell them to call 111.
-- If `meta.partial` is true, one satellite's file was missing, empty or out of date.
-  `satellites_not_checked` says which.
+- If `meta.partial` is true, one satellite's file was missing, empty or out of date
+  (`satellites_not_checked` says which), or the search circle reaches east of 180
+  degrees, past the file's coverage (`area_not_covered`).
 - Position is the centre of a pixel: 375 m for NOAA satellites, 1 km for MODIS.
 - `confidence` is low, nominal or high for NOAA satellites and 0 to 100 for MODIS. It
   rates the detection, not whether it is a wildfire. `fire_radiative_power_mw` is heat

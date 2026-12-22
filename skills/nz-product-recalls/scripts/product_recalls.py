@@ -205,13 +205,20 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
         status, active = "published", None
     hazard_html = _extract_div_by_class(text, "recall__info--hazard")
     action_html = _extract_div_by_class(text, "recall__info--whattodo")
+    hazard = clean(hazard_html) if hazard_html is not None else _section(text, "Hazard")
+    remedy = clean(action_html) if action_html is not None else _section(text, "What to do")
+    # Every live notice sampled from 2012 to 2026 states both its hazard and what
+    # to do; supplier and identifier sections are sometimes empty. A page with
+    # neither is a holding, maintenance or error page served with HTTP 200.
+    if not (hazard or remedy):
+        raise ValueError("Product Safety page has no hazard or remedy section, so it is not a recall notice")
     return {
         "id": source.rstrip("/").split("/")[-1], "title": clean(title.group(1)),
         "published": published,
         "status": status, "active": active,
         "product_identifiers": _section(text, "Product Identifiers"),
         "supplier": _section(text, "Supplier Contact"), "responsible_agency": _section(text, "Responsible Agency"),
-        "hazard": clean(hazard_html) if hazard_html is not None else _section(text, "Hazard"),
-        "remedy": clean(action_html) if action_html is not None else _section(text, "What to do"),
+        "hazard": hazard,
+        "remedy": remedy,
         "source_url": source, "retrieved_at": retrieved_at,
     }

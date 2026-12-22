@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 import zlib
 from pathlib import Path
 from unittest.mock import patch
@@ -95,6 +96,19 @@ def fixture_checks():
         fails(lambda: cli.unpack_member(b"PK" + member), 6, "a moved archive member is an error")
         with patch.object(cli, "MEMBER", {**pinned, "crc": 1}):
             fails(lambda: cli.unpack_member(member), 6, "a changed layer fails its checksum")
+        fails(lambda: cli.unpack_member(member[:-4]), 6, "a cut-off layer is an error")
+        # Regression: a corrupt member was inflated in full before its size was checked.
+        squeezed = zlib.compressobj(9, zlib.DEFLATED, -15)
+        bomb = squeezed.compress(b"\0" * (48 << 20)) + squeezed.flush()
+        swollen = member[:30 + len(name)] + bomb
+        tracemalloc.start()
+        try:
+            with patch.object(cli, "MEMBER", {**pinned, "packed": len(bomb)}):
+                fails(lambda: cli.unpack_member(swollen), 6, "an oversized layer is refused")
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        check(peak < 8 << 20, f"an oversized layer is refused without inflating it all (peak {peak} bytes)")
         with patch.object(cli.nzfetch, "fetch_bytes", return_value=(member, "", "")) as fetched:
             first, second = cli.drainage_tiff(), cli.drainage_tiff()
             check(fetched.call_count == 1 and first[0] == second[0] == body and second[2] and not first[2], "the layer is downloaded once")

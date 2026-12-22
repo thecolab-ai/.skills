@@ -23,7 +23,7 @@ Observed row fields include:
 - `Category_1`, `Category_2`.
 - `Territorial_Local_Authority` and `Region`.
 
-The CLI accepts either set of amount names. Records carry the source's own columns plus the earlier names and numeric `*_Final_Number` / `*_Clean_Number` fields, so existing callers keep working. If an amount has no column under either name, the command exits 6 instead of reporting $0. It also exits 6 when the column behind a requested filter is missing, or when the file has no rows. `unreadable_amounts` counts non-numeric amounts among the matching rows, which add $0 to the totals.
+The CLI accepts either set of amount names. Records carry the source's own columns plus the earlier names and numeric `*_Final_Number` / `*_Clean_Number` fields, so existing callers keep working. If an amount has no column under either name, the command exits 6 instead of reporting $0. It also exits 6 when the column behind a requested filter is missing, or when the file has no rows. A `*_Number` field is null when the amount is blank (empty, or the text `NULL` that fills many refund cells) or unreadable, never a guessed $0. `unreadable_amounts` counts non-blank amounts among the matching rows that are not plain numbers (for example `N/A`); blank and unreadable amounts are left out of the totals, and a total is null when none of the amounts it covers could be read.
 
 `latest_data` is the latest accept/decline date in the whole file, ignoring future dates. `retrieved_at` is the download time in UTC.
 

@@ -120,18 +120,39 @@ def norm(text: Any) -> str:
     return re.sub(r"\s+", " ", str(text or "").strip()).lower()
 
 
-def money(value: Any) -> float:
-    text = str(value or "").strip().replace("$", "").replace(",", "")
-    if not text or text.lower() in {"n/a", "na", "null", "-", ".."}:
-        return 0.0
-    try:
-        return float(text)
-    except ValueError:
-        return 0.0
+# The source leaves some amounts empty and writes NULL in 2,271 refund cells:
+# both mean "not stated". Any other text that is not a plain number is unreadable.
+BLANK_AMOUNTS = {"", "null"}
+AMOUNT_TEXT = re.compile(r"-?\d*\.?\d+|-?\d+\.")
 
 
-def fmt_money(value: float) -> str:
-    return f"${value:,.2f}"
+def money(value: Any) -> float | None:
+    """Return a source amount, or None when it is blank or unreadable: never a guessed $0."""
+    text = re.sub(r"[$,\s]", "", str(value or ""))
+    return float(text) if AMOUNT_TEXT.fullmatch(text) else None
+
+
+def amount_is_blank(value: Any) -> bool:
+    return re.sub(r"[$,\s]", "", str(value or "")).lower() in BLANK_AMOUNTS
+
+
+def add_amount(total: float | None, value: Any) -> float | None:
+    """Add a readable amount to a running total; blank and unreadable ones add nothing."""
+    amount = money(value)
+    if amount is None:
+        return total
+    return amount if total is None else total + amount
+
+
+def total_out(total: float | None, rows: int) -> float | None:
+    """Round a total; None when the rows it covers held no readable amount."""
+    if total is None:
+        return None if rows else 0.0
+    return round(total, 2)
+
+
+def fmt_money(value: float | None) -> str:
+    return "unknown" if value is None else f"${value:,.2f}"
 
 
 def clean_row(row: dict[str, str]) -> dict[str, Any]:
@@ -155,13 +176,11 @@ def amount_columns(fieldnames: Iterable[str]) -> dict[str, str]:
 
 
 def unreadable_amounts(row: dict[str, str]) -> int:
-    """Count amounts that hold text money() can only treat as zero."""
-    count = 0
-    for name in AMOUNT_COLUMNS:
-        text = re.sub(r"[$,\s]", "", str(row.get(name) or ""))
-        if text and text.lower() not in {"n/a", "na", "null", "-", ".."} and not re.fullmatch(r"-?\d*\.?\d+|-?\d+\.", text):
-            count += 1
-    return count
+    """Count amounts that are neither blank nor a number money() can read."""
+    return sum(
+        money(row.get(name)) is None and not amount_is_blank(row.get(name))
+        for name in AMOUNT_COLUMNS
+    )
 
 
 def decision_date(row: dict[str, str]) -> str:
@@ -310,8 +329,8 @@ def cmd_grants(args: argparse.Namespace) -> None:
     unreadable = 0
     latest = ""
     retrieved_at = utc_now()
-    total_granted = 0.0
-    total_requested = 0.0
+    total_granted: float | None = None
+    total_requested: float | None = None
     for row in csv_rows():
         scanned += 1
         latest = max(latest, decision_date(row))
@@ -319,8 +338,8 @@ def cmd_grants(args: argparse.Namespace) -> None:
             continue
         matched += 1
         unreadable += unreadable_amounts(row)
-        total_granted += money(row.get("Amount_Granted_Final"))
-        total_requested += money(row.get("Amount_Requested_Final"))
+        total_granted = add_amount(total_granted, row.get("Amount_Granted_Final"))
+        total_requested = add_amount(total_requested, row.get("Amount_Requested_Final"))
         if len(records) < args.limit:
             records.append(clean_row(row))
     warn_unreadable(unreadable)
@@ -334,8 +353,8 @@ def cmd_grants(args: argparse.Namespace) -> None:
         "scanned": scanned,
         "matched": matched,
         "returned": len(records),
-        "total_requested": round(total_requested, 2),
-        "total_granted": round(total_granted, 2),
+        "total_requested": total_out(total_requested, matched),
+        "total_granted": total_out(total_granted, matched),
         "records": records,
     }
     emit(payload, args.json, render_records)
@@ -343,7 +362,7 @@ def cmd_grants(args: argparse.Namespace) -> None:
 
 def warn_unreadable(count: int) -> None:
     if count:
-        print(f"class4-grants-nz: warning: {count} amounts could not be read and count as $0", file=sys.stderr)
+        print(f"class4-grants-nz: warning: {count} amounts could not be read and are left out of the totals", file=sys.stderr)
 
 
 def filter_payload(args: argparse.Namespace) -> dict[str, Any]:
@@ -383,7 +402,7 @@ def cmd_categories(args: argparse.Namespace) -> None:
 
 
 def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_field: str | None = None) -> None:
-    buckets: dict[str, dict[str, Any]] = defaultdict(lambda: {"applications": 0, "accepted": 0, "declined": 0, "requested": 0.0, "granted": 0.0, "refunded": 0.0})
+    buckets: dict[str, dict[str, Any]] = defaultdict(lambda: {"applications": 0, "accepted": 0, "declined": 0, "requested": None, "granted": None, "refunded": None})
     scanned = 0
     unreadable = 0
     latest = ""
@@ -404,9 +423,8 @@ def aggregate(args: argparse.Namespace, key_field: str, kind: str, *, fallback_f
             bucket["accepted"] += 1
         elif status == "declined":
             bucket["declined"] += 1
-        bucket["requested"] += money(row.get("Amount_Requested_Final"))
-        bucket["granted"] += money(row.get("Amount_Granted_Final"))
-        bucket["refunded"] += money(row.get("Amount_Refunded_Clean"))
+        for total, column in (("requested", "Amount_Requested_Final"), ("granted", "Amount_Granted_Final"), ("refunded", "Amount_Refunded_Clean")):
+            bucket[total] = add_amount(bucket[total], row.get(column))
     rows = []
     for name, b in buckets.items():
         rows.append({"name": name, **{k: round(v, 2) if isinstance(v, float) else v for k, v in b.items()}})
@@ -424,7 +442,7 @@ def render_aggregate(payload: dict[str, Any]) -> None:
     for row in payload["records"]:
         print(
             f"- {row['name']}: {row['applications']:,} applications, {row['accepted']:,} accepted, "
-            f"granted {fmt_money(float(row['granted']))}, requested {fmt_money(float(row['requested']))}"
+            f"granted {fmt_money(row['granted'])}, requested {fmt_money(row['requested'])}"
         )
 
 

@@ -259,11 +259,15 @@ def parse_hourly(bodies: list[bytes], station: str, start: date, end: date) -> d
     if not rows:
         raise SkillError(5, f"NOAA has no hourly observations for {station} from {start} to {end}. That means unknown, not calm or dry")
     hours_in_range = int((last - first).total_seconds() // 3600)
+    # Count hours from local midnight, not by UTC hour: Chatham time is 45 minutes off
+    # the UTC hour, so one local day touches 25 UTC hours. Elapsed hours also give 23
+    # or 25 on the days the clocks change.
+    hour_of = {row["time_utc"]: int((time - first).total_seconds() // 3600) for time, row in observations.items()}
     summary: dict[str, Any] = {}
     for output in HOURLY_ELEMENTS:
         present = [row for row in rows if row[output] is not None]
         entry: dict[str, Any] = {
-            "hours_with_data": len({row["time_utc"][:13] for row in present}),
+            "hours_with_data": len({hour_of[row["time_utc"]] for row in present}),
             "values_not_used": sum(item["field"] == output for row in rows for item in row.get("reported_but_not_used", [])),
         }
         entry["hours_without_data"] = hours_in_range - entry["hours_with_data"]
@@ -279,7 +283,7 @@ def parse_hourly(bodies: list[bytes], station: str, start: date, end: date) -> d
         "coverage": {
             "status": "complete" if summary["temperature_c"]["hours_without_data"] == 0 else "partial",
             "hours_in_range": hours_in_range,
-            "hours_with_an_observation": len({row["time_utc"][:13] for row in rows}),
+            "hours_with_an_observation": len({hour_of[row["time_utc"]] for row in rows}),
             "days_without_any_observation": spans(days, {row["time_local"][:10] for row in rows}),
             "first_observation_local": rows[0]["time_local"],
             "last_observation_local": rows[-1]["time_local"],

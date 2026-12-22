@@ -30,7 +30,7 @@ The CLI streams the public CSV directly and does not cache or mutate it. Fields 
 - `Territorial_Local_Authority`
 - `Region`
 
-Amounts are supplied as text in the source CSV. The CLI accepts either set of amount names. JSON rows carry the source's own columns plus the earlier names and numeric `*_Number` fields, so existing callers keep working. The command exits 6 if an amount or filter column is missing, or if the file has no rows, instead of reporting $0. `unreadable_amounts` counts non-numeric amounts among the matching rows, which add $0 to the totals.
+Amounts are supplied as text in the source CSV. The CLI accepts either set of amount names. JSON rows carry the source's own columns plus the earlier names and numeric `*_Number` fields, so existing callers keep working. A `*_Number` field is null when the amount is blank (empty, or the text `NULL` that fills many refund cells) or unreadable, never a guessed $0. The command exits 6 if an amount or filter column is missing, or if the file has no rows, instead of reporting $0. `unreadable_amounts` counts non-blank amounts among the matching rows that are not plain numbers (for example `N/A`); blank and unreadable amounts are left out of the totals, and a total is null when none of the amounts it covers could be read.
 
 `latest_data` is the latest accept/decline date in the whole file, ignoring future dates. `retrieved_at` is the download time in UTC.
 

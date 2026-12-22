@@ -52,7 +52,8 @@ def main() -> None:
     )
     assert cleaned["Amount_Requested_Final_Number"] == 1234.5
     assert cleaned["Amount_Granted_Final_Number"] == 1000.0
-    assert cleaned["Amount_Refunded_Clean_Number"] == 0.0
+    # A blank amount is not stated, so it is null rather than a real $0.
+    assert cleaned["Amount_Refunded_Clean_Number"] is None
     print("[PASS] fixture grant CSV money normalisation")
 
     contract_path = ROOT / "scripts" / "test_contract.py"

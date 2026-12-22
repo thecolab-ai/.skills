@@ -23,6 +23,9 @@ SEARCH_HOST = "earth-search.aws.element84.com"
 IMAGE_HOST = "sentinel-cogs.s3.us-west-2.amazonaws.com"
 NZ = ZoneInfo("Pacific/Auckland")
 HEADER_BYTES = 65536
+# The source's 10 m bands use 1024-pixel tiles and its 20 m classes 512, so no tile
+# decodes to more than 2 MiB.
+MAX_TILE_SIDE = 1024
 PAGE = 100
 MAX_PAGES = 5
 MIN_PIXELS = 10
@@ -171,6 +174,15 @@ def utm(lon, lat, zone, south=True):
     return x, y + (1e7 if south else 0)
 
 
+def inflate(data, size):
+    """Decompress a zlib tile meant to hold size bytes, producing at most one byte more."""
+    inflater = zlib.decompressobj()
+    out = inflater.decompress(data, size + 1)
+    if len(out) <= size and not inflater.eof:
+        raise zlib.error("incomplete compressed tile")
+    return out
+
+
 class Cog:
     """Full-resolution band of a deflate-compressed Sentinel-2 COG."""
 
@@ -190,6 +202,8 @@ class Cog:
             self.predictor = self._tag(317)[0] if 317 in self.tags else 1
             if self.bits not in (8, 16) or compression != 8 or self.predictor not in (1, 2):
                 raise SourceError("Source schema error: image uses an unsupported layout")
+            if not all(16 <= side <= MAX_TILE_SIDE and side % 16 == 0 for side in (self.across, self.down)):
+                raise SourceError("Source schema error: image tiles are not the expected size")
             scale, tie = self._tag(33550), self._tag(33922)
             self.pixel, self.west, self.north = scale[0], tie[3], tie[4]
             if scale[0] != scale[1] or self.pixel not in (10, 20) or tie[:2] != (0, 0) or self.west % 10 or self.north % 10:
@@ -211,12 +225,12 @@ class Cog:
         if (tile, row) in self.cache:
             return self.cache[tile, row]
         if tile not in self.cache:
-            length = self.lengths[tile]
+            length, size = self.lengths[tile], self.across * self.down * self.bits // 8
             try:
-                raw = zlib.decompress(exact_range(self.url, self.offsets[tile], length)) if length else None
+                raw = inflate(exact_range(self.url, self.offsets[tile], length), size) if length else None
             except zlib.error as exc:
                 raise SourceError("Source schema error: corrupt image tile") from exc
-            if raw is not None and len(raw) != self.across * self.down * self.bits // 8:
+            if raw is not None and len(raw) != size:
                 raise SourceError("Source schema error: image tile has the wrong size")
             self.cache[tile] = raw
         raw = self.cache[tile]

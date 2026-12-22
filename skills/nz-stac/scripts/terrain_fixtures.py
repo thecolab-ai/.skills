@@ -9,6 +9,7 @@ import json
 import math
 import struct
 import tempfile
+import tracemalloc
 import zlib
 from pathlib import Path
 from unittest.mock import patch
@@ -32,6 +33,13 @@ class Sheet:
             cols = range(max(col0, 0), min(col1, self.width))
             if cols:
                 yield row, cols[0], [self.value_at(self.west + c, self.north - 1 - row) for c in cols]
+
+
+def lerc(side, valid, low, high, mask=b"", tail=b"", micro=8):
+    """A synthetic single-band float32 LERC2 version 3 blob."""
+    blob = (b"Lerc2 " + struct.pack("<iI", 3, 0) + struct.pack("<6i", side, side, valid, micro, 0, 6)
+            + struct.pack("<3di", 0.5, low, high, len(mask)) + mask + tail)
+    return blob[:30] + struct.pack("<i", len(blob)) + blob[34:]
 
 
 def checks(auckland_dem, offline):
@@ -72,6 +80,41 @@ def checks(auckland_dem, offline):
         changed = exc.code == 6
     check(changed, "corrupt LERC bytes never raise an untyped failure")
     fails(lambda: dem.decode_lerc2(b"\x89PNG" + blob, size), 7, "other compression is unsupported, not guessed")
+    # Regression: sizes read from a corrupt file were allocated before anything checked them.
+    fails(lambda: dem.decode_lerc2(lerc(2048, 0, 0, 0), 2048), 7, "a tile larger than LINZ uses is refused")
+    check(dem.decode_lerc2(lerc(16, 0, 0, 0), 16) == [None] * 256, "an empty small tile still decodes")
+    long_mask = struct.pack("<hB", -32767, 255) * 200 + struct.pack("<h", -32768)
+    fails(lambda: dem.decode_lerc2(lerc(16, 256, 1.0, 1.0, mask=long_mask), 16), 6, "a mask longer than its tile is refused")
+    check(dem.decode_lerc2(lerc(16, 256, 1.0, 1.0, mask=struct.pack("<hBh", -32, 255, -32768)), 16) == [1.0] * 256,
+          "a mask of the tile's length still decodes")
+    def cog_header(tile):
+        entries = [(256, "I", [24000]), (257, "I", [36000]), (258, "H", [32]), (259, "H", [34887]), (277, "H", [1]),
+                   (322, "I", [tile]), (323, "I", [tile]), (324, "I", [0]), (325, "I", [0]), (339, "H", [3]),
+                   (33550, "d", [1.0, 1.0, 0.0]), (33922, "d", [0, 0, 0, 1000000.0, 5000000.0, 0]), (50674, "I", [4, 0])]
+        head, extra = struct.pack("<2sHIH", b"II", 42, 8, len(entries)), b""
+        data_at = 8 + 2 + 12 * len(entries) + 4
+        for tag, code, values in entries:
+            packed = struct.pack(f"<{len(values)}{code}", *values)
+            slot = packed.ljust(4, b"\0") if len(packed) <= 4 else struct.pack("<I", data_at + len(extra))
+            extra += packed if len(packed) > 4 else b""
+            head += struct.pack("<HHI", tag, {"H": 3, "I": 4, "d": 12}[code], len(values)) + slot
+        return (head + b"\0" * 4 + extra).ljust(dem.HEADER_BYTES, b"\0")
+
+    for tile, ok in ((512, True), (4096, False)):
+        with patch.object(dem, "fetch_range", return_value=cog_header(tile)):
+            if ok:
+                check(dem.Cog("https://nz-elevation.s3.ap-southeast-2.amazonaws.com/x.tiff").size == 512, "a 512-pixel tile header reads")
+            else:
+                fails(lambda: dem.Cog("https://nz-elevation.s3.ap-southeast-2.amazonaws.com/x.tiff"), 7,
+                      "a header declaring tiles larger than LINZ uses is refused")
+    huge_block = lerc(16, 256, 0.0, 10.0, tail=b"\x00\x81\x00\x00" + struct.pack("<I", 5_000_000))
+    tracemalloc.start()
+    try:
+        fails(lambda: dem.decode_lerc2(huge_block, 16), 6, "a block claiming millions of cells is refused")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    check(peak < 8 << 20, f"a block claiming millions of cells is refused before allocating them (peak {peak} bytes)")
 
     # The research cross-check: 4 ha Southland block, against Environment Southland's own slope service.
     block = json.loads((FIXTURES / "southland-slope.json").read_text())

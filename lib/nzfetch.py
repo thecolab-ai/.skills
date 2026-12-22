@@ -136,6 +136,14 @@ class InvalidCompressedBody(FetchError):
     """The advertised compressed response body was corrupt or incomplete."""
 
 
+class IncompleteResponse(FetchError):
+    """The connection closed before the declared Content-Length arrived.
+
+    ``fetch_bytes`` retries it like any other truncated read; a caller that
+    reads responses itself should treat it as the source being unavailable.
+    """
+
+
 class Blocked(FetchError):
     """Bounded attempts ended at a block or challenge, not a dead source.
 
@@ -218,14 +226,58 @@ def _minimal_headers(accept: str) -> dict:
     }
 
 
+def _declared_body_length(response) -> int | None:
+    """Return the Content-Length that frames *response*'s body, if any.
+
+    ``None`` when the header is absent, malformed or contradictory, when
+    Transfer-Encoding frames the body instead (http.client raises
+    ``IncompleteRead`` for a cut-off chunked body), and for responses that
+    carry no body: 1xx, 204, 304 and replies to HEAD.
+    """
+    headers = getattr(response, "headers", None)
+    if headers is None:
+        return None
+    if headers.get("Transfer-Encoding"):
+        return None
+    status = getattr(response, "status", None)
+    if isinstance(status, int) and (100 <= status < 200 or status in (204, 304)):
+        return None
+    if str(getattr(response, "_method", "") or "").upper() == "HEAD":
+        return None
+    get_all = getattr(headers, "get_all", None)
+    values = get_all("Content-Length") if callable(get_all) else [headers.get("Content-Length")]
+    declared = {
+        part.strip()
+        for value in values or ()
+        if value is not None
+        for part in str(value).split(",")
+    }
+    if len(declared) != 1:
+        return None
+    (value,) = declared
+    if not value or not all("0" <= char <= "9" for char in value):
+        return None
+    return int(value)
+
+
 def _read_response_limited(response, max_bytes: int | None = None) -> bytes:
-    """Read at most the documented wire/compressed ceiling, never unbounded."""
+    """Read at most the documented wire/compressed ceiling, never unbounded.
+
+    ``HTTPResponse.read(amt)`` returns a short body without raising when the
+    connection closes early, so a body shorter than its valid Content-Length
+    raises ``IncompleteResponse`` instead of being returned as complete.
+    """
     limit = MAX_COMPRESSED_RESPONSE_BYTES if max_bytes is None else max_bytes
     chunks: list[bytes] = []
     total = 0
     while True:
         chunk = response.read(min(READ_CHUNK_BYTES, limit + 1 - total))
         if not chunk:
+            declared = _declared_body_length(response)
+            if declared is not None and total < declared:
+                raise IncompleteResponse(
+                    f"connection closed after {total} of {declared} declared bytes"
+                )
             return b"".join(chunks)
         chunks.append(chunk)
         total += len(chunk)
@@ -668,6 +720,13 @@ def fetch_bytes(
             # mid-stream (common through a proxy on a large body). Transient:
             # retry (a fresh connection / IP usually completes it).
             last = f"network error: incomplete read ({type(e).__name__})"
+            last_status = None
+            last_retry_after = None
+            last_was_block = False
+            continue
+        except IncompleteResponse as e:
+            # The same failure when Content-Length framed the body: retry.
+            last = f"network error: incomplete read ({e})"
             last_status = None
             last_retry_after = None
             last_was_block = False

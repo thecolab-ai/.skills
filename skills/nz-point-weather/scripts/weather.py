@@ -76,6 +76,29 @@ def _z(stamp: datetime) -> str:
     return stamp.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def _step_hours(data: Any) -> int:
+    """Hours a step stands for: its shortest precipitation period, 0 for the last instant.
+
+    MET Norway gives hourly steps (with next_1_hours) for the first days, then
+    6-hourly steps, and its final step carries no period at all.
+    """
+    if not isinstance(data, dict):
+        return 0
+    return next((hours for hours in (1, 6, 12) if data.get(f"next_{hours}_hours") is not None), 0)
+
+
+def _covers(steps: list[tuple[datetime, Any]], start: datetime, end: datetime) -> bool:
+    """True when the steps leave no hour between start and end without a forecast."""
+    covered_to = start
+    for time, data in sorted(steps, key=lambda step: step[0]):
+        if time >= end:
+            break
+        if time > covered_to:
+            return False
+        covered_to = max(covered_to, time + timedelta(hours=_step_hours(data)))
+    return covered_to >= end
+
+
 def parse_forecast(body: bytes, hours: int, zone: str, now: datetime) -> dict[str, Any]:
     payload = _load(body, "MET Norway")
     try:
@@ -117,14 +140,13 @@ def parse_forecast(body: bytes, hours: int, zone: str, now: datetime) -> dict[st
         raise SkillError(5, "MET Norway returned no forecast steps for the hours asked")
     if all(row["air_temperature_c"] is None and row["wind_speed_ms"] is None for row in rows):
         raise SkillError(6, "MET Norway steps carry no temperature or wind; the format may have changed")
-    last = steps[-1][0]
     return {
         "model_updated_at": _z(updated),
         "grid_elevation_m": elevation,
         "time_zone": zone,
         "requested_hours": hours,
         "coverage": {
-            "status": "complete" if last >= end - timedelta(hours=6) else "partial",
+            "status": "complete" if _covers(steps, start, end) else "partial",
             "steps": len(rows),
             "first_step_utc": rows[0]["time_utc"],
             "last_step_utc": rows[-1]["time_utc"],

@@ -104,6 +104,15 @@ def nztm(lon, lat):
 
 # Soil drainage
 
+def inflate_raw(data, size):
+    """Inflate a raw DEFLATE stream meant to hold size bytes, producing at most one byte more."""
+    inflater = zlib.decompressobj(-15)
+    out = inflater.decompress(data, size + 1)
+    if len(out) <= size and not inflater.eof:
+        raise zlib.error("incomplete compressed layer")
+    return out
+
+
 def unpack_member(data):
     """Check the pinned archive member and return the TIFF inside it."""
     try:
@@ -114,7 +123,7 @@ def unpack_member(data):
     if head[0] != 0x04034B50 or data[30:30 + head[9]] != MEMBER["name"] or head[3] != 8:
         raise SourceError("Source schema error: the drainage archive has changed; the pinned layer is not where it was")
     try:
-        body = zlib.decompress(data[start:start + MEMBER["packed"]], -15)
+        body = inflate_raw(data[start:start + MEMBER["packed"]], MEMBER["size"])
     except zlib.error as exc:
         raise SourceError("Source schema error: drainage layer does not decompress") from exc
     if len(body) != MEMBER["size"] or zlib.crc32(body) != MEMBER["crc"]:

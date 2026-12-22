@@ -3,7 +3,8 @@ import contextlib
 import io
 import json
 import tempfile
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from unittest import mock
 
@@ -113,10 +114,56 @@ def check_hourly():
     spring = climate.parse_hourly([HOURLY], DUNEDIN, date(2026, 9, 27), day)
     assert spring["coverage"]["hours_in_range"] == 12 * 24 - 1
     assert spring["coverage"]["days_without_any_observation"] == ["2026-09-27/2026-10-07"]
+    check_hour_counts()
     expect(5, climate.parse_hourly, [HOURLY], DUNEDIN, date(2026, 1, 1), date(2026, 1, 2))
     expect(6, climate.parse_hourly, [HOURLY.replace(b"|temperature|", b"|temp|", 1)], DUNEDIN, day, day)
     expect(6, climate.parse_hourly, [HOURLY], AUCKLAND, day, day)
     assert climate.station_zone(-43.8, -176.5) == "Pacific/Chatham" and climate.station_zone(-29.25, -177.9) == "Pacific/Auckland"
+
+
+def hourly_file(station, lat, lon, times):
+    """A file reporting the same Dunedin values at each UTC time given."""
+    lines = HOURLY.decode().splitlines()
+    names, template = lines[0].split("|"), lines[1].split("|")
+    rows = [lines[0]]
+    for time in times:
+        row = list(template)
+        for name, value in (("STATION", station), ("LATITUDE", lat), ("LONGITUDE", lon), ("DATE", time.strftime("%Y-%m-%dT%H:%M:%S"))):
+            row[names.index(name)] = value
+        rows.append("|".join(row))
+    return "\n".join(rows).encode()
+
+
+def every_hour(first, last):
+    return [first + timedelta(hours=offset) for offset in range(int((last - first).total_seconds() // 3600))]
+
+
+def check_hour_counts():
+    """Regression: a Chatham day counted 25 observed hours of 24, and -1 hours without data."""
+    chatham = ("NZM00093986", "-43.95", "-176.5667")
+    day = date(2026, 12, 22)
+    # Local midnight is 10:15 UTC; the hourly reports fall at 45 minutes past each local hour.
+    midnight = datetime(2026, 12, 21, 10, 15, tzinfo=timezone.utc)
+    times = [midnight, *every_hour(datetime(2026, 12, 21, 11, tzinfo=timezone.utc), datetime(2026, 12, 22, 11, tzinfo=timezone.utc))]
+    result = climate.parse_hourly([hourly_file(*chatham, times)], chatham[0], day, day)
+    assert result["time_zone"] == "Pacific/Chatham" and result["hours"][-1]["time_local"] == "2026-12-22T23:45+13:45"
+    coverage, temperature = result["coverage"], result["summary"]["temperature_c"]
+    assert (coverage["hours_in_range"], coverage["hours_with_an_observation"]) == (24, 24), coverage
+    assert (temperature["hours_with_data"], temperature["hours_without_data"], coverage["status"]) == (24, 0, "complete"), temperature
+    # One missing report leaves one hour without data, wherever the clocks stand.
+    gappy = climate.parse_hourly([hourly_file(*chatham, times[:5] + times[6:])], chatham[0], day, day)
+    assert gappy["summary"]["temperature_c"]["hours_without_data"] == 1 and gappy["coverage"]["status"] == "partial"
+    # Daylight saving starts on 27 September 2026 (23 hours) and ends on 5 April 2026 (25 hours).
+    for station, lat, lon, zone in ((DUNEDIN, "-45.9167", "170.1833", "Pacific/Auckland"), (*chatham, "Pacific/Chatham")):
+        for change, length in ((date(2026, 9, 27), 23), (date(2026, 4, 5), 25)):
+            local = ZoneInfo(zone)
+            first = datetime(change.year, change.month, change.day, tzinfo=local).astimezone(timezone.utc)
+            after = change + timedelta(days=1)
+            last = datetime(after.year, after.month, after.day, tzinfo=local).astimezone(timezone.utc)
+            result = climate.parse_hourly([hourly_file(station, lat, lon, every_hour(first, last))], station, change, change)
+            coverage, temperature = result["coverage"], result["summary"]["temperature_c"]
+            assert (coverage["hours_in_range"], coverage["hours_with_an_observation"]) == (length, length), (station, change, coverage)
+            assert (temperature["hours_without_data"], coverage["status"]) == (0, "complete"), (station, change, temperature)
 
 
 def check_stations():

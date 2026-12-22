@@ -58,6 +58,33 @@ class GrocerCacheTests(unittest.TestCase):
                     self.cli.download("https://assets-prod.grocer.nz/x", self.path)
                 self.assertFalse(self.cli.cache_is_fresh(self.path))
 
+    def test_truncated_download_never_replaces_the_cache(self):
+        """Regression: a body cut off at 13 of 100 declared bytes was cached as fresh."""
+
+        class Truncated:
+            headers = {"Content-Type": "application/octet-stream", "Content-Length": "100"}
+
+            def __init__(self):
+                self.body = b"PAR1 partial!"
+
+            def read(self, size=-1):
+                chunk, self.body = self.body[:size], self.body[size:]
+                return chunk
+
+            def geturl(self):
+                return "https://assets-prod.grocer.nz/x"
+
+        self.cached(9 * HOUR)
+        nzfetch = self.cli.nzfetch
+        proxy_free = {k: v for k, v in os.environ.items() if k not in ("FETCH_PROXY", "HTTPS_PROXY", "https_proxy")}
+        with mock.patch.dict(os.environ, proxy_free, clear=True), \
+                mock.patch.object(nzfetch.urllib.request, "build_opener") as build_opener:
+            build_opener.return_value.open.side_effect = lambda *a, **k: Truncated()
+            with self.assertRaisesRegex(nzfetch.FetchError, "incomplete read"):
+                self.cli.download("https://assets-prod.grocer.nz/x", self.path)
+        self.assertEqual(self.path.read_bytes(), b"old")
+        self.assertFalse(self.cli.cache_is_fresh(self.path))
+
     def test_retrieved_at_is_the_download_time_not_now(self):
         self.path.write_bytes(b"x")
         os.utime(self.path, (1_700_000_000, 1_700_000_000))

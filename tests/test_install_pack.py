@@ -56,6 +56,24 @@ class InstallPackTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertEqual(list(Path(tmp).rglob("nzfetch.py")), [])
 
+    def test_dangling_symlink_destination_is_refused_before_any_change(self) -> None:
+        """Regression: a dangling link passed --dry-run, then the real install failed partway."""
+        skills = json.loads((ROOT / "packs" / "artifact-tools.json").read_text(encoding="utf-8"))["skills"]
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "installed"
+            target.mkdir()
+            first = target / skills[0]
+            first.mkdir()
+            (first / "kept.txt").write_text("kept", encoding="utf-8")
+            (target / skills[-1]).symlink_to(Path(tmp) / "missing")
+            for extra in (("--dry-run",), ("--force",)):
+                with self.subTest(extra=extra):
+                    completed = self.run_installer("artifact-tools", "--target", str(target), "--force", *extra)
+                    self.assertEqual(completed.returncode, 2, completed.stdout)
+                    self.assertIn("symbolic-link destination", completed.stderr)
+                    self.assertTrue((first / "kept.txt").is_file())
+                    self.assertTrue((target / skills[-1]).is_symlink())
+
     def test_dry_run_does_not_create_the_target(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "preview"

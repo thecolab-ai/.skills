@@ -108,6 +108,44 @@ class Class4AmountColumnTests(unittest.TestCase):
                 self.assertEqual(json.loads(out)["unreadable_amounts"], 1)
                 self.assertIn("warning", err)
 
+    def test_unreadable_amount_is_null_counted_and_left_out_of_totals(self):
+        # Regression: "N/A" became a numeric $0 that added nothing to unreadable_amounts.
+        for text in ("N/A", "na", "-", "..", "NaN", "Infinity", "1e3", "NZD6670.04"):
+            body = HEADER.format(*NEW) + ROWS.replace("6670.04,6670.04", f"6670.04,{text}")
+            for skill, command in COMMANDS[:2]:
+                with self.subTest(text=text, skill=skill):
+                    code, out, err = run(skill, body, command, "--json")
+                    payload = json.loads(out)
+                    self.assertEqual((code, payload["unreadable_amounts"]), (0, 1), err)
+                    self.assertIsNone(payload["records"][0]["Amount_Granted_Final_Number"])
+                    self.assertIn("left out of the totals", err)
+            with self.subTest(text=text, totals=True):
+                self.assertEqual(totals("nz-grants", body), (8414.03, 0.0, 19.6))
+                self.assertEqual(totals("class4-grants-nz", body), (8414.03, 0.0, 19.6))
+
+    def test_blank_amount_is_null_not_a_real_zero(self):
+        for text in ("", "NULL", "null"):
+            body = HEADER.format(*NEW) + ROWS.replace(",19.6,", f",{text},")
+            for skill, command in COMMANDS[:2]:
+                with self.subTest(text=text, skill=skill):
+                    code, out, err = run(skill, body, command, "--json")
+                    payload = json.loads(out)
+                    self.assertEqual((code, payload["unreadable_amounts"]), (0, 0), err)
+                    self.assertIsNone(payload["records"][0]["Amount_Refunded_Clean_Number"])
+                    self.assertEqual(payload["records"][1]["Amount_Refunded_Clean_Number"], 0.0)
+        # Every matching amount blank: the total is unknown, not $0.
+        body = HEADER.format(*NEW) + ROWS.replace(",19.6,", ",NULL,").replace(",0,THAMES", ",,THAMES")
+        self.assertIsNone(totals("nz-grants", body)[2])
+        self.assertIsNone(totals("class4-grants-nz", body)[2])
+        code, out, _ = run("nz-grants", body, "class4", "--status", "Declined", "--json")
+        self.assertIsNone(json.loads(out)["totals"]["refunded"])
+        code, out, _ = run("class4-grants-nz", HEADER.format(*NEW) + ROWS.replace("6670.04,6670.04", "6670.04,NULL")
+                           .replace("1743.99,0,", "1743.99,,"), "funders")
+        self.assertIn("granted unknown", out)
+        self.assertNotIn("$0.00", out)
+        code, out, _ = run("nz-grants", HEADER.format(*NEW) + ROWS, "class4", "--recipient", "no such", "--json")
+        self.assertEqual(json.loads(out)["totals"]["granted"], 0.0)
+
     def test_null_refund_is_blank_not_unreadable(self):
         # One society's 2024 rows hold the text NULL in the refund column.
         body = HEADER.format(*NEW) + ROWS.replace(",19.6,", ",NULL,")

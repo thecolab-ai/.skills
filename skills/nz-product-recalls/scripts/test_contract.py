@@ -36,7 +36,7 @@ class FakeSite:
         if parsed.path != "/recalls":
             if "missing" in parsed.path:
                 raise cli.nzfetch.FetchError(f"HTTP 404 from {url}")
-            return DETAIL_PAGE
+            return str(self.quirks.get("detail", DETAIL_PAGE))
         params = dict(urllib.parse.parse_qsl(parsed.query))
         term, start = params.get("q"), int(params.get("start", 0))
         total, slug = (self.total, "heater") if term or "category" in params else (1641, "newest-toy")
@@ -136,6 +136,16 @@ def test_supplier_checks_the_supplier_section() -> None:
     _, result, _ = run(FakeSite(total=3), "supplier", "sunburn", "--json")
     assert result["data"] == [] and len(result["query"]["coverage"]["not_returned"]) == 3
     assert result["query"]["coverage"]["complete"] is False
+
+
+def test_holding_page_is_not_a_recall() -> None:
+    """Regression: an HTTP 200 maintenance page with only an <h1> read as a published recall."""
+    holding = "<html><body><h1>Scheduled maintenance</h1><p>We will be back soon.</p></body></html>"
+    for argv in (["recall", "small-car-toy"], ["latest", "--limit", "1"], ["search", "heater", "--limit", "1"]):
+        code, _, err = run(FakeSite(detail=holding), *argv, "--json")
+        assert code == 6 and "source_schema_failure" in err, (argv, code, err)
+    code, result, err = run(FakeSite(), "recall", "small-car-toy", "--json")
+    assert code == 0 and result["data"][0]["hazard"] and result["data"][0]["remedy"], err
 
 
 def test_real_listing_fixture() -> None:

@@ -14,7 +14,6 @@ import csv
 import html as html_lib
 import io
 import json
-import math
 import pathlib
 import re
 import sys
@@ -165,13 +164,11 @@ def amount_columns(fieldnames: Iterable[str]) -> dict[str, str]:
 
 
 def unreadable_amounts(row: dict[str, str]) -> int:
-    """Count amounts that hold text money() can only treat as zero."""
-    count = 0
-    for name in AMOUNT_COLUMNS:
-        text = re.sub(r"[$,\s]", "", str(row.get(name) or ""))
-        if text and text.lower() not in {"n/a", "na", "null", "-", ".."} and not re.fullmatch(r"-?\d*\.?\d+|-?\d+\.", text):
-            count += 1
-    return count
+    """Count amounts that are neither blank nor a number money() can read."""
+    return sum(
+        money(row.get(name)) is None and not amount_is_blank(row.get(name))
+        for name in AMOUNT_COLUMNS
+    )
 
 
 def decision_date(row: dict[str, str]) -> str:
@@ -231,16 +228,36 @@ def norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip()).lower()
 
 
-def money(value: Any) -> float:
-    text = str(value or "").strip().replace("$", "").replace(",", "")
-    if not text or text.lower() in {"n/a", "na", "null", "-", ".."}:
-        return 0.0
-    try:
-        number = float(text)
-    except ValueError:
-        return 0.0
-    # float() accepts "NaN"/"Infinity"; those are not amounts and are not valid JSON.
-    return number if math.isfinite(number) else 0.0
+# The source leaves some amounts empty and writes NULL in 2,271 refund cells:
+# both mean "not stated". Any other text that is not a plain number (N/A, NaN,
+# Infinity, NZD12) is unreadable.
+BLANK_AMOUNTS = {"", "null"}
+AMOUNT_TEXT = re.compile(r"-?\d*\.?\d+|-?\d+\.")
+
+
+def money(value: Any) -> float | None:
+    """Return a source amount, or None when it is blank or unreadable: never a guessed $0."""
+    text = re.sub(r"[$,\s]", "", str(value or ""))
+    return float(text) if AMOUNT_TEXT.fullmatch(text) else None
+
+
+def amount_is_blank(value: Any) -> bool:
+    return re.sub(r"[$,\s]", "", str(value or "")).lower() in BLANK_AMOUNTS
+
+
+def add_amount(total: float | None, value: Any) -> float | None:
+    """Add a readable amount to a running total; blank and unreadable ones add nothing."""
+    amount = money(value)
+    if amount is None:
+        return total
+    return amount if total is None else total + amount
+
+
+def total_out(total: float | None, rows: int) -> float | None:
+    """Round a total; None when the rows it covers held no readable amount."""
+    if total is None:
+        return None if rows else 0.0
+    return round(total, 2)
 
 
 def parse_date(value: Any) -> tuple[int | None, int | None]:
@@ -314,7 +331,9 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
     latest = ""
     retrieved_at = utc_now()
     filters = [name for name in FILTER_COLUMNS if getattr(args, name, None)]
-    total_requested = total_granted = total_refunded = 0.0
+    total_requested: float | None = None
+    total_granted: float | None = None
+    total_refunded: float | None = None
     for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60), filters=filters):
         scanned += 1
         latest = max(latest, decision_date(row))
@@ -327,15 +346,15 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
         elif status == "declined":
             declined += 1
         unreadable += unreadable_amounts(row)
-        total_requested += money(row.get("Amount_Requested_Final"))
-        total_granted += money(row.get("Amount_Granted_Final"))
-        total_refunded += money(row.get("Amount_Refunded_Clean"))
+        total_requested = add_amount(total_requested, row.get("Amount_Requested_Final"))
+        total_granted = add_amount(total_granted, row.get("Amount_Granted_Final"))
+        total_refunded = add_amount(total_refunded, row.get("Amount_Refunded_Clean"))
         if len(records) < args.limit:
             records.append(clean_class4_row(row))
     if not scanned:
         raise SourceSchemaError("source schema: Class 4 CSV has a header but no rows")
     if unreadable:
-        print(f"nz-grants: warning: {unreadable} amounts could not be read and count as $0", file=sys.stderr)
+        print(f"nz-grants: warning: {unreadable} amounts could not be read and are left out of the totals", file=sys.stderr)
     return {
         "kind": "class4_grants",
         "source": "DIA / Granted.govt.nz Class 4 grants CSV via data.govt.nz",
@@ -352,9 +371,9 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
         "declined": declined,
         "unreadable_amounts": unreadable,
         "totals": {
-            "requested": round(total_requested, 2),
-            "granted": round(total_granted, 2),
-            "refunded": round(total_refunded, 2),
+            "requested": total_out(total_requested, matched),
+            "granted": total_out(total_granted, matched),
+            "refunded": total_out(total_refunded, matched),
         },
         "resources": [resource_summary(r) for r in resources],
         "records": records,
@@ -624,10 +643,10 @@ def command_fund_get(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def print_class4(data: dict[str, Any]) -> None:
-    totals = data["totals"]
+    granted = data["totals"]["granted"]
     print(
         f"Class 4 grants: {data['matched']:,} matched from {data['scanned']:,} rows; "
-        f"granted ${totals['granted']:,.2f}"
+        f"granted {'unknown' if granted is None else f'${granted:,.2f}'}"
     )
     print(f"Latest decision in the source: {data['latest_data'] or 'unknown'} | source: {data['source_url']}")
     for row in data.get("records", []):

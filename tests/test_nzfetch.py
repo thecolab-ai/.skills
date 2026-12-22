@@ -60,6 +60,34 @@ def http_error(status, retry_after=None):
 
 
 @contextmanager
+def local_server_closing_early(declared: int, sent: bytes):
+    """Serve a body that stops before its declared Content-Length."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(declared))
+            self.end_headers()
+            self.wfile.write(sent)
+            self.wfile.flush()
+            self.close_connection = True
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/data"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+@contextmanager
 def local_cross_origin_redirect():
     """Run an origin and redirect target on distinct local origins."""
     origin_requests = []
@@ -163,6 +191,59 @@ class NzfetchTests(unittest.TestCase):
         self.assertEqual(body, b"12345678")
         self.assertTrue(response.read_sizes)
         self.assertLessEqual(max(response.read_sizes), 9)
+
+    def test_body_shorter_than_content_length_is_a_retryable_failure(self):
+        # Regression: HTTPResponse.read(amt) returns a short body without raising
+        # when the connection closes early, and the 13 bytes were returned as the
+        # whole 100-byte download.
+        with local_server_closing_early(100, b"PAR1 partial!") as url:
+            with self.assertRaisesRegex(
+                nzfetch.FetchError,
+                r"network error: incomplete read \(connection closed after 13 of 100",
+            ) as caught:
+                nzfetch.fetch_bytes(url, timeout=5)
+        self.assertNotIsInstance(caught.exception, nzfetch.Blocked)
+        with local_server_closing_early(13, b"PAR1 partial!") as url:
+            self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], b"PAR1 partial!")
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_truncated_body_is_retried_through_the_proxy(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        short = FakeResponse(body=b"abc")
+        short.headers["Content-Length"] = "6"
+        whole = FakeResponse(body=b"abcdef")
+        whole.headers["Content-Length"] = "6"
+        urlopen.return_value = short
+        build_opener.return_value.open.return_value = whole
+
+        self.assertEqual(nzfetch.fetch_bytes("https://example.test/data")[0], b"abcdef")
+        build_opener.return_value.open.assert_called_once()
+
+    def test_content_length_is_only_enforced_when_it_frames_the_body(self):
+        cases = {
+            "absent": ({}, {}),
+            "chunked": ({"Content-Length": "9", "Transfer-Encoding": "chunked"}, {}),
+            "malformed": ({"Content-Length": "9x"}, {}),
+            "negative": ({"Content-Length": "-9"}, {}),
+            "contradictory": ({"Content-Length": "9, 4"}, {}),
+            "no content": ({"Content-Length": "9"}, {"status": 204}),
+            "not modified": ({"Content-Length": "9"}, {"status": 304}),
+            "head": ({"Content-Length": "9"}, {"_method": "HEAD"}),
+            "repeated equal": ({"Content-Length": "3, 3"}, {}),
+        }
+        for name, (headers, attributes) in cases.items():
+            with self.subTest(name):
+                response = FakeResponse(body=b"abc")
+                response.headers.update(headers)
+                for attribute, value in attributes.items():
+                    setattr(response, attribute, value)
+                self.assertEqual(nzfetch._read_response_limited(response), b"abc")
+        response = FakeResponse(body=b"abc")
+        response.headers.update({"Content-Length": "4", "Content-Encoding": "gzip"})
+        with self.assertRaises(nzfetch.IncompleteResponse):
+            nzfetch._read_response_limited(response)
 
     @mock.patch("nzfetch.urllib.request.urlopen")
     def test_invalid_caller_limit_is_rejected_before_network(self, urlopen):

@@ -74,9 +74,11 @@ def main() -> int:
             or source.resolve().parent != canonical_skills
         ):
             parser.error(f"pack source is missing or outside the canonical skills tree: {skill}")
+        # is_symlink() first: exists() is False for a dangling link, which copytree
+        # would then trip over after earlier skills had already been replaced.
+        if destination.is_symlink():
+            parser.error(f"refusing to replace a symbolic-link destination: {destination}")
         if destination.exists():
-            if destination.is_symlink():
-                parser.error(f"refusing to replace a symbolic-link destination: {destination}")
             if not destination.is_dir():
                 parser.error(f"refusing to replace a non-directory destination: {destination}")
             if not args.force:

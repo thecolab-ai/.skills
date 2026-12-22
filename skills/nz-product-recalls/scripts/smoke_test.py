@@ -33,7 +33,7 @@ print("[PASS] fixture detail nested divs, datetime attr, escaped brackets, filte
 nested_chrome_detail=(
     '<html><body>'
     '<header><nav><a href="/recalls">Recalls</a></nav><div class="notice">This recall is closed</div></header>'
-    '<main><h1 class="recall__title">Active Kettle</h1><p>This is an active recall.</p></main>'
+    '<main><h1 class="recall__title">Active Kettle</h1><p>This is an active recall.</p><div class="recall__info recall__info--hazard"><p>Burn risk.</p></div></main>'
     '<footer><aside>Archive</aside><p>Recall has been withdrawn</p></footer>'
     '</body></html>'
 )
@@ -42,7 +42,7 @@ assert parsed_nested_chrome["status"]=="active" and parsed_nested_chrome["active
 closed_body_detail=(
     '<html><body>'
     '<header><header>Inner</header><p>Active recall banner</p></header>'
-    '<main><h1 class="recall__title">Closed Heater</h1><p>This recall has been closed.</p></main>'
+    '<main><h1 class="recall__title">Closed Heater</h1><p>This recall has been closed.</p><div class="recall__info recall__info--hazard"><p>Burn risk.</p></div></main>'
     '</body></html>'
 )
 parsed_closed_body=parse_detail(closed_body_detail,"https://www.productsafety.govt.nz/recalls/closed-heater","2026-07-19T00:00:00Z")

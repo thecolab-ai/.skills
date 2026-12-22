@@ -60,7 +60,8 @@ TRACEBACK_MARKER = re.compile(r"traceback|syntaxerror|browser_launch_failed", re
 BROKEN_MARKER = re.compile(
     r"\bhttp(?:\s+error)?\s*(?:404|410)\b|\bdead_link\b|declared allowlist|"
     r"schema_failure|schema_changed|source schema|unexpected\b.*\bschema\b|"
-    r"missing (?:required|amount) column|\bexit(?: code)? 6\b|\"code\":\s*6\b",
+    r"missing (?:required|amount) column|\bexit(?: code| status)? 6\b|\"code\":\s*6\b|"
+    r"\bschema error\b",
     re.I,
 )
 # A redirect to one of these fails the allowlist check, but it is a bot block.
@@ -68,16 +69,22 @@ CHALLENGE_MARKER = re.compile(
     r"bot[- ]?challenge|perfdrive\.com|captcha-delivery\.com|challenges\.cloudflare\.com",
     re.I,
 )
+# Words that show a failed check met a block, beyond NETWORK_MARKER's. Narrower
+# than the "blocked" skip cause: a bare "blocked" can describe an expected result.
+BLOCK_CONTEXT_MARKER = re.compile(
+    CHALLENGE_MARKER.pattern + r"|bot_protection|rate[- _]?limited|\"error\":\s*\"blocked\"|"
+    r"\bexit(?: code| status)? 4\b", re.I)
 # Why a check was skipped, tested in this order after BROKEN_MARKER.
 SKIP_CAUSES = (
     ("credential", re.compile(CREDENTIAL_MARKER.pattern + r"|credential|authentication required", re.I)),
     ("blocked", re.compile(
         CHALLENGE_MARKER.pattern + r"|\bblocked\b|bot_protection|rate[- _]?limited|"
-        r"\bhttp\s*(?:403|406|429|451)\b|\bexit(?: code)? 4\b", re.I)),
+        r"\bhttp\s*(?:403|406|429|451)\b|\bexit(?: code| status)? 4\b", re.I)),
     ("unavailable", re.compile(
         NETWORK_MARKER.pattern + r"|unavailable|timeout|\bexit(?: code)? 5\b", re.I)),
 )
 SCHEMA_EXIT_CODE = 6
+BLOCKED_EXIT_CODE = 4
 
 
 def broken_evidence(text: str) -> str:
@@ -240,7 +247,12 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
         streams = (completed.stdout.strip(), completed.stderr.strip())
         exit_code = completed.returncode
     except subprocess.TimeoutExpired as exc:
-        streams = (f"smoke timeout after {timeout}s: {exc}",)
+        # Keep what the smoke printed before it was stopped: a failure it already
+        # reported is still a failure. The partial output is bytes even in text mode.
+        streams = tuple(
+            (part.decode("utf-8", "replace") if isinstance(part, bytes) else part or "").strip()
+            for part in (exc.stdout, exc.stderr)
+        ) + (f"smoke timeout after {timeout}s: {exc}",)
         exit_code = 5
 
     streams = tuple(redact_log(stream) for stream in streams)
@@ -277,8 +289,9 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
     explicit_failure_lines = [line for line in lines if FAIL_LINE.search(line)]
     # A timeout that one check already skipped for does not excuse another's failure.
     # Unlabelled lines still count: some smokes print the error before their [FAIL].
-    network_failure_context = any(
-        NETWORK_MARKER.search(line)
+    # Exit code 4 is the contract's "access blocked", whatever words came with it.
+    network_failure_context = exit_code == BLOCKED_EXIT_CODE or any(
+        NETWORK_MARKER.search(line) or BLOCK_CONTEXT_MARKER.search(line)
         for line in lines
         if not SKIP_LINE.search(line) and not PASS_LINE.search(line)
     )
@@ -310,7 +323,7 @@ def run_one(skill_dir: Path, timeout: int) -> dict[str, object]:
         status = "gated"
         skips.append("upstream outage prevented live assertions")
         blocked = any(skip_cause(text) == "blocked" for kind, text in blocks if kind == "fail")
-        blocked = blocked or skip_cause(last_line) == "blocked"
+        blocked = blocked or skip_cause(last_line) == "blocked" or exit_code == BLOCKED_EXIT_CODE
         skip_causes.append("blocked" if blocked else "unavailable")
     elif exit_code != 0:
         status = "fail"

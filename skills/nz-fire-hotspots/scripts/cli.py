@@ -34,6 +34,9 @@ SATELLITES = {
 DEFAULT_SATELLITES = ("noaa-20", "noaa-21")
 COLUMNS = ("latitude", "longitude", "acq_date", "acq_time", "satellite", "confidence", "frp", "daynight")
 NZ_BOX = (166.0, -47.5, 179.0, -34.0)
+# The Australia and New Zealand files stop at 180 degrees east.
+FILE_EAST_EDGE = 180.0
+EARTH_RADIUS_KM = 6371.0
 # The Australia and New Zealand file normally has new detections every day.
 STALE_AFTER = timedelta(hours=36)
 
@@ -117,7 +120,13 @@ def load(satellite: str, window: str, now: datetime) -> tuple[list[dict[str, Any
 def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     a, b = math.radians(lat1), math.radians(lat2)
     half = math.sin((b - a) / 2) ** 2 + math.cos(a) * math.cos(b) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
-    return 2 * 6371.0 * math.asin(math.sqrt(half))
+    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(half))
+
+
+def crosses_file_edge(lat: float, lon: float, radius_km: float) -> bool:
+    """True when a search circle reaches east of 180 degrees, past the file's coverage."""
+    reach = math.sin(radius_km / EARTH_RADIUS_KM) / math.cos(math.radians(lat))
+    return reach >= 1 or lon + math.degrees(math.asin(reach)) > FILE_EAST_EDGE
 
 
 def inside(row: dict[str, Any], box: tuple[float, float, float, float]) -> bool:
@@ -151,17 +160,21 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
         files.append(info)
     if not files:
         raise SkillError(last_error.code, f"no usable satellite file; first: {failed[0]['satellite']}: {failed[0]['error']}", last_error.retry_after)
-    rows = [row for row in rows if inside(row, args.bbox or NZ_BOX)]
     if near:
+        # The file covers Australia and New Zealand, so only the circle limits a point
+        # search: a detection just past the national box is still within the radius.
         for row in rows:
             row["distance_km"] = round(distance_km(args.lat, args.lon, row["latitude"], row["longitude"]), 1)
         rows = [row for row in rows if row["distance_km"] <= radius]
+    else:
+        rows = [row for row in rows if inside(row, args.bbox or NZ_BOX)]
+    past_edge = near and crosses_file_edge(args.lat, args.lon, radius)
     rows.sort(key=lambda row: row["detected_at"], reverse=True)
     shown = rows[:args.limit]
     area = (f"within {radius:g} km of {args.lat}, {args.lon}" if near else f"in the box {','.join(f'{v:g}' for v in args.bbox)}" if args.bbox
             else "over mainland New Zealand and nearby sea")
     meta = {"source_url": files[0]["source_url"], "latest_data": max(info["newest_detection_in_file"] for info in files), "area": area,
-            "window": args.window, "detections_total": len(rows), "detections_shown": len(shown), "partial": bool(failed),
+            "window": args.window, "detections_total": len(rows), "detections_shown": len(shown), "partial": bool(failed) or past_edge,
             "satellites_checked": files, "satellites_not_checked": failed, "notice": NOTICE}
     lines = [f"{len(rows)} satellite heat detections {area}, {args.window} files" + (f" (showing {len(shown)})" if len(shown) < len(rows) else "")]
     for row in shown:
@@ -170,6 +183,10 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
     for info in files:
         lines.append(f"{info['satellite']}: Australia and New Zealand file runs from {info['oldest_detection_in_file']} to {info['newest_detection_in_file']}. {info['source_url']}")
     lines += [f"PARTIAL: {gap['satellite']} not checked: {gap['error']}" for gap in failed]
+    if past_edge:
+        note = "the search circle reaches east of 180 degrees, which the Australia and New Zealand file does not cover"
+        meta["area_not_covered"] = note
+        lines.append(f"PARTIAL: {note}")
     return shown, meta, [*lines, NOTICE]
 
 

@@ -69,6 +69,23 @@ class FireHotspots(unittest.TestCase):
         self.assertEqual((payload["meta"]["detections_total"], len(payload["results"])), (2, 1))
         self.assertLessEqual(payload["results"][0]["distance_km"], 5)
 
+    def test_point_search_is_not_clipped_to_the_national_box(self):
+        """Regression: a detection 6.7 km from -34.05,173.0 was dropped for lying north of 34 S."""
+        north = VIIRS + "-33.99,173.0,330.0,0.4,0.4,2026-12-14,1320,N20,nominal,2.0NRT,290.0,5.0,N\n"
+        payload = self.data("--satellite", "noaa-20", "--lat", "-34.05", "--lon", "173.0", "--radius-km", "10", noaa_20_viirs=north)
+        self.assertEqual((payload["meta"]["detections_total"], payload["meta"]["partial"]), (1, False))
+        self.assertEqual(payload["results"][0]["distance_km"], 6.7)
+        # The nationwide search still keeps to the box.
+        self.assertEqual(self.data("--satellite", "noaa-20", noaa_20_viirs=north)["meta"]["detections_total"], 4)
+
+    def test_circle_past_the_file_edge_is_partial(self):
+        payload = self.data("--satellite", "noaa-20", "--lat", "-37.5", "--lon", "178.5", "--radius-km", "150")
+        self.assertTrue(payload["meta"]["partial"])
+        self.assertIn("180 degrees", payload["meta"]["area_not_covered"])
+        payload = self.data("--satellite", "noaa-20", "--lat", "-37.5", "--lon", "178.5", "--radius-km", "30")
+        self.assertFalse(payload["meta"]["partial"])
+        self.assertNotIn("area_not_covered", payload["meta"])
+
     def test_nothing_nearby_is_a_stated_zero_with_the_warning(self):
         payload = self.data("--lat", "-46.4", "--lon", "168.35")
         self.assertEqual((payload["meta"]["detections_total"], payload["meta"]["partial"]), (0, False))

@@ -10,6 +10,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import tracemalloc
 import zlib
 from datetime import date
 from pathlib import Path
@@ -25,8 +26,10 @@ CLAMPED = next(s for s in SCENES if "20261213" in s["item"]["id"])
 GOOD = next(s for s in SCENES if "20261118" in s["item"]["id"])
 
 
-def tiff(values, bits, pixel, west, north, size=16, tile=16):
-    """A one-band deflate COG with horizontal differencing, like the source files."""
+def tiff(values, bits, pixel, west, north, size=16, tile=16, packed=None):
+    """A one-band deflate COG with horizontal differencing, like the source files.
+
+    packed, when given, replaces every compressed tile."""
     code = "B" if bits == 8 else "H"
     mask = (1 << bits) - 1
     blobs = []
@@ -36,7 +39,7 @@ def tiff(values, bits, pixel, west, north, size=16, tile=16):
             for r in range(tile):
                 line = [values(tx * tile + c, ty * tile + r) for c in range(tile)]
                 raw += struct.pack(f"<{tile}{code}", *[(v - (line[i - 1] if i else 0)) & mask for i, v in enumerate(line)])
-            blobs.append(zlib.compress(raw))
+            blobs.append(zlib.compress(raw) if packed is None else packed)
     entries = [(256, "H", [size]), (257, "H", [size]), (258, "H", [bits]), (259, "H", [8]), (317, "H", [2]),
                (322, "H", [tile]), (323, "H", [tile]), (324, "I", [0] * len(blobs)), (325, "I", [len(b) for b in blobs]),
                (33550, "d", [pixel, pixel, 0]), (33922, "d", [0, 0, 0, west, north, 0])]
@@ -188,6 +191,18 @@ def fixture_checks():
         fails(lambda: sentinel.Cog("u").values([(50031, 519999 - 31)]), 6, "a corrupt image tile is an error")
     with served(b"<html>"):
         fails(lambda: sentinel.Cog("u"), 6, "a web page in place of an image is an error")
+    # Regression: a corrupt tile was decompressed in full before its size was checked.
+    swollen = tiff(lambda c, r: 0, 16, 10, 500000, 5200000, packed=zlib.compress(b"\0" * (48 << 20), 9))
+    tracemalloc.start()
+    try:
+        with served(swollen):
+            fails(lambda: sentinel.Cog("u").values([(50000, 519999)]), 6, "an oversized image tile is refused")
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    check(peak < 8 << 20, f"an oversized image tile is refused without decoding it all (peak {peak} bytes)")
+    with served(tiff(lambda c, r: 0, 16, 10, 500000, 5200000, tile=2048)):
+        fails(lambda: sentinel.Cog("u"), 6, "a tile larger than the source uses is refused before reading it")
 
     # Commands.
     for arguments in (["latest", "--lon", "-43.9", "--lat", "171.75"], ["latest", "--lon", "171"], ["latest", "--lon", "171", "--lat", "-43", "--boundary", "x"],

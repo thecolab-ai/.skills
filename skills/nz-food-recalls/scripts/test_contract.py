@@ -114,6 +114,22 @@ def test_empty_and_blocked_never_read_as_no_recall() -> None:
         assert "says nothing about whether a recall exists" in err.getvalue() and cli.BASE in err.getvalue()
 
 
+def test_holding_page_is_not_a_recall() -> None:
+    """Regression: an HTTP 200 maintenance page with only an <h1> read as a published recall."""
+    holding = "<html><body><main><h1>Scheduled maintenance</h1><p>We will be back soon.</p></main></body></html>"
+    try:
+        mfr.parse_detail(holding, cli.BASE + "/x", STAMP)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a maintenance page was accepted as a recall notice")
+    err = io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_text", return_value=holding), \
+            mock.patch.object(sys, "argv", ["cli.py", "recall", "x", "--json"]), redirect_stderr(err):
+        assert cli.main() == 6, err.getvalue()
+    assert "source_schema_failure" in err.getvalue()
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -123,6 +139,7 @@ def main() -> int:
     test_search_and_brand_do_not_match_json_keys_and_human_default()
     test_recall_rejects_dotdot_and_traversal()
     test_empty_and_blocked_never_read_as_no_recall()
+    test_holding_page_is_not_a_recall()
     print("[PASS] nz-food-recalls parser, scoping, search, traversal, and human output contract tests")
     return 0
 

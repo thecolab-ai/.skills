@@ -177,6 +177,51 @@ metadata:
         )
         self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["credential"]))
 
+    def test_schema_exit_in_one_check_is_not_excused_by_another_timeout(self) -> None:
+        # geonet-nz's smoke prints each child's CalledProcessError and lets the
+        # child's own stderr through; the withdrawn lookup exited 6 and Tilde timed out.
+        result = self.smoke_result(
+            "[PASS] fixture GeoNet GeoJSON feature normalisation\n"
+            "[FAIL] live withdrawn quake lookup Command '['python3', 'cli.py', 'quake', 'x', '--json']' "
+            "returned non-zero exit status 6.\n"
+            "[FAIL] tilde latest WLGT water height Command '['python3', 'cli.py', 'tilde-latest']' "
+            "timed out after 45 seconds",
+            "geonet-nz: schema error: cannot tell whether x was withdrawn: unrecognised quality 'new'\n"
+            "geonet-nz: upstream unavailable: The read operation timed out",
+            1,
+        )
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("error: broken, not blocked:", str(result["log"]))
+
+    def test_bot_challenge_exiting_4_is_gated_as_blocked(self) -> None:
+        for stderr in ("bot-challenge interstitial", "access refused by the source"):
+            with self.subTest(stderr):
+                result = self.smoke_result("[FAIL] live earthquake fetch", stderr, 4)
+                self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["blocked"]))
+
+    def test_runner_timeout_keeps_a_fixture_failure_already_printed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = self.make_skill(
+                Path(tmp),
+                "import sys, time\n"
+                "print('[FAIL] fixture parser rejected expected source row', flush=True)\n"
+                "print('partial detail', file=sys.stderr, flush=True)\n"
+                "time.sleep(30)\n",
+            )
+            result = run_one(skill, 2)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("[FAIL] fixture parser rejected expected source row", str(result["log"]))
+        self.assertIn("smoke timeout after 2s", str(result["log"]))
+
+    def test_runner_timeout_alone_is_still_gated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = self.make_skill(
+                Path(tmp),
+                "import time\nprint('[PASS] fixture ok', flush=True)\ntime.sleep(30)\n",
+            )
+            result = run_one(skill, 2)
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["unavailable"]))
+
     def test_zero_assertion_success_is_untested(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = self.make_skill(Path(tmp), "raise SystemExit(0)\n")

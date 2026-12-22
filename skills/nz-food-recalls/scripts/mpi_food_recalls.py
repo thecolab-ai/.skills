@@ -83,12 +83,26 @@ def _first(sections: dict[str, str], *names: str) -> str | None:
     return None
 
 
+_NOTICE_HEADINGS = (
+    "who to contact",
+    "consumer advice",
+    "what to do if you bought",
+    "product information",
+    "reason for the recall",
+)
+
+
 def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]:
     scoped = _content_scope(text)
     heading = re.search(r"(?is)<h1\b[^>]*>(.*?)</h1>", scoped)
     if not heading:
         raise ValueError("MPI recall detail missing title")
     sections = _sections(scoped)
+    # Every live notice sampled in December 2026 has "Who to contact" and either
+    # "Consumer advice" or "What to do if you bought the product". A page with
+    # none of these is a holding, maintenance or error page served with HTTP 200.
+    if _first(sections, *_NOTICE_HEADINGS) is None:
+        raise ValueError("MPI page has no recall notice sections, so it is not a recall notice")
     plain = clean(scoped)
     reviewed = re.search(r"Last reviewed:\s*(\d{1,2}[./ -](?:\d{1,2}|[A-Za-z]+)[./ -]\d{4})", plain, re.I)
     if re.search(r"(?:recall|notice) (?:is |has been )?(?:closed|ended|withdrawn|no longer active)", plain, re.I):
