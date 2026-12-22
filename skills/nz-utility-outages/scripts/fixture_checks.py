@@ -57,6 +57,20 @@ def run():
     assert cli.parse_watercare([old], cli.source_meta('watercare'), NOW)[0]['status'] == 'unknown'
     print('[PASS] fixture Watercare planned/current, WGS84, updates and expired estimated windows')
 
+    # Notices left out for an unknown status: only those in the area asked for, and overdue only if an end was published.
+    def left_out(arguments, **times):
+        changed = copy.deepcopy(data)
+        changed['watercare'] = [{**changed['watercare'][0], **times}]
+        code, payload = invoke([*arguments, '--utility', 'watercare', '--status', 'current', '--json'], changed)
+        assert code == 0 and payload['results'] == [], payload
+        return payload['meta'].get('unknown_status_excluded'), payload['meta'].get('expected_end_passed_excluded')
+    ended = {'start_time': '2020-01-01T00:00:00Z', 'estimated_resolution_time': '2020-01-02T00:00:00Z'}
+    assert left_out(['near', '--near=170.5,-45.9', '--radius', '1'], **ended) == (None, None)
+    assert left_out(['near', '--near=174.76,-36.85', '--radius', '1'], **ended) == (1, 1)
+    assert left_out(['outages', '--bbox=170,-46,171,-45'], **ended) == (None, None)
+    assert left_out(['outages'], **{**ended, 'estimated_resolution_time': None}) == (1, 0)
+    print('[PASS] fixture notices left out for unknown status keep to the area and claim an overdue end only when one was published')
+
     wellington = cli.parse_wellington(data['wellington'], cli.source_meta('wellington'), NOW)
     assert [row['status'] for row in wellington] == ['planned', 'resolved']
     assert wellington[0]['start'] == '2099-01-14T21:00:00Z'  # NZ daylight saving

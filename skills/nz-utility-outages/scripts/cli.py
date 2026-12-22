@@ -506,15 +506,22 @@ def places(row):
     return where if row['geometry']['type'] == 'MultiPoint' else [where]
 
 
+def end_passed(row):
+    """True only when the notice publishes an end and that time has gone."""
+    if not row['end']:
+        return False
+    now = datetime.now(timezone.utc)
+    if len(row['end']) == 10:  # a date with no time
+        return row['end'] < now.astimezone(ZoneInfo('Pacific/Auckland')).date().isoformat()
+    return datetime.fromisoformat(row['end'].replace('Z', '+00:00')) < now
+
+
 def filter_rows(rows, args, meta):
     if getattr(args, 'area', None):
         wanted = plain(args.area)
         rows = [row for row in rows if wanted in plain(f'{row["area"] or ""} {row["description"] or ""}')]
     if getattr(args, 'status', None):
-        overdue = sum(row['status'] == 'unknown' for row in rows)
-        if overdue:
-            meta['unknown_status_excluded'] = overdue
-        rows = [row for row in rows if row['status'] == args.status]
+        rows = [row for row in rows if row['status'] in (args.status, 'unknown')]
     if getattr(args, 'bbox', None) or args.command == 'near':
         meta['excluded_unlocated'] = sum(row['geometry'] is None for row in rows)
         rows = [row for row in rows if row['geometry'] is not None]
@@ -527,6 +534,13 @@ def filter_rows(rows, args, meta):
             row['distance_km'] = round(gap, 3)
         rows = [row for row, gap in zip(rows, gaps) if gap <= args.radius]
         rows.sort(key=lambda row: row['distance_km'])
+    if getattr(args, 'status', None):
+        # Last, so notices left out for an unknown status are only those in the area asked about.
+        unknown = [row for row in rows if row['status'] == 'unknown']
+        if unknown:
+            meta['unknown_status_excluded'] = len(unknown)
+            meta['expected_end_passed_excluded'] = sum(end_passed(row) for row in unknown)
+        rows = [row for row in rows if row['status'] != 'unknown']
     if args.command == 'rail-closures':
         rows = [row for row in rows if (not args.from_date or row['end'] >= args.from_date) and (not args.to_date or row['start'] <= args.to_date)]
     return rows
@@ -613,7 +627,12 @@ def main(argv=None):
             if meta.get('empty_note'):
                 print(meta['empty_note'])
             if meta.get('unknown_status_excluded'):
-                print(f'Left out {meta["unknown_status_excluded"]} notices whose expected end has passed with no word of restoration; they may be running late.')
+                passed = meta['expected_end_passed_excluded']
+                unclear = meta['unknown_status_excluded'] - passed
+                if passed:
+                    print(f'Left out {passed} notices whose expected end has passed with no word of restoration; they may be running late.')
+                if unclear:
+                    print(f'Left out {unclear} notices whose status is not known; they may be current.')
             for name, why in (meta.get('networks_failed') or {}).items():
                 print(f'Not checked: {name} ({why})')
             for note in [*meta.get('partial_notes', []), *([meta['partial_note']] if meta.get('partial_note') else [])]:

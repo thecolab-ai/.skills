@@ -51,13 +51,13 @@ class CardParser(HTMLParser):
 def out(d,j):
     if j: print(json.dumps(d,indent=2,ensure_ascii=False,allow_nan=False)); return
     if d['kind']=='river-sites':
-        print(f"LAWA river sites for {d.get('query') or 'all'}: {len(d['sites'])} shown")
+        print(f"LAWA river sites for {d.get('query') or 'all'}: {d.get('total')} total, {len(d['sites'])} shown")
         for x in d['sites']: print(f"- {x.get('name')} ({x.get('code') or x.get('lawa_id') or x.get('id')}) {x.get('url') or ''}")
     elif d['kind']=='swim-sites':
         print(f"LAWA swim sites for {d.get('query') or 'all'}: {d.get('total')} total, {len(d['sites'])} shown")
         for x in d['sites']: print(f"- {x.get('title')} — {x.get('subtitle')} | {x.get('grade') or '-'} | {x.get('url')}")
     elif d['kind']=='indicators':
-        print(f"LAWA indicators: {len(d['indicators'])} shown")
+        print(f"LAWA indicators: {d.get('total')} total, {len(d['indicators'])} shown")
         for x in d['indicators']: print(f"- {x.get('LawaId')} {x.get('Parameter')}: median={x.get('Median')} band={x.get('NofBand')} trend10={x.get('TrendScore10Year')}")
 
 def norm_site(x):
@@ -68,7 +68,7 @@ def cmd_river(a):
     sites=[norm_site(x) for x in arr if isinstance(x,dict)]
     if a.query:
         q=a.query.lower(); sites=[s for s in sites if q in (s.get('name') or '').lower() or q in (s.get('code') or '').lower() or q in (s.get('url') or '').lower()]
-    out({'kind':'river-sites','source':'lawa-nz','source_url':url,'query':a.query,'sites':sites[:a.limit]},a.json)
+    out({'kind':'river-sites','source':'lawa-nz','source_url':url,'query':a.query,'total':len(sites),'sites':sites[:a.limit]},a.json)
 def cmd_swim(a):
     data,url=get('/umbraco/api/swimservice/getswimsites',{'regionid':'','sitetype':'','sortby':'status','siteName':a.query or ''})
     if not isinstance(data, dict) or not isinstance(data.get('ResultList'), list):
@@ -85,7 +85,7 @@ def cmd_ind(a):
     rows=[x for x in (n+m) if isinstance(x,dict)]
     if a.lawa_id: rows=[r for r in rows if str(r.get('LawaId','')).lower()==a.lawa_id.lower()]
     if a.parameter: rows=[r for r in rows if str(r.get('Parameter','')).lower()==a.parameter.lower()]
-    out({'kind':'indicators','source':'lawa-nz','source_url':[url1,url2],'lawa_id':a.lawa_id,'parameter':a.parameter,'indicators':rows[:a.limit]},a.json)
+    out({'kind':'indicators','source':'lawa-nz','source_url':[url1,url2],'lawa_id':a.lawa_id,'parameter':a.parameter,'total':len(rows),'indicators':rows[:a.limit]},a.json)
 WORKBOOK_HELP={
     'air':'daily PM10 and PM2.5 by town: yearly averages, highest days, 10-year trend',
     'lakes':'lake water samples, graded state, trends and Trophic Level Index',

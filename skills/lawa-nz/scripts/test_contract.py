@@ -342,6 +342,58 @@ def test_summary_figures_are_found_and_dated() -> None:
     assert "state Chl-a, water year to June 2025:" in text and "not worked out from the dates asked for" in text, text
 
 
+def test_blank_periods_and_mixed_time_zones() -> None:
+    cli = _load_cli()
+    book = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "workbooks.json").read_text())["lakes"]
+    sheet = next(name for name in book if name.startswith("MonitoringDataset"))
+    head = book[sheet][0]
+    site, indicator, sampled, zone, value = (head.index(n) for n in ("LawaSiteID", "Indicator", "SampleDateTime", "Timezone", "Value"))
+    newest = max((r for r in book[sheet][1:] if r[site] == "EBOP-00098" and r[indicator] == "Chl-a"), key=lambda r: float(r[sampled]))
+    argv = ["lakes", "--site", "EBOP-00098", "--indicator", "Chl-a"]
+
+    def blank(data):
+        for name, column in (("State", "hYear"), ("Trend", "TrendPeriod_years"), ("TLI", "TLI_hYear")):
+            rows = data["lakes"][name]
+            for row in rows[1:]:
+                row[rows[0].index(column)] = None
+
+    code, data, _ = _run(cli, [*argv, "--json"], blank)
+    assert code == 0 and data["results"][0]["state"][0]["to_year"] is None and data["results"][0]["state"][0]["band"], data
+    code, _, text = _run(cli, argv, blank)
+    assert code == 0 and "state Chl-a, period not given in the file: band" in text and "year not given:" in text, text
+
+    def mixed(data):
+        for hour, mark, figure in ((9, "UTC", "3.1"), (16, "NZST", "7.5")):
+            row = list(newest)
+            row[sampled], row[zone], row[value] = str(int(float(newest[sampled])) + 1 + hour / 24), mark, figure
+            data["lakes"][sheet].append(row)
+
+    code, data, _ = _run(cli, [*argv, "--samples", "1", "--json"], mixed)
+    assert code == 0 and data["results"][0]["order_uncertain_for"] == ["Chl-a"], data
+    assert any(w.startswith("ORDER UNCERTAIN") for w in data["meta"]["warnings"]), data["meta"]
+    assert len(data["results"][0]["latest"]) == 2, data
+    assert _run(cli, [*argv, "--json"])[1]["results"][0]["order_uncertain_for"] == []
+
+
+def test_a_partly_sampled_search_says_which() -> None:
+    cli = _load_cli()
+    code, data, _ = _run(cli, ["groundwater", "--site", "LAWA-102083", "--indicator", "nitrogen", "--samples", "2", "--json"])
+    assert code == 0 and {s["indicator"] for s in data["results"][0]["samples"]} == {"Nitrate nitrogen"}, data
+    assert any("no individual samples of Ammoniacal nitrogen" in w for w in data["meta"]["warnings"]), data["meta"]
+
+
+def test_follow_up_swimming_tests_are_listed() -> None:
+    cli = _load_cli()
+    day = ["swim-history", "--site", "EBOP-10040", "--from", "2021-12-16", "--to", "2021-12-16", "--samples", "5"]
+    code, data, _ = _run(cli, [*day, "--json"])
+    site = data["results"][0]
+    assert code == 0 and site["samples_in_range"] == len(site["samples"]) == 1 and site["samples"][0]["sample_type"] == "Non-routine", site
+    assert site["non_routine_left_out"] == 1 and site["by_season"] == [], site
+    code, data, _ = _run(cli, [*day, "--result", "red", "--json"])
+    assert data["results"][0]["samples"] == [] and data["results"][0]["samples_with_that_result"] == 0, data
+    assert any("--result only chooses" in w for w in data["meta"]["warnings"]), data["meta"]
+
+
 def test_two_rows_that_read_the_same_are_both_given() -> None:
     cli = _load_cli()
     book = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "workbooks.json").read_text())["swim-history"]["MonitoringData 2020-26"]
@@ -608,6 +660,9 @@ if __name__ == "__main__":
     test_samples_stay_under_the_estuary_they_are_filed_under()
     test_summary_figures_are_found_and_dated()
     test_two_rows_that_read_the_same_are_both_given()
+    test_blank_periods_and_mixed_time_zones()
+    test_a_partly_sampled_search_says_which()
+    test_follow_up_swimming_tests_are_listed()
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
     test_an_edition_kept_for_months_survives_another_run()
