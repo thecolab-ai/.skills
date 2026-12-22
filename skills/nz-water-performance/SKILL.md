@@ -67,8 +67,8 @@ python3 skills/nz-water-performance/scripts/cli.py wastewater --council Carterto
 ## Limits
 
 - data.govt.nz blocks many overseas networks. The CLI then exits 4 with no data.
-- Names of private and community suppliers are not returned, and rankings of
-  safety notices cover council and government networks only.
+- Supply and supplier names are shown as the Authority publishes them. Rankings
+  of safety notices cover council and government networks only.
 - Licence: CC BY 4.0 for the drinking water report, CC BY 3.0 NZ for the network
   report, as each data.govt.nz record states. Attribute to the Authority.
 

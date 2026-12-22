@@ -122,8 +122,11 @@ def run() -> None:
         return text.replace("Queenstown,Networked supply,Queenstown Lakes District Council,Council", "J & M Example Water Supply,Networked supply,J Example,Private and Community") if name.startswith("supply") else text
 
     code, data = call(source(private), "supply", "QUE001")
-    assert code == 0 and "Example" not in json.dumps(data) and data["results"][0]["supplier"] is None
-    print("[PASS] private suppliers are never named")
+    row = data["results"][0]
+    assert code == 0 and (row["supply"], row["supplier"]) == ("J & M Example Water Supply", "J Example"), "names as published"
+    ranked = call(source(private), "rank", "--metric", "unsafe-notices")[1]
+    assert "J Example" not in json.dumps(ranked.get("results", [])), "rankings stay with council and government networks"
+    print("[PASS] private suppliers are named as published and left out of rankings")
 
     assert call(source(count=500), "supply", "QUE001")[0] == 6, "a cut-off catalogue answer"
     assert call(source(lambda n, t: t.replace("Infrastructure leakage index", "Leak index")), "rank", "--metric", "leakage")[0] == 6
