@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://www.babycity.co.nz"
   thecolab.allowed_domains: "www.babycity.co.nz"
-  thecolab.last_verified: "2026-09-04"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -27,6 +27,15 @@ metadata:
 # babycity NZ
 
 Use this skill for narrow, live lookups against babycity NZ's public storefront.
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- From New Zealand and in CI: every command worked.
+- From the overseas server: babycity refused every page with HTTP 403 (exit 4). Run it from a New Zealand connection.
+- babycity does not publish stock. Search results give `available_online: null`. On a product page, `true` means only that the page has a buy button.
+- Its [terms](https://www.babycity.co.nz/terms-and-conditions) prohibit reproducing or using site content without written consent.
 
 ## Workflow
 
@@ -50,7 +59,7 @@ Commands:
 - `product <handle-or-product-url> [--timeout 1..30] [--json]`
 - `stores [--timeout 1..30] [--json]`
 
-Network timeout defaults to 10 seconds. Search is bounded to 10 storefront results. Availability means the online storefront state only, never physical store stock.
+Network timeout defaults to 10 seconds. Search is bounded to 10 storefront results. Availability never means physical store stock.
 
 ## Boundaries
 

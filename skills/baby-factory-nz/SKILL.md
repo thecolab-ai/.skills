@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://www.babyfactory.co.nz"
   thecolab.allowed_domains: "www.babyfactory.co.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -41,6 +41,14 @@ Retrieve current public Baby Factory NZ search, product, offer, and price data w
 - Cart, checkout, account, payment, booking, hire, gift registry, order, stock reservation, or mutations
 - Child-safety or medical advice; consult product manuals and qualified professionals
 - Bulk scraping, historical-price claims, or redistribution as a dataset
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- Every command worked from all three.
+- robots.txt disallows automated access to `/search?`, which `search` uses. Check that your use is allowed.
+- The `barcode` field holds the shop's own seven-digit item code, not a product barcode. It cannot be matched with other shops.
 
 ## Workflow
 

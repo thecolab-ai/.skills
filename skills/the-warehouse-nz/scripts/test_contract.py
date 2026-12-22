@@ -262,7 +262,51 @@ def non_finite_number_checks() -> None:
     print("[PASS] non-finite upstream numbers exit 6 with no traceback or invalid JSON")
 
 
+def honest_answer_checks() -> None:
+    """Regressions: unrelated filler, unknown regions/SKUs and changed pages must not look like clean answers."""
+    # Trimmed from a live "royal canin" search on 2026-12-22: the site has none and returns other brands.
+    grid = "<div>1 &ndash; 2 of 190 products</div>" + "".join(
+        tile(pid, link(name, pid) + '<div class="price" data-test-id="price">$11.99</div>',
+             gtm=json.dumps({"id": pid, "name": name, "brand": brand, "price": "11.99", "productEAN": ean}))
+        for pid, name, brand, ean in (
+            ("R1", "Friskies 7 Favorites Dry Cat Food 1.4kg", "Friskies", "9300605155893"),
+            ("R2", "TUX NZ Tasty Bites Chicken Dry Dog Food 15kg", "Tux", "9400556018558"),
+        )
+    )
+    rc, out, _ = run_cli(["search", "royal canin", "--json"], body=grid)
+    data = json.loads(out)
+    assert rc == 0 and data["query_matches"] == 0 and len(data["warnings"]) == 1, data
+    assert [p["matches_query"] for p in data["products"]] == [False, False]
+    assert data["source_url"].startswith("https://www.thewarehouse.co.nz/search/") and data["retrieved_at"].endswith("Z")
+    rc, out, _ = run_cli(["search", "royal canin"], body=grid)
+    assert rc == 0 and "Note: 2 of 2 products do not contain every word of 'royal canin'" in out, out
+    rc, out, _ = run_cli(["search", "dog foods", "--limit", "1", "--json"], body=grid)
+    assert json.loads(out)["query_matches"] == 0  # first tile is cat food
+    rc, out, _ = run_cli(["search", "friskies favorite", "--limit", "1", "--json"], body=grid)
+    data = json.loads(out)
+    assert data["query_matches"] == 1 and data["warnings"] == [], data
+    rc, out, _ = run_cli(["search", "friskies", "--limit", "500", "--json"], body=grid)
+    assert any("--limit 500 was reduced to 96" in w for w in json.loads(out)["warnings"]), out
+    print("[PASS] search says when products do not match the words searched for")
+
+    empty = '{"stores":{"stores":[]}}'
+    for region in ("narnia", "NZ-XXX", ""):
+        rc, out, err = run_cli(["stores", "--region", region, "--json"], body=empty, content_type="application/json")
+        assert rc == 2 and out == "" and "unknown region" in err and "NZ-AUK" in err, (region, rc, out, err)
+    rc, _, _ = run_cli(["stores", "--region", "Hawke's Bay", "--json"], body=empty, content_type="application/json")
+    assert rc == 0
+    print("[PASS] unknown region is an error, not zero stores")
+
+    rc, out, err = run_cli(["product", "R9999999", "--json"], status=404, body="gone")
+    data = json.loads(out)
+    assert rc == 2 and data["error"] == "not_found" and data["products"] == [] and data["count"] == 0, (rc, out)
+    rc, out, err = run_cli(["product", "R1", "--json"], body="<html><title>Widget</title><body>new layout</body></html>")
+    assert rc == 6 and out == "" and "schema error" in err, (rc, out, err)
+    print("[PASS] unknown SKU and changed product page are errors, not zero products")
+
+
 if __name__ == "__main__":
+    honest_answer_checks()
     fixture_checks()
     price_checks()
     regression_probe_checks()

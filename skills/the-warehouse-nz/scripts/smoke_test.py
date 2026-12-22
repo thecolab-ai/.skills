@@ -257,7 +257,17 @@ def test_search():
         print(f"  stdout: {result.stdout[:200]}")
         print("  Expected products[] with at least one result")
         return False
-    return True
+    # Look the first result up by SKU, so the product command is exercised too.
+    sku = data["products"][0]["sku"]
+    detail = run(with_browser(["product", sku, "--json"]))
+    if detail.returncode != 0:
+        if is_network_skip(detail):
+            print(f"[SKIP] product {sku}: {detail.stderr.strip()[:200]}")
+            return True
+        print_cli_failure(detail)
+        return False
+    product = json.loads(detail.stdout)["products"][0]
+    return product["sku"] == sku and product["price"] is not None
 
 
 results.append(test("search toys returns products[]", test_search, live=True))
