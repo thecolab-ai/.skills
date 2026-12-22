@@ -1,0 +1,140 @@
+{
+ "note": "Trimmed from FENZ layers on 2026-12-22. UPDATED_BY replaced with a made-up value.",
+ "zones": [
+  {
+   "attributes": {
+    "Name": "Mid-South Canterbury/Glentanner",
+    "Zone_": "Glentanner",
+    "District": "Mid-South Canterbury",
+    "Region": "Te Ihu",
+    "SEASON": "Restricted",
+    "LAST_UPDATED": 1797795070000,
+    "UPDATED_BY": "EXAMPLE.STAFF"
+   }
+  },
+  {
+   "attributes": {
+    "Name": "Otago/Lakes",
+    "Zone_": "Lakes",
+    "District": "Otago",
+    "Region": "Te Kei",
+    "SEASON": "Restricted",
+    "LAST_UPDATED": 1797612045000,
+    "UPDATED_BY": "EXAMPLE.STAFF"
+   }
+  },
+  {
+   "attributes": {
+    "Name": "Otago/Wanaka Islands",
+    "Zone_": "Wanaka Islands",
+    "District": "Otago",
+    "Region": "Te Kei",
+    "SEASON": "Prohibited",
+    "LAST_UPDATED": 1784682685000,
+    "UPDATED_BY": "EXAMPLE.STAFF"
+   }
+  },
+  {
+   "attributes": {
+    "Name": "Waitemata/Mainland Urban",
+    "Zone_": "Mainland Urban",
+    "District": "Waitemata",
+    "Region": "Te Hiku",
+    "SEASON": "Open",
+    "LAST_UPDATED": 1745304016000,
+    "UPDATED_BY": "EXAMPLE.STAFF"
+   }
+  },
+  {
+   "attributes": {
+    "Name": "Mid-South Canterbury/Tekapo",
+    "Zone_": "Tekapo",
+    "District": "Mid-South Canterbury",
+    "Region": "Te Ihu",
+    "SEASON": "Defence",
+    "LAST_UPDATED": 1769544504000,
+    "UPDATED_BY": "EXAMPLE.STAFF"
+   }
+  }
+ ],
+ "temporary": [
+  {
+   "attributes": {
+    "ALT_ID": "ZONE-RANGITATAHUTS",
+    "RestrictionID": "RANGITATAHUTS",
+    "SEASON": "Prohibited",
+    "STARTDATE": 1639353600000,
+    "ENDDATE": 1843344000000,
+    "LAST_UPDATED": 1761592893000
+   }
+  },
+  {
+   "attributes": {
+    "ALT_ID": "ZONE-TempIslands",
+    "RestrictionID": "TempIslands",
+    "SEASON": "Restricted",
+    "STARTDATE": 1733011200000,
+    "ENDDATE": 1733097600000,
+    "LAST_UPDATED": 1731024000000
+   }
+  }
+ ],
+ "bans": [
+  {
+   "attributes": {
+    "OBJECTID": 4889,
+    "Section52": 1,
+    "Comment": null,
+    "FENZDistrictName": null,
+    "FENZRegionName": null,
+    "AncillaryComment": null,
+    "Bonfire": 1,
+    "Campfire": 1,
+    "Cultural_Cooking_Fire": 1,
+    "Pizza_Ovens": 1,
+    "Fire_Pits": 1,
+    "Gas_BBQ": 1,
+    "Charcoal_BBQ": 1,
+    "Incinerators": 1,
+    "Fire_Land_Management": 1,
+    "Hot_Works": 1,
+    "Machinery": 1,
+    "Vehicles": 1,
+    "Fireworks": 0,
+    "StatusStartTime": null,
+    "StatusEndTime": null,
+    "ZoneName": "Mackenzie Basin",
+    "GlobalID": "f34fea97-4373-4ecc-9248-fc15efd52937",
+    "EditDate": 1797278594281
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 4893,
+    "Section52": 1,
+    "Comment": "Fires in the open air are temporarily prohibited in the Otago Central, Otago Lakes and Upper Waitaki zones from 06:00 Wednesday 16 December until 06:00 Saturday 19 December.",
+    "FENZDistrictName": "Otago",
+    "FENZRegionName": "Te Kei",
+    "AncillaryComment": null,
+    "Bonfire": 0,
+    "Campfire": 0,
+    "Cultural_Cooking_Fire": 0,
+    "Pizza_Ovens": 0,
+    "Fire_Pits": 0,
+    "Gas_BBQ": 1,
+    "Charcoal_BBQ": 0,
+    "Incinerators": 0,
+    "Fire_Land_Management": 0,
+    "Hot_Works": 1,
+    "Machinery": 1,
+    "Vehicles": 1,
+    "Fireworks": 1,
+    "StatusStartTime": null,
+    "StatusEndTime": null,
+    "ZoneName": "Central/Otago",
+    "GlobalID": "2438f21a-71d8-4294-a34a-fb63bdafe481",
+    "EditDate": 1797353968833
+   }
+  }
+ ]
+}
