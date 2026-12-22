@@ -840,6 +840,8 @@ def landslide_events() -> set[str]:
 
 
 def cmd_landslide_probability(args: argparse.Namespace) -> None:
+    if args.event:
+        validate_event_id(args.event)
     metadata, _ = fetch_json(LANDSLIDE_LAYER, {"f": "json"})
     if not isinstance(metadata, dict) or metadata.get("name") != "Landslide probability 256m polygon":
         die(f"source schema failure: landslide probability layer has changed: {str(metadata)[:200]}", 6)

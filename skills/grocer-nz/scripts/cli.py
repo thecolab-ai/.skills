@@ -108,6 +108,11 @@ def is_unreadable(exc: Exception) -> bool:
     return type(exc) is duckdb.Error or isinstance(exc, (duckdb.IOException, duckdb.SerializationException, duckdb.FatalException))
 
 
+# DuckDB errors about the request or the data's columns, or the computer. The saved file is not damaged, so it is kept.
+NOT_THE_FILE = {"BinderException", "CatalogException", "ParserException", "SyntaxException", "ConversionException", "OutOfRangeException",
+                "TypeMismatchException", "OutOfMemoryException", "InterruptException", "PermissionException"}
+
+
 def file_retrieved_at(path: pathlib.Path) -> str:
     """Return when a cached file was downloaded, as ISO 8601 UTC."""
     stamp = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
@@ -140,10 +145,9 @@ def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Pa
         return path
     # An expired copy is never served in place of a failed download.
     body = http_get(url)
-    if not body:
-        raise nzfetch.FetchError(f"empty response from {url}")
     if not is_data_file(body, path):
-        failure = nzfetch.FetchError(f"the reply from {url} is not a complete {path.suffix[1:]} file")
+        problem = f"the reply from {url} is not a complete {path.suffix[1:]} file" if body else f"empty response from {url}"
+        failure = nzfetch.FetchError(problem)
         failure.retry_after = nzfetch.earlier_wait()
         raise failure
     # Replace in one step so an interrupted write cannot look like a fresh file.
@@ -300,8 +304,22 @@ def print_result(data: Any, as_json: bool) -> None:
 
 def positive_id(value: str) -> int:
     parsed = int(value)
-    if parsed <= 0:
+    if not 0 < parsed < 2**31:
         raise argparse.ArgumentTypeError("expected a positive integer id")
+    return parsed
+
+
+def row_limit(value: str) -> int:
+    parsed = int(value)
+    if not 1 <= parsed <= 1_000_000:
+        raise argparse.ArgumentTypeError("expected a whole number from 1 to 1000000")
+    return parsed
+
+
+def row_offset(value: str) -> int:
+    parsed = int(value)
+    if not 0 <= parsed <= 1_000_000:
+        raise argparse.ArgumentTypeError("expected a whole number from 0 to 1000000")
     return parsed
 
 
@@ -865,17 +883,17 @@ def main(argv=None):
     sp.add_argument("--query", "-q")
     sp.add_argument("--vendor")
     sp.add_argument("--include-disabled", action="store_true")
-    sp.add_argument("--limit", type=int, default=50)
+    sp.add_argument("--limit", type=row_limit, default=50)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_stores)
 
     sp = sub.add_parser("search", help="search products; optionally include current prices for selected stores")
     sp.add_argument("term")
-    sp.add_argument("--store-id", type=int, action="append", default=[])
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
     sp.add_argument("--category", default="")
-    sp.add_argument("--limit", type=int, default=10)
-    sp.add_argument("--offset", type=int, default=0)
+    sp.add_argument("--limit", type=row_limit, default=10)
+    sp.add_argument("--offset", type=row_offset, default=0)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_search)
 
@@ -885,24 +903,24 @@ def main(argv=None):
     sp.set_defaults(func=cmd_barcode)
 
     sp = sub.add_parser("prices", help="current prices for a product id across selected stores")
-    sp.add_argument("product_id", type=int)
-    sp.add_argument("--store-id", type=int, action="append", default=[])
+    sp.add_argument("product_id", type=positive_id)
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
     sp.add_argument("--all-stores", action="store_true", help="download/query all enabled store price parquet files; can be slow")
-    sp.add_argument("--limit", type=int, default=50)
+    sp.add_argument("--limit", type=row_limit, default=50)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_prices)
 
     sp = sub.add_parser("history", help="historical price rows for a product id")
-    sp.add_argument("product_id", type=int)
-    sp.add_argument("--store-id", type=int, action="append", default=[])
+    sp.add_argument("product_id", type=positive_id)
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[])
     sp.add_argument("--store-query")
-    sp.add_argument("--limit", type=int, default=100)
+    sp.add_argument("--limit", type=row_limit, default=100)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_history)
 
     sp = sub.add_parser("product", help="raw product metadata by id")
-    sp.add_argument("product_id", type=int)
+    sp.add_argument("product_id", type=positive_id)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_product)
 
@@ -917,14 +935,14 @@ def main(argv=None):
         ),
     )
     sp.add_argument("sql", help="a single SELECT/WITH statement")
-    sp.add_argument("--store-id", type=int, action="append", default=[],
+    sp.add_argument("--store-id", type=positive_id, action="append", default=[],
                     help="load current prices for this store id into `prices` (repeatable)")
     sp.add_argument("--store-query", help="load current prices for stores matching this name into `prices`")
     sp.add_argument("--all-stores", action="store_true",
                     help="load current prices for ALL enabled stores (slow; many parquet downloads)")
-    sp.add_argument("--product", type=int, action="append", default=[],
+    sp.add_argument("--product", type=positive_id, action="append", default=[],
                     help="load price history for this product id into `history` (repeatable)")
-    sp.add_argument("--limit", type=int, default=200, help=f"max rows returned (cap {QUERY_ROW_CAP})")
+    sp.add_argument("--limit", type=row_limit, default=200, help=f"max rows returned (cap {QUERY_ROW_CAP})")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_query)
 
@@ -938,9 +956,16 @@ def main(argv=None):
         fail(args, exc, "source_unavailable")
         raise SystemExit(5) from exc
     except Exception as exc:
-        # The user's own SQL is handled in cmd_query, so here DuckDB failed on the downloaded files.
         if duckdb is None or not isinstance(exc, duckdb.Error):
             raise
+        # The user's own SQL is handled in cmd_query, so here DuckDB failed on the downloaded files or on our own query.
+        if type(exc).__name__ in NOT_THE_FILE:
+            message = f"Grocer's data could not be queried; its format may have changed: {str(exc).splitlines()[0]}"
+            if getattr(args, "json", False):
+                print(json.dumps({"error": "query_failed", "message": message}), file=sys.stderr)
+            else:
+                note(message)
+            raise SystemExit(6) from exc
         # Do not keep the damaged copy, or every run would fail until it expires.
         # DuckDB names a bad Parquet file, but not always a bad database.
         for path in [path for path in USED if path.name in str(exc)] or USED:

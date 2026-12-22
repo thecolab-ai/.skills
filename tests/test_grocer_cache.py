@@ -119,6 +119,15 @@ class GrocerCacheTests(unittest.TestCase):
                 self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"]), (5, "source_unavailable"))
             else:
                 self.assertIn("query error", str(caught.exception.code))
+        # Regression: a refused query (then "--limit -1") was taken for a damaged download, and the good copy was deleted.
+        binder = type("BinderException", (kinds["Error"],), {})
+        self.path.write_bytes(NEW)
+        cli.USED.add(self.path)
+        out = io.StringIO()
+        with mock.patch.object(cli, "duckdb", mock.Mock(**kinds)), mock.patch.object(cli, "con", side_effect=binder("no such column")), \
+             contextlib.redirect_stderr(out), self.assertRaises(SystemExit) as caught:
+            cli.main(["stores", "--json"])
+        self.assertEqual((caught.exception.code, json.loads(out.getvalue())["error"], self.path.exists()), (6, "query_failed", True))
         # Only the file DuckDB names is dropped.
         other = self.path.with_name("base.duckdb")
         for path in (self.path, other):
@@ -131,6 +140,23 @@ class GrocerCacheTests(unittest.TestCase):
         # Any other fault is still raised as it is.
         with mock.patch.object(cli, "con", side_effect=KeyError("x")), self.assertRaises(KeyError):
             cli.main(["stores"])
+
+    def test_bad_numbers_are_refused_before_anything_is_read(self):
+        cli = self.cli
+        for argv in (["stores", "--limit", "-1"], ["stores", "--limit", "0"], ["prices", "5", "--limit", "9" * 25], ["history", "5", "--limit", "x"],
+                     ["search", "milk", "--offset", "-1"], ["prices", "-5"], ["history", "9" * 25], ["query", "select 1", "--store-id", "0"]):
+            with self.subTest(argv=argv), mock.patch.object(cli, "con") as con, mock.patch.object(cli, "meili_search") as search, \
+                 mock.patch.object(sys, "stderr"), self.assertRaises(SystemExit) as caught:
+                cli.main(argv)
+            self.assertEqual((caught.exception.code, con.called, search.called), (2, False, False))
+
+    def test_an_empty_reply_keeps_the_wait_the_source_asked_for(self):
+        cli = self.cli
+        for body in (b"", b"<html>busy</html>"):
+            with self.subTest(body=body), mock.patch.object(cli, "http_get", return_value=body), \
+                 mock.patch.object(cli.nzfetch, "earlier_wait", return_value="120"), self.assertRaises(cli.nzfetch.FetchError) as caught:
+                cli.download("https://assets-prod.grocer.nz/x", self.path)
+            self.assertEqual(caught.exception.retry_after, "120")
 
     def test_truncated_download_never_replaces_the_cache(self):
         """Regression: a body cut off at 13 of 100 declared bytes was cached as fresh."""
