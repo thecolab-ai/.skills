@@ -408,6 +408,11 @@ def test_petitions_never_return_or_search_petitioners() -> None:
     closed = data["results"][1]
     assert closed["status"] == "Closed For Signatures" and closed["status_as_published"] == "Open" and closed["open_for_signatures"] is False
 
+    # On the closing day the feed may already count it as closed: say unknown, do not fail.
+    today = cli.feeds.datetime.now(cli.feeds.NZ).date().isoformat()
+    code, data, err = _run_feed(["petitions", "--status", "closed-for-signatures"], _petitions_feed([{**PETITIONS[1], "iobClosingDate": f"{today}T00:00:00Z"}]))
+    assert code == 0 and data["results"][0]["open_for_signatures"] is None, err
+
     # A search on a petitioner's name returns nothing; a search on the topic still works.
     code, data, _ = _run_feed(["petitions", "Alex Example"], _petitions_feed(PETITIONS[:1], detail))
     assert code == 0 and data["results"] == [] and data["total"] == 0, data
