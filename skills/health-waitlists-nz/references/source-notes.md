@@ -31,6 +31,10 @@ Any other column names, a missing cell, a repeated row or an unknown marker is e
 - **Negative counts.** Fourteen FSA rows between January 2016 and January 2025 have a negative "under 120 days" figure,
   for example -204 for Hawke's Bay gynaecology in January 2025. For any total that includes one, the split at 120 days
   is given as unknown. The total waiting is still given.
+- **Combinations with no row.** Most specialties have no row for some districts. The FSA list does give rows of 0, and
+  the elective list never does. Neither says why a row is absent, so a total names those districts in
+  `districts_without_row`. In the elective list a district can also have a specialty's rows for only some ethnicities.
+  A total for a whole district or region does not list the specialties it has no row for; `--by specialty` does.
 - **Dates.** The contents sheet says the data starts in July 2015, but rows start in January 2015.
 - Each new file restates some earlier months, so quote the file as well as the month.
 

@@ -74,8 +74,31 @@ def totals_and_labels() -> None:
     files = edited("FSA Waitlist", lambda rows: rows.__setitem__(slice(None), [r for r in rows if not (r[3] == "West Coast" and r[4] == "Cardiology")]))
     _, payload = ask([*argv, "--specialty", "cardiology"], files)
     assert payload["meta"]["no_row_in_source_for"] == ["West Coast"], payload["meta"]
+    # Regression: a regional or national total left out districts with no row for the specialty and said nothing.
+    regional = ["--type", "fsa", "--region", "waipounamu", "--specialty", "cardiology"]
+    _, payload = ask(["waits", *regional], files)
+    row = payload["results"][0]
+    assert row["total_waiting"] == 1282 and row["districts_without_row"] == ["West Coast"], row
+    assert "leaves out 1 district(s)" in row["status"] and "Do not read it as a zero" in payload["meta"]["districts_without_row"]
+    _, payload = ask(["trend", *regional, "--months", "1"], files)
+    assert payload["results"][-1]["districts_without_row"] == ["West Coast"], payload["results"]
+    for by in ("specialty", "region"):
+        _, payload = ask(["waits", "--type", "fsa", "--region", "waipounamu", "--by", "specialty"] if by == "specialty" else ["waits", "--type", "fsa", "--specialty", "cardiology", "--by", "region"], files)
+        row = next(r for r in payload["results"] if r["specialty"] == "Cardiology" and r["region"] == "Te Waipounamu")
+        assert row["districts_without_row"] == ["West Coast"], (by, row)
+    _, payload = ask(["waits", "--type", "fsa", "--specialty", "cardiology"], files)
+    assert payload["results"][0]["districts_without_row"] == ["Wairarapa", "West Coast"], payload["results"]
+    # A total nothing is missing from, or for one district, says nothing about it.
+    for extra in ([], ["--region", "waipounamu"], ["--district", "west coast"]):
+        _, payload = ask(["waits", "--type", "fsa", *extra])
+        assert payload["results"][0]["status"] == "published" and "districts_without_row" not in {**payload["results"][0], **payload["meta"]}, payload
     code, payload = ask(["trend", "--type", "elective", "--district", "canterbury", "--months", "3"])
     assert [r["as_at"] for r in payload["results"]] == ["2026-07-31", "2026-08-31", "2026-09-30"]
+    # Months that leave out different districts are not like for like.
+    drop = edited("Elective Waitlist", lambda rows: rows.__setitem__(slice(None), [r for r in rows if not (r[1] == 46295 and r[3] == "Canterbury")]))
+    _, payload = ask(["trend", "--type", "elective", "--months", "3"], drop)
+    assert any("do not all cover the same districts" in w for w in payload["meta"]["warnings"]), payload["meta"]
+    assert payload["results"][-1]["districts_without_row"] == ["Canterbury"]
     # Regression: --months counted back from the newest month, so an earlier --to lost months or failed.
     trend = lambda *extra: ask(["trend", "--type", "elective", *extra])  # noqa: E731
     code, payload = trend("--to", "2026-08", "--months", "2")

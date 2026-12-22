@@ -22,6 +22,10 @@ SMALL_NOTE = (
     "<5 means Health NZ hid a count of 1 to 4 in the file read, as its Q3 and Q4 2025-26 files do. "
     "Any other small number is the one it published, as in its Q1 2026-27 file."
 )
+NO_ROW_NOTE = (
+    "districts_without_row names districts in the area that have no row for what was asked, so the total leaves them out. "
+    "The source does not say why: a district may not run that specialty, or may have nobody waiting. Do not read it as a zero."
+)
 SPECIALTY_ALIASES = {"ent": "ear nose throat"}
 
 
@@ -74,6 +78,13 @@ def place(fixed: dict[str, str]) -> dict[str, str]:
     return fixed if "region" in fixed or "district" in fixed else {"area": "New Zealand", **fixed}
 
 
+def explain_gaps(records: list[dict[str, Any]], meta: dict[str, Any]) -> list[dict[str, Any]]:
+    """Say what a total that leaves districts out means."""
+    if any("districts_without_row" in record for record in records):
+        meta["districts_without_row"] = NO_ROW_NOTE
+    return records
+
+
 def cmd_latest(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, Any]]:
     data, latest = open_lists(["fsa", "elective"], meta)
     return [
@@ -96,8 +107,9 @@ def cmd_summary(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str
     for kind, rows in data.items():
         month = pick_month(args.month, rows, latest)
         source.check_coverage(rows, month, meta)
-        records.append(source.total_rows(kind, month, {"area": "New Zealand"}, [row for row in rows if row.month == month]))
-    return records
+        regions = source.district_regions(rows)
+        records.append(source.total_rows(kind, month, {"area": "New Zealand"}, [row for row in rows if row.month == month], regions))
+    return explain_gaps(records, meta)
 
 
 def cmd_waits(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, Any]]:
@@ -110,8 +122,9 @@ def cmd_waits(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     source.check_coverage(rows, month, meta)
     chosen, fixed = narrow(rows, args)
     chosen = [row for row in chosen if row.month == month]
+    regions = source.district_regions(rows)
     if args.by is None or not chosen:
-        return [source.total_rows(args.type, month, place(fixed), chosen)]
+        return explain_gaps([source.total_rows(args.type, month, place(fixed), chosen, regions)], meta)
     if args.by in fixed:
         raise SkillError(2, f"--by {args.by} and --{args.by} cannot be used together")
     # Only places inside the area asked for can be missing from it.
@@ -120,7 +133,7 @@ def cmd_waits(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     absent = sorted({str(getattr(row, args.by)) for row in inside} - {str(getattr(row, args.by)) for row in chosen})
     if absent:
         meta["no_row_in_source_for"] = absent
-    return limit_rows(source.group(args.type, month, chosen, args.by, fixed), args.limit, meta)
+    return explain_gaps(limit_rows(source.group(args.type, month, chosen, args.by, fixed, regions), args.limit, meta), meta)
 
 
 def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, Any]]:
@@ -139,16 +152,21 @@ def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
         first = end.year * 12 + end.month - args.months
         start = max(months[0], end.replace(year=max(first // 12, 1), month=first % 12 + 1, day=1))
     chosen, fixed = narrow(rows, args)
+    regions = source.district_regions(rows)
     records = []
     for month in months:
         if start <= month <= end:
             source.check_coverage(rows, month, meta)
-            records.append(source.total_rows(args.type, month, place(fixed), [row for row in chosen if row.month == month]))
+            records.append(source.total_rows(args.type, month, place(fixed), [row for row in chosen if row.month == month], regions))
     if len(records) != expected:
         meta.setdefault("warnings", []).append(
             f"PARTIAL: {expected - len(records)} of the {expected} month(s) asked for are not in the file, which starts at {months[0]:%Y-%m}."
         )
-    return records
+    if len({tuple(record.get("districts_without_row", [])) for record in records if not record["status"].startswith("no row")}) > 1:
+        meta.setdefault("warnings", []).append(
+            "The months do not all cover the same districts (see districts_without_row), so part of a change between them may be that."
+        )
+    return explain_gaps(records, meta)
 
 
 def build_parser() -> argparse.ArgumentParser:

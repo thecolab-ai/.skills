@@ -187,10 +187,11 @@ def check_coverage(rows: list[Row], month: date, meta: dict[str, Any]) -> None:
         meta.setdefault("warnings", []).append(f"PARTIAL: {month} has no rows for {', '.join(absent)}; totals leave them out.")
 
 
-def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) -> dict[str, Any]:
+def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row], regions: dict[str, str]) -> dict[str, Any]:
     """Add up source rows. Published counts are shown as they are, however small.
 
-    Hidden cells make a total unknown, with its possible range.
+    Hidden cells make a total unknown, with its possible range. `regions` gives every
+    district's region: a total names the districts in its area that have no row in it.
     """
     record: dict[str, Any] = {
         "waitlist": LISTS[kind]["label"],
@@ -238,14 +239,23 @@ def total_rows(kind: str, month: date, labels: dict[str, str], rows: list[Row]) 
             record["status"] = "partly unknown: the source hides one or more counts under 5"
     else:
         record["status"] = "published"
+    if "district" not in labels:
+        absent = sorted({name for name, region in regions.items() if labels.get("region", region) == region} - {row.district for row in rows})
+        if absent:
+            record["districts_without_row"] = absent
+            record["status"] += f"; leaves out {len(absent)} district(s) with no row in the source"
     return record
 
 
-def group(kind: str, month: date, rows: list[Row], by: str, fixed: dict[str, str]) -> list[dict[str, Any]]:
+def district_regions(rows: list[Row]) -> dict[str, str]:
+    return {row.district: row.region for row in rows}
+
+
+def group(kind: str, month: date, rows: list[Row], by: str, fixed: dict[str, str], regions: dict[str, str]) -> list[dict[str, Any]]:
     groups: dict[str, list[Row]] = defaultdict(list)
     for row in rows:
         groups[str(getattr(row, by))].append(row)
-    records = [total_rows(kind, month, {**fixed, by: name}, members) for name, members in groups.items()]
+    records = [total_rows(kind, month, {**fixed, by: name}, members, regions) for name, members in groups.items()]
 
     def rank(record: dict[str, Any]) -> tuple[int, str]:
         value = record["total_waiting"]

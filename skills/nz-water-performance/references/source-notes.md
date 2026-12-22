@@ -27,7 +27,7 @@ The CLI picks the newest year of each and one zip of CSVs from it.
 - Missing numbers are blank with a separate "Reason not available" column, or `NULL`.
 - Watercare has a different provider name in each report, so tables join on supply ID.
 - A supply ID is not unique: `OTO001` is both Otorohanga and Waipa, a zone it feeds. They are
-  told apart by name, and left unjoined if no name matches.
+  told apart by name, then by supplier, and left unjoined if neither agrees.
 - Riverton (`RIV001`) has a row for its river and one for its bores, both with the figures of the
   whole network, so rows with the same council, ID and name count once. A figure that differs
   between them is null, with the reason.
