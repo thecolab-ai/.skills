@@ -214,8 +214,10 @@ mismatched = parse_key_indicators(
     "https://www.treasury.govt.nz/mismatch.xlsx",
     STAMP,
 )
+assert {row["measure"] for row in compare_key_indicators(before, mismatched)} == {"OBEGALx"}
+only_debt = [[row for row in rows if row["measure_key"] == "net core crown debt"] for rows in (before, mismatched)]
 try:
-    compare_key_indicators(before, mismatched)
+    compare_key_indicators(*only_debt)
 except ComparisonError as exc:
     assert "Refusing to align changed definition" in str(exc)
 else:

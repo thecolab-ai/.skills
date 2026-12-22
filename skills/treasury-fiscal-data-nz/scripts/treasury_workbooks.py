@@ -510,12 +510,19 @@ def parse_key_indicators(
     return records
 
 
-def compare_key_indicators(
-    before: list[dict[str, object]],
-    after: list[dict[str, object]],
-    limit: int = 100,
-) -> list[dict[str, object]]:
-    """Compare exact shared forecast definitions and periods without fuzzy alignment."""
+# Labels Treasury has reworded without changing the measure. Add a pair only after checking
+# the publications; anything not listed here is reported as not compared, never matched.
+# CPI: every update publishes the June-quarter annual change (2025 actual is 2.7 in all three
+# 2025-26 updates); the pre-election update only spelled the quarter out.
+RENAMED_DEFINITIONS = (
+    frozenset({"CPI inflation (annual % change)", "CPI inflation (annual % change, June quarter)"}),
+)
+
+
+def align_definitions(
+    before: list[dict[str, object]], after: list[dict[str, object]]
+) -> tuple[list[str], list[dict[str, object]]]:
+    """Return comparable measure keys and, separately, each indicator that was left out and why."""
 
     def by_measure(records: list[dict[str, object]]) -> dict[str, dict[str, object]]:
         definitions: dict[str, dict[str, object]] = {}
@@ -535,14 +542,60 @@ def compare_key_indicators(
 
     before_definitions = by_measure(before)
     after_definitions = by_measure(after)
-    shared_measures = sorted(set(before_definitions) & set(after_definitions))
-    for key in shared_measures:
-        left = before_definitions[key]
-        right = after_definitions[key]
-        if left != right:
-            raise ComparisonError(
-                f"Refusing to align changed definition for {key}: {left!r} versus {right!r}"
-            )
+
+    def actuals(records: list[dict[str, object]], key: str) -> dict[str, object]:
+        return {
+            str(row["period"]): row["value"]
+            for row in records
+            if row["measure_key"] == key and row["forecast_status"] == "actual"
+        }
+
+    shared: list[str] = []
+    not_compared: list[dict[str, object]] = []
+    for key in sorted(set(before_definitions) | set(after_definitions)):
+        left = before_definitions.get(key)
+        right = after_definitions.get(key)
+        if left is None or right is None:
+            reason = f"published only in the {'later' if left is None else 'earlier'} publication"
+        elif left == right:
+            shared.append(key)
+            continue
+        elif (
+            frozenset({left["definition"], right["definition"]}) in RENAMED_DEFINITIONS
+            and left["unit"] == right["unit"]
+            and left["period_basis"] == right["period_basis"]
+        ):
+            old, new = actuals(before, key), actuals(after, key)
+            if all(old[period] == new[period] for period in set(old) & set(new)):
+                shared.append(key)
+                continue
+            reason = "known rename, but the published actuals differ between the two publications"
+        else:
+            reason = "definition, unit or period basis changed"
+        not_compared.append(
+            {
+                "measure_key": key,
+                "reason": reason,
+                "from_definition": left and left["definition"],
+                "to_definition": right and right["definition"],
+            }
+        )
+    return shared, not_compared
+
+
+def compare_key_indicators(
+    before: list[dict[str, object]],
+    after: list[dict[str, object]],
+    limit: int = 100,
+) -> list[dict[str, object]]:
+    """Compare shared forecast definitions and periods without fuzzy alignment."""
+
+    shared_measures, not_compared = align_definitions(before, after)
+    if not shared_measures:
+        raise ComparisonError(
+            "Refusing to align changed definition: no shared indicator is comparable. "
+            + "; ".join(f"{row['measure_key']}: {row['reason']}" for row in not_compared)
+        )
 
     def forecast_index(records: list[dict[str, object]]) -> dict[tuple[str, str], dict[str, object]]:
         output = {}
@@ -566,10 +619,12 @@ def compare_key_indicators(
         left = left_values[key]
         right = right_values[key]
         delta = round(float(right["value"]) - float(left["value"]), 12)
+        renamed = left["definition"] != right["definition"]
         comparisons.append(
             {
                 "measure": left["measure"],
                 "definition": left["definition"],
+                **({"to_definition": right["definition"]} if renamed else {}),
                 "unit": left["unit"],
                 "period": left["period"],
                 "period_label": left["period_label"],
@@ -584,7 +639,11 @@ def compare_key_indicators(
                 )},
                 "delta": delta,
                 "delta_unit": left["unit"],
-                "alignment": "exact definition, unit, period basis, and shared forecast period",
+                "alignment": (
+                    "known renamed definition; same unit, period basis, and shared forecast period"
+                    if renamed
+                    else "exact definition, unit, period basis, and shared forecast period"
+                ),
                 "source_url": right["workbook_url"],
                 "retrieved_at": right["retrieved_at"],
             }
