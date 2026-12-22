@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""NZ electricity lines companies: reliability, past interruptions, worst feeders and finances."""
+from __future__ import annotations
+
+import csv
+import gzip
+import html
+import io
+import re
+import urllib.parse
+import zlib
+from datetime import date, datetime
+from typing import Any, Iterator
+
+from support import ArgumentParser, SkillError, day, decode, fetch, fold, number, one_of, page, positive, run
+
+PAGE = ("https://www.comcom.govt.nz/regulated-industries/electricity-lines/electricity-distributor-performance-and-data/"
+        "information-disclosed-by-electricity-distributors/")
+HOSTS = ("www.comcom.govt.nz",)
+PUBLISHER = "Commerce Commission"
+LICENCE = "CC BY 4.0 (https://www.comcom.govt.nz/using-our-website/copyright/)"
+FILES = {
+    "performance": r"EDB_PAT_[^\"]*csv\.gz",
+    "interruptions": r"EDB_ID_10a_interruptions_[^\"]*csv\.gz",
+    "feeders": r"EDB_ID_10vi_worst_feeders_[^\"]*csv\.gz",
+}
+MAX_ROWS = 2_000_000
+YEAR_NOTE = "Years end on 31 March: 2026 is April 2025 to March 2026."
+CHANGES = {
+    "Nelson Electricity": "Network Tasman acquired Nelson Electricity from 31 March 2026.",
+    "Firstlight Network": "Powerco acquired Firstlight Network on 31 July 2026.",
+}
+STORM_NOTE = "One big storm can dominate a year, so look at several years before comparing companies."
+
+
+def download(kind: str) -> tuple[str, dict[str, Any], bytes]:
+    """Find the current file on the Commission's page; names change with each release."""
+    text = decode_page(fetch(PAGE, HOSTS))
+    links = sorted({html.unescape(link) for link in re.findall(rf'href="([^"]*/{FILES[kind]})"', text)})
+    if len(links) != 1:
+        raise SkillError(6, f"schema failure: expected one {kind} file on the Commerce Commission page, found {len(links)}")
+    url = urllib.parse.urljoin(PAGE, links[0])
+    release = re.search(r"(20\d{2})[.-](\d{1,2})", links[0])
+    extra = {"source_url": url, "source_page": PAGE, "file_release": f"{release.group(1)}-{int(release.group(2)):02d}" if release else None}
+    return url, extra, fetch(url, HOSTS)
+
+
+def decode_page(body: bytes) -> str:
+    text = body.decode("utf-8", "replace")
+    if "EDB" not in text:
+        raise SkillError(6, "schema failure: the Commerce Commission page no longer lists the disclosure files")
+    return text
+
+
+def stream(body: bytes, name: str, columns: tuple[str, ...]) -> Iterator[dict[str, str]]:
+    """Rows of a gzipped CSV, read as a stream because the file is large once unpacked."""
+    try:
+        with gzip.open(io.BytesIO(body), "rt", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.reader(handle)
+            header = next(reader, [])
+            missing = [column for column in columns if column not in header]
+            if missing:
+                raise SkillError(6, f"schema failure: {name} no longer has column(s): {', '.join(missing)}")
+            index = [header.index(column) for column in columns]
+            seen = 0
+            for seen, row in enumerate(reader, 1):
+                if seen > MAX_ROWS:
+                    raise SkillError(6, f"schema failure: {name} has more than {MAX_ROWS} rows")
+                if len(row) != len(header):
+                    raise SkillError(6, f"schema failure: {name} row {seen} has {len(row)} columns, expected {len(header)}")
+                yield {column: row[i] for column, i in zip(columns, index)}
+            if not seen:
+                raise SkillError(6, f"schema failure: {name} has no rows")
+    except (OSError, EOFError, zlib.error, UnicodeDecodeError, csv.Error) as exc:
+        raise SkillError(6, f"schema failure: {name} is not a complete gzipped CSV: {exc}") from exc
+
+
+def value(raw: str, what: str) -> float | None:
+    return None if raw in ("", "NA") else number(raw, what)
+
+
+SUMMARY = {
+    "SAIDI": "minutes_without_power",
+    "SAIFI": "power_cuts_per_customer",
+    "Customer numbers": "customers",
+    "Line charge revenue": "line_charge_revenue_nzd",
+    "Regulatory profit": "regulatory_profit_nzd",
+    "Return on investment": "return_on_investment",
+    "Regulatory asset base": "asset_base_nzd",
+    "Capital expenditure": "capital_spending_nzd",
+    "Operating expenditure": "operating_spending_nzd",
+    "Total line length": "line_length_km",
+}
+
+
+def performance() -> tuple[dict[tuple[str, int], dict[str, Any]], dict[str, Any]]:
+    """{(company, year): summary figures plus minutes by cause}"""
+    _url, extra, body = download("performance")
+    table: dict[tuple[str, int], dict[str, Any]] = {}
+    columns = ("tab", "section", "edb", "year", "source", "category", "selection", "value")
+    for row in stream(body, "performance file", columns):
+        if row["source"] != "ID":
+            continue  # Everything else is a forecast.
+        cause_row = row["section"] == "Reliability by cause" and row["category"] in ("SAIDI", "SAIFI")
+        if not (cause_row or (row["tab"] == "Summary data" and row["selection"] in SUMMARY)):
+            continue
+        entry = table.setdefault((row["edb"], int(number(row["year"], "year"))), {"SAIDI": {}, "SAIFI": {}})
+        amount = value(row["value"], row["selection"])
+        if cause_row:
+            entry[row["category"]][row["selection"]] = amount
+        else:
+            entry[SUMMARY[row["selection"]]] = amount
+    if not table:
+        raise SkillError(6, "schema failure: no disclosed results in the performance file")
+    newest = max(year for _, year in table)
+    for (company, year), entry in table.items():
+        absent = [name for name in SUMMARY.values() if name not in entry]
+        if absent or not entry["SAIDI"]:
+            raise SkillError(6, f"schema failure: {company} {year} is missing {', '.join(absent) or 'causes'}")
+    extra["latest_data"] = f"{newest}-03-31"
+    age = date.today().year - newest
+    if age > 1:
+        extra["stale_warning"] = f"The newest disclosure year is {newest}."
+    return table, extra
+
+
+def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
+    parts = [amount for cause, amount in entry[measure].items() if (cause == "Planned interruption") == planned and amount is not None]
+    return round(sum(parts), 1 if measure == "SAIDI" else 2) if parts else None
+
+
+def tidy(amount: float | None, places: int) -> float | int | None:
+    return None if amount is None else round(amount, places) if places else round(amount)
+
+
+def reliability_row(company: str, year: int, entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "company": company,
+        "year": year,
+        "minutes_without_power": tidy(entry["minutes_without_power"], 1),
+        "unplanned_minutes": split(entry, "SAIDI", False),
+        "planned_minutes": split(entry, "SAIDI", True),
+        "power_cuts_per_customer": tidy(entry["power_cuts_per_customer"], 2),
+        "unplanned_cuts_per_customer": split(entry, "SAIFI", False),
+        "customers": tidy(entry["customers"], 0),
+    }
+
+
+def finance_row(company: str, year: int, entry: dict[str, Any]) -> dict[str, Any]:
+    revenue, customers = entry["line_charge_revenue_nzd"], entry["customers"]
+    return {
+        "company": company,
+        "year": year,
+        **{key: tidy(entry[key], 0) for key in ("customers", "line_charge_revenue_nzd", "regulatory_profit_nzd", "asset_base_nzd",
+                                               "capital_spending_nzd", "operating_spending_nzd", "line_length_km")},
+        "return_on_investment_percent": None if entry["return_on_investment"] is None else round(100 * entry["return_on_investment"], 2),
+        "line_charge_revenue_per_customer_nzd": round(revenue / customers) if revenue is not None and customers else None,
+    }
+
+
+def pick_years(table: dict[tuple[str, int], Any], year: int | None, start: int | None) -> list[int]:
+    known = sorted({y for _, y in table})
+    chosen = [y for y in known if y == year] if year else [y for y in known if y >= start] if start else known[-1:]
+    if not chosen:
+        raise SkillError(2, f"disclosure years run from {known[0]} to {known[-1]}")
+    return chosen
+
+
+def notes(extra: dict[str, Any], companies: list[str], *more: str) -> dict[str, Any]:
+    changes = [CHANGES[name] for name in companies if name in CHANGES]
+    extra["note"] = " ".join([YEAR_NOTE, *more, *(changes if len(companies) < 10 else [])])
+    return extra
+
+
+RELIABILITY_COLUMNS = ("company", "year", "minutes_without_power", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers")
+FINANCE_COLUMNS = ("company", "year", "customers", "line_charge_revenue_nzd", "line_charge_revenue_per_customer_nzd", "regulatory_profit_nzd",
+                   "return_on_investment_percent", "asset_base_nzd")
+RELIABILITY_UNITS = "average per customer over the year: minutes without power (SAIDI) and number of power cuts (SAIFI)"
+FINANCE_UNITS = "New Zealand dollars of the year; return is the post-tax return on the regulated asset base, including incentive and wash-up effects"
+FINANCE_NOTE = "Revenue per customer averages homes and businesses together, so it is not a household's lines charge."
+
+
+def cmd_reliability(args):
+    table, extra = performance()
+    companies = [one_of(args.company, {c for c, _ in table}, "lines company")] if args.company else sorted({c for c, _ in table})
+    years = pick_years(table, args.year, args.start)
+    if args.by_cause:
+        if not args.company:
+            raise SkillError(2, "--by-cause needs --company")
+        rows = [
+            {"company": companies[0], "year": year, "cause": cause, "minutes": tidy(amount, 1), "power_cuts": tidy(table[companies[0], year]["SAIFI"].get(cause), 3)}
+            for year in years if (companies[0], year) in table
+            for cause, amount in sorted(table[companies[0], year]["SAIDI"].items(), key=lambda item: -(item[1] or 0))
+        ]
+        columns = ("company", "year", "cause", "minutes", "power_cuts")
+    else:
+        rows = [reliability_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
+        if not args.company:
+            rows.sort(key=lambda r: (r["year"], -(r["unplanned_minutes"] or 0)))
+        columns = RELIABILITY_COLUMNS
+    extra["units"] = RELIABILITY_UNITS
+    shown, counts = page(rows, None)
+    return shown, {**notes(extra, companies, STORM_NOTE), **counts}, columns
+
+
+def cmd_finances(args):
+    table, extra = performance()
+    companies = [one_of(args.company, {c for c, _ in table}, "lines company")] if args.company else sorted({c for c, _ in table})
+    rows = [finance_row(c, y, table[c, y]) for c in companies for y in pick_years(table, args.year, args.start) if (c, y) in table]
+    extra["units"] = FINANCE_UNITS
+    shown, counts = page(rows, None)
+    return shown, {**notes(extra, companies, FINANCE_NOTE), **counts}, FINANCE_COLUMNS
+
+
+def cmd_compare(args):
+    table, extra = performance()
+    companies = list(dict.fromkeys(one_of(name, {c for c, _ in table}, "lines company") for name in args.companies))
+    if len(companies) < 2:
+        raise SkillError(2, "name at least two different companies")
+    rows = []
+    for year in pick_years(table, args.year, args.start):
+        for company in companies:
+            if (company, year) in table:
+                entry = table[company, year]
+                rows.append({**reliability_row(company, year, entry), **finance_row(company, year, entry)})
+    extra["units"] = f"{RELIABILITY_UNITS}; {FINANCE_UNITS}"
+    shown, counts = page(rows, None)
+    return shown, {**notes(extra, companies, STORM_NOTE, FINANCE_NOTE), **counts}, (
+        "company", "year", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers",
+        "line_charge_revenue_per_customer_nzd", "return_on_investment_percent")
+
+
+INTERRUPTION_COLUMNS = ("edb", "disc_yr", "interruption_identifier", "circuit_location", "feeder", "start_datetime", "end_datetime", "saidi_value",
+                        "number_of_icps_interrupted", "icp_interruption_minutes", "planned_or_unplanned", "cause")
+
+
+def stamp(raw: str, what: str) -> datetime | None:
+    if raw in ("", "NA"):
+        return None
+    try:
+        return datetime.strptime(raw, "%Y/%m/%d %H:%M:%S")
+    except ValueError as exc:
+        raise SkillError(6, f"schema failure: {what} is not a time: {raw!r}") from exc
+
+
+def place(raw: str) -> str | None:
+    """The published location without a leading house number."""
+    return None if raw in ("", "NA") else re.sub(r"^\s*\d+[A-Za-z]?(?:[/-]\d+[A-Za-z]?)?\s*,?\s+(?=[A-Za-z' ]+\b(?:road|rd|street|st|avenue|ave|drive|dr|lane|ln|place|pl|terrace|tce|highway|crescent|cres|way)\b)", "", raw, flags=re.I)
+
+
+def cmd_interruptions(args):
+    if args.start and args.end and args.start > args.end:
+        raise SkillError(2, "--from must be on or before --to")
+    _url, extra, body = download("interruptions")
+    wanted = {"planned": "Planned", "unplanned": "Unplanned"}.get(args.type)
+    found: dict[str, list[dict[str, str]]] = {}
+    newest = ""
+    for row in stream(body, "interruptions file", INTERRUPTION_COLUMNS):
+        found.setdefault(row["edb"], []).append(row)
+        newest = max(newest, row["disc_yr"])
+    company = one_of(args.company, found, "lines company")
+    mine = found[company]
+    if args.feeder:
+        if not any(fold(args.feeder) in fold(row["feeder"]) for row in mine):
+            names = sorted({row["feeder"] for row in mine})
+            raise SkillError(2, f"no {company} feeder contains {args.feeder!r}. Examples: {'; '.join(names[:15])}. Try --location with a road or place")
+        mine = [row for row in mine if fold(args.feeder) in fold(row["feeder"])]
+    if args.cause:
+        cause = one_of(args.cause, {row["cause"] for rows in found.values() for row in rows}, "cause")
+        mine = [row for row in mine if row["cause"] == cause]
+    if args.location:
+        mine = [row for row in mine if fold(args.location) in fold(row["circuit_location"])]
+    rows = []
+    for row in mine:
+        begin, finish = stamp(row["start_datetime"], "start time"), stamp(row["end_datetime"], "end time")
+        if wanted and row["planned_or_unplanned"] != wanted:
+            continue
+        if begin and ((args.start and begin.date().isoformat() < args.start) or (args.end and begin.date().isoformat() > args.end)):
+            continue
+        hit, lost = value(row["number_of_icps_interrupted"], "customers"), value(row["icp_interruption_minutes"], "minutes")
+        rows.append({
+            "company": company,
+            "start": begin.isoformat(sep=" ", timespec="minutes") if begin else None,
+            "end": finish.isoformat(sep=" ", timespec="minutes") if finish else None,
+            "feeder": None if row["feeder"] == "NA" else row["feeder"],
+            "location": place(row["circuit_location"]),
+            "type": row["planned_or_unplanned"],
+            "cause": row["cause"],
+            "customers_affected": tidy(hit, 0),
+            "customer_minutes_lost": tidy(lost, 0),
+            "minutes_added_to_company_average": tidy(value(row["saidi_value"], "SAIDI"), 3),
+        })
+    order = (lambda r: r["start"] or "") if args.sort == "newest" else (lambda r: r["customer_minutes_lost"] or 0)
+    rows.sort(key=order, reverse=True)
+    shown, counts = page(rows, args.limit)
+    extra.update(
+        latest_data=f"{newest}-03-31",
+        units="customers are connections; times are New Zealand local time as published",
+        note="High-voltage interruptions the company disclosed for the years to 31 March 2025 and 2026. A fault on the low-voltage line to a few houses is not listed.",
+    )
+    causes: dict[str, int] = {}
+    for row in rows:
+        causes[row["cause"]] = causes.get(row["cause"], 0) + 1
+    extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
+    if not rows:
+        extra["empty_note"] = f"No disclosed {company} interruption matches. This does not prove there was no power cut."
+    return shown, {**extra, **counts}, ("start", "end", "feeder", "location", "type", "cause", "customers_affected")
+
+
+FEEDER_MEASURES = {"minutes": "SAIDI", "cuts": "SAIFI", "customer-impact": "Customer impact"}
+FEEDER_COLUMNS = ("edb", "disc_yr", "table_description", "rank", "feeder", "table_value", "number_of_unplanned_interruptions", "most_common_cause",
+                  "circuit_length_of_feeder", "number_of_icps", "subnetwork")
+
+
+def cmd_worst_feeders(args):
+    _url, extra, body = download("feeders")
+    raw = list(stream(body, "worst feeders file", FEEDER_COLUMNS))
+    company = one_of(args.company, {row["edb"] for row in raw}, "lines company")
+    years = sorted({int(number(row["disc_yr"], "year")) for row in raw})
+    year = args.year or years[-1]
+    if year not in years:
+        raise SkillError(2, f"worst feeders are published for {', '.join(map(str, years))}")
+    if not {row["table_description"] for row in raw} >= set(FEEDER_MEASURES.values()):
+        raise SkillError(6, "schema failure: worst feeder measures changed")
+    rows = []
+    for row in raw:
+        if row["edb"] != company or int(row["disc_yr"]) != year or row["table_description"] != FEEDER_MEASURES[args.measure]:
+            continue
+        rows.append({
+            "company": company,
+            "year": year,
+            "area": None if row["subnetwork"] == "NA" else row["subnetwork"],
+            "rank": int(number(row["rank"], "rank")) if row["rank"] not in ("", "NA") else None,
+            "feeder": row["feeder"],
+            "value": tidy(value(row["table_value"], "feeder value"), 3),
+            "unplanned_interruptions": tidy(value(row["number_of_unplanned_interruptions"], "interruptions"), 0),
+            "most_common_cause": row["most_common_cause"],
+            "customers": tidy(value(row["number_of_icps"], "customers"), 0),
+            "length_km": tidy(value(row["circuit_length_of_feeder"], "length"), 1),
+        })
+    rows.sort(key=lambda r: (r["area"] or "", r["rank"] if r["rank"] is not None else 9999))
+    shown, counts = page(rows, args.limit)
+    extra["latest_data"] = f"{years[-1]}-03-31"
+    extra["units"] = {"minutes": "minutes the feeder added to the company's average customer (SAIDI)",
+                      "cuts": "power cuts the feeder added to the company's average customer (SAIFI)",
+                      "customer-impact": "customer impact as each company's disclosure defines it"}[args.measure]
+    if not rows:
+        extra["empty_note"] = f"{company} disclosed no worst feeders for {year} on this measure."
+    return shown, {**notes(extra, [company], "Unplanned interruptions only. Companies with several areas rank each one separately."), **counts}, (
+        "area", "rank", "feeder", "value", "unplanned_interruptions", "most_common_cause", "customers", "length_km")
+
+
+def build_parser() -> ArgumentParser:
+    parser = ArgumentParser(description="NZ electricity lines companies: reliability, interruptions, worst feeders and finances")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def years(item):
+        group = item.add_mutually_exclusive_group()
+        group.add_argument("--year", type=positive, help="year to 31 March, 2015 onwards; default the newest")
+        group.add_argument("--from", dest="start", type=positive, help="every year from this one")
+
+    item = sub.add_parser("reliability", help="minutes without power and power cuts per customer")
+    item.add_argument("--company", help="default: all 29, worst first")
+    item.add_argument("--by-cause", action="store_true", help="split one company's minutes by cause")
+    years(item)
+    item.set_defaults(func=cmd_reliability)
+    item = sub.add_parser("finances", help="revenue, profit, return, spending and customers")
+    item.add_argument("--company")
+    years(item)
+    item.set_defaults(func=cmd_finances)
+    item = sub.add_parser("compare", help="two or more companies side by side")
+    item.add_argument("companies", nargs="+", metavar="COMPANY")
+    years(item)
+    item.set_defaults(func=cmd_compare)
+    item = sub.add_parser("interruptions", help="individual past power cuts since April 2024")
+    item.add_argument("--company", required=True)
+    item.add_argument("--feeder", help="words in the feeder name")
+    item.add_argument("--location", help="words in the published location, such as a road")
+    item.add_argument("--cause", help="e.g. Vegetation, Lightning, 'Defective equipment'")
+    item.add_argument("--type", choices=("planned", "unplanned"))
+    item.add_argument("--from", dest="start", type=day, help="YYYY-MM-DD")
+    item.add_argument("--to", dest="end", type=day, help="YYYY-MM-DD")
+    item.add_argument("--sort", choices=("newest", "largest"), default="newest", help="largest means most customer minutes lost")
+    item.add_argument("--limit", type=positive, default=25)
+    item.set_defaults(func=cmd_interruptions)
+    item = sub.add_parser("worst-feeders", help="the lines that failed customers most")
+    item.add_argument("--company", required=True)
+    item.add_argument("--year", type=positive)
+    item.add_argument("--measure", choices=FEEDER_MEASURES, default="minutes")
+    item.add_argument("--limit", type=positive, default=20)
+    item.set_defaults(func=cmd_worst_feeders)
+    for command in sub.choices.values():
+        command.add_argument("--json", action="store_true")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    return run("nz-lines-companies", build_parser(), argv, PAGE, PUBLISHER, LICENCE)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
