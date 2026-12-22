@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.comcom.govt.nz"
   thecolab.allowed_domains: "www.comcom.govt.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -72,9 +72,25 @@ python3 $cli page https://www.comcom.govt.nz/about-us/our-role/competition-studi
 ### Arguments
 
 - `search <query>` — `--limit N`, `--json`
-- `cases` — `-k/--keyword TEXT`, `--limit N`, `--json`
+- `cases` — `-k/--keyword TEXT`, `--include-loose`, `--limit N`, `--json`
 - `news` — `--year YYYY`, `--limit N`, `--json`
 - `page <url|path>` — `--limit N` (max documents), `--json`
+
+### Checking a company name
+
+The site's search is fuzzy: "Downer" also brings back Tower Insurance and Ink Power.
+`cases --keyword` keeps only entries that contain your words, and says how many looser
+hits it left out. Read these fields before you link a company to a case:
+
+- `match` — `card_text` (in the listing) or `case_page` (found on the case's own page).
+- `loose_hits_excluded` — site hits that were opened and do not contain the keyword.
+- `hits_not_checked` and `complete` — `complete: false` means other hits were not opened,
+  so say the check was partial.
+- An empty list is not a clean record. Some entries are titled "Withheld", and the
+  register does not cover everything the Commission does.
+
+`search` is not filtered. It marks each result `card_text` or `unconfirmed`; never present
+an `unconfirmed` result as being about the name searched. File results are not listed.
 
 ## Resources
 
@@ -88,4 +104,6 @@ python3 $cli page https://www.comcom.govt.nz/about-us/our-role/competition-studi
 - `search`/`cases`/`news` return result cards (title, URL, summary/status); use
   `page` to drill into a result and collect its report/decision PDFs.
 - `--json` on every command gives machine-readable output for agent chaining.
+- Licence: Creative Commons Attribution 4.0 for Commission material, excluding logos,
+  photography and third-party content (<https://www.comcom.govt.nz/using-our-website/copyright/>).
 - Use NZ English in any summaries built from the output (organisation, colour).
