@@ -424,8 +424,14 @@ def check_paging():
     point = ['--lat', '-43.9', '--lon', '171.75', '--json']
     data = json.loads(run_cli(['query', NUTRIENT, *point, '--limit', '450'], paged)[1])
     assert data['feature_count'] == 450 and data['result_offsets'] == [0, 200, 400] and not data['truncated']
-    data = json.loads(run_cli(['at', NUTRIENT, *point, '--limit', '5'], paged)[1])['results'][0]
-    assert data['matched_count'] == 450 and data['feature_count'] == 5 and data['truncated']
+    answer = json.loads(run_cli(['at', NUTRIENT, *point, '--limit', '5'], paged)[1])
+    data = answer['results'][0]
+    assert data['matched_count'] == 450 and data['feature_count'] == 5 and data['truncated'] and answer['complete'] is False
+    assert 'INCOMPLETE' in run_cli(['at', NUTRIENT, *point[:-1], '--limit', '5'], paged)[1]
+    ids = ids[:5]
+    assert json.loads(run_cli(['at', NUTRIENT, *point, '--limit', '5'], paged)[1])['complete'] is True
+    preset = json.loads(run_cli(['at', 'farm-rule-zones', *point, '--limit', '4'], paged)[1])
+    assert any(r.get('truncated') for r in preset['results']) and preset['complete'] is False
     # A reviewed layer asks for every column, so a column the publisher adds comes back too.
     def grown(url, params=None, **kwargs):
         if params is None:

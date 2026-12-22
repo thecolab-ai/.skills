@@ -901,6 +901,11 @@ def look_up(args, target, distance, areas=None):
                 **{k: data[k] for k in ('matched_count', 'feature_count', 'truncated', 'incomplete', 'truncation_reasons', 'warnings') if k in data}, features=data['features'])
 
 
+def cut_short(row):
+    """True when a layer matched more than is shown, whether the server or --limit cut it."""
+    return bool(row.get('incomplete') or row.get('truncated'))
+
+
 def at_point(args):
     preset = PRESETS.get(args.target)
     if not preset and not args.target.startswith('https://'):
@@ -908,7 +913,7 @@ def at_point(args):
     if not preset:
         row = look_up(args, args.target, args.distance)
         meta = {k: row[k] for k in ('source_url', 'publisher', 'retrieved_at', 'licence', 'licence_note', 'latest_data', 'caveat') if k in row}
-        return dict(result_envelope([row], meta), complete=not row.get('incomplete', False))
+        return dict(result_envelope([row], meta), complete=not cut_short(row))
     rows, errors, areas = [], [], None
     try:
         areas = council_areas(args)
@@ -931,7 +936,7 @@ def at_point(args):
         longest = max(waits, key=wait_seconds, default=None)
         raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category, **({'retry_after': longest} if longest else {}))
     result = result_envelope(rows, cached_meta('presets.json', timestamp()))
-    return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(r.get('incomplete') for r in rows))
+    return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(map(cut_short, rows)))
 
 
 PLACE_NAMES_URL = 'https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Place_Names/FeatureServer/0'
@@ -1254,7 +1259,7 @@ def human_output(command, result):
         if result.get('note'):
             print(f"Note: {result['note']}")
         if not result['complete']:
-            print('INCOMPLETE: at least one layer failed or was cut short.')
+            print('INCOMPLETE: at least one layer failed or was cut short. If fewer are shown than matched, raise --limit.')
         return
     elif command == 'identify':
         print(f"{result['point_status']}: {len(rows)} of {result['matched_count']} values; truncated={result['truncated']}")

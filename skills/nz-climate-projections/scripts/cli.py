@@ -13,19 +13,21 @@ HOSTS = ("arcgis.mfe.govt.nz",)
 PUBLISHER = "Ministry for the Environment; projections by NIWA (Earth Sciences New Zealand)"
 LICENCE = "Creative Commons Attribution 4.0 International by Ministry for the Environment; credit NIWA. An acceptable use policy also applies (climatedata.environment.govt.nz/acceptable-use-policy.html)."
 
-# name: (source code, plain name, baseline unit, change unit)
+# name: (source code, plain name, baseline unit, change unit). A winter count is not a yearly one,
+# so {each} and {the} name the season that was asked for.
 VARIABLES = {
-    "frost": [("FD", "frost days a year (below 0°C)", "days", "days"), ("TNn", "temperature on the coldest day of the year", "°C", "°C")],
-    "heat": [("TX25", "hot days (above 25°C)", "days", "days"), ("TX30", "very hot days (above 30°C)", "days", "days"),
-             ("TXx", "temperature on the hottest day of the year", "°C", "°C"), ("T", "average temperature", "°C", "°C")],
-    "rain": [("PR", "total rainfall", "mm", "%"), ("RR1mm", "rainy days (1 mm or more)", "days", "days"), ("RR25mm", "very rainy days (above 25 mm)", "days", "days"),
-             ("R99pVAL", "heavy rainfall (99th percentile day)", "mm", "%")],
-    "drought": [("PEDsrad", "potential evapotranspiration deficit", "mm", "mm"), ("DD1mm", "dry days (below 1 mm)", "days", "days")],
-    "growing": [("GDD5", "growing degree days above 5°C", "GDDs", "GDDs"), ("GDD10", "growing degree days above 10°C", "GDDs", "GDDs")],
+    "frost": [("FD", "frost days {each} (below 0°C)", "days", "days"), ("TNn", "temperature on the coldest day of {the}", "°C", "°C")],
+    "heat": [("TX25", "hot days {each} (above 25°C)", "days", "days"), ("TX30", "very hot days {each} (above 30°C)", "days", "days"),
+             ("TXx", "temperature on the hottest day of {the}", "°C", "°C"), ("T", "average temperature over {the}", "°C", "°C")],
+    "rain": [("PR", "total rainfall {each}", "mm", "%"), ("RR1mm", "rainy days {each} (1 mm or more)", "days", "days"), ("RR25mm", "very rainy days {each} (above 25 mm)", "days", "days"),
+             ("R99pVAL", "heavy rainfall (99th percentile day of {the})", "mm", "%")],
+    "drought": [("PEDsrad", "potential evapotranspiration deficit over {the}", "mm", "mm"), ("DD1mm", "dry days {each} (below 1 mm)", "days", "days")],
+    "growing": [("GDD5", "growing degree days above 5°C over {the}", "GDDs", "GDDs"), ("GDD10", "growing degree days above 10°C over {the}", "GDDs", "GDDs")],
 }
 PERIODS = ("2021-2040", "2041-2060", "2080-2099")
 SCENARIOS = {"low": "ssp126", "middle": "ssp245", "high": "ssp370"}
 SEASONS = {"annual": "ANN", "summer": "DJF", "autumn": "MAM", "winter": "JJA", "spring": "SON"}
+MONTHS = {"summer": "December to February", "autumn": "March to May", "winter": "June to August", "spring": "September to November"}
 BASELINES = ("1995-2014", "1986-2005")
 FIELDS = ("variable_name", "variable_units", "base_period", "future_period", "scenario", "annual_or_season", "data_type")
 
@@ -82,7 +84,8 @@ def cmd_point(args) -> Answer:
     if not (-48 <= args.lat <= -34 and 166 <= args.lon <= 179):
         raise SkillError(2, "the grid covers mainland New Zealand: --lat from -48 to -34 and --lon from 166 to 179. Chatham Islands and other offshore islands are not covered.")
     topics = list(VARIABLES) if args.topic == "all" else [args.topic]
-    wanted = [(topic, *v) for topic in topics for v in VARIABLES[topic]]
+    each, the = ("a year", "the year") if args.season == "annual" else (f"each {args.season}", args.season)
+    wanted = [(topic, code, plain.format(each=each, the=the), *units) for topic in topics for code, plain, *units in VARIABLES[topic]]
     periods = list(PERIODS) if args.period == "all" else [args.period]
     names = list(SCENARIOS) if args.scenario == "all" else [args.scenario]
     scenarios = [SCENARIOS[n] for n in names]
@@ -120,6 +123,8 @@ def cmd_point(args) -> Answer:
              "One value covers a cell of about 5 km by 5 km. It cannot show a frost hollow, a single paddock or a steep height difference.",
              "The source holds a second baseline. Never mix figures from 1995-2014 and 1986-2005.",
              "Each figure is the average of several climate models. The spread between models is not included, so real uncertainty is wider than the gap between scenarios.")
+    if args.season != "annual":
+        notes += (f"SEASON ONLY: every figure is for {args.season} ({MONTHS[args.season]}), not the whole year.",)
     if absent:
         notes += (f"PARTIAL: the source has no {args.season} figures for {'; '.join(absent)}. Use --season annual.",)
     if blank:

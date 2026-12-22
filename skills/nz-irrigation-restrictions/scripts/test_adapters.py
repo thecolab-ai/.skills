@@ -239,6 +239,13 @@ class Horizons(unittest.TestCase):
         self.assertEqual((row["status"], row["reading"]["value"], row["council_published"]["label"]), (s.UNKNOWN, 500, "Sites not in restriction"))
         self.assertIn("may be out of date", row["unknown_reasons"][0])
 
+    def test_a_flow_between_two_recent_readings_is_not_a_match(self):
+        jumped = flows(1500, end=NOW - timedelta(hours=3), hours=12) + [(NOW - timedelta(minutes=30), 900), (NOW, 2100)]
+        row = self.one(0, jumped)
+        self.assertEqual((row["status"], row["council_published"]["label"], row["reading"]["value"]), (s.UNKNOWN, "Sites not in restriction", 2100))
+        self.assertIn("matches no reading", row["unknown_reasons"][0])
+        self.assertEqual(self.one(0, jumped[:-2] + [(NOW - timedelta(minutes=30), 1500), (NOW, 2100)])["status"], s.NOT_RESTRICTED)
+
     def test_impossible_missing_and_conflicting(self):
         self.assertIn("not a believable flow", self.one(1, flows(1059125))["unknown_reasons"][0])
         self.assertEqual(self.one(4, flows(5))["status"], s.UNKNOWN)

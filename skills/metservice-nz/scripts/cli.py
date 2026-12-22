@@ -175,22 +175,28 @@ def now_utc_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+def coordinates(text: str) -> dict:
+    """A point from "lat,lon". Raises ValueError unless it is two numbers."""
+    lat, lon = (float(x.strip()) for x in text.split(","))
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):  # also refuses nan and infinity
+        die(f"Invalid coordinates: {text}. Give latitude first (-90 to 90), then longitude (-180 to 180), e.g. -41.29,174.78")
+    return {"name": f"{lat:.4f}, {lon:.4f}", "lat": lat, "lon": lon}
+
+
 def resolve_location(name_or_coords: str | None = None, coords_flag: str | None = None) -> dict:
     if coords_flag:
         try:
-            lat, lon = [float(x.strip()) for x in coords_flag.split(",")]
-        except Exception:
+            return coordinates(coords_flag)
+        except ValueError:
             die(f"Invalid coordinates: {coords_flag}. Expected format: lat,lon")
-        return {"name": f"{lat:.4f}, {lon:.4f}", "lat": lat, "lon": lon}
     if name_or_coords:
         key = name_or_coords.lower().strip()
         if key in LOCATIONS:
             return LOCATIONS[key]
         if "," in key:
             try:
-                lat, lon = [float(x.strip()) for x in key.split(",")]
-                return {"name": f"{lat:.4f}, {lon:.4f}", "lat": lat, "lon": lon}
-            except Exception:
+                return coordinates(key)
+            except ValueError:
                 pass
         available = ", ".join(LOCATIONS)
         die(f"Unknown location: {name_or_coords}. Available: {available}")
@@ -1184,6 +1190,8 @@ def cmd_observed(args: argparse.Namespace) -> None:
         wanted = [place.upper()]
     elif place or args.location:
         loc = get_location(args, place)
+        if not (-54 <= loc["lat"] <= -28 and (loc["lon"] >= 160 or loc["lon"] <= -174)):
+            die(f"{loc['lat']:g},{loc['lon']:g} is not in or near New Zealand, so no airport here can answer for it. Latitude is negative and comes first, e.g. -41.29,174.78")
         near = {s: distance_km(loc["lat"], loc["lon"], lat, lon) for s, (_, lat, lon) in AIRPORTS.items()}
         wanted = sorted(near, key=near.get)[:1]
     else:

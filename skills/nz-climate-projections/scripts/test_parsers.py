@@ -86,6 +86,22 @@ class CommandTests(unittest.TestCase):
         self.assertNotIn("1986", self.url)
         self.assertIn("NOT FORECASTS", got["meta"]["notes"][0])
 
+    def test_a_seasonal_count_is_not_called_yearly(self):
+        def winter(data):
+            for index in range(4):
+                attributes(data, index)["annual_or_season"] = "JJA"
+
+        names = lambda got: [r["variable"] for r in got["results"]]
+        _, got = self.run_cli(json.dumps(FROST).encode(), *self.frost)
+        self.assertEqual(names(got), ["frost days a year (below 0°C)", "temperature on the coldest day of the year"])
+        self.assertNotIn("SEASON ONLY", " ".join(got["meta"]["notes"]))
+        code, got = self.run_cli(changed(winter), *self.frost, "--season", "winter")
+        self.assertEqual((code, names(got)), (0, ["frost days each winter (below 0°C)", "temperature on the coldest day of winter"]))
+        self.assertIn("SEASON ONLY: every figure is for winter (June to August)", " ".join(got["meta"]["notes"]))
+        for topic in cli.VARIABLES.values():
+            for _, plain, *_ in topic:
+                self.assertRegex(plain, r"\{(each|the)\}")
+
     def test_missing_value_is_null(self):
         code, got = self.run_cli(changed(lambda d: d["properties"]["Values"].__setitem__(1, "NoData")), *self.frost)
         self.assertEqual((code, got["results"][0]["projected_changes"][0]["change"]), (0, None))

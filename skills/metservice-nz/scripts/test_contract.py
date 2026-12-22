@@ -141,6 +141,13 @@ def run_observed_tests() -> None:
     assert code == 5 and "dated in the future" in err, err
     code, out, _ = observed(["--location", "-41.3,174.8"], feed)
     assert code == 0 and "Wellington Airport (NZWN, 3.5 km away)" in out and "Not a MetService forecast" in out, out
+    # Regression: longitude first, a lost minus sign or another country was answered with Auckland, 6,003 km away.
+    for place in ("174.78,-41.29", "41.29,174.78", "-33.87,151.21", "nan,174.78", "-41.29,inf", "-41.29"):
+        for argv in ([f"--location={place}"], [place] if place[0] != "-" else ["--", place]):
+            code, out, err = observed([*argv], feed)
+            assert code == 1 and not out and ("coordinates" in err or "New Zealand" in err or "Unknown location" in err), (argv, code, out, err)
+    code, out, _ = observed(["--location=-43.95,-176.55"], feed)
+    assert code == 0 and "km away" in out, "the Chathams are in New Zealand"
     code, out, err = observed(["NZCH"], feed)
     assert code == 5 and "no report" in err and not out, "a silent airport must not be answered with another one"
     for answer, expected in (("", 5), ("[]", 5), ("<html>", 6), ("{}", 6), (json.dumps([{"icaoId": "NZWN"}]), 6)):

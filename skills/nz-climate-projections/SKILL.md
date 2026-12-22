@@ -43,6 +43,7 @@ python3 scripts/cli.py point --lat -45.2 --lon 169.6 --topic growing --scenario 
 ## Reading the answer
 
 - Each result gives a modelled baseline value and the **change** from it. "-13.4 days" means 13.4 fewer frost days a year, not 13.4 days.
+- With `--season`, counts and totals cover that season only. Do not give them as yearly figures.
 - Always name the baseline. The source has two, 1995-2014 (default) and 1986-2005. Pick one and never mix them.
 - Rainfall changes are percentages. Drought is potential evapotranspiration deficit in millimetres: higher means drier.
 - Give the range across scenarios rather than one number, unless the user asked for one path.

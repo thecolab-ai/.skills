@@ -80,7 +80,7 @@ council said. Quote it only with its date.
 - Some Canterbury values are carried forward for weeks from one manual
   measurement. The skill warns when a value has not changed for three days.
 - Horizons' page has no date, so its status is only used when the council's
-  flow server shows the same flow in its latest hour. Otherwise the answer is
+  flow server has a reading of the same flow in its latest hour. Otherwise the answer is
   `unknown`.
 - Hawke's Bay sites sampled before yesterday are `unknown`.
 - Times are shown with their offset. The flow servers run on standard time.

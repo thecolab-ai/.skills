@@ -683,8 +683,9 @@ def horizons_record(sites: list[dict], site: dict, readings: list | None, flow_e
         if not problems:
             # A match with an older flow would let a page that stopped updating pass for current.
             values = [v for t, v in readings if t >= readings[-1][0] - timedelta(hours=1)]
-            if not min(values) * 0.95 - 1 <= flow <= max(values) * 1.05 + 1:
-                reasons.append(f"The table shows {flow:g} l/s, but the council's flow server ranged from {min(values):.0f} to {max(values):.0f} l/s in its latest hour, so the page may be out of date.")
+            # One reading has to match: a flow between two of them was never measured in that hour.
+            if not any(v * 0.95 - 1 <= flow <= v * 1.05 + 1 for v in values):
+                reasons.append(f"The table shows {flow:g} l/s, which matches no reading in the flow server's latest hour (it ranged from {min(values):.0f} to {max(values):.0f} l/s), so the page may be out of date.")
     return record("horizons", site, now, status=HZ_LABELS[site["label"]], status_decided_by="council", unknown_reasons=reasons,
                   council_published=published, trigger_note=note, reading=reading)
 

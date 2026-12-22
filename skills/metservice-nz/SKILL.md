@@ -96,6 +96,7 @@ python3 skills/metservice-nz/scripts/cli.py observed
 python3 skills/metservice-nz/scripts/cli.py observed NZWN --json
 python3 skills/metservice-nz/scripts/cli.py observed --location -37.0,175.5
 ```
+Coordinates are latitude first. A point outside New Zealand is refused; `distance_km` shows how far the airport is.
 
 ### `forecast [location] [--json] [--location lat,lon]`
 
