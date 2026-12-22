@@ -4568,7 +4568,7 @@
     },
     {
       "name": "nz-fire-hotspots",
-      "description": "List satellite heat detections (hotspots) over mainland New Zealand from NASA FIRMS for the last 24 hours, 48 hours or 7 days, near a point or in a box. Use for \"has a satellite seen heat near Twizel\", \"fire hotspots in Canterbury this week\" or \"map recent hotspots\". A detection is not a confirmed fire, and none does not mean no fire. Not for emergencies, fire bans (use nz-fire-season) or fire service callouts (use fenz-incidents-nz).",
+      "description": "List satellite heat detections (hotspots) over mainland New Zealand from NASA FIRMS files with approximate 24-hour, 48-hour or 7-day windows, near a point or in a box. Use for \"has a satellite seen heat near Twizel\", \"fire hotspots in Canterbury this week\" or \"map recent hotspots\". A detection is not a confirmed fire, and none does not mean no fire. Not for emergencies, fire bans (use nz-fire-season) or fire service callouts (use fenz-incidents-nz).",
       "path": "skills/nz-fire-hotspots",
       "category": "environment",
       "source_owner": "NASA LANCE FIRMS",

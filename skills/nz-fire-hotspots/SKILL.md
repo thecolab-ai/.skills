@@ -1,6 +1,6 @@
 ---
 name: nz-fire-hotspots
-description: "List satellite heat detections (hotspots) over mainland New Zealand from NASA FIRMS for the last 24 hours, 48 hours or 7 days, near a point or in a box. Use for \"has a satellite seen heat near Twizel\", \"fire hotspots in Canterbury this week\" or \"map recent hotspots\". A detection is not a confirmed fire, and none does not mean no fire. Not for emergencies, fire bans (use nz-fire-season) or fire service callouts (use fenz-incidents-nz)."
+description: "List satellite heat detections (hotspots) over mainland New Zealand from NASA FIRMS files with approximate 24-hour, 48-hour or 7-day windows, near a point or in a box. Use for \"has a satellite seen heat near Twizel\", \"fire hotspots in Canterbury this week\" or \"map recent hotspots\". A detection is not a confirmed fire, and none does not mean no fire. Not for emergencies, fire bans (use nz-fire-season) or fire service callouts (use fenz-incidents-nz)."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -54,8 +54,8 @@ python3 skills/nz-fire-hotspots/scripts/cli.py detections --bbox 171,-44.5,173.5
 - **It is not live.** Give `detected_at` in New Zealand time as well as UTC. The newest
   pass over New Zealand can be many hours old.
 - If someone may be in danger, tell them to call 111.
-- If `meta.partial` is true, one satellite's file was missing, empty or out of date
-  (`satellites_not_checked` says which), or the search circle reaches east of 180
+- If `meta.partial` is true, a satellite's file could not be used
+  (`satellites_not_checked` gives the error), or the search circle reaches east of 180
   degrees, past the file's coverage (`area_not_covered`).
 - Position is the centre of a pixel: 375 m for NOAA satellites, 1 km for MODIS.
 - `confidence` is low, nominal or high for NOAA satellites and 0 to 100 for MODIS. It

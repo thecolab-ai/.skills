@@ -26,8 +26,11 @@ with a header and no rows, and had not changed since 12 November 2026.
 - A file with no rows for all of Australia and New Zealand is a dead feed, not zero fires.
 - A file whose newest row is over 36 hours old, or older than the window asked for, is
   refused as out of date: it cannot show that the period was clear.
-- Missing columns, cut-off rows and impossible values are exit 6.
-- One bad satellite makes the answer partial. If all fail, the command fails.
+- Missing columns, cut-off rows and impossible values are schema failures (code 6).
+  They take precedence over outages when all feeds fail, and fail the smoke check
+  even when another feed is usable.
+- The command returns partial results if at least one feed is usable. JSON responses
+  list each failed feed's code and message in `meta.satellites_not_checked`.
 - `latest_data` is the newest detection anywhere in the file, usually over Australia.
 
 ## Terms

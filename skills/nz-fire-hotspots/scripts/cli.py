@@ -43,9 +43,11 @@ WINDOWS = {"24h": timedelta(hours=24), "48h": timedelta(hours=48), "7d": timedel
 
 
 class SkillError(Exception):
-    def __init__(self, code: int, message: str, retry_after: str | None = None):
+    def __init__(self, code: int, message: str, retry_after: str | None = None, *,
+                 satellite_failures: list[dict[str, Any]] | None = None):
         super().__init__(message)
         self.code, self.retry_after = code, retry_after
+        self.satellite_failures = satellite_failures
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -150,18 +152,20 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
     radius = args.radius_km if args.radius_km is not None else 25.0
     wanted = list(dict.fromkeys(args.satellite or DEFAULT_SATELLITES))
     now = datetime.now(timezone.utc)
-    rows, files, failed, last_error = [], [], [], None
+    rows, files, failures = [], [], []
     for satellite in wanted:
         try:
             found, info = load(satellite, args.window, now)
         except SkillError as exc:
-            last_error = exc
-            failed.append({"satellite": satellite, "error": str(exc)})
+            failures.append((satellite, exc))
             continue
         rows += found
         files.append(info)
+    failed = [{"satellite": satellite, "code": exc.code, "error": str(exc)} for satellite, exc in failures]
     if not files:
-        raise SkillError(last_error.code, f"no usable satellite file; first: {failed[0]['satellite']}: {failed[0]['error']}", last_error.retry_after)
+        satellite, exc = next((failure for failure in failures if failure[1].code == 6), failures[-1])
+        raise SkillError(exc.code, f"no usable satellite file; {satellite}: {exc}", exc.retry_after,
+                         satellite_failures=failed)
     if near:
         # The file covers Australia and New Zealand, so only the circle limits a point
         # search: a detection just past the national box is still within the radius.
@@ -237,7 +241,9 @@ def main(argv: list[str] | None = None) -> int:
         results, details, lines = args.func(args)
     except SkillError as exc:
         if machine:
-            meta = provenance(source_url("noaa-20", "24h"), PUBLISHER, licence=LICENCE)
+            meta: dict[str, Any] = provenance(source_url("noaa-20", "24h"), PUBLISHER, licence=LICENCE)
+            if exc.satellite_failures is not None:
+                meta["satellites_not_checked"] = exc.satellite_failures
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
             print(f"nz-fire-hotspots: {exc}", file=sys.stderr)

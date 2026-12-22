@@ -9,17 +9,21 @@ import sys
 import unittest
 from pathlib import Path
 
-from test_contract import FireHotspots
-
 CLI = Path(__file__).with_name("cli.py")
 
 
 def main() -> int:
+    from test_contract import FireHotspots
+
     outcome = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(FireHotspots))
     if not outcome.wasSuccessful():
         print("[FAIL] fixture FIRMS parsing")
         return 1
     print("[PASS] fixture FIRMS parsing")
+    return probe_live()
+
+
+def probe_live() -> int:
     try:
         done = subprocess.run([sys.executable, str(CLI), "detections", "--limit", "3", "--json"], capture_output=True, text=True, timeout=80, check=False)
     except subprocess.TimeoutExpired:
@@ -27,6 +31,10 @@ def main() -> int:
         return 0
     try:
         payload = json.loads(done.stdout)
+        for failure in payload["meta"].get("satellites_not_checked", []):
+            if failure["code"] == 6:
+                print(f"[FAIL] live FIRMS files: schema_failure on {failure['satellite']}: {failure['error']}")
+                return 1
         if done.returncode in (4, 5):
             print(f"[SKIP] live FIRMS files: {payload['error']['message']}")
             return 0

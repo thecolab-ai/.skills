@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -14,6 +15,7 @@ from unittest import mock
 SKILL = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SKILL.parents[1] / "lib"))
 import cli  # noqa: E402
+import smoke_test  # noqa: E402
 from contract_test import audit_skill  # noqa: E402
 
 VIIRS = (SKILL / "tests" / "fixtures" / "viirs.csv").read_text(encoding="utf-8")
@@ -127,6 +129,40 @@ class FireHotspots(unittest.TestCase):
                  VIIRS.replace("-37.", "-937."), "<html>maintenance</html>")
         for text in cases:
             self.assertEqual(self.data("--satellite", "noaa-20", noaa_20_viirs=text)["error"]["code"], 6, text[:60])
+
+    def assert_schema_fails_smoke(self, cli_result, satellite):
+        done = subprocess.CompletedProcess([], *cli_result)
+        out = io.StringIO()
+        with mock.patch.object(smoke_test.subprocess, "run", return_value=done), contextlib.redirect_stdout(out):
+            self.assertEqual(smoke_test.probe_live(), 1)
+        self.assertIn(f"[FAIL] live FIRMS files: schema_failure on {satellite}", out.getvalue())
+
+    def test_schema_failure_takes_precedence_over_outage_in_either_order(self):
+        malformed = VIIRS.replace("frp", "power", 1)
+        outage = cli.nzfetch.FetchError("down")
+        for broken_feed, first, second in (("noaa-20", malformed, outage), ("noaa-21", outage, malformed)):
+            with self.subTest(broken_feed=broken_feed):
+                result = self.run_cli("--json", noaa_20_viirs=first, noaa_21_viirs=second)
+                payload = json.loads(result[1])
+                schema_error = f"FIRMS {broken_feed} file has changed; missing columns: frp"
+                self.assertEqual((result[0], payload["error"]["code"]), (6, 6))
+                self.assertIn(schema_error, payload["error"]["message"])
+                self.assertEqual(payload["meta"]["satellites_not_checked"], [
+                    {"satellite": satellite, "code": 6, "error": schema_error}
+                    if satellite == broken_feed else {"satellite": satellite, "code": 5, "error": "network error: down"}
+                    for satellite in cli.DEFAULT_SATELLITES
+                ])
+                self.assert_schema_fails_smoke(result, broken_feed)
+
+    def test_schema_failure_fails_smoke_when_another_feed_is_healthy(self):
+        result = self.run_cli("--json", "--limit", "3", noaa_20_viirs=VIIRS.replace("frp", "power", 1))
+        payload = json.loads(result[1])
+        self.assertEqual(result[0], 0)
+        self.assertTrue(payload["meta"]["partial"])
+        self.assertEqual(payload["meta"]["satellites_not_checked"], [
+            {"satellite": "noaa-20", "code": 6, "error": "FIRMS noaa-20 file has changed; missing columns: frp"}
+        ])
+        self.assert_schema_fails_smoke(result, "noaa-20")
 
     def test_blocked_and_down(self):
         self.assertEqual(self.data(noaa_20_viirs=cli.nzfetch.Blocked("403"), noaa_21_viirs=cli.nzfetch.Blocked("403"))["error"]["code"], 4)
