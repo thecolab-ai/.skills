@@ -99,7 +99,8 @@ FEEDS = {
 # Fields consumed by this reader; all upstream columns are preserved on records.
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 # Saved with each cached timetable. Raise it when Feed.problem() checks more, so older copies are downloaded again.
-CHECKS = 3
+CHECKS = 4
+REQUIRED = ('agency.txt', 'stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt')
 FIELDS = {
     'agency.txt': ('agency_name', 'agency_timezone'),
     'stops.txt': ('stop_id', 'stop_name', 'stop_lat', 'stop_lon'),
@@ -120,6 +121,10 @@ class GTFSFailure(Exception):
         super().__init__(message)
         self.code = code
         self.retry_after = retry_after
+
+
+# What a damaged table can raise while it is read.
+DAMAGE = (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError)
 
 
 class ExpiredFeed(GTFSFailure):
@@ -223,17 +228,12 @@ class Feed:
                 raise GTFSFailure('GTFS ZIP contains duplicate table names')
             if sum(i.file_size for i in self.z.infolist()) > MAX_UNCOMPRESSED:
                 raise GTFSFailure('GTFS ZIP exceeds 1 GiB uncompressed size limit')
-            for name in ('agency.txt', 'stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt'):
-                if name not in names:
-                    raise GTFSFailure(f'GTFS ZIP is missing {name}')
-                # Validate table headers and at least one row without loading the table.
-                if next(self.rows(name), None) is None:
-                    raise GTFSFailure(f'GTFS table is empty: {name}')
-            if not {'calendar.txt', 'calendar_dates.txt'}.intersection(names):
-                raise GTFSFailure('GTFS ZIP needs calendar.txt or calendar_dates.txt')
-            self.info = list(self.rows('feed_info.txt', optional=True))
-            if len(self.info) > 10:
-                raise GTFSFailure('Unexpected number of feed_info records')
+            # Only the time zone matters to every command. problem() checks the other tables, so that damage
+            # to one stops the commands that need it and no others.
+            try:
+                self.info = self.read_info()
+            except DAMAGE:
+                self.info = []
             self.agencies = list(self.rows('agency.txt'))
             zones = {r['agency_timezone'] for r in self.agencies}
             if zones != {'Pacific/Auckland'}:
@@ -244,6 +244,16 @@ class Feed:
 
     def close(self):
         self.z.close()
+
+    def read_info(self):
+        info = list(self.rows('feed_info.txt', optional=True))
+        if len(info) > 10:
+            raise GTFSFailure('Unexpected number of feed_info records')
+        for row in info:
+            for field in ('feed_start_date', 'feed_end_date'):
+                if row.get(field):
+                    gtfs_date(row[field])
+        return info
 
     def rows(self, name, optional=False):
         if name not in self.z.namelist():
@@ -259,11 +269,13 @@ class Feed:
                     raise GTFSFailure(f'Malformed CSV row in {name}, line {reader.line_num}')
                 yield row
 
-    def serves_a_day(self):
-        """Whether any service runs on a day this feed says it covers."""
+    def serves_a_day(self, used):
+        """Whether any service that a trip uses runs on a day this feed says it covers."""
         first, last = self.validity()
         added, removed = set(), {}
         for row in self.rows('calendar_dates.txt', optional=True):
+            if row['service_id'] not in used:
+                continue
             day = gtfs_date(row['date'])
             if row['exception_type'] == '1':
                 added.add(day)
@@ -272,6 +284,8 @@ class Feed:
         if any(first <= day <= last for day in added):
             return True
         for row in self.rows('calendar.txt', optional=True):
+            if row['service_id'] not in used:
+                continue
             day, end = max(first, gtfs_date(row['start_date'])), min(last, gtfs_date(row['end_date']))
             weekdays = {n for n, name in enumerate(WEEKDAYS) if row[name] == '1'}
             while weekdays and day <= end:  # a week and the days removed at most, unless the range is shorter
@@ -353,11 +367,19 @@ class Feed:
 
         try:
             for name in (name for name in FIELDS if name in tables):  # each table comes after those its rows are checked against
-                for row in self.rows(name, optional=True):
+                empty = True
+                for row in self.rows(name, optional=name not in REQUIRED):
+                    empty = False
                     try:
                         read(name, row)
                     except (GTFSFailure, ValueError) as exc:
                         raise GTFSFailure(f'{name}: {exc}') from exc
+                if empty and name in REQUIRED:
+                    raise GTFSFailure(f'GTFS table is empty: {name}')
+            if 'feed_info.txt' in tables:
+                self.read_info()
+            if 'calendar.txt' in tables and not {'calendar.txt', 'calendar_dates.txt'}.intersection(self.z.namelist()):
+                raise GTFSFailure('GTFS ZIP needs calendar.txt or calendar_dates.txt')
             whole = [('stops.txt', 'parent_station not in the table', parents - {''} - ids['stops.txt']),
                      ('trips.txt', 'service_id not in the calendars', used_services - services - calendars),
                      ('trips.txt', 'no rows in stop_times.txt for trip', ids['trips.txt'] - times.keys()),
@@ -374,10 +396,10 @@ class Feed:
             for name, fault, found in whole:
                 if found and needs.get(fault, name) in tables:
                     raise GTFSFailure(f"{name}: {fault}: {', '.join(map(repr, sorted(found)[:3]))}" + (f' and {len(found) - 3} more' if len(found) > 3 else ''))
-            if 'calendar.txt' in tables and not self.serves_a_day():
-                raise GTFSFailure('calendar.txt and calendar_dates.txt: no service runs on any day from {} to {}, the dates this feed covers'
+            if 'calendar.txt' in tables and not self.serves_a_day(used_services):
+                raise GTFSFailure('calendar.txt and calendar_dates.txt: no service with trips runs on any day from {} to {}, the dates this feed covers'
                                   .format(*(day.isoformat() for day in self.validity())))
-        except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
+        except DAMAGE as exc:
             return str(exc)
         return None
 
@@ -425,11 +447,20 @@ class Feed:
             self._validity = start, end
         return self._validity
 
+    def dates(self):
+        """validity(), or what feed_info says, or None for each, where the calendars are too damaged to tell."""
+        try:
+            return self.validity()
+        except DAMAGE:
+            starts, ends = ([gtfs_date(r[field]) for r in self.info if r.get(field)] for field in ('feed_start_date', 'feed_end_date'))
+            return min(starts, default=None), max(ends, default=None)
+
     def expired(self):
-        return self.validity()[1] < nz_today()
+        end = self.dates()[1]
+        return end is not None and end < nz_today()
 
     def expiry(self):
-        return (f'expired timetable: {self.key} ended on {self.validity()[1].isoformat()} and '
+        return (f'expired timetable: {self.key} ended on {self.dates()[1].isoformat()} and '
                 'its publisher has not posted a newer one at this URL; no current schedule is available')
 
     def require_current(self):
@@ -439,9 +470,13 @@ class Feed:
     def warnings(self):
         warnings = []
         if not self.info:
-            warnings.append('Source has no feed_info.txt; latest_data is not stated.')
-        if self.validity()[0] > nz_today():
-            warnings.append(f'Timetable starts on {self.validity()[0].isoformat()}; it is not in force yet.')
+            state = 'feed_info.txt cannot be read' if 'feed_info.txt' in self.z.namelist() else 'Source has no feed_info.txt'
+            warnings.append(f'{state}; latest_data is not stated.')
+        start, end = self.dates()
+        if end is None:
+            warnings.append('The dates this timetable covers cannot be read, so it may be out of date.')
+        if start and start > nz_today():
+            warnings.append(f'Timetable starts on {start.isoformat()}; it is not in force yet.')
         if self.not_cached:
             warnings.append(self.not_cached)
         source = FEEDS[self.key]
@@ -545,7 +580,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
                               last_modified=meta.get('last_modified'))
                 identity = fingerprint(cached.z.fp)
                 # An expired timetable is re-requested in case a new one is out.
-                if all(meta.get(k) == v for k, v in identity.items()) and not cached.expired():
+                if all(meta.get(k) == v for k, v in identity.items()) and cached.validity()[1] >= nz_today():
                     return cached
         except (ValueError, TypeError, KeyError, GTFSFailure, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, csv.Error):
             pass  # Invalid or obsolete caches are downloaded again, never served silently.
@@ -826,12 +861,13 @@ def departures(feed, args):
     if starts.astimezone(timezone.utc).astimezone(NZ).replace(tzinfo=None) != starts.replace(tzinfo=None):
         starts = starts.replace(hour=3, minute=0, second=0)
     from_instant = starts.timestamp()
-    services = active[day]
     calendar_day = args.calendar_day
     route_index = {r['route_id']: r for r in route_rows(feed)}
     trip_index = {r['trip_id']: {k: r.get(k, '') for k in
                   ('trip_id', 'route_id', 'service_id', 'trip_headsign', 'direction_id')}
                   for r in feed.rows('trips.txt') if r['service_id'] in set().union(*active.values())}
+    # A calendar can hold services that no trip uses. Those run nothing.
+    services = active[day] & {trip['service_id'] for trip in trip_index.values()}
     frequency_ids = {r['trip_id'] for r in feed.rows('frequencies.txt', optional=True)}
     last_sequence, blanks = {}, []
     for row in feed.rows('stop_times.txt'):

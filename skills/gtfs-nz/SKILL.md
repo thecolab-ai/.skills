@@ -115,7 +115,7 @@ leave after 23:00 the night before it starts, and the repeated hour when it ends
 
 **Damaged timetables are not saved.** Each download is checked for unreadable
 values, repeated rows, broken links between its tables (such as departures of an
-unknown trip), trips whose times run backwards, and calendars with no service on any
+unknown trip), trips whose times run backwards, and calendars that run no trip on any
 day the feed covers. `feeds` then reports `invalid` (exit 6 when no feed it checked is
 available). A command that needs a damaged table exits 6 too. One that does not still
 answers, with a warning: pass it on.

@@ -461,12 +461,16 @@ def fixture_checks():
                 with zipfile.ZipFile(changed, 'w') as z:
                     for n, data in tables.items():
                         z.writestr(n, content if n == 'stops.txt' else data)
+                test = cli.Feed(changed, 'at', source['retrieved_at'])
                 try:
-                    cli.Feed(changed, 'at', source['retrieved_at'])
+                    test.unreadable = test.problem()
+                    cli.require_sound(test, 'stops')
                 except cli.GTFSFailure as exc:
                     check(exc.code == 6, 'malformed CSV headers or row widths fail explicitly')
                 else:
                     raise AssertionError('malformed CSV must fail')
+                finally:
+                    test.close()
             # Seed fresh cache with a real fixture and exercise expiry using a mocked network transport.
             cached = tmp / 'cache'; cached.mkdir()
             (cached / 'at.zip').write_bytes(current_bytes())
@@ -479,13 +483,13 @@ def fixture_checks():
                 finally:
                     test.close()
             # A damaged table inside an intact ZIP: a saved copy is downloaded again, and a new one is refused.
-            for member in ('stops.txt', 'calendar.txt'):
+            for member, command in (('stops.txt', ['stops']), ('calendar.txt', ['departures', '--stop', source['stop_id']])):
                 broken = damaged_zip(current_bytes(), member)
                 with tempfile.TemporaryDirectory() as fresh:
                     folder = Path(fresh)
                     with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *_a, **_k: io.BytesIO(broken)), \
                             contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()) as failed:
-                        code = cli.main(['stops', '--feed', 'at', '--cache-dir', fresh, '--json'])
+                        code = cli.main([*command, '--feed', 'at', '--cache-dir', fresh, '--json'])
                     check(code == 6 and 'Traceback' not in failed.getvalue() and 'error' in json.loads(shown.getvalue() or failed.getvalue()),
                           f'damaged {member} in a download is exit 6')
                     (folder / 'at.zip').write_bytes(broken)
@@ -725,7 +729,7 @@ def fixture_checks():
                 tables = {'calendar.txt': [dict(service_id=s, start_date=a, end_date=b, **week(days)) for s, a, b, days in calendar],
                           'calendar_dates.txt': [dict(service_id=s, date=d, exception_type=e) for s, d, e in dates]}
                 feed.rows = lambda name, optional=False: iter(tables[name])
-                return feed.serves_a_day()
+                return feed.serves_a_day({'a', 'b'})
             daily, window = cli.WEEKDAYS, ('20261221', '20261225')  # Monday to Friday
             for calendar, dates, wanted in (
                     ([('a', '20261201', '20261220', daily), ('b', '20261226', '20270131', daily)], [], False),
@@ -744,7 +748,7 @@ def fixture_checks():
                     (edited('shapes.txt', again()), 'repeated shape_pt_sequence in shape'),
                     (edited('shapes.txt', one_point), 'fewer than two points in shapes.txt'),
                     (without_shapes(current_bytes()), 'fewer than two points in shapes.txt'),
-                    (only_dates(edited('calendar_dates.txt', around)), 'no service runs on any day from 2099-01-10 to 2099-01-20'),
+                    (only_dates(edited('calendar_dates.txt', around)), 'no service with trips runs on any day from 2099-01-10 to 2099-01-20'),
                     (edited('feed_info.txt', lambda rows: rows[0].update(feed_start_date='21000101', feed_end_date='21010101')), 'share no service dates')]:
                 with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(body)):
                     code, out = run_main('feeds', '--feed', 'at', '--refresh', '--cache-dir', str(clean))
@@ -757,13 +761,63 @@ def fixture_checks():
                         check('cannot be trusted' not in json.dumps(out), f'departures do not need: {words}')
                     else:
                         check(code == 6 and words in out['error']['message'], f'departures refuses a timetable with: {words}')
-                    if 'share no' not in words:
+                    if words:
                         code, out = run_main('stops', '--feed', 'at', '--limit', '1', '--refresh', '--cache-dir', str(clean))
                         check(code == 0 and any('cannot be read' in w for w in out['meta']['warnings']), f'stops answers, with a warning: {words}')
                     if 'shape' in words:
                         code, out = run_main('shapes', '--feed', 'at', '--route', route_with_shape, '--refresh', '--cache-dir', str(clean))
                         check(code == 6 and words in out['error']['message'], f'shapes refuses: {words}')
                 check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'{words}: the good copy is kept')
+            # Regression: a bad header or a missing table stopped every command, not only the ones that need it.
+            def headless(table):
+                first, _, rest = good_tables[table].partition(b'\n')
+                return with_table(table, b'broken' + first.replace(b',', b',broken') + b'\n' + rest)
+            def without(*tables):
+                out = io.BytesIO()
+                with zipfile.ZipFile(out, 'w') as z:
+                    for n, content in good_tables.items():
+                        if n not in tables:
+                            z.writestr(n, content)
+                return out.getvalue()
+            def answers(body, *argv):
+                with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(body)):
+                    return run_main(*argv, '--feed', 'at', '--refresh', '--cache-dir', str(clean))
+            calendars = ('calendar.txt', 'calendar_dates.txt')
+            for body, table, well in ((headless('routes.txt'), 'routes.txt', ('stops',)), (without('routes.txt'), 'routes.txt', ('stops',)),
+                                      (headless('stops.txt'), 'stops.txt', ('routes', 'trips')), (without('stop_times.txt'), 'stop_times.txt', ('stops', 'routes', 'trips')),
+                                      (headless('calendar.txt'), 'calendar.txt', ('stops', 'routes', 'trips')), (without(*calendars), 'calendar.txt', ('stops', 'routes', 'trips')),
+                                      (headless('feed_info.txt'), 'feed_info.txt', ('stops', 'routes', 'trips'))):
+                for command in ('stops', 'routes', 'trips', 'departures', 'feeds'):
+                    more = {'trips': ('--route', route_with_shape), 'departures': ('--stop', stop)}.get(command, ())
+                    code, out = answers(body, command, *more)
+                    if command in well:
+                        check(code == 0 and out['results'] and any('cannot be read' in w and table in w for w in out['meta']['warnings']), f'{command} answers without {table}')
+                    else:
+                        check(code == 6 and table in out['error']['message'], f'{command} refuses without {table}: {out}')
+                check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'without {table} the good copy is kept')
+            # With the calendars unreadable, feed_info still says when the timetable ended.
+            with mock.patch.object(cli, 'nz_today', return_value=cli.date(9999, 12, 31)):
+                check(answers(headless('calendar.txt'), 'stops')[0] == 5, 'an expired timetable with unreadable calendars is still expired')
+            nothing = io.BytesIO()
+            with zipfile.ZipFile(io.BytesIO(headless('calendar.txt'))) as broken_zip, zipfile.ZipFile(nothing, 'w') as z:
+                for n in broken_zip.namelist():
+                    if n != 'feed_info.txt':
+                        z.writestr(n, broken_zip.read(n))
+            code, out = answers(nothing.getvalue(), 'stops')
+            check(code == 0 and any('may be out of date' in w for w in out['meta']['warnings']), 'unknown dates are said')
+            # Regression: a service no trip uses made a timetable where nothing runs look available.
+            def idle(rows):
+                for row in rows:
+                    row.update({name: '0' for name in cli.WEEKDAYS})
+                rows.append({**rows[-1], 'service_id': 'unused', **{name: '1' for name in cli.WEEKDAYS}})
+            spare = {'calendar.txt': edited('calendar.txt', idle), 'calendar_dates.txt': edited('calendar_dates.txt', lambda rows: [{**rows[0], 'service_id': 'unused', 'exception_type': '1'}])}
+            stalled = io.BytesIO()
+            with zipfile.ZipFile(stalled, 'w') as z:
+                for n, content in good_tables.items():
+                    z.writestr(n, zipfile.ZipFile(io.BytesIO(spare[n])).read(n) if n in spare else content)
+            for argv in (('feeds',), ('departures', '--stop', stop)):
+                code, out = answers(stalled.getvalue(), *argv)
+                check(code == 6 and 'no service with trips runs' in out['error']['message'], f'{argv[0]} refuses a timetable where no trip runs')
             # A publisher that supplies no shapes at all is fine.
             plain = without_shapes(edited('trips.txt', lambda rows: [r.update(shape_id='') for r in rows] and None))
             with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(plain)):
