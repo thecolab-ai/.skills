@@ -57,7 +57,7 @@ A wrong withholding period puts residues in food.
 
 - The register covers products registered under the ACVM Act. Some products are exempt from registration, so "no match" is not proof that a product is illegal.
 - The pack in the user's hand may be older than the approved label.
-- Registrant names that may belong to a private person are withheld.
+- Registrant names are shown as the public register prints them. Addresses are not returned.
 - Check `latest_data` for the register's own update time. A warning appears after 7 days without an update.
 
 Terms: MPI publishes under CC BY 4.0 unless stated otherwise. Label wording may belong to the company, so quote short passages and link. Details, field meanings and PDF limits are in [source notes](references/source-notes.md). Tests: `scripts/test_contract.py` and `scripts/smoke_test.py`.

@@ -23,12 +23,6 @@ COLUMNS = ["Registration No", "Trade Name", "Product Type", "Registrant Name", "
 REGNO = re.compile(r"[A-Z]\d{6}")
 STALE_DAYS = 7
 MAX_LABELS = 6
-WITHHELD = "name withheld: not identified as an organisation"
-ORGANISATION = re.compile(
-    r"\b(?:limited|ltd|inc|incorporated|pty|plc|llc|gmbh|corp\w*|company|co|council|trust|board|institute|"
-    r"university|nz|new zealand|zealand|ministry|department|services|solutions|products|lawyers|accountants|"
-    r"laboratories|pharma\w*|sciences?|technolog\w*|trading|consulting|industries|group|holdings|"
-    r"bvba|ag|cc|lp|sas|sa|nv|bv|spa|se|as|aps|ltda|international)\b", re.I)
 TOPICS = {
     # Words a label uses for each topic. Lines are quoted, never interpreted.
     "withholding": r"with-?\s?h?olding|withdrawal (?:period|time)|\bw\.?h\.?ps?\b|pre-?harvest interval|\bPHI\b",
@@ -46,13 +40,9 @@ def stateless(url: str) -> str:
     return re.sub(r";jsessionid=[^?#]*", "", html.unescape(url))
 
 
-def organisation(name: str) -> str | None:
-    """Names that could be a private person are not repeated."""
-    name = " ".join(name.split())
-    if not name:
-        return None
-    plain = re.sub(r"\b(\w)\.\s?(?=\w\b)", r"\1", name)
-    return name if " " not in name or ORGANISATION.search(name) or ORGANISATION.search(plain) else WITHHELD
+def published_name(name: str) -> str | None:
+    """The name as the register prints it, or None when it is blank."""
+    return " ".join(name.split()) or None
 
 
 def iso(value: str, pattern: str) -> str:
@@ -112,7 +102,7 @@ def parse_register(body: bytes, date_column: str) -> OrderedDict:
             raise SkillError(6, f"source format changed: register row {number} has no valid registration number or name")
         item = products.setdefault(reg, {
             "registration_no": reg, "trade_name": name, "product_types": [], "active_ingredients": [],
-            "registrant": organisation(registrant), "nz_agent": organisation(agent),
+            "registrant": published_name(registrant), "nz_agent": published_name(agent),
             "registration_date" if date_column.endswith("registration") else "cancellation_date": iso(when, "%d/%m/%Y") if when else None,
             "condition_ids": []})
         active = {"ingredient": ingredient or None, "content": content or None, "unit": unit or None}
@@ -163,7 +153,7 @@ def cmd_search(args) -> Answer:
     if not text:
         raise SkillError(2, "give some text to search for")
     matches = [p for p in products.values() if (kind is None or kind in p["product_types"])
-               and (text in p["trade_name"].lower() or text == p["registration_no"].lower() or (p["registrant"] != WITHHELD and text in (p["registrant"] or "").lower()))]
+               and (text in p["trade_name"].lower() or text == p["registration_no"].lower() or text in (p["registrant"] or "").lower())]
     return listing(matches, args, info, retrieved)
 
 
@@ -219,7 +209,7 @@ def parse_details(page: str, reg: str) -> dict:
     registered = fields.get("registration date")
     return {
         "registration_no": reg, "trade_name": fields["trade name"], "status": fields["status"],
-        "registrant": organisation(fields.get("registrant name", "")),
+        "registrant": published_name(fields.get("registrant name", "")),
         "registration_date": iso(registered, "%d-%m-%Y") if registered else None,
         "product_types": [text_of(x) for x in re.findall(r'<div class="itemRow">(.*?)</div>', panes["product types"], re.S)],
         "active_ingredients": [dict(zip(("ingredient", "content", "unit"), (c or None for c in row))) for row in table[1:]],
