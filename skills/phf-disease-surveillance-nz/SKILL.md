@@ -49,7 +49,7 @@ python3 scripts/cli.py wastewater --region auckland --json
 - **The disease data is yearly and arrives the following year.** It cannot answer "is there an outbreak now?". Say so, and point to the [PHF Science dashboards](https://www.phfscience.nz/digital-library/notifiable-disease-dashboard/).
 - `--by district` uses the former district health board areas.
 - Wastewater figures are virus **levels**, not cases or people. `population_covered` is the people living in the sewage areas tested, about 2.3 million nationally.
-- Weekly testing stopped in ten regions in mid-2024. Asking for one gives old figures and a `STALE` warning, which you must repeat.
+- Weekly testing stopped in eleven regions in mid-2024. Asking for one gives old figures and a `STALE` warning, which you must repeat.
 - COVID-19 variants are left out: the source's "last two weeks" file was last changed in December 2024.
 - Not medical advice. For symptoms or vaccination, contact Healthline (0800 611 116) or a GP.
 
