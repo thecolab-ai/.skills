@@ -15,7 +15,7 @@ metadata:
   thecolab.risk: "medium"
   thecolab.cache_ttl: "24h"
   thecolab.schema_version: "1"
-  thecolab.skill_type: "html-readonly"
+  thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://selectcommittees.parliament.nz/"
   thecolab.allowed_domains: "selectcommittees.parliament.nz"
