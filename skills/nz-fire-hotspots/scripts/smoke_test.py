@@ -20,7 +20,11 @@ def main() -> int:
         print("[FAIL] fixture FIRMS parsing")
         return 1
     print("[PASS] fixture FIRMS parsing")
-    done = subprocess.run([sys.executable, str(CLI), "detections", "--limit", "3", "--json"], capture_output=True, text=True, timeout=130, check=False)
+    try:
+        done = subprocess.run([sys.executable, str(CLI), "detections", "--limit", "3", "--json"], capture_output=True, text=True, timeout=80, check=False)
+    except subprocess.TimeoutExpired:
+        print("[SKIP] live FIRMS files: network error: source did not answer in 80 seconds")
+        return 0
     try:
         payload = json.loads(done.stdout)
         if done.returncode in (4, 5):
