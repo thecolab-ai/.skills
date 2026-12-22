@@ -57,10 +57,12 @@ class RegisterTests(unittest.TestCase):
         self.assertIsNone(item["nz_agent"])
         self.assertEqual(item["active_ingredients"], [{"ingredient": "WATER", "content": None, "unit": None}])
 
-    def test_possible_private_names_are_withheld(self):
-        self.assertEqual(cli.parse_register(CSV, COLUMN)["P000001"]["registrant"], cli.WITHHELD)
-        for name in ("Bayer New Zealand Limited", "Zapi S.p.A", "Kela N.V.", "Ecrotek", "Department of Conservation"):
-            self.assertEqual(cli.organisation(name), name)
+    def test_registrant_names_are_returned_as_published(self):
+        registrant = cli.parse_register(CSV, COLUMN)["P000001"]["registrant"]
+        self.assertTrue(registrant)
+        self.assertIn(registrant.encode(), CSV)
+        self.assertEqual(cli.published_name("  Jane   Example "), "Jane Example")
+        self.assertIsNone(cli.published_name(" "))
 
     def test_changed_or_truncated_file_fails(self):
         for broken in (CSV.replace(b"Trade Name", b"Name"), CSV.replace(b',"g/litre"', b"", 1), CSV[:-40], b"<html>",
