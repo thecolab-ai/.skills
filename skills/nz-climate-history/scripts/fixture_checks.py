@@ -1,0 +1,191 @@
+"""Offline checks on small trimmed NOAA responses captured on 22 December 2026."""
+import contextlib
+import io
+import json
+import tempfile
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+import cli
+import climate
+import support
+from support import SkillError
+
+FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+FLOOD = (FIXTURES / "daily-flood.csv").read_bytes()
+HOURLY = (FIXTURES / "hourly-dunedin.psv").read_bytes()
+SEARCH = (FIXTURES / "search-daily.json").read_bytes()
+AUCKLAND, DUNEDIN = "NZM00093110", "NZM00093891"
+# Real Invercargill rows: NOAA's H flag on a zero means "0, or an amount that could not be calculated".
+AMBIGUOUS = b'''"STATION","DATE","PRCP","PRCP_ATTRIBUTES","TAVG","TAVG_ATTRIBUTES","TMAX","TMAX_ATTRIBUTES","TMIN","TMIN_ATTRIBUTES"
+"NZ000093844","2026-11-23","0.0","H,,2","18.6","H,,2","25.3","H,,2","14.4","H,,2"
+"NZ000093844","2026-11-25","0.2","H,,2",,,,,,
+'''
+
+
+def expect(code, action, *args):
+    try:
+        action(*args)
+    except SkillError as exc:
+        assert exc.code == code, (code, exc.code, str(exc))
+        return str(exc)
+    raise AssertionError(f"expected exit code {code}")
+
+
+def run(argv, answer):
+    """Run the CLI offline. answer(url) returns bytes or raises an nzfetch error."""
+    urls = []
+
+    def fake(url, **kwargs):
+        urls.append(url)
+        assert "@" not in kwargs["headers"]["User-Agent"]
+        return answer(url), "", url
+
+    out = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
+            mock.patch.object(support.nzfetch, "fetch_bytes", fake), \
+            mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    return code, json.loads(out.getvalue()), urls
+
+
+def check_daily():
+    result = climate.parse_daily(FLOOD, AUCKLAND, date(2023, 1, 24), date(2023, 1, 31))
+    rain = result["summary"]["rain_mm"]
+    # 24 and 31 January are absent, and the 238.5 mm flood day failed NOAA's outlier check.
+    assert (rain["days_with_data"], rain["days_without_data"], rain["days_reported_but_not_used"]) == (5, 3, 1)
+    assert rain["total_mm_of_days_with_data"] == 65.7
+    assert rain["dates_without_data"] == ["2023-01-24", "2023-01-27", "2023-01-31"]
+    assert rain["reported_but_not_used"] == [
+        {"date": "2023-01-27", "reported_value": 238.5, "reason": "failed climatological outlier check"}]
+    rows = {row["date"]: row for row in result["days"]}
+    assert len(rows) == 8 and rows["2023-01-24"]["rain_mm"] is None and rows["2023-01-25"]["rain_mm"] == 0.0
+    assert rows["2023-01-27"]["rain_mm"] is None and "238.5" in rows["2023-01-27"]["notes"][0]
+    assert rows["2023-01-27"]["temp_max_c"] is None and rows["2023-01-27"]["temp_min_c"] == 17.1
+    assert result["coverage"]["status"] == "partial"
+
+    unclear = climate.parse_daily(AMBIGUOUS, "NZ000093844", date(2026, 11, 23), date(2026, 11, 25))
+    rain = unclear["summary"]["rain_mm"]
+    assert rain["days_with_data"] == 1 and rain["total_mm_of_days_with_data"] == 0.2
+    assert unclear["days"][0]["rain_mm"] is None and "could not be calculated" in rain["reported_but_not_used"][0]["reason"]
+    partial = FLOOD.replace(b'"39.1",",,S"', b'"39.1","A,,S"')
+    part = climate.parse_daily(partial, AUCKLAND, date(2023, 1, 25), date(2023, 1, 30))
+    assert part["summary"]["rain_mm"]["part_day_dates"] == ["2023-01-26"]
+
+
+def check_daily_failures():
+    span = (AUCKLAND, date(2023, 1, 25), date(2023, 1, 30))
+    header = FLOOD.splitlines()[0] + b"\n"
+    assert "not zero rain" in expect(5, climate.parse_daily, header, *span)
+    expect(6, climate.parse_daily, FLOOD.replace(b'"PRCP"', b'"RAIN"', 1), *span)
+    expect(6, climate.parse_daily, FLOOD.replace(b'"24.8"', b'"248"', 1), *span)  # tenths of a degree
+    expect(6, climate.parse_daily, FLOOD.replace(b'"39.1"', b'"wet"', 1), *span)
+    expect(6, climate.parse_daily, FLOOD, "NZ000093844", *span[1:])
+    expect(6, climate.parse_daily, FLOOD, AUCKLAND, date(2023, 1, 26), date(2023, 1, 27))
+    expect(6, climate.parse_daily, b"<html>down</html>", *span)
+
+
+def check_hourly():
+    day = date(2026, 10, 8)
+    result = climate.parse_hourly([HOURLY], DUNEDIN, day, day)
+    coverage = result["coverage"]
+    # The trimmed file starts at 20:00 UTC, which is 9 am on 8 October in NZ daylight time.
+    assert coverage["hours_in_range"] == 24 and coverage["status"] == "partial"
+    assert result["hours"][0]["time_local"] == "2026-10-08T09:00+13:00" == coverage["first_observation_local"]
+    assert result["hours"][-1]["time_utc"] == "2026-10-08T10:00:00Z"
+    assert coverage["hours_with_an_observation"] == 13  # 15 hours of file, two of them missing
+    six = next(row for row in result["hours"] if row["time_utc"] == "2026-10-08T06:00:00Z")
+    assert {"mm": 11.0, "period_hours": None, "source_field": "precipitation"} in six["rain_reports"]
+    assert "rain" not in " ".join(result["summary"]) and result["summary"]["wind_gust_ms"]["hours_with_data"] == 0
+
+    lines = HOURLY.decode().splitlines()
+    names = lines[0].split("|")
+    row = lines[3].split("|")
+    row[names.index("temperature_Quality_Code")] = "3"
+    flagged = climate.parse_hourly(["\n".join([lines[0], "|".join(row), lines[4]]).encode()], DUNEDIN, day, day)
+    assert flagged["hours"][0]["temperature_c"] is None
+    assert flagged["hours"][0]["reported_but_not_used"][0]["quality_code"] == "3"
+    assert flagged["summary"]["temperature_c"]["values_not_used"] == 1
+    assert climate._failed("5", "220") and not climate._failed("5", "335") and climate._failed("k", "335") and not climate._failed("1", "335")
+
+    # The day the clocks go forward has 23 hours.
+    spring = climate.parse_hourly([HOURLY], DUNEDIN, date(2026, 9, 27), day)
+    assert spring["coverage"]["hours_in_range"] == 12 * 24 - 1
+    assert spring["coverage"]["days_without_any_observation"] == ["2026-09-27/2026-10-07"]
+    expect(5, climate.parse_hourly, [HOURLY], DUNEDIN, date(2026, 1, 1), date(2026, 1, 2))
+    expect(6, climate.parse_hourly, [HOURLY.replace(b"|temperature|", b"|temp|", 1)], DUNEDIN, day, day)
+    expect(6, climate.parse_hourly, [HOURLY], AUCKLAND, day, day)
+    assert climate.station_zone(-43.8, -176.5) == "Pacific/Chatham" and climate.station_zone(-29.25, -177.9) == "Pacific/Auckland"
+
+
+def check_stations():
+    found = climate.parse_stations(SEARCH, "daily")
+    assert {row["station"] for row in found} == {"NZ000093012", AUCKLAND, "NZ000937470"}  # Norfolk Island dropped
+    kaitaia = next(row for row in found if row["station"] == "NZ000093012")
+    assert kaitaia["elements"]["rain_mm"]["to"] == "1998-12-28" and kaitaia["to"] == "2025-08-24"
+    assert "returned 4" in expect(6, climate.parse_stations, SEARCH.replace(b'"count": 4', b'"count": 40'), "daily")
+    expect(6, climate.parse_stations, b'{"hits": []}', "daily")
+    assert 490 < climate.distance_km(-36.85, 174.76, -41.29, 174.78) < 500
+
+
+def check_cli():
+    empty = b'{"count": 0, "results": []}'
+
+    def answer(url):
+        if "/search/" in url:
+            return empty if "-180" in url else SEARCH
+        if "/psv/" in url:
+            if "_2026.psv" in url:
+                return HOURLY
+            raise support.nzfetch.FetchError(f"HTTP 404 from {url}")
+        return FLOOD
+
+    code, payload, urls = run(["daily", "--station", AUCKLAND, "--from", "2023-01-25", "--to", "2023-01-30", "--summary"], answer)
+    record = payload["results"][0]
+    assert code == 0 and len(urls) == 3 and "days" not in record and record["coverage"]["days_with_data"]["rain_mm"] == 5
+    assert payload["meta"]["latest_data"] == "2023-01-30" and "licence" not in payload["meta"]
+    code, payload, _ = run(["hourly", "--station", DUNEDIN, "--from", "2026-10-08", "--to", "2026-10-08"], answer)
+    assert code == 0 and payload["meta"]["licence"] == "CC0-1.0"
+    code, payload, _ = run(["hourly", "--station", DUNEDIN, "--from", "2025-12-30", "--to", "2026-10-08"], answer)
+    assert code == 0 and payload["results"][0]["years_without_a_file"] == [2025]
+    code, payload, _ = run(["hourly", "--station", DUNEDIN, "--from", "2020-01-05", "--to", "2020-01-06"], answer)
+    assert code == 5 and payload["results"] == [] and "no hourly file" in payload["error"]["message"]
+    code, payload, _ = run(["stations", "--dataset", "daily", "--lat", "-44.5", "--lon", "169.9", "--limit", "1"], answer)
+    record = payload["results"][0]
+    assert (record["matching"], record["returned"], record["stations"][0]["station"]) == (3, 1, "NZ000937470")
+
+    # IDs with a digit in third place are the older half of the daily list. Kaitaia has no 2026 data: unknown, not zero.
+    header = FLOOD.splitlines()[0] + b"\n"
+    code, payload, _ = run(["daily", "--station", "NZ000093012", "--from", "2026-01-01", "--to", "2026-02-22"],
+                           lambda url: answer(url) if "/search/" in url else header)
+    assert code == 5 and "not zero rain" in payload["error"]["message"], payload
+
+    dates = ["--from", "2026-01-01", "--to", "2026-01-02"]
+    for argv in (
+        ["daily", "--station", DUNEDIN, *dates],  # hourly only
+        ["daily", "--station", "Auckland", *dates],
+        ["daily", "--station", "ASN00066062", *dates],
+        ["daily", "--station", AUCKLAND, "--from", "2026-01-02", "--to", "2026-01-01"],
+        ["daily", "--station", AUCKLAND, "--from", "2026-12-01", "--to", "2027-01-01"],
+        ["hourly", "--station", DUNEDIN, "--from", "2024-01-01", "--to", "2026-01-01"],
+        ["stations", "--search", "atlantis"], ["stations", "--lat", "-41"], ["stations", "--year", "2030"],
+    ):
+        code, payload, _ = run(argv, answer)
+        assert code == 2 and payload["error"]["type"] == "invalid_input" and payload["results"] == [], argv
+
+    def blocked(url):
+        raise support.nzfetch.RateLimited("busy", retry_after="120")
+
+    code, payload, _ = run(["stations"], blocked)
+    assert code == 4 and payload["error"]["type"] == "blocked" and payload["error"]["retry_after"] == "120"
+    assert run(["stations"], lambda url: empty)[0] == 5
+
+
+CHECKS = (check_daily, check_daily_failures, check_hourly, check_stations, check_cli)
+
+
+def check_all():
+    for check in CHECKS:
+        check()
+    return [check.__name__ for check in CHECKS]
