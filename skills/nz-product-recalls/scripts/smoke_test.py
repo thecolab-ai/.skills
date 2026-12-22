@@ -52,3 +52,10 @@ r=subprocess.run([sys.executable,str(S/"scripts"/"cli.py"),"latest","--limit","2
 if r.returncode==0:assert json.loads(r.stdout)["data"];print("[PASS] live Product Safety recall listing")
 elif r.returncode in {4,5}:print(f"[SKIP] network Product Safety unavailable: {r.stderr.strip()}")
 else:print(r.stderr,file=sys.stderr);raise SystemExit(1)
+r=subprocess.run([sys.executable,str(S/"scripts"/"cli.py"),"search","heater","--limit","1","--json"],capture_output=True,text=True,timeout=60)
+if r.returncode==0:
+    coverage=json.loads(r.stdout)["query"]["coverage"]
+    assert coverage["site_total"]>12 and coverage["listed"]==coverage["site_total"],coverage
+    print("[PASS] live Product Safety site search reads every page")
+elif r.returncode in {4,5}:print(f"[SKIP] network Product Safety unavailable: {r.stderr.strip()}")
+else:print(r.stderr,file=sys.stderr);raise SystemExit(1)

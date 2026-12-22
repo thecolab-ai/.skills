@@ -78,6 +78,51 @@ def _extract_div_by_class(text: str, class_name: str) -> str | None:
     return None
 
 
+_RESULT_SENTENCE = re.compile(
+    r'^Found ([\d,]+) results?(?: for "(?P<term>.*)")? in "(?P<category>[^"]*)"$', re.I
+)
+
+
+def parse_total(text: str) -> dict[str, object]:
+    """Read the site's own result sentence: its total, and the filters it says it applied."""
+    node = re.search(r'<p\b[^>]*class="[^"]*\brecalls__resultsentence\b[^"]*"[^>]*>(.*?)</p>', text, re.S | re.I)
+    match = _RESULT_SENTENCE.match(clean(node.group(1))) if node else None
+    if not match:
+        raise ValueError("Product Safety listing did not state its result total")
+    return {
+        "total": int(match.group(1).replace(",", "")),
+        "term": match.group("term"),
+        "category": match.group("category"),
+    }
+
+
+def parse_categories(text: str) -> dict[str, str]:
+    """Map the listing form's category labels to the site's category numbers."""
+    found = re.findall(
+        r'<input\b[^>]*\bname="category"[^>]*\bvalue="(\d+)"[^>]*>\s*<label\b[^>]*>(.*?)<span', text, re.S | re.I
+    )
+    categories = {clean(label): number for number, label in found}
+    if not categories:
+        raise ValueError("Product Safety listing did not contain its category filter")
+    return categories
+
+
+def site_terms(term: str) -> tuple[list[str], list[str]]:
+    """Split a query into words the site can find and words it cannot.
+
+    The site indexes text split on punctuation and omits single characters and
+    tokens that mix letters with digits. It answers "Found 0 results" for
+    "children's", "e-scooter" or "S2068" even when notices contain them, so
+    sending those unchanged would produce a false empty result.
+    """
+    usable: list[str] = []
+    unusable: list[str] = []
+    for token in re.findall(r"[^\W_]+", re.sub(r"['\u2019]s\b", "", term)):
+        mixed = any(char.isdigit() for char in token) and any(char.isalpha() for char in token)
+        (unusable if mixed or len(token) < 2 else usable).append(token)
+    return usable, unusable
+
+
 def parse_list(text: str, base: str, retrieved_at: str) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = []
     for block in re.findall(r'<article\b[^>]*class="[^"]*\brecall\b[^"]*".*?</article>', text, re.S | re.I):
