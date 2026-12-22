@@ -20,7 +20,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 import zipfile
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from zoneinfo import ZoneInfo
 
 from provenance import provenance, result_envelope, error_envelope, geojson_envelope
@@ -28,12 +29,16 @@ from provenance import provenance, result_envelope, error_envelope, geojson_enve
 TIMEOUT = 10
 MAX_DOWNLOAD = 128 * 1024 * 1024
 MAX_UNCOMPRESSED = 1024 * 1024 * 1024
+NZ = ZoneInfo('Pacific/Auckland')
+COPY_WARN_DAYS = 30
 DEFAULT_CACHE = Path(os.environ.get('GTFS_NZ_CACHE_DIR') or
                      Path(os.environ.get('XDG_CACHE_HOME') or Path.home() / '.cache') / 'thecolab-gtfs-nz')
 REGISTRY_URL = 'https://gtfs.at.govt.nz/gtfs.zip'
 REGISTRY_PUBLISHER = 'NZ public transport agencies'
 ALLOWED_DOMAINS = frozenset(('gtfs.at.govt.nz', 'static.opendata.metlink.org.nz',
-                            'wrcscheduledata.blob.core.windows.net', 'www.orc.govt.nz'))
+                            'wrcscheduledata.blob.core.windows.net', 'www.orc.govt.nz',
+                            'files.mobilitydatabase.org', 'au-gtfs.remix.com',
+                            'data.trilliumtransit.com'))
 FEEDS = {
     'at': {
         'name': 'Auckland Transport', 'publisher': 'Auckland Transport',
@@ -54,6 +59,40 @@ FEEDS = {
         'name': 'Orbus (Otago)', 'publisher': 'Otago Regional Council',
         'source_url': 'https://www.orc.govt.nz/transit/google_transit.zip',
         'licence': 'CC BY 4.0',
+    },
+    'metro': {
+        'name': 'Metro (Christchurch and Canterbury)', 'publisher': 'Environment Canterbury (Metro)',
+        # The official download needs a key, so this reads a public third-party copy.
+        'source_url': 'https://files.mobilitydatabase.org/mdb-1313/latest.zip',
+        'licence': 'CC BY 4.0',
+        'copy_host': 'Mobility Database',
+        'copy_of': 'Metro GTFS Static (official download needs a free key)',
+    },
+    'baybus': {
+        'name': 'Baybus (Bay of Plenty: Tauranga, Rotorua, Whakatāne)',
+        'publisher': 'Bay of Plenty Regional Council',
+        'source_url': 'https://au-gtfs.remix.com/boprc-nz-public.zip',
+        'licence': 'CC BY 4.0',
+    },
+    'gobay': {
+        'name': "goBay (Hawke's Bay: Napier, Hastings)", 'publisher': "Hawke's Bay Regional Council",
+        'source_url': 'https://data.trilliumtransit.com/gtfs/hbrc-nz/hbrc-nz.zip',
+        'licence': None,
+    },
+    'taranaki': {
+        'name': 'Taranaki buses (New Plymouth, Hāwera)', 'publisher': 'Taranaki Regional Council',
+        'source_url': 'https://data.trilliumtransit.com/gtfs/trc-nz/trc-nz.zip',
+        'licence': 'CC BY 4.0',
+    },
+    'ebus': {
+        'name': 'eBus (Nelson Tasman)', 'publisher': 'Nelson City Council and Tasman District Council',
+        'source_url': 'https://data.trilliumtransit.com/gtfs/nsn-nz/nsn-nz.zip',
+        'licence': None,
+    },
+    'citylink': {
+        'name': 'CityLink (Whangārei)', 'publisher': 'Northland Regional Council',
+        'source_url': 'https://au-gtfs.remix.com/nrc-nz-public.zip',
+        'licence': 'CityLink site terms: free for government and non-commercial use; commercial use needs permission',
     },
 }
 # Fields consumed by this reader; all upstream columns are preserved on records.
@@ -79,6 +118,11 @@ class GTFSFailure(Exception):
         self.retry_after = retry_after
 
 
+class ExpiredFeed(GTFSFailure):
+    def __init__(self, message):
+        super().__init__(message, 5)
+
+
 def utc_now():
     return datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
 
@@ -90,6 +134,16 @@ def gtfs_date(value):
         return datetime.strptime(value, '%Y%m%d').date()
     except ValueError as exc:
         raise GTFSFailure(f'Invalid GTFS date: {value!r}') from exc
+
+
+def nz_today():
+    return datetime.now(NZ).date()
+
+
+def local_clock(service_day, elapsed):
+    """NZ clock time for a GTFS time, which counts from noon minus 12 h (DST safe)."""
+    noon = datetime(service_day.year, service_day.month, service_day.day, 12, tzinfo=NZ)
+    return (noon.astimezone(timezone.utc) + timedelta(seconds=elapsed - 43200)).astimezone(NZ)
 
 
 def seconds(value):
@@ -150,10 +204,12 @@ def limit_arg(value):
 
 
 class Feed:
-    def __init__(self, path, key, retrieved_at, cached=False):
+    def __init__(self, path, key, retrieved_at, cached=False, last_modified=None):
         self.key = key
+        self.last_modified = last_modified
         self.retrieved_at = retrieved_at
         self.cached = cached
+        self._validity = None
         self.z = zipfile.ZipFile(path)
         try:
             names = self.z.namelist()
@@ -209,15 +265,58 @@ class Feed:
                 meta['latest_data'] = f'{min(starts).isoformat()}/{max(ends).isoformat()}'
             elif starts or ends:
                 meta['latest_data'] = (min(starts) if starts else max(ends)).isoformat()
+        if self.last_modified:
+            meta['source_last_modified'] = self.last_modified
+        if source.get('copy_host'):
+            meta['copy'] = {'host': source['copy_host'], 'copy_of': source['copy_of'],
+                            'copy_date': self.last_modified}
         return meta
+
+    def validity(self):
+        """Service dates the feed can answer for: feed_info narrowed by its own calendars."""
+        if self._validity is None:
+            starts, ends = [], []
+            for row in self.rows('calendar.txt', optional=True):
+                starts.append(gtfs_date(row['start_date']))
+                ends.append(gtfs_date(row['end_date']))
+            for row in self.rows('calendar_dates.txt', optional=True):
+                if row['exception_type'] == '1':
+                    starts.append(gtfs_date(row['date']))
+                    ends.append(gtfs_date(row['date']))
+            if not ends:
+                raise GTFSFailure('GTFS calendars contain no service dates')
+            start, end = min(starts), max(ends)
+            stated = [gtfs_date(r['feed_start_date']) for r in self.info if r.get('feed_start_date')]
+            if stated:
+                start = max(start, min(stated))
+            stated = [gtfs_date(r['feed_end_date']) for r in self.info if r.get('feed_end_date')]
+            if stated:
+                end = min(end, max(stated))
+            self._validity = start, end
+        return self._validity
+
+    def expired(self):
+        return self.validity()[1] < nz_today()
+
+    def require_current(self):
+        if self.expired():
+            raise ExpiredFeed(f'expired timetable: {self.key} ended on {self.validity()[1].isoformat()} and '
+                              'its publisher has not posted a newer one at this URL; no current schedule is available')
 
     def warnings(self):
         warnings = []
         if not self.info:
             warnings.append('Source has no feed_info.txt; latest_data is not stated.')
-        if self.info and self.info[0].get('feed_end_date'):
-            if gtfs_date(self.info[0]['feed_end_date']) < datetime.now(ZoneInfo('Pacific/Auckland')).date():
-                warnings.append('Feed validity has ended; schedules may be stale.')
+        if self.validity()[0] > nz_today():
+            warnings.append(f'Timetable starts on {self.validity()[0].isoformat()}; it is not in force yet.')
+        source = FEEDS[self.key]
+        if source.get('copy_host'):
+            when = f'copy dated {self.last_modified}' if self.last_modified else 'copy date not stated'
+            warnings.append(f"This is {source['copy_host']}'s copy of the {source['publisher']} timetable ({when}), "
+                            'not a download from the publisher, whose own URL needs a key.')
+            if self.last_modified and time.time() - datetime.fromisoformat(
+                    self.last_modified.replace('Z', '+00:00')).timestamp() > COPY_WARN_DAYS * 86400:
+                warnings.append(f'The copy is more than {COPY_WARN_DAYS} days old; recent timetable changes may be missing.')
         return warnings
 
     def output(self, records, total, **extra):
@@ -250,6 +349,15 @@ def error_meta(key=None):
                       licence=source.get('licence') if source else None)
 
 
+def last_modified(headers):
+    """Upstream file date as ISO UTC, or None when missing or unreadable."""
+    try:
+        value = parsedate_to_datetime(headers['Last-Modified'])
+        return value.astimezone(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z')
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
 def fingerprint(stream):
     """Hash the opened archive, so a concurrent replacement cannot change its identity."""
     position = stream.tell()
@@ -276,9 +384,11 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
             meta = json.loads(sidecar.read_text(encoding='utf-8'))
             fetched = datetime.fromisoformat(meta['retrieved_at'].replace('Z', '+00:00')).timestamp()
             if meta['source_url'] == FEEDS[key]['source_url'] and 0 <= time.time() - fetched < max_age:
-                cached = Feed(target, key, meta['retrieved_at'], cached=True)
+                cached = Feed(target, key, meta['retrieved_at'], cached=True,
+                              last_modified=meta.get('last_modified'))
                 identity = fingerprint(cached.z.fp)
-                if all(meta.get(k) == v for k, v in identity.items()):
+                # An expired timetable is re-requested in case a new one is out.
+                if all(meta.get(k) == v for k, v in identity.items()) and not cached.expired():
                     return cached
         except (ValueError, TypeError, KeyError, GTFSFailure, zipfile.BadZipFile, csv.Error):
             pass  # Invalid or obsolete caches are downloaded again, never served silently.
@@ -296,6 +406,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
             try:
                 with OPENER.open(request, timeout=TIMEOUT) as response:
                     retrieved_at = utc_now()
+                    modified = last_modified(getattr(response, 'headers', None))
                     size = 0
                     # Return after one buffered/socket read so a dripping response
                     # still lets the loop check the download deadline.
@@ -323,7 +434,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
                 # Never echo exception URLs: a transport might contain proxy credentials.
                 raise GTFSFailure(f'network error: could not download {key} (10 s socket timeout)', 5) from exc
         try:
-            candidate = Feed(temporary, key, retrieved_at)
+            candidate = Feed(temporary, key, retrieved_at, last_modified=modified)
         except (UnicodeError, csv.Error) as exc:
             raise GTFSFailure('Could not parse GTFS tables; expected UTF-8 CSV', 6) from exc
         identity = fingerprint(candidate.z.fp)
@@ -333,7 +444,8 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
         candidate.z.filename = str(target)
         with tempfile.NamedTemporaryFile(dir=directory, mode='w', encoding='utf-8', delete=False) as f:
             metadata_temp = Path(f.name)
-            json.dump({'source_url': FEEDS[key]['source_url'], 'retrieved_at': retrieved_at, **identity}, f)
+            json.dump({'source_url': FEEDS[key]['source_url'], 'retrieved_at': retrieved_at,
+                       'last_modified': modified, **identity}, f)
         os.replace(metadata_temp, sidecar)
         metadata_temp = None
         result = candidate
@@ -460,7 +572,7 @@ def trips(feed, args):
 
 
 def departures(feed, args):
-    day = date.fromisoformat(args.date) if args.date else datetime.now(ZoneInfo('Pacific/Auckland')).date()
+    day = date.fromisoformat(args.date) if args.date else nz_today()
     threshold = seconds(args.time)
     all_stops = list(feed.rows('stops.txt'))
     matches = [s for s in all_stops if s['stop_id'] == args.stop]
@@ -472,11 +584,19 @@ def departures(feed, args):
     stop = matches[0]
     included = {stop['stop_id']}
     included.update(s['stop_id'] for s in all_stops if s.get('parent_station') == stop['stop_id'])
-    services = active_services(feed, day)
+    start, end = feed.validity()
+    if not start <= day <= end:
+        raise GTFSFailure(f'Service date {day.isoformat()} is outside this timetable, which covers '
+                          f'{start.isoformat()} to {end.isoformat()}; its services are unknown', 2)
+    previous = day - timedelta(days=1)
+    has_previous = previous >= start
+    active = {day: active_services(feed, day), previous: active_services(feed, previous) if has_previous else set()}
+    services = active[day]
+    calendar_day = args.calendar_day
     route_index = {r['route_id']: r for r in route_rows(feed)}
     trip_index = {r['trip_id']: {k: r.get(k, '') for k in
                   ('trip_id', 'route_id', 'service_id', 'trip_headsign', 'direction_id')}
-                  for r in feed.rows('trips.txt') if r['service_id'] in services}
+                  for r in feed.rows('trips.txt') if r['service_id'] in services | active[previous]}
     frequency_ids = {r['trip_id'] for r in feed.rows('frequencies.txt', optional=True)}
     last_sequence = {}
     for row in feed.rows('stop_times.txt'):
@@ -486,37 +606,58 @@ def departures(feed, args):
             raise GTFSFailure('Frequency-based departures at this stop are unsupported', 7)
         sequence = int(row['stop_sequence'])
         last_sequence[row['trip_id']] = max(sequence, last_sequence.get(row['trip_id'], sequence))
-    untimed = 0
+    untimed = after_midnight = 0
+
     def matching():
-        nonlocal untimed
+        nonlocal untimed, after_midnight
         for row in feed.rows('stop_times.txt'):
             if row['stop_id'] not in included or row['trip_id'] not in trip_index:
                 continue
             if row.get('pickup_type') == '1':
                 continue  # No passenger boarding at this stop.
+            trip = trip_index[row['trip_id']]
             if not row['departure_time']:
-                untimed += 1
+                untimed += trip['service_id'] in services
                 continue  # No invented interpolation for intermediate stops.
             when = seconds(row['departure_time'])
-            if when < threshold:
-                continue
-            trip = trip_index[row['trip_id']]
             route = route_index.get(trip['route_id'])
             if route is None:
                 raise GTFSFailure('Trip refers to an unknown route_id')
-            yield {**row, **trip, 'route_short_name': route.get('route_short_name', ''),
-                   'route_type': route['route_type'], 'scheduled_seconds': when,
-                   'service_date': day.isoformat(), 'timezone': 'Pacific/Auckland',
-                   'scheduled': True, 'terminates': int(row['stop_sequence']) == last_sequence[row['trip_id']]}
-    records, total = bounded(matching(), args.limit, lambda r: r['scheduled_seconds'])
+            for service_day, ids in active.items():
+                if trip['service_id'] not in ids:
+                    continue
+                local = local_clock(service_day, when)
+                in_calendar_day = (local.date() == day and
+                                   local.hour * 3600 + local.minute * 60 + local.second >= threshold)
+                if service_day == previous and in_calendar_day and not calendar_day:
+                    after_midnight += 1
+                if not (in_calendar_day if calendar_day else service_day == day and when >= threshold):
+                    continue
+                yield {**row, **trip, 'route_short_name': route.get('route_short_name', ''),
+                       'route_type': route['route_type'], 'scheduled_seconds': when,
+                       'service_date': service_day.isoformat(), 'timezone': 'Pacific/Auckland',
+                       'local_departure': local.isoformat(timespec='seconds'),
+                       'scheduled': True, 'terminates': int(row['stop_sequence']) == last_sequence[row['trip_id']]}
+    records, total = bounded(matching(), args.limit,
+                             lambda r: datetime.fromisoformat(r['local_departure']).timestamp())
+    exceptions = [r['exception_type'] for r in feed.rows('calendar_dates.txt', optional=True)
+                  if r['date'] == day.strftime('%Y%m%d')]
     out = feed.output(records, total, service_date=day.isoformat(), time=args.time,
+                      date_mode='calendar_day' if calendar_day else 'service_date',
                       stop=stop, included_stop_ids=sorted(included),
-                      active_service_count=len(services), untimed_stop_times=untimed)
-    if feed.info:
-        start = feed.info[0].get('feed_start_date')
-        end = feed.info[0].get('feed_end_date')
-        if (start and day < gtfs_date(start)) or (end and day > gtfs_date(end)):
-            out['meta']['warnings'].append('Requested service date is outside the stated feed_info validity range.')
+                      active_service_count=len(services), untimed_stop_times=untimed,
+                      calendar_exceptions={'added': exceptions.count('1'), 'removed': exceptions.count('2')})
+    warnings = out['meta']['warnings']
+    if not services:
+        warnings.append(f'The timetable has no services at all on service date {day.isoformat()}'
+                        + (' (removed by calendar exceptions, as on a public holiday).' if '2' in exceptions else '.'))
+    elif not total:
+        warnings.append('Services run on this date, but none is scheduled to pick up at this stop from the requested time.')
+    if after_midnight:
+        warnings.append(f'{after_midnight} departure(s) in the early hours of {day.isoformat()} belong to the previous '
+                        'service date and are not listed; add --calendar-day to include them.')
+    if not has_previous and (calendar_day or threshold < 6 * 3600):
+        warnings.append(f'After-midnight trips from {previous.isoformat()} are unknown: this timetable starts on {start.isoformat()}.')
     if frequency_ids:
         out['meta']['warnings'].append('Feed has frequency-based trips elsewhere; no frequency expansion applied.')
     if untimed:
@@ -590,7 +731,9 @@ def feed_status(args):
         try:
             feed = get_feed(key, args.cache_dir, args.max_age, refresh=args.refresh)
             try:
-                meta.update(feed.provenance(), status='available', cached=feed.cached,
+                meta.update(feed.provenance())
+                feed.require_current()
+                meta.update(status='available', cached=feed.cached,
                             zip_bytes=os.fstat(feed.z.fp.fileno()).st_size,
                             tables=feed.z.namelist(), warnings=feed.warnings())
             finally:
@@ -598,7 +741,7 @@ def feed_status(args):
         except (GTFSFailure, zipfile.BadZipFile, UnicodeError, csv.Error, ValueError, OSError, EOFError) as exc:
             code = exc.code if isinstance(exc, GTFSFailure) else 6
             message = str(exc) if isinstance(exc, GTFSFailure) else 'Invalid GTFS archive or cache'
-            meta.update(status='blocked' if code == 4 else 'unavailable' if code == 5 else 'invalid',
+            meta.update(status='expired' if isinstance(exc, ExpiredFeed) else 'blocked' if code == 4 else 'unavailable' if code == 5 else 'invalid',
                         error=error_envelope(code, message, {},
                               retry_after=exc.retry_after if isinstance(exc, GTFSFailure) else None)['error'])
         records.append(meta)
@@ -662,6 +805,8 @@ def parser(argv=None):
             s.add_argument('--stop', required=True, help='exact stop_id or unambiguous stop_code; stations include child stops')
             s.add_argument('--date', help='GTFS service date YYYY-MM-DD (default today in NZ)')
             s.add_argument('--time', default='00:00', help='inclusive minimum GTFS time HH:MM[:SS]; supports 24+ hours')
+            s.add_argument('--calendar-day', action='store_true',
+                           help="treat --date as a clock day, midnight to midnight, including the previous service date's after-midnight trips")
     return p
 
 
@@ -676,7 +821,7 @@ def human(out):
             print(f"{row['feed']}: {row['name']} — {row['status']}; {json.dumps(row.get('latest_data', {}))}")
         elif 'departure_time' in row:
             terminal = ' (terminal arrival)' if row['terminates'] else ''
-            print(f"{row['departure_time']}  {row['route_short_name']}  {row['trip_headsign']}  stop={row['stop_id']}{terminal}")
+            print(f"{row['local_departure'][:16].replace('T', ' ')}  ({row['departure_time']})  {row['route_short_name']}  {row['trip_headsign']}  stop={row['stop_id']}{terminal}")
         elif 'stop_name' in row:
             print(f"{row['stop_id']}  {row['stop_name']}  {row['stop_lon']},{row['stop_lat']}")
         elif 'route_type' in row:
@@ -698,13 +843,15 @@ def main(argv=None):
             try:
                 if args.date:
                     date.fromisoformat(args.date)
-                seconds(args.time)
+                if seconds(args.time) >= 86400 and args.calendar_day:
+                    raise ValueError('--calendar-day needs a clock time before 24:00')
             except ValueError as exc:
                 raise GTFSFailure('Invalid service date or time: ' + str(exc), 2) from exc
         if args.command == 'feeds':
             out = feed_status(args)
         else:
             feed = get_feed(args.feed, args.cache_dir, args.max_age, args.refresh)
+            feed.require_current()
             out = {'stops': stops, 'routes': routes, 'trips': trips,
                    'departures': departures, 'shapes': shapes}[args.command](feed, args)
         if machine:

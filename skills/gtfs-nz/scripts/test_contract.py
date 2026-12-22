@@ -47,6 +47,145 @@ def modified_zip(path, changes):
                 target.writestr(name, source.read(name))
 
 
+def current_bytes(end='20991231'):
+    """The AT capture with its end dates moved, so the suite does not start failing when the capture expires."""
+    target = io.BytesIO()
+    with zipfile.ZipFile(FIXTURES / 'at-sample.zip') as source, zipfile.ZipFile(target, 'w') as out:
+        for name in source.namelist():
+            data = source.read(name)
+            column = {'feed_info.txt': 'feed_end_date', 'calendar.txt': 'end_date'}.get(name)
+            if column:
+                reader = csv.DictReader(io.StringIO(data.decode('utf-8-sig')))
+                rows = [{**row, column: end} for row in reader]
+                buf = io.StringIO(newline='')
+                writer = csv.DictWriter(buf, fieldnames=reader.fieldnames)
+                writer.writeheader()
+                writer.writerows(rows)
+                data = buf.getvalue().encode()
+            out.writestr(name, data)
+    return target.getvalue()
+
+
+def run_main(*argv):
+    stdout = io.StringIO()
+    with contextlib.redirect_stdout(stdout):
+        code = cli.main([*argv, '--json'])
+    return code, json.loads(stdout.getvalue())
+
+
+class Response(io.BytesIO):
+    def __init__(self, body, modified=None):
+        super().__init__(body)
+        self.headers = {'Last-Modified': modified} if modified else {}
+
+
+def regional_checks(source, check):
+    """Regional feeds, expiry, calendar exceptions and after-midnight trips. Offline."""
+    day = cli.date
+    check(set(cli.FEEDS) >= {'metro', 'baybus', 'gobay', 'taranaki', 'ebus', 'citylink'} and
+          all(cli.urlsplit(f['source_url']).hostname in cli.ALLOWED_DOMAINS for f in cli.FEEDS.values()),
+          'six regional feeds are registered on allowed hosts')
+    with tempfile.TemporaryDirectory(dir=SKILL) as tmp, mock.patch.object(cli, 'nz_today', return_value=day(2026, 10, 7)):
+        tmp = Path(tmp)
+        body = current_bytes('20270124')
+        with mock.patch.object(cli.OPENER, 'open', return_value=Response(body, 'Tue, 22 Dec 2026 01:25:48 GMT')):
+            code, out = run_main('stops', '--feed', 'metro', '--limit', '1', '--cache-dir', str(tmp))
+        check(code == 0 and out['meta']['copy'] == {'host': 'Mobility Database',
+              'copy_of': cli.FEEDS['metro']['copy_of'], 'copy_date': '2026-12-22T01:25:48Z'} and
+              any("Mobility Database's copy" in w and '2026-12-22' in w for w in out['meta']['warnings']),
+              'Christchurch is labelled as a dated third-party copy')
+        with mock.patch.object(cli.OPENER, 'open', side_effect=AssertionError('fresh cache must not request')):
+            code, out = run_main('stops', '--feed', 'metro', '--limit', '1', '--cache-dir', str(tmp))
+        check(code == 0 and out['meta']['cached'] and out['meta']['copy']['copy_date'] == '2026-12-22T01:25:48Z',
+              'the copy date survives caching')
+        with mock.patch.object(cli.OPENER, 'open', return_value=Response(body)):
+            code, out = run_main('stops', '--feed', 'metro', '--limit', '1', '--refresh', '--cache-dir', str(tmp))
+        check(out['meta']['copy']['copy_date'] is None and any('copy date not stated' in w for w in out['meta']['warnings']),
+              'an undated copy says so')
+
+        # Expired timetables are refused by every command, not answered with a warning.
+        old = current_bytes('20261006')
+        for command in (['stops'], ['routes'], ['trips', '--route', '101'], ['shapes', '--route', '101'],
+                        ['departures', '--stop', source['stop_id']],
+                        ['departures', '--stop', source['stop_id'], '--date', '2026-10-05'], ['feeds']):
+            with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **k: Response(old)) as transport:
+                code, out = run_main(*command, '--feed', 'at', '--cache-dir', str(tmp))
+            check(code == 5 and not out['results'] and 'expired timetable' in out['error']['message'] and
+                  '2026-10-06' in out['error']['message'] and transport.called,
+                  'expired feed is rejected and re-requested: ' + ' '.join(command[:1]))
+        good = cli.Feed(io.BytesIO(body), 'at', source['retrieved_at'])
+        bad = cli.Feed(io.BytesIO(old), 'at', source['retrieved_at'])
+        good.z.fp.fileno = bad.z.fp.fileno = lambda: 0
+        feeds = iter([good, bad])
+        with mock.patch.object(cli, 'FEEDS', {k: cli.FEEDS[k] for k in ('at', 'metlink')}), \
+                mock.patch.object(cli, 'get_feed', side_effect=lambda *a, **k: next(feeds)):
+            out = cli.feed_status(cli.parser(['feeds']).parse_args(['feeds']))
+        check([r['status'] for r in out['results']] == ['available', 'expired'] and len(out['meta']['warnings']) == 1,
+              'registry marks one expired feed without hiding the others')
+
+        # Without feed_info the calendars decide.
+        changed = tmp / 'changed.zip'
+        with zipfile.ZipFile(io.BytesIO(old)) as z:
+            calendar = list(csv.DictReader(io.StringIO(z.read('calendar.txt').decode('utf-8-sig'))))
+        modified_zip(changed, {'feed_info.txt': None, 'calendar.txt': calendar, 'calendar_dates.txt': []})
+        feed = cli.Feed(changed, 'busit', source['retrieved_at'])
+        check(feed.expired(), 'a feed with no feed_info expires with its calendars')
+        feed.close()
+
+        # Christmas-style exception, and a trip that runs past midnight into the next date.
+        with zipfile.ZipFile(FIXTURES / 'at-sample.zip') as z:
+            read = lambda n: list(csv.DictReader(io.StringIO(z.read(n).decode('utf-8-sig'))))
+            trips, times = read('trips.txt'), read('stop_times.txt')
+            base = next(r for r in read('calendar.txt') if r['service_id'] == trips[0]['service_id'])
+        for trip in trips:
+            trip['service_id'] = base['service_id']
+        weekday = dict(base, start_date='20261005', end_date='20261231', **{d: '1' for d in
+                       ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')})
+        here = [r for r in times if r['stop_id'] == source['stop_id']]
+        for row, when in zip(here, ('08:00:00', '24:10:00', '25:10:00')):
+            row['departure_time'] = when
+        modified_zip(changed, {'trips.txt': trips, 'calendar.txt': [weekday], 'stop_times.txt': times,
+                               'calendar_dates.txt': [dict(service_id=base['service_id'], date='20261009', exception_type='2')]})
+        feed = cli.Feed(changed, 'at', source['retrieved_at'])
+
+        def ask(*flags):
+            return cli.departures(feed, args('departures', '--stop', source['stop_id'], *flags))
+        try:
+            out = ask('--date', '2026-10-07')
+            check([r['local_departure'] for r in out['results']] == ['2026-10-07T08:00:00+13:00',
+                  '2026-10-08T00:10:00+13:00', '2026-10-08T01:10:00+13:00'],
+                  'times past 24:00 carry the real NZ clock date')
+            check(any('2 departure(s) in the early hours of 2026-10-07' in w for w in out['meta']['warnings']),
+                  "service-date answers warn about the previous date's after-midnight trips")
+            out = ask('--date', '2026-10-07', '--calendar-day', '--time', '01:00')
+            check([(r['service_date'], r['departure_time']) for r in out['results']] ==
+                  [('2026-10-06', '25:10:00'), ('2026-10-07', '08:00:00')],
+                  'calendar-day includes the previous service date and applies --time to the clock')
+            out = ask('--date', '2026-10-09')
+            check(not out['results'] and out['meta']['calendar_exceptions'] == {'added': 0, 'removed': 1} and
+                  any('no services at all' in w and 'public holiday' in w for w in out['meta']['warnings']),
+                  'a day cancelled by exceptions is stated, not silently empty')
+            out = ask('--date', '2026-10-09', '--calendar-day')
+            check([r['service_date'] for r in out['results']] == ['2026-10-08', '2026-10-08'],
+                  "a cancelled day still shows the night before's late trips")
+            out = ask('--date', '2026-10-05', '--calendar-day')
+            check(any('are unknown' in w for w in out['meta']['warnings']),
+                  'after-midnight trips before the feed starts are reported unknown')
+            for outside in ('2026-10-04', '2027-01-01'):
+                try:
+                    ask('--date', outside)
+                except cli.GTFSFailure as exc:
+                    check(exc.code == 2 and 'outside this timetable' in str(exc), 'date outside the feed is an error: ' + outside)
+                else:
+                    raise AssertionError('out-of-range service date must fail')
+        finally:
+            feed.close()
+        # Daylight saving starts 2026-09-27: 26:30 on the 26th is noon minus 12 h plus 26.5 h.
+        check(cli.local_clock(day(2026, 9, 26), 95400).isoformat() == '2026-09-27T03:30:00+13:00' and
+              cli.local_clock(day(2026, 9, 27), 28800).isoformat() == '2026-09-27T08:00:00+13:00',
+              'daylight saving nights keep GTFS elapsed time')
+
+
 def fixture_checks():
     source = json.loads((FIXTURES / 'source-sample.json').read_text())
     f = cli.Feed(FIXTURES / 'at-sample.zip', 'at', source['retrieved_at'], cached=True)
@@ -197,7 +336,7 @@ def fixture_checks():
                     raise AssertionError('malformed CSV must fail')
             # Seed fresh cache with a real fixture and exercise expiry using a mocked network transport.
             cached = tmp / 'cache'; cached.mkdir()
-            (cached / 'at.zip').write_bytes((FIXTURES / 'at-sample.zip').read_bytes())
+            (cached / 'at.zip').write_bytes(current_bytes())
             retrieved = cli.utc_now()
             (cached / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, **cli.fingerprint(io.BytesIO((cached / 'at.zip').read_bytes()))}))
             with mock.patch.object(cli.OPENER, 'open', side_effect=AssertionError('fresh cache must not request')):
@@ -206,7 +345,7 @@ def fixture_checks():
                     check(test.cached and test.retrieved_at == retrieved, 'fresh cache is reused without network')
                 finally:
                     test.close()
-            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO((FIXTURES / 'at-sample.zip').read_bytes())) as transport:
+            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())) as transport:
                 test = cli.get_feed('at', cached, max_age=0)
                 try:
                     check(not test.cached and transport.call_args.kwargs['timeout'] == 10, 'expired cache downloads with 10 s timeout')
@@ -310,7 +449,8 @@ def fixture_checks():
                     check(code == 5 and payload['error']['code'] == 5 and 'at' in payload['error']['message'] and
                           payload['meta']['retrieved_at'].endswith('Z') and payload['results'] == [],
                           'total registry outage exits 5 with provenance and per-feed messages')
-            for codes, expected in [([4, 5, 5, 5], 4), ([6, 5, 7, 5], 6)]:
+            rest = [5] * (len(cli.FEEDS) - 4)
+            for codes, expected in [([4, 5, 5, 5, *rest], 4), ([6, 5, 7, 5, *rest], 6)]:
                 with mock.patch.object(cli, 'get_feed', side_effect=[cli.GTFSFailure('synthetic failure', c) for c in codes]):
                     stdout = io.StringIO()
                     with contextlib.redirect_stdout(stdout):
@@ -324,10 +464,11 @@ def fixture_checks():
                 check(code == 5 and not stderr.getvalue() and json.loads(stdout.getvalue())['error']['code'] == 5,
                       'GeoJSON download failure uses the JSON error envelope without --json')
             # A partial registry failure remains successful with record errors and warnings.
-            good = cli.Feed(FIXTURES / 'at-sample.zip', 'at', retrieved)
-            with mock.patch.object(cli, 'get_feed', side_effect=[good, *[cli.GTFSFailure('outage', 5) for _ in range(3)]]):
+            (changed).write_bytes(current_bytes())
+            good = cli.Feed(changed, 'at', retrieved)
+            with mock.patch.object(cli, 'get_feed', side_effect=[good, *[cli.GTFSFailure('outage', 5) for _ in range(len(cli.FEEDS) - 1)]]):
                 out = cli.feed_status(cli.parser(['feeds']).parse_args(['feeds']))
-                check(len(out['results']) == 4 and len(out['meta']['warnings']) == 3 and
+                check(len(out['results']) == len(cli.FEEDS) and len(out['meta']['warnings']) == len(cli.FEEDS) - 1 and
                       isinstance(out['meta']['source_url'], str) and out['results'][1]['error']['code'] == 5 and
                       'licence' not in out['results'][2], 'partial registry failure retains warnings and mixed-source provenance')
             with zipfile.ZipFile(FIXTURES / 'at-sample.zip') as z:
@@ -364,7 +505,7 @@ def fixture_checks():
                     check(exc.code == 7, 'unsafe redirect rejected: ' + url)
                 else:
                     raise AssertionError('unsafe redirect must fail')
-            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO((FIXTURES / 'at-sample.zip').read_bytes())), \
+            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())), \
                  mock.patch.object(cli.time, 'monotonic', side_effect=[0, 0, 51]):
                 try:
                     cli.get_feed('at', cached, refresh=True)
@@ -375,7 +516,7 @@ def fixture_checks():
             meta = json.loads((cached / 'at.json').read_text())
             meta['sha256'] = 'mismatched-cache'
             (cached / 'at.json').write_text(json.dumps(meta))
-            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO((FIXTURES / 'at-sample.zip').read_bytes())) as transport:
+            with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())) as transport:
                 test = cli.get_feed('at', cached)
                 try:
                     check(not test.cached and transport.called, 'cache identity mismatch forces a new validated download')
@@ -410,6 +551,7 @@ def fixture_checks():
                   cli.mode('9999') == 'other', 'tram, cable and other route modes are selectable')
     finally:
         f.close()
+    regional_checks(source, check)
     return assertions
 
 

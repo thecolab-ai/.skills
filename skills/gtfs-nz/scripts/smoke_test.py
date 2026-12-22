@@ -23,9 +23,9 @@ def main():
         try:
             result = subprocess.run([sys.executable, str(SKILL / 'scripts' / 'cli.py'),
                                      'feeds', '--cache-dir', directory, '--json'],
-                                    capture_output=True, text=True, timeout=65)
+                                    capture_output=True, text=True, timeout=150)
         except subprocess.TimeoutExpired:
-            print('[SKIP] registry network error: live download exceeded the 65 s smoke bound')
+            print('[SKIP] registry network error: live download exceeded the 150 s smoke bound')
             return 0
         if result.returncode in (4, 5):
             print('[SKIP] registry network error: ' + result.stdout + result.stderr)
@@ -43,6 +43,10 @@ def main():
             return 1
         for row in status['results']:
             key = row['feed']
+            if row['status'] == 'expired':
+                print(f"[FAIL] live {key}: {row['error']['message']}")
+                failed = True
+                continue
             if row['status'] != 'available':
                 if row['error']['code'] in (4, 5):
                     print(f"[SKIP] {key} network error: {row['error']['message']}")
@@ -64,11 +68,11 @@ def main():
                 stops = cli.stops(feed, cli.parser().parse_args(['stops', '--feed', key, '--limit', '1']))
                 assert routes['meta']['total'] > 0 and stops['meta']['total'] > 0 and stops['results'][0]['stop_name']
                 print(f"[PASS] live {key} routes={routes['meta']['total']} stops={stops['meta']['total']}; sample stop={stops['results'][0]['stop_id']} {stops['results'][0]['stop_name']}")
-                if feed.info and feed.info[0].get('feed_start_date'):
-                    day = cli.gtfs_date(feed.info[0]['feed_start_date'])
-                else:
-                    day = cli.gtfs_date(next(feed.rows('calendar.txt'))['start_date'])
+                today = cli.nz_today()
+                day = next(d for d in (today + cli.timedelta(days=n) for n in range(10)) if cli.active_services(feed, d))
                 active = cli.active_services(feed, day)
+                if key == 'metro':
+                    assert row['copy']['copy_date'] and 'Mobility Database' in row['warnings'][0]
                 trip = next(r for r in feed.rows('trips.txt') if r['service_id'] in active and r.get('shape_id'))
                 time_row = next(r for r in feed.rows('stop_times.txt') if r['trip_id'] == trip['trip_id']
                                 and r['departure_time'] and r.get('pickup_type') != '1')
