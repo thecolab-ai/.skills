@@ -28,14 +28,17 @@ def lookups():
     point = ['--lat', '-43.9', '--lon', '171.75']
     def zone(d): assert d['results'][0]['point_status'] == 'feature_found' and d['results'][0]['features'][0]['attributes']['ZONE_NAME']
     def outside(d): assert d['point_status'] == 'outside_coverage' and d['results'][0]['count'] == 0
-    def consent(d): assert d['feature_count'] == 1 and not {'HolderName', 'ConsentNo', 'Location', 'LINK'} & set(d['results'][0]['attributes'])
+    def consent(d): assert d['feature_count'] == 1 and {'HolderName', 'ConsentNo'} <= set(d['results'][0]['attributes']) and d['meta']['reviewed'] and d['warnings']
+    def unreviewed(d): assert d['feature_count'] == 1 and d['meta']['reviewed'] is False and d['meta']['review_note'] and 'robots.txt' in d['meta']['robots_note']
     def groups(d): assert d['group_count'] > 1 and sum(r['count'] for r in d['results']) == d['matched_count']
     def climate(d): assert d['point_status'] == 'value_found' and all(isinstance(r['value'], float) for r in d['results'])
     failures = 0
     for name, args, check in [
         ('Canterbury nutrient zone', ['at', ECAN + 'LWRP/MapServer/17', *point], zone),
         ('Canterbury zone asked in Otago', ['count', ECAN + 'LWRP/MapServer/17', '--lat', '-46.1', '--lon', '169.9'], outside),
-        ('Canterbury consent without names', ['query', consents, '--limit', '1'], consent),
+        ('Canterbury consent with its holder field', ['query', consents, '--limit', '1'], consent),
+        ('Porirua flood layer (not reviewed)', ['query', 'https://maps.poriruacity.govt.nz/server/rest/services/Hazards/Flood_Hazards/MapServer/1', '--limit', '1'], unreviewed),
+        ('Tasman dog areas (answers from NZ only)', ['query', 'https://gispublic.tasman.govt.nz/server/rest/services/OpenData/OpenData_Regulatory/MapServer/1', '--limit', '1'], unreviewed),
         ('Canterbury consents by zone', ['stats', consents, '--group-by', 'GIS_CWMSZone'], groups),
         ('Climate projection at a point', ['identify', CLIMATE, *point, '--where', "variable_name='FD' AND scenario='ssp245' AND future_period='fp2041-2060' AND annual_or_season='ANN' AND data_type='change_data'"], climate),
     ]:

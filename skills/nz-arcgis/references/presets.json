@@ -40,7 +40,7 @@
  },
  "contaminated-land": {
   "description": "Contaminated land and hazardous-activity (HAIL) register entries at a point (Greater Wellington, Otago, Southland)",
-  "note": "A site missing from a register is not proof the land is clean. Site names are withheld.",
+  "note": "A site missing from a register is not proof the land is clean.",
   "layers": [
    {"url": "https://services2.arcgis.com/RS7BXJAO6ksvblJm/arcgis/rest/services/Selected_Land_Use_Register_Regional_View/FeatureServer/0", "distance": 0},
    {"url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services/HAIL/FeatureServer/0", "distance": 0},
