@@ -43,6 +43,9 @@ python3 skills/nz-satellite-greenness/scripts/cli.py history --lon 171.75 --lat 
 python3 skills/nz-satellite-greenness/scripts/cli.py compare-years --lon 175.6 --lat -40.3 --to 2026-12-14 --days 28 --years 2 --json
 ```
 
+`scripts/run_skill.py` stops a command after 60 seconds, so run long histories and
+`compare-years` through `scripts/cli.py` directly.
+
 Images are read one at a time. `latest` usually takes 10 to 40 seconds. A
 history or a comparison over several years can take one to four minutes, so
 allow for that in any timeout.
