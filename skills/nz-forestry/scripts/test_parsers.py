@@ -42,6 +42,18 @@ def workbook(cells: str, shared: str = "<si><t>Pruned </t></si><si><r><t>Two</t>
     return out.getvalue()
 
 
+def damaged_zip(body: bytes, member: str) -> bytes:
+    """The same ZIP with an intact directory but one member's compressed data damaged, which raises zlib.error."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+        offset = target.getinfo(member).header_offset + 30 + len(member)
+    broken = bytearray(out.getvalue())
+    broken[offset] = 0xFF
+    return bytes(broken)
+
+
 class WorkbookTests(unittest.TestCase):
     def test_cells(self):
         body = workbook('<row r="2"><c r="A2" t="s"><v>0</v></c><c r="AA2"><v>12.5</v></c><c r="B2" s="1"/><c r="C2" t="s"><v>1</v></c></row>')
@@ -52,6 +64,10 @@ class WorkbookTests(unittest.TestCase):
                            (workbook('<row r="1"><c r="A1" t="s"><v>9</v></c></row>'), "One")):
             with self.assertRaises(WorkbookError):
                 read_sheet(body, name)
+        # Regression: damaged data inside an intact ZIP raised zlib.error instead.
+        for member in ("xl/workbook.xml", "xl/sharedStrings.xml", "xl/worksheets/s.xml"):
+            with self.subTest(member), self.assertRaises(WorkbookError):
+                read_sheet(damaged_zip(workbook(""), member), "One")
 
 
 class SheetTests(unittest.TestCase):

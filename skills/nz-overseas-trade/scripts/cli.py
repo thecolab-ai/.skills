@@ -11,6 +11,7 @@ import re
 import sys
 import urllib.parse
 import zipfile
+import zlib
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
@@ -298,7 +299,7 @@ def read_rows(
                     month, code, row[at["description"]].strip(), row[at["unit"]].strip(), row[at["country"]].strip(),
                     None if value is None else int(value), number(row[at["quantity"]], source.url, whole=False), row[at["status"]].strip(),
                 )
-    except (UnicodeDecodeError, csv.Error, zipfile.BadZipFile, EOFError) as exc:
+    except (UnicodeDecodeError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise SourceError(6, f"trade file could not be read: {exc}", source.url) from exc
     missing = sorted(months - seen)
     if missing:

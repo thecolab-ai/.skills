@@ -7,6 +7,7 @@ import posixpath
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+import zlib
 
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
@@ -70,5 +71,5 @@ def read_sheet(body: bytes, name: str) -> dict:
                         rows[int(row.get("r"))] = cells
                     row.clear()
             return rows
-    except (zipfile.BadZipFile, KeyError, IndexError, ValueError, TypeError, ET.ParseError, RuntimeError) as exc:
+    except (zipfile.BadZipFile, zlib.error, EOFError, KeyError, IndexError, ValueError, TypeError, ET.ParseError, RuntimeError) as exc:
         raise exc if isinstance(exc, WorkbookError) else WorkbookError(f"the workbook could not be read ({type(exc).__name__})") from exc

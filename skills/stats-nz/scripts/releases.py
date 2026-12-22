@@ -7,6 +7,7 @@ import io
 import re
 import sys
 import zipfile
+import zlib
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
@@ -145,7 +146,7 @@ def tables(item: Fetched, member_pattern: str = "") -> Iterator[tuple[str, list[
         else:
             reader = csv.reader(io.StringIO(item.body.decode("utf-8-sig", "replace"), newline=""), strict=True)
             yield item.final_url.rsplit("/", 1)[-1], next(reader, []), reader
-    except (zipfile.BadZipFile, EOFError, csv.Error) as exc:
+    except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, csv.Error) as exc:
         raise SourceError(6, f"release file could not be read: {exc}", item.final_url) from exc
 
 

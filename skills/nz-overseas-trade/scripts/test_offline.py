@@ -37,6 +37,18 @@ def page(content: str) -> bytes:
     return f'<div id="pageViewData" data-value="{data}"></div>'.encode()
 
 
+def damaged_zip(body: bytes, member: str) -> bytes:
+    """The same ZIP with an intact directory but one member's compressed data damaged, which raises zlib.error."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+        offset = target.getinfo(member).header_offset + 30 + len(member)
+    broken = bytearray(out.getvalue())
+    broken[offset] = 0xFF
+    return bytes(broken)
+
+
 def zipped(**members: str) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:
@@ -235,8 +247,15 @@ class TradeTests(unittest.TestCase):
             with self.subTest(name), tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
                 self.bodies[MONTHLY] = body.encode()
                 self.assertEqual(self.run_cli("trade", "--product", "butter")[0], 6)
-        self.bodies[YEARLY] = b"PK not a zip"
-        self.assertEqual(self.run_cli("trade", "--product", "butter", "--to", "2025-12")[0], 6)
+        self.bodies[MONTHLY] = text.encode()
+        self.assertEqual(self.run_cli("trade", "--product", "butter", "--to", "2025-12")[0], 0)
+        whole = self.bodies[YEARLY]
+        for broken in (b"PK not a zip", damaged_zip(whole, zipfile.ZipFile(io.BytesIO(whole)).namelist()[0])):
+            self.bodies[YEARLY] = broken
+            with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+                code, data = self.run_cli("trade", "--product", "butter", "--to", "2025-12")
+            self.assertEqual(code, 6)
+            self.assertIn("could not be read", data["error"]["message"])
         self.bodies[cli.PAGE_URL] = page("<p>Moved</p>")
         with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
             self.assertEqual(self.run_cli("trade", "--product", "butter")[0], 6)

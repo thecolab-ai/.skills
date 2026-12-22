@@ -47,6 +47,18 @@ def catalogue(files: dict[str, str] = FILES) -> bytes:
     return f'<div id="pageViewData" data-value="{data}"></div>'.encode()
 
 
+def damaged_zip(body: bytes, member: str) -> bytes:
+    """The same ZIP with an intact directory but one member's compressed data damaged, which raises zlib.error."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+        offset = target.getinfo(member).header_offset + 30 + len(member)
+    broken = bytearray(out.getvalue())
+    broken[offset] = 0xFF
+    return bytes(broken)
+
+
 def zipped(text: str) -> bytes:
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:
@@ -146,6 +158,12 @@ class SeriesTests(Offline):
                 self.bodies[CARDS] = zipped(fixture("cards.csv").replace(old, new, 1))
                 code, data = self.run_cli("series", "ECTQ.S4AXP")
                 self.assertEqual((code, data["error"]["type"]), (6, "schema_failure"))
+
+    def test_a_damaged_zip_fails(self):
+        # Regression: damaged data inside an intact ZIP crashed with zlib.error.
+        self.bodies[CARDS] = damaged_zip(self.bodies[CARDS], "table.csv")
+        code, data = self.run_cli("series", "ECTQ.S4AXP")
+        self.assertEqual((code, data["error"]["type"]), (6, "schema_failure"))
 
     def test_missing_period_is_reported(self):
         self.bodies[CARDS] = zipped("\n".join(line for line in fixture("cards.csv").splitlines() if ",2025.12," not in line))
