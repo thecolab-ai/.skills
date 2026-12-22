@@ -13,7 +13,7 @@ deterministic HTML.
 | Command | URL | Notes |
 |---------|-----|-------|
 | `search` | `/search/?q=<terms>` | Site-wide search; results are cards. Single page of results (the site does not expose reliable `?start=` paging here). |
-| `cases`  | `/case-register/case-register-entries/` | Recent case register entries (≈10 cards: clearances, mergers, cartel, consumer credit, fair trading). `--keyword` instead searches site-wide and keeps only `/case-register/` results. |
+| `cases`  | `/case-register/case-register-entries/` | Recent case register entries (≈10 cards: clearances, mergers, cartel, consumer credit, fair trading). `--keyword` uses the register's own filter, `/case-register/?q=<terms>&size=50&page=N` (up to 3 pages). That filter is fuzzy, so each hit is checked against the keyword in its card, then on its own page (up to 10 pages opened). |
 | `news`   | `/news-and-media/news-and-events/` (optional `/<year>/`) | Media releases, decisions, and report announcements. |
 | `page`   | any `comcom.govt.nz` URL/path | Fetches one page and extracts its summary + linked documents (reports/PDFs). |
 

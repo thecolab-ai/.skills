@@ -14,6 +14,7 @@ from result_contract import result_envelope, utc_now  # noqa: E402
 from treasury_workbooks import (  # noqa: E402
     ComparisonError,
     InvalidInputError,
+    align_definitions,
     compare_key_indicators,
     filter_key_indicators,
     normalise_query,
@@ -24,6 +25,7 @@ from treasury_workbooks import (  # noqa: E402
     resolve_publication,
     search_appropriations,
     select_charts_workbook,
+    without_shared_forecast,
 )
 
 ALLOWED = {"treasury.govt.nz", "www.treasury.govt.nz"}
@@ -104,6 +106,7 @@ def publication_sources(publications, stamp, limit):
 def main():
     args = parser().parse_args()
     stamp = utc_now()
+    not_compared = []
     try:
         if not 1 <= args.limit <= 100:
             raise InvalidInputError("--limit must be between 1 and 100")
@@ -195,12 +198,20 @@ def main():
                 before_body, before, before_url, stamp
             )
             after_rows = parse_key_indicators(after_body, after, after_url, stamp)
-            data = compare_key_indicators(before_rows, after_rows, args.limit)
+            compared = compare_key_indicators(before_rows, after_rows)
+            data = compared[: args.limit]
+            _, not_compared = align_definitions(before_rows, after_rows)
+            not_compared += without_shared_forecast(before_rows, after_rows)
 
         warnings = list(WARN)
         if args.command == "compare":
             warnings.append(
-                "Compare includes only exact shared key-indicator definitions, units, period basis and forecast periods; changed or ambiguous definitions fail closed."
+                "Compare includes only shared key-indicator definitions, units, period basis and forecast periods. A reworded line is matched only if it is on the skill's checked list of renames."
+            )
+            if len(compared) > len(data):
+                warnings.append(f"PARTIAL: showing {len(data)} of {len(compared)} comparisons; raise --limit.")
+            warnings.extend(
+                f"Not compared: {row['measure_key']} ({row['reason']})" for row in not_compared
             )
         envelope = result_envelope(
             ok=True,
@@ -215,6 +226,13 @@ def main():
         )
         envelope['meta'] = {'source_url': source_url, 'publisher': 'The Treasury',
                             'licence': 'CC BY 4.0', 'retrieved_at': stamp}
+        if args.command == "compare":
+            envelope["meta"]["not_compared"] = not_compared
+            if not args.json:
+                if len(compared) > len(data):
+                    print(f"PARTIAL: showing {len(data)} of {len(compared)} comparisons; raise --limit.", file=sys.stderr)
+                for row in not_compared:
+                    print(f"Not compared: {row['measure_key']} ({row['reason']})", file=sys.stderr)
         if args.command == 'forecast' and data:
             envelope['meta']['latest_data'] = data[0]['publication_title']
         print(

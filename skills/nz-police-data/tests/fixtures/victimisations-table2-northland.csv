@@ -1,0 +1,71 @@
+ANZSOC Division,Year of Year Month,Min. ANZSOC_DIVISION_CD,Min. ANZSOC_GROUP_CD,Min. ANZSOC_SUBDIVISION_CD,Victimisations
+Assault,2018,2,211,21,672
+Assault,2019,2,211,21,"2,059"
+Assault,2020,2,211,21,"2,466"
+Assault,2026,2,211,21,"2,746"
+Assault,2022,2,211,21,"2,895"
+Assault,2021,2,211,21,"2,901"
+Assault,2023,2,211,21,"2,979"
+Assault,2024,2,211,21,"3,060"
+Assault,2025,2,211,21,"3,258"
+Assault,All,2,211,21,"23,036"
+All,2018,2,211,21,"3,550"
+All,2019,2,211,21,"11,075"
+All,2020,2,211,21,"11,401"
+All,2021,2,211,21,"11,905"
+All,2026,2,211,21,"11,940"
+All,2024,2,211,21,"14,262"
+All,2023,2,211,21,"14,396"
+All,2025,2,211,21,"14,476"
+All,2022,2,211,21,"14,589"
+All,All,2,211,21,"107,594"
+Sexual Offences,2018,3,311,31,84
+Sexual Offences,2020,3,311,31,283
+Sexual Offences,2019,3,311,31,296
+Sexual Offences,2026,3,311,31,356
+Sexual Offences,2024,3,311,31,357
+Sexual Offences,2023,3,311,31,358
+Sexual Offences,2022,3,311,31,366
+Sexual Offences,2021,3,311,31,398
+Sexual Offences,2025,3,311,31,424
+Sexual Offences,All,3,311,31,"2,922"
+Harm or endanger persons,2018,4,420,42,7
+Harm or endanger persons,2023,4,420,42,19
+Harm or endanger persons,2020,4,420,42,21
+Harm or endanger persons,2019,4,420,42,22
+Harm or endanger persons,2026,4,420,42,25
+Harm or endanger persons,2022,4,420,42,26
+Harm or endanger persons,2025,4,420,42,36
+Harm or endanger persons,2021,4,420,42,37
+Harm or endanger persons,2024,4,420,42,42
+Harm or endanger persons,All,4,420,42,235
+"Robbery, blackmail, and extortion",2018,5,511,51,44
+"Robbery, blackmail, and extortion",2019,5,511,51,117
+"Robbery, blackmail, and extortion",2020,5,511,51,129
+"Robbery, blackmail, and extortion",2026,5,511,51,141
+"Robbery, blackmail, and extortion",2021,5,511,51,159
+"Robbery, blackmail, and extortion",2022,5,511,51,169
+"Robbery, blackmail, and extortion",2025,5,511,51,189
+"Robbery, blackmail, and extortion",2023,5,511,51,204
+"Robbery, blackmail, and extortion",2024,5,511,51,216
+"Robbery, blackmail, and extortion",All,5,511,51,"1,368"
+Burglary,2018,6,611,61,"1,011"
+Burglary,2021,6,611,61,"2,485"
+Burglary,2026,6,611,61,"2,511"
+Burglary,2024,6,611,61,"2,638"
+Burglary,2025,6,611,61,"2,847"
+Burglary,2020,6,611,61,"2,949"
+Burglary,2023,6,611,61,"2,973"
+Burglary,2019,6,611,61,"3,069"
+Burglary,2022,6,611,61,"3,372"
+Burglary,All,6,611,61,"23,855"
+Theft,2018,7,710,71,"1,732"
+Theft,2019,7,710,71,"5,512"
+Theft,2020,7,710,71,"5,553"
+Theft,2021,7,710,71,"5,925"
+Theft,2026,7,710,71,"6,161"
+Theft,2025,7,710,71,"7,722"
+Theft,2022,7,710,71,"7,761"
+Theft,2023,7,710,71,"7,863"
+Theft,2024,7,710,71,"7,949"
+Theft,All,7,710,71,"56,178"

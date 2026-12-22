@@ -48,6 +48,15 @@ elif run.returncode == 6 and '"export_not_found"' in run.stderr:
     live_failures.append("results export not found")
 else: print(run.stderr, file=sys.stderr); raise SystemExit(1)
 
+run = subprocess.run([sys.executable, str(SKILL/"scripts/cli.py"), "results", "--year", "2026", "--json"], capture_output=True, text=True, timeout=75)
+if run.returncode == 0:
+    data = json.loads(run.stdout)["data"]
+    assert len(data) >= 10 and sum(row["total_seats"] for row in data) >= 120, run.stdout[:500]
+    print("[PASS] live 2026 official results page")
+elif run.returncode in {4, 5}:
+    print(f"[SKIP] 2026 results page blocked/unavailable: {run.stderr.strip()[:200]}")
+else: print(run.stderr, file=sys.stderr); raise SystemExit(1)
+
 try:
     live_html = nzfetch.fetch_text(ANNUAL_URL, timeout=20, allowed_hosts={"elections.nz", "www.elections.nz"})
     live_finance = parse_annual_aggregates(live_html, ANNUAL_URL, stamp, 2025)

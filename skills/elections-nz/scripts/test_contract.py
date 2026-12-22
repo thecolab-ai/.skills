@@ -13,8 +13,8 @@ from contract_test import run_contract_test  # noqa: E402
 
 
 def run_offline_suite() -> bool:
-    """Run test_finance.py (fixtures and regressions) with output on stderr, keeping stdout JSON-only."""
-    suite = unittest.defaultTestLoader.loadTestsFromName("test_finance")
+    """Run test_finance.py and test_results_2026.py (fixtures and regressions) with output on stderr, keeping stdout JSON-only."""
+    suite = unittest.defaultTestLoader.loadTestsFromNames(["test_finance", "test_results_2026"])
     return unittest.TextTestRunner(stream=sys.stderr, verbosity=1).run(suite).wasSuccessful()
 
 

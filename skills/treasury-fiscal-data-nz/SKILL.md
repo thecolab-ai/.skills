@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.treasury.govt.nz/publications/budgets/forecasts"
   thecolab.allowed_domains: "www.treasury.govt.nz,treasury.govt.nz"
-  thecolab.last_verified: "2026-10-08"
-  thecolab.health: "degraded"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -40,8 +40,8 @@ python3 scripts/cli.py forecast INDICATOR --json
 python3 scripts/cli.py appropriation QUERY --json
 # filter by Vote
 python3 scripts/cli.py vote NAME --json
-# compare exact shared key-indicator forecasts across two publication vintages
-python3 scripts/cli.py compare --from VALUE --to VALUE --json
+# compare shared key-indicator forecasts across two publication vintages
+python3 scripts/cli.py compare --from "BEFU 2026" --to "PREFU 2026" --json
 # discover fiscal model resources
 python3 scripts/cli.py fiscal-model --json
 # list official source publications and workbooks
@@ -64,9 +64,14 @@ Every value includes its published unit, period, actual/forecast status, publica
 worksheet and exact cell provenance.
 
 `compare` resolves two
-primary EFU releases, selects each release's unique Charts and Data workbook, and compares only exact
+primary EFU releases, selects each release's unique Charts and Data workbook, and compares only
 shared key-indicator definitions, units, period basis and forecast periods. Every value retains publication,
-workbook, worksheet, row, column and cell provenance. Changed or ambiguous definitions fail closed.
+workbook, worksheet, row, column and cell provenance.
+
+A reworded line is matched only if it is on the short list of checked renames in `treasury_workbooks.py`; the row then
+carries both wordings (`definition`, `to_definition`). Any other changed line is left out, the rest are compared, and
+`meta.not_compared` names each one with the reason. Tell the user what was left out. If nothing is comparable the
+command fails with exit 7.
 
 ## Resources
 
