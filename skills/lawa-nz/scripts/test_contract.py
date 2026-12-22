@@ -317,6 +317,7 @@ def test_workbook_commands_fail_closed() -> None:
         (["air", "--region", "Atlantis"], None, 2),
         (["air", "--site", "timaru", "--indicator", "ozone"], None, 2),
         (["air", "--site", "timaru", "--from", "yesterday"], None, 2),
+        (["air", "--site", "timaru", "--from", "2016-01-03", "--to", "2016-01-01"], None, 2),
         (["swim-history", "--region", "Auckland"], None, 2),
     )
     for argv, change, expected in cases:
@@ -341,6 +342,14 @@ def test_workbook_commands_fail_closed() -> None:
     with mock.patch.dict(globals(), {"_xlsx": damaged}):
         code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"])
     assert code == 6 and "could not be read" in data["error"]["message"], data
+    # Regression: a full disk while saving ended in a traceback.
+    import pathlib
+    import sqlite3
+    for owner, name, fault in ((pathlib.Path, "write_bytes", OSError(28, "No space left on device")),
+                               (cli.workbooks, "build", sqlite3.OperationalError("database or disk is full"))):
+        with mock.patch.object(owner, name, side_effect=fault):
+            code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"])
+        assert code == 5 and "could not be saved" in data["error"]["message"], data
     # A date range with no samples must say so.
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--from", "2030-01-01", "--json"])
     assert code == 0 and data["results"][0]["samples_in_range"] == 0 and "no samples match" in data["meta"]["warnings"][-1], data

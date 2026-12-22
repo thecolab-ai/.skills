@@ -156,6 +156,8 @@ def year_span(rows: list[dict[str, str]], args: argparse.Namespace) -> tuple[int
     last = args.year or args.to_year or years[-1]
     if args.year and (args.from_year or args.to_year):
         raise SkillError(2, "use --year, or --from and --to, not both")
+    if args.from_year and args.to_year and first > last:
+        raise SkillError(2, "--from must not be after --to")
     if first > last or first < years[0] or last > years[-1]:
         raise SkillError(2, f"this file covers {years[0]} to {years[-1]}")
     return first, last

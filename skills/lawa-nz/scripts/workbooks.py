@@ -252,15 +252,18 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
     if not target.exists():
         body = _fetch(url, "*/*")
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-        with tempfile.TemporaryDirectory(dir=folder) as work:
-            workbook, partial = pathlib.Path(work) / "file.xlsx", pathlib.Path(work) / "file.sqlite"
-            workbook.write_bytes(body)
-            try:
-                build(dataset, workbook, partial, url, now)
-            except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
-                raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
-            # Older editions stay: another run may be about to open one, and LAWA publishes only a few a year.
-            partial.replace(target)
+        try:
+            with tempfile.TemporaryDirectory(dir=folder) as work:
+                workbook, partial = pathlib.Path(work) / "file.xlsx", pathlib.Path(work) / "file.sqlite"
+                workbook.write_bytes(body)
+                try:
+                    build(dataset, workbook, partial, url, now)
+                except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
+                    raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
+                # Older editions stay: another run may be about to open one, and LAWA publishes only a few a year.
+                partial.replace(target)
+        except (OSError, sqlite3.OperationalError) as exc:
+            raise WorkbookError(f"LAWA's {dataset} file could not be saved in {folder}: {exc}. Free some space, or set XDG_CACHE_HOME to another folder", 5) from exc
     try:
         db = sqlite3.connect(f"{target.absolute().as_uri()}?mode=ro", uri=True)  # never creates an empty file
     except sqlite3.OperationalError as exc:
@@ -478,6 +481,8 @@ def answer(dataset: str, args: Any) -> dict[str, Any]:
                 setattr(args, name, dt.date.fromisoformat(value).isoformat())
             except ValueError:
                 raise WorkbookError(f"--{name.split('_')[0]} must be a date like 2025-06-01", 2) from None
+    if args.from_date and args.to_date and args.from_date > args.to_date:
+        raise WorkbookError("--from must not be after --to", 2)
     if args.limit < 1 or args.samples < 0:
         raise WorkbookError("--limit must be at least 1 and --samples cannot be negative", 2)
     db = open_dataset(dataset)

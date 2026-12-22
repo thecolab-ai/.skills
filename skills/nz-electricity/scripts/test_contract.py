@@ -126,6 +126,11 @@ class _FakeDateTime(dt.datetime):
         return FAKE_NOW_UTC.astimezone(tz) if tz is not None else FAKE_NOW_UTC.replace(tzinfo=None)
 
 
+# The rest of a real EM6 reading, 22 December 2026.
+CARBON_REST = {"nz_carbon_t": 56, "nz_carbon_gkwh_prev": 21.6, "nz_carbon_change_gkwh": 0.58, "current_month_avg_gkwh": 21.35, "current_year_avg_gkwh": 42.22,
+               "pct_current_year_gkwh": 18.04}
+
+
 def _run(argv: list[str], route) -> tuple[int, str, str, list[str]]:
     """Run the CLI with a fake transport. route(url) returns bytes or raises."""
     seen: list[str] = []
@@ -501,7 +506,7 @@ def test_a_frozen_em6_feed_is_not_current() -> None:
 
     def ask(command: str, when: str | None) -> tuple:
         price = {"timestamp": when, "trading_period": 1, "grid_zone_id": 2, "grid_zone_name": "Auckland", "price": 5}
-        carbon = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5, "nz_renewable": 98.9, "min_24hrs_gkwh": 20.2, "max_24hrs_gkwh": 29.3}
+        carbon = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5, "nz_renewable": 98.9, "min_24hrs_gkwh": 20.2, "max_24hrs_gkwh": 29.3, **CARBON_REST}
         body = json.dumps({"items": [carbon if command == "carbon" else price]}).encode()
         data, text = (_run([*command.split(), *extra], lambda u: body) for extra in (["--json"], []))
         assert (data[0], text[0]) == (0, 0), (data, text)
@@ -519,7 +524,7 @@ def test_a_frozen_em6_feed_is_not_current() -> None:
 def test_carbon_says_which_figures_are_missing() -> None:
     """Regression: a reading with no renewable percentage was complete, and the text said "None%"."""
     when = (FAKE_NOW_UTC - dt.timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    whole = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5, "nz_renewable": 98.9, "min_24hrs_gkwh": 20.2, "max_24hrs_gkwh": 29.3}
+    whole = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5, "nz_renewable": 98.9, "min_24hrs_gkwh": 20.2, "max_24hrs_gkwh": 29.3, **CARBON_REST}
 
     def ask(*items: dict) -> tuple:
         body = json.dumps({"items": items}).encode()
@@ -535,9 +540,16 @@ def test_carbon_says_which_figures_are_missing() -> None:
     data, text = ask({"timestamp": when, "nz_carbon_gkwh": 21.5})
     assert "24-hour low" in data["warnings"][0] and "None" not in text, (data, text)
     # Regression: a gap in an earlier reading's 24-hour range was returned as complete.
-    for key, words in (("nz_renewable", "renewable percentage"), ("min_24hrs_gkwh", "24-hour low"), ("nz_carbon_gkwh", "carbon intensity")):
+    for key, words in (("nz_renewable", "renewable percentage"), ("min_24hrs_gkwh", "24-hour low"), ("nz_carbon_gkwh", "carbon intensity"), ("nz_carbon_t", "tonnes of carbon"),
+                       ("current_year_avg_gkwh", "average this year"), ("trading_period", "trading period")):
         data = ask(whole, {**whole, "timestamp": "2026-12-01T00:00:00Z", key: None}, whole)[0]
         assert data["complete"] is False and data["warnings"] == [f"EM6 gives no figure in the earlier reading at 2026-12-01T00:00:00Z for: {words}"], data
+
+
+    data = ask({**whole, "current_month_avg_gkwh": None}, whole)[0]
+    assert data["complete"] is False and "average this month" in data["warnings"][0], data
+    data = ask(whole, {**whole, "something_new": None})[0]
+    assert data["complete"] is False and "something_new" in " ".join(data["warnings"]), data
 
 
 def test_demand_says_which_periods_are_missing() -> None:

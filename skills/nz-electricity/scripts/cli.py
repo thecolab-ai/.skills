@@ -710,7 +710,12 @@ def cmd_carbon(args: argparse.Namespace) -> None:
     newest = items[0].get("timestamp")
     stale = em6_age_warning(newest) if newest else "EM6 gives no time for this reading, so it may be old"
     warnings = [stale] if stale else []
-    wanted = {"nz_renewable": "renewable percentage", "min_24hrs_gkwh": "24-hour low", "max_24hrs_gkwh": "24-hour high"}
+    # Every figure passed on in a reading, including any EM6 adds later.
+    wanted = {"nz_renewable": "renewable percentage", "min_24hrs_gkwh": "24-hour low", "max_24hrs_gkwh": "24-hour high",
+              "trading_period": "trading period", "nz_carbon_t": "tonnes of carbon", "nz_carbon_gkwh_prev": "previous intensity",
+              "nz_carbon_change_gkwh": "change in intensity", "current_month_avg_gkwh": "average this month",
+              "current_year_avg_gkwh": "average this year", "pct_current_year_gkwh": "comparison with this year"}
+    wanted.update({key: key for item in items for key in item if key not in {*wanted, "nz_carbon_gkwh", "timestamp", "trading_date"}})
     absent = [label for key, label in wanted.items() if as_float(items[0].get(key)) is None]
     if absent:
         warnings.append("EM6 gives no figure in the newest reading for: " + ", ".join(absent))
