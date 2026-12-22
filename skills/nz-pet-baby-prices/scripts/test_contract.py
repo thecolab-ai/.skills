@@ -216,7 +216,7 @@ def test_blocked_shop() -> None:
     assert "Petstock: blocked" in out.getvalue() and "Animates: blocked" in out.getvalue()
     # Blocked half way through: keep what was read and say it is partial.
     data = pet({"royal-canin-mini-adult-wet-dog-food": block})
-    assert status(data, "Petstock")["status"] == "partial" and status(data, "Petstock")["offers"] == 2
+    assert status(data, "Petstock")["status"] == "partial" and status(data, "Petstock")["offers"] == 1
     # Baby Factory answered HTTP 200 with this page on 2026-12-22; it is a block, not a changed page.
     original = shops.nzfetch.fetch_text
     shops.nzfetch.fetch_text = lambda *a, **k: "<!doctype html><html><head><title>Client Challenge</title></head></html>"
@@ -237,6 +237,30 @@ def run_main(argv: list[str], changes: dict[str, Any]) -> tuple[int, dict[str, A
     finally:
         cli.compare = original
     return code, json.loads(out.getvalue())
+
+
+def test_status_is_for_the_size_asked_for() -> None:
+    """Regression: an unpriced 48 pack gave "no price" for a 24 pack, and a priced 48 pack gave "ok, 1 offer"."""
+    def ask(*tiles: tuple[int, Any]) -> tuple[dict[str, Any], str]:
+        page = f"<p>1 - {len(tiles)} of {len(tiles)} products</p>"
+        for size, price in tiles:
+            item = json.dumps({"name": f"Huggies Nappies {size} Pack", "brand": "Huggies", "price": price}).replace('"', "&quot;")
+            page += f'<div data-gtm-product="{item}"><a href="/p/huggies-{size}/R1.html">x</a></div>'
+        data = cli.compare("Huggies nappies 24 pack", names="warehouse", get=lambda url, **_: page)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.print_comparison(data)
+        return status(data, "The Warehouse"), out.getvalue()
+
+    shop, text = ask((48, None))
+    assert shop["status"] == "no_match" and shop["results_without_price"] == 0 and "1 of another size" in text, (shop, text)
+    shop, text = ask((24, None), (48, "30.00"))
+    assert (shop["status"], shop["offers"], shop["results_without_price"]) == ("no_price", 0, 1) and "The Warehouse: no price" in text, (shop, text)
+    shop, text = ask((48, "30.00"))
+    assert (shop["status"], shop["offers"]) == ("no_match", 0) and "offer(s) -" not in text, (shop, text)
+    shop, text = ask((24, "18.00"), (24, None), (48, "30.00"))
+    assert (shop["status"], shop["offers"]) == ("ok", 1) and "1 more in this size without a price" in text, (shop, text)
+    print("[PASS] fixture shop status is about the pack size asked for")
 
 
 def test_exit_codes() -> None:
@@ -287,6 +311,12 @@ def test_changed_pages() -> None:
     assert status(baby({"babycity": "<span>(0 found)</span>"}), "babycity")["status"] == "no_match"
     empty = "<h1>Search</h1>Sorry, we couldn&apos;t find any products to match your search."
     assert status(baby({"babyfactory": empty}), "Baby Factory")["status"] == "no_match"
+    # Regression: a spell when Animates' search found nothing for anything was reported as "no match".
+    nothing = json.dumps({"items": [], "total_count": 0})
+    for control, want in ((nothing, "changed"), (json.dumps({"items": [{"id": 1}], "total_count": 2068}), "no_match")):
+        get = lambda url, **_: control if "value%5D=dog&" in url else nothing  # noqa: E731
+        shop = status(cli.compare("zebra food", names="animates", get=get), "Animates")
+        assert shop["status"] == want, shop
     # A price that is missing, zero or not a number is counted, never shown as $0.
     data = pet({"petdirect.co.nz/search": lambda b: re.sub(r'"discountedUnitPrice": \d+', '"discountedUnitPrice": 0', b)})
     assert status(data, "Petdirect")["offers"] == 0 and status(data, "Petdirect")["results_without_price"] > 0
@@ -301,6 +331,7 @@ if __name__ == "__main__":
     test_pet_comparison()
     test_baby_comparison()
     test_blocked_shop()
+    test_status_is_for_the_size_asked_for()
     test_exit_codes()
     test_changed_pages()
     raise SystemExit(run_contract_test(SKILL))

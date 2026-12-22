@@ -88,7 +88,7 @@ class Search:
         self.shop, self.text, self.wanted, self.gtin, self.limit, self.get = shop, text, wanted, gtin, limit, get
         self.offers: list[dict[str, Any]] = []
         self.source_url = shop.home
-        self.left_out: list[dict[str, Any]] = []  # returned with a barcode, but not an offer
+        self.left_out: list[dict[str, Any]] = []  # not offers: a match without a price, or another product with a barcode
         self.unrelated = 0
         self.other_titles: list[str] = []
         self.unpriced = 0
@@ -128,8 +128,8 @@ class Search:
         if wanted and price is not None:
             self.offers.append(offer)
             return
-        if gtin:  # it can still show that the shop puts one barcode on several products
-            self.left_out.append(offer)
+        if gtin or wanted:  # a barcode can still show that the shop puts it on several products
+            self.left_out.append({**offer, "matches": wanted})
         if wanted:
             self.unpriced += 1
         else:
@@ -257,14 +257,22 @@ def shopify(s: Search) -> None:
                   stock=stock, barcode=v.get("barcode"), sku=v.get("sku"), categories=[str(product.get("type") or "")], url=f"{url}?variant={v.get('id')}")
 
 
-def animates(s: Search) -> None:
+def animates_search(s: Search, text: str) -> tuple[str, dict[str, Any]]:
     base = "searchCriteria"
     params = {f"{base}[requestName]": "quick_search_container", f"{base}[filterGroups][0][filters][0][field]": "search_term",
-              f"{base}[filterGroups][0][filters][0][value]": s.text, f"{base}[pageSize]": s.limit, f"{base}[currentPage]": 1}
-    s.source_url = f"https://www.animates.co.nz/rest/default/V1/search?{urllib.parse.urlencode(params)}"
-    data = load(s.get(s.source_url), "search response")
+              f"{base}[filterGroups][0][filters][0][value]": text, f"{base}[pageSize]": s.limit, f"{base}[currentPage]": 1}
+    url = f"https://www.animates.co.nz/rest/default/V1/search?{urllib.parse.urlencode(params)}"
+    data = load(s.get(url), "search response")
     if not isinstance(data, dict) or not isinstance(data.get("items"), list) or not isinstance(data.get("total_count"), int):
         raise PageChanged("search response has no item list")
+    return url, data
+
+
+def animates(s: Search) -> None:
+    s.source_url, data = animates_search(s, s.text)
+    # This search has had spells of finding nothing for every query, so a zero counts only while "dog" finds something.
+    if not data["items"] and (data["total_count"] or not animates_search(s, "dog")[1]["items"]):
+        raise PageChanged("its search finds nothing, even for the word dog")
     s.more = data["total_count"] > len(data["items"])
     for item in data["items"]:
         page = s.detail(f"https://www.animates.co.nz/catalog/product/view/id/{int(item['id'])}")

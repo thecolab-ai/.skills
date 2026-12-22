@@ -70,13 +70,37 @@ def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | 
             record.update(status="partial", message=f"some products could not be read; {reason}")
         else:
             record.update(status=status, message=reason)
-    elif not search.offers and search.unpriced:
+    elif search.offers and search.unpriced:
+        record.update(message=f"{search.unpriced} more matching product(s) or size(s) without a price")
+    elif search.unpriced:
         record.update(status="no_price", message=f"{search.unpriced} matching product(s) or size(s) found, but the shop shows no price for them")
     elif not search.offers:
         seen = f"; it returned for example: {'; '.join(search.other_titles[:3])}" if search.other_titles else ""
         record.update(status="no_match", message=f"no priced product in the results read {'had this barcode' if gtin else 'had every word searched for'}{seen}")
     return {**record, "offers": len(search.offers), "more_results": search.more, "other_results_ignored": search.unrelated, "other_titles_seen": search.other_titles,
             "results_without_price": search.unpriced, "source_url": search.source_url, "retrieved_at": shop_readers.utc_now()}, search.offers, search.left_out
+
+
+def size_status(record: dict[str, Any], offers: list[dict[str, Any]], unpriced: list[dict[str, Any]], wanted: dict[str, Any]) -> None:
+    """Say what one shop has in the size asked for, not what it has in any size."""
+    if record["status"] not in {"ok", "partial", "no_price"}:
+        return
+    key = size_key(wanted)
+    priced = sum(size_key(o["pack_size"]) == key for o in offers)
+    without = sum(size_key(o["pack_size"]) == key for o in unpriced)
+    unclear = sum(size_key(o["pack_size"]) is None for o in [*offers, *unpriced])
+    others = len(offers) + len(unpriced) - priced - without - unclear
+    record.update(offers=priced, results_without_price=without)
+    seen = f"{others} of another size and {unclear} with no clear size"
+    if record["status"] == "partial":
+        if not priced:
+            record["message"] += f"; what was read has no priced {wanted['text']} pack ({without} without a price, {seen})"
+    elif priced:
+        record.update(status="ok", message=f"{without} more in this size without a price" if without else None)
+    elif without:
+        record.update(status="no_price", message=f"{without} matching product(s) in {wanted['text']} found, but the shop shows no price for them")
+    else:
+        record.update(status="no_match", message=f"nothing in {wanted['text']} in the results read; matching products: {seen}")
 
 
 def public_offer(offer: dict[str, Any]) -> dict[str, Any]:
@@ -126,6 +150,8 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
         same = [o for o in offers if size_key(o["pack_size"]) == size_key(wanted_size)]
         unclear = sum(size_key(o["pack_size"]) is None for o in offers)
         size_filter = {"pack_size": wanted_size["text"], "other_sizes_left_out": len(offers) - len(same) - unclear, "unclear_sizes_left_out": unclear}
+        for shop, (record, found, others) in zip(chosen, answers):
+            size_status(record, found, [o for o in others if o.get("matches") and o["price_nzd"] is None], wanted_size)
         offers = same
     groups = group_offers(offers)
     skipped = [r["shop"] for r in records if r["status"] == "not_checked"]

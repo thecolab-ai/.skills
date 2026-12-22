@@ -749,11 +749,11 @@ def cmd_series(args: argparse.Namespace) -> int:
     first, latest = chosen[0]["values"][0]["year"], chosen[0]["values"][-1]["year"]
     if args.from_year is not None:
         for record in chosen:
-            record["values"] = [v for v in record["values"] if int(v["year"][:4]) >= args.from_year]
+            record["values"] = [v for v in record["values"] if int(v["year"][:4]) + 1 >= args.from_year]
         if not chosen[0]["values"]:
             raise SkillError(f"The latest year published is {latest}.", code="invalid_input")
     total = len(chosen)
-    early = args.from_year is not None and args.from_year < int(first[:4])
+    early = args.from_year is not None and args.from_year < int(first[:4]) + 1
     payload = {
         "status": "ok",
         "command": "series",
@@ -944,7 +944,7 @@ def build_parser() -> argparse.ArgumentParser:
     pick.add_argument("--topic", choices=sorted(SERIES_TOPICS), default="broadband", help="group of headline series")
     pick.add_argument("--code", help="one source series code, e.g. A-S14")
     pick.add_argument("--search", help="words in the series name, e.g. 'eSIM'")
-    p_series.add_argument("--from", dest="from_year", type=int, help="first year to show, e.g. 2020 for 2020/21")
+    p_series.add_argument("--from", dest="from_year", type=int, help="first year to show, by the June it ends in, e.g. 2020 for 2019/20")
     p_series.add_argument("--limit", type=int, default=25, help="max series to return")
     p_series.add_argument("--json", action="store_true", help="emit JSON")
     p_series.set_defaults(func=cmd_series)

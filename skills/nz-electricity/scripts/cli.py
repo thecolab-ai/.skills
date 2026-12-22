@@ -34,6 +34,7 @@ import nzfetch  # noqa: E402
 import retail  # noqa: E402
 
 EM6_BASE = "https://api.em6.co.nz/ords/em6/data_api"
+EM6_STALE_HOURS = 2
 EMI_DATASETS = "https://www.emi.ea.govt.nz/Wholesale/Datasets"
 EMI_FINAL_PRICES = EMI_DATASETS + "/DispatchAndPricing/FinalEnergyPrices"
 EMI_GENERATION_MD = EMI_DATASETS + "/Generation/Generation_MD"
@@ -417,6 +418,23 @@ def em6_items(path: str) -> list[dict[str, Any]]:
     return items
 
 
+def em6_age_warning(newest: Any) -> str | None:
+    """EM6 publishes every half hour, so a newest reading hours old means its feed has stopped. Times are UTC."""
+    if not newest:
+        return None  # the caller names readings without a time
+    try:
+        when = dt.datetime.fromisoformat(str(newest).replace("Z", "+00:00"))
+    except ValueError:
+        return f"EM6 gives a time that can't be read, so the reading may be old: {newest}"
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    hours = (dt.datetime.now(dt.timezone.utc) - when).total_seconds() / 3600
+    if hours <= EM6_STALE_HOURS:
+        return None
+    age = f"{hours:.0f} hours" if hours < 48 else f"{hours / 24:.0f} days"
+    return f"STALE: EM6's newest reading is {age} old ({newest}), so this is not the current figure"
+
+
 def need_reading(items: list[dict[str, Any]], field: str, path: str) -> None:
     """Zero and negative values are real. No number at all is a failed read, not a price or a reading."""
     if not any(isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool) for item in items):
@@ -647,7 +665,8 @@ def cmd_spot(args: argparse.Namespace) -> None:
         die(f"no EM6 spot price returned for region {args.region}")
     need_reading(items, "price", "/region/price/")
     items = sorted(items, key=lambda x: int(x.get("grid_zone_id", 0)))
-    warnings = []
+    stale = em6_age_warning(newest)
+    warnings = [stale] if stale else []
     names = {number: name.title() for name, number in reversed(REGION_ALIASES.items())}
     if missing:
         warnings.append("EM6 left out: " + ", ".join(names[number] for number in missing))
@@ -686,12 +705,17 @@ def cmd_carbon(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     items = em6_items("/current_carbon_intensity/")
     need_reading(items[:1], "nz_carbon_gkwh", "/current_carbon_intensity/")  # newest first
+    newest = items[0].get("timestamp")
+    stale = em6_age_warning(newest) if newest else "EM6 gives no time for this reading, so it may be old"
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",
         "count": len(items),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "readings": items,
+        "latest_timestamp": newest or None,
+        "complete": not stale,
+        "warnings": [stale] if stale else [],
     }
     emit(data, args.json, render_carbon)
 
@@ -2200,7 +2224,8 @@ def render_carbon(data: dict[str, Any]) -> str:
     latest = readings[0]
     lines = [
         f"EM6 current carbon intensity ({data.get('elapsed_ms')} ms)",
-        f"Timestamp: {latest.get('timestamp')}  TP{latest.get('trading_period')}",
+        f"Timestamp: {latest.get('timestamp') or 'not given'}  TP{latest.get('trading_period')}",
+        *(f"WARNING: {warning}" for warning in data.get("warnings") or []),
         f"Carbon intensity: {latest.get('nz_carbon_gkwh')} gCO2/kWh",
         f"Renewable generation: {latest.get('nz_renewable')}%",
         f"24h range: {latest.get('min_24hrs_gkwh')} - {latest.get('max_24hrs_gkwh')} gCO2/kWh",

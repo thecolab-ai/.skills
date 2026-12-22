@@ -494,6 +494,28 @@ def test_spot_shows_which_prices_are_old_or_missing() -> None:
     assert "Northland      no price" in ask([{**zones[0], "price": None}, *zones[1:]])
 
 
+def test_a_frozen_em6_feed_is_not_current() -> None:
+    """Regression: readings a day old, all with one time, were given as complete and current."""
+    def at(hours: float, zone: str = "Z") -> str:
+        return (FAKE_NOW_UTC - dt.timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%S") + zone
+
+    def ask(command: str, when: str | None) -> tuple:
+        price = {"timestamp": when, "trading_period": 1, "grid_zone_id": 2, "grid_zone_name": "Auckland", "price": 5}
+        carbon = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5}
+        body = json.dumps({"items": [carbon if command == "carbon" else price]}).encode()
+        data, text = (_run([*command.split(), *extra], lambda u: body) for extra in (["--json"], []))
+        assert (data[0], text[0]) == (0, 0), (data, text)
+        return json.loads(data[1]), text[1]
+
+    for command in ("spot --region auckland", "carbon"):
+        for when in (at(0.6), at(1.4), at(0.6, "")):
+            data, text = ask(command, when)
+            assert data["complete"] is True and data["warnings"] == [] and "WARNING" not in text, (command, when, data)
+        for when, words in ((at(24), "24 hours old"), (at(24, ""), "24 hours old"), (at(120), "5 days old"), ("soon", "can't be read"), (None, "no time")):
+            data, text = ask(command, when)
+            assert data["complete"] is False and words in data["warnings"][0] and "WARNING" in text and words in text, (command, when, data)
+
+
 def test_demand_says_which_periods_are_missing() -> None:
     """Regression: periods without a figure were dropped and the total read as the whole day."""
     def ask(body: bytes, *extra: str) -> tuple:
@@ -566,6 +588,7 @@ def main() -> int:
     test_empty_outage_answer_names_networks_and_claims_nothing()
     test_no_em6_readings_is_a_failure()
     test_spot_shows_which_prices_are_old_or_missing()
+    test_a_frozen_em6_feed_is_not_current()
     test_demand_says_which_periods_are_missing()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_rate_limited_outage_feed_exits_4()

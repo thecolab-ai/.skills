@@ -162,7 +162,7 @@ python3 skills/nz-electricity/scripts/cli.py outages --region tahawai --json
 - `power-prices --source advertised` models one low-user household and is not what people paid. MBIE's file name carries its date, so the CLI tries the last five quarter dates. No licence statement was found for that file
 - `retailers` counts homes and businesses together and lists brands separately, as the source does
 - `retail_margins` is the Retail Price Consistency Assessment: retail price less cost, per megawatt hour, for four companies. Never call it the energy margin or a profit
-- EM6 regional spot prices are current dispatch-price snapshots and may update every five minutes. A warning names any zone that is missing, has no price or is older than the rest
+- EM6 regional spot prices are current dispatch-price snapshots and may update every five minutes. A warning names any zone that is missing, has no price or is older than the rest. `spot` and `carbon` also warn (`complete: false`) when EM6's newest reading is over two hours old
 - EMI demand is trading-period report data in GWh. `complete` is false, with a warning, when a day lacks trading periods, as today always does, and recent periods can use final-pricing proxy conventions described by EMI
 - EMI final/interim energy prices are half-hourly by point of connection; recent files may be interim until finalized
 - EMI generation output by plant is monthly and historical, not current real-time generation mix

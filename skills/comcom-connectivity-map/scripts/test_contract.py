@@ -403,7 +403,13 @@ class ProvidersAndSeriesTests(unittest.TestCase):
         values = data["series"][0]["values"]
         self.assertEqual([v["value"] for v in values], [None, None, None])
         self.assertEqual(values[-1]["missing_reason"], "Confidential")
-        code, data = self.run_main("series", "--topic", "5g", "--from", "2024")
+        # Regression: --from went by the year a period starts in, so 2025 hid the count at 30 June 2025.
+        code, data = self.run_main("series", "--topic", "satellite", "--from", "2025")
+        self.assertEqual((code, data["series"][0]["values"], data["complete"]), (0, [{"year": "2024/25", "value": 85000}], True))
+        self.assertTrue(self.run_main("series", "--topic", "satellite", "--from", "2023")[1]["complete"])
+        self.assertFalse(self.run_main("series", "--topic", "satellite", "--from", "2022")[1]["complete"])
+        self.assertEqual(self.run_main("series", "--topic", "satellite", "--from", "2026")[0], 2)
+        code, data = self.run_main("series", "--topic", "5g", "--from", "2025")
         self.assertEqual([len(s["values"]) for s in data["series"]], [1, 1])
         self.assertIn("share of population", data["series"][1]["unit"])
         self.assertTrue(data["complete"])

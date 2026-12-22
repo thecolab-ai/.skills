@@ -73,7 +73,7 @@ blocked rather than dead.
 5. Run `series --topic satellite --json` for yearly national numbers. Topics:
    `broadband` (default), `fibre`, `copper`, `wireless`, `satellite`, `cable`,
    `mobile`, `3g`, `4g`, `5g`, `data`. Use `--search TEXT` or `--code A-S14` for
-   any other series in the workbook, and `--from 2020` to shorten it.
+   any other series in the workbook, and `--from 2020` to start at the year ending June 2020 (2019/20).
 6. If JSON returns `blocked_by_upstream`, report that as bot/Incapsula-style
    blocking. If it returns `dead_link`, treat that separately as a broken source.
 
