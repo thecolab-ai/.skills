@@ -13,7 +13,10 @@ import pathlib
 import re
 import shutil
 import sys
+import time
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -56,6 +59,10 @@ CACHE = pathlib.Path(os.environ.get("GROCER_NZ_CACHE", "~/.cache/grocer-nz")).ex
 HEADERS = {"Referer": "https://grocer.nz/"}
 MAX_LIMIT = 100
 MAX_ASSET_LINKS = 50
+# Grocer rebuilds its price files daily and serves them with max-age=28800.
+CACHE_MAX_AGE_SECONDS = 8 * 60 * 60
+# Some retailers' rows lag the daily rebuild; point that out past this many days.
+OLD_PRICE_DAYS = 3
 
 
 def http_get(url: str, *, headers: dict[str, str] | None = None) -> bytes:
@@ -88,11 +95,77 @@ def _is_missing(err: nzfetch.FetchError) -> bool:
     return "HTTP 403" in msg or "HTTP 404" in msg
 
 
+def file_retrieved_at(path: pathlib.Path) -> str:
+    """Return when a cached file was downloaded, as ISO 8601 UTC."""
+    stamp = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
+    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def cache_is_fresh(path: pathlib.Path) -> bool:
+    if not path.exists() or path.stat().st_size == 0:
+        return False
+    # A modified time in the future says nothing about age, so refetch.
+    return 0 <= time.time() - path.stat().st_mtime < CACHE_MAX_AGE_SECONDS
+
+
 def download(url: str, path: pathlib.Path, *, force: bool = False) -> pathlib.Path:
     path.parent.mkdir(parents=True, exist_ok=True)
-    if force or not path.exists() or path.stat().st_size == 0:
-        path.write_bytes(http_get(url))
+    if not force and cache_is_fresh(path):
+        return path
+    # An expired copy is never served in place of a failed download.
+    body = http_get(url)
+    if not body:
+        raise nzfetch.FetchError(f"empty response from {url}")
+    # Replace in one step so an interrupted write cannot look like a fresh file.
+    partial = path.with_name(f"{path.name}.{os.getpid()}.part")
+    try:
+        partial.write_bytes(body)
+        partial.replace(path)
+    finally:
+        partial.unlink(missing_ok=True)
     return path
+
+
+def note(message: str) -> None:
+    print(f"grocer-nz: {message}", file=sys.stderr)
+
+
+def price_date(value: Any, now: datetime | None = None) -> tuple[str | None, int | None]:
+    """Return the NZ date of a source price timestamp and its age in whole days."""
+    if not value:
+        return None, None
+    stamp = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    age = ((now or datetime.now(timezone.utc)) - stamp).days
+    try:
+        stamp = stamp.astimezone(ZoneInfo("Pacific/Auckland"))
+    except ZoneInfoNotFoundError:
+        pass
+    return stamp.date().isoformat(), max(0, age)
+
+
+def add_price_dates(rows: list[dict[str, Any]]) -> None:
+    """Add the date and age of each source price, and say when any are old."""
+    old = 0
+    for row in rows:
+        row["price_date"], row["price_age_days"] = price_date(row.get("updated_at"))
+        old += row["price_age_days"] is None or row["price_age_days"] > OLD_PRICE_DAYS
+    if old:
+        note(f"warning: {old} of {len(rows)} prices are more than {OLD_PRICE_DAYS} days old or undated at the source")
+
+
+def price_date_label(row: dict[str, Any]) -> str:
+    if not row.get("price_date"):
+        return "price date unknown"
+    age = row["price_age_days"]
+    old = f" ({age} days old)" if age > OLD_PRICE_DAYS else ""
+    return f"price date {row['price_date']}{old}"
+
+
+def read_parquet_sql(path: pathlib.Path) -> str:
+    """Select a cached parquet file along with the time it was downloaded."""
+    return f"select *, '{file_retrieved_at(path)}' as retrieved_at from read_parquet({sql_quote_path(path)})"
 
 
 def base_db(force: bool = False) -> pathlib.Path:
@@ -301,6 +374,10 @@ def resolve_store_ids(c, store_ids: list[int], store_query: str | None) -> list[
             "select id from base.public_stores where is_enabled=true and lower(name) like ? order by name",
             [f"%{store_query.lower()}%"],
         ).fetchall()
+        if not rows:
+            # Falling through would mean "every store", which nobody asked for.
+            note(f"no enabled store matches --store-query {store_query!r}; run `stores` to list them")
+            raise SystemExit(2)
         ids.extend(int(r[0]) for r in rows)
     return list(dict.fromkeys(ids))
 
@@ -334,12 +411,17 @@ def attach_price_views(c, store_ids: list[int], refresh: bool = False) -> list[i
         p = price_file(sid, force=refresh)
         if not p:
             continue
-        sql = "create or replace view prices_{} as select * from read_parquet({})".format(
-            sid, sql_quote_path(p)
-        )
-        c.execute(sql)
+        c.execute(f"create or replace view prices_{sid} as {read_parquet_sql(p)}")
         ok.append(sid)
+    note_missing_stores(store_ids, ok)
     return ok
+
+
+def note_missing_stores(requested: list[int], loaded: list[int]) -> None:
+    missing = [str(sid) for sid in requested if sid not in loaded]
+    if missing:
+        shown = ", ".join(missing[:10]) + (", ..." if len(missing) > 10 else "")
+        note(f"warning: Grocer has no price file for {len(missing)} of {len(requested)} stores: {shown}")
 
 
 def barcodes_for_product_ids(c, product_ids: list[int]) -> dict[int, list[str]]:
@@ -392,7 +474,7 @@ def cmd_search(args):
               with price_union as ({union})
               select p.id as product_id, s.id as store_id, s.name as store_name,
                      pr.updated_at, pr.original_price_cent, pr.sale_price_cent, pr.club_price_cent,
-                     pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity,
+                     pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity, pr.retrieved_at,
                      {effective_price} as effective_price_cent
               from price_union pr
               join base.public_products p on p.id = pr.product_id
@@ -401,6 +483,7 @@ def cmd_search(args):
               order by p.id, effective_price_cent, s.name
             """.format(union=union, effective_price=effective_expr(), placeholders=placeholders)
             price_rows = rows_to_dicts(c.execute(sql, ids))
+            add_price_dates(price_rows)
             by_pid: dict[int, list[dict[str, Any]]] = {}
             for r in price_rows:
                 by_pid.setdefault(int(r["product_id"]), []).append(r)
@@ -428,7 +511,7 @@ def cmd_search(args):
                     + ", ".join(h["retailer_search_terms"])
                 )
             for p in h.get("prices", [])[:10]:
-                print(f"  {p['store_name']}: eff {cents(p['effective_price_cent'])} orig {cents(p['original_price_cent'])} sale {cents(p['sale_price_cent'])} club {cents(p['club_price_cent'])} updated {p['updated_at']}")
+                print(f"  {p['store_name']}: eff {cents(p['effective_price_cent'])} orig {cents(p['original_price_cent'])} sale {cents(p['sale_price_cent'])} club {cents(p['club_price_cent'])} {price_date_label(p)}")
 
 
 def cmd_barcode(args):
@@ -479,14 +562,14 @@ def cmd_prices(args):
         store_ids = [int(r[0]) for r in c.execute("select id from base.public_stores where is_enabled=true order by id").fetchall()]
     ok = attach_price_views(c, store_ids, refresh=args.refresh)
     if not ok:
-        print_result([], args.json)
-        return
+        note("no price file is available for the selected stores")
+        raise SystemExit(5)
     union = " union all ".join([f"select * from prices_{sid}" for sid in ok])
     sql = """
       with price_union as ({union})
       select p.id as product_id, p.brand, p.name, p.size, s.id as store_id, s.name as store_name,
              pr.updated_at, pr.original_price_cent, pr.sale_price_cent, pr.club_price_cent,
-             pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity,
+             pr.online_price_cent, pr.multibuy_price_cent, pr.multibuy_quantity, pr.retrieved_at,
              {effective_price} as effective_price_cent
       from price_union pr
       join base.public_products p on p.id=pr.product_id
@@ -496,23 +579,23 @@ def cmd_prices(args):
       limit ?
     """.format(union=union, effective_price=effective_expr())
     rows = rows_to_dicts(c.execute(sql, [args.product_id, args.limit]))
+    add_price_dates(rows)
+    if not rows:
+        note(f"no current price for product {args.product_id} in the {len(ok)} stores checked")
     if args.json:
         print_result(rows, True)
     else:
         for r in rows:
-            print(f"{r['store_name']}: eff {cents(r['effective_price_cent'])} orig {cents(r['original_price_cent'])} sale {cents(r['sale_price_cent'])} club {cents(r['club_price_cent'])} updated {r['updated_at']}")
+            print(f"{r['store_name']}: eff {cents(r['effective_price_cent'])} orig {cents(r['original_price_cent'])} sale {cents(r['sale_price_cent'])} club {cents(r['club_price_cent'])} {price_date_label(r)}")
 
 
 def cmd_history(args):
     c = con(force=args.refresh)
     p = history_file(args.product_id, force=args.refresh)
     if not p:
-        print_result([], args.json)
-        return
-    sql = "create or replace view hist as select * from read_parquet({})".format(
-        sql_quote_path(p)
-    )
-    c.execute(sql)
+        note(f"Grocer has no price history file for product {args.product_id}")
+        raise SystemExit(5)
+    c.execute(f"create or replace view hist as {read_parquet_sql(p)}")
     where = []
     params: list[Any] = []
     ids = resolve_store_ids(c, args.store_id or [], args.store_query)
@@ -521,7 +604,7 @@ def cmd_history(args):
         params.extend(ids)
     where_sql = "where " + " and ".join(where) if where else ""
     sql = """
-      select h.updated_at, h.store_id, s.vendor_id, s.name as store_name, h.price_cent
+      select h.updated_at, h.store_id, s.vendor_id, s.name as store_name, h.price_cent, h.retrieved_at
       from hist h
       left join base.public_stores s on s.id=h.store_id
       {where_sql}
@@ -613,10 +696,22 @@ def cmd_query(args):
         pth = price_file(sid, force=args.refresh)
         if not pth:
             continue
-        price_parts.append("select * from read_parquet(" + sql_quote_path(pth) + ")")
+        price_parts.append(read_parquet_sql(pth))
         loaded_stores.append(sid)
+    note_missing_stores(store_ids, loaded_stores)
+    price_dates: list[dict[str, Any]] = []
     if price_parts:
         c.execute("create temp table prices as " + " union all ".join(price_parts))
+        price_dates = rows_to_dicts(c.execute(
+            "select store_id, max(updated_at) as updated_at, min(retrieved_at) as retrieved_at "
+            "from prices group by store_id order by store_id"))
+        for item in price_dates:
+            item["latest_price_date"], item["price_age_days"] = price_date(item.pop("updated_at"))
+        old_stores = [str(d["store_id"]) for d in price_dates
+                      if d["price_age_days"] is None or d["price_age_days"] > OLD_PRICE_DAYS]
+        if old_stores:
+            note(f"warning: newest price is more than {OLD_PRICE_DAYS} days old for {len(old_stores)} "
+                 f"of {len(price_dates)} loaded stores: {', '.join(old_stores[:10])}")
 
     # Materialise price history for selected products into a `history` table.
     loaded_products: list[int] = []
@@ -625,7 +720,7 @@ def cmd_query(args):
         f = history_file(int(pid), force=args.refresh)
         if not f:
             continue
-        hist_parts.append("select *, " + str(int(pid)) + " as product_id from read_parquet(" + sql_quote_path(f) + ")")
+        hist_parts.append(f"select *, {int(pid)} as product_id from ({read_parquet_sql(f)})")
         loaded_products.append(int(pid))
     if hist_parts:
         c.execute("create temp table history as " + " union all ".join(hist_parts))
@@ -651,6 +746,7 @@ def cmd_query(args):
         "truncated": truncated,
         "loaded_stores": loaded_stores,
         "loaded_products": loaded_products,
+        "price_dates": price_dates,
         "available_relations": relations,
         "rows": rows,
     }
@@ -684,7 +780,7 @@ def cmd_product(args):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Query public grocer.nz supermarket price/search/history data")
-    p.add_argument("--refresh", action="store_true", help="refresh cached public files")
+    p.add_argument("--refresh", action="store_true", help="download again even if the cached files are under 8 hours old")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sp = sub.add_parser(
@@ -781,7 +877,14 @@ def main(argv=None):
     sp.set_defaults(func=cmd_query)
 
     args = p.parse_args(argv)
-    args.func(args)
+    try:
+        args.func(args)
+    except nzfetch.Blocked as exc:
+        note(f"network error: {exc}")
+        raise SystemExit(4) from exc
+    except nzfetch.FetchError as exc:
+        note(f"network error: {exc}")
+        raise SystemExit(5) from exc
 
 
 if __name__ == "__main__":
