@@ -223,6 +223,22 @@ def test_search() -> None:
 results.append(check("live search parses keyless official result cards", test_search))
 
 
+def test_regulation_search() -> None:
+    data = parse_json(["search", "Animal Welfare", "--type", "regulation", "--limit", "10", "--json"])
+    assert data["total"] and data["results"], "zero regulations about animal welfare means the search is broken"
+
+
+results.append(check("live regulation search is not empty", test_regulation_search))
+
+
+def test_regulation_by_number() -> None:
+    data = parse_json(["get-section", "regulation 2020/174", "26A", "--json"])
+    assert data["section"]["provision_status"] == "repealed", data["section"]
+
+
+results.append(check("live regulation by number reports a repealed clause", test_regulation_by_number))
+
+
 def test_versions() -> None:
     data = parse_json(["versions", "1990/109", "--json"])
     assert data["command"] == "versions"
