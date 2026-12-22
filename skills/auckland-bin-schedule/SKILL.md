@@ -77,7 +77,7 @@ Examples:
 python3 skills/auckland-bin-schedule/scripts/cli.py --list "12 Tawa Road Onehunga"
 python3 skills/auckland-bin-schedule/scripts/cli.py "12 Tawa Road Onehunga"
 python3 skills/auckland-bin-schedule/scripts/cli.py "12 Tawa Road Onehunga" --json
-python3 skills/auckland-bin-schedule/scripts/cli.py --property-id 12343300679 --json
+python3 skills/auckland-bin-schedule/scripts/cli.py --property-id 12344153300 --json
 python3 skills/auckland-bin-schedule/scripts/cli.py lookup "1 Dominion Road, Mount Eden" --json
 python3 skills/auckland-bin-schedule/scripts/cli.py schedule "1 Dominion Road, Mount Eden" --pick 1 --json
 ```

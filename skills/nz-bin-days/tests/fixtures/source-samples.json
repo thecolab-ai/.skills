@@ -1,0 +1,25 @@
+{
+ "about": "Trimmed source shapes captured 2026-12-22; street addresses and property numbers are invented.",
+ "rotorua_row": {
+  "Name": "Ngongotaha",
+  "Type": "Bins",
+  "zone": "A",
+  "Day": "Thursday",
+  "WEEKNO": 2,
+  "RubbishCollection1": "Thursday 24/12/2026 Recycling and FOGO",
+  "RubbishCollection2": "Friday 01/01/2027 Rubbish and FOGO",
+  "RubbishCollection3": " ",
+  "RubbishCollection4": " "
+ },
+ "palmerston_north_row": {
+  "BAG_DAY": "Monday",
+  "RECYCLE_DAY": "Monday",
+  "DESCRIPTION": "Collect Bag Every Week - Bin Week 2 - Crate Week 1",
+  "CollectionDate": 1797811200000,
+  "CollDescr": "Bin this week / Crate Next week"
+ },
+ "waikato_notice_html": "<main><h2>Rubbish and recycling</h2><p>There will be some changes to your weekly collection over the 2026/2027 holiday period.</p><h3>Raglan</h3><p>Collections remain the same except for:</p><ul><li>Friday 25 December 2026 will be completed Thursday 24 December 2026.</li><li>Friday 1 January 2027 will be completed Thursday 31 December 2026.</li></ul><h2>Transfer stations</h2><p>Closed</p></main>",
+ "napier_html": "<div class=\"propertyDetailsContainer\" data-unique_id=\"\" data-property_location=\"1 Example Street\"><h2>Collection days</h2><table width=\"100%\"><thead><tr><th width=\"100%\">Rubbish collection</th></tr></thead><tbody><tr><td>Every Monday - Out by 7am</td></tr></tbody></table><table width=\"100%\"><thead><tr><th width=\"100%\">Recycling collection</th></tr></thead><tbody><tr><td>Every Friday - Out by 7am</td></tr></tbody></table></div>",
+ "wbop_search_xml": "<AddressSearchResponse><AddressSearchResult><AddressSearchResult><ValuationId>00001*001*00*</ValuationId><HouseNo>1</HouseNo><Road>EXAMPLE STREET</Road><LocationText>1 EXAMPLE STREET (WB)</LocationText><LegalDesc>Lot 0</LegalDesc></AddressSearchResult><AddressSearchResult><ValuationId>00001*002*00*</ValuationId><LocationText>1A EXAMPLE STREET (WB)</LocationText></AddressSearchResult></AddressSearchResult></AddressSearchResponse>",
+ "wbop_info": "<soap/>{\"GetRefuseInformationByValuationResponse\":{\"GetRefuseInformationByValuationResult\":{\"ValuationFound\":\"true\",\"ServiceZone\":\"Urban\",\"ServiceConnectionList\":{\"ServiceConnection\":{\"ValuationId\":\"00001*001*00*\",\"WeekDay\":\"6\",\"AssistedService\":\"false\",\"AbsenteeService\":\"false\",\"Address\":\"1 EXAMPLE STREET\",\"Lat\":\"-38.0\",\"Long\":\"176.0\",\"BinInfo\":{\"Bin\":[{\"BinType\":\"Rubbish\",\"Frequency\":\"w\",\"NextPickupDate\":\"2026-12-25T00:00:00\",\"CapacityLitres\":\"140\",\"Colour\":\"Red\",\"ReceptacleType\":\"Bin\",\"Funding\":\"Pay as you throw\"},{\"BinType\":\"Glass\",\"Frequency\":\"f\",\"NextPickupDate\":\"2027-01-01T00:00:00\",\"CapacityLitres\":\"45\",\"Colour\":\"Blue\",\"ReceptacleType\":\"Crate\",\"Funding\":\"Rates\"}]}}},\"LegalDescription\":\"Lot 0\",\"RatingCategory\":\"RES\"}}}"
+}

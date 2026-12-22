@@ -39,5 +39,12 @@ def features(dataset):
     print(f"  {dataset}: total={d['total_matching']}; sample OBJECTID={d['features'][0]['properties']['OBJECTID']}")
 for dataset in ['primary-parcels','building-outlines']:
     ok.append(check(f'live {dataset} bbox GeoJSON',lambda dataset=dataset: features(dataset)))
+def rural_parcel():
+    d=json.loads(run(['features','primary-parcels','--lat','-37.97','--lon','175.42','--json'])); assert d['total_matching']==1 and d['records'][0]['properties']['appellation']
+ok.append(check('live rural parcel at a point',rural_parcel))
+def point_layers():
+    d=json.loads(run(['features','titles','--lat','-36.8716482','--lon','174.7745882','--json'])); assert any(r['properties']['title_no']=='NA44C/607' for r in d['records'])
+    d=json.loads(run(['features','addresses','--bbox','174.774,-36.872,174.775,-36.871','--limit','50','--json'])); assert any('Gillies Avenue' in r['properties']['full_address'] for r in d['records'])
+ok.append(check('live titles and addresses',point_layers))
 if all(x is not False for x in ok): print(f"All non-skipped tests passed ({ok.count(True)} passed, {ok.count(None)} skipped)."); sys.exit(0)
 sys.exit(1)

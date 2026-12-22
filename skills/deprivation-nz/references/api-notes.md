@@ -34,6 +34,7 @@ The CLI always sends `f=json` and `returnGeometry=false` (keeps payloads small a
 - `outFields=` - comma list of attribute fields to return
 - `resultRecordCount=` - caps returned rows (mapped from `--limit`)
 - `orderByFields=` - stable ordering for list commands
+- `geometry=lon,lat`, `geometryType=esriGeometryPoint`, `inSR=4326`, `spatialRel=esriSpatialRelIntersects` - used by `point` on both layers
 - `returnCountOnly=true` - used by `stats` to count without pulling rows
 
 ## Layer 0 (SA1) fields
@@ -47,6 +48,8 @@ The CLI always sends `f=json` and `returnGeometry=false` (keeps payloads small a
 | `SA22023_name` | string | parent SA2 name, e.g. `North Cape` |
 
 Sample: SA1 `7000000` = decile 10, score 1357, population 222, SA2 `North Cape`.
+
+`SA22023_code` is also present. `NZDep2023` is null for 336 SA1 areas (checked 22 December 2026).
 
 ## Layer 1 (SA2) fields
 

@@ -6,9 +6,14 @@
 - Declared outbound hosts: data.rideflamingo.com
 - Access mode: public-api
 - Authentication: none
-- Last verified: 2026-10-11
+- Last verified: 2026-12-22
 
-Verified on 2026-10-11 with three GETs, a 10 second timeout, and User-Agent
+On 2026-12-22 all eight cities answered with GBFS 3.1 and `license_id`
+`CC-BY-4.0`: auckland, christchurch, dunedin, palmerston-north, porirua,
+tauranga, waimakariri, wellington. Each `system_id` is `flamingo_<city>` with
+underscores; a mismatch is a schema failure.
+
+First verified (Auckland only) on 2026-10-11 with three GETs, a 10 second timeout, and User-Agent
 `TheColabSkills/1.0 (+https://github.com/thecolab-ai/.skills)`. No redirect left
 `data.rideflamingo.com`. `https://data.rideflamingo.com/robots.txt` returned
 HTTP 404 `not_found`. There was no published disallow rule to bypass.
@@ -55,7 +60,7 @@ trajectory store.
 
 Bounds: timeout 10 seconds, response cap 2000000 bytes, at most 30 feeds, at
 most 5000 vehicles parsed, and `--limit` from 1 to 100. Requests must be HTTPS
-on `data.rideflamingo.com` under `/gbfs/3/auckland/` and end in `.json`.
+on `data.rideflamingo.com` under `/gbfs/3/<listed city>/` and end in `.json`.
 Off-host redirects and feed URLs are refused. Empty vehicle lists are an empty
 success. A non-empty list with no usable positions, malformed JSON, NaN, a
 non-3.0 version, or an unreadable ttl is a schema failure. HTTP 429 is

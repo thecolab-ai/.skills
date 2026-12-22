@@ -1,0 +1,93 @@
+{
+"source": "LINZ and Stats NZ public layers, CC BY 4.0, captured 2026-12-22, trimmed",
+"addresses": [
+  {"attributes": {"address_id": 107619, "full_address": "40 Gillies Road, Ascot, Invercargill", "unit": null, "address_number": 40, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Gillies Road", "road_name": "Gillies", "suburb_locality": "Ascot", "town_city": "Invercargill", "territorial_authority": "Invercargill City", "address_lifecycle": "Current"}, "geometry": {"x": 168.40409044977227, "y": -46.38838658253869}},
+  {"attributes": {"address_id": 691599, "full_address": "40 Gillies Avenue, Claudelands, Hamilton", "unit": null, "address_number": 40, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Gillies Avenue", "road_name": "Gillies", "suburb_locality": "Claudelands", "town_city": "Hamilton", "territorial_authority": "Hamilton City", "address_lifecycle": "Current"}, "geometry": {"x": 175.29652873330872, "y": -37.77805711578636}},
+  {"attributes": {"address_id": 711362, "full_address": "40 Gillies Street, Cambridge", "unit": null, "address_number": 40, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Gillies Street", "road_name": "Gillies", "suburb_locality": "Cambridge", "town_city": "Cambridge", "territorial_authority": "Waipa District", "address_lifecycle": "Current"}, "geometry": {"x": 175.48026231671278, "y": -37.89186714908564}},
+  {"attributes": {"address_id": 773261, "full_address": "40 Gillies Avenue, Taupō", "unit": null, "address_number": 40, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Gillies Avenue", "road_name": "Gillies", "suburb_locality": "Taupō", "town_city": "Taupō", "territorial_authority": "Taupo District", "address_lifecycle": "Current"}, "geometry": {"x": 176.0865553000382, "y": -38.69276614908259}},
+  {"attributes": {"address_id": 924214, "full_address": "40 Gillies Street, Kawakawa", "unit": null, "address_number": 40, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Gillies Street", "road_name": "Gillies", "suburb_locality": "Kawakawa", "town_city": "Kawakawa", "territorial_authority": "Far North District", "address_lifecycle": "Current"}, "geometry": {"x": 174.06762593330018, "y": -35.37995693240885}},
+  {"attributes": {"address_id": 1132912, "full_address": "40 Gillies Avenue, Epsom, Auckland", "unit": null, "address_number": 40, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Gillies Avenue", "road_name": "Gillies", "suburb_locality": "Epsom", "town_city": "Auckland", "territorial_authority": "Auckland", "address_lifecycle": "Current"}, "geometry": {"x": 174.7745881833024, "y": -36.87164818239402}},
+  {"attributes": {"address_id": 47434, "full_address": "13 Hobson Street, Saint Clair, Dunedin", "unit": null, "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Saint Clair", "town_city": "Dunedin", "territorial_authority": "Dunedin City", "address_lifecycle": "Current"}, "geometry": {"x": 170.48692808328923, "y": -45.90914019905906}},
+  {"attributes": {"address_id": 116579, "full_address": "13 Hobson Street, Gore", "unit": null, "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Gore", "town_city": "Gore", "territorial_authority": "Gore District", "address_lifecycle": "Current"}, "geometry": {"x": 168.93625051657816, "y": -46.10303018242518}},
+  {"attributes": {"address_id": 860648, "full_address": "13-21 Hobson Street, Auckland Central, Auckland", "unit": null, "address_number": 13, "address_number_suffix": null, "address_number_high": 21, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Auckland Central", "town_city": "Auckland", "territorial_authority": "Auckland", "address_lifecycle": "Current"}, "geometry": {"x": 174.76257175000234, "y": -36.84542589909428}},
+  {"attributes": {"address_id": 921111, "full_address": "13 Hobson Avenue, Kerikeri", "unit": null, "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Avenue", "road_name": "Hobson", "suburb_locality": "Kerikeri", "town_city": "Kerikeri", "territorial_authority": "Far North District", "address_lifecycle": "Current"}, "geometry": {"x": 173.9484333667001, "y": -35.23016781581047}},
+  {"attributes": {"address_id": 962040, "full_address": "1/13 Hobson Street, Woolston, Christchurch", "unit": "1", "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Woolston", "town_city": "Christchurch", "territorial_authority": "Christchurch City", "address_lifecycle": "Current"}, "geometry": {"x": 172.6717594, "y": -43.546978949058236}},
+  {"attributes": {"address_id": 962041, "full_address": "2/13 Hobson Street, Woolston, Christchurch", "unit": "2", "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Woolston", "town_city": "Christchurch", "territorial_authority": "Christchurch City", "address_lifecycle": "Current"}, "geometry": {"x": 172.6718714, "y": -43.54694824905823}},
+  {"attributes": {"address_id": 962042, "full_address": "3/13 Hobson Street, Woolston, Christchurch", "unit": "3", "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Woolston", "town_city": "Christchurch", "territorial_authority": "Christchurch City", "address_lifecycle": "Current"}, "geometry": {"x": 172.6719781, "y": -43.54691624905823}},
+  {"attributes": {"address_id": 962043, "full_address": "4/13 Hobson Street, Woolston, Christchurch", "unit": "4", "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Woolston", "town_city": "Christchurch", "territorial_authority": "Christchurch City", "address_lifecycle": "Current"}, "geometry": {"x": 172.6720954667, "y": -43.546881715758225}},
+  {"attributes": {"address_id": 962044, "full_address": "5/13 Hobson Street, Woolston, Christchurch", "unit": "5", "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Woolston", "town_city": "Christchurch", "territorial_authority": "Christchurch City", "address_lifecycle": "Current"}, "geometry": {"x": 172.6722003833, "y": -43.54685229905823}},
+  {"attributes": {"address_id": 962045, "full_address": "6/13 Hobson Street, Woolston, Christchurch", "unit": "6", "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Street", "road_name": "Hobson", "suburb_locality": "Woolston", "town_city": "Christchurch", "territorial_authority": "Christchurch City", "address_lifecycle": "Current"}, "geometry": {"x": 172.6723124, "y": -43.54681901575823}},
+  {"attributes": {"address_id": 1016108, "full_address": "13 Hobson Heights Road, Lucas Heights, Auckland", "unit": null, "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Heights Road", "road_name": "Hobson Heights", "suburb_locality": "Lucas Heights", "town_city": "Auckland", "territorial_authority": "Auckland", "address_lifecycle": "Current"}, "geometry": {"x": 174.6809003167018, "y": -36.72528868239538}},
+  {"attributes": {"address_id": 1198771, "full_address": "13 Hobson Drive, Panmure, Auckland", "unit": null, "address_number": 13, "address_number_suffix": null, "address_number_high": null, "full_road_name": "Hobson Drive", "road_name": "Hobson", "suburb_locality": "Panmure", "town_city": "Auckland", "territorial_authority": "Auckland", "address_lifecycle": "Current"}, "geometry": {"x": 174.85977803330303, "y": -36.89323008239385}}
+ ],
+"places": [
+  {"attributes": {"name_id": 43758, "name": "The Pinnacles", "status": "Unofficial Recorded", "feat_type": "Ridge", "land_district": "South Auckland", "territorial_authority": "Thames-Coromandel District"}, "geometry": {"x": 175.72072631600008, "y": -37.047959760999966}},
+  {"attributes": {"name_id": 43759, "name": "The Pinnacles", "status": "Unofficial Recorded", "feat_type": "Ridge", "land_district": "Wellington", "territorial_authority": "Rangitikei District"}, "geometry": {"x": 176.01855555600002, "y": -39.330722221999956}},
+  {"attributes": {"name_id": 43757, "name": "The Pinnacles", "status": "Unofficial Recorded", "feat_type": "Island", "land_district": "South Auckland", "territorial_authority": "Area Outside Territorial Authority, Thames-Coromandel District"}, "geometry": {"x": 175.41341333900004, "y": -36.470119777}},
+  {"attributes": {"name_id": 7298, "name": "Aoraki/Mount Cook", "status": "Official Altered", "feat_type": "Town", "land_district": "Canterbury", "territorial_authority": "Mackenzie District"}, "geometry": {"x": 170.0982086570001, "y": -43.73510711899998}},
+  {"attributes": {"name_id": 6201, "name": "The Pinnacles", "status": "Official Assigned", "feat_type": "Rock", "land_district": "Canterbury", "territorial_authority": "Selwyn District"}, "geometry": {"x": 171.56908235000003, "y": -43.175519255999966}},
+  {"attributes": {"name_id": 6200, "name": "The Pinnacles", "status": "Official Assigned", "feat_type": "Hill", "land_district": "North Auckland", "territorial_authority": "Whangarei District"}, "geometry": {"x": 174.70749365200004, "y": -35.964227795999925}},
+  {"attributes": {"name_id": 57324, "name": "Taupō", "status": "Unofficial Collected", "feat_type": "Historic Site", "land_district": "Nelson", "territorial_authority": "Tasman District"}, "geometry": {"x": 172.9557935050001, "y": -40.78937027399997}},
+  {"attributes": {"name_id": 10224, "name": "Aoraki/Mount Cook National Park", "status": "Official Altered", "feat_type": "National Park", "land_district": "Canterbury", "territorial_authority": "Ashburton District, Mackenzie District, Timaru District, Westland District"}, "geometry": {"x": 170.28543124600003, "y": -43.59974820599997}},
+  {"attributes": {"name_id": 7297, "name": "Aoraki/Mount Cook", "status": "Official Altered", "feat_type": "Hill", "land_district": "Canterbury", "territorial_authority": "Mackenzie District"}, "geometry": {"x": 170.1419257780001, "y": -43.59534755899996}},
+  {"attributes": {"name_id": 41913, "name": "Taupō", "status": "Official Approved", "feat_type": "Town", "land_district": "South Auckland", "territorial_authority": "Taupo District"}, "geometry": {"x": 176.07096272500007, "y": -38.68623400799993}},
+  {"attributes": {"name_id": 59281, "name": "The Pinnacles", "status": "Unofficial Recorded", "feat_type": "Rock", "land_district": "Wellington", "territorial_authority": "Area Outside Territorial Authority"}, "geometry": {"x": 174.8401100000001, "y": -41.33446032899998}},
+  {"attributes": {"name_id": 43756, "name": "The Pinnacles", "status": "Official Approved", "feat_type": "Hill", "land_district": "Marlborough", "territorial_authority": "Marlborough District"}, "geometry": {"x": 173.44876241000009, "y": -41.877399099999934}},
+  {"attributes": {"name_id": 11842, "name": "Trilobite Promenade", "status": "Official Validated", "feat_type": "Ridge", "land_district": null, "territorial_authority": null}, "geometry": null}
+ ],
+"areas": {
+ "Meshblock Higher Geographies 2026": [
+  {
+   "attributes": {
+    "MB2026_V1_00": "0443300",
+    "SA12026_V1_00": "7005557",
+    "SA22026_V1_00": "138501",
+    "SA22026_V1_00_NAME": "Newmarket",
+    "TA2026_V1_00": "076",
+    "TA2026_V1_00_NAME": "Auckland",
+    "REGC2025_V1_00": "02",
+    "REGC2025_V1_00_NAME": "Auckland",
+    "WARD2026_V1_00": "07605",
+    "WARD2026_V1_00_NAME": "Waitematā and Gulf Ward",
+    "MWARD2026_V1_00": "07699",
+    "MWARD2026_V1_00_NAME": "Area Outside Māori Ward",
+    "CB2026_V1_00": "07610",
+    "CB2026_V1_00_NAME": "Waitematā Local Board Area",
+    "LANDWATER": "12",
+    "LANDWATER_NAME": "Mainland"
+   }
+  }
+ ],
+ "Statistical Area 1 2023": [
+  {
+   "attributes": {
+    "SA12023_V1_00": "7005557"
+   }
+  }
+ ],
+ "Statistical Area 2 2023": [
+  {
+   "attributes": {
+    "SA22023_V1_00": "138501",
+    "SA22023_V1_00_NAME": "Newmarket"
+   }
+  }
+ ],
+ "General Electorates 2025": [
+  {
+   "attributes": {
+    "GED2025_V1_00": "010",
+    "GED2025_V1_00_NAME": "Epsom"
+   }
+  }
+ ],
+ "Māori Electorates 2025": [
+  {
+   "attributes": {
+    "MED2025_V1_00": "3",
+    "MED2025_V1_00_NAME": "Tāmaki Makaurau"
+   }
+  }
+ ]
+}
+}

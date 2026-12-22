@@ -1,6 +1,35 @@
 # Property Rates NZ API notes
 
-This skill is an unofficial lightweight wrapper around a public read-only Auckland Council rate-assessment endpoint.
+This skill has two routes: open council map layers for `rates --address`, and Auckland Council's rate-assessment endpoint for `rates PROPERTY_ID`.
+
+## Address route: open council layers
+
+Checked live on 22 December 2026 at public buildings. `scripts/councils.py` holds every layer URL and column.
+The address is resolved by the `nz-place` CLI, then the layer is asked which rating units contain that point.
+
+| Council | Layer | Data date |
+|---|---|---|
+| Auckland | `AGOL_RateAccountInfo1_gdb` | edited 9 June 2025; values as at 1 May 2024 and 1 June 2021 |
+| Canterbury | Environment Canterbury `Public/Property_Details/MapServer/2` | `PublishDate` per row; most councils Oct to Dec 2026, Ashburton 2025, some Waimakariri rows from 2023 |
+| New Plymouth | `OpenData_Cadastral` | edited 21 December 2026 |
+| Stratford, South Taranaki | Taranaki Regional Council `Property_Rating` | edited 27 July 2026 |
+| Dunedin | `Public/Rates/FeatureServer/0` | rating year 2026-2027 |
+| Lower Hutt | `Hutt_City_Properties_view`, layer 1 | edited 21 December 2026 |
+
+Traps:
+
+- In the Auckland layer `CV` and `LV` are the 2021 values; `LCV` and `LLV` are the 2024 ones.
+- `RATESASSESSMENTNUM` in the Auckland layer is the property ID the other route needs.
+- Areas are in hectares for Canterbury, Dunedin, New Plymouth and Taranaki (checked against polygon area), and are converted to m².
+- Values and rates are sometimes 0 or empty. 0 is returned as `null` and named in `zero_in_source`.
+- The Auckland layer can take 5 to 11 seconds.
+- `gis.ecan.govt.nz` and `apps.dunedin.govt.nz` serve no robots.txt.
+- Not used on purpose: Environment Canterbury's `Beta/PropertySearchData` (2018 data), South Taranaki's own `Assessment`
+  layer (it holds account balances), and Rangitīkei (its terms need permission).
+- Council legal-description columns are free text and can hold names, so they are not requested.
+- No open value layer was found for Wellington, Hamilton or Tauranga. Not every council was checked.
+
+# Auckland property ID route
 
 ## Source and auth
 
@@ -25,7 +54,7 @@ Returns JSON with Auckland Council valuation and rates data for a single propert
   "valueOfImprovements": "500000.00",
   "totalRates": "3450.00",
   "valuationNumber": "2024001234",
-  "rateAccountKey": "12343300679",
+  "rateAccountKey": "12344153300",
   "area": "450",
   "areaUnits": "m²",
   "totalFloorArea": "180",
@@ -44,6 +73,7 @@ All monetary values are strings with two decimal places. The CLI converts them t
 The property ID used by this API is the **ACRateAccountKey** — a numeric string assigned by Auckland Council. This is the same ID:
 
 - Used on the Auckland Council rates search page
+- Returned as `property_id` by `rates --address` for an Auckland address
 - Returned by the `auckland-bin-schedule` skill's address lookup
 - Embedded in the council rates page URL: `.../find-property-rates-valuation/{propertyId}.html`
 
@@ -62,4 +92,4 @@ The property ID used by this API is the **ACRateAccountKey** — a numeric strin
 - Endpoint shapes can change without notice as this is not a formally documented public API
 - Do not use for financial, lending, or legal decisions without verified council documentation
 - Avoid high-frequency polling; the data changes rarely (annual rates updates, triennial valuations)
-- This endpoint covers Auckland Council only — Wellington, Christchurch, and other councils have separate systems
+- This endpoint covers Auckland Council only

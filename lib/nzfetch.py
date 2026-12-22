@@ -244,6 +244,14 @@ def wait_with(code: int, stated: str | None = None) -> str | None:
     return stated or None
 
 
+class UnexpectedReply(FetchError):
+    """The source answered, but rejected the request or sent something that is not JSON.
+
+    Raised for HTTP 4xx, other than blocks and the temporary 408 and 425. The source has
+    changed or the request is wrong, so callers should not report it as an outage.
+    """
+
+
 class ResponseTooLarge(FetchError):
     """The upstream response exceeded a documented in-memory safety ceiling."""
 
@@ -856,7 +864,8 @@ def fetch_bytes(
                 # A wait the source asked for still stands when a later attempt is blocked.
                 wait.ask(e.headers, e.code)
                 continue
-            failure = FetchError(f"HTTP {e.code} from {url}")
+            changed = 400 <= e.code < 500 and e.code not in (408, 425)
+            failure = (UnexpectedReply if changed else FetchError)(f"HTTP {e.code} from {url}")
             failure.status = e.code
             wait.ask(e.headers)
             raise wait.on(failure) from e
@@ -957,4 +966,4 @@ def fetch_json(url: str, **kw):
             raise wait.on(
                 Blocked(f"{url} returned a non-JSON bot-challenge (blocked, not a dead source).")
             ) from e
-        raise wait.on(FetchError(f"invalid JSON from {url}: {e}")) from e
+        raise wait.on(UnexpectedReply(f"invalid JSON from {url}: {e}")) from e
