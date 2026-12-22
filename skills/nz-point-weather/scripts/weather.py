@@ -34,6 +34,8 @@ HISTORY_FIELDS = {
 }
 NZ_BOXES = ((-48.0, -34.0, 166.0, 179.5), (-44.8, -43.3, -177.5, -175.5))  # mainland and Stewart Island; Chathams
 FORECAST_MAX_AGE = timedelta(hours=24)
+POWER_START = date(1981, 1, 1)  # in POWER's own solar dates
+SOLAR_START = date(1984, 1, 1)  # NASA drops the solar column from an answer that ends before this
 
 
 def check_point(lat: float, lon: float) -> str:
@@ -207,19 +209,22 @@ def parse_history(
 ) -> dict[str, Any]:
     """Return one row per calendar day. shift_days converts POWER's solar date to the NZ date."""
     payload = _load(body, "NASA POWER")
+    fields = dict(HISTORY_FIELDS)
     try:
+        if end - timedelta(days=shift_days) < SOLAR_START and "ALLSKY_SFC_SW_DWN" not in payload["properties"]["parameter"]:
+            del fields["solar_mj_m2"]
         fill = payload["header"]["fill_value"]
         zone = payload["header"]["time_standard"]
         elevation = float(payload["geometry"]["coordinates"][2])
         values = payload["properties"]["parameter"]
-        units = {name: payload["parameters"][name]["units"] for name, _ in HISTORY_FIELDS.values()}
+        units = {name: payload["parameters"][name]["units"] for name, _ in fields.values()}
         sources = [str(item) for item in payload["header"]["sources"]]
-        columns = {output: dict(values[name]) for output, (name, _) in HISTORY_FIELDS.items()}
+        columns = {output: dict(values[fields[output][0]]) if output in fields else {} for output in HISTORY_FIELDS}
     except (KeyError, IndexError, TypeError, ValueError) as exc:
         raise SkillError(6, f"NASA POWER format changed: {exc!r}") from exc
     if zone != "LST":
         raise SkillError(6, f"NASA POWER answered in time standard {zone!r}, expected local solar time")
-    for output, (name, unit) in HISTORY_FIELDS.items():
+    for name, unit in fields.values():
         if units[name] != unit:
             raise SkillError(6, f"NASA POWER now reports {name} in {units[name]!r}, expected {unit!r}")
 

@@ -22,7 +22,7 @@ FLAT_BELOW = 2.0
 SECTORS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
 METHOD = ("LINZ 1 m elevation cells averaged into square blocks of 1, 5 and 10 m (1 m is unsmoothed), then "
           "Horn 3x3 slope on each block grid. A block missing any 1 m cell is left out. Cells count when "
-          "their centre is inside the area. Aspect uses the 10 m blocks.")
+          "their centre is inside the area. Aspect uses the 10 m blocks; bearings are from NZTM grid north, which can be a few degrees off true north.")
 
 
 class RasterError(Exception):

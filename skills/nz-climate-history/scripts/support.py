@@ -79,6 +79,7 @@ def fetch(url: str, host: str, *, max_age: int, timeout: int) -> tuple[bytes, st
     path = _saved_at(url)
     hit = _cached(path, url, max_age) if max_age else None
     if hit:
+        nzfetch.forget_wait()  # any wait on record is about another request
         return hit
     try:
         body, _, _ = nzfetch.fetch_bytes(

@@ -174,6 +174,29 @@ def check_history():
     renamed["properties"]["parameter"]["RAIN"] = renamed["properties"]["parameter"].pop("PRECTOTCORR")
     expect(6, weather.parse_history, json.dumps(renamed).encode(), *span, lat=-41)
 
+    # Regression: before 1984 NASA leaves solar out of its answer, and the rest of the weather was thrown away with it.
+    old = copy.deepcopy(raw)
+    del old["properties"]["parameter"]["ALLSKY_SFC_SW_DWN"], old["parameters"]["ALLSKY_SFC_SW_DWN"]
+    expect(6, weather.parse_history, json.dumps(old).encode(), *span, lat=-41)  # solar can't vanish from recent years
+    for column in old["properties"]["parameter"].values():
+        value = next(iter(column.values()))
+        column.clear()
+        column.update({"19810101": value, "19810102": value})
+    early = ["--from", "1981-01-01", "--to", "1981-01-02", "--et0"]
+    code, payload, urls = run(["history", "--lat", "-41.3", "--lon", "174.78", *early], json.dumps(old).encode())
+    record = payload["results"][0]
+    assert code == 0 and "start=19810101&end=19810102" in urls[0] and record["coverage"]["status"] == "partial", payload
+    assert record["summary"]["rain_mm"]["days_with_data"] == 2 and record["summary"]["solar_mj_m2"]["days_with_data"] == 0, record["summary"]
+    assert [row["reference_evapotranspiration_mm_calculated"] for row in record["days"]] == [None, None]
+    assert any("no solar before 1984-01-01" in note for note in record["notes"])
+    # Regression: in the Chathams the first date became 31 December 1980, which NASA refuses.
+    code, payload, urls = run(["history", "--lat", "-43.95", "--lon", "-176.55", *early], json.dumps(old).encode())
+    record = payload["results"][0]
+    assert code == 0 and "start=19810101&end=19810101" in urls[0], (payload, urls)
+    assert record["summary"]["rain_mm"]["missing_dates"] == ["1981-01-01"] and any("1981-01-01 is missing" in note for note in record["notes"]), record
+    code, payload, urls = run(["history", "--lat", "-43.95", "--lon", "-176.55", "--from", "1981-01-01", "--to", "1981-01-01"])
+    assert code == 2 and not urls and "starts on 1981-01-02 here" in payload["error"]["message"], payload
+
     argv = ["history", "--lat", "-43.95", "--lon", "-176.55", "--from", "2026-12-16", "--to", "2026-12-18", "--summary"]
     code, payload, urls = run(argv, body)
     assert code == 0 and len(urls) == 1 and "start=20261215&end=20261217" in urls[0]

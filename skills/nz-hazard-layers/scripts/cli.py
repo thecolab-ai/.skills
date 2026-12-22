@@ -73,7 +73,7 @@ def fetch(url: str, **params: Any) -> tuple[dict[str, Any], str]:
     full = f"{url}?{urllib.parse.urlencode({**params, 'f': 'json'})}"
     host = urllib.parse.urlparse(url).hostname or ""
     if _unanswered[host] >= DEAD_AFTER:
-        raise SkillError(5, f"network error: skipped, {host} did not answer earlier in this check", meta={"requested": False})
+        raise SkillError(5, f"network error: skipped, {host} did not answer earlier in this check", nzfetch.NO_WAIT, meta={"requested": False})
     try:
         data = nzfetch.fetch_json(full, timeout=25, allowed_hosts=SOURCE_HOSTS)
     except nzfetch.RateLimited as exc:
@@ -228,9 +228,8 @@ def ask_once(read: Callable[[], Any]) -> Callable[[], Any]:
                 known.append((None, exc))
         value, exc = known[0]
         if exc:
-            again = SkillError(exc.code, str(exc), meta=dict(exc.meta))
-            again.retry_after = exc.retry_after  # its own wait, not that of the maps read since
-            raise again from exc
+            # Its own wait, not that of the maps read since.
+            raise SkillError(exc.code, str(exc), exc.retry_after or nzfetch.NO_WAIT, meta=dict(exc.meta)) from exc
         return value
     return answer
 
@@ -327,7 +326,7 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
     results, failures, details = [], [], {}
     # The national maps need no council, so a failed council lookup is only a gap in the council maps.
     for hazard, exc in unplaced.items():
-        gap = SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after, meta=dict(exc.meta))
+        gap = SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after or nzfetch.NO_WAIT, meta=dict(exc.meta))
         failures.append((f"Council {hazard} maps", gap))
         details[gap] = {"hazard": hazard, "layer": f"Council {hazard} maps", "layer_url": None, **gap.meta, **describe(gap)}
     for hazard, name, url, check in checks:
@@ -338,20 +337,19 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
             # layer_url is the map; source_url is the request that failed, which can be a coverage layer.
             details[exc] = {"hazard": hazard, "layer": name, "layer_url": url, "source_url": url, **exc.meta, **describe(exc)}
     failed = [details[exc] for _, exc in ranked(failures)]
+    lookups = [{**exc.meta, **describe(exc)} for exc in (no_region, no_district) if exc]
+    lookup_failed = {"council_lookup_failed": lookups} if lookups else {}
     if failed and not results:
         code, message, retry_after = combine(failures)
         url = next(gap["source_url"] for gap in failed if gap.get("requested", True))  # a skipped map always follows one that was asked
-        raise SkillError(code, f"every map failed: {message}", retry_after, meta={"source_url": url, "could_not_check": failed})
+        raise SkillError(code, f"every map failed: {message}", retry_after or nzfetch.NO_WAIT, meta={"source_url": url, "could_not_check": failed, **lookup_failed})
     place = " / ".join(filter(None, [district, region])) or ("council area not known" if no_region or no_district else "outside every council area")
     for hazard in hazards:
         if hazard not in {name for name, *_ in checks} and hazard not in unplaced:
             results.append(result(hazard, None, NO_MAP, f"this skill has no {hazard} map for {place}; the council may have one"))
     results.sort(key=lambda row: hazards.index(row["hazard"]))
     meta = {"source_url": registry.REGIONS, "latitude": args.lat, "longitude": args.lon, "region": region, "district": district,
-            "partial": bool(failed), "could_not_check": failed, "notice": NOTICE}
-    lookups = [{**exc.meta, **describe(exc)} for exc in (no_region, no_district) if exc]
-    if lookups:
-        meta["council_lookup_failed"] = lookups
+            "partial": bool(failed), "could_not_check": failed, "notice": NOTICE, **lookup_failed}
     lines = [f"Hazard maps at {args.lat}, {args.lon} ({place})"]
     for row in results:
         lines += ["", f"{row['hazard'].upper()}: {row['layer'] or 'no layer'}", f"  {row['result']}: {row['reason']}"]

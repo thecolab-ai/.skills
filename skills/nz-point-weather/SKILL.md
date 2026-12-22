@@ -41,7 +41,9 @@ python3 skills/nz-point-weather/scripts/cli.py history --lat -38.66 --lon 177.98
   cloud, pressure and rain. `precipitation_period_hours` says whether the rain is
   for the next 1 or 6 hours. There are no gusts or rain probabilities.
 - `history` is NASA POWER's daily model. `--to` defaults to today, and recent days
-  come back as missing. `--summary` leaves out the daily rows.
+  come back as missing. It starts on 1981-01-01, but solar (so evapotranspiration
+  too) only on 1984-01-01; both start a day later in the Chathams. `--summary`
+  leaves out the daily rows.
 - `--gdd-base C` and `--et0` add growing degree days and reference
   evapotranspiration. NASA does not supply these: they are calculated here with
   published formulas, and every such field name ends in `_calculated`.

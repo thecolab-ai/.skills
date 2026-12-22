@@ -171,7 +171,8 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
     try:
         record = join_hourly(files, args.station, args.start, args.end)
     except SkillError as exc:
-        exc.retry_after = exc.retry_after or next(filter(None, waits), None)
+        # About all the files together, so name the one that asked for a wait, if any did.
+        exc.url, exc.retry_after = next(((url, wait) for url, wait in zip(urls, waits) if wait), (urls[0], None))
         raise unusable(exc, *urls)
     if args.summary:
         del record["hours"]

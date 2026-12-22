@@ -359,6 +359,10 @@ class NzfetchTests(unittest.TestCase):
         self.assertEqual(nzfetch.fetch_bytes("https://example.test/data")[0], b"not a table")
         self.assertEqual(nzfetch.earlier_wait(), "417")
         self.assertEqual([nzfetch.wait_with(code) for code in (2, 4, 5, 6, 7)], [None, "417", "417", "417", None])
+        # Regression: a failure known to have no wait was given the latest fetch's, which was about another address.
+        self.assertEqual([nzfetch.wait_with(5, stated) for stated in (nzfetch.NO_WAIT, "90", None)], [None, "90", "417"])
+        nzfetch.forget_wait()
+        self.assertEqual((nzfetch.earlier_wait(), nzfetch.wait_with(6)), (None, None))
         nzfetch.fetch_bytes("https://example.test/other")
         self.assertIsNone(nzfetch.earlier_wait())
 

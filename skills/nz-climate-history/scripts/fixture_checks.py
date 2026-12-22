@@ -314,8 +314,27 @@ def check_years_one_by_one():
     assert code == 6 and "_2025.psv" in out.getvalue() and not left, (code, out.getvalue(), left)
 
 
+def check_a_saved_reply_has_no_wait():
+    """Regression: a bad saved file for one year was reported with the wait another year's request had been given."""
+    def answer(url, **_):  # as nzfetch leaves it when the source asked for a wait, then answered
+        support.nzfetch._latest.wait = mock.Mock(left=lambda: "120")
+        return HOURLY.replace(b"_2026", b"_2025"), "", url
+
+    argv, out = ["hourly", "--station", DUNEDIN, "--from", "2026-01-01", "--to", "2026-10-09", "--json"], io.StringIO()
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
+            mock.patch.object(support.nzfetch, "fetch_bytes", answer), \
+            mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(out):
+        url = f"{cli.HOURLY_URL}/2026/psv/GHCNh_{DUNEDIN}_2026.psv"
+        support._save(support._saved_at(url), url, b"<html>busy</html>", datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"))
+        code = cli.main(argv)
+    error = json.loads(out.getvalue())["error"]
+    support.nzfetch.forget_wait()
+    assert code == 6 and "retry_after" not in error, error
+
+
 def check_all():
     check_years_one_by_one()
+    check_a_saved_reply_has_no_wait()
     for check in CHECKS:
         check()
     return [check.__name__ for check in CHECKS]

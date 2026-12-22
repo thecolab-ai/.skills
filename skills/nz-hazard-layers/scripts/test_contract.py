@@ -205,6 +205,23 @@ class HazardLayers(unittest.TestCase):
         _, out, _ = self.run_cli("at", "--lat", "-41.2", "--lon", "174.8", "--hazard", "fault", at={registry.FAULT_TRACES: http_error(503, "780")})
         self.assertIn("HTTP 503 (retry after: 780)", out)
 
+    def test_a_wait_stays_with_the_address_that_asked_for_it(self):
+        """Regression: the region lookup's plain 503 was given the wait the district lookup asked for."""
+        class Opener:
+            def open(self, request, timeout=None):
+                region = request.full_url.startswith(registry.REGIONS)
+                raise urllib.error.HTTPError(request.full_url, 503 if region else 429, "busy", {} if region else {"Retry-After": "120"}, io.BytesIO(b""))
+
+        out = io.StringIO()
+        with mock.patch.dict(os.environ), mock.patch.object(cli.nzfetch.urllib.request, "build_opener", lambda *_: Opener()), contextlib.redirect_stdout(out):
+            os.environ.pop("FETCH_PROXY", None)
+            code = cli.main(["at", "--lat", "-43.53", "--lon", "172.63", "--hazard", "flood", "--json"])
+        payload = json.loads(out.getvalue())
+        self.assertEqual((code, payload["error"].get("retry_after")), (5, None), payload)
+        self.assertEqual([gap.get("retry_after") for gap in payload["meta"]["could_not_check"]], [None])
+        self.assertEqual({gap["source_url"].partition("/query")[0]: gap.get("retry_after") for gap in payload["meta"]["council_lookup_failed"]},
+                         {registry.REGIONS: None, registry.DISTRICTS: "120"})
+
     def test_a_missing_layer_does_not_hide_another_map_on_the_same_server(self):
         """Regression: one fault layer's failure stopped the others being asked, or threw away a zone already found."""
         layers = (registry.FAULT_TRACES, registry.FAULT_AVOIDANCE, registry.FAULT_AWARENESS)

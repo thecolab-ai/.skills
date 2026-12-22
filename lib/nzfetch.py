@@ -225,12 +225,23 @@ def earlier_wait() -> str | None:
     return wait.left() if wait else None
 
 
+def forget_wait() -> None:
+    """Call when an answer comes from a saved copy: an earlier request's wait is not about it."""
+    _latest.wait = None
+
+
+NO_WAIT = ""  # say this to wait_with when the failure is known to have no wait
+
+
 def wait_with(code: int, stated: str | None = None) -> str | None:
     """The wait to report with a failure: the one stated, or for a refused or unusable reply (exit 4 to 6) the earlier one.
 
-    Check each reply before asking for the next: this is about the latest fetch only.
+    Check each reply before asking for the next: this is about the latest fetch only. A failure
+    that is not about it (repeated later, or several put together) passes its own wait or NO_WAIT.
     """
-    return stated or (earlier_wait() if code in (4, 5, 6) else None)
+    if stated is None and code in (4, 5, 6):
+        return earlier_wait()
+    return stated or None
 
 
 class ResponseTooLarge(FetchError):

@@ -165,7 +165,7 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
               for satellite, exc in ranked(failures)]
     if not files:
         code, message, retry_after = combine(failures)
-        raise SkillError(code, f"no usable satellite file: {message}", retry_after, meta={"source_url": failed[0]["source_url"], "satellites_not_checked": failed})
+        raise SkillError(code, f"no usable satellite file: {message}", retry_after or nzfetch.NO_WAIT, meta={"source_url": failed[0]["source_url"], "satellites_not_checked": failed})
     if near:
         # The file covers Australia and New Zealand, so only the circle limits a point
         # search: a detection just past the national box is still within the radius.

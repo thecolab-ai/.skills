@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 
 from provenance import error_envelope, provenance, result_envelope
 from support import Parser, SkillError, fetch, nzfetch, unusable
-from weather import HISTORY_FIELDS, check_point, parse_forecast, parse_history
+from weather import HISTORY_FIELDS, POWER_START, SOLAR_START, check_point, parse_forecast, parse_history
 
 MET_HOST = "api.met.no"
 MET_URL = "https://api.met.no/weatherapi/locationforecast/2.0/complete"
@@ -21,7 +21,6 @@ MET_LICENCE = "NLOD 2.0 and CC BY 4.0; credit MET Norway"
 POWER_HOST = "power.larc.nasa.gov"
 POWER_URL = "https://power.larc.nasa.gov/api/temporal/daily/point"
 POWER_PUBLISHER = "NASA Langley Research Center, POWER Project"
-FIRST_DAY = date(1981, 1, 1)
 
 FORECAST_NOTES = [
     "Model forecast for a grid cell, not a measurement. Wind is a mean at 10 m; no gusts or rain probability are supplied.",
@@ -81,18 +80,27 @@ def history(args: argparse.Namespace) -> tuple[dict, dict]:
         raise SkillError(2, "--from must be on or before --to")
     if end > today:
         raise SkillError(2, f"--to is in the future; history ends at today, {today}")
-    if args.start < FIRST_DAY:
-        raise SkillError(2, f"NASA POWER daily history starts on {FIRST_DAY}")
+    if args.start < POWER_START:
+        raise SkillError(2, f"NASA POWER daily history starts on {POWER_START}")
     if args.gdd_base is not None and not (math.isfinite(args.gdd_base) and -10 <= args.gdd_base <= 40):
         raise SkillError(2, "--gdd-base must be a temperature in Celsius between -10 and 40")
     lat, lon = truncate(args.lat), truncate(args.lon)
     # POWER's solar day runs one calendar date behind NZ time east of the date line (Chathams).
     shift = 1 if lon < 0 else 0
+    first, last = args.start - timedelta(days=shift), end - timedelta(days=shift)
+    if last < POWER_START:
+        raise SkillError(2, f"NASA POWER daily history starts on {POWER_START + timedelta(days=shift)} here")
+    notes = list(HISTORY_NOTES)
+    if first < POWER_START:
+        notes.append(f"NASA POWER's record starts on {POWER_START + timedelta(days=shift)} here, so {args.start} is missing.")
+    if first < SOLAR_START:
+        notes.append(f"NASA POWER has no solar before {SOLAR_START + timedelta(days=shift)}, so solar"
+                     + (" and evapotranspiration are" if args.et0 else " is") + " missing before then.")
     url = f"{POWER_URL}?" + urlencode({
         "parameters": ",".join(name for name, _ in HISTORY_FIELDS.values()),
         "community": "AG", "latitude": lat, "longitude": lon,
-        "start": (args.start - timedelta(days=shift)).strftime("%Y%m%d"),
-        "end": (end - timedelta(days=shift)).strftime("%Y%m%d"),
+        "start": max(first, POWER_START).strftime("%Y%m%d"),
+        "end": last.strftime("%Y%m%d"),
         "format": "JSON", "time-standard": "LST",
     }, safe=",")
     # One request per lookup, then six hours of cache. NASA says requests can take up to a minute.
@@ -112,7 +120,7 @@ def history(args: argparse.Namespace) -> tuple[dict, dict]:
     meta = provenance(url, POWER_PUBLISHER, latest_data=latest, retrieved_at=stamp)
     return {
         "kind": "history", "lat": lat, "lon": lon, "from": args.start.isoformat(), "to": end.isoformat(),
-        "time_zone": zone, **record, "calculated": calculated, "notes": HISTORY_NOTES,
+        "time_zone": zone, **record, "calculated": calculated, "notes": notes,
     }, meta
 
 

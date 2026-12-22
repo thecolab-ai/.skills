@@ -142,7 +142,9 @@ def drainage_tiff():
     path = cache_path()
     stamp = lambda seconds: datetime.fromtimestamp(seconds, timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     try:
-        return unpack_member(path.read_bytes()), stamp(path.stat().st_mtime), True
+        saved = unpack_member(path.read_bytes()), stamp(path.stat().st_mtime), True
+        nzfetch.forget_wait()  # any wait on record is about another request
+        return saved
     except (OSError, SourceError):
         pass  # no usable copy: fetch it again
     end = MEMBER["offset"] + MEMBER["length"] - 1
