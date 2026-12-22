@@ -69,14 +69,6 @@ REQUIRED_CHARACTERISTICS = {
     "track": ("USER_STATUS", "WEB_DOGS_ALLOWED", "WEB_CATEGORY_TRACK"),
 }
 USER_STATUS = {"OPEN": "open", "CLSD": "closed"}
-# Lead agency is free text and sometimes names a person. Publish only organisations.
-ORGANISATION = re.compile(
-    r"\b(trust|council|coucil|doc|department|tb\s?free|tbfreenz|ospri|ltd|limited|zip|society|project|group|"
-    r"services|initial|ecan|nrc|wrc|wrc ?/? ?ecofx|landcare|kiwi coast|predator free|pest free|friends of|"
-    r"coalition|contracting|biosecurity|forestry|waka kotahi|better nature|rentokil|shared|pfsw|bba|bhct|"
-    r"te haumihi|raukumara pae maunga|association|assocation|board|bird|community)\b",
-    re.I,
-)
 
 
 class LayerError(Exception):
@@ -323,13 +315,8 @@ def add_location(record: dict[str, Any], geometry: dict[str, Any] | None, origin
 
 
 def lead_agency(value: Any) -> str | None:
-    text = str(value or "").strip()
-    if not text:
-        return None
-    folded = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-    if "c/-" in folded.lower() or not ORGANISATION.search(folded):
-        return "not shown: may name a private individual; see DOC's pesticide summary"
-    return text
+    """Who runs the operation, as DOC publishes it, so people know who to ask."""
+    return str(value or "").strip() or None
 
 
 def normalize_block(status: str, feature: dict[str, Any], origin: tuple[float, float] | None) -> dict[str, Any]:
