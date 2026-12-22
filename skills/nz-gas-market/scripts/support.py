@@ -69,6 +69,8 @@ def read_csv(text: str, name: str, columns: Iterable[str]) -> list[dict[str, str
         raise SkillError(6, f"schema failure: {name} is not a readable CSV: {exc}") from exc
     if not rows:
         raise SkillError(6, f"schema failure: {name} has no rows")
+    if any(None in row or None in row.values() for row in rows):
+        raise SkillError(6, f"schema failure: {name} has a broken row, so part of it may be missing")
     return rows
 
 

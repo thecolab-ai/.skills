@@ -476,7 +476,12 @@ def fetch_csv_rows(
     text = body.decode("utf-8-sig", "replace")
     try:
         reader = csv.DictReader(io.StringIO(text))
-        rows = [row for row in reader if keep(row)]
+        rows = []
+        for row in reader:
+            if None in row or None in row.values():
+                die(f"CSV from {url} has a broken row, so part of it may be missing", 6)
+            if keep(row):
+                rows.append(row)
     except csv.Error as e:
         die(f"invalid CSV from {url}: {e}")
     return rows, final_url

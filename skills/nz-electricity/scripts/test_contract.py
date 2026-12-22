@@ -347,6 +347,9 @@ def test_power_prices_and_market_share() -> None:
     renamed = _blob(b"RegionalPowerPrices", b"AveragePowerUseAndCosts.csv", (PRICE_HEAD + PRICE_ROWS).replace("LoadType", "Load").encode())
     rc, out, _, _ = _run(["power-prices", "--json"], renamed)
     assert rc == 6 and "LoadType" in out, (rc, out)
+    short = (PRICE_HEAD + PRICE_ROWS).rstrip()
+    rc, out, _, _ = _run(["power-prices", "--json"], _blob(b"RegionalPowerPrices", b"AveragePowerUseAndCosts.csv", short[: short.rindex(",")].encode()))
+    assert rc == 6 and "broken row" in out, (rc, out)
     rc, out, _, _ = _run(["power-prices", "--json"], _fail_503)
     assert rc == 5, (rc, out)
 

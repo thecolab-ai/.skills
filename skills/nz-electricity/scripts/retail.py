@@ -109,6 +109,8 @@ def read_csv(url: str, columns: Iterable[str]) -> list[dict[str, str]]:
         raise RetailError(6, f"schema failure: {url} is not a readable CSV: {exc}") from exc
     if not rows:
         raise RetailError(6, f"schema failure: {url} has no rows")
+    if any(None in row or None in row.values() for row in rows):
+        raise RetailError(6, f"schema failure: {url} has a broken row, so part of it may be missing")
     return rows
 
 
