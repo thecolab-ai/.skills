@@ -114,6 +114,10 @@ def each_year_uses_the_table_that_is_whole() -> None:
     assert ["by age" in r["worked_out_from"] for r in rows] == [True, False], rows
     latest = cli.yearly_totals(list(tables.values()), "sport", "new claims", "latest")
     assert latest == rows[-1:], latest
+    # A year that only one of the two tables has is still listed.
+    for by, financial_year in (("gender", "2024/25"), ("age", "2025/26")):
+        tables[by].columns = {c: label for c, label in tables[by].columns.items() if label != financial_year}
+    assert [r["financial_year"] for r in cli.yearly_totals(list(tables.values()), "sport", "new claims", None)] == ["2024/25", "2025/26"]
 
 
 def region_cost_table_is_refused() -> None:

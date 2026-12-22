@@ -20,7 +20,7 @@
 | babycity | `/shop?search=` (first page) | no | sometimes, as the item code | no |
 | The Warehouse | `/search/updategrid?q=` (first 32) | yes | yes | yes |
 
-- Petstock's own search needs a key from its site code, so this skill does not use it. A product is found only when its address contains the words searched for.
+- Petstock's own search needs a key from its site code, so this skill does not use it. It opens the products whose address has the words searched for. When none has them all, it opens the nearest ones, if they have at least half of the words, because a colour or brand may be only on the product page.
 - The Warehouse fills a search it cannot answer with unrelated products. Results lacking a word searched for are dropped and counted in `other_results_ignored`.
 - Barcodes need a valid check digit. Codes in the ranges reserved for a shop's own use are ignored, as is a barcode one shop puts on two products.
 - babycity states no brand. A brand is filled in only when the title starts with one another shop states. Otherwise it can match by barcode only.

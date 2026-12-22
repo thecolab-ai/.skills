@@ -206,6 +206,29 @@ def cap_links(index):
     return links
 
 
+RESTORED_BY = re.compile(r'Estimated restoration\s+(\d{1,2})(?::(\d\d))?\s*([ap])m\s+(?:([a-z]{3})[a-z]*\s+)?(\d{1,2})\s+([a-z]{3})[a-z]*(?:\s+(\d{4}))?', re.I)
+MONTHS = ('jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec')
+DAYS = ('mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun')
+
+
+def restoration(text, start):
+    """The estimated restoration time in an alert's text, or None. The text has no year, so take the first such day after the start."""
+    found = RESTORED_BY.search(text or '')
+    if not found or not start:
+        return None
+    hour, minute, half, weekday, day, month, year = found.groups()
+    begin = datetime.fromisoformat(start.replace('Z', '+00:00'))
+    first = begin.astimezone(NZ).year
+    for candidate in [int(year)] if year else [first, first + 1]:
+        try:
+            end = datetime(candidate, MONTHS.index(month.lower()) + 1, int(day), int(hour) % 12 + 12 * (half.lower() == 'p'), int(minute or 0), tzinfo=NZ)
+        except ValueError:
+            continue
+        if 1 <= int(hour) <= 12 and end >= begin and (not weekday or DAYS[end.weekday()] == weekday.lower()):
+            return when(end.isoformat())
+    return None
+
+
 def parse_cap(utility, payload, meta, now):
     links = cap_links(payload['index'])
     meta['latest_data'] = ET.fromstring(payload['index']).findtext(f'{ATOM}updated')
@@ -224,15 +247,24 @@ def parse_cap(utility, payload, meta, now):
             continue  # Test and exercise alerts are not outages.
         event = info.findtext(f'{CAP}event') or ''
         planned = 'planned' in event.lower() and 'unplanned' not in event.lower()
-        start, end = when(info.findtext(f'{CAP}onset')), when(info.findtext(f'{CAP}expires'))
+        # The alert's own expiry is not an end: once work starts it is moved to an hour after each request.
+        text = info.findtext(f'{CAP}description')
+        start = when(info.findtext(f'{CAP}onset'))
+        end = restoration(text, start)
         areas = [node.findtext(f'{CAP}areaDesc') or '' for node in info.findall(f'{CAP}area')]
         rings = [[tuple(map(float, pair.split(','))) for pair in node.text.split()] for node in info.findall(f'{CAP}area/{CAP}polygon') if node.text]
         centre = spots((sum(p[1] for p in ring) / len(ring), sum(p[0] for p in ring) / len(ring)) for ring in rings if ring)
         status = 'cancelled' if alert.findtext(f'{CAP}msgType') == 'Cancel' else window(start, end, now) if planned else 'current'
+        notes = {}
+        if status == 'unknown':
+            notes['status_note'] = ('Still in the operator\'s feed, but its estimated restoration time has passed. The feed does not say if power is back.' if end
+                                    else 'Its start time has passed and the notice gives no restoration time this tool can read.')
+        if planned and start and datetime.fromisoformat(start.replace('Z', '+00:00')).astimezone(NZ).strftime('%H:%M') == '00:00':
+            notes['start_note'] = 'The operator gives midnight as the start of planned work, which may mean only the date. Work may start later that day.'
         rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), status, start=start, end=end,
-                         area=', '.join(areas), geometry=centre, description=info.findtext(f'{CAP}description'),
+                         area=', '.join(areas), geometry=centre, description=text,
                          planned=planned, source_status=event, updated=alert.findtext(f'{CAP}sent'),
-                         end_note='The alert expiry can be later than the estimated restoration in the description.'))
+                         alert_expires=when(info.findtext(f'{CAP}expires')), **notes))
     return rows
 
 

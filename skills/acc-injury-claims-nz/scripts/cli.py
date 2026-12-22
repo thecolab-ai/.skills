@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import re
+from dataclasses import replace
 from datetime import date
 from typing import Any
 
@@ -89,9 +90,10 @@ def yearly_totals(tables: list[source.Table], topic: str, measure: str, year: st
         return sum(not isinstance(values.get(column), (int, float)) for _, values in table.rows)
 
     # ACC can hide a cell in one table one year and in the other table the next, so choose for each year.
-    longest = max(options, key=lambda table: max(table.columns.values()))
+    # Either table can also lack a year, so offer the years of both.
+    years = replace(options[0], columns=dict(enumerate(sorted({name for table in options for name in table.columns.values()}))))
     records = []
-    for name in [longest.columns[column] for column in pick_years(longest, year, True)]:
+    for name in [years.columns[column] for column in pick_years(years, year, True)]:
         table, column = min(((t, c) for t in options for c, label in t.columns.items() if label == name), key=gaps)
         values = [values.get(column) for _, values in table.rows]
         numbers = [value for value in values if isinstance(value, (int, float))]

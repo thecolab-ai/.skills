@@ -18,12 +18,12 @@ def arr(*items):
     return [list(items), {'s': 'arr'}]
 
 
-def cap_payload(entries=1, event='Planned power outage', expires='2026-12-22T21:00:00+13:00'):
+def cap_payload(entries=1, event='Planned power outage', text='Estimated restoration 4:30pm Tue 22 December. ', onset='2026-12-22T00:00:00+13:00'):
     base = 'https://outages.waipanetworks.co.nz/cap/'
     listed = ''.join(f'<entry><id>{n}</id><link rel="alternate" type="application/cap+xml" href="{base}{n}.xml"/></entry>' for n in range(entries))
     alert = (f'<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2"><sent>2026-12-20T10:00:00+13:00</sent><status>Actual</status>'
-             f'<msgType>Alert</msgType><info><event>{event}</event><onset>2026-12-22T00:00:00+13:00</onset><expires>{expires}</expires>'
-             '<description>Affecting Sample Road.</description><area><areaDesc>Sampleton</areaDesc>'
+             f'<msgType>Alert</msgType><info><event>{event}</event><onset>{onset}</onset><expires>2026-12-22T16:00:00+13:00</expires>'
+             f'<description>Planned for 12:00am Tue 22 December. {text}Affecting Sample Road.</description><area><areaDesc>Sampleton</areaDesc>'
              '<polygon>-37.95,175.15 -37.97,175.17</polygon></area></info></alert>')
     return {'index': f'<feed xmlns="http://www.w3.org/2005/Atom"><updated>2026-12-22T01:00:00Z</updated>{listed}</feed>',
             'details': {f'{base}{n}.xml': alert for n in range(min(entries, feeds.CAP_DETAIL_LIMIT))}}
@@ -131,6 +131,17 @@ def run():
     electra = parsed('electra')[0]
     assert electra['affected_count'] is None and electra['affected_text'] == '1-10' and electra['expected_end_passed'] is True
     assert parsed('waipa')[0]['geometry']['coordinates'] == [175.16, -37.96]
+    # Regression: Waipā moves an alert's expiry to an hour after each request, so finished work stayed current.
+    def waipa(text, **options):
+        row = parsed('waipa', cap_payload(text=text, **options))[0]
+        assert row['alert_expires'] == '2026-12-22T03:00:00Z', row
+        return row['status'], row['end'], 'status_note' in row, 'start_note' in row
+    assert waipa('Estimated restoration 4:30pm Tue 22 December. ') == ('current', '2026-12-22T03:30:00Z', False, True)
+    assert waipa('Estimated restoration 2:30pm Tue 22 December. ') == ('unknown', '2026-12-22T01:30:00Z', True, True)
+    for unclear in ('', 'Estimated restoration unknown. ', 'Estimated restoration 4:30pm Mon 22 December. ', 'Estimated restoration 4:30pm Thu 31 June. '):
+        assert waipa(unclear) == ('unknown', None, True, True), unclear
+    assert waipa('Estimated restoration 1:00am Fri 1 January. ', onset='2026-12-31T21:00:00+13:00') == ('planned', '2026-12-31T12:00:00Z', False, False)
+    assert waipa('Estimated restoration 2pm Tue 22 December. ', event='Unplanned power outage')[0] == 'current', 'a listed fault stays current'
     # Regression: only the first of several published places could match a search nearby.
     wide = copy.deepcopy(PAYLOADS)
     plan = lambda lat, lon: {'properties': {'Lat': lat, 'Lon': lon}}

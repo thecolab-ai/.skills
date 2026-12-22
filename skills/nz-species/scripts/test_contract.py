@@ -100,6 +100,28 @@ class SpeciesTests(unittest.TestCase):
         self.assertEqual(run(["status", "kea"], lambda url: renamed)[0], 6)
         self.assertEqual(run(["status", "kea"], lambda url: [])[0], 6)
 
+    def test_one_unreadable_taxon_does_not_hide_the_others(self):
+        """Regression: one assessment that could not be read ended the whole lookup with no results."""
+        for bad in ([], {"error": "server error"}, None):
+            asked = []
+            def fetch(url):
+                if "/rest/all-assessments/" in url:
+                    asked.append(url)
+                    if len(asked) == 2:
+                        return bad
+                return fake_fetch(url)
+            code, data = run(["status", "Petroica macrocephala"], fetch)
+            self.assertEqual((code, [r["checked"] == "live" for r in data["results"]]), (0, [True, False, True, True, True]))
+            failed = data["results"][1]
+            self.assertTrue(failed["checked"].startswith("failed") and failed["name"])
+            self.assertEqual({failed[k] for k in ("category", "status", "year_assessed", "report", "history")}, {None})
+            self.assertTrue(any("NO STATUS GIVEN" in w for w in data["meta"]["warnings"]))
+            text = io.StringIO()
+            with contextlib.redirect_stdout(text):
+                cli.show("status", data)
+            self.assertIn("status unknown", text.getvalue())
+        self.assertEqual(run(["status", "Petroica macrocephala"], lambda url: [])[0], 6)  # none could be read
+
     def test_unreadable_success_never_uses_the_copy(self):
         def status(body, content_type):
             def fetch_bytes(url, *, is_challenge, **_options):

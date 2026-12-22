@@ -646,7 +646,7 @@ def main(argv=None):
                 if args.command == 'sources':
                     print(f'{row["utility"]}: {row["access"]} — {row["note"]}')
                 else:
-                    print(f'{row["utility"]} {row["id"]}: {row["status"]} {row["kind"]}; {row["start"] or "time unknown"} to {row["end"] or "unknown"}; {row["area"] or "area unknown"}{" (listed, but its expected end has passed)" if row.get("expected_end_passed") else " (by its published time; the operator has not said it started)" if row.get("current_basis") == "published_time" else ""}{" (" + row["status_note"] + ")" if row.get("status_note") else ""}')
+                    print(f'{row["utility"]} {row["id"]}: {row["status"]} {row["kind"]}; {row["start"] or "time unknown"} to {row["end"] or "unknown"}; {row["area"] or "area unknown"}{" (listed, but its expected end has passed)" if row.get("expected_end_passed") else " (by its published time; the operator has not said it started)" if row.get("current_basis") == "published_time" else ""}{"".join(f" ({row[key]})" for key in ("status_note", "start_note") if row.get(key))}')
             if meta.get('empty_note'):
                 print(meta['empty_note'])
             if meta.get('unknown_status_excluded'):

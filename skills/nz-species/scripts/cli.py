@@ -222,6 +222,7 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
     best.sort(key=lambda t: t["name"])
     warnings: list[str] = []
     results = []
+    unreadable: list[SkillError] = []
     copied = snapshot()["exported_at"][:10]
     for taxon in best[: args.limit]:
         record = brief(taxon)
@@ -234,17 +235,24 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
             record |= {key: now[key] for key in ("category", "status", "qualifiers", "year_assessed", "report", "population_size", "population_trend", "change_from_previous", "change_reason", "url")}
             record |= {"checked": "live", "history": history}
         except SkillError as exc:
-            if exc.code == 6:
-                raise
-            record |= {"checked": f"copy taken {copied}", "history": None}
-            warnings.append(f"{taxon['name']}: live check failed ({exc}); status is from the copy taken {copied} and history is missing")
+            record["history"] = None
+            if exc.code == 6:  # NZTCS answered, so the copy may be out of date: give no status rather than the copy's
+                unreadable.append(exc)
+                record |= dict.fromkeys(("category", "status", "qualifiers", "year_assessed", "report"))
+                record["checked"] = "failed: NZTCS answered, but its reply could not be read"
+                warnings.append(f"{taxon['name']}: NO STATUS GIVEN. NZTCS answered, but its reply could not be read ({exc}). See {NZTCS}")
+            else:
+                record["checked"] = f"copy taken {copied}"
+                warnings.append(f"{taxon['name']}: live check failed ({exc}); status is from the copy taken {copied} and history is missing")
         results.append(record)
+    if unreadable and len(unreadable) == len(results):
+        raise unreadable[0]
     freshness(warnings)  # a subspecies added since the copy was taken would not be among these
     if len(best) > 1:
         warnings.append(f"{len(best)} taxa match. NZTCS often assesses subspecies separately, so their statuses can differ")
     if len(best) > len(results):
         warnings.append(f"Only {len(results)} of {len(best)} are shown; raise --limit or give a fuller name")
-    meta = provenance(f"{NZTCS}/", NZTCS_PUBLISHER, licence=NZTCS_LICENCE, latest_data=str(max(r["year_assessed"] for r in results)))
+    meta = provenance(f"{NZTCS}/", NZTCS_PUBLISHER, licence=NZTCS_LICENCE, latest_data=str(max((r["year_assessed"] for r in results if r["year_assessed"]), default="")) or None)
     meta |= {
         "total_matches": len(best), "returned": len(results), "truncated": len(results) < len(best), "warnings": warnings,
         "other_names_containing_these_words": [f"{t['common_name'] or t['species']} ({t['species']}): {t['status']}" for t in others[:15]],
@@ -423,8 +431,10 @@ def show(command: str, data: dict[str, Any]) -> None:
             print(f"{r['records']:>6}  {r['common_name'] or r['species']} ({r['species']}): {statuses}" + "".join(f" [{note}]" for note in (r["position_note"], r["category_match"] if r["category_match"] != "all" else None) if note))
         else:
             names = ", ".join(dict.fromkeys(n for n in (r["common_name"], r["maori_name"]) if n))
-            print(f"{r['name']}{f' ({names})' if names else ''}: {r['category']} - {r['status']}, assessed {r['year_assessed']}")
-            if command == "status":
+            print(f"{r['name']}{f' ({names})' if names else ''}: " + (f"{r['category']} - {r['status']}, assessed {r['year_assessed']}" if r["status"] else "status unknown"))
+            if command == "status" and not r["status"]:
+                print(f"  {r['checked']}")
+            elif command == "status":
                 print(f"  {r['checked']} | {r['report']} | {r.get('url') or ''}")
                 for h in r["history"] or []:
                     print(f"  {h['year_assessed']}: {h['status']} ({h['report']})")

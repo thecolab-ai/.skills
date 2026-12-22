@@ -194,8 +194,9 @@ def petstock(s: Search) -> None:
     maps = re.findall(r"<loc>(https://(?:www\.)?petstock\.co\.nz/sitemap-\d+\.xml)</loc>", s.get(s.source_url))
     if not maps:
         raise PageChanged("sitemap index lists no sitemaps")
-    wanted = s.wanted - KIND_WORDS
-    matches: dict[str, int] = {}
+    # Addresses often leave out "dog" or "dry", so those words count only when nothing else was asked for.
+    wanted = s.wanted - KIND_WORDS or s.wanted
+    found: dict[str, tuple[int, int, int]] = {}  # address: words it lacks, "dog" or "dry" words it lacks, length
     seen = 0
     for url in maps:
         for handle in re.findall(r"<loc>https://(?:www\.)?petstock\.co\.nz/products/([^<]+)</loc>", s.get(url)):
@@ -203,12 +204,14 @@ def petstock(s: Search) -> None:
             if "-variant-" in handle:
                 continue
             slug = words(urllib.parse.unquote(handle).replace("-", " "))
-            if wanted and wanted <= slug:
-                matches[handle] = len(slug)
+            if wanted & slug:
+                found[handle] = (len(wanted - slug), len(s.wanted - slug), len(slug))
     if not seen:
         raise PageChanged("sitemaps list no products")
-    handles = sorted(matches, key=lambda h: (matches[h], h))
-    s.more = len(handles) > s.limit
+    # A colour, flavour or brand may be only on the product page. When no address has every word, open the nearest ones.
+    nearest = min((lacks for lacks, _, _ in found.values()), default=0)
+    handles = sorted((h for h in found if found[h][0] == nearest and 2 * nearest <= len(wanted)), key=lambda h: (found[h], h))
+    s.more = len(found if nearest else handles) > min(s.limit, len(handles))  # some that share a word were not opened
     for handle in handles[: s.limit]:
         url = f"https://www.petstock.co.nz/products/{handle}"
         page = s.detail(url)
@@ -234,13 +237,12 @@ def shopify(s: Search) -> None:
     products = data.get("resources", {}).get("results", {}).get("products") if isinstance(data, dict) else None
     if not isinstance(products, list):
         raise PageChanged("search response has no product list")
-    # Variant names are only on the product, so test the words that a title can hold.
-    picked = [p for p in products if s.gtin or {w for w in s.wanted if not re.search(r"\d", w)} <= identity({"title": f"{clean(p.get('vendor'))} {clean(p.get('title'))}", "categories": [p.get("type")]})]
-    for p in products:
-        if p not in picked:
-            s.ignore(clean(p.get("title")))
-    s.more = len(products) >= 10 or len(picked) > s.limit
-    for item in picked[: s.limit]:
+    # A colour or size is often only in the variant names, which this list leaves out. So a title that lacks a word
+    # does not rule a product out: open the titles that lack the fewest words first, and say when some were not opened.
+    named = {w for w in s.wanted if not re.search(r"\d", w)}
+    products = sorted(products, key=lambda p: len(named - identity({"title": f"{clean(p.get('vendor'))} {clean(p.get('title'))}", "categories": [p.get("type")]})))
+    s.more = len(products) >= 10 or len(products) > s.limit
+    for item in products[: s.limit]:
         handle = str(item.get("handle") or "")
         if not re.fullmatch(r"[\w%-]+", handle):
             raise PageChanged("a product has no usable address")

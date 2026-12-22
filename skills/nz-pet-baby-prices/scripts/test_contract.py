@@ -203,6 +203,47 @@ def test_baby_comparison() -> None:
     print("[PASS] fixture baby comparison: barcode match, unknown stock stays unknown")
 
 
+def test_words_that_only_the_product_page_has() -> None:
+    """Regression: a colour named only on a variant, or a search for "dry dog food", gave "no match" without opening a product."""
+    for query in ("skip hop forma backpack grey", "skip hop forma grey"):
+        for name in ("babyonthemove", "naturebaby", "petcentral"):
+            shop = next(s for s in shops.SHOPS if s.key == name)
+            hits = [{"title": f"Skip Hop {t}", "vendor": "Skip Hop", "type": "Bags", "handle": t.lower().replace(" ", "-")} for t in ("Duo", "Tub", "Forma Backpack")]
+            def get(url: str, **_: Any) -> str:
+                if "suggest.json" in url:
+                    return json.dumps({"resources": {"results": {"products": hits}}})
+                assert url.endswith("/forma-backpack.js"), url  # the nearest title is opened first
+                return json.dumps({"title": "Skip Hop Forma Backpack", "vendor": "Skip Hop", "type": "Bags", "variants": [
+                    {"id": 1, "title": "Black", "price": 17900, "available": True}, {"id": 2, "title": "Grey", "price": 16110, "available": True}]})
+            data = cli.compare(query, names=name, limit=1, get=get)
+            assert [(o["variant"], o["price_nzd"]) for g in data["results"] for o in g["offers"]] == [("Grey", 161.1)], data
+            assert status(data, shop.name)["more_results"] is True  # two hits were not opened
+
+    def stock(query: str, *handles: str, limit: int = 4) -> tuple[dict[str, Any], list[str], list[str]]:
+        opened = []
+        def get(url: str, **_: Any) -> str:
+            if url.endswith("/sitemap.xml"):
+                return "<loc>https://www.petstock.co.nz/sitemap-0.xml</loc>"
+            if url.endswith("sitemap-0.xml"):
+                return "".join(f"<loc>https://www.petstock.co.nz/products/{h}</loc>" for h in handles)
+            opened.append(url.rsplit("/", 1)[-1])
+            product = {"title": opened[-1].replace("-", " "), "vendor": "Acme", "collectionsInfo": [{"title": "Dry Dog Food"}], "variants": [
+                {"sku": n, "price": 50 + n, "inStockInNetwork": True, "selectedOptions": [{"value": v}]} for n, v in enumerate(("Red 2kg", "Blue 8kg"))]}
+            return f'<script id="__NEXT_DATA__" type="application/json">{json.dumps({"props": {"pageProps": {"product": product}}})}</script>'
+        data = cli.compare(query, names="petstock", limit=limit, get=get)
+        return status(data, "Petstock"), opened, [o["variant"] for g in data["results"] for o in g["offers"]]
+
+    shop, opened, sizes = stock("dry dog food 8kg", "lamb-dry-dog-food", "beef-dry-dog-food", "dry-cat-food", "rope", limit=1)
+    assert (shop["status"], shop["more_results"], opened, sizes) == ("ok", True, ["beef-dry-dog-food"], ["Blue 8kg"]), (shop, opened)
+    shop, opened, sizes = stock("acme lamb dog food blue", "lamb-dry-dog-food", "beef-dry-dog-food", "rope")
+    assert (shop["status"], shop["more_results"], opened, sizes) == ("no_match", True, [], []), "two of three words missing is not a near address"
+    shop, opened, sizes = stock("lamb dog food blue", "lamb-dry-dog-food", "lamb-dry-cat-food", "beef-dry-dog-food")
+    assert (shop["status"], opened, sizes) == ("ok", ["lamb-dry-dog-food", "lamb-dry-cat-food"], ["Blue 8kg"]), (shop, opened, sizes)
+    shop, opened, _ = stock("zebra unicorn", "lamb-dry-dog-food")
+    assert (shop["status"], shop["more_results"], opened) == ("no_match", False, [])
+    print("[PASS] fixture words found only on the product page: variants, and searches with only category words")
+
+
 def test_blocked_shop() -> None:
     block = shops.nzfetch.Blocked("https://www.petstock.co.nz/ blocked after 1 attempt(s) (HTTP 403)")
     data = pet({"petstock": block, "animates": shops.nzfetch.FetchError("HTTP 405 from https://www.animates.co.nz/rest")})
@@ -349,6 +390,7 @@ if __name__ == "__main__":
     test_mismatches()
     test_pet_comparison()
     test_baby_comparison()
+    test_words_that_only_the_product_page_has()
     test_blocked_shop()
     test_status_is_for_the_size_asked_for()
     test_exit_codes()

@@ -115,7 +115,7 @@ Checked 22 December 2026. All answer without a key.
 
 | Company | Endpoint | Shape and traps |
 |---|---|---|
-| Waipā Networks | <https://outages.waipanetworks.co.nz/cap/feed.xml> | Atom list of CAP 1.2 alerts, one request each, at most 25. `expires` can be later than the restoration time in the text. |
+| Waipā Networks | <https://outages.waipanetworks.co.nz/cap/feed.xml> | Atom list of CAP 1.2 alerts, one request each, at most 25. `end` is the "Estimated restoration" time in the text. `expires` is not an end: before the work it is 6 hours after that time, and once the work starts it moves to an hour after each request. Every planned `onset` seen was midnight. |
 | Alpine Energy | <https://outages.alpineenergy.co.nz/cap/feed.xml> | Same system. No notices when checked. |
 | MainPower | <https://outages.mainpower.co.nz/jobs?source=pcc&view=external> | JSON sent as text/html. Times are NZ local `dd/mm/yyyy hh:mm`, or `TBA`. Work under way is in both lists, so a planned job missing from `current_outages` is not reported as current. |
 | EA Networks | <https://outages-eanetworks-co-nz.vercel.app/api/get-outages?tab=current> and `planned` | Times are UTC with no zone. `outagesCount` does not match the list, so it is ignored. |
