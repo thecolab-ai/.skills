@@ -1,0 +1,478 @@
+{
+ "fixture": "Real rows from the three council layers, trimmed: a few rows, first vertices only, no staff columns.",
+ "captured_at": "2026-12-22T03:00:00Z",
+ "contains_live_credentials": false,
+ "contains_personal_data": false,
+ "licences": {
+  "tararua": "CC BY (version not stated)",
+  "gisborne": "CC BY 4.0",
+  "waitaki": "CC BY-SA 4.0"
+ },
+ "councils": {
+  "tararua": {
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1797907844884
+    },
+    "fields": [
+     {
+      "name": "FID"
+     },
+     {
+      "name": "ogr_fid"
+     },
+     {
+      "name": "gml_id"
+     },
+     {
+      "name": "system_id"
+     },
+     {
+      "name": "road_id"
+     },
+     {
+      "name": "road_name"
+     },
+     {
+      "name": "start_m"
+     },
+     {
+      "name": "end_m"
+     },
+     {
+      "name": "start_name"
+     },
+     {
+      "name": "end_name"
+     },
+     {
+      "name": "length_m"
+     },
+     {
+      "name": "length_adj"
+     },
+     {
+      "name": "len_adjust"
+     },
+     {
+      "name": "pavement_t"
+     },
+     {
+      "name": "notes"
+     },
+     {
+      "name": "issue"
+     },
+     {
+      "name": "carraigewa"
+     },
+     {
+      "name": "cw_section"
+     },
+     {
+      "name": "cw_secti_1"
+     },
+     {
+      "name": "Stats_Text"
+     },
+     {
+      "name": "Road_Statu"
+     },
+     {
+      "name": "added_on"
+     },
+     {
+      "name": "added_by"
+     },
+     {
+      "name": "chgd_on"
+     },
+     {
+      "name": "chgd_by"
+     },
+     {
+      "name": "Shape__Length"
+     }
+    ]
+   },
+   "features": [
+    {
+     "attributes": {
+      "FID": 1,
+      "road_name": "RAWHITI ST",
+      "start_m": "450",
+      "end_m": "850",
+      "start_name": " ",
+      "end_name": " ",
+      "notes": " ",
+      "issue": "Rawhiti Bridge â?? light vehicles only from 2 September. Heavy vehicles to use SH2 or local roads.â??",
+      "Stats_Text": "Closed to Heavy Traffic",
+      "Road_Statu": "CHT",
+      "added_on": "31/08/2026",
+      "chgd_on": "31/08/2026"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         176.089,
+         -40.21176
+        ],
+        [
+         176.08896,
+         -40.21179
+        ],
+        [
+         176.08887,
+         -40.21185
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FID": 2,
+      "road_name": "TAHUOKARETU RD",
+      "start_m": "2000",
+      "end_m": "3000",
+      "start_name": " ",
+      "end_name": " ",
+      "notes": " ",
+      "issue": "Slump",
+      "Stats_Text": "Closed to Heavy Traffic",
+      "Road_Statu": "CHT",
+      "added_on": "14/07/2026",
+      "chgd_on": "14/07/2026"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         176.34098,
+         -40.4107
+        ],
+        [
+         176.34112,
+         -40.41065
+        ],
+        [
+         176.34133,
+         -40.41053
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "FID": 9,
+      "road_name": "MAKAIRO RD EAST",
+      "start_m": "1620",
+      "end_m": "2218",
+      "start_name": "MAKAIRO RD EAST",
+      "end_name": "END OF ROAD",
+      "notes": " ",
+      "issue": "Quarry is closed and there is no public access from the compulsory stop point near the woolshed",
+      "Stats_Text": "Road Closed",
+      "Road_Statu": "RC",
+      "added_on": "24/07/2017",
+      "chgd_on": "13/02/2023"
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         176.09404,
+         -40.42978
+        ],
+        [
+         176.09402,
+         -40.42971
+        ],
+        [
+         176.09399,
+         -40.42967
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "gisborne": {
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1797906633244
+    },
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "road_id"
+     },
+     {
+      "name": "road_status"
+     },
+     {
+      "name": "type"
+     },
+     {
+      "name": "cause"
+     },
+     {
+      "name": "description"
+     },
+     {
+      "name": "start_date"
+     },
+     {
+      "name": "end_date"
+     },
+     {
+      "name": "start_m"
+     },
+     {
+      "name": "end_m"
+     },
+     {
+      "name": "length_m"
+     },
+     {
+      "name": "notes"
+     },
+     {
+      "name": "added_on"
+     },
+     {
+      "name": "SHAPE__Length"
+     },
+     {
+      "name": "start_km"
+     },
+     {
+      "name": "end_km"
+     },
+     {
+      "name": "update_date"
+     },
+     {
+      "name": "expected_resolution"
+     }
+    ]
+   },
+   "features": [
+    {
+     "attributes": {
+      "OBJECTID": 2,
+      "road_id": "Burgess Road",
+      "road_status": "Road Closed",
+      "type": "Unplanned",
+      "cause": "Road obstruction",
+      "description": "Burgess Bridge washed out. Temporary road and ford crossing for residents. Will reopen by Mar",
+      "start_date": 1677808200000,
+      "end_date": null,
+      "start_km": "0KM",
+      "end_km": "0.3KM",
+      "added_on": null,
+      "update_date": 1797422400000,
+      "expected_resolution": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         177.5813,
+         -38.63542
+        ],
+        [
+         177.58163,
+         -38.63585
+        ],
+        [
+         177.58165,
+         -38.63587
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 6,
+      "road_id": "Wharekahika Road",
+      "road_status": "Road Closed",
+      "type": "Unplanned",
+      "cause": "Landslide",
+      "description": "Washout",
+      "start_date": 1743978424000,
+      "end_date": null,
+      "start_km": "0.4KM",
+      "end_km": "1KM",
+      "added_on": null,
+      "update_date": 1743940800000,
+      "expected_resolution": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         178.27932,
+         -37.57104
+        ],
+        [
+         178.27895,
+         -37.57106
+        ],
+        [
+         178.27864,
+         -37.57108
+        ]
+       ]
+      ]
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 8,
+      "road_id": "Utting Road",
+      "road_status": "Closed to Heavy traffic",
+      "type": "Unplanned",
+      "cause": "Landslide",
+      "description": "Large Slip - Open to heavy vehicles during dry weather only",
+      "start_date": 1783805657000,
+      "end_date": null,
+      "start_km": "0KM",
+      "end_km": "4.9KM",
+      "added_on": null,
+      "update_date": 1797336000000,
+      "expected_resolution": null
+     },
+     "geometry": {
+      "paths": [
+       [
+        [
+         178.05661,
+         -38.50417
+        ],
+        [
+         178.05668,
+         -38.50417
+        ],
+        [
+         178.05671,
+         -38.50417
+        ]
+       ]
+      ]
+     }
+    }
+   ]
+  },
+  "waitaki": {
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1797908055522
+    },
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "impact"
+     },
+     {
+      "name": "rdName"
+     },
+     {
+      "name": "reason"
+     },
+     {
+      "name": "comments"
+     },
+     {
+      "name": "upd_received"
+     },
+     {
+      "name": "exp_resolution"
+     },
+     {
+      "name": "rdClosureAt"
+     },
+     {
+      "name": "isReopen"
+     },
+     {
+      "name": "isPublished"
+     },
+     {
+      "name": "isOnGoing"
+     },
+     {
+      "name": "F_isVisible"
+     },
+     {
+      "name": "CreationDate"
+     },
+     {
+      "name": "EditDate"
+     }
+    ]
+   },
+   "features": [
+    {
+     "attributes": {
+      "OBJECTID": 1,
+      "impact": "Unplanned",
+      "rdName": "BEACH ROAD",
+      "reason": "Work",
+      "comments": "Beach Road will remain closed to traffic until a decision is made regarding it's future.",
+      "upd_received": 1740713501000,
+      "exp_resolution": null,
+      "rdClosureAt": null,
+      "isReopen": 0
+     },
+     "geometry": {
+      "x": 170.94213,
+      "y": -45.13641
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 3,
+      "impact": "Planned",
+      "rdName": "BRIDGE ROAD",
+      "reason": "Work",
+      "comments": "Bridge Road & Short Street, Maheno (between Island Stream Road and Short Street) will be closed on Wednesday 13 January 2027, for the purpose of Tree Trimming. Contingency date: Thursday 14 January 2027. Only residents will be able to access their properties. ",
+      "upd_received": 1797545652000,
+      "exp_resolution": 1799812800000,
+      "rdClosureAt": 1799776800000,
+      "isReopen": 0
+     },
+     "geometry": {
+      "x": 170.83555,
+      "y": -45.16712
+     }
+    },
+    {
+     "attributes": {
+      "OBJECTID": 4,
+      "impact": "Planned",
+      "rdName": "MOUNT TROTTER ROAD",
+      "reason": "Work",
+      "comments": "Mount Trotter Road (from RP 3.380) will be closed from Monday 7 December 2026 to Friday 27 August 2027, for the purpose of Tree Felling. Signage shall be removed to the back of berm during periods of inactivity. The road will be open over the Christmas Period between 22/12/26 to 5/1/27.\n",
+      "upd_received": 1796352331000,
+      "exp_resolution": 1819350000000,
+      "rdClosureAt": 1796576400000,
+      "isReopen": 0
+     },
+     "geometry": {
+      "x": 170.64908,
+      "y": -45.51201
+     }
+    }
+   ]
+  }
+ }
+}
