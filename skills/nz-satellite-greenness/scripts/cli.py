@@ -148,6 +148,8 @@ def history(args):
     result["truncated"] = result["passes_unchecked"] > 0
     if result["truncated"]:
         result["warning"] = "Older images in this period were not checked. Shorten the period or raise --limit or --max-images."
+    if readings and result["passes_unreadable"]:
+        result["warning"] = " ".join(filter(None, [result.get("warning"), f"{result['passes_unreadable']} satellite pass(es) could not be read, so clear views may be missing."]))
     return finish(readings, readings, described, args, result)
 
 
@@ -177,7 +179,7 @@ def compare_years(args):
         try:
             found = look(point, project, start, stop, args, args.limit)
         except sentinel.SourceError as exc:
-            if exc.code not in (4, 5):
+            if exc.code == 2:
                 raise
             # One year that cannot be read does not undo the others.
             failures.append((str(stop.year), exc))
@@ -198,7 +200,7 @@ def compare_years(args):
         raise sentinel.SourceError(f"no year could be checked: {message}", code, retry_after, meta={
             **first.meta, "years_not_checked": [{"year": int(year), **exc.meta, **describe(exc)} for year, exc in ranked(failures)]})
     return finish(rows, everything, described, args, {
-        "partial": bool(failures),
+        "partial": bool(failures) or any(row.get("passes_unreadable") for row in rows),
         "comparison": "ndvi is the median of the clear readings in the same calendar window of each year; "
                       "change_from_latest_year is that year minus the latest year"})
 
@@ -244,6 +246,8 @@ def show(result, command):
                   + "".join(f"; {r['nz_date']} {r['reason'].replace('_', ' ')}" for r in row.get("refused", []))))
             for r in row["readings"]:
                 print("  " + line(r))
+            if row["readings"] and row["passes_unreadable"]:
+                print(f"  INCOMPLETE: {row['passes_unreadable']} satellite pass(es) could not be read, so this figure may miss clear views")
     else:
         for r in result["results"]:
             print(line(r))

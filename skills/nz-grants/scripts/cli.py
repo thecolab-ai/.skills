@@ -104,9 +104,9 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT, *, expect_json: bool =
         )
         return body
     except nzfetch.Blocked as exc:
-        raise UpstreamBlocked(f"blocked fetching {url}: {exc}") from exc
+        raise UpstreamBlocked(f"blocked fetching {url}: {nzfetch.error_text(exc)}") from exc
     except nzfetch.FetchError as exc:
-        raise UpstreamUnavailable(str(exc)) from exc
+        raise UpstreamUnavailable(nzfetch.error_text(exc)) from exc
 
 
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
@@ -200,9 +200,9 @@ def csv_rows(url: str | None = None, timeout: int = 90, filters: Iterable[str] =
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
-        raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {exc}") from exc
+        raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {nzfetch.error_text(exc)}") from exc
     except nzfetch.FetchError as exc:
-        raise UpstreamUnavailable(f"error downloading Class 4 CSV: {exc}") from exc
+        raise UpstreamUnavailable(f"error downloading Class 4 CSV: {nzfetch.error_text(exc)}") from exc
     text = body.decode("utf-8-sig", "replace")
     # Error pages and JSON responses can parse as CSV, even when the fetch succeeds.
     content = text.lstrip()

@@ -204,7 +204,7 @@ def _fail(code: int, message: str, as_json: bool, retry_after: str | None = None
         payload = error_envelope(code, message, provenance(SOURCE_URL, PUBLISHER, licence=LICENCE), retry_after=retry_after)
         print(json.dumps(payload, indent=2, ensure_ascii=False))
     else:
-        print(f"medsafe-medicines-nz: {message}", file=sys.stderr)
+        print(f"medsafe-medicines-nz: {message}" + (f" (retry after: {retry_after})" if retry_after else ""), file=sys.stderr)
     return code
 
 

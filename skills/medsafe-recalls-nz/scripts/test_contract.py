@@ -108,6 +108,15 @@ def test_ingredient_finds_recalls_of_its_brands() -> None:
     assert [row["brand"] for row in coverage["similar_names_not_matched"]] == ["Zyprexa Something"]
 
 
+def test_a_partial_answer_keeps_the_wait_the_source_asked_for() -> None:
+    busy = cli.nzfetch.FetchError("HTTP 503")
+    busy.retry_after = "417"
+    code, result, _ = run_cli(FakeMedsafe(product_error=busy), "medicine", "Zypine", "--json")
+    lookup = result["query"]["coverage"]["ingredient_lookup"]
+    assert code == 0 and result["data"] and (lookup["status"], lookup["retry_after"]) == ("failed", "417"), lookup
+    assert "retry after: 417" in run_cli(FakeMedsafe(product_error=busy), "medicine", "Zypine")[1]["text"]
+
+
 def test_one_notice_under_two_names_is_kept() -> None:
     _, result, _ = run_cli(FakeMedsafe(), "medicine", "olanzapine", "--json")
     assert [row["brand"] for row in result["data"] if row["id"] == "33362"] == ["Zypine", "Zypine Twin Pack"]

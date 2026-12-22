@@ -139,6 +139,11 @@ class FetchError(Exception):
     no_answer: bool = False
 
 
+def error_text(exc: FetchError) -> str:
+    """The message with any wait the source asked for, for errors shown as plain text."""
+    return f"{exc} (retry after: {exc.retry_after})" if exc.retry_after else str(exc)
+
+
 class ResponseTooLarge(FetchError):
     """The upstream response exceeded a documented in-memory safety ceiling."""
 

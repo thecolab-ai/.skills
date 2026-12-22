@@ -191,8 +191,8 @@ def fixture_checks():
                 check(False, "two unreadable tiles are an error")
             except sentinel.SourceError as exc:
                 check((exc.code, exc.retry_after, exc.meta["source_url"]) == (4, "90", "https://example.test/blocked.tif")
-                      and {row["image"] for row in exc.meta["could_not_read"]} == {"blocked.tif", "down.tif"},
-                      "both unreadable tiles are reported, in either order")
+                      and [row["image"] for row in exc.meta["could_not_read"]] == ["blocked.tif", "down.tif"],
+                      "both unreadable tiles are reported, the same in either order")
     with images({"scl": [sentinel.SourceError("network error: rate limited", 4, "30", limited=True)]}):
         fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 4, "rate limiting stops the run")
     with patch.object(sentinel, "assess", return_value=("outside_image", {})) as assessed:
@@ -289,6 +289,33 @@ def fixture_checks():
     check(code == 5 and json.loads(out)["error"]["retry_after"] == "60" and len(json.loads(out)["meta"]["years_not_checked"]) == 3,
           "no year readable is an error, not three empty years")
     check("retry after: 60" in years({"2024", "2025", "2026"})[2], "a text error shows the wait")
+
+    # Regression: one file served whole instead of in part threw away every year,
+    # and a year with a reading hid the passes that could not be read.
+    def changed(lon, lat, start, end):
+        if start.startswith("2025"):
+            raise sentinel.SourceError("Source returned more data than asked for: x", 6, url="https://example.test/x")
+        return [GOOD["item"]] if start.startswith("2026") else []
+    assessed = sentinel.assess
+
+    def missed(scene, *rest):
+        if scene["id"] == CLAMPED["item"]["id"]:
+            raise sentinel.Unreadable({"image": scene["id"], "nz_date": "2026-12-14"}, sentinel.SourceError("network error: down", 5))
+        return assessed(scene, *rest)
+    for search, judge, wanted, words in ((changed, assessed, "could_not_check", "COULD NOT CHECK"),
+                                         (fake_search, missed, "no_images", "INCOMPLETE: 1 satellite pass(es)")):
+        texts = []
+        for extra in (["--json"], []):
+            out = io.StringIO()
+            with images(), patch.object(sentinel, "search", side_effect=search), patch.object(sentinel, "assess", side_effect=judge), \
+                    contextlib.redirect_stdout(out):
+                code = cli.main(["compare-years", "--lon", "171.75", "--lat", "-43.9", "--to", "2026-12-15", "--years", "1", *extra])
+            check(code == 0, "an incomplete comparison is still an answer")
+            texts.append(out.getvalue())
+        part = json.loads(texts[0])
+        check(part["meta"]["partial"] and part["results"][0]["ndvi"] is not None and part["results"][1]["status"] == wanted,
+              "the comparison says it is partial")
+        check(words in texts[1], "the text says so too")
     text = json.dumps(result)
     check("2026" in result["meta"]["attribution"] and "kg" not in text, "attribution is given and nothing is converted to feed")
     return passed

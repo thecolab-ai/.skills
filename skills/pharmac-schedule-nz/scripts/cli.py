@@ -109,6 +109,8 @@ def main():
             _, new_meta, new = fetch_version(args.to_version)
             changes = diff_records(old_meta, old, new_meta, new, args.from_version, args.to_version)
             emit(args, changes, new_meta, vars(args)); return 0
+        if not getattr(args, "query", getattr(args, "id_or_name", "none needed")).strip():
+            raise LookupError("search term must not be empty")
         version, metadata, records = fetch_version()
         if args.command == "schedule-version":
             emit(args, [{**metadata, "version": version}], metadata, vars(args)); return 0
@@ -122,7 +124,7 @@ def main():
     except LookupError as exc:
         print(json.dumps({"error": "invalid_input", "message": str(exc)}), file=sys.stderr); return 2
     except nzfetch.RateLimited as exc:
-        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after}), file=sys.stderr); return 4
+        print(json.dumps({"error": "rate_limited", "retry_after": exc.retry_after, "message": str(exc)}), file=sys.stderr); return 4
     except nzfetch.Blocked as exc:
         print(json.dumps({"error": "blocked", "message": str(exc)}), file=sys.stderr); return 4
     except nzfetch.FetchError as exc:

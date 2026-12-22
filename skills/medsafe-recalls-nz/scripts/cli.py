@@ -154,7 +154,11 @@ def find_recalls(
             if not candidates:
                 raise
             lookup = {"status": "failed", "message": str(exc)}
-            warnings.append("PARTIAL: Medsafe's product search failed, so recalls under other brand names of this medicine were not checked.")
+            wait = getattr(exc, "retry_after", None)
+            if wait:
+                lookup["retry_after"] = wait
+            warnings.append("PARTIAL: Medsafe's product search failed, so recalls under other brand names of this medicine were not checked."
+                            + (f" It asked for a wait before trying again (retry after: {wait})." if wait else ""))
     brands = lookup.pop("brands", [])
     if brands:
         listing = listing or list_recalls("Medicine", "", retrieved_at)

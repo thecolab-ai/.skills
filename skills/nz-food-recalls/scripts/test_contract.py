@@ -139,6 +139,13 @@ def test_text_answers_say_what_was_not_checked_or_shown() -> None:
     assert "PARTIAL" not in answer(3, "search", "notice", "--limit", "5")
 
 
+def test_an_empty_search_is_refused_before_any_request() -> None:
+    for argv in (["search", ""], ["brand", " "]):
+        with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=AssertionError("must not fetch")), \
+                mock.patch.object(sys, "argv", ["cli.py", *argv]), redirect_stderr(io.StringIO()):
+            assert cli.main() == 2, argv
+
+
 def test_a_503_keeps_its_retry_time() -> None:
     failure, err = cli.nzfetch.FetchError("HTTP 503"), io.StringIO()
     failure.retry_after = "75"
@@ -251,6 +258,7 @@ def main() -> int:
     test_empty_and_blocked_never_read_as_no_recall()
     test_text_answers_say_what_was_not_checked_or_shown()
     test_a_503_keeps_its_retry_time()
+    test_an_empty_search_is_refused_before_any_request()
     test_holding_page_is_not_a_recall()
     test_every_wording_of_a_real_notice_parses()
     test_generic_headings_do_not_make_a_recall()

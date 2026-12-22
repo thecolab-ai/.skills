@@ -300,7 +300,7 @@ def none_readable(lost):
     code, _, retry_after = combine(failures)
     said = "; ".join(dict.fromkeys(str(exc).removeprefix("network error: ") for _, exc in failures[:3]))
     more = f"; and {len(failures) - 3} more" if len(failures) > 3 else ""
-    return SourceError(f"network error: none of the image files could be read: {said}{more}", code, retry_after, meta={
+    return SourceError(f"{'network error: ' if code in (4, 5) else ''}none of the image files could be read: {said}{more}", code, retry_after, meta={
         **failures[0][1].meta, "could_not_read": [{"image": image, **exc.meta, **why(exc)} for image, exc in failures]})
 
 
@@ -330,7 +330,7 @@ def assess(scene, project_area, min_clear):
         reason, found = greenness(Cog(scene["links"]["red"]).values(cells),
                                   Cog(scene["links"]["nir"]).values(cells), correction)
     except SourceError as exc:
-        if exc.code not in (4, 5) or exc.limited:
+        if exc.code == 2 or exc.limited:
             raise
         raise Unreadable(record, exc) from exc
     return reason, {**record, "clear_pixels": len(cells), **found, "whole_image_cloud_percent":
@@ -361,6 +361,7 @@ def scan(groups, project_area, min_clear, readings, max_images):
             found.append(verdict[1])
         elif unread and (not verdict or verdict[0] == "outside_image"):
             # A neighbour that misses the paddock excuses nothing: this pass could not be read.
+            unread.sort(key=lambda u: u.record["image"])  # the same answer whichever tile was asked first
             lost += unread
             refused.append({"reason": UNREADABLE, **unread[0].record, "failures": [
                 {"image": u.record["image"], **u.cause.meta, **why(u.cause)} for u in unread]})

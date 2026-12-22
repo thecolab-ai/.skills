@@ -81,18 +81,18 @@ def fetch_json(url: str, timeout: int = 30) -> dict[str, Any]:
     try:
         return nzfetch.fetch_json(url, timeout=timeout, accept="*/*", allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}", code=4)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=4)
     except nzfetch.FetchError as e:
-        die(f"network error calling {url}: {e}", code=5)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=5)
 
 
 def fetch_text(url: str, timeout: int = 30) -> str:
     try:
         return nzfetch.fetch_text(url, timeout=timeout, allowed_hosts=ALLOWED_HOSTS)
     except nzfetch.Blocked as e:
-        die(f"network error calling {url}: {e}", code=4)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=4)
     except nzfetch.FetchError as e:
-        die(f"network error calling {url}: {e}", code=5)
+        die(f"network error calling {url}: {nzfetch.error_text(e)}", code=5)
 
 
 def ckan(action: str, params: dict[str, Any]) -> dict[str, Any]:
@@ -216,9 +216,9 @@ def csv_rows(timeout: int = 90) -> Iterable[dict[str, str]]:
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as e:
-        die(f"network error downloading grants CSV: {e}", code=4)
+        die(f"network error downloading grants CSV: {nzfetch.error_text(e)}", code=4)
     except nzfetch.FetchError as e:
-        die(f"network error downloading grants CSV: {e}", code=5)
+        die(f"network error downloading grants CSV: {nzfetch.error_text(e)}", code=5)
     text = body.decode("utf-8-sig", errors="replace")
     head = text.lstrip()[:512].lower()
     if "html" in (content_type or "").lower() or head.startswith("<!doctype html") or head.startswith("<html") or "incapsula" in head:

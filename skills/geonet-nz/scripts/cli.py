@@ -64,7 +64,7 @@ def _fetch_json(url: str, *, accept: str, allowed_hosts: tuple[str,...]):
     try:
         data=nzfetch.fetch_json(url,timeout=30,accept=accept,allowed_hosts=allowed_hosts)
     except nzfetch.RateLimited as e:
-        die(f'network error: rate_limited: {e}',EXIT_BLOCKED)
+        die(f'network error: rate_limited: {nzfetch.error_text(e)}',EXIT_BLOCKED)
     except nzfetch.Blocked as e:
         die(f'network error: {e}',EXIT_BLOCKED)
     except nzfetch.FetchError as e:
@@ -73,7 +73,7 @@ def _fetch_json(url: str, *, accept: str, allowed_hosts: tuple[str,...]):
             die(f'unsafe outbound URL: {msg}',EXIT_UNSAFE_OPERATION)
         if 'invalid json from' in low:
             die(f'schema error: {msg}',EXIT_SCHEMA_FAILURE)
-        die(f'upstream unavailable: {msg}',EXIT_UPSTREAM_UNAVAILABLE)
+        die(f'upstream unavailable: {nzfetch.error_text(e)}',EXIT_UPSTREAM_UNAVAILABLE)
     _assert_finite(data)
     return data, url
 def get(path, params=None):

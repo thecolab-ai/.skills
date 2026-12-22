@@ -149,7 +149,7 @@ def fetch_arcgis_json(url: str) -> tuple[Any, str]:
     except nzfetch.Blocked as exc:
         die(f"network error: {exc}", 4)
     except nzfetch.FetchError as exc:
-        die(f"upstream unavailable: {exc}" + (f" (retry after: {exc.retry_after})" if exc.retry_after else ""), 5)
+        die(f"upstream unavailable: {nzfetch.error_text(exc)}", 5)
     if isinstance(data, dict) and data.get("error"):
         error = data["error"]
         detail = (
@@ -220,7 +220,7 @@ def fetch_archive_json(url: str) -> tuple[Any, str]:
                 5,
                 category="not_found",
             )
-        die(f"GeoNet ShakingLayers upstream unavailable: {exc}", 5)
+        die(f"GeoNet ShakingLayers upstream unavailable: {nzfetch.error_text(exc)}", 5)
     validate_archive_final_url(url, final_url)
     raw = body.decode("utf-8", "replace")
     try:

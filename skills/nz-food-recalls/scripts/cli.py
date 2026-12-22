@@ -85,6 +85,9 @@ def main() -> int:
     try:
         if not 1 <= args.limit <= 100:
             raise LookupError("--limit must be between 1 and 100")
+        term = getattr(args, "query", None) if args.command == "search" else getattr(args, "name", None)
+        if term is not None and not term.strip():
+            raise LookupError("search term must not be empty")
         retrieved_at = utc_now()
         warnings, partial = list(WARNINGS), []
         query = vars(args).copy()
@@ -103,14 +106,11 @@ def main() -> int:
                 if scan_limit < len(rows):
                     partial.append(f"PARTIAL: only the newest {scan_limit} of {len(rows)} listed notices were read, so older recalls may be missing. A higher --limit reads more, up to 100.")
             detailed = [_detail(row, retrieved_at) for row in rows[:scan_limit]]
-            term = getattr(args, "query", None) or getattr(args, "name", None)
             if args.command == "active":
                 if detailed and all(row.get("active") is None for row in detailed):
                     raise RuntimeError("MPI does not publish an active/closed status on these notices; use latest or search")
                 detailed = [row for row in detailed if row.get("active") is True]
             elif term is not None:
-                if not term.strip():
-                    raise LookupError("search term must not be empty")
                 detailed = [row for row in detailed if _matches_term(row, args.command, term.strip())]
             data = detailed[: args.limit]
             if "coverage" in query:

@@ -880,10 +880,10 @@ def main(argv=None):
     try:
         args.func(args)
     except nzfetch.Blocked as exc:
-        note(f"network error: {exc}")
+        note(f"network error: {nzfetch.error_text(exc)}")
         raise SystemExit(4) from exc
     except nzfetch.FetchError as exc:
-        note(f"network error: {exc}")
+        note(f"network error: {nzfetch.error_text(exc)}")
         raise SystemExit(5) from exc
 
 
