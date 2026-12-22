@@ -106,6 +106,18 @@ def price_meta(extra: dict[str, Any]) -> dict[str, Any]:
     return {**extra, "source_url": PRICES, "units": "NZ cents per litre; price is MBIE's adjusted retail price including GST", "note": NOTE}
 
 
+def skipped_weeks(held, start: str | None = None, end: str | None = None) -> list[str]:
+    """Weekly dates the source jumps over: more than seven days between two of its dates."""
+    dates = [datetime.fromisoformat(text).date() for text in sorted(held)]
+    missing = []
+    for before, after in zip(dates, dates[1:]):
+        due = before + timedelta(days=7)
+        while due < after:
+            missing.append(due.isoformat())
+            due += timedelta(days=7)
+    return [text for text in missing if (not start or text >= start) and (not end or text <= end)]
+
+
 def cmd_breakdown(args):
     table, extra = load_prices()
     dates = sorted({date for date, _ in table})
@@ -116,6 +128,8 @@ def cmd_breakdown(args):
     rows = [breakdown_row(chosen, fuel, table.get((chosen, fuel), {})) for fuel in fuels]
     if args.date and args.date != chosen:
         extra["date_note"] = f"MBIE publishes one figure a week; the latest at {args.date} is for {chosen}."
+        if skipped_weeks(dates, chosen, args.date):
+            extra["warnings"] = [f"INCOMPLETE: the source has no prices for the week of {args.date}; these are for {chosen}."]
     if any(abs(row["difference"]) > 0.5 for row in rows):
         extra["parts_note"] = EARLY_NOTE
     return rows, price_meta(extra), BREAKDOWN_COLUMNS
@@ -152,10 +166,15 @@ def cmd_history(args):
     # Newest last, and a limit keeps the newest rows.
     kept, counts = page(rows[::-1], args.limit)
     held = sorted(date for date, name in table if name == fuel)
-    week = timedelta(days=6)
+    week, warnings = timedelta(days=6), []
     # Weeks are dated by their last day, so a range may reach six days past either end.
     if (args.start and args.start < (datetime.fromisoformat(held[0]) - week).date().isoformat()) or (args.end and args.end > (datetime.fromisoformat(held[-1]) + week).date().isoformat()):
-        extra["warnings"] = [f"INCOMPLETE: {fuel} prices run from {held[0]} to {held[-1]}, so part of the range asked for is not in the answer."]
+        warnings.append(f"INCOMPLETE: {fuel} prices run from {held[0]} to {held[-1]}, so part of the range asked for is not in the answer.")
+    absent = skipped_weeks(held, args.start, args.end)
+    if absent:
+        warnings.append(f"INCOMPLETE: the source has no {fuel} prices for {len(absent)} week(s) in this range, first {absent[0]}, last {absent[-1]}.")
+    if warnings:
+        extra["warnings"] = warnings
         counts["complete"] = False
     return kept[::-1], {**price_meta(extra), **counts}, columns
 
@@ -196,6 +215,11 @@ def cmd_stocks(args):
         if absent:
             use = "" if args.start else f" The {fuel} row here is for {max(dates)}."
             warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s) it has for other fuels, first {absent[0]}, last {absent[-1]}.{use}")
+    if args.start:
+        for fuel, dates in held.items():
+            absent = [d for d in skipped_weeks(dates, args.start) if d not in every]
+            if absent:
+                warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s) in this range, about {absent[0]}{f' to {absent[-1]}' if len(absent) > 1 else ''}.")
     if args.start and args.start < oldest:
         warnings.append(f"INCOMPLETE: stock figures start on {oldest}, so the time from {args.start} is not in the answer.")
     extra = aged(min(max(r["date"] for r in rows if r["fuel"] == fuel) for fuel in {r["fuel"] for r in rows}))

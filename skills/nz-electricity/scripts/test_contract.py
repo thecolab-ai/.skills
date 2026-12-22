@@ -329,6 +329,14 @@ def test_power_prices_and_market_share() -> None:
     assert rc == 2 and json.loads(out)["results"] == [] and "Invercargill" in json.loads(out)["error"]["message"], out
     rc, out, _, _ = _run(["power-prices", "--from", "2027-01", "--json"], prices)
     assert rc == 2, out
+    # Regression: a history that starts before the data, or skips months, was called complete.
+    for region, words in (("invercargill", "source starts in 2026-05"), ("bay of islands", "15 of the 16")):
+        rc, out, _, _ = _run(["power-prices", "--region", region, "--from", "2020-01" if region == "invercargill" else "2025-02", "--json"], prices)
+        assert (rc == 2) if "bay" in region else (words in out and json.loads(out)["meta"]["complete"] is False), (rc, out)
+    rc, out, _, _ = _run(["power-prices", "--region", "bay of islands", "--from", "2025-01", "--json"], prices)
+    assert "16 of the 17 periods" in out and json.loads(out)["meta"]["complete"] is False, out
+    rc, out, _, _ = _run(["power-prices", "--region", "bay of islands", "--from", "2025-01"], prices)
+    assert "INCOMPLETE" in out and "raise --limit" not in out, out
     renamed = _blob(b"RegionalPowerPrices", b"AveragePowerUseAndCosts.csv", (PRICE_HEAD + PRICE_ROWS).replace("LoadType", "Load").encode())
     rc, out, _, _ = _run(["power-prices", "--json"], renamed)
     assert rc == 6 and "LoadType" in out, (rc, out)
@@ -342,6 +350,10 @@ def test_power_prices_and_market_share() -> None:
     rc, out, _, _ = _run(["retailers", "--json"], share)
     rows = json.loads(out)["results"]
     assert [(r["region"], r["retailer"], r["share_percent"]) for r in rows] == [("New Zealand", "Genesis Energy", 70.0), ("New Zealand", "Contact Energy", 30.0)], out
+    rc, out, _, _ = _run(["retailers", "--region", "Dunedin", "--from", "1999-01", "--json"], share)
+    assert "source starts in 2026-10" in out and json.loads(out)["meta"]["complete"] is False, out
+    rc, out, _, _ = _run(["retailers", "--region", "Dunedin", "--from", "2026-10", "--json"], share)
+    assert json.loads(out)["meta"]["complete"] is True and "INCOMPLETE" not in out, out
     rc, out, _, _ = _run(["retailers", "--limit", "1", "--json"], share)
     meta = json.loads(out)["meta"]
     assert (meta["total"], meta["returned"], meta["complete"]) == (2, 1, False), out

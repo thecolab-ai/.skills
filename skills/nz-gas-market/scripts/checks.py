@@ -190,6 +190,14 @@ def checks() -> None:
     for argv, words in ((("--from", "2026-11-01"), "in that range for Greymouth Gas"), ((), "nothing for Greymouth Gas in 2026-11")):
         code, data = call(live, "retailers", "--retailer", "greymouth", *argv)
         assert code == 2 and words in data["error"]["message"], data
+    # Regression: a day missing at the edge of the range asked for was not noticed.
+    def without_the_19th(sheets):
+        for table in sheets.values():
+            table[:] = [row for row in table if "46375" not in row]
+
+    for start, end in (("2026-12-19", "2026-12-20"), ("2026-12-18", "2026-12-19")):
+        _, data = call(source(without_the_19th), "storage", "--from", start, "--to", end)
+        assert len(data["results"]) == 1 and data["meta"]["complete"] is False and "2026-12-19" in data["meta"]["warnings"][0], data
     print("[PASS] storage, retailer switching and regional rows")
 
     def blank(sheets):

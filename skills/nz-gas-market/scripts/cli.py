@@ -198,7 +198,7 @@ def cmd_storage(args):
     if not chosen:
         raise SkillError(2, f"no days in that range; data runs from {rows[0]['date']} to {newest}")
     held = {r["date"] for r in rows}
-    absent = [d for d in calendar_days(chosen[0]["date"], chosen[-1]["date"]) if d not in held]
+    absent = [d for d in calendar_days(max(args.start or chosen[0]["date"], rows[0]["date"]), min(args.end or chosen[-1]["date"], newest)) if d not in held]
     warnings = beyond(args, rows[0]["date"], newest)
     if absent:
         warnings.append(f"INCOMPLETE: the source has no row for {len(absent)} day(s) in this range, first {absent[0]}, last {absent[-1]}.")
@@ -246,8 +246,8 @@ def cmd_retailers(args):
         wanted = calendar_months(max((args.start or oldest)[:7], oldest), min((args.end or newest)[:7], newest))
         absent = [month for month in wanted if month not in held]
         if absent:
-            warnings.append(f"INCOMPLETE: the source lists nothing for {name or 'any retailer'} in {len(absent)} month(s) of this range, first {absent[0]}, "
-                            f"last {absent[-1]}. That is no record, not a count of zero.")
+            warnings.append(f"INCOMPLETE: the source lists nothing for {name or 'any retailer'} in {len(absent)} month(s) of this range: "
+                            f"{', '.join(absent[:12])}{f' and {len(absent) - 12} more' if len(absent) > 12 else ''}. That is no record, not a count of zero.")
     if warnings:
         extra["warnings"] = warnings
     if args.start or args.end:

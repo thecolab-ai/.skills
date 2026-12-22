@@ -1342,7 +1342,10 @@ def sirsi_search(network: str, query: str, limit: int):
             break
     if not results and not re.search(r"\bno results\b", clean_text(text), re.I):
         raise unreadable_page(url, text, "search results")
-    return {"network": network, "total_results": len(results), "results": results}
+    # The page lists one screen of titles; its own count says how many there are.
+    total = re.search(r"([\d,]+)\s+results?\s+found", clean_text(text), re.I)
+    count = int(total.group(1).replace(",", "")) if total else None if results else 0
+    return {"network": network, "total_results": count, "results": results}
 
 
 def sirsi_detail_page(network: str, raw_id: str):
@@ -1530,6 +1533,12 @@ def print_search(payload):
             print(f"  {result['availability']}")
     if not payload["results"]:
         print(f"No match in: {', '.join(payload['networks_searched'])}")
+    for item in payload["matches"]:
+        name, total = NETWORKS[item["network"]]["name"], item["total_matches"]
+        if total is None:
+            print(f"{name}: showing {item['shown']}; the catalogue did not say how many match.")
+        elif total > item["shown"]:
+            print(f"{name}: showing {item['shown']} of {total} matches. Raise --limit or narrow the search.")
     print_search_failures(payload["errors"], sys.stdout)
 
 
@@ -1538,20 +1547,27 @@ def cmd_search(args):
     errors = []
     error_codes = []
     results = []
+    matches = []
     networks = [network] if network else [key for key, cfg in NETWORKS.items() if cfg["catalogue_search"]]
     for key in networks:
         try:
             data = search_network(key, args.query, args.limit)
             results.extend(data["results"])
+            matches.append({"network": key, "shown": len(data["results"]), "total_matches": data.get("total_results")})
         except SkillError as exc:
             errors.append(search_failure(key, exc, args.query))
             error_codes.append(exc.code)
     failed = {item["network"] for item in errors}
+    unknown = any(item["total_matches"] is None for item in matches)
+    cut = any((item["total_matches"] or 0) > item["shown"] for item in matches)
     payload = {
         "query": args.query,
         "network": network,
         "count": len(results),
+        # complete: every library answered. all_matches_shown: nothing they found was left out (null: not known).
         "complete": not errors,
+        "all_matches_shown": False if cut else None if unknown else True,
+        "matches": matches,
         "networks_searched": [key for key in networks if key not in failed],
         "networks_not_searched": [key for key in networks if key in failed],
         "retrieved_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),

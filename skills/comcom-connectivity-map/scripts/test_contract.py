@@ -406,6 +406,10 @@ class ProvidersAndSeriesTests(unittest.TestCase):
         code, data = self.run_main("series", "--topic", "5g", "--from", "2024")
         self.assertEqual([len(s["values"]) for s in data["series"]], [1, 1])
         self.assertIn("share of population", data["series"][1]["unit"])
+        self.assertTrue(data["complete"])
+        data = self.run_main("series", "--topic", "satellite", "--from", "2010")[1]
+        self.assertFalse(data["complete"])
+        self.assertIn("starts at 2022/23", data["range_note"])
 
     def test_series_fails_closed(self) -> None:
         self.assertEqual(self.run_main("series", "--code", "nope")[0], 2)

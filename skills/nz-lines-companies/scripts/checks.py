@@ -77,7 +77,12 @@ def run() -> None:
     assert top["return_on_investment_percent"] == 3.17 and top["line_charge_revenue_per_customer_nzd"] == 1576, top
     assert call(live, "compare", "Top Energy", "top energy")[0] == 2 and call(live, "compare", "Top Energy", "Gotham Power")[0] == 2
     code, data = call(live, "reliability", "--company", "Nelson", "--from", "2025")
-    assert [r["year"] for r in data["results"]] == [2025, 2026] and "acquired" in data["meta"]["note"]
+    assert [r["year"] for r in data["results"]] == [2025, 2026] and "acquired" in data["meta"]["note"] and data["meta"]["complete"] is True, data
+    # Regression: years before the first disclosure were left out without a word.
+    for argv in (("reliability", "--company", "Nelson"), ("reliability", "--company", "Nelson", "--by-cause"), ("finances", "--company", "Nelson"),
+                 ("compare", "Nelson", "Northpower")):
+        meta = call(live, *argv, "--from", "2010")[1]["meta"]
+        assert meta["complete"] is False and "2010 to " in meta["warnings"][0], (argv, meta)
     code, data = call(live, "reliability")
     assert [r["company"] for r in data["results"]] == ["Top Energy", "Northpower", "Nelson Electricity"], "forecast years are not results"
     code, data = call(live, "reliability", "--company", "Northpower", "--by-cause")
@@ -123,6 +128,10 @@ def run() -> None:
     assert data["results"][0]["cause"] == "Human error" and data["meta"]["complete"] is False and data["meta"]["total"] == 11, data["meta"]
     code, data = call(live, "interruptions", "--company", "Northpower", "--from", "2030-01-01")
     assert code == 0 and data["results"] == [] and "does not prove" in data["meta"]["empty_note"]
+    for bounds in (("--from", "2024-01-01"), ("--to", "2026-06-30")):
+        meta = call(live, "interruptions", "--company", "Northpower", *bounds)[1]["meta"]
+        assert meta["complete"] is False and "to 2026-03-31" in meta["warnings"][0], meta
+    assert "warnings" not in call(live, "interruptions", "--company", "Northpower", "--to", "2026-03-31")[1]["meta"]
     for bad in (["--feeder", "zzz"], ["--cause", "aliens"], ["--from", "2026-02-01", "--to", "2026-01-01"]):
         assert call(live, "interruptions", "--company", "Northpower", *bad)[0] == 2, bad
     print("[PASS] interruption filters, totals, empty answers and withheld details")

@@ -128,20 +128,23 @@ def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     end = pick_month(args.end, rows, latest)
     if args.start:
         start = pick_month(args.start, rows, latest)
+        if start > end:
+            raise SkillError(2, "--from must not be after --to")
+        expected = (end.year - start.year) * 12 + end.month - start.month + 1
     else:  # --months counts back from the last month asked for, not from the newest
+        expected = args.months
         first = end.year * 12 + end.month - args.months
         start = max(months[0], end.replace(year=max(first // 12, 1), month=first % 12 + 1, day=1))
-    if start > end:
-        raise SkillError(2, "--from must not be after --to")
     chosen, fixed = narrow(rows, args)
     records = []
     for month in months:
         if start <= month <= end:
             source.check_coverage(rows, month, meta)
             records.append(source.total_rows(args.type, month, place(fixed), [row for row in chosen if row.month == month]))
-    expected = (end.year - start.year) * 12 + end.month - start.month + 1
     if len(records) != expected:
-        meta.setdefault("warnings", []).append(f"PARTIAL: {expected - len(records)} month(s) in this range are missing from the file.")
+        meta.setdefault("warnings", []).append(
+            f"PARTIAL: {expected - len(records)} of the {expected} month(s) asked for are not in the file, which starts at {months[0]:%Y-%m}."
+        )
     return records
 
 

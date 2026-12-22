@@ -2773,7 +2773,7 @@ def retail_command(args: argparse.Namespace, source_url: str, load: Callable[[],
         die(str(exc), code=exc.code)
     meta = provenance(url, extra.pop("publisher"), licence=extra.pop("licence", None), latest_data=extra.pop("latest_data"))
     shown = rows[: args.limit] if args.limit else rows
-    meta.update(extra, total=len(rows), returned=len(shown), complete=len(shown) == len(rows))
+    meta.update(extra, total=len(rows), returned=len(shown), complete=len(shown) == len(rows) and not extra.get("warnings"))
     if args.json:
         print(json.dumps(result_envelope(shown, meta), indent=2, ensure_ascii=False, allow_nan=False))
         return
@@ -2781,8 +2781,10 @@ def retail_command(args: argparse.Namespace, source_url: str, load: Callable[[],
     print(" | ".join(columns))
     for row in shown:
         print(" | ".join("-" if row[c] is None else str(row[c]) for c in columns))
-    if not meta["complete"]:
+    if len(shown) < len(rows):
         print(f"Showing {len(shown)} of {len(rows)} rows; raise --limit for the rest.")
+    for warning in meta.get("warnings", []):
+        print(warning)
     for key in ("stale_warning", "note"):
         if meta.get(key):
             print(meta[key])

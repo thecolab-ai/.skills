@@ -77,7 +77,9 @@ def totals_and_labels() -> None:
     assert code == 0 and [r["as_at"] for r in payload["results"]] == ["2026-07-31"], payload
     # A longer count stops at the first month the file has.
     code, payload = trend("--to", "2026-07")
-    assert code == 0 and payload["results"][-1]["as_at"] == "2026-07-31" and "warnings" not in payload["meta"], payload
+    assert code == 0 and payload["results"][-1]["as_at"] == "2026-07-31", payload
+    # and says how many of the months asked for it could not give.
+    assert f"PARTIAL: {13 - len(payload['results'])} of the 13" in payload["meta"]["warnings"][-1], payload
     assert trend("--to", "2026-07", "--months", "99999")[1]["results"] == payload["results"]
 
 

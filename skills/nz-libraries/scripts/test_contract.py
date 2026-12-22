@@ -904,12 +904,28 @@ def test_blank_or_maintenance_pages_are_not_answers_of_none() -> None:
         assert rc == 6, (body, rc, out)
 
 
+def test_search_says_when_matches_are_left_out() -> None:
+    """Regression: 50 of 678 titles read as the whole answer."""
+    for total, shown in ((678, False), (1, True), (None, None)):
+        with mock.patch.object(cli, "search_network", lambda *_: {"network": "auckland", "total_results": total, "results": [{"id": "auckland:1", "title": "Kiwi"}]}):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["search", "kiwi", "--network", "auckland", "--json"])
+            payload = json.loads(out.getvalue())
+            assert payload["all_matches_shown"] is shown and payload["complete"] is True, payload
+            assert payload["matches"] == [{"network": "auckland", "shown": 1, "total_matches": total}], payload
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["search", "kiwi", "--network", "auckland"])
+            assert ("1 of 678" in out.getvalue(), "did not say" in out.getvalue()) == (total == 678, total is None), out.getvalue()
+
+
 def test_a_real_answer_of_none_still_counts() -> None:
     def search(page: str, network: str = "wellington"):
         return _run_transport(["search", "zzz", "--network", network, "--json"], lambda url, method: page.encode())
 
     rc, payload, _, _ = search('<main><div class="alert">Sorry, your search for Anywhere: zzz (Keywords) did not find any records.</div></main>')
-    assert (rc, payload["count"], payload["complete"]) == (0, 0, True), payload
+    assert (rc, payload["count"], payload["complete"], payload["all_matches_shown"]) == (0, 0, True, True), payload
     assert search('<main><div class="alert">Please enter something in the search form.</div></main>')[0] == 2
     # Hits the page counts but this tool can't read are not "none".
     assert search('<main data-displaytype="LIST" data-settotal="12"><p>new layout</p></main>')[0] == 6
@@ -988,6 +1004,7 @@ def main() -> int:
     test_hawk_probe_rows_through_transport()
     test_blank_or_maintenance_pages_are_not_answers_of_none()
     test_a_real_answer_of_none_still_counts()
+    test_search_says_when_matches_are_left_out()
     test_wellington_pages_must_be_about_the_record()
     print("[PASS] nz-libraries fail-closed outage, allowlist/bounds, JSON challenge, and parser boundary tests")
     return 0

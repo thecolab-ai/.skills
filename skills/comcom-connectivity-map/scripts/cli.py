@@ -547,7 +547,9 @@ def print_human(payload: dict[str, Any]) -> None:
                 print(f"    {value['year']}: {shown}")
             if item["notes"]:
                 print(f"    Note: {item['notes']}")
-        if not payload["complete"]:
+        if payload.get("range_note"):
+            print(f"  {payload['range_note']}")
+        if payload["returned"] < payload["total"]:
             print(f"  Showing {payload['returned']} of {payload['total']} series; raise --limit for the rest.")
         print(f"  Retrieved {payload['retrieved_at']}. {payload['licence']}")
     elif command == "layer-metadata":
@@ -744,13 +746,14 @@ def cmd_series(args: argparse.Namespace) -> int:
                 code="schema_error",
                 source_url=book_url,
             )
-    latest = chosen[0]["values"][-1]["year"]
+    first, latest = chosen[0]["values"][0]["year"], chosen[0]["values"][-1]["year"]
     if args.from_year is not None:
         for record in chosen:
             record["values"] = [v for v in record["values"] if int(v["year"][:4]) >= args.from_year]
         if not chosen[0]["values"]:
             raise SkillError(f"The latest year published is {latest}.", code="invalid_input")
     total = len(chosen)
+    early = args.from_year is not None and args.from_year < int(first[:4])
     payload = {
         "status": "ok",
         "command": "series",
@@ -765,7 +768,8 @@ def cmd_series(args: argparse.Namespace) -> int:
         "note": "National totals only. Codes and definitions change between years, so read notes. 'Confidential' is the source's word for a withheld value.",
         "total": total,
         "returned": min(total, args.limit),
-        "complete": total <= args.limit,
+        "complete": total <= args.limit and not early,
+        **({"range_note": f"INCOMPLETE: the workbook starts at {first}, so earlier years asked for are not in the answer."} if early else {}),
         "series": chosen[: args.limit],
     }
     emit(payload, args.json)

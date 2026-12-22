@@ -144,9 +144,28 @@ def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
     return tidy(sum(amount for cause, amount in known.items() if cause != PLANNED), places)
 
 
-def split_warning(rows: list[dict[str, Any]]) -> dict[str, Any]:
+def split_warning(rows: list[dict[str, Any]]) -> list[str]:
     short = [f"{row['company']} {row['year']}" for row in rows if None in (row["unplanned_minutes"], row["unplanned_cuts_per_customer"])]
-    return {"warnings": [SPLIT_NOTE.format(", ".join(short))]} if short else {}
+    return [SPLIT_NOTE.format(", ".join(short))] if short else []
+
+
+def year_gaps(table: dict[tuple[str, int], Any], companies: list[str], years: list[int], start: int | None) -> list[str]:
+    """Disclosure years asked for that the file does not hold."""
+    known = sorted({year for _, year in table})
+    gaps = [f"INCOMPLETE: disclosure years run from {known[0]} to {known[-1]}, so {start} to {known[0] - 1} is not in the answer."] if start and start < known[0] else []
+    absent = [f"{company} {year}" for company in companies for year in (range(max(start, known[0]), known[-1] + 1) if start else years) if (company, year) not in table]
+    if absent:
+        gaps.append(f"INCOMPLETE: the source has no figures for {', '.join(absent)}.")
+    return gaps
+
+
+def flagged(extra: dict[str, Any], counts: dict[str, Any], warnings: list[str]) -> dict[str, Any]:
+    """extra and counts together; an INCOMPLETE warning means the answer is not complete."""
+    out = {**extra, **counts}
+    if warnings:
+        out["warnings"] = warnings
+        out["complete"] = out["complete"] and not any(text.startswith("INCOMPLETE") for text in warnings)
+    return out
 
 
 def tidy(amount: float | None, places: int) -> float | int | None:
@@ -204,6 +223,7 @@ def cmd_reliability(args):
     table, extra = performance()
     companies = [one_of(args.company, {c for c, _ in table}, "lines company")] if args.company else sorted({c for c, _ in table})
     years = pick_years(table, args.year, args.start)
+    warnings = year_gaps(table, companies, years, args.start)
     if args.by_cause:
         if not args.company:
             raise SkillError(2, "--by-cause needs --company")
@@ -217,20 +237,21 @@ def cmd_reliability(args):
         rows = [reliability_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
         if not args.company:
             rows.sort(key=lambda r: (r["year"], -(r["unplanned_minutes"] or 0)))
-        extra.update(split_warning(rows))
+        warnings += split_warning(rows)
         columns = RELIABILITY_COLUMNS
     extra["units"] = RELIABILITY_UNITS
     shown, counts = page(rows, None)
-    return shown, {**notes(extra, companies, STORM_NOTE), **counts}, columns
+    return shown, flagged(notes(extra, companies, STORM_NOTE), counts, warnings), columns
 
 
 def cmd_finances(args):
     table, extra = performance()
     companies = [one_of(args.company, {c for c, _ in table}, "lines company")] if args.company else sorted({c for c, _ in table})
-    rows = [finance_row(c, y, table[c, y]) for c in companies for y in pick_years(table, args.year, args.start) if (c, y) in table]
+    years = pick_years(table, args.year, args.start)
+    rows = [finance_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
     extra["units"] = FINANCE_UNITS
     shown, counts = page(rows, None)
-    return shown, {**notes(extra, companies, FINANCE_NOTE), **counts}, FINANCE_COLUMNS
+    return shown, flagged(notes(extra, companies, FINANCE_NOTE), counts, year_gaps(table, companies, years, args.start)), FINANCE_COLUMNS
 
 
 def cmd_compare(args):
@@ -239,15 +260,16 @@ def cmd_compare(args):
     if len(companies) < 2:
         raise SkillError(2, "name at least two different companies")
     rows = []
-    for year in pick_years(table, args.year, args.start):
+    years = pick_years(table, args.year, args.start)
+    for year in years:
         for company in companies:
             if (company, year) in table:
                 entry = table[company, year]
                 rows.append({**reliability_row(company, year, entry), **finance_row(company, year, entry)})
     extra["units"] = f"{RELIABILITY_UNITS}; {FINANCE_UNITS}"
-    extra.update(split_warning(rows))
+    warnings = year_gaps(table, companies, years, args.start) + split_warning(rows)
     shown, counts = page(rows, None)
-    return shown, {**notes(extra, companies, STORM_NOTE, FINANCE_NOTE), **counts}, (
+    return shown, flagged(notes(extra, companies, STORM_NOTE, FINANCE_NOTE), counts, warnings), (
         "company", "year", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers",
         "line_charge_revenue_per_customer_nzd", "return_on_investment_percent")
 
@@ -282,6 +304,7 @@ def cmd_interruptions(args):
         newest = max(newest, row["disc_yr"])
     company = one_of(args.company, found, "lines company")
     mine = found[company]
+    disclosed = sorted({int(number(row["disc_yr"], "year")) for row in mine})
     if args.feeder:
         if not any(fold(args.feeder) in fold(row["feeder"]) for row in mine):
             names = sorted({row["feeder"] for row in mine})
@@ -323,10 +346,19 @@ def cmd_interruptions(args):
     causes: dict[str, int] = {}
     for row in rows:
         causes[row["cause"]] = causes.get(row["cause"], 0) + 1
+    # A disclosure year runs from 1 April to 31 March.
+    first, last = f"{disclosed[0] - 1}-04-01", f"{disclosed[-1]}-03-31"
+    warnings = []
+    if (args.start and args.start < first) or (args.end and args.end > last):
+        warnings.append(f"INCOMPLETE: {company}'s disclosed interruptions cover {first} to {last}, so part of the range asked for "
+                        f"({args.start or first} to {args.end or last}) is not in these rows or counts.")
+    absent = [str(year) for year in range(disclosed[0], int(newest) + 1) if year not in disclosed]
+    if absent:
+        warnings.append(f"INCOMPLETE: the source has no {company} interruptions for the year(s) to 31 March {', '.join(absent)}.")
     extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
     if not rows:
         extra["empty_note"] = f"No disclosed {company} interruption matches. This does not prove there was no power cut."
-    return shown, {**extra, **counts}, ("start", "end", "feeder", "location", "type", "cause", "customers_affected")
+    return shown, flagged(extra, counts, warnings), ("start", "end", "feeder", "location", "type", "cause", "customers_affected")
 
 
 FEEDER_MEASURES = {"minutes": "SAIDI", "cuts": "SAIFI", "customer-impact": "Customer impact"}

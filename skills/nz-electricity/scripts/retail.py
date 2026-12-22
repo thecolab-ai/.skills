@@ -189,6 +189,28 @@ def freshness(latest: str, today: dt.date) -> dict[str, Any]:
     return note
 
 
+def coverage(held: dict[str, set[str]], since: str | None, latest: str, step: int, named: bool) -> dict[str, Any]:
+    """Warnings for months asked for that the source does not hold, place by place.
+
+    held is {place: {YYYY-MM}}. A place that starts later than the file is only a gap when it was asked for by name.
+    """
+    count = lambda month: int(month[:4]) * 12 + int(month[5:7]) - 1  # noqa: E731
+    label = lambda n: f"{n // 12}-{n % 12 + 1:02d}"  # noqa: E731
+    last = count(latest)
+    oldest = min(count(month) for months in held.values() for month in months)
+    first = count(since) if since else last
+    warnings = []
+    if first < oldest and first <= oldest - step:
+        warnings.append(f"INCOMPLETE: the source starts in {label(oldest)}, so the time from {since} is not in the answer.")
+    for place, months in sorted(held.items()):
+        begins = min(count(month) for month in months)
+        due = [label(n) for n in range(last, max(first, oldest if named else begins) - 1, -step)][::-1]
+        absent = [month for month in due if month not in months]
+        if absent:
+            warnings.append(f"INCOMPLETE: the source has no figures for {place} in {len(absent)} of the {len(due)} periods asked for, first {absent[0]}, last {absent[-1]}.")
+    return {"warnings": warnings} if warnings else {}
+
+
 def bills(region: str | None, load: str, since: str | None, today: dt.date) -> tuple[str, dict[str, Any], list[dict[str, Any]]]:
     since = month_floor(since)
     url, _ = newest_file("RegionalPowerPrices", "AveragePowerUseAndCosts.csv")
@@ -199,13 +221,15 @@ def bills(region: str | None, load: str, since: str | None, today: dt.date) -> t
     if set(kinds.values()) - {row["LoadType"] for row in raw}:
         raise RetailError(6, "schema failure: LoadType values changed")
     rows = []
+    held: dict[str, set[str]] = {}
     for row in raw:
         month = iso_date(row["MonthEnd"], "MonthEnd")
-        if (month[:7] < since) if since else (month != latest):
-            continue
         if keep is not None and row["NetworkReportingRegion"] not in keep:
             continue
         if load != "all" and row["LoadType"] != kinds[load]:
+            continue
+        held.setdefault(f"{row['NetworkReportingRegion']}, {row['LoadType']}", set()).add(month[:7])
+        if (month[:7] < since) if since else (month != latest):
             continue
         rows.append(
             {
@@ -220,10 +244,11 @@ def bills(region: str | None, load: str, since: str | None, today: dt.date) -> t
             }
         )
     if not rows:
-        raise RetailError(2, f"no months from {since}: the newest month published is {latest[:7]}")
+        raise RetailError(2, f"no figures for that choice from {since or latest[:7]}: the newest month published is {latest[:7]}")
     rows.sort(key=lambda r: (r["month_end"], r["region"], r["user_type"]))
     meta = {
         **freshness(latest, today),
+        **coverage(held, since, latest, 1, keep is not None),
         "publisher": EA,
         "licence": EA_LICENCE,
         "units": "New Zealand dollars including GST; kilowatt hours a month",
@@ -315,9 +340,14 @@ def advertised(region: str | None, since: str | None, today: dt.date) -> tuple[s
         if ((date[:7] >= since) if since else (date == latest)) and (keep is None or town in keep)
     ]
     if not rows:
-        raise RetailError(2, f"no surveys from {since}: the newest is {latest}")
+        raise RetailError(2, f"no surveys for that choice from {since or latest}: the newest is {latest}")
+    held: dict[str, set[str]] = {}
+    for date, town in table:
+        if keep is None or town in keep:
+            held.setdefault(town, set()).add(date[:7])
     meta = {
         **freshness(latest, today),
+        **coverage(held, since, latest, 3, keep is not None),
         "publisher": "Ministry of Business, Innovation and Employment",
         "units": "cents per kilowatt hour, fixed charges spread over the units used",
         "note": SURVEY_NOTE,
@@ -333,11 +363,13 @@ def retailers(region: str | None, since: str | None, today: dt.date) -> tuple[st
     iso_date(latest, "Month ended")
     keep = set(pick_names(region, (row["Region"] for row in raw), "network region")) if region else None
     counts: dict[tuple[str, str], dict[str, int]] = {}
+    held: dict[str, set[str]] = {}
     for row in raw:
         month = row["Month ended"]
-        if (month[:7] < since) if since else (month != latest):
-            continue
         if keep is not None and row["Region"] not in keep:
+            continue
+        held.setdefault(row["Region"], set()).add(month[:7])
+        if (month[:7] < since) if since else (month != latest):
             continue
         area = row["Region"] if keep is not None else "New Zealand"
         group = counts.setdefault((iso_date(month, "Month ended"), area), {})
@@ -362,6 +394,7 @@ def retailers(region: str | None, since: str | None, today: dt.date) -> tuple[st
             )
     meta = {
         **freshness(latest, today),
+        **coverage(held, since, latest, 1, keep is not None),
         "publisher": EA,
         "licence": EA_LICENCE,
         "units": "connections (ICPs), homes and businesses together",

@@ -97,9 +97,24 @@ def run() -> None:
     code, data = call(stock, "stocks", "--from", "2026-12-06")
     assert data["meta"]["complete"] is True and "warnings" not in data["meta"], data
     assert "start on 2026-12-06" in call(stock, "stocks", "--from", "2020-01-01")[1]["meta"]["warnings"][0]
-    for bounds, short in (((), False), (("--from", "1990-01-01"), True), (("--to", "2027-12-31"), True), (("--to", "2026-12-14"), False)):
+    for bounds, short in (((), False), (("--from", "2026-12-08"), False), (("--from", "1990-01-01"), True), (("--to", "2027-12-31"), True), (("--from", "2026-12-08", "--to", "2026-12-14"), False)):
         meta = call(lambda _: table, "history", "--fuel", "petrol", *bounds)[1]["meta"]
         assert ("warnings" in meta, meta["complete"]) == (short, not short), (bounds, meta)
+    # Regression: a week the source skipped was left out without a word.
+    def skipped(url: str) -> bytes:
+        return stock(url).replace(b"2026-12-13", b"2026-12-20")
+
+    for extra in ((), ("--fuel", "jet")):
+        code, data = call(skipped, "stocks", "--from", "2026-12-06", *extra)
+        assert code == 0 and data["meta"]["complete"] is False and "about 2026-12-13" in data["meta"]["warnings"][0], data
+    assert cli.skipped_weeks(["2026-11-27", "2026-12-04", "2026-12-18"]) == ["2026-12-11"]
+    assert cli.skipped_weeks(["2026-12-04", "2026-12-18"], "2026-12-12") == cli.skipped_weeks(["2026-12-02", "2026-12-06", "2026-12-13"]) == []
+    week = b"".join(line for line in table.splitlines(True) if b"2026-12-11" in line)
+    later = table.rstrip() + b"\n" + week.replace(b"2026-12-11", b"2026-12-25")
+    code, data = call(lambda _: later, "history", "--fuel", "petrol", "--from", "2026-12-11")
+    assert code == 0 and data["meta"]["complete"] is False and "2026-12-18" in data["meta"]["warnings"][0], data
+    code, data = call(lambda _: later, "breakdown", "--fuel", "petrol", "--date", "2026-12-20")
+    assert "no prices for the week of 2026-12-20" in data["meta"]["warnings"][0], data
     check_source_failures("stocks", "--fuel", "petrol")
     print("[PASS] stock totals need all three published parts")
 
