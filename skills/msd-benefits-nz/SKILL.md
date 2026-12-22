@@ -1,6 +1,6 @@
 ---
 name: msd-benefits-nz
-description: "Query official New Zealand MSD benefit statistics - Jobseeker Support, Sole Parent Support, Supported Living Payment, Youth Payment, NZ Superannuation and Veteran's Pension recipient numbers by quarter, gender, ethnicity, age group, and Work and Income region. Use for working-age benefit numbers, main benefit counts, welfare/superannuation recipient breakdowns, and benefit trends. No API key or browser session required."
+description: "Current New Zealand benefit numbers from the Ministry of Social Development (MSD): how many people are on Jobseeker Support (the dole), Work Ready, Sole Parent Support, Supported Living Payment, Youth Payment, NZ Super or Veteran's Pension. Latest quarter and latest month, by district, regional council, Auckland local board, Work and Income region or service centre, and by gender, ethnicity, age and time on benefit. Also benefit sanctions and the traffic light system, and a quarterly series back to December 2014. Not for benefit rates, eligibility, payment dates, individual cases or the housing register (use public-housing-nz for that). No API key."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -17,81 +17,83 @@ metadata:
   thecolab.schema_version: "1"
   thecolab.skill_type: "public-download"
   thecolab.pack: "nz-public-data"
-  thecolab.source_url: "https://www.msd.govt.nz/documents/about-msd-and-our-work/"
+  thecolab.source_url: "https://www.msd.govt.nz/about-msd-and-our-work/publications-resources/statistics/benefit/index.html"
   thecolab.allowed_domains: "www.msd.govt.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
 # MSD Benefits NZ
 
-## Overview
+Official MSD benefit statistics as aggregate counts. Without a `--quarter`, every
+command answers from the newest release MSD links on its statistics page.
 
-Query official Ministry of Social Development (MSD) quarterly benefit statistics through a small deterministic CLI with human-readable and JSON output, without browser automation, login, API keys, or local cache state.
+| Period | Source |
+|---|---|
+| Newest month (about 14 months in the file) | Monthly benefits update workbook |
+| Mar_20 to the newest quarter | The quarterly fact sheet workbook published for that quarter |
+| Dec_14 to Dec_19 | December 2019 CSV release |
 
-This skill wires three public MSD CSV releases:
-
-- National main-benefit recipient counts (Jobseeker Support, Sole Parent Support, Supported Living Payment, Youth Payment and Young Parent Payment, Other Main Benefits)
-- NZ Superannuation and Veteran's Pension recipient counts
-- Work and Income region-level main-benefit counts
-
-Each supports breakdowns by gender, ethnicity, age group, and (region CSV) MSD service region, plus a multi-quarter trend.
-
-**Important:** these CSVs are the **December 2019 "benefit fact sheets" release** - a frozen historical series. The latest quarter present is `Dec_19` (quarters run `Dec_14` through `Dec_19`). Treat output as a stable historical reference set, not a live current-quarter feed. See `references/api-notes.md`.
-
-## When to Use
-
-- A user asks for New Zealand benefit numbers, main benefit recipient counts, or welfare statistics
-- A user wants Jobseeker, Sole Parent, Supported Living, Youth Payment, NZ Super, or Veteran's Pension recipient figures
-- A user needs benefit recipients broken down by gender, ethnicity, age group, or Work and Income region
-- A user wants a quarterly trend for a benefit group across 2014-2019
-- Another tool or agent needs JSON output from official MSD benefit data
+**Always say which period a figure is for.** Every answer carries it: `quarter` or
+`month`, plus a readable `period`.
 
 ## Do not use this for
 
-- Current-quarter or post-2019 benefit numbers (this release stops at `Dec_19`; point users to msd.govt.nz benefit fact sheets for newer data)
-- Individual or identifiable case data (the source is aggregated and confidentialised)
-- Child poverty / material hardship / public housing register figures (those are separate Stats NZ and HUD datasets, not in this release)
-- Redistributing the extract as a standalone dataset
+- Benefit rates, eligibility, payment dates or advice on a person's entitlement
+- Individual cases (the source is aggregated and confidentialised)
+- The public housing register or emergency housing: use `public-housing-nz`
 
 ## Commands
-
-Run with:
 
 ```bash
 python3 skills/msd-benefits-nz/scripts/cli.py <command> [flags]
 ```
 
-- `list-quarters [--csv national|nzs|region] [--json]` - distinct `Quarter` values available in a CSV
-- `main-benefits [--quarter Sep_19] [--group 'Jobseeker Support'] [--gender] [--ethnicity] [--age] [--json]` - national main-benefit counts; default groups by benefit when no breakdown flag is given
-- `nz-super [--quarter Sep_19] [--group ...] [--age-group] [--ethnicity] [--json]` - NZ Super / Veteran's Pension counts (age is Under 65 / 65 and over)
-- `region --region 'Auckland Metro' [--quarter Sep_19] [--group ...] [--gender] [--ethnicity] [--age] [--json]` - Work and Income region breakdown
-- `trend --group 'Sole Parent Support' [--gender F] [--json]` - time series of recipient `Count` across all quarters
+- `main-benefits [--quarter Sep_26] [--group NAME] [--gender | --ethnicity | --age | --duration | --subgroup] [--json]` - national counts. `--subgroup` splits Jobseeker Support into Work Ready and Health Condition or Disability
+- `area NAME [--type ta|regional-council|auckland-board|service-centre|wi-region] [--quarter] [--group] [--gender | --ethnicity | --age | --duration] [--json]` - one area, Mar_20 onwards; default type is a district or city council area
+- `region --region NAME [same flags] [--json]` - Work and Income region, Dec_14 onwards
+- `monthly [--month Nov_26] [--area NAME --type ta|regional-council|wi-region] [--trend] [--json]` - month-end figures with the previous month and the same month last year
+- `sanctions [--by benefit|region|children|reason|type|obligation-failures|warrant|traffic-light] [--quarter] [--trend] [--json]`
+- `nz-super [--quarter] [--group NAME] [--age-group | --ethnicity] [--json]` - NZ Super and Veteran's Pension
+- `trend --group NAME [--gender F|M] [--json]` - every quarter from Dec_14 to now
+- `list-quarters [--csv national|nzs|region] [--json]`
 
-Quarter format is `Mon_YY`, e.g. `Mar_15`, `Dec_19`. Default quarter is `Dec_19` (the latest in the release).
-Region values are MSD Work and Income service regions (e.g. `Auckland Metro`, `Wellington`, `Canterbury`), **not** regional councils.
+Quarters are written `Sep_26` (`Sep-26` and `2026-09` also work).
 
 ## Examples
 
 ```bash
-python3 skills/msd-benefits-nz/scripts/cli.py list-quarters --csv national --json
-python3 skills/msd-benefits-nz/scripts/cli.py main-benefits --quarter Sep_19 --json
-python3 skills/msd-benefits-nz/scripts/cli.py main-benefits --quarter Sep_19 --group 'Jobseeker Support' --ethnicity --json
-python3 skills/msd-benefits-nz/scripts/cli.py nz-super --quarter Sep_19 --age-group --json
-python3 skills/msd-benefits-nz/scripts/cli.py region --region 'Auckland Metro' --quarter Sep_19 --group 'Sole Parent Support' --json
-python3 skills/msd-benefits-nz/scripts/cli.py trend --group 'Sole Parent Support' --gender F --json
+python3 skills/msd-benefits-nz/scripts/cli.py main-benefits --json
+python3 skills/msd-benefits-nz/scripts/cli.py main-benefits --group "Jobseeker Support" --subgroup --json
+python3 skills/msd-benefits-nz/scripts/cli.py main-benefits --quarter Sep_19 --group "Jobseeker Support" --ethnicity --json
+python3 skills/msd-benefits-nz/scripts/cli.py area "Far North District" --group "Jobseeker Support" --json
+python3 skills/msd-benefits-nz/scripts/cli.py area "Papakura" --type auckland-board --age --json
+python3 skills/msd-benefits-nz/scripts/cli.py region --region "Auckland Metro" --group "Sole Parent Support" --json
+python3 skills/msd-benefits-nz/scripts/cli.py monthly --json
+python3 skills/msd-benefits-nz/scripts/cli.py monthly --area "Northland" --type regional-council --json
+python3 skills/msd-benefits-nz/scripts/cli.py sanctions --by reason --json
+python3 skills/msd-benefits-nz/scripts/cli.py nz-super --age-group --json
+python3 skills/msd-benefits-nz/scripts/cli.py trend --group "Sole Parent Support" --gender F --json
+python3 skills/msd-benefits-nz/scripts/cli.py list-quarters --json
 ```
+
+## Reading the figures
+
+- MSD randomly rounds counts to protect privacy, so parts may not add up to the published total. Totals after Dec_19 are MSD's own, never sums made here.
+- `"count": null` comes with `status`: `suppressed` (hidden by MSD) or `not_published`. Never work a hidden value out from the totals.
+- From December 2021 ethnicity is total response: one person can be in several groups, so do not add groups.
+- From 2020 MSD does not publish cross-tabulations. Ask for one breakdown at a time; two exit `7`.
+- "Other Main Benefits" includes Youth Payment in area figures, and in `trend` from Mar_20 only. The output says so.
+- Sanctions are counted during a quarter. Traffic light colours are counted at its end.
+- Area names are matched exactly or as a unique part of a name. Anything else exits `2` with the options. "Auckland" differs by area type, so check the `area` in the answer.
+- `warnings` says when the newest release looks too old. A changed layout exits `6`.
+
+## Terms
+
+Crown copyright, [CC BY 4.0](https://www.msd.govt.nz/about-msd-and-our-work/tools/copyright-statement.html). Credit the Ministry of Social Development and give the release link from `url`.
 
 ## Resources
 
-- CLI entrypoint: `scripts/cli.py`
-- Endpoint and schema detail: `references/api-notes.md`
-
-## Notes
-
-- MSD is the upstream source for all commands; cite it and include the release URL when reporting figures
-- No API key, username, password, cookie, or browser session is required
-- The CSVs contain `Gender suppressed`, `Ethnicity suppressed`, `Age suppressed`, and `Unspecified` categories where MSD applied confidentiality; these are summed into totals and shown as their own breakdown rows
-- Default output is human-readable; every command supports `--json` for chaining into other tools
-- `--group` matching is case-insensitive and accepts unique substrings; an ambiguous or unknown value lists the valid groups
+- `scripts/cli.py` - commands; `scripts/msd_workbook.py` - reads MSD's workbook layout
+- `references/api-notes.md` - files, layouts and traps
