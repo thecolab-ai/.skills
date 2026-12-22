@@ -125,8 +125,12 @@ def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     meta["population"] = source.LISTS[args.type]["population"]
     rows = data[args.type]
     months = sorted({row.month for row in rows})
-    start = pick_month(args.start, rows, latest) if args.start else months[-min(args.months, len(months))]
     end = pick_month(args.end, rows, latest)
+    if args.start:
+        start = pick_month(args.start, rows, latest)
+    else:  # --months counts back from the last month asked for, not from the newest
+        first = end.year * 12 + end.month - args.months
+        start = max(months[0], end.replace(year=max(first // 12, 1), month=first % 12 + 1, day=1))
     if start > end:
         raise SkillError(2, "--from must not be after --to")
     chosen, fixed = narrow(rows, args)

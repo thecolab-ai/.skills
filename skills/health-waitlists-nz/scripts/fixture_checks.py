@@ -69,6 +69,16 @@ def totals_and_labels() -> None:
     assert payload["meta"]["no_row_in_source_for"] == ["Wairarapa"]
     code, payload = ask(["trend", "--type", "elective", "--district", "canterbury", "--months", "3"])
     assert [r["as_at"] for r in payload["results"]] == ["2026-07-31", "2026-08-31", "2026-09-30"]
+    # Regression: --months counted back from the newest month, so an earlier --to lost months or failed.
+    trend = lambda *extra: ask(["trend", "--type", "elective", *extra])  # noqa: E731
+    code, payload = trend("--to", "2026-08", "--months", "2")
+    assert [r["as_at"] for r in payload["results"]] == ["2026-07-31", "2026-08-31"], payload
+    code, payload = trend("--to", "2026-07", "--months", "1")
+    assert code == 0 and [r["as_at"] for r in payload["results"]] == ["2026-07-31"], payload
+    # A longer count stops at the first month the file has.
+    code, payload = trend("--to", "2026-07")
+    assert code == 0 and payload["results"][-1]["as_at"] == "2026-07-31" and "warnings" not in payload["meta"], payload
+    assert trend("--to", "2026-07", "--months", "99999")[1]["results"] == payload["results"]
 
 
 def small_and_hidden_counts() -> None:

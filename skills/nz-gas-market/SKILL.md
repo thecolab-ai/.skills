@@ -53,7 +53,8 @@ With no dates, each command returns the newest day or month. `--by month` and
 - A year or month with few `days` is a part period. Compare the daily average, not
   the total.
 - `days_in_range` is how many days were asked for in that period. If `days` is lower,
-  figures are missing: say so, and repeat any `INCOMPLETE` line in `meta.warnings`.
+  figures are missing or not published yet: say so, and repeat any `INCOMPLETE` line
+  in `meta.warnings`.
 - A total is added up day by day and leaves out any day when a listed name is blank.
   Never add averages of rows with different `days`.
 - Flows are terajoules a day. The production workbook does not print its unit.

@@ -230,7 +230,7 @@ def test_workbook_cache_is_published_safely() -> None:
             db = cli.workbooks.open_dataset("air")
         assert db.execute("SELECT COUNT(*) FROM samples").fetchone()[0] > 0
         db.close()
-        assert removed == [old.name] and other.exists(), removed
+        assert not removed and old.exists() and other.exists(), removed
 
 
 def test_overlapping_editions_do_not_remove_each_other() -> None:
@@ -255,6 +255,35 @@ def test_overlapping_editions_do_not_remove_each_other() -> None:
             mock.patch.object(cli.workbooks, "_fetch", side_effect=fetch), mock.patch.object(cli.workbooks.sqlite3, "connect", pause):
         db = cli.workbooks.open_dataset("air")
         assert inner and "/media/new/" in db.execute("SELECT url FROM about").fetchone()[0]
+        db.close()
+
+
+def test_an_edition_kept_for_months_survives_another_run() -> None:
+    """Regression: a file built long ago but still current was deleted just before it was opened."""
+    cli = _load_cli()
+    sheets = json.loads((FIXTURES / "workbooks.json").read_text(encoding="utf-8"))["air"]
+    edition, connect, inner = ["old"], cli.workbooks.sqlite3.connect, []
+
+    def fetch(url, _accept):
+        if url.endswith("/download-data"):
+            return f'<a href="/media/{edition[0]}/{FILES["air"]}">Download</a>'.encode()
+        return _xlsx(sheets)
+
+    def pause(target, **options):
+        if options.get("uri") and "old" in target and inner == ["ready"]:  # found in the cache, not open yet: LAWA publishes
+            inner.append("replaced")
+            edition[0] = "new"
+            cli.workbooks.open_dataset("air").close()
+        return connect(target, **options)
+
+    with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}), \
+            mock.patch.object(cli.workbooks, "_fetch", side_effect=fetch), mock.patch.object(cli.workbooks.sqlite3, "connect", pause):
+        cli.workbooks.open_dataset("air").close()
+        for path in cli.workbooks.cache_dir().glob("*.sqlite"):
+            os.utime(path, (0, 0))
+        inner.append("ready")
+        db = cli.workbooks.open_dataset("air")
+        assert "replaced" in inner and "/media/old/" in db.execute("SELECT url FROM about").fetchone()[0]
         db.close()
 
 
@@ -317,6 +346,7 @@ if __name__ == "__main__":
     test_workbook_commands()
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
+    test_an_edition_kept_for_months_survives_another_run()
     test_workbook_commands_fail_closed()
     print("[PASS] contract lawa-nz CardParser state reset and schema fail-closed")
     raise SystemExit(0)

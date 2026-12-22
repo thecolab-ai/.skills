@@ -15,6 +15,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 from zoneinfo import ZoneInfo
 
@@ -1157,6 +1158,23 @@ def wellington_record_json(script: str):
     return None
 
 
+class _Links(HTMLParser):
+    """The addresses real links on a page point to. Comments and scripts hold no links."""
+
+    def __init__(self, base: str, text: str):
+        super().__init__()
+        self.base, self.found = base, set()
+        self.feed(text)
+
+    def handle_starttag(self, tag, attrs):
+        href = dict(attrs).get("href")
+        if tag == "a" and href:
+            try:
+                self.found.add(urllib.parse.urljoin(self.base, href).partition("?")[0])
+            except ValueError:  # not an address
+                pass
+
+
 def wellington_book(raw_id: str):
     set_id, record_id = parse_spydus_id(raw_id)
     url = f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/FULL/OPAC/BIBENQ/{set_id}/{record_id},1"
@@ -1173,7 +1191,7 @@ def wellington_book(raw_id: str):
             break
     # Every real record page links to its own copies. Without that link the page is about something else,
     # even if its details can be read. (The details of many real records are broken JSON.)
-    if not re.search(rf"""<a\b[^>]*\bhref=["'][^"']*/XHLD/OPAC/BIBENQ/{set_id}/{record_id}\b""", text, re.I):
+    if f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/{set_id}/{record_id}" not in _Links(url, text).found:
         check_wellington_session(text)
         raise unreadable_page(url, text, "catalogue record")
     title = clean_text(data.get("name") or data.get("title") or "")

@@ -72,7 +72,7 @@ From LAWA's website:
 ## Access, cache and terms
 
 - LAWA refuses many networks outside New Zealand (exit 4). Run it from New Zealand.
-- The first use of each data command downloads a 1.5 to 20 MB Excel file and builds a local copy of up to 60 MB in the user's cache folder (`thecolab-lawa-nz`), which takes 5 to 60 seconds. Later runs only check for a newer file.
+- The first use of each data command downloads a 1.5 to 20 MB Excel file and builds a local copy of up to 60 MB in the user's cache folder (`thecolab-lawa-nz`), which takes 5 to 60 seconds. Later runs only check for a newer file. Copies of replaced files are kept; deleting the folder is always safe.
 - robots.txt disallows automated access to `/umbraco/`, the path that `swim-sites`, `river-sites` and `indicators` use; check that your use is allowed. It allows the download page and data files.
 - Data licence: [CC BY 4.0 except where stated](https://www.lawa.org.nz/download-data). Credit LAWA and the council in `agency`. Some rows state no licence: see `row_licences`.
 

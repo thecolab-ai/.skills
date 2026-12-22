@@ -75,6 +75,14 @@ def check_range(args) -> None:
         raise SkillError(2, "--from must be on or before --to")
 
 
+def beyond(args, first: str, last: str) -> list[str]:
+    """A warning when the dates asked for go past what the source holds."""
+    start, end = (args.start or first)[:len(first)], (args.end or last)[:len(last)]
+    if start >= first and end <= last:
+        return []
+    return [f"INCOMPLETE: this data runs from {first} to {last}, so part of the range asked for ({start} to {end}) is not in the answer."]
+
+
 def calendar_days(first: str, last: str) -> list[str]:
     start, end = date.fromisoformat(first), date.fromisoformat(last)
     return [(start + timedelta(days=n)).isoformat() for n in range((end - start).days + 1)]
@@ -93,13 +101,14 @@ def flow_rows(table: dict[str, dict[str, float | None]], names: list[str], args,
         chosen = dates[-1:]
     if not chosen:
         raise SkillError(2, f"no days in that range; data runs from {dates[0]} to {dates[-1]}")
-    # Days asked for, within the span the source covers; some may have no row at all.
-    wanted = calendar_days(max(args.start or chosen[0], dates[0]), min(args.end or chosen[-1], dates[-1]))
+    # Every day asked for, even when the source does not reach it.
+    wanted = calendar_days(args.start or chosen[0], args.end or chosen[-1])
     series = {RENAMED.get(name, name): {d: table[d][name] for d in chosen} for name in names}
     if total:
         series[total] = {d: None if None in (day := [table[d][name] for name in names]) else sum(day) for d in chosen}
     warnings = []
-    absent = [d for d in wanted if d not in table]
+    warnings += beyond(args, dates[0], dates[-1])
+    absent = [d for d in wanted if dates[0] <= d <= dates[-1] and d not in table]
     if absent:
         warnings.append(f"INCOMPLETE: the source has no row for {len(absent)} day(s) in this range, first {absent[0]}, last {absent[-1]}.")
     for name, values in series.items():
@@ -111,7 +120,7 @@ def flow_rows(table: dict[str, dict[str, float | None]], names: list[str], args,
         return [{"date": d, label: name, "terajoules": None if values[d] is None else round(values[d], 1)} for d in chosen for name, values in series.items()], warnings
     width = 4 if args.by == "year" else 7
     rows = []
-    for period in dict.fromkeys(d[:width] for d in wanted):
+    for period in dict.fromkeys(d[:width] for d in wanted if dates[0][:width] <= d[:width] <= dates[-1][:width]):
         for name, values in series.items():
             known = [value for d, value in values.items() if d[:width] == period and value is not None]
             rows.append({"period": period, label: name, "average_terajoules_a_day": round(sum(known) / len(known), 1) if known else None,
@@ -181,6 +190,13 @@ def cmd_storage(args):
         chosen = chosen[-1:]
     if not chosen:
         raise SkillError(2, f"no days in that range; data runs from {rows[0]['date']} to {newest}")
+    held = {r["date"] for r in rows}
+    absent = [d for d in calendar_days(chosen[0]["date"], chosen[-1]["date"]) if d not in held]
+    warnings = beyond(args, rows[0]["date"], newest)
+    if absent:
+        warnings.append(f"INCOMPLETE: the source has no row for {len(absent)} day(s) in this range, first {absent[0]}, last {absent[-1]}.")
+    if warnings:
+        extra["warnings"] = warnings
     extra.update(units="terajoules", note="Ahuroa, Taranaki: the one gas store in this source. Closing is gas in store that day; cushion gas is listed separately, as published.")
     rows, extra = finish(chosen, aged(extra, newest), args.limit)
     return rows, extra, ("date", "opening_tj", "change_tj", "closing_tj", "cushion_gas_tj")
@@ -211,6 +227,8 @@ def cmd_retailers(args):
             item["share_percent"] = round(100 * count / totals[month], 1) if count is not None and totals.get(month) else None
         rows.append(item)
     newest = max(row["month"] for row in rows)
+    if warnings := beyond(args, min(row["month"] for row in rows), newest):
+        extra["warnings"] = warnings
     if args.retailer:
         name = one_of(args.retailer, {row["retailer"] for row in rows}, "retailer")
         rows = [row for row in rows if row["retailer"] == name]

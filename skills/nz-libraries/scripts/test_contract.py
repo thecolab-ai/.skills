@@ -958,6 +958,9 @@ def test_wellington_pages_must_be_about_the_record() -> None:
     # Another record's page is not this record, however well it reads.
     assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25"))[0] == 6
     assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25") + "<!-- /XHLD/OPAC/BIBENQ/1/2 -->")[0] == 6
+    for unlinked in (f"<!-- {link} -->", link.replace("href", "data-href"), link.replace('"/cgi', '"https://example.test/cgi')):
+        assert ask("book", comma.replace(link, unlinked))[0] == 6, unlinked
+    assert ask("book", comma.replace('"/cgi', f'"{cli.WCL_CATALOGUE}/cgi'))[0] == 0
     assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/3") + stale)[0] == 2
     # A table of something else is not a list of copies.
     hours = "<table><tr><th>Library</th><th>Mon</th><th>Tue</th><th>Wed</th></tr><tr><td>Karori</td><td>9</td><td>9</td><td>9</td></tr></table>"

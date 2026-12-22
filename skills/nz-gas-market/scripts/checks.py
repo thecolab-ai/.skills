@@ -140,7 +140,20 @@ def combined_flows() -> None:
     _, data = call(gaps({}, drop="46375"), "production", "--field", "maui", "--from", "2026-12-18")
     assert len(data["results"]) == 2 and "2026-12-19" in data["meta"]["warnings"][0], data
     _, data = call(gaps({}, drop="46376"), "production", "--field", "maui", "--from", "2026-12-18", "--to", "2026-12-31")
-    assert "warnings" not in data["meta"] and data["meta"]["latest_data"] == "2026-12-19", "days not published yet are not gaps"
+    assert len(data["meta"]["warnings"]) == 1 and "runs from" in data["meta"]["warnings"][0] and data["meta"]["latest_data"] == "2026-12-19", "days not published yet are said once"
+    # Regression: a range running past the data was reported as fully covered.
+    late, early = ("--from", "2026-12-18", "--to", "2026-12-31"), ("--from", "2017-12-01", "--to", "2018-12-31")
+    for command, total in (("production", "Total of listed fields"), ("users", "Total of users shown")):
+        for by, bounds, held in (("month", late, (3, 14)), ("year", late, (3, 14)), ("year", early, (1, 365))):
+            _, data = call(source(), command, "--by", by, *bounds)
+            row = next(r for r in data["results"] if total in r.values())
+            assert (row["days"], row["days_in_range"]) == held, (command, by, bounds, row)
+            assert "2018-01-01 to 2026-12-20" in data["meta"]["warnings"][0], data["meta"]
+    _, data = call(source(), "production", "--field", "maui", "--by", "month", "--from", "2026-12-18", "--to", "2028-01-31")
+    assert [r["period"] for r in data["results"]] == ["2026-12"], "months the source has not reached get no empty rows"
+    assert "runs from" in call(source(), "storage", *late)[1]["meta"]["warnings"][0]
+    assert "runs from" in call(source(), "retailers", "--to", "2027-12-31")[1]["meta"]["warnings"][0]
+    assert not any("warnings" in call(source(), *argv)[1]["meta"] for argv in (["storage"], ["retailers"], ["storage", "--from", "2026-12-18"]))
     print("[PASS] combined totals use only days every name covers")
 
 
