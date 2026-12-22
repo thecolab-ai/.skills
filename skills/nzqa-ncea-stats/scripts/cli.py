@@ -78,7 +78,7 @@ def year_pages() -> dict[int, str]:
 
 def csv_links(year: int | None = None) -> tuple[int, str, list[str]]:
     pages = year_pages()
-    chosen = year or max(pages)
+    chosen = max(pages) if year is None else year
     if chosen not in pages:
         raise SkillError(2, f"NZQA lists no statistics page for {chosen}; it has {', '.join(map(str, sorted(pages)))}")
     page = fetch(pages[chosen], "text/html").decode("utf-8", "replace")
@@ -122,7 +122,12 @@ def load(stem: str, group: str | None, columns: tuple[str, ...]) -> tuple[list[d
 
 
 def percent(value: str) -> float | None:
-    return round(float(value) * 100, 1) if value else None
+    if not value:
+        return None
+    share = float(value)
+    if not 0 <= share <= 1:  # also refuses NaN
+        raise ValueError(f"a rate of {value}, which should be from 0 to 1")
+    return round(share * 100, 1)
 
 
 def whole(value: str) -> int | None:
@@ -152,8 +157,8 @@ def group_of(args: argparse.Namespace) -> tuple[str | None, str | None]:
 def year_span(rows: list[dict[str, str]], args: argparse.Namespace) -> tuple[int, int]:
     """The first and last year asked for, checked against every year in the file."""
     years = sorted({int(row["Academic Year"]) for row in rows})
-    first = args.year or args.from_year or years[0]
-    last = args.year or args.to_year or years[-1]
+    first = next((year for year in (args.year, args.from_year) if year is not None), years[0])
+    last = next((year for year in (args.year, args.to_year) if year is not None), years[-1])
     if first > last or first < years[0] or last > years[-1]:
         raise SkillError(2, f"this file covers {years[0]} to {years[-1]}")
     return first, last
@@ -186,7 +191,7 @@ def missing_years(rows: list[dict[str, str]], span: tuple[int, int], args: argpa
         if never:
             more = f"; and {len(never) - 20} more" if len(never) > 20 else ""
             warnings.append(f"INCOMPLETE: NZQA's file has no rows in any year for {'; '.join(map(label, never[:20]))}{more}. That is not a zero.{why}")
-    asked_from = args.year or args.from_year
+    asked_from = args.year is not None or args.from_year is not None
     gaps = []
     for name, years in sorted(held.items()):
         start = span[0] if asked_from or min(years) > span[1] else min(years)
@@ -476,9 +481,9 @@ def main(argv: list[str] | None = None) -> int:
         if getattr(args, "limit", 1) < 1:
             raise SkillError(2, "--limit must be at least 1")
         first, last = getattr(args, "from_year", None), getattr(args, "to_year", None)
-        if getattr(args, "year", None) and (first or last):
+        if getattr(args, "year", None) is not None and (first is not None or last is not None):
             raise SkillError(2, "use --year, or --from and --to, not both")
-        if first and last and first > last:
+        if first is not None and last is not None and first > last:
             raise SkillError(2, "--from must not be after --to")
         try:
             data = args.func(args)

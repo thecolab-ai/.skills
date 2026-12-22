@@ -144,6 +144,12 @@ def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
     return tidy(sum(amount for cause, amount in known.items() if cause != PLANNED), places)
 
 
+def blank_warning(rows: list[dict[str, Any]], names: tuple[str, ...]) -> list[str]:
+    """Figures the source leaves blank or marks NA."""
+    gaps = [f"{name} for {', '.join(empty)}" for name in names if (empty := [f"{row['company']} {row['year']}" for row in rows if row[name] is None])]
+    return [f"INCOMPLETE: the source has no {'; no '.join(gaps)}."] if gaps else []
+
+
 def split_warning(rows: list[dict[str, Any]]) -> list[str]:
     short = [f"{row['company']} {row['year']}" for row in rows if None in (row["unplanned_minutes"], row["unplanned_cuts_per_customer"])]
     return [SPLIT_NOTE.format(", ".join(short))] if short else []
@@ -214,6 +220,9 @@ def notes(extra: dict[str, Any], companies: list[str], *more: str) -> dict[str, 
 RELIABILITY_COLUMNS = ("company", "year", "minutes_without_power", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers")
 FINANCE_COLUMNS = ("company", "year", "customers", "line_charge_revenue_nzd", "line_charge_revenue_per_customer_nzd", "regulatory_profit_nzd",
                    "return_on_investment_percent", "asset_base_nzd")
+RELIABILITY_TOTALS = ("customers", "minutes_without_power", "power_cuts_per_customer", "planned_minutes")
+FINANCE_FIGURES = ("customers", "line_charge_revenue_nzd", "regulatory_profit_nzd", "asset_base_nzd", "capital_spending_nzd", "operating_spending_nzd",
+                   "line_length_km", "return_on_investment_percent")
 RELIABILITY_UNITS = "average per customer over the year: minutes without power (SAIDI) and number of power cuts (SAIFI)"
 FINANCE_UNITS = "New Zealand dollars of the year; return is the post-tax return on the regulated asset base, including incentive and wash-up effects"
 FINANCE_NOTE = "Revenue per customer averages homes and businesses together, so it is not a household's lines charge."
@@ -237,7 +246,7 @@ def cmd_reliability(args):
         rows = [reliability_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
         if not args.company:
             rows.sort(key=lambda r: (r["year"], -(r["unplanned_minutes"] or 0)))
-        warnings += split_warning(rows)
+        warnings += split_warning(rows) + blank_warning(rows, RELIABILITY_TOTALS)
         columns = RELIABILITY_COLUMNS
     extra["units"] = RELIABILITY_UNITS
     shown, counts = page(rows, None)
@@ -251,7 +260,8 @@ def cmd_finances(args):
     rows = [finance_row(c, y, table[c, y]) for c in companies for y in years if (c, y) in table]
     extra["units"] = FINANCE_UNITS
     shown, counts = page(rows, None)
-    return shown, flagged(notes(extra, companies, FINANCE_NOTE), counts, year_gaps(table, companies, years, args.start)), FINANCE_COLUMNS
+    warnings = year_gaps(table, companies, years, args.start) + blank_warning(rows, FINANCE_FIGURES)
+    return shown, flagged(notes(extra, companies, FINANCE_NOTE), counts, warnings), FINANCE_COLUMNS
 
 
 def cmd_compare(args):
@@ -267,7 +277,7 @@ def cmd_compare(args):
                 entry = table[company, year]
                 rows.append({**reliability_row(company, year, entry), **finance_row(company, year, entry)})
     extra["units"] = f"{RELIABILITY_UNITS}; {FINANCE_UNITS}"
-    warnings = year_gaps(table, companies, years, args.start) + split_warning(rows)
+    warnings = year_gaps(table, companies, years, args.start) + split_warning(rows) + blank_warning(rows, (*RELIABILITY_TOTALS, *FINANCE_FIGURES[1:]))
     shown, counts = page(rows, None)
     return shown, flagged(notes(extra, companies, STORM_NOTE, FINANCE_NOTE), counts, warnings), (
         "company", "year", "unplanned_minutes", "planned_minutes", "power_cuts_per_customer", "customers",
@@ -413,7 +423,8 @@ def cmd_worst_feeders(args):
     extra["units"] = {"minutes": "minutes the feeder added to the company's average customer (SAIDI)",
                       "cuts": "power cuts the feeder added to the company's average customer (SAIFI)",
                       "customer-impact": "customer impact as each company's disclosure defines it"}[args.measure]
-    warnings = []
+    blank = sum(row["value"] is None for row in rows)
+    warnings = [f"INCOMPLETE: the source gives no figure on this measure for {blank} of the {len(rows)} feeders."] if blank else []
     if not rows:
         own = sorted({int(row["disc_yr"]) for row in raw if row["edb"] == company and row["table_description"] == FEEDER_MEASURES[args.measure]})
         warnings.append(f"INCOMPLETE: the source has no worst-feeder list from {company} for {year} on this measure, so this does not say it had none. "

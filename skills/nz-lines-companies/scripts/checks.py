@@ -116,6 +116,21 @@ def run() -> None:
     assert data["results"][0]["unplanned_cuts_per_customer"] is None and "Northpower 2026" in data["meta"]["warnings"][0], data
     _, data = call(recast("Northpower", "SAIDI", "Planned interruption", "NA"), "reliability", "--company", "Northpower")
     assert (data["results"][0]["planned_minutes"], data["results"][0]["unplanned_minutes"]) == (None, None), data
+    # A blank or NA figure must be said, not left as a null in an answer marked complete.
+    def no_profit(text: str) -> str:
+        lines = text.split("\n")
+        at = [i for i, line in enumerate(lines) if ",Summary data,Summary,Northpower,2026,ID,3(i),NA,Regulatory profit," in line]
+        assert len(at) == 1, at
+        cells = lines[at[0]].split(",")
+        cells[lines[0].split(",").index("value")] = "NA"
+        lines[at[0]] = ",".join(cells)
+        return "\n".join(lines)
+
+    assert "warnings" not in call(live, "finances", "--company", "Northpower")[1]["meta"]
+    for argv in (("finances", "--company", "Northpower"), ("compare", "Northpower", "Top Energy")):
+        _, data = call(source(no_profit), *argv)
+        assert data["results"][0]["regulatory_profit_nzd"] is None and data["meta"]["complete"] is False, data
+        assert "no regulatory_profit_nzd for Northpower 2026" in data["meta"]["warnings"][-1], data["meta"]
     print("[PASS] unplanned figures are left out when the causes do not add up to the total")
 
     code, data = call(live, "interruptions", "--company", "Northpower", "--cause", "vegetation")

@@ -138,6 +138,16 @@ def flow_columns(args, label: str) -> tuple[str, ...]:
     return ("date", label, "terajoules") if args.by == "day" else ("period", label, "average_terajoules_a_day", "total_terajoules", "days", "days_in_range")
 
 
+def blanks(rows: list[dict[str, Any]], names: tuple[str, ...], when: str) -> list[str]:
+    """A warning for each figure the source left empty in these rows."""
+    warnings = []
+    for name in names:
+        empty = [row[when] for row in rows if row[name] is None]
+        if empty:
+            warnings.append(f"INCOMPLETE: {name}: no figure in the source in {len(empty)} of {len(rows)} row(s), first {min(empty)}, last {max(empty)}. That may not mean zero.")
+    return warnings
+
+
 def finish(rows: list[dict[str, Any]], extra: dict[str, Any], limit: int) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Oldest first; a limit keeps the newest rows."""
     kept, counts = page(rows[::-1], limit)
@@ -202,6 +212,7 @@ def cmd_storage(args):
     warnings = beyond(args, rows[0]["date"], newest)
     if absent:
         warnings.append(f"INCOMPLETE: the source has no row for {len(absent)} day(s) in this range, first {absent[0]}, last {absent[-1]}.")
+    warnings += blanks(chosen, tuple(columns.values()), "date")
     if warnings:
         extra["warnings"] = warnings
     extra.update(units="terajoules", note="Ahuroa, Taranaki: the one gas store in this source. Closing is gas in store that day; cushion gas is listed separately, as published.")
@@ -248,8 +259,6 @@ def cmd_retailers(args):
         if absent:
             warnings.append(f"INCOMPLETE: the source lists nothing for {name or 'any retailer'} in {len(absent)} month(s) of this range: "
                             f"{', '.join(absent[:12])}{f' and {len(absent) - 12} more' if len(absent) > 12 else ''}. That is no record, not a count of zero.")
-    if warnings:
-        extra["warnings"] = warnings
     if args.start or args.end:
         rows = [r for r in rows if (not args.start or r["month"] >= args.start[:7]) and (not args.end or r["month"] <= args.end[:7])]
         if not rows:
@@ -258,6 +267,9 @@ def cmd_retailers(args):
         rows = [r for r in rows if r["month"] == newest]
         if not rows:
             raise SkillError(2, f"the source lists nothing for {name} in {newest}, its newest month; it has {spans}, so add --from to see those")
+    warnings += blanks(rows, ("gained", "lost") if region else ("gained", "lost", "customers_nz"), "month")
+    if warnings:
+        extra["warnings"] = warnings
     rows.sort(key=lambda r: (r["month"], -(r["net"] if r["net"] is not None else -10**9), r["retailer"]))
     extra.update(
         units="gas connections (ICPs)",

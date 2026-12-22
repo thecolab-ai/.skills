@@ -88,7 +88,7 @@ class DigitalNzTests(unittest.TestCase):
         self.assertIn("Trove", sent[0]["without[content_partner][]"])
         self.assertTrue(any("Overseas" in w for w in data["meta"]["warnings"]))
         self.assertNotIn("without[content_partner][]", run(["search", "kiwi", "--include-overseas"])[2][0])
-        for argv in (["search", " "], ["search", "x", "--limit", "101"], ["search", "x", "--page", "101"], ["search", "x", "--year", "1893", "--from", "1890"], ["search", "x", "--from", "1900", "--to", "1890"], ["search", "x", "--usage", "banana"], ["get", "abc"]):
+        for argv in (["search", " "], ["search", "x", "--limit", "101"], ["search", "x", "--page", "101"], ["search", "x", "--year", "1893", "--from", "1890"], ["search", "x", "--from", "1900", "--to", "1890"], ["search", "x", "--year", "0"], ["search", "x", "--to", "0"], ["search", "x", "--from", "0"], ["search", "x", "--year", "0", "--from", "1890"], ["search", "x", "--usage", "banana"], ["get", "abc"]):
             code, data, sent = run(argv)
             self.assertEqual((code, data["error"]["code"], sent), (2, 2, []), argv)
 

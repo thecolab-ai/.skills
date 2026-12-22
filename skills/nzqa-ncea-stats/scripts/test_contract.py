@@ -144,6 +144,10 @@ class NceaTests(unittest.TestCase):
         for years in (["--from", "2025", "--to", "2019"], ["--year", "2025", "--from", "2019"]):
             with mock.patch.object(cli, "load", side_effect=AssertionError("fetched")):
                 self.fails(["subject", "physics", *years], 2)
+        # Regression: year 0 was read as no year at all, and every year came back.
+        for years in (["--year", "0"], ["--from", "0"], ["--to", "0"], ["--year", "0", "--from", "2025"], ["--from", "2025", "--to", "0"]):
+            self.fails(["subject", "physics", *years], 2)
+        self.fails(["files", "--year", "0"], 2)
         self.fails(["files", "--year", "1999"], 2)
         self.fails(["attainment"], 2)
 
@@ -160,6 +164,9 @@ class NceaTests(unittest.TestCase):
         self.fails(["subject", "physics"], 6, lambda f: f.pop(name))
         self.fails(["subject", "physics"], 6, lambda f: f.__setitem__(name, f[name][:1]))
         self.fails(["subject", "physics"], 6, lambda f: [r.__setitem__(f[name][0].index("Merit Rate"), "n/a") for r in f[name][1:]])
+        # Regression: a rate of NaN passed as a number, then crashed while the answer was printed.
+        for text in ("NaN", "inf", "-0.1", "72"):
+            self.assertIn("cannot read", self.fails(["subject", "physics"], 6, lambda f: [r.__setitem__(f[name][0].index("Merit Rate"), text) for r in f[name][1:]]))
         # Regression: a quote left open in the header line was a traceback.
         with mock.patch.object(cli, "decode", return_value='"Academic Year,Region\n2025,x\n'):
             self.assertIn("damaged", self.fails(["subject", "physics"], 6))

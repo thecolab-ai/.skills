@@ -287,6 +287,51 @@ def test_an_edition_kept_for_months_survives_another_run() -> None:
         db.close()
 
 
+def test_a_damaged_saved_copy_is_replaced() -> None:
+    """Regression: a saved copy cut short by a crash or full disk ended every later run in a traceback."""
+    cli = _load_cli()
+    sheets = json.loads((FIXTURES / "workbooks.json").read_text(encoding="utf-8"))["air"]
+    downloads = []
+
+    def fetch(url, _accept):
+        if url.endswith("/download-data"):
+            return f'<a href="/media/abc/{FILES["air"]}">Download</a>'.encode()
+        downloads.append(url)
+        return _xlsx(sheets)
+
+    def ask() -> tuple[int, dict]:
+        out = io.StringIO()
+        with mock.patch.object(sys, "argv", ["cli.py", "air", "--site", "timaru", "--json"]), contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                cli.main()
+                code = 0
+            except SystemExit as exc:
+                code = int(exc.code or 0)
+        return code, json.loads(out.getvalue())
+
+    build = cli.workbooks.build
+    with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}), mock.patch.object(cli.workbooks, "_fetch", side_effect=fetch):
+        good = ask()[1]["results"]
+        saved = next(cli.workbooks.cache_dir().glob("air__*.sqlite"))
+        whole = saved.read_bytes()
+        for damaged in (whole[:4096], b"", b"not a database" * 500, whole[: len(whole) // 2]):
+            saved.write_bytes(damaged)
+            downloads.clear()
+            code, data = ask()
+            assert (code, data["results"], len(downloads)) == (0, good, 1), (len(damaged), code, data)
+            assert ask()[0] == 0 and len(downloads) == 1, "the new copy is kept"
+
+        def cut(dataset, workbook, target, *rest):
+            build(dataset, workbook, target, *rest)
+            target.write_bytes(target.read_bytes()[:4096])
+
+        saved.write_bytes(b"")
+        with mock.patch.object(cli.workbooks, "build", cut):  # still damaged: say so, once
+            downloads.clear()
+            code, data = ask()
+        assert code == 5 and len(downloads) == 1 and "cannot be read, even after" in data["error"]["message"], data
+
+
 def test_workbook_commands_fail_closed() -> None:
     cli = _load_cli()
 
@@ -383,6 +428,7 @@ if __name__ == "__main__":
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
     test_an_edition_kept_for_months_survives_another_run()
+    test_a_damaged_saved_copy_is_replaced()
     test_workbook_commands_fail_closed()
     print("[PASS] contract lawa-nz CardParser state reset and schema fail-closed")
     raise SystemExit(0)

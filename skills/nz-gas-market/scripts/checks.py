@@ -206,10 +206,20 @@ def checks() -> None:
             next(row for row in table if row[0] == "46376")[table[0].index("Maui")] = ""
         if "Gains and Losses" in sheets:
             sheets["Gains and Losses"][1][2] = ""
+        if "Query1" in sheets:
+            table = sheets["Query1"]
+            next(row for row in table if row[0] == "46375")[table[0].index("CLOSING_BALANCE_TJ")] = ""
 
     rows = {r["field"]: r["terajoules"] for r in call(source(blank), "production")[1]["results"]}
     assert rows["Maui"] is None and rows["McKee/Mangahewa"] == 60.0 and rows["Total of listed fields"] is None, "a blank must not shift columns or count as zero"
     assert any(r["lost"] is None and r["net"] is None for r in call(source(blank), "retailers")[1]["results"])
+    # Regression: empty storage and switching figures came back as null in an answer marked complete.
+    _, data = call(source(blank), "storage", "--from", "2026-12-18")
+    assert [r["closing_tj"] is None for r in data["results"]] == [False, True, False] and data["meta"]["complete"] is False, data
+    assert "closing_tj: no figure in the source in 1 of 3 row(s), first 2026-12-19" in data["meta"]["warnings"][0], data["meta"]
+    assert call(source(blank), "storage")[1]["meta"]["complete"] is True, "the newest day is whole"
+    meta = call(source(blank), "retailers")[1]["meta"]
+    assert meta["complete"] is False and "lost: no figure in the source in 1 of" in meta["warnings"][0], meta
     print("[PASS] blank cells stay unknown")
     combined_flows()
 

@@ -138,12 +138,12 @@ def filters(args: argparse.Namespace) -> list[tuple[str, Any]]:
     if getattr(args, "usage", None):
         query.append(("and[usage][]", USAGE[args.usage]))
     first, last = getattr(args, "from_year", None), getattr(args, "to_year", None)
-    if getattr(args, "year", None):
-        if first or last:
+    if getattr(args, "year", None) is not None:
+        if first is not None or last is not None:
             raise SkillError(2, "use --year, or --from and --to, not both")
         first = last = args.year
-    if first or last:
-        first, last = first or 1000, last or date.today().year
+    if first is not None or last is not None:
+        first, last = 1000 if first is None else first, date.today().year if last is None else last
         if not 1000 <= first <= last <= date.today().year:
             raise SkillError(2, "years must run from earliest to latest and not be in the future")
         query.append(("and[year]", f"[{first} TO {last}]"))

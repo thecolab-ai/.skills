@@ -334,7 +334,7 @@ def cmd_near(args: argparse.Namespace) -> dict[str, Any]:
     if args.group and "gbif" not in GROUPS[args.group]:
         raise SkillError(2, f"--group {args.group} is not available for near; use one of: {', '.join(g for g, r in GROUPS.items() if 'gbif' in r)}")
     this_year = date.today().year
-    since = args.since or this_year - 5
+    since = this_year - 5 if args.since is None else args.since
     if not 1800 <= since <= this_year:
         raise SkillError(2, f"--since must be a year from 1800 to {this_year}")
     wanted = pick_category(args.category) if args.category else None

@@ -120,7 +120,7 @@ class SpeciesTests(unittest.TestCase):
         self.assertEqual([(r["species"], r["category_match"]) for r in data["results"]][-1], ("Petroica macrocephala", "some subspecies only"))
 
     def test_near_refuses_pinpoint_searches(self):
-        for extra in (["--radius-km", "1"], ["--radius-km", "nan"], ["--since", "3000"], ["--group", "lichens"]):
+        for extra in (["--radius-km", "1"], ["--radius-km", "nan"], ["--since", "3000"], ["--since", "0"], ["--group", "lichens"]):
             self.assertEqual(run([*ARTHURS_PASS, *extra])[0], 2, extra)
         self.assertEqual(run(["near", "--lat", "51.5", "--lon", "0.1"])[0], 2)
         _, data = run(["near", "--lat", "-42.94321", "--lon", "171.56789"])

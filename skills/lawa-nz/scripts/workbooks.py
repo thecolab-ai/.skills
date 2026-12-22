@@ -9,6 +9,7 @@ from __future__ import annotations
 import codecs
 import datetime as dt
 import html
+import math
 import os
 import pathlib
 import re
@@ -240,7 +241,8 @@ def build(dataset: str, workbook: pathlib.Path, target: pathlib.Path, url: str, 
     db.close()
 
 
-def open_dataset(dataset: str) -> sqlite3.Connection:
+def open_dataset(dataset: str, again: bool = False) -> sqlite3.Connection:
+    """The saved copy of LAWA's current file, downloading it if there is none, or if asked to do it again."""
     url = current_file(dataset, _fetch(DOWNLOAD_PAGE, "text/html").decode("utf-8", "replace"))
     folder = cache_dir()
     try:
@@ -250,7 +252,7 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
     key = re.sub(r"[^A-Za-z0-9.-]+", "_", url.split("/media/")[1])
     target = folder / f"{dataset}__{key}.v2.sqlite"
     try:
-        saved = target.exists()
+        saved = target.exists() and not again
     except OSError as exc:  # the folder is there but can't be searched
         raise WorkbookError(f"cannot use the cache folder {folder}: {exc}", 5) from exc
     if not saved:
@@ -266,7 +268,7 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
                     raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
                 # Older editions stay: another run may be about to open one, and LAWA publishes only a few a year.
                 partial.replace(target)
-        except (OSError, sqlite3.OperationalError) as exc:
+        except (OSError, sqlite3.DatabaseError) as exc:
             raise WorkbookError(f"LAWA's {dataset} file could not be saved in {folder}: {exc}. Free some space, or set XDG_CACHE_HOME to another folder", 5) from exc
     try:
         db = sqlite3.connect(f"{target.absolute().as_uri()}?mode=ro", uri=True)  # never creates an empty file
@@ -291,9 +293,10 @@ def when(serial: Any, with_time: bool = False) -> str:
 
 def number(value: Any) -> float | None:
     try:
-        return round(float(value), 9)
+        figure = round(float(value), 9)
     except (TypeError, ValueError):
         return None
+    return figure if math.isfinite(figure) else None
 
 
 def stated(value: Any) -> Any:
@@ -489,46 +492,54 @@ def answer(dataset: str, args: Any) -> dict[str, Any]:
         raise WorkbookError("--from must not be after --to", 2)
     if args.limit < 1 or args.samples < 0:
         raise WorkbookError("--limit must be at least 1 and --samples cannot be negative", 2)
-    db = open_dataset(dataset)
-    try:
-        about = db.execute("SELECT * FROM about").fetchone()
-        newest = when(db.execute("SELECT MAX(CAST(sampled AS REAL)) FROM samples").fetchone()[0])
-        indicators = _indicator(db, args.indicator)
-        sites = _sites(db, dataset, args)
-        warnings = [DATASETS[dataset]["note"]]
-        age = (dt.date.today() - dt.date.fromisoformat(newest)).days
-        warnings.append(f"LAWA updates this file about once a year. Its newest sample anywhere is {newest}, {age} days ago; check each site's own last_sample")
-        if age > 730:
-            warnings.append(f"STALE: no sample in this file is newer than {newest}")
-        results = []
-        for site in sites[: args.limit]:
-            rows = db.execute("SELECT * FROM samples WHERE site_id = ?", (site["site_id"],)).fetchall()
-            rows = [row for row in rows if indicators is None or row["indicator"] in indicators]
-            record = _describe(db, dataset, site, rows, args)
-            if indicators:
-                for part in ("state", "trends"):
-                    if part in record:
-                        record[part] = [r for r in record[part] if any(fold(r["indicator"]).startswith(fold(name)) or fold(name).startswith(fold(r["indicator"])) for name in indicators)]
-            if not record["samples_in_range"]:
-                warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
-            results.append(record)
-        if len(sites) > len(results):
-            warnings.append(f"Only {len(results)} of {len(sites)} matching sites are shown; raise --limit or narrow --site")
-        meta = {
-            "source_url": about["url"],
-            "download_page": DOWNLOAD_PAGE,
-            "publisher": PUBLISHER,
-            "retrieved_at": about["retrieved_at"],
-            "licence": LICENCE,
-            "latest_data": newest,
-            "total_matches": len(sites),
-            "returned": len(results),
-            "truncated": len(results) < len(sites),
-            "warnings": warnings,
-        }
-        return {"meta": meta, "results": results}
-    finally:
-        db.close()
+    for again in (False, True):
+        db = open_dataset(dataset, again)
+        try:
+            return _report(db, dataset, args)
+        except sqlite3.DatabaseError as exc:  # a damaged saved copy: replace it once
+            damage = exc
+        finally:
+            db.close()
+    raise WorkbookError(f"the saved copy of LAWA's {dataset} file in {cache_dir()} cannot be read, even after downloading it again: {damage}", 5) from damage
+
+
+def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
+    about = db.execute("SELECT * FROM about").fetchone()
+    newest = when(db.execute("SELECT MAX(CAST(sampled AS REAL)) FROM samples").fetchone()[0])
+    indicators = _indicator(db, args.indicator)
+    sites = _sites(db, dataset, args)
+    warnings = [DATASETS[dataset]["note"]]
+    age = (dt.date.today() - dt.date.fromisoformat(newest)).days
+    warnings.append(f"LAWA updates this file about once a year. Its newest sample anywhere is {newest}, {age} days ago; check each site's own last_sample")
+    if age > 730:
+        warnings.append(f"STALE: no sample in this file is newer than {newest}")
+    results = []
+    for site in sites[: args.limit]:
+        rows = db.execute("SELECT * FROM samples WHERE site_id = ?", (site["site_id"],)).fetchall()
+        rows = [row for row in rows if indicators is None or row["indicator"] in indicators]
+        record = _describe(db, dataset, site, rows, args)
+        if indicators:
+            for part in ("state", "trends"):
+                if part in record:
+                    record[part] = [r for r in record[part] if any(fold(r["indicator"]).startswith(fold(name)) or fold(name).startswith(fold(r["indicator"])) for name in indicators)]
+        if not record["samples_in_range"]:
+            warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
+        results.append(record)
+    if len(sites) > len(results):
+        warnings.append(f"Only {len(results)} of {len(sites)} matching sites are shown; raise --limit or narrow --site")
+    meta = {
+        "source_url": about["url"],
+        "download_page": DOWNLOAD_PAGE,
+        "publisher": PUBLISHER,
+        "retrieved_at": about["retrieved_at"],
+        "licence": LICENCE,
+        "latest_data": newest,
+        "total_matches": len(sites),
+        "returned": len(results),
+        "truncated": len(results) < len(sites),
+        "warnings": warnings,
+    }
+    return {"meta": meta, "results": results}
 
 
 def show(dataset: str, data: dict[str, Any]) -> None:
