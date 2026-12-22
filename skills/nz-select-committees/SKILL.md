@@ -1,6 +1,6 @@
 ---
 name: nz-select-committees
-description: "Track official New Zealand select committees, open submissions, business, public evidence and reports. Read-only; does not submit on a user's behalf."
+description: "Look up New Zealand select committees: which bills and inquiries are open for public submissions and when they close, what a committee is working on, its reports, and released submissions and evidence. Use for 'have your say' and 'can I still submit on this bill' questions. Read-only: does not make a submission, list committee members, or name submitters or petitioners."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -8,7 +8,7 @@ metadata:
   thecolab.source_owner: "New Zealand Parliament"
   thecolab.source_type: "official"
   thecolab.auth: "none"
-  thecolab.access_mode: "html-readonly"
+  thecolab.access_mode: "public-api"
   thecolab.data_class: "public"
   thecolab.writes: "false"
   thecolab.browser: "false"
@@ -17,53 +17,66 @@ metadata:
   thecolab.schema_version: "1"
   thecolab.skill_type: "html-readonly"
   thecolab.pack: "nz-public-data"
-  thecolab.source_url: "https://www3.parliament.nz/en/pb/sc/"
-  thecolab.allowed_domains: "www3.parliament.nz, www.parliament.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "degraded"
+  thecolab.source_url: "https://selectcommittees.parliament.nz/"
+  thecolab.allowed_domains: "selectcommittees.parliament.nz"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
 # NZ Select Committees
 
-Use the read-only Python CLI to retrieve and filter records exposed by the official first-party source.
-Every command supports `--json`, bounded requests, stable exit codes, source URLs and retrieval timestamps.
+Look up select committees, open calls for submissions, committee business, reports and released
+evidence from Parliament's public JSON feed. Read-only and keyless.
 
 ## Commands
 
 ```bash
-# list current committee resources
+# current committees and their contact addresses
 python3 scripts/cli.py committees --json
-# list open submission resources
+# everything open for public submissions now
 python3 scripts/cli.py open-submissions --json
-# discover submissions closing soon
-python3 scripts/cli.py closing-soon --days VALUE --json
-# discover committee business
-python3 scripts/cli.py business --committee VALUE --json
-# discover public evidence
-python3 scripts/cli.py evidence ITEM_ID --json
-# discover reports since an ISO date
-python3 scripts/cli.py reports --since YYYY-MM-DD --json
-# find a committee item
-python3 scripts/cli.py item ID --json
+# open calls that close in the next 30 days
+python3 scripts/cli.py closing-soon --days 30 --json
+# a committee's business (add --parliament N for an earlier one)
+python3 scripts/cli.py business --committee Health --json
+# reports presented since a date
+python3 scripts/cli.py reports --since 2026-09-01 --json
+# one item by id, or items whose title contains the text
+python3 scripts/cli.py item "Building Amendment Bill" --json
+# released submissions and evidence on one item
+python3 scripts/cli.py evidence "Inquiry into banking competition" --json
 ```
 
-Add `--limit N` (1–100) to bound any command. Human output is the default.
-Malformed `--since` values fail as invalid input before any Parliament request.
+- `--limit N` (1–100, default 50) bounds every command. `business` and `reports` also take `--page N`
+  and `--parliament N`. `total` is the full count; `complete: false` means there is more.
+- `item` and `evidence` take an `id` exactly as printed, such as `Briefing/GUID`, or a title.
+- Bad dates, unknown committees and names that match several committees exit 2.
 
 ## Coverage and interpretation
 
-- This connector does not submit on a user's behalf or operate Parliament accounts.
-- Verify exact closing time and timezone in the linked item.
-- Public evidence may contain personal information; retain official context.
+- **No closing date.** When no date is set, `closing_date` is null and `closing_date_note` says so.
+  Tell the user no date has been set, not that there is no deadline. `item` gives the committee's own wording.
+- `closing-soon` lists only calls with a date set, and warns how many open calls have none.
+- Closing times are New Zealand time. Check them on the linked page before relying on them.
+- **New Parliament.** The first warning gives the current Parliament. When a committee has no business
+  in it yet, `business` shows the previous Parliament and says so. Whether older items were
+  reinstated is not checked.
+- **Committee members are unavailable**: the feed's member lists are empty.
+- Names of submitters and petitioners are left out, and searching for them returns nothing. Linked
+  documents are published by Parliament and can hold personal information.
+- `evidence` matches the item's exact title in its Parliament, and says `PARTIAL` if there are more
+  than 1,000 possible matches.
 
-The CLI reads Parliament's server-rendered select-committee index, including official committee, open-submission, business, evidence and report links. It accepts only source-specific record paths and never treats navigation links as records. Deadline values must be verified in the linked item; the connector never submits or operates an account.
+## Reuse terms
+
+Unconfirmed. Parliament's copyright page is behind a bot wall and could not be read on
+22 December 2026. Check with Parliament before republishing or using the data commercially.
 
 ## Resources
 
-- `scripts/cli.py` — canonical command entrypoint
-- `scripts/test_contract.py` — deterministic repository contract audit
-- `scripts/smoke_test.py` — parser fixture and bounded live probe
-- `tests/fixtures/open.html` and `detail.html` — deadline, membership and evidence fixtures
-- `tests/fixtures/open-dissolved.html` — open items with an `N/A` closing date while Parliament is dissolved
-- `references/source-notes.md` — feasibility, provenance and source limits
+- `scripts/cli.py`: commands; `scripts/select_committees.py`: feed records and name removal
+- `scripts/test_contract.py`: offline contract, feed and privacy tests
+- `scripts/smoke_test.py`: fixture check and bounded live probe
+- `tests/fixtures/feed.json`: trimmed real call, call detail and report
+- `references/source-notes.md`: endpoints, filters and traps
