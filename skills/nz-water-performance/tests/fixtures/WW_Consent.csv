@@ -1,0 +1,6 @@
+Org Name,Network ID,W-EH5 Type of resource consent,W-EH6 Resource consent reference number,W-EH7 Resource consent expiry date,W-EH7 Currently operating under this consent?,W-EH8 Consent status,W-EH5 to W-EH8 Data confidence
+Carterton District Council,WWN-00106,Discharge to land,WAR160341 [38763],2053-01-17 00:00:00,Yes,Active,5 - Highly Reliable
+Carterton District Council,WWN-00106,Discharge to water,WAR160341 [38766],2023-01-17 00:00:00,No,Expired,5 - Highly Reliable
+Waipa District Council,WWN-00359,Discharge to land,AUTH141113.01.01,2026-12-01 00:00:00,Yes,Active,5 - Highly Reliable
+Waipa District Council,WWN-00360,Land-use consent,AUTH138311.01.01,2017-11-08 00:00:00,No,Expired,5 - Highly Reliable
+,,,,,,,
