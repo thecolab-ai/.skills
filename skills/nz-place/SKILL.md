@@ -43,7 +43,7 @@ python3 skills/nz-place/scripts/cli.py point --lat -41.2907 --lon 174.7817 --jso
 
 ## Reading the answer
 
-- **Several matches:** `status` is `several_matches` and all are listed. Ask the user which one, then run `point` with
+- **Several matches:** `match_status` is `several_matches` and all are listed. Ask the user which one, then run `point` with
   its `lat` and `lon`. Don't choose for them. Area codes are only added when there is exactly one match.
 - **No match:** look at `similar`. LINZ suburb names often differ from everyday ones. No match doesn't prove an address
   doesn't exist.

@@ -57,7 +57,7 @@ def run(*argv, **source):
 class AddressTests(unittest.TestCase):
     def test_one_match_has_coordinates_and_dated_areas(self):
         code, data, _ = run("address", "40 gillies ave, Epsom, Auckland 1023", "--json")
-        self.assertEqual((code, data["status"], data["total_matches"]), (0, "one_match", 1))
+        self.assertEqual((code, data["match_status"], data["total_matches"]), (0, "one_match", 1))
         row = data["results"][0]
         self.assertEqual((row["lat"], row["lon"], row["areas_status"]), (-36.8716482, 174.7745882, "complete"))
         areas = {(a["type"], a["boundary_year"]): (a["code"], a["name"]) for s in row["boundary_sets"] for a in s["areas"]}
@@ -67,11 +67,12 @@ class AddressTests(unittest.TestCase):
         self.assertEqual(areas["maori_electorate", 2025][1], "Tāmaki Makaurau")
         self.assertIn(("meshblock", 2026), areas)
         self.assertEqual(data["meta"]["licence"], "CC BY 4.0")
+        self.assertNotIn("status", data)  # scripts/run_skill.py reads that key as a failure
         self.assertTrue(data["meta"]["latest_data"].startswith("2026-12-08"))
 
     def test_ambiguous_address_lists_all_and_looks_up_no_areas(self):
         code, data, fake = run("address", "40 Gillies Avenue", "--json")
-        self.assertEqual((code, data["status"], data["total_matches"]), (0, "several_matches", 3))
+        self.assertEqual((code, data["match_status"], data["total_matches"]), (0, "several_matches", 3))
         self.assertEqual({r["territorial_authority"] for r in data["results"]}, {"Auckland", "Hamilton City", "Taupo District"})
         self.assertFalse(any("boundary_sets" in r for r in data["results"]))
         self.assertFalse(any("services2.arcgis.com" in url for url in fake.urls))
@@ -88,21 +89,21 @@ class AddressTests(unittest.TestCase):
             _, data, _ = run("address", text, "--no-areas", "--json")
             self.assertEqual([r["full_address"] for r in data["results"]], ["2/13 Hobson Street, Woolston, Christchurch"], text)
         _, data, _ = run("address", "99/13 Hobson St, Woolston", "--json")
-        self.assertEqual((data["status"], data["results"]), ("no_match", []))
+        self.assertEqual((data["match_status"], data["results"]), ("no_match", []))
         self.assertTrue(data["similar"])
 
     def test_wrong_suburb_is_not_quietly_matched(self):
         _, data, _ = run("address", "40 Gillies Avenue, Newmarket", "--json")
-        self.assertEqual((data["status"], data["results"]), ("no_match", []))
+        self.assertEqual((data["match_status"], data["results"]), ("no_match", []))
         self.assertIn("40 Gillies Avenue, Epsom, Auckland", [r["full_address"] for r in data["similar"]])
 
     def test_wrong_road_type_is_not_matched(self):
         _, data, _ = run("address", "40 Gillies Crescent, Epsom", "--json")
-        self.assertEqual(data["status"], "no_match")
+        self.assertEqual(data["match_status"], "no_match")
 
     def test_no_town_given_is_flagged(self):
         _, data, _ = run("address", "13 Hobson Avenue", "--no-areas", "--json")
-        self.assertEqual(data["status"], "one_match")
+        self.assertEqual(data["match_status"], "one_match")
         self.assertIn("confirm the town", " ".join(data["notes"]))
 
     def test_limit_reports_what_was_left_out(self):
@@ -126,7 +127,7 @@ class AddressTests(unittest.TestCase):
 class PlaceTests(unittest.TestCase):
     def test_same_name_lists_all(self):
         _, data, _ = run("place", "The Pinnacles", "--json")
-        self.assertEqual(data["status"], "several_matches")
+        self.assertEqual(data["match_status"], "several_matches")
         self.assertEqual({r["name"] for r in data["results"]}, {"The Pinnacles"})
 
     def test_macrons_and_dual_names(self):

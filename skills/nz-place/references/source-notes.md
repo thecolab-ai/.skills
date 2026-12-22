@@ -46,7 +46,7 @@ Stats NZ service root: `https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/res
 
 ## JSON and errors
 
-`results` holds matches (or one record for `point`). `status` is `one_match`, `several_matches` or `no_match`.
+`results` holds matches (or one record for `point`). `match_status` is `one_match`, `several_matches` or `no_match`.
 `areas_status` is `complete`, `partial`, `outside_all_areas` or `unavailable`; each boundary set also has its own
 `status`, source URL, licence and retrieval time. Errors use the repository envelope with exit codes 2, 4, 5 and 6.
 A query that matches over 2,000 records is an error, never a cut-off list.
