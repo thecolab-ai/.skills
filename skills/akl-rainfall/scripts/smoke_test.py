@@ -13,7 +13,7 @@ ENTRY = Path(__file__).with_name('cli.py')
 
 
 def run(*args):
-    result = subprocess.run([sys.executable, str(ENTRY), *args, '--json'], capture_output=True, text=True, timeout=25)
+    result = subprocess.run([sys.executable, str(ENTRY), *args, '--json'], capture_output=True, text=True, timeout=100)
     if result.returncode in (4, 5):
         print(f'[SKIP] live upstream unavailable: {result.stderr.strip() or result.stdout.strip()}')
         return None
@@ -61,6 +61,13 @@ def main():
             assert latest['meta']['count'] > 0 and any(r['site'] == '649940' for r in latest['results'])
             assert all(r['value'] is not None and r['time'] and 'age_hours' in r and r['source_url'] for r in latest['results'])
             print(f"[PASS] live latest rainfall: {latest['meta']['count']} gauges, quality and age preserved")
+        # Bay of Plenty times out from some hosts outside NZ, which is a skip.
+        for council, site in [('otago', 'EM294'), ('bay-of-plenty', 'LK082095')]:
+            series = run('series', '--council', council, '--site', site, '--parameter', 'level', '--from', '2025-07-01', '--to', '2025-07-04', '--interval', 'day')
+            if series is not None:
+                assert any(r['value'] is not None for r in series['results']) and series['meta']['council'] == council
+                assert series['meta'].get('latest_data', '') < series['meta']['advertised_end']
+                print(f"[PASS] live {council} approved history; released to {series['meta'].get('latest_data')}")
     except (AssertionError, subprocess.TimeoutExpired, KeyError, ValueError) as exc:
         print(f'[FAIL] live {exc}')
         return 1

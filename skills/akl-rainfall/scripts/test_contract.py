@@ -231,7 +231,73 @@ def fixture_checks():
     with patch.object(cli, 'request_json', fake_request):
         expect_error(lambda: cli.command(args), 2)
     print('[PASS] fixture degraded-gauge smoke skips and configurable bounded raw output')
-    return 14
+    approved_history_checks()
+    return 15
+
+
+def approved_history_checks():
+    """Otago and Bay of Plenty: late data, and a catalogue that claims it is current."""
+    def dataset(label, site='ZZ900001', name='Synthetic Creek'):
+        return {'LocationId': 1, 'DatasetId': 2, 'LocX': 170.5, 'LocY': -45.5, 'Location': name, 'LocationIdentifier': site,
+                'DatasetIdentifier': f'Stage.{label}@{site}', 'StartOfRecord': '2020-01-01T00:00:00', 'EndOfRecord': '2026-12-22T13:00:00'}
+
+    catalogue = [dataset('Primary'), dataset('NZVD2016'), dataset('Operational_ESNZ'),
+                 dataset('NZVD2016', 'ZZ900002', 'Two Datums'), dataset('Moturiki', 'ZZ900002', 'Two Datums'),
+                 dataset('Primary', 'ZZ900003', 'Never Released')]
+    clock_now = cli.datetime(2026, 12, 22, 14, tzinfo=cli.NZST)
+    released_to = cli.timestamp('2026-11-20')
+
+    def fake_request(path, params, post=False):
+        if path == '/Data/Data_List':
+            assert params['parameters[0]'] == 254
+            return {'Data': catalogue, 'Total': len(catalogue)}, cli.BASE + path
+        name = params['Datasets[0].DatasetName']
+        assert params['Datasets[0].UnitId'] == 122
+        if 'ZZ900003' in name:
+            return {'Datasets': [], 'TimeRange': None, 'NumRows': 0, 'Rows': [], 'Disclaimers': []}, cli.BASE + path
+        day, end, rows = cli.timestamp(params['StartTime']), cli.timestamp(params['EndTime']), []
+        while day <= end:
+            rows.append({'Timestamp': day.isoformat(), 'Points': [{'Dataset': name, 'Value': 0.5 if day <= released_to else 'NaN'}]})
+            day += cli.timedelta(days=1)
+        meta = {'Identifier': name, 'Parameter': 'Stage', 'Unit': 'm', 'LocationIdentifier': name.split('@')[1]}
+        return {'Datasets': [meta], 'NumRows': len(rows), 'Rows': rows}, cli.BASE + path
+
+    def run(*argv):
+        args = cli.build_parser().parse_args([*argv, '--council', 'bay-of-plenty', '--parameter', argv[0] == 'latest' and 'rainfall' or 'level'])
+        cli.use_portal(args.council)
+        with patch.object(cli, 'request_json', fake_request), patch.object(cli, 'datetime', wraps=cli.datetime) as clock:
+            clock.now.return_value = clock_now
+            return cli.command(args)
+
+    try:
+        sites = run('sites')
+        labels = {d['label'] for s in sites['results'] for d in s['datasets']}
+        assert labels == {'Primary', 'NZVD2016', 'Moturiki'}, 'other agencies\' series must be left out'
+        assert all(s['end_of_record'] is None for s in sites['results']) and 'latest_data' not in sites['meta']
+        assert sites['results'][0]['datasets'][0]['advertised_end'].startswith('2026-12-22')
+
+        (row,) = run('coverage', '--site', 'ZZ900001')['results']
+        assert (row['approved_to'], row['days_behind']) == ('2026-11-20T00:00:00+12:00', 32)
+        assert row['label'] == 'Primary' and row['other_datasets'] == ['NZVD2016']
+        empty = run('coverage', '--site', 'ZZ900003')
+        assert empty['results'][0]['approved_to'] is None and 'latest_data' not in empty['meta']
+
+        window = ['--from', '2026-11-18', '--to', '2026-11-25', '--interval', 'day']
+        series = run('series', '--site', 'ZZ900001', *window)
+        assert series['meta']['latest_data'] == '2026-11-20T00:00:00+12:00', 'must be the real last date, not the advertised one'
+        assert series['meta']['publisher'] == 'Bay of Plenty Regional Council' and series['results'][-1]['value'] is None
+        assert any('missing, not zero' in w for w in series['meta']['warnings'])
+        late = ['--from', '2026-12-01', '--to', '2026-12-10', '--interval', 'day']
+        expect_error(lambda: run('series', '--site', 'ZZ900001', *late), 5)
+        expect_error(lambda: run('series', '--site', 'ZZ900003', *window), 5)
+        expect_error(lambda: run('series', '--site', 'ZZ900002', *window), 2)
+        assert run('series', '--site', 'ZZ900002', '--dataset', 'NZVD2016', *window)['meta']['dataset'] == 'Stage.NZVD2016@ZZ900002'
+        expect_error(lambda: run('latest'), 7)
+    finally:
+        cli.use_portal('auckland')
+    otago = cli.PORTALS['otago']['labels']
+    assert otago.search('Master-Hourly') and otago.search('Telemetry-Hourly') and not otago.search('Hydrotel.NIWA-Hourly')
+    print('[PASS] fixture approved-only portals report the real last date, never the advertised one')
 
 
 if __name__ == '__main__':

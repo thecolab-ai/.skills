@@ -1,7 +1,7 @@
-# Environment Auckland source notes
+# Source notes: Auckland, Otago and Bay of Plenty portals
 
 - Authentication: none
-- Last verified: 2026-10-08
+- Last verified: 2026-12-22 (Auckland endpoints first verified 2026-10-08)
 
 Verified 8 October 2026 against the real public endpoints, without authentication
 or cookie headers. Publisher: Auckland Council, Environment Auckland portal.
@@ -113,3 +113,47 @@ Historical data/additional parameters: Council's contact dashboard is
 anonymous series may require a Council data request; the CLI does not promise it.
 The hosted official vendor [user guide](https://environmentauckland.org.nz/Content/Manuals/en/UserGuide.pdf)
 describes downloadable export URLs and date/interval selection.
+
+## Otago and Bay of Plenty portals
+
+Verified 2026-12-22 from a New Zealand address. Same software and requests as above.
+Bases: `https://envdata.orc.govt.nz/AQWebPortal` and `https://envdata.boprc.govt.nz`.
+
+| Council | Reading | Parameter ID and name | Unit ID | Datasets listed |
+|---|---|---|---:|---:|
+| Otago | rainfall | 40 `Rainfall` | 88 (mm) | 61 |
+| Otago | level | 21 `Stage` | 81 (m) | 144 |
+| Otago | flow | 42 `Discharge` | 238 (m^3/s) | 89 |
+| Bay of Plenty | rainfall | 316 `Precip Total` | 157 (mm) | 134 |
+| Bay of Plenty | level | 254 `Stage` | 122 (m) | 115 |
+| Bay of Plenty | flow | 319 `Discharge` | 141 (m^3/s) | 160 |
+
+**The advertised end is wrong.** `EndOfRecord` says today, or tomorrow for some, but the
+export stops at the last approved value and then returns one `NaN` point marked
+`Raw - yet to review`, `Env-Raw` or `Working`. Of 24 series sampled, the last real daily
+value ran from 2026-06-26 to 2026-12-15, and six returned nothing since December 2025
+(four of those are consent-flow or other agencies' series, which the CLI leaves out). `coverage` asks for 400 days
+of daily values and takes the last non-null one. A series with nothing released returns
+empty `Datasets` and `Rows`.
+
+Labels kept: `Master*` and `Telemetry*` for Otago; `Primary`, `NZVD2016` and `Moturiki`
+for Bay of Plenty. Left out: `*NIWA`, `*ESNZ`, `*_GDC` and `*_HBRC` (other agencies),
+`MinimumFlow`, `ManagementFlow` and `ConsentReference` (limits, not measurements), and
+`HourTotal` and `DayTotal` (repeats of `Primary`).
+
+Both portals say data is in NZ Standard Time (UTC+12). Otago: "Data obtained by the ORC
+may be downloaded subsequent to the approval process." Bay of Plenty: "Only quality
+assured data is available for download."
+
+Terms, read 2026-12-22:
+
+- Otago (https://www.orc.govt.nz/privacy-and-tscs, covering "any website operated by ORC"):
+  "Visitors may reproduce, store, and use the content of this website for personal,
+  informational, and not-for-profit purposes only. Any reproduction must include a
+  prominent acknowledgement of ORC's copyright."
+- Bay of Plenty (https://envdata.boprc.govt.nz/Disclaimer): material "can be reproduced
+  free of charge and without further permission, except where it is indicated that the
+  material belongs to a third party", accurately, with acknowledgement, and not "in a
+  derogatory manner or a misleading context".
+
+Otago has no robots.txt; Bay of Plenty's is empty.
