@@ -294,7 +294,7 @@ def read_sheet(source: Path | io.BytesIO, sheet: str) -> list[dict[str, Any]]:
                 if key in rows:
                     raise SourceChanged(f"sheet '{sheet}' has two rows for {', '.join(key)}")
                 rows[key] = {**dict(zip(KEY_COLUMNS, key)), **figures}
-    except (zipfile.BadZipFile, ET.ParseError, IndexError, ValueError, OverflowError) as exc:
+    except (zipfile.BadZipFile, zlib.error, EOFError, ET.ParseError, IndexError, ValueError, OverflowError) as exc:
         raise SourceChanged(f"sheet '{sheet}' could not be read: {exc}") from exc
     for months in series:
         found = [row for row in rows.values() if row["stat_type"] == SERIES[months]]

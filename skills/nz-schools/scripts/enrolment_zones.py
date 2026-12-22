@@ -10,6 +10,7 @@ import tempfile
 import time
 import urllib.parse
 import zipfile
+import zlib
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -133,7 +134,7 @@ class ZoneFile:
                         if info.file_size > MAX_MEMBER_BYTES:
                             raise ZoneFileError(f"{info.filename} is larger than expected")
                         members[kind] = archive.read(info)
-        except zipfile.BadZipFile as exc:
+        except (zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             raise ZoneFileError(f"the zone ZIP is damaged: {exc}") from exc
         missing = {"tab", "dat", "id", "map"} - set(members)
         if missing:

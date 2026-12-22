@@ -40,7 +40,7 @@ python3 skills/nz-bin-days/scripts/cli.py councils --json
 ## Workflow
 
 1. Run `next` with the number, road and town.
-2. If `status` is `ambiguous_address` or `near_match`, show the user every address returned and ask which one. Then run `next --address-id`. Never choose for them.
+2. If `status` is `ambiguous_address` or `near_match`, show the user every address returned and ask which one. Then run `next --address-id`. Never choose for them. If a message says how the number was read ("2 - 1 Green Street" as flat 2 at number 1), confirm that too.
 3. Read `holiday_check` before giving a date. Then give the day, the bin and the source link.
 
 ## Reading the answer

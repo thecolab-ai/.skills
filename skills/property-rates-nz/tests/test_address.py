@@ -159,7 +159,7 @@ class AddressTests(unittest.TestCase):
     def test_a_dash_can_split_a_flat_from_its_number(self):
         # Regression: "2 - 1 Green Street" is how Dunedin and New Plymouth write 2/1, and it was read as another address.
         flat = {"address_number": 1, "unit": "2", "road_name": "Green"}
-        for shown, answer in (("2 - 1 Green Street Mosgiel", "same"), ("3 - 1 Green Street Mosgiel", "different"), ("2 - 1 A Green Street", "different"),
+        for shown, answer in (("2 - 1 Green Street Mosgiel", "same"), ("2 \u2013 1 Green Street Mosgiel", "same"), ("3 - 1 Green Street Mosgiel", "different"), ("2 - 1 A Green Street", "different"),
                               ("1 Green Street Mosgiel", "different"), ("2/1 Green Street", "same"), ("Unit 2 - 1 Green Street", "same"), ("Unit 2, 1 Green Street", "same")):
             for dash_is_unit in (True, False):
                 self.assertEqual(councils.compare_address(flat, shown, dash_is_unit), answer, shown)

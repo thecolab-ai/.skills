@@ -72,9 +72,14 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
+# Dashes and quotes that phones and documents swap in for "-" and "'".
+PLAIN = str.maketrans({**dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d", "-"),
+                       **dict.fromkeys("\u2018\u2019\u201b\u2032\u02b9\u02bb\u02bc\u02bd\u00b4\uff07`", "'")})
+
+
 def fold(value: Any) -> str:
-    text = unicodedata.normalize("NFKD", str(value or ""))
-    return "".join(c for c in text if not unicodedata.combining(c)).lower().replace("'", "").replace("’", "")
+    text = unicodedata.normalize("NFKD", str(value or "").translate(PLAIN))
+    return "".join(c for c in text if not unicodedata.combining(c)).lower().replace("'", "")
 
 
 def tokens(value: Any) -> list[str]:
@@ -140,16 +145,49 @@ ADDRESS_FIELDS = [
 ]
 
 
+UNIT_WORDS = r"(?:flat|unit|apartment|apt)"
+# Everything before the first real word: numbers, dashes, slashes and letters standing alone.
+HEAD_RE = re.compile(rf"(?:{UNIT_WORDS}(?![a-z]))?(?:[^a-z]|(?<![a-z])[a-z](?![a-z]))*")
+DASH_UNIT_RE = re.compile(rf"(?P<word>{UNIT_WORDS}\s*)?(?P<unit>[a-z]?\d+[a-z]?|[a-z])(?P<dash>\s*-\s*)(?=(?P<number>\d+))")
+
+
+def readings(query: str) -> list[tuple[str, int, list[str]]]:
+    """Every way to read the number. Councils write flat 2 at number 1 as "2 - 1 Green Street", and 30A as "30 A"."""
+    text = re.sub(r"\s+", " ", fold(query)).strip(" ,")
+    head = HEAD_RE.match(text)[0]
+    joined = re.sub(r"(?<=\d)\s([a-z])(?=[\s,])", r"\1", head) + text[len(head):]
+    spellings = [text, joined]
+    for spelling in (text, joined):
+        dash = DASH_UNIT_RE.match(spelling)
+        # "12-16" is a range. With spaces round the dash, a unit word or the higher number first, it can be a flat.
+        if dash and (dash["word"] or dash["dash"] != "-" or dash["unit"].isalpha()
+                     or int(re.sub(r"\D", "", dash["unit"])) > int(dash["number"])):
+            spellings.append(f"{dash['unit']}/{spelling[dash.end():]}")
+    out: list[tuple[str, int, list[str]]] = []
+    failure = None
+    for spelling in spellings:
+        try:
+            reading = split_address(spelling)
+        except InputError as exc:
+            failure = failure or exc
+            continue
+        if reading not in out:
+            out.append(reading)
+    if not out:
+        raise failure
+    return out
+
+
 def split_address(query: str) -> tuple[str, int, list[str]]:
     """Return (full number, street number, remaining words)."""
     text = fold(query).strip()
-    unit = re.match(r"(?:flat|unit|apartment|apt)\s+(\w+)[\s,/]+(?=\d)", text)
+    unit = re.match(rf"{UNIT_WORDS}\s+(\w+)[\s,/]+(?=\d)", text)
     if unit:
         text = f"{unit.group(1)}/{text[unit.end():]}"
     # LINZ writes these roads in full: "SH2" and "SH 2" are "State Highway 2".
     text = re.sub(r"(?<=[\s,])(?:sh|state\s+(?:highway|hwy))[\s-]*(\d+[a-z]?)\b", r"state highway \1", text)
     text = re.sub(r"\bn[\W_]+z\b", "nz", text)
-    match = re.match(r"((?:\w+\s*/\s*)?(\d+)[a-z]?(?:-\d+[a-z]?)?)\b[\s,]+(.+)", text)
+    match = re.match(r"((?:\w+\s*/\s*)?(\d+)[a-z]?(?:\s*-\s*\d+[a-z]?)?)\b[\s,]+(.+)", text)
     if not match:
         raise InputError("give a street number and road, for example: 9 Richmond Avenue, Taupō")
     words = [w for w in tokens(match.group(3)) if not re.fullmatch(r"\d{4}", w)]
@@ -187,31 +225,64 @@ def address_record(feature: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def find_addresses(query: str) -> tuple[str, list[dict[str, Any]]]:
-    """Return ("exact"|"near", addresses). Never narrows several matches to one."""
-    number, street_number, words = split_address(query)
-    first = re.sub(r"[^a-z0-9-]", "", words[0])
-    starts = {first} | {long for long, short in SHORT.items() if short == first}
+def road_starts(words: list[str]) -> list[str]:
+    """Spellings LINZ may use for the start of the road, ready for a query."""
+    first, second = (re.sub(r"[^a-z0-9-]", "", word) for word in [*words, ""][:2])
     # Abbreviations are expanded, so "mt" also searches "Mount" and "st" also searches "Saint".
-    road_test = " OR ".join(f"UPPER(full_road_name_ascii) LIKE '{start.upper()}%'" for start in sorted(starts))
-    # LINZ keeps apostrophes (O'Neill); match on the text before one.
-    if len(first) > 2 and first[0] in "od":
-        road_test += f" OR UPPER(full_road_name_ascii) LIKE '{first[0].upper()}''{first[1:].upper()}%'"
+    starts = {long for long, short in SHORT.items() if short == first}
+    if len(first) == 1 and first.isalpha():
+        starts |= {f"{first} ", f"{first}''", first + second}  # "D Urville" and "O' Connell" as well as "A Street"
+    else:
+        starts.add(first)
+    if first.isalpha():
+        # LINZ keeps apostrophes, and one left out can belong anywhere: D'Urville, O'Neill, Nor'East.
+        starts |= {f"{first[:at]}''{first[at:]}" for at in range(1, len(first))}
+    return sorted(start.upper() for start in starts)
+
+
+def road_length(words: list[str], name: str) -> int:
+    """How many of the typed words are this road's name; 0 when it is another road."""
+    road = tokens(name)
+    if road and words[: len(road)] == road:
+        return len(road)
+    if "'" in name.translate(PLAIN):  # "D Urville" and "O' Connell" are D'Urville and O'Connell
+        for count in range(1, len(words) + 1):
+            if "".join(words[:count]) == "".join(road):
+                return count
+    return 0
+
+
+def find_addresses(query: str) -> tuple[str, list[dict[str, Any]], str]:
+    """Return ("exact"|"near", addresses, note on how the number was read). Never narrows several matches to one."""
+    asked = readings(query)
+    tests = []
+    for _, street_number, words in asked:
+        roads = " OR ".join(f"UPPER(full_road_name_ascii) LIKE '{start}%'" for start in road_starts(words))
+        tests.append(f"(address_number = {street_number} AND ({roads}))")
     features = arcgis_query(
         LINZ_LAYER, "LINZ", ADDRESS_FIELDS,
-        where=f"address_number = {street_number} AND address_lifecycle = 'Current' AND ({road_test})",
+        where=f"address_lifecycle = 'Current' AND ({' OR '.join(tests)})",
         returnGeometry="true", outSR=4326, resultRecordCount=MAX_ADDRESSES,
     )
-    exact, near = [], []
-    for record in map(address_record, features):
-        road = tokens(record["road"])
-        if not road or words[: len(road)] != road:
-            continue
-        rest = [w for w in words[len(road):] if w not in WIDE_WORDS]
-        in_place = all(_place_has(record, word) for word in rest)
-        (exact if in_place and record["number"] == number else near).append(record)
-    chosen = exact or near
-    return ("exact" if exact else "near"), sorted(chosen, key=lambda r: (str(r["council"]), r["address"], r["address_id"]))
+    exact, near, used = {}, {}, []
+    records = [address_record(feature) for feature in features]
+    for number, _, words in asked:
+        for record in records:
+            length = road_length(words, record["road"])
+            if not length:
+                continue
+            rest = [w for w in words[length:] if w not in WIDE_WORDS]
+            in_place = all(_place_has(record, word) for word in rest)
+            if in_place and record["number"] == number:
+                exact[record["address_id"]] = record
+                used += [number] if number not in used else []
+            else:
+                near[record["address_id"]] = record
+    note = ""
+    if used and used != [asked[0][0]]:
+        note = f"The number can be read more than one way. It was read as {' and as '.join(used)}; confirm that is what was meant."
+    chosen = (exact or near).values()
+    return ("exact" if exact else "near"), sorted(chosen, key=lambda r: (str(r["council"]), r["address"], r["address_id"])), note
 
 
 def _place_has(record: dict[str, Any], word: str) -> bool:
@@ -740,11 +811,11 @@ def no_match_message() -> str:
 
 
 def cmd_lookup(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    kind, found = find_addresses(" ".join(args.address))
+    kind, found, reading = find_addresses(" ".join(args.address))
     if not found:
         raise InputError(no_match_message())
     status = "near_match" if kind == "near" else "match" if len(found) == 1 else "ambiguous_address"
-    note = postcode_note(" ".join(args.address))
+    note = f"{postcode_note(' '.join(args.address))} {reading}".strip()
     return [{"status": status, **public_address(r), **({"message": note} if note else {})} for r in found], linz_meta(utc_now())
 
 
@@ -756,7 +827,8 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
     if args.address_id is not None:
         found, kind = [address_by_id(args.address_id)], "exact"
     else:
-        kind, found = find_addresses(" ".join(args.address))
+        kind, found, reading = find_addresses(" ".join(args.address))
+        unchecked = f"{unchecked} {reading}".strip()
     linz = linz_meta(utc_now())
     if not found:
         raise InputError(no_match_message())

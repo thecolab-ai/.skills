@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import urllib.parse
 from datetime import date
 from pathlib import Path
@@ -534,6 +535,39 @@ def test_a_fortnightly_bin_gets_no_date_unless_the_council_gives_one() -> None:
 def test_the_country_can_be_abbreviated_with_spaces() -> None:
     for text in ("9 Richmond Avenue, Taupo, N. Z.", "9 Richmond Avenue, Taupo, N Z 3330", "9 Richmond Avenue, Taupo, N.Z."):
         assert cli.split_address(text)[2] == cli.split_address("9 Richmond Avenue, Taupo, NZ")[2], text
+
+
+def test_a_councils_spelling_of_a_flat_or_letter_is_found() -> None:
+    # Regression: "2 - 1 Green Street", as Dunedin writes flat 2 at number 1, was refused as an address that doesn't exist.
+    def found(text: str, *numbers: str) -> dict:
+        web = Web([linz(n, number, "Green Street", "Mosgiel", "Mosgiel", "Dunedin City") for n, number in enumerate(numbers, 1)])
+        return run_cli(web, "lookup", text)[1]
+
+    for text in ("2 - 1 Green Street Mosgiel", "2-1 Green Street, Mosgiel", "2 \u2013 1 Green Street Mosgiel", "Unit 2 - 1 Green St", "2/1 Green Street"):
+        rows = found(text, "2", "1", "2/1")["results"]
+        assert [(r["status"], r["address_id"]) for r in rows] == [("match", 3)], text
+    assert "read as 2/1" in found("2 - 1 Green Street", "2/1")["results"][0]["message"]
+    assert "message" not in found("2/1 Green Street", "2/1")["results"][0]
+    for text in ("15 - 30 A Green Street", "15 - 30 A, Green Street, Mosgiel", "15/30a Green Street"):
+        assert [r["status"] for r in found(text, "15/30A")["results"]] == ["match"], text
+    assert [r["status"] for r in found("30 A Green Street", "30A", "30")["results"]] == ["match"]
+    # "12-16" is a range; with spaces it can be either, so both are listed and neither is looked up.
+    assert [r["address_id"] for r in found("12-16 Green Street", "12-16", "12/16")["results"]] == [1]
+    assert {r["status"] for r in found("12 - 16 Green Street", "12-16", "12/16")["results"]} == {"ambiguous_address"}
+    # `next` says how it read the number.
+    code, body = run_cli(Web([linz(1, "2/1", "Green Street", "Mosgiel", "Mosgiel", "Nowhere District")]), "next", "2 - 1 Green Street")
+    assert code == 0 and "read as 2/1" in body["results"][0]["message"], body
+
+
+def test_an_apostrophe_can_be_left_out() -> None:
+    # Regression: "4 D Urville Place" was refused, and so was any road with the apostrophe after the second letter.
+    for text, road in (("4 D Urville Place", "D'Urville Place"), ("4 DUrville Pl", "D'Urville Place"), ("4 D\u2019Urville Place", "D'Urville Place"),
+                       ("4 O' Connell St", "O'Connell Street"), ("4 NorEast Drive", "Nor'East Drive"), ("4 Bacons Lane", "Bacon's Lane"), ("4 A Street", "A Street")):
+        web = Web([linz(1, "4", road, "Kelvin Grove", "Palmerston North", "Palmerston North City"), linz(2, "4", "Durham Street", "Kelvin Grove", "Palmerston North", "Palmerston North City")])
+        rows = run_cli(web, "lookup", text + ", Palmerston North")[1]["results"]
+        assert [(r["status"], r["address_id"]) for r in rows] == [("match", 1)], text
+        starts = re.findall(r"LIKE '((?:[^']|'')*)%'", web.asked[0][1]["where"])
+        assert any(road.upper().replace("'", "''").startswith(start) for start in starts), (text, starts)
 
 
 def run() -> int:

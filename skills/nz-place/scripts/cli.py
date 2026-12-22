@@ -117,9 +117,14 @@ class ArgumentParser(argparse.ArgumentParser):
         raise CliError(2, message)
 
 
+# Dashes and quotes that phones and documents swap in for "-" and "'".
+PLAIN = str.maketrans({**dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d", "-"),
+                       **dict.fromkeys("\u2018\u2019\u201b\u2032\u02b9\u02bb\u02bc\u02bd\u00b4\uff07`", "'")})
+
+
 def fold(text: str) -> str:
-    """Drop macrons and other accents; straighten quotes."""
-    text = unicodedata.normalize("NFKD", text.replace("’", "'").replace("‘", "'"))
+    """Drop macrons and other accents; straighten quotes and dashes."""
+    text = unicodedata.normalize("NFKD", text.translate(PLAIN))
     return "".join(ch for ch in text if not unicodedata.combining(ch))
 
 
@@ -276,7 +281,7 @@ def readings(text: str) -> list[dict[str, Any]]:
     """Every way to read the number. Councils write flat 2 at number 1 as "2 - 1 Green Street", and 30A as "30 A"."""
     clean = re.sub(r"\s+", " ", fold(text)).strip(" ,")
     head = HEAD_RE.match(clean)[0]
-    joined = re.sub(r"(?<=\d)\s([a-z])(?=\s)", r"\1", head, flags=re.IGNORECASE) + clean[len(head):]
+    joined = re.sub(r"(?<=\d)\s([a-z])(?=[\s,])", r"\1", head, flags=re.IGNORECASE) + clean[len(head):]
     spellings = [text, joined]
     for spelling in (clean, joined):
         dash = DASH_UNIT_RE.match(spelling)

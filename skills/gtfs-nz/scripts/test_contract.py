@@ -30,6 +30,18 @@ def args(command, *flags):
     return cli.parser([command, '--feed', 'at', *flags]).parse_args([command, '--feed', 'at', *flags])
 
 
+def damaged_zip(body, member):
+    """The same ZIP with an intact directory but one member's compressed data damaged, which raises zlib.error."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+        offset = target.getinfo(member).header_offset + 30 + len(member)
+    broken = bytearray(out.getvalue())
+    broken[offset] = 0xFF
+    return bytes(broken)
+
+
 def modified_zip(path, changes):
     """Explicit synthetic edge cases derived from the real, licensed AT capture."""
     with zipfile.ZipFile(FIXTURES / 'at-sample.zip') as source, zipfile.ZipFile(path, 'w') as target:
@@ -466,6 +478,23 @@ def fixture_checks():
                     check(test.cached and test.retrieved_at == retrieved, 'fresh cache is reused without network')
                 finally:
                     test.close()
+            # A damaged table inside an intact ZIP: a saved copy is downloaded again, and a new one is refused.
+            for member in ('stops.txt', 'calendar.txt'):
+                broken = damaged_zip(current_bytes(), member)
+                with tempfile.TemporaryDirectory() as fresh:
+                    folder = Path(fresh)
+                    with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *_a, **_k: io.BytesIO(broken)), \
+                            contextlib.redirect_stdout(io.StringIO()) as shown, contextlib.redirect_stderr(io.StringIO()) as failed:
+                        code = cli.main(['stops', '--feed', 'at', '--cache-dir', fresh, '--json'])
+                    check(code == 6 and 'Traceback' not in failed.getvalue() and 'error' in json.loads(shown.getvalue() or failed.getvalue()),
+                          f'damaged {member} in a download is exit 6')
+                    (folder / 'at.zip').write_bytes(broken)
+                    (folder / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, **cli.fingerprint(io.BytesIO(broken))}))
+                    if member == 'calendar.txt':
+                        with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())):
+                            test = cli.get_feed('at', folder)
+                        check(not test.cached, 'a damaged saved copy is downloaded again')
+                        test.close()
             with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())) as transport:
                 test = cli.get_feed('at', cached, max_age=0)
                 try:

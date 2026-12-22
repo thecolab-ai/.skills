@@ -165,6 +165,18 @@ def _edited_zip(kind: str, change) -> bytes:
     return out.getvalue()
 
 
+def _damaged_zip(body: bytes, member: str) -> bytes:
+    """The same ZIP with an intact directory but one member's compressed data damaged, which raises zlib.error."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as target:
+        for name in source.namelist():
+            target.writestr(name, source.read(name))
+        offset = target.getinfo(member).header_offset + 30 + len(member)
+    broken = bytearray(out.getvalue())
+    broken[offset] = 0xFF
+    return bytes(broken)
+
+
 def _run_zone_contracts() -> tuple[int, list[str]]:
     cli = _load_cli()
     errors: list[str] = []
@@ -335,6 +347,8 @@ def _run_zone_contracts() -> tuple[int, list[str]]:
         ("new column type", 6, ("--school", "78"), {"body": _edited_zip("TAB", lambda b: b.replace(b"SchoolID Integer", b"SchoolID Decimal (9,3)"))}),
         ("other map grid", 6, ("--school", "78"), {"body": _edited_zip("MAP", lambda b: b[:0x190] + struct.pack("<d", 171.0) + b[0x198:])}),
         ("cut geometry", 6, ("--lat", "-36.895", "--lon", "174.7"), {"body": _edited_zip("MAP", lambda b: b[:40000])}),
+        *((f"damaged {name}", 6, ("--school", "78"), {"body": _damaged_zip(ZONE_ZIP, name)}) for name in zipfile.ZipFile(io.BytesIO(ZONE_ZIP)).namelist()
+          if name.rsplit(".", 1)[-1].lower() in ("tab", "dat", "id", "map")),
         ("lost rows", 6, ("--school", "78"), {"body": _edited_zip("ID", lambda b: b[:-4])}),
         ("blocked", 4, ("--school", "78"), {"error": cli.nzfetch.Blocked("HTTP 403")}),
         ("outage", 5, ("--school", "78"), {"error": cli.nzfetch.FetchError("timed out")}),

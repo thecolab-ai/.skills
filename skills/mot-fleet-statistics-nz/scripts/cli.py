@@ -13,6 +13,7 @@ import sys
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from io import BytesIO
@@ -201,7 +202,7 @@ def shared_strings(zf: zipfile.ZipFile, source_url: str = "") -> list[str]:
         return []
     try:
         root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
-    except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+    except (KeyError, ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise SkillError(f"corrupt XLSX sharedStrings.xml: {exc}", code="invalid_xlsx", source_url=source_url) from exc
     return ["".join(t.text or "" for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")) for si in root.findall("a:si", XLSX_NS)]
 
@@ -210,7 +211,7 @@ def workbook_sheets(zf: zipfile.ZipFile, source_url: str = "") -> dict[str, str]
     try:
         workbook = ET.fromstring(zf.read("xl/workbook.xml"))
         rels = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
-    except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+    except (KeyError, ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise SkillError(f"corrupt XLSX workbook metadata: {exc}", code="invalid_xlsx", source_url=source_url) from exc
     relmap = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels if "Id" in rel.attrib and "Target" in rel.attrib}
     sheets: dict[str, str] = {}
@@ -271,7 +272,7 @@ class Workbook:
             raise SkillError(f"sheet {sheet_name!r} not found; available sheets: {', '.join(self.sheets)}", code="missing_sheet", source_url=self.source_url)
         try:
             root = ET.fromstring(self.zf.read(self.sheets[sheet_name]))
-        except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+        except (KeyError, ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             raise SkillError(f"corrupt XLSX worksheet {sheet_name!r}: {exc}", code="invalid_xlsx", source_url=self.source_url) from exc
         rows: list[list[str]] = []
         for row in root.findall("a:sheetData/a:row", XLSX_NS):

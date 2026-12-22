@@ -56,6 +56,22 @@ def test_missing_file_and_corrupt_xlsx_return_clean_errors() -> None:
         err2 = json.loads(buf2.getvalue())
         assert err2["code"] == "invalid_xlsx"
 
+        # Regression: damaged data inside an intact ZIP raised zlib.error instead of an error reply.
+        for member in ("xl/workbook.xml", "xl/sharedStrings.xml", "xl/worksheets/sheet1.xml"):
+            with zipfile.ZipFile(bad_xlsx, "w", zipfile.ZIP_DEFLATED) as zf:
+                zf.writestr("xl/workbook.xml", '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="1.1" sheetId="1" r:id="rId1"/></sheets></workbook>')
+                zf.writestr("xl/_rels/workbook.xml.rels", '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>')
+                zf.writestr("xl/sharedStrings.xml", '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>')
+                zf.writestr("xl/worksheets/sheet1.xml", '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData/></worksheet>')
+                offset = zf.getinfo(member).header_offset + 30 + len(member)
+            broken = bytearray(bad_xlsx.read_bytes())
+            broken[offset] = 0xFF
+            bad_xlsx.write_bytes(broken)
+            buf3 = io.StringIO()
+            with contextlib.redirect_stdout(buf3):
+                rc3 = cli.main(["workbook", "--sheet", "1.1", "--url", bad_xlsx.as_uri(), "--json"])
+            assert rc3 == 6 and json.loads(buf3.getvalue())["code"] == "invalid_xlsx", (member, rc3, buf3.getvalue())
+
 
 def test_human_output_renders_tables_rows_and_datasets() -> None:
     cli = _load_cli()

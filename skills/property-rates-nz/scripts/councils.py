@@ -175,8 +175,13 @@ def get_json(url: str, die: Fail) -> dict[str, Any]:
     return data
 
 
+# Dashes and quotes that phones and documents swap in for "-" and "'".
+PLAIN = str.maketrans({**dict.fromkeys("\u2010\u2011\u2012\u2013\u2014\u2015\u2212\ufe58\ufe63\uff0d", "-"),
+                       **dict.fromkeys("\u2018\u2019\u201b\u2032\u02b9\u02bb\u02bc\u02bd\u00b4\uff07`", "'")})
+
+
 def words(value: str | None) -> str:
-    plain = "".join(c for c in unicodedata.normalize("NFKD", value or "") if not unicodedata.combining(c))
+    plain = "".join(c for c in unicodedata.normalize("NFKD", (value or "").translate(PLAIN)) if not unicodedata.combining(c))
     return " ".join(re.findall(r"[a-z0-9]+", plain.lower().replace("'", "")))
 
 
@@ -216,7 +221,7 @@ def covers(shown: re.Match | None, unit: str, first: End, last: End) -> bool:
 
 def compare_address(address: dict[str, Any], council_address: str | None, dash_is_unit: bool = False) -> str:
     """Does the council's address for this land agree with the one asked for? 'same', 'different' or 'unknown'."""
-    shown = (council_address or "").strip()
+    shown = (council_address or "").translate(PLAIN).strip()
     slash, word, dash, plain = (pattern.match(shown) for pattern in (SLASH_RE, WORD_RE, DASH_RE, RANGE_RE))
     if not (slash or word or dash or plain) or not address.get("address_number"):
         return "unknown"

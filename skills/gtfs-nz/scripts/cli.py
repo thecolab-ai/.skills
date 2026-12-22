@@ -268,7 +268,7 @@ class Feed:
                         seconds(row['departure_time'])
                     if name == 'calendar_dates.txt' and gtfs_date(row['date']) and row['exception_type'] not in ('1', '2'):
                         raise ValueError('calendar_dates.txt has an invalid exception_type')
-        except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError) as exc:
+        except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             return str(exc)
         return None
 
@@ -433,7 +433,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
                 # An expired timetable is re-requested in case a new one is out.
                 if all(meta.get(k) == v for k, v in identity.items()) and not cached.expired():
                     return cached
-        except (ValueError, TypeError, KeyError, GTFSFailure, zipfile.BadZipFile, csv.Error):
+        except (ValueError, TypeError, KeyError, GTFSFailure, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError, csv.Error):
             pass  # Invalid or obsolete caches are downloaded again, never served silently.
         if cached is not None:
             cached.close()
@@ -857,7 +857,7 @@ def feed_status(args):
                             tables=feed.z.namelist(), warnings=feed.warnings())
             finally:
                 feed.close()
-        except (GTFSFailure, zipfile.BadZipFile, UnicodeError, csv.Error, ValueError, OSError, EOFError) as exc:
+        except (GTFSFailure, zipfile.BadZipFile, zlib.error, RuntimeError, UnicodeError, csv.Error, ValueError, OSError, EOFError) as exc:
             code = exc.code if isinstance(exc, GTFSFailure) else 6
             message = str(exc) if isinstance(exc, GTFSFailure) else 'Invalid GTFS archive or cache'
             meta.update(status='expired' if isinstance(exc, ExpiredFeed) else 'blocked' if code == 4 else 'unavailable' if code == 5 else 'invalid',
@@ -979,7 +979,7 @@ def main(argv=None):
         else:
             human(out)
         return 0
-    except (GTFSFailure, zipfile.BadZipFile, UnicodeError, csv.Error, ValueError, OSError, EOFError) as exc:
+    except (GTFSFailure, zipfile.BadZipFile, zlib.error, RuntimeError, UnicodeError, csv.Error, ValueError, OSError, EOFError) as exc:
         if isinstance(exc, GTFSFailure):
             code, message = exc.code, str(exc)
         else:

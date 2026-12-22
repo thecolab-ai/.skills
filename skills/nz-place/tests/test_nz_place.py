@@ -133,7 +133,10 @@ class AddressTests(unittest.TestCase):
             self.assertEqual([r["full_address"] for r in data["results"]], ["2/1 Green Street, Mosgiel"], text)
         self.assertIn("unit or flat 2 at number 1", found("2 - 1 Green Street", flat)["notes"][0])
         lettered = {"full_address": "15/30A Green Street, Mosgiel", "unit": "15", "address_number": 30, "address_number_suffix": "A"}
-        self.assertEqual(found("15 - 30 A Green Street", lettered)["match_status"], "one_match")
+        for text in ("15 - 30 A Green Street", "15 - 30 A, Green Street", "15 \u2013 30A Green Street", "15/30 A, Green Street"):
+            self.assertEqual(found(text, lettered)["match_status"], "one_match", text)
+        for dash in "\u2010\u2011\u2012\u2013\u2014\u2212":
+            self.assertEqual(found(f"2 {dash} 1 Green Street", flat)["match_status"], "one_match", dash)
         self.assertEqual(found("30 A Green Street", {**lettered, "unit": None})["match_status"], "one_match")
         # Without spaces "12-16" is a range only; with them, both readings are listed when both exist.
         span = {"full_address": "12-16 Green Street, Mosgiel", "address_number": 12, "address_number_high": 16}
@@ -149,7 +152,7 @@ class AddressTests(unittest.TestCase):
 
     def test_an_apostrophe_can_be_left_out(self):
         # Regression: only O'... and ...'s were tried, so "DUrville" found nothing.
-        for text, road in (("4 DUrville Place", "D'Urville Place"), ("4 D Urville Pl", "D'Urville Place"), ("4 d\u2019urville place", "D'Urville Place"),
+        for text, road in (("4 DUrville Place", "D'Urville Place"), ("4 D Urville Pl", "D'Urville Place"), ("4 d\u2019urville place", "D'Urville Place"), ("4 D\u00b4Urville Place", "D'Urville Place"), ("3 Tonu\u02bbu Court", "Tonu'u Court"),
                            ("3 O Connell St", "O'Connell Street"), ("3 O' Connell St", "O'Connell Street"), ("3 Bacons Lane", "Bacon's Lane"),
                            ("3 NorEast Drive", "Nor'East Drive"), ("3 Tonuu Court", "Tonu'u Court"), ("3 Peep O'Day Road", "Peep O' Day Road")):
             parsed = cli.parse_address(text)
