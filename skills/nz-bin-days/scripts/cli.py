@@ -1,0 +1,699 @@
+#!/usr/bin/env python3
+"""Council kerbside collection days for a New Zealand address."""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import math
+import pathlib
+import re
+import sys
+import unicodedata
+import urllib.error
+import urllib.parse
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Callable
+from zoneinfo import ZoneInfo
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
+from councils import COUNCILS, LINZ_LAYER, OTHER_SKILLS  # noqa: E402
+from holidays import holidays_between  # noqa: E402
+from provenance import error_envelope, provenance, result_envelope  # noqa: E402
+
+SKILL = "nz-bin-days"
+LINZ_PUBLISHER = "Toitū Te Whenua Land Information New Zealand"
+LINZ_LICENCE = "CC BY 4.0"
+NZ_TZ = ZoneInfo("Pacific/Auckland")
+TIMEOUT = 15
+MAX_ADDRESSES = 2000
+STALE_LAYER_DAYS = 365
+ROAD_SEARCH_METRES = 100
+COUNCIL_MATCH_METRES = 200
+
+DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+SHORT = {
+    "street": "st", "saint": "st", "road": "rd", "avenue": "ave", "av": "ave", "drive": "dr", "place": "pl",
+    "crescent": "cres", "cr": "cres", "terrace": "tce", "ter": "tce", "lane": "ln", "court": "ct", "close": "cl",
+    "highway": "hwy", "parade": "pde", "boulevard": "blvd", "mount": "mt", "grove": "gr", "square": "sq",
+    "north": "n", "south": "s", "east": "e", "west": "w",
+}
+ROAD_SUFFIXES = {"n", "s", "e", "w", "extension", "upper", "lower"}
+WIDE_WORDS = {"new", "zealand", "nz", "aotearoa", "city", "district"}
+
+
+class SourceError(Exception):
+    def __init__(self, code: int, message: str, *, url: str, publisher: str, retry_after: str | None = None):
+        super().__init__(message)
+        self.code, self.url, self.publisher, self.retry_after = code, url, publisher, retry_after
+
+
+class InputError(ValueError):
+    pass
+
+
+class ArgumentParser(argparse.ArgumentParser):
+    def error(self, message: str) -> None:
+        raise InputError(message)
+
+
+def nz_today() -> date:
+    return datetime.now(NZ_TZ).date()
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def fold(value: Any) -> str:
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(c for c in text if not unicodedata.combining(c)).lower().replace("'", "").replace("’", "")
+
+
+def tokens(value: Any) -> list[str]:
+    words = re.findall(r"[a-z0-9/]+(?:-[a-z0-9]+)*", fold(value))
+    return [SHORT.get(word, word) for word in words]
+
+
+def clean(value: Any) -> str | None:
+    text = re.sub(r"\s+", " ", str(value)).strip() if value is not None else ""
+    return text or None
+
+
+# --- network ---------------------------------------------------------------
+
+
+def request(url: str, publisher: str, *, form: dict[str, Any] | None = None, as_json: bool = True, missing_text: str | None = None) -> Any:
+    """Fetch once. Error messages name the host only, so an address never reaches a log."""
+    host = urllib.parse.urlsplit(url).hostname
+    base = url.split("?")[0]
+    data = urllib.parse.urlencode(form).encode() if form is not None else None
+    try:
+        fetch = nzfetch.fetch_json if as_json else nzfetch.fetch_text
+        return fetch(url, data=data, timeout=TIMEOUT)
+    except nzfetch.RateLimited as exc:
+        raise SourceError(4, f"{host} is rate-limiting requests; try again later", url=base, publisher=publisher, retry_after=exc.retry_after) from None
+    except nzfetch.Blocked:
+        raise SourceError(4, f"{host} blocked this request; some council sites refuse connections from outside New Zealand", url=base, publisher=publisher) from None
+    except nzfetch.FetchError as exc:
+        cause = exc.__cause__
+        if missing_text and isinstance(cause, urllib.error.HTTPError) and cause.code == 404:
+            if missing_text in cause.read(2000).decode("utf-8", "replace"):
+                return None
+        if "invalid JSON" in str(exc):
+            raise SourceError(6, f"{host} returned something other than JSON", url=base, publisher=publisher) from None
+        status = re.search(r"HTTP \d{3}", str(exc))
+        raise SourceError(5, f"{host} is unavailable ({status.group(0) if status else 'network error or timeout'})", url=base, publisher=publisher) from None
+
+
+def arcgis_query(layer: str, publisher: str, fields: list[str], **params: Any) -> list[dict[str, Any]]:
+    form = {"f": "json", "outFields": ",".join(fields), "returnGeometry": "false", **params}
+    payload = request(layer + "/query", publisher, form=form)
+    if isinstance(payload, dict) and payload.get("error"):
+        code = payload["error"].get("code") if isinstance(payload["error"], dict) else None
+        raise SourceError(6 if code == 400 else 5, f"the {publisher} map layer rejected the query (code {code}); its fields may have changed", url=layer, publisher=publisher)
+    if not isinstance(payload, dict) or not isinstance(payload.get("features"), list):
+        raise SourceError(6, f"the {publisher} map layer returned an unexpected format", url=layer, publisher=publisher)
+    if payload.get("exceededTransferLimit"):
+        raise SourceError(6, f"the {publisher} map layer returned only part of the matches; give a more exact address", url=layer, publisher=publisher)
+    for feature in payload["features"]:
+        attributes = feature.get("attributes") if isinstance(feature, dict) else None
+        if not isinstance(attributes, dict) or any(field not in attributes for field in fields):
+            raise SourceError(6, f"the {publisher} map layer is missing expected fields", url=layer, publisher=publisher)
+    return payload["features"]
+
+
+# --- address matching ------------------------------------------------------
+
+ADDRESS_FIELDS = [
+    "address_id", "full_address", "full_address_number", "full_road_name_ascii", "suburb_locality_ascii",
+    "town_city_ascii", "territorial_authority", "territorial_authority_ascii",
+]
+
+
+def split_address(query: str) -> tuple[str, int, list[str]]:
+    """Return (full number, street number, remaining words)."""
+    text = fold(query).strip()
+    unit = re.match(r"(?:flat|unit|apartment|apt)\s+(\w+)[\s,/]+(?=\d)", text)
+    if unit:
+        text = f"{unit.group(1)}/{text[unit.end():]}"
+    match = re.match(r"((?:\w+\s*/\s*)?(\d+)[a-z]?(?:-\d+[a-z]?)?)\b[\s,]+(.+)", text)
+    if not match:
+        raise InputError("give a street number and road, for example: 9 Richmond Avenue, Taupō")
+    words = [w for w in tokens(match.group(3)) if not re.fullmatch(r"\d{4}", w)]
+    if not words:
+        raise InputError("give a road name as well as a number")
+    return re.sub(r"\s", "", match.group(1)), int(match.group(2)), words
+
+
+def address_record(feature: dict[str, Any]) -> dict[str, Any]:
+    a, g = feature["attributes"], feature.get("geometry") or {}
+    try:
+        lon, lat = float(g["x"]), float(g["y"])
+    except (KeyError, TypeError, ValueError):
+        raise SourceError(6, "the LINZ address layer returned an address without a location", url=LINZ_LAYER, publisher=LINZ_PUBLISHER) from None
+    return {
+        "address": a["full_address"], "address_id": a["address_id"], "council": a["territorial_authority"],
+        "number": fold(a["full_address_number"]), "road": a["full_road_name_ascii"] or "",
+        "places": [a["suburb_locality_ascii"], a["town_city_ascii"]], "council_key": a["territorial_authority_ascii"],
+        "lon": lon, "lat": lat,
+    }
+
+
+def find_addresses(query: str) -> tuple[str, list[dict[str, Any]]]:
+    """Return ("exact"|"near", addresses). Never narrows several matches to one."""
+    number, street_number, words = split_address(query)
+    first = re.sub(r"[^a-z0-9-]", "", words[0])
+    starts = {first} | {long for long, short in SHORT.items() if short == first}
+    # Abbreviations are expanded, so "mt" also searches "Mount" and "st" also searches "Saint".
+    road_test = " OR ".join(f"UPPER(full_road_name_ascii) LIKE '{start.upper()}%'" for start in sorted(starts))
+    # LINZ keeps apostrophes (O'Neill); match on the text before one.
+    if len(first) > 2 and first[0] in "od":
+        road_test += f" OR UPPER(full_road_name_ascii) LIKE '{first[0].upper()}''{first[1:].upper()}%'"
+    features = arcgis_query(
+        LINZ_LAYER, "LINZ", ADDRESS_FIELDS,
+        where=f"address_number = {street_number} AND address_lifecycle = 'Current' AND ({road_test})",
+        returnGeometry="true", outSR=4326, resultRecordCount=MAX_ADDRESSES,
+    )
+    exact, near = [], []
+    for record in map(address_record, features):
+        road = tokens(record["road"])
+        if not road or words[: len(road)] != road:
+            continue
+        rest = [w for w in words[len(road):] if w not in WIDE_WORDS]
+        if rest and rest[0] in ROAD_SUFFIXES and not _place_has(record, rest[0]):
+            continue  # "King Street North" is not "King Street"
+        in_place = all(_place_has(record, word) for word in rest)
+        (exact if in_place and record["number"] == number else near).append(record)
+    chosen = exact or near
+    return ("exact" if exact else "near"), sorted(chosen, key=lambda r: (str(r["council"]), r["address"], r["address_id"]))
+
+
+def _place_has(record: dict[str, Any], word: str) -> bool:
+    return any(word in tokens(part) for part in [*record["places"], record["council_key"]])
+
+
+def address_by_id(address_id: int) -> dict[str, Any]:
+    features = arcgis_query(LINZ_LAYER, "LINZ", ADDRESS_FIELDS, where=f"address_id = {address_id}", returnGeometry="true", outSR=4326)
+    if len(features) != 1:
+        raise InputError("no single LINZ address has that --address-id; run lookup again")
+    return address_record(features[0])
+
+
+def public_address(record: dict[str, Any]) -> dict[str, Any]:
+    council = record["council"]
+    coverage = "covered" if council_key(record) in COUNCILS else "other_skill" if council in OTHER_SKILLS else "not_covered"
+    return {"address": record["address"], "address_id": record["address_id"], "council": council, "coverage": coverage}
+
+
+def council_key(record: dict[str, Any]) -> str:
+    return record["council_key"] or ""
+
+
+def same_street_address(record: dict[str, Any], council_text: str) -> bool:
+    text = tokens(re.sub(r"\([^)]*\)", " ", council_text))
+    wanted = [record["number"], *tokens(record["road"])]
+    after = text[len(wanted):]
+    return text[: len(wanted)] == wanted and not (after and after[0] in ROAD_SUFFIXES)
+
+
+def metres(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
+    x = math.radians(lon2 - lon1) * math.cos(math.radians((lat1 + lat2) / 2))
+    return 6371000 * math.hypot(x, math.radians(lat2 - lat1))
+
+
+# --- council sources -------------------------------------------------------
+
+
+def weekdays_in(text: Any) -> list[int]:
+    found = re.findall(r"\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*", fold(text))
+    return sorted({[d[:3].lower() for d in DAYS].index(day) for day in found})
+
+
+def iso_day(value: Any, where: tuple[str, str]) -> date:
+    try:
+        return date.fromisoformat(str(value)[:10])
+    except ValueError:
+        raise SourceError(6, f"{where[1]} returned a collection date in an unexpected format", url=where[0], publisher=where[1]) from None
+
+
+def collection(what: str, day_text: Any, *, dates: list[tuple[date, str | None]] | None = None, details: dict[str, Any] | None = None, council_address: str | None = None) -> dict[str, Any]:
+    item: dict[str, Any] = {"what": what, "regular_day": clean(day_text), "_dates": dates}
+    if details:
+        item["details"] = details
+    if council_address:
+        item["council_address"] = clean(council_address)
+    return item
+
+
+def from_hamilton(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
+    where = (cfg["url"], name)
+    query = {"address_string": f"{record['number'].upper()} {record['road']}"}
+    rows = request(cfg["url"] + "?" + urllib.parse.urlencode(query), name, missing_text="No schedule found for address")
+    if rows is None:
+        return []
+    if not isinstance(rows, list):
+        raise SourceError(6, f"{name} returned an unexpected format", url=where[0], publisher=name)
+    found = []
+    for row in rows:
+        if not isinstance(row, dict) or not {"Address", "RedBin", "YellowBin", "CollectionDay"} <= row.keys():
+            raise SourceError(6, f"{name} is missing expected fields", url=where[0], publisher=name)
+        if not same_street_address(record, row["Address"]):
+            continue
+        number = row["CollectionDay"]
+        if number not in range(1, 8):
+            raise SourceError(6, f"{name} returned an unexpected collection day", url=where[0], publisher=name)
+        for field, label in (("RedBin", "Red bin (rubbish)"), ("YellowBin", "Yellow bin (recycling)")):
+            if row[field]:
+                found.append(collection(label, DAYS[number - 1], dates=[(iso_day(row[field], where), None)], council_address=row["Address"]))
+    return found
+
+
+def from_waikato(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
+    where = (cfg["url"], name)
+    query = {"address": f"{record['number'].upper()} {record['road']}"}
+    rows = request(cfg["url"] + "?" + urllib.parse.urlencode(query), name)
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and "address" in r and isinstance(r.get("collections"), list) for r in rows):
+        raise SourceError(6, f"{name} returned an unexpected format", url=where[0], publisher=name)
+    rows = nearest_town(record, [r for r in rows if same_street_address(record, r["address"])], "address")
+    found = []
+    for row in rows:
+        for entry in row["collections"]:
+            if not isinstance(entry, dict) or not {"collectionDay", "nextDate"} <= entry.keys():
+                raise SourceError(6, f"{name} is missing expected fields", url=where[0], publisher=name)
+            found.append(collection("Kerbside collection", entry["collectionDay"], dates=[(iso_day(entry["nextDate"], where), None)], council_address=row["address"]))
+    return found
+
+
+def nearest_town(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    """Keep rows naming this address's suburb or town; keep all of them when none do."""
+    places = [set(tokens(p)) for p in record["places"] if p]
+    named = [r for r in rows if any(place <= set(tokens(r[field])) for place in places)]
+    return named or rows
+
+
+def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
+    where = (cfg["url"], name)
+    text = request(cfg["search"], name, form={"term": f"{record['number'].upper()} {record['road']}"}, as_json=False)
+    if "AddressSearchResponse" not in text:
+        raise SourceError(6, f"{name} address search returned an unexpected format", url=cfg["search"], publisher=name)
+    ids = []
+    for block in re.findall(r"(?s)<AddressSearchResult>\s*<ValuationId>.*?</AddressSearchResult>", text.replace("<AddressSearchResult><AddressSearchResult>", "<AddressSearchResult>")):
+        ref, place = re.search(r"<ValuationId>([^<]+)<", block), re.search(r"<LocationText>([^<]+)<", block)
+        if not ref or not place:
+            raise SourceError(6, f"{name} address search is missing expected fields", url=cfg["search"], publisher=name)
+        if same_street_address(record, html.unescape(place.group(1))) and ref.group(1) not in ids:
+            ids.append(ref.group(1))
+    if len(ids) > 6:
+        raise SourceError(6, f"{name} lists too many properties at this address to check safely", url=cfg["search"], publisher=name)
+    found = []
+    for ref in ids:
+        raw = request(cfg["url"], name, form={"term": ref}, as_json=False)
+        start = raw.find('{"GetRefuseInformation')
+        try:
+            result = json.loads(raw[start:])["GetRefuseInformationByValuationResponse"]["GetRefuseInformationByValuationResult"]
+            if result["ValuationFound"] != "true":
+                continue
+            for service in as_list((result["ServiceConnectionList"] or {}).get("ServiceConnection")):
+                if metres(record["lon"], record["lat"], float(service["Long"]), float(service["Lat"])) > COUNCIL_MATCH_METRES:
+                    continue
+                for entry in as_list((service["BinInfo"] or {}).get("Bin")):
+                    day = iso_day(entry["NextPickupDate"], where)
+                    label = f"{entry['BinType']} ({entry['Colour']} {entry['ReceptacleType']})".replace("  ", " ")
+                    weekday = DAYS[(int(service["WeekDay"]) - 2) % 7]
+                    found.append(collection(label, weekday, dates=[(day, None)], details={"frequency": {"w": "weekly", "f": "fortnightly"}.get(entry["Frequency"], entry["Frequency"])}, council_address=service["Address"]))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            raise SourceError(6, f"{name} returned an unexpected format", url=where[0], publisher=name) from None
+    return found
+
+
+def as_list(value: Any) -> list[Any]:
+    return [] if value in (None, "") else value if isinstance(value, list) else [value]
+
+
+def from_hawkes_bay(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
+    search = "https://data.napier.govt.nz/regional/shared/widgets/propertysearch/do_search.php"
+    query = {"search": f"{record['number'].upper()} {record['road']}", "council": cfg["code"], "type": "address"}
+    rows = request(search + "?" + urllib.parse.urlencode(query), name)
+    if not isinstance(rows, list) or not all(isinstance(r, dict) and "value" in r for r in rows):
+        raise SourceError(6, f"{name} property search returned an unexpected format", url=search, publisher=name)
+    for row in rows:
+        row["_place"] = re.sub(r"\([^)]*\)\s*$", "", row.get("property_location") or row["value"]).strip()
+    rows = nearest_town(record, [r for r in rows if same_street_address(record, r["_place"])], "_place")
+    if len(rows) > 6:
+        raise SourceError(6, f"{name} lists too many properties at this address to check safely", url=search, publisher=name)
+    found = []
+    for row in rows:
+        ids = {"v": row.get("valuation_id"), "s": row.get("sufi_id"), "r": row.get("ra_unique_id")}
+        if not all(ids.values()):
+            raise SourceError(6, f"{name} property search is missing expected fields", url=search, publisher=name)
+        reply = request(cfg["url"] + "?" + urllib.parse.urlencode(ids), name)
+        page = reply.get("html") if isinstance(reply, dict) and reply.get("success") is True else None
+        place = re.search(r'data-property_location="([^"]*)"', page or "")
+        # An unknown property answers "No Collection" with a blank address, so check the address first.
+        if not place or not same_street_address(record, html.unescape(place.group(1))):
+            raise SourceError(6, f"{name} did not confirm the address in its collection answer", url=cfg["url"], publisher=name)
+        parts = re.findall(r"(?s)<th(?:\s[^>]*)?>(.*?)</th>.*?<td(?:\s[^>]*)?>(.*?)</td>", page)
+        if not parts:
+            raise SourceError(6, f"{name} collection page layout has changed", url=cfg["url"], publisher=name)
+        found.extend(collection(clean(html.unescape(what)) or "Collection", html.unescape(day), council_address=place.group(1)) for what, day in parts)
+    return found
+
+
+def layer_fields(cfg: dict[str, Any]) -> list[str]:
+    fields = [*cfg.get("days", {}), *cfg["details"], *cfg.get("dated_text", []), *cfg.get("this_week", {}).values()]
+    fields += [cfg[key] for key in ("day", "what", "council_address", "road", "source_note") if key in cfg]
+    return list(dict.fromkeys(fields))
+
+
+def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
+    area = cfg["kind"] == "area"
+    params: dict[str, Any] = {
+        "geometry": f"{record['lon']},{record['lat']}", "geometryType": "esriGeometryPoint",
+        "inSR": 4326, "spatialRel": "esriSpatialRelIntersects",
+    }
+    if not area:
+        params.update(distance=ROAD_SEARCH_METRES, units="esriSRUnit_Meter")
+    rows = [f["attributes"] for f in arcgis_query(cfg["url"], name, layer_fields(cfg), **params)]
+    if not area:
+        rows = [r for r in rows if tokens(r[cfg["road"]]) == tokens(record["road"])]
+    found: list[dict[str, Any]] = []
+    for row in rows:
+        details = {label: clean(row[field]) for field, label in cfg["details"].items() if clean(row[field])}
+        address = row.get(cfg.get("council_address", ""))
+        days = cfg.get("days") or {cfg["day"]: clean(row.get(cfg.get("what", ""))) or "Kerbside collection"}
+        for field, what in days.items():
+            item = collection(what, row[field], details=dict(details), council_address=address)
+            if "dated_text" in cfg:
+                item["_dates"] = dated_text(row, cfg, name)
+            if "this_week" in cfg and what != "Rubbish bag":
+                item["this_week"] = this_week(row, cfg, name, today)
+            if cfg.get("source_note") and clean(row[cfg["source_note"]]):
+                item["council_note"] = clean(row[cfg["source_note"]])
+            if item not in found:
+                found.append(item)
+    return found
+
+
+def dated_text(row: dict[str, Any], cfg: dict[str, Any], name: str) -> list[tuple[date, str | None]] | None:
+    """Rotorua publishes text such as "Wednesday 23/12/2026 Rubbish and FOGO"."""
+    dates = []
+    for field in cfg["dated_text"]:
+        text = clean(row[field])
+        match = re.fullmatch(r"[A-Z][a-z]+day (\d{1,2})/(\d{1,2})/(\d{4}) (.+)", text or "")
+        if match:
+            dates.append((iso_day(f"{match.group(3)}-{int(match.group(2)):02}-{int(match.group(1)):02}", (cfg["url"], name)), match.group(4)))
+        elif text and weekdays_in(row[cfg["day"]]):
+            raise SourceError(6, f"{name} changed how it writes collection dates", url=cfg["url"], publisher=name)
+    if not dates and weekdays_in(row[cfg["day"]]):
+        raise SourceError(6, f"{name} lists a collection day but no dates", url=cfg["url"], publisher=name)
+    return dates or None
+
+
+def this_week(row: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> dict[str, Any]:
+    try:
+        start = datetime.fromtimestamp(row[cfg["this_week"]["date"]] / 1000, timezone.utc).date()
+    except (TypeError, ValueError, OverflowError):
+        raise SourceError(6, f"{name} is missing the date its week text applies to", url=cfg["url"], publisher=name) from None
+    current = start <= today <= start + timedelta(days=6)
+    return {
+        "week_starting": start.isoformat(), "status": "current" if current else "out_of_date",
+        "council_text": clean(row[cfg["this_week"]["text"]]) if current else None,
+    }
+
+
+def layer_edit_date(cfg: dict[str, Any], name: str) -> str | None:
+    info = request(cfg["url"] + "?f=json", name)
+    if not isinstance(info, dict) or info.get("error"):
+        raise SourceError(6, f"the {name} map layer has changed or been removed", url=cfg["url"], publisher=name)
+    edited = info.get("editingInfo") or {}
+    stamp = edited.get("dataLastEditDate") or edited.get("lastEditDate")
+    return datetime.fromtimestamp(stamp / 1000, NZ_TZ).date().isoformat() if stamp else None
+
+
+SOURCES: dict[str, Callable[..., list[dict[str, Any]]]] = {
+    "hamilton": from_hamilton, "waikato": from_waikato, "wbop": from_wbop, "hawkes_bay": from_hawkes_bay,
+    "area": from_layer, "road": from_layer,
+}
+
+
+# --- holidays --------------------------------------------------------------
+
+
+def page_text(page: str) -> str:
+    page = re.sub(r"(?is)<(script|style|nav|header|footer)\b.*?</\1>", " ", page)
+    return re.sub(r"[\s​]+", " ", html.unescape(re.sub(r"(?s)<[^>]+>", " ", page))).strip()
+
+
+def notice_is_current(text: str, today: date) -> bool | None:
+    """Check weekday/date pairs against the calendar. None when the text has no dates."""
+    pairs = re.findall(r"(?i)\b(mon|tues|wednes|thurs|fri|satur|sun)day (\d{1,2}) (%s)[a-z]*(?:,? (\d{4}))?" % "|".join(MONTHS), text)
+    if not pairs:
+        return None
+    for name, day, month, year in pairs:
+        options = []
+        for candidate in [int(year)] if year else [today.year - 1, today.year, today.year + 1]:
+            try:
+                options.append(date(candidate, MONTHS.index(month.lower()) + 1, int(day)))
+            except ValueError:
+                return False
+        nearest = min(options, key=lambda d: abs((d - today).days)) if options else None
+        if nearest is None or abs((nearest - today).days) > 90 or not DAYS[nearest.weekday()].lower().startswith(name.lower()):
+            return False
+    return True
+
+
+def holiday_check(cfg: dict[str, Any], name: str, today: date, has_note: bool) -> dict[str, Any]:
+    near = holidays_between(today - timedelta(days=7), today + timedelta(days=14))
+    result: dict[str, Any] = {"public_holidays_near": [{"date": d.isoformat(), "name": n} for d, n in near.items()]}
+    if not near:
+        return {**result, "status": "no_national_holiday_near", "message": "No national public holiday from 7 days ago to 14 days ahead. Regional anniversary days were not checked."}
+    if "notice" not in cfg:
+        if has_note:
+            return {**result, "status": "council_note", "message": "The council's data includes its own holiday note; see council_note and the data date."}
+        return {**result, "status": "not_checked", "message": f"Holiday changes were not checked: this source does not state them. Check {cfg['page']}"}
+    url, start, end = cfg["notice"]
+    result["notice_url"] = url
+    try:
+        text = page_text(request(url, name, as_json=False))
+    except SourceError as exc:
+        return {**result, "status": "not_checked", "message": f"Holiday changes were not checked: {exc}. Check {url}"}
+    begin = re.search(start, text)
+    finish = re.compile(end).search(text, begin.end()) if begin else None
+    if not begin or not finish or finish.start() - begin.start() > 3000:
+        return {**result, "status": "not_checked", "message": f"Holiday changes were not checked: the council's notice was not found where expected. Check {url}"}
+    notice = text[begin.start(): finish.start()].strip()
+    current = notice_is_current(notice, today)
+    if current is False:
+        return {**result, "status": "not_checked", "message": f"Holiday changes were not checked: the council's notice looks like another year's. Check {url}"}
+    message = "The council's own holiday notice is quoted. It overrides the dates in this result."
+    if current is None:
+        message += " The notice gives no dates, so it may be a standing rule."
+    return {**result, "status": "council_notice", "notice": notice, "message": message}
+
+
+def finish_dates(items: list[dict[str, Any]], today: date) -> bool:
+    """Turn internal dates into labelled output. Returns True when a published date is already past."""
+    names = holidays_between(today - timedelta(days=60), today + timedelta(days=60))
+    past = False
+    for item in items:
+        published, regular = item.pop("_dates"), weekdays_in(item["regular_day"])
+        entries = []
+        if published:
+            for day, text in published:
+                entry = {"date": day.isoformat(), "weekday": DAYS[day.weekday()], "basis": "published_by_council"}
+                if text:
+                    entry["council_text"] = text
+                if regular and day.weekday() not in regular:
+                    entry["differs_from_regular_day"] = True
+                if day < today:
+                    entry["already_past"] = past = True
+                entries.append((day, entry))
+        else:
+            for weekday in regular:
+                day = today + timedelta(days=(weekday - today.weekday()) % 7)
+                entries.append((day, {"date": day.isoformat(), "weekday": DAYS[weekday], "basis": "next_regular_weekday"}))
+        for day, entry in entries:
+            if day in names:
+                entry["public_holiday"] = names[day]
+            monday = day - timedelta(days=day.weekday())
+            if any(monday <= holiday <= monday + timedelta(days=6) for holiday in names):
+                entry["holiday_week"] = True
+        item["dates"] = [entry for _, entry in sorted(entries, key=lambda pair: pair[0])]
+    return past
+
+
+# --- commands --------------------------------------------------------------
+
+
+def linz_meta(retrieved_at: str) -> dict[str, str]:
+    return provenance(LINZ_LAYER, LINZ_PUBLISHER, licence=LINZ_LICENCE, retrieved_at=retrieved_at)
+
+
+def no_match_message() -> str:
+    return "no current LINZ address has that street number and road; check the spelling, or try the road without its suburb"
+
+
+def cmd_lookup(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    kind, found = find_addresses(" ".join(args.address))
+    if not found:
+        raise InputError(no_match_message())
+    status = "near_match" if kind == "near" else "match" if len(found) == 1 else "ambiguous_address"
+    return [{"status": status, **public_address(r)} for r in found], linz_meta(utc_now())
+
+
+def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    if bool(args.address) == (args.address_id is not None):
+        raise InputError("give either an address or --address-id")
+    today = nz_today()
+    if args.address_id is not None:
+        found, kind = [address_by_id(args.address_id)], "exact"
+    else:
+        kind, found = find_addresses(" ".join(args.address))
+    linz = linz_meta(utc_now())
+    if not found:
+        raise InputError(no_match_message())
+    if kind == "near" or len(found) > 1:
+        status = "near_match" if kind == "near" else "ambiguous_address"
+        why = "no address matches everything you gave; these share the number and road" if kind == "near" else "several addresses match"
+        message = f"Not looked up: {why}. Choose the right one and run next --address-id with its address_id."
+        return [{"status": status, **public_address(r), "message": message} for r in found], linz
+    record = found[0]
+    base = {"address": record["address"], "address_id": record["address_id"], "council": record["council"]}
+    key = council_key(record)
+    if record["council"] in OTHER_SKILLS:
+        skill = OTHER_SKILLS[record["council"]]
+        return [{"status": "other_skill", **base, "skill": skill, "message": f"Use the {skill} skill for this council."}], linz
+    if key not in COUNCILS:
+        return [{"status": "not_covered", **base, "message": "This skill has no source for this council. That does not mean there is no collection."}], linz
+    cfg = COUNCILS[key]
+    name = f"{key} Council"
+    items = SOURCES[cfg["kind"]](record, cfg, name, today)
+    retrieved = utc_now()
+    warnings = list(cfg.get("notes", []))
+    data_date = None
+    if cfg["kind"] in ("area", "road"):
+        data_date = layer_edit_date(cfg, name)
+        if data_date and (today - date.fromisoformat(data_date)).days > STALE_LAYER_DAYS:
+            warnings.append(f"The council last edited this map data on {data_date}; confirm the day with the council.")
+        elif not data_date:
+            warnings.append("The council does not publish a date for this map data.")
+    else:
+        warnings.append("The council does not publish a date for this service's data.")
+    past = finish_dates(items, today)
+    if not any(c["regular_day"] or c["dates"] for c in items):
+        status = "no_collection_listed"
+        message = "The council's source lists no collection at this address. The address may be outside its service or missing from its data."
+    elif past:
+        status, message = "out_of_date", "The council's source gave a date that has already passed, so its schedule looks out of date."
+    else:
+        status, message = "ok", None
+    if len({c.get("council_address") for c in items if c.get("council_address")}) > 1:
+        warnings.append("The council holds more than one property record here; all are listed.")
+    elif cfg["kind"] == "area" and "council_address" not in cfg and len(items) > len(cfg.get("days") or [1]):
+        warnings.append("The council's map has overlapping collection areas here; all are listed.")
+    check = holiday_check(cfg, name, today, any("council_note" in c for c in items))
+    if status == "ok" and check["status"] == "not_checked":
+        status, message = "holiday_not_checked", "These are the usual days. A public holiday is near and this skill could not check whether it moves them."
+    elif status == "ok" and check["status"] == "council_notice":
+        message = "Read the council's holiday notice before using a date marked holiday_week."
+    result = {"status": status, **base, "as_at": today.isoformat(), "time_zone": "Pacific/Auckland", "collections": items, "holiday_check": check, "council_page": cfg["page"], "data_date": data_date, "warnings": warnings}
+    if message:
+        result["message"] = message
+    meta = provenance(cfg["url"], name, licence=cfg.get("licence"), latest_data=data_date, retrieved_at=retrieved)
+    result["address_source"] = {"source_url": LINZ_LAYER, "publisher": LINZ_PUBLISHER, "licence": LINZ_LICENCE}
+    return [result], meta
+
+
+def cmd_councils(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    kinds = {"hamilton": "dates", "waikato": "dates", "wbop": "dates", "hawkes_bay": "weekday"}
+    rows = []
+    for name, cfg in COUNCILS.items():
+        gives = "dates" if "dated_text" in cfg else "weekday and this week's bins" if "this_week" in cfg else kinds.get(cfg["kind"], "weekday")
+        rows.append({"council": name, "coverage": "covered", "gives": gives, "holiday_notice": "notice" in cfg, "source_url": cfg["url"], "council_page": cfg["page"]})
+    rows += [{"council": name, "coverage": "other_skill", "skill": skill} for name, skill in OTHER_SKILLS.items()]
+    meta = linz_meta(utc_now())
+    return sorted(rows, key=lambda r: r["council"]), meta
+
+
+def print_human(command: str, results: list[dict[str, Any]], meta: dict[str, str]) -> None:
+    said = None
+    for r in results:
+        if command == "councils":
+            print(f"{r['council']}: {r.get('gives') or 'use ' + r['skill']}")
+            continue
+        print(f"{r['address']} ({r['council'] or 'council unknown'}) [{r['status']}] address_id {r['address_id']}")
+        if r.get("message") and r["message"] != said:
+            said = r["message"]
+            print(f"  {said}")
+        for c in r.get("collections", []):
+            extra = f" [{c['council_address']}]" if c.get("council_address") else ""
+            print(f"  {c['what']}: {c['regular_day'] or 'no day given'}{extra}")
+            for d in c["dates"]:
+                bits = ["council date" if d["basis"] == "published_by_council" else "next usual day"]
+                bits += [d[k] for k in ("council_text", "public_holiday") if d.get(k)]
+                bits += [label for k, label in (("differs_from_regular_day", "not the usual day"), ("already_past", "already past")) if d.get(k)]
+                print(f"    {d['weekday']} {d['date']} ({'; '.join(bits)})")
+            if c.get("this_week"):
+                week = c["this_week"]
+                print(f"    Week starting {week['week_starting']}: {week['council_text'] or 'council text is out of date'}")
+            for label, value in c.get("details", {}).items():
+                print(f"    {label}: {value}")
+            if c.get("council_note"):
+                print(f"    Council note: {c['council_note']}")
+        if r.get("holiday_check"):
+            check = r["holiday_check"]
+            print(f"  Holidays: {check['message']}")
+            if check.get("notice"):
+                print(f"    \"{check['notice']}\"\n    {check['notice_url']}")
+        for warning in r.get("warnings", []):
+            print(f"  Note: {warning}")
+        if r.get("council_page"):
+            print(f"  Council page: {r['council_page']}")
+    if meta.get("latest_data"):
+        print(f"Data last edited: {meta['latest_data']}")
+    print(f"Source: {meta['publisher']} {meta['source_url']} (retrieved {meta['retrieved_at']})")
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = ArgumentParser(description="Council kerbside collection days for a New Zealand address")
+    sub = parser.add_subparsers(dest="command", required=True)
+    lookup = sub.add_parser("lookup", help="list every LINZ address that matches")
+    lookup.add_argument("address", nargs="+", help="street address, e.g. 9 Richmond Avenue, Taupō")
+    nxt = sub.add_parser("next", help="show collection days for one address")
+    nxt.add_argument("address", nargs="*", help="street address, e.g. 9 Richmond Avenue, Taupō")
+    nxt.add_argument("--address-id", type=int, help="LINZ address_id from lookup")
+    councils = sub.add_parser("councils", help="list covered councils")
+    for command in (lookup, nxt, councils):
+        command.add_argument("--json", action="store_true", help="emit machine-readable JSON")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    meta, retry = linz_meta(utc_now()), None
+    try:
+        args = build_parser().parse_args(argv)
+        results, meta = {"lookup": cmd_lookup, "next": cmd_next, "councils": cmd_councils}[args.command](args)
+        if args.json:
+            print(json.dumps(result_envelope(results, meta), indent=2, ensure_ascii=False))
+        else:
+            print_human(args.command, results, meta)
+        return 0
+    except InputError as exc:
+        code, message = 2, str(exc)
+    except SourceError as exc:
+        code, message, retry = exc.code, str(exc), exc.retry_after
+        meta = provenance(exc.url, exc.publisher)
+    if "--json" in argv:
+        print(json.dumps(error_envelope(code, message, meta, retry_after=retry), indent=2, ensure_ascii=False))
+    else:
+        print(f"{SKILL}: {message}", file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
