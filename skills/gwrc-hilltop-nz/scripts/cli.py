@@ -75,7 +75,7 @@ class HilltopError(Exception):
 
 def scrub(text: str) -> str:
     for private, shown in _SCRUB:
-        text = text.replace(private, shown).replace(urllib.parse.quote(private), urllib.parse.quote(shown))
+        text = text.replace(private, shown).replace(urllib.parse.quote(private, safe=""), urllib.parse.quote(shown, safe=""))
     return text
 
 
