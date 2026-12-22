@@ -57,7 +57,10 @@ def aged(extra: dict[str, Any], latest: str, limit: int = STALE_DAYS) -> dict[st
 
 def flows(body: bytes, sheet: str, names: tuple[str, ...]) -> dict[str, dict[str, float | None]]:
     """{date: {name: terajoules}}"""
-    _header, rows = read_sheet(body, sheet, ("Date", *names))
+    header, rows = read_sheet(body, sheet, ("Date", *names))
+    unknown = [name for name in header if name and name not in ("Date", *FIELDS, *PIPELINE_USERS, *OTHER_USERS)]
+    if unknown:
+        raise SkillError(6, f"schema failure: sheet {sheet!r} has new column(s), so totals would be short: {', '.join(unknown)}")
     table: dict[str, dict[str, float | None]] = {}
     for row in rows:
         when = excel_date(row["Date"], "Date")

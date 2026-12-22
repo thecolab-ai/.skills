@@ -24,8 +24,7 @@ Linked from <https://www.gasindustry.co.nz/data/resources/>, hosted on
 - Dates are Excel serial numbers. Sort order differs between sheets.
 - Blank cells are missing from the XML, so `workbook.py` places cells by reference.
 - `Prod_Cons` mixes fields with users; the CLI separates them by a fixed list and
-  fails if a listed name disappears. A newly added field would not appear until the
-  list is updated.
+  fails if a listed name disappears or a new one appears.
 - Months were checked against known brand mergers: MegaTEL's customers reached Nova
   in the row labelled April 2026.
 - Active customers are registry status ACTC.
