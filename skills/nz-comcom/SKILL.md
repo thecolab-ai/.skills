@@ -82,8 +82,10 @@ The site's search is fuzzy: "Downer" also brings back Tower Insurance and Ink Po
 `cases --keyword` keeps only entries that contain your words, and says how many looser
 hits it left out. Read these fields before you link a company to a case:
 
-- `match` — `card_text` (in the listing) or `case_page` (found on the case's own page).
-- `loose_hits_excluded` — site hits that were opened and do not contain the keyword.
+- `match` — `card_text` (in the listing) or `case_page` (found on the case's own page). `words_apart` means the page
+  has all the words but not together: if you searched a name, do not link that case to it.
+- `loose_hits_excluded` — site hits that were opened and do not contain the keyword. If nothing matched, they are listed in
+  `loose_hits` and `complete` is false.
 - `hits_not_checked` and `complete` — `complete: false` means other hits were not opened,
   so say the check was partial.
 - An empty list is not a clean record. Some entries are titled "Withheld", and the

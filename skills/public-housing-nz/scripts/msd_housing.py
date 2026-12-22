@@ -141,15 +141,21 @@ class Release:
         }
 
 
+PLACE_WORDS = {"district", "city", "council", "local", "board"}
+
+
 def pick(options: list[str], wanted: str, what: str) -> str:
-    """Exact match, then a unique part of a name. Never a guess."""
+    """The place with this name, with or without "District" and the like. "Otago" is not Central Otago District."""
     key = mw.fold(wanted)
     exact = [name for name in options if mw.fold(name) == key]
+    bare = [word for word in key.split() if word not in PLACE_WORDS]
+    if not exact and len(bare) == len(key.split()):
+        exact = [name for name in options if bare and [w for w in mw.fold(name).split() if w not in PLACE_WORDS] == bare]
+    if len(exact) == 1:
+        return exact[0]
     close = exact or [name for name in options if key and key in mw.fold(name)]
-    if len(close) == 1:
-        return close[0]
     if close:
-        raise HousingError(f"ambiguous {what} '{wanted}'. Matches: " + ", ".join(close), 2)
+        raise HousingError(f"no single {what} is called '{wanted}'. Similar names: " + ", ".join(close), 2)
     raise HousingError(f"unknown {what} '{wanted}'. Available: " + ", ".join(options), 2)
 
 
@@ -181,9 +187,12 @@ def grid(book: mw.Workbook, sheet: str, corner: str) -> dict[str, dict[str, str]
     return out
 
 
-def register(area: str | None, area_type: str, by: str | None, trend: bool) -> dict[str, Any]:
+def register(area: str | None, area_type: str | None, by: str | None, trend: bool) -> dict[str, Any]:
     if by == "area" and area:
         raise HousingError("use --area or --by area, not both", 2)
+    if area_type and not area and by != "area":
+        raise HousingError("--type needs --area NAME or --by area; without one the figures are national", 2)
+    area_type = area_type or "ta"
     if area is None and by is None:
         release = Release("register-monthly")
         table = next((t for t in release.series("Social Housing") if t.corner == "Register population"), None)

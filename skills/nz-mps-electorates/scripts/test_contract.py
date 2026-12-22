@@ -54,6 +54,8 @@ def test_lookups():
         assert code == 0 and (payload["data"][0]["name"], payload["data"][0]["electorate"]) == (name, electorate), (argv, payload, err)
     row = run(["mp", "David Seymour"], page())[1]["data"][0]
     assert row["official_parliament_emails"] is None and row["current_roles"] is None and row["member_type"] == "electorate"
+    for name in ("Hon David Seymour", "David Seymour MP", "Rt. Hon. David Seymour"):
+        assert run(["mp", name], page())[1]["data"][0]["name"] == row["name"], name
     code, payload, _ = run(["mp", "Nobody Atall"], page())
     assert code == 0 and payload["data"] == [] and any("does not mean" in note for note in payload["warnings"])
     for argv in (["party", "Whigs"], ["electorate", "Atlantis"], ["electorate", " "], ["list", "--limit", "0"]):

@@ -12,6 +12,7 @@ import csv
 import io
 import json
 import re
+import unicodedata
 import time
 from datetime import datetime, timezone
 from typing import Any, Callable
@@ -56,7 +57,22 @@ class StatisticsError(Exception):
 
 
 def fold(raw: str) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", raw.lower()).strip()
+    plain = "".join(c for c in unicodedata.normalize("NFKD", raw) if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", " ", plain.lower()).strip()
+
+
+def pick_district(options: list[str], wanted: str) -> str:
+    """A district by its own name. "Auckland" is three districts, so part of a name is not enough."""
+    def bare(name: str) -> str:
+        return re.sub(r"( police)?( district)?$", "", fold(name))
+
+    key = bare(wanted)
+    exact = [o for o in options if key and bare(o) == key]
+    if len(exact) == 1:
+        return exact[0]
+    similar = [o for o in options if key and key in fold(o)]
+    raise StatisticsError(f"unknown police district '{wanted}'." + (f" Similar: {', '.join(similar)}." if similar else "")
+                          + " Available: " + ", ".join(options), 2)
 
 
 def pick(options: list[str], wanted: str, what: str) -> str:
@@ -187,7 +203,7 @@ def statistics(
     source = Source(measure, fetch, sleep)
     areas = source.areas()
     national = fold(area) in {"all", "new zealand", "nz", "national"}
-    name = NATIONAL if national else pick([a for a in areas if a != NATIONAL], area, "police district")
+    name = NATIONAL if national else pick_district([a for a in areas if a != NATIONAL], area)
     totals = areas[name]
     keys = sorted(totals)
     if year is not None:

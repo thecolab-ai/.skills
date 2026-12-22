@@ -244,6 +244,14 @@ def test_search() -> None:
     assert any("only as PDF" in warning for warning in payload["meta"]["warnings"])
     _, payload, _ = run("search", "wmmp", "--council", "dunedin", "--from", "2026-01-01", "--max-agendas", "1", pages=pages)
     assert payload["meta"]["search"]["agendas_beyond_limit"] == 1
+    for query in ("year-two", '"year two"', "Year \u2018Two\u2019"):
+        _, same, _ = run("search", query, "--council", "dunedin", "--from", "2026-01-01", pages=pages)
+        assert same["results"], query
+    for query in ("---", "\u0432\u043e\u0434\u0430"):
+        assert run("search", query, "--council", "dunedin", pages=pages)[0] == 2, query
+    code, payload, _ = run("search", "annual report", "--council", "hutt-city", "--from", "2026-12-16", "--to", "2026-12-16", pages=lambda url, form: TABLE)
+    assert code == 0 and payload["results"] == [] and payload["meta"]["complete"] is False, payload["meta"]
+    assert any("no agenda link" in warning for warning in payload["meta"]["warnings"]), payload["meta"]["warnings"]
     _, payload, _ = run("search", "wmmp", "--council", "hutt-city", "--from", "2026-01-01", pages=lambda url, form: TABLE)
     assert payload["results"] == [] and payload["meta"]["search"]["agendas_searched"] == 0 and not payload["meta"]["complete"]
     code, payload, _ = run("search", "wmmp", "--council", "dunedin", "--from", "2026-12-01", "--to", "2026-12-05",

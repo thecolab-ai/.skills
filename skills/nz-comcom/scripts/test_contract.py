@@ -223,7 +223,8 @@ def test_cases_keyword_drops_unrelated_companies() -> None:
     assert rc == 0 and payload["results"] == [], f"unrelated companies returned as Downer cases: {payload['results']}"
     assert payload["site_total"] == 3 and payload["loose_hits_excluded"] == 3, payload
     assert any("looser hit" in note for note in payload["notes"]), payload["notes"]
-    assert "loose_hits" not in payload, payload
+    # Nothing matched, so the looser hits are shown for the reader to judge.
+    assert payload["complete"] is False and len(payload["loose_hits"]) == 3, payload
     rc, payload = _run_cases("Downer", "cases_downer.html", "--include-loose")
     assert [hit["match"] for hit in payload["loose_hits"]] == ["fuzzy"] * 3, payload
 
@@ -232,12 +233,23 @@ def test_cases_keyword_keeps_real_matches() -> None:
     rc, payload = _run_cases("fonterra", "cases_fonterra.html")
     assert rc == 0 and payload["count"] == 5 and payload["complete"] is True, payload
     assert all(row["match"] == "card_text" for row in payload["results"]), payload
+    assert "loose_hits" not in payload, payload
     rc, payload = _run_cases("fonterra", "cases_fonterra.html", "--limit", "2")
     assert payload["count"] == 2 and payload["matched"] == 5 and payload["complete"] is False, payload
     # A term that is only in the case page, or only in its document titles, still counts.
     for term in ("multi-policy discounts", "Settlement agreement"):
         rc, payload = _run_cases(term, "cases_downer.html")
         assert payload["results"] and payload["results"][0]["match"] == "case_page", (term, payload)
+
+
+def test_cases_words_apart_are_not_a_name() -> None:
+    page = (FIXTURES / "case_tower.html").read_text(encoding="utf-8").replace("</main>", "<p>Ask Citizens Advice about insurance. As a NZ insurer.</p></main>", 1)
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    with mock.patch.object(cli, "fetch", side_effect=lambda url, timeout=20: page if "/case-register-entries/" in url else listing):
+        found = cli.find_cases("Citizens Insurance Limited", 20)
+        assert found["results"] and {hit["match"] for hit in found["results"]} == {"words_apart"}, found
+        assert any("someone else" in note for note in found["notes"]), found["notes"]
+        assert cli.find_cases("ANZ", 20)["results"] == []
 
 
 def test_cases_keyword_reports_unread_and_drift() -> None:
@@ -258,9 +270,9 @@ def test_cases_keyword_reports_unread_and_drift() -> None:
 
 
 def test_matches_keyword() -> None:
-    for text, keyword in (("Trade Me Limited", "TradeMe"), ("Māui Gas", "maui"), ("Foo Ltd", "Foo Limited"), ("Vector's lines", "vector")):
+    for text, keyword in (("Trade Me Limited", "TradeMe"), ("Māui Gas", "maui"), ("Foo Ltd", "Foo Limited"), ("Vector's lines", "vector"), ("Trade Me", "Trade Me Ltd")):
         assert cli.matches_keyword(text, keyword), (text, keyword)
-    for text, keyword in (("Tower Insurance", "Downer"), ("Ink Power", "Downer"), ("CentralPower", "power"), ("x", "---")):
+    for text, keyword in (("Tower Insurance", "Downer"), ("Ink Power", "Downer"), ("CentralPower", "power"), ("x", "---"), ("As a NZ bank", "ANZ")):
         assert not cli.matches_keyword(text, keyword), (text, keyword)
 
 
@@ -276,6 +288,7 @@ def main() -> int:
     test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host()
     test_cases_keyword_drops_unrelated_companies()
     test_cases_keyword_keeps_real_matches()
+    test_cases_words_apart_are_not_a_name()
     test_cases_keyword_reports_unread_and_drift()
     test_matches_keyword()
     print("[PASS] nz-comcom parser, limit, drift, detail-fixture, and allowed_hosts contract tests")

@@ -50,7 +50,8 @@ python3 scripts/cli.py evidence "Inquiry into banking competition" --json
 
 - `--limit N` (1–100, default 50) bounds every command. `business` and `reports` also take `--page N`
   and `--parliament N`. `total` is the full count; `complete: false` means there is more.
-- `item` and `evidence` take an `id` exactly as printed, such as `Briefing/GUID`, or a title.
+- `item` and `evidence` take an `id` exactly as printed, such as `Briefing/GUID`, or a title. Web addresses are refused.
+  `item` searches the titles of open calls, business and reports.
 - Bad dates, unknown committees and names that match several committees exit 2.
 
 ## Coverage and interpretation

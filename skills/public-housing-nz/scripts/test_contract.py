@@ -142,7 +142,11 @@ def test_emergency_housing() -> None:
 
 
 def test_bad_input_and_changed_files_fail_closed() -> None:
-    for wanted, message in (("Hutt", "ambiguous"), ("Narnia", "unknown"), ("Total", "unknown")):
+    for argv in (["--type", "auckland-board"], ["--type", "ta", "--by", "priority"]):
+        code, data, err = run("register", *argv)
+        assert code == 2 and "--type needs --area" in err and data["results"] == [], (argv, err)
+    # "North" is part of one name only, but it is not that district's name.
+    for wanted, message in (("Hutt", "Lower Hutt City, Upper Hutt City"), ("North", "Similar names: Far North District"), ("Narnia", "unknown"), ("Total", "unknown")):
         code, data, err = run("register", "--area", wanted)
         assert code == 2 and message in err and data["results"] == [], (wanted, err)
     code, _, err = run("register", pages={"monthly-housing-reporting.html": ()})

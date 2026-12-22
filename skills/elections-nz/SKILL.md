@@ -38,7 +38,7 @@ python3 scripts/cli.py results --year 2026 --json
 python3 scripts/cli.py party-vote --year 2026 --json
 # one electorate: winner, majority, candidate votes and party votes
 python3 scripts/cli.py electorate "Hutt South" --year 2026 --json
-# turnout by electorate (2017, 2020 and 2023; not published yet for 2026)
+# turnout by electorate (2017, 2020 and 2023; not available here for 2026)
 python3 scripts/cli.py turnout --year 2023 --json
 # successful candidates by name
 python3 scripts/cli.py candidate "David Seymour" --year 2026 --json
@@ -72,7 +72,8 @@ Add `--limit N` (1–100) to bound any command. Human output is the default.
   (`official` or `preliminary`) and update note. On 22 December 2026 the page said the numbers were
   updated on 8 December after recounts in Hamilton East and Wairarapa.
 - Every table is checked against its printed total, so a cut-off or changed page fails (exit 6).
-- `turnout` returns `not_published_yet` (exit 7). The Commission expects its detailed files by 29 January 2027.
+- `turnout` returns `not_available` (exit 7): these pages do not give it, and this skill does not check whether the detailed files,
+  due by 29 January 2027, are out.
 - `electorate` has every candidate's votes. The pages don't give losing candidates' parties.
 - `candidate` lists successful candidates only, and list MPs as well as electorate winners.
 - The site can refuse automated requests, and always refuses some networks outside New Zealand. The

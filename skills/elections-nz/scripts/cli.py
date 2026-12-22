@@ -61,7 +61,7 @@ class ResultsBlocked(Exception):
 
 
 class NotPublished(Exception):
-    """The figure is not part of the 2026 results published so far."""
+    """The figure is not on the 2026 results pages this skill reads."""
 
 
 class ExportNotFound(Exception):
@@ -102,7 +102,8 @@ def results_2026(args: argparse.Namespace, retrieved_at: str) -> tuple[list[dict
     notes = ["The Commission declares the official count by notice in the NZ Gazette; these are the figures on its results site."]
     try:
         if args.command == "turnout":
-            raise NotPublished("2026 turnout is not published yet. The Electoral Commission expects its detailed files by 29 January 2027.")
+            raise NotPublished("The 2026 results pages this skill reads do not give turnout. The Electoral Commission said its detailed files were due by "
+                               "29 January 2027; check electionresults.govt.nz. This skill has not checked for them.")
         html = fetch_page(url)
         if args.command in {"results", "party-vote"}:
             return pages.parse_overall(html, url, retrieved_at), url, pages.page_status(html), notes
@@ -111,25 +112,26 @@ def results_2026(args: argparse.Namespace, retrieved_at: str) -> tuple[list[dict
             notes.append("Only successful candidates are listed. Use 'electorate NAME' for every candidate's votes there.")
             return found, url, pages.page_status(html), notes
         links = pages.parse_electorate_links(html)
-        wanted = normalise_name(args.name)
-        if not wanted:
+        wanted = normalise_name(args.name).removesuffix(" electorate")
+        if not wanted or wanted == "electorate":
             raise UsageError("give an electorate name")
         names = [name for name in links if normalise_name(name) == wanted] or [name for name in links if wanted in normalise_name(name)]
+        if not names:
+            raise UsageError(f"no 2026 electorate matches {args.name!r}; the names are: {', '.join(links)}")
         if len(names) > MAX_ELECTORATES:
             raise UsageError(f"{args.name!r} matches {len(names)} electorates; give a fuller name: {', '.join(names)}")
         found = []
-        if names:
-            winners = {row["electorate"]: row for row in pages.parse_successful_candidates(fetch_page(pages.CANDIDATES_URL), pages.CANDIDATES_URL, retrieved_at)}
-            if len(names) > args.limit:
-                notes.append(f"Showing {args.limit} of {len(names)} matching electorates; raise --limit for the rest.")
-            for name in names[: args.limit]:
-                record = pages.parse_electorate(fetch_page(links[name]), name, links[name], retrieved_at)
-                winner = winners.get(name)
-                if winner is None or winner["candidate"] != record["winning_candidate"]["candidate"]:
-                    raise ValueError(f"2026 pages disagree about who won {name}")
-                record["winning_candidate"]["party"] = winner["party"]
-                found.append(record)
-            notes.append("The results pages do not give losing candidates' parties or turnout.")
+        winners = {row["electorate"]: row for row in pages.parse_successful_candidates(fetch_page(pages.CANDIDATES_URL), pages.CANDIDATES_URL, retrieved_at)}
+        if len(names) > args.limit:
+            notes.append(f"Showing {args.limit} of {len(names)} matching electorates; raise --limit for the rest.")
+        for name in names[: args.limit]:
+            record = pages.parse_electorate(fetch_page(links[name]), name, links[name], retrieved_at)
+            winner = winners.get(name)
+            if winner is None or winner["candidate"] != record["winning_candidate"]["candidate"]:
+                raise ValueError(f"2026 pages disagree about who won {name}")
+            record["winning_candidate"]["party"] = winner["party"]
+            found.append(record)
+        notes.append("The results pages do not give losing candidates' parties or turnout.")
         return found, url, pages.page_status(html), notes
     except pages.ChallengePage as exc:
         raise ResultsBlocked(url) from exc
@@ -210,7 +212,10 @@ def main() -> int:
             else:
                 rows = parse_winning_candidates(text, source_url, retrieved_at)
             if args.command == "electorate":
-                rows = [row for row in rows if args.name.casefold() in str(row["electorate"]).casefold()]
+                wanted = normalise_name(args.name).removesuffix(" electorate")
+                rows = [row for row in rows if wanted and wanted in normalise_name(str(row["electorate"]))]
+                if not rows:
+                    raise UsageError(f"no {args.year} electorate matches {args.name!r}; names and boundaries change between elections")
                 winner_url, winner_text = fetch_results_export(args.year, "winning-electorate-candidates.csv")
                 winners = parse_winning_candidates(winner_text, winner_url, retrieved_at)
                 data = [
@@ -246,7 +251,7 @@ def main() -> int:
     except ResultsBlocked as exc:
         print(json.dumps({"error":"blocked","url":exc.url,"message":str(exc)}, allow_nan=False), file=sys.stderr); return 4
     except NotPublished as exc:
-        print(json.dumps({"error":"not_published_yet","message":str(exc)}, allow_nan=False), file=sys.stderr); return 7
+        print(json.dumps({"error":"not_available","message":str(exc)}, allow_nan=False), file=sys.stderr); return 7
     except ExportNotFound as exc:
         # Permanent source drift, not an outage: exit 6 so callers and smokes cannot read it as transient.
         print(json.dumps({"error":"export_not_found","http_status":404,"tried_urls":exc.urls,"message":str(exc)}, allow_nan=False), file=sys.stderr); return 6

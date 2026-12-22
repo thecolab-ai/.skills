@@ -234,6 +234,11 @@ UNSETTLED = [
     f"(1) Section 10 comes into force 6 months after {ROYAL}. (2) The rest of this Act comes into force on the day after {ROYAL}.",
     f"1 Section 10 comes into force on the day that is 28 days after {ROYAL}. 2 The rest of this Act comes into force on the day after {ROYAL}.",
     f"This Act comes into force 1 month after {ROYAL}.",
+    f"Section 5 comes into force on 2 December 2026, and section 10 comes into force 6 months after {ROYAL}. The rest of this Act comes into force on 2 December 2026.",
+    "This Act comes into force on 2 December 2026. However, section 10 does not come into force until 1 July 2027.",
+    "The provisions of this Act, other than Part 2, come into force on 2 December 2026.",
+    "This Act (except the last Part) comes into force on 2 December 2026.",
+    "This Act comes into force on 31 February 2026.",
     f"This Act comes into force on the day after {ROYAL}, except section 10, which comes into force six months later.",
     "This Act, except section 10, comes into force on 2 December 2026.",
     "This Act (except section 10) comes into force on 2 December 2026.",
@@ -259,6 +264,8 @@ SETTLED = [
     f"Section 10 comes into force 2 weeks after {ROYAL}. The rest of this Act comes into force on the day after {ROYAL}.",
     "(1) The following provisions come into force on 2 December 2026: (a) section 4: (b) sections 5 and 10(2): "
     "(2) The rest of this Act comes into force on 3 December 2026.",
+    f"1 Sections 5 , 6 , and 7 , subparts 1 to 3 of Part 6, and Schedules 10 and 11 come into force on the day after {ROYAL}. 2 The rest of this Act comes into force on 3 December 2026.",
+    "Section 10 comes into force on 2 December 2026, and the rest of this Act comes into force on 3 December 2026.",
     "Except as provided in subsection (2), this Act comes into force on 2 December 2026. (2) Section 10 comes into force on 3 December 2026.",
     "This Act may be cited as the Example Act 1962, and shall come into force on the 1st day of April 1962.",
     "These regulations come into force on the 28th day after the date of their notification in the Gazette.",
@@ -277,6 +284,9 @@ def check_only_a_settled_start_is_in_force() -> None:
     start, filler = ("2", "Commencement", SETTLED[0]), [(str(n), "Duty", "A person must comply.") for n in range(3, 10)]
     late = ("20", "Commencement of Part 3", "Part 3 comes into force 1 year after the date of Royal assent.")
     assert status_of(act_xml(start, *filler, ("10", "Duty", "A person must comply."), late)) == "commencement_unconfirmed"
+    for heading in ("When Part 3 starts", "Application"):
+        elsewhere = ("20", heading, "Part 3 comes into force on 1 July 2027.")
+        assert status_of(act_xml(start, *filler, ("10", "Duty", "A person must comply."), elsewhere)) == "commencement_unconfirmed", heading
     own = ("10", "Duty", "A person must comply. This section comes into force on 1 July 2027.")
     assert status_of(act_xml(start, *filler, own)) == "commencement_unconfirmed"
     assert status_of(act_xml(start, *filler, own), "9") == "in_force"

@@ -25,6 +25,7 @@ from treasury_workbooks import (  # noqa: E402
     resolve_publication,
     search_appropriations,
     select_charts_workbook,
+    without_shared_forecast,
 )
 
 ALLOWED = {"treasury.govt.nz", "www.treasury.govt.nz"}
@@ -197,14 +198,18 @@ def main():
                 before_body, before, before_url, stamp
             )
             after_rows = parse_key_indicators(after_body, after, after_url, stamp)
-            data = compare_key_indicators(before_rows, after_rows, args.limit)
+            compared = compare_key_indicators(before_rows, after_rows)
+            data = compared[: args.limit]
             _, not_compared = align_definitions(before_rows, after_rows)
+            not_compared += without_shared_forecast(before_rows, after_rows)
 
         warnings = list(WARN)
         if args.command == "compare":
             warnings.append(
                 "Compare includes only shared key-indicator definitions, units, period basis and forecast periods. A reworded line is matched only if it is on the skill's checked list of renames."
             )
+            if len(compared) > len(data):
+                warnings.append(f"PARTIAL: showing {len(data)} of {len(compared)} comparisons; raise --limit.")
             warnings.extend(
                 f"Not compared: {row['measure_key']} ({row['reason']})" for row in not_compared
             )
@@ -224,6 +229,8 @@ def main():
         if args.command == "compare":
             envelope["meta"]["not_compared"] = not_compared
             if not args.json:
+                if len(compared) > len(data):
+                    print(f"PARTIAL: showing {len(data)} of {len(compared)} comparisons; raise --limit.", file=sys.stderr)
                 for row in not_compared:
                     print(f"Not compared: {row['measure_key']} ({row['reason']})", file=sys.stderr)
         if args.command == 'forecast' and data:

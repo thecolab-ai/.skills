@@ -203,9 +203,10 @@ class TableLinkParser(HTMLParser):
                 url = urllib.parse.urljoin(MOJ_TABLES_URL, href)
                 # The page styles some titles as plain text, so a second workbook
                 # under one heading is a different topic: name it from its link.
-                own_topic = topic_from_link(link_text) if self._topic_used else ""
+                # If the link does not name one, show the link itself rather than the heading.
+                heading = topic_from_link(link_text) if self._topic_used else self.topic
                 self._topic_used = True
-                topic = own_topic or self.topic or link_text or urllib.parse.unquote(url.rsplit("/", 1)[-1])
+                topic = heading or link_text or urllib.parse.unquote(url.rsplit("/", 1)[-1])
                 period = parse_period(url, topic)
                 self.links.append(
                     {

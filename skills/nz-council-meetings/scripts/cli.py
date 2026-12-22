@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+import re
 import sys
 import time as clock
 from datetime import date, datetime, timedelta, timezone
@@ -335,10 +336,15 @@ def cmd_meetings(args: argparse.Namespace) -> dict[str, Any]:
     return result_envelope(shown, {**base_meta(checked), **scope})
 
 
+def plain_words(text: str) -> list[str]:
+    """Words without case, macrons or punctuation, so "long-term" finds "Long Term"."""
+    return re.findall(r"[a-z0-9]+", re.sub(r"['\u2018\u2019]", "", ic.fold(text)))
+
+
 def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
-    words = ic.fold(args.query).split()
-    if not words:
-        raise CliError(2, "give at least one word to search for")
+    words = plain_words(args.query)
+    if not words or any(c.isalpha() and not plain_words(c) for c in args.query):
+        raise CliError(2, "give at least one word to search for, in Latin letters")
     fetcher, checked, meetings, scope = gather(args)
     results: list[dict[str, Any]] = []
     pdf_only: list[dict[str, Any]] = []
@@ -348,7 +354,7 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
         agendas = [d for d in meeting["documents"] if d["type"] == "agenda"]
         about = {k: meeting[k] for k in ("council", "council_name", "committee", "date", "status")}
         if not agendas:
-            no_agenda += 1
+            no_agenda += meeting["entry_type"] != "released_document"
             continue
         pages = [d["url"] for d in agendas if d["format"] == "html"]
         if not pages:
@@ -369,7 +375,8 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
             continue
         searched += 1
         for item in items:
-            if all(word in ic.fold(item["title"]) for word in words):
+            title = " ".join(plain_words(item["title"]))
+            if all(word in title for word in words):
                 results.append({
                     **about, "start": meeting["start"], "utc_offset": meeting["utc_offset"],
                     "item_title": item["title"], "item_url": item["url"], "agenda_url": pages[0],
@@ -383,12 +390,14 @@ def cmd_search(args: argparse.Namespace) -> dict[str, Any]:
     }
     if pdf_only:
         scope["warnings"].append(f"{len(pdf_only)} agenda(s) are published only as PDF. Their text was not searched; see pdf_only_not_searched for links.")
+    if no_agenda:
+        scope["warnings"].append(f"{no_agenda} meeting(s) in this range have no agenda link, so what they covered was not searched.")
     if unread:
         scope["warnings"].append(f"{len(unread)} agenda(s) could not be read; see agendas_not_read.")
     if beyond_limit:
         scope["warnings"].append(f"{beyond_limit} more agenda(s) were not opened; raise --max-agendas (up to 60) or narrow the search.")
     scope["warnings"].append("Only item titles were searched, not report text, attachments or minutes.")
-    scope["complete"] = scope["complete"] and not (pdf_only or unread or beyond_limit)
+    scope["complete"] = scope["complete"] and not (pdf_only or unread or beyond_limit or no_agenda)
     if not searched and unread and not pdf_only:
         raise CliError(5, f"no agenda could be read: {unread[0]['message']}")
     return result_envelope(results, {**base_meta(checked), **scope})

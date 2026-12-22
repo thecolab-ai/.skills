@@ -485,7 +485,9 @@ def commencement_settled(text: str, assent: dt.date | None, today: dt.date) -> b
     """
     text = ASIDE.sub("", re.sub(r"\s+([,.:;)])", r"\1", normalise_text(text)))
     text = re.sub(rf"({INSTRUMENT}) may be cited as the [^.]*? and (?={STARTS})", r"\1 ", text, flags=re.I)
-    text = re.sub(rf"(?<=,) (?:and|but) (?=[^,.;:]*{STARTS})|,? except that (?=[^,.;:]*{STARTS})|[:;] (?:and )?(?=[^.;:]*{STARTS})", ". ", text)
+    text = re.sub(rf",? except that (?=[^,.;:]*{STARTS})|[:;] (?:and )?(?=[^.;:]*{STARTS})", ". ", text)
+    # ", and" joins two starts only if one has been stated already; otherwise it ends a list of provisions.
+    text = re.sub(rf"({STARTS}[^.]*?), (?:and|but) (?=[^,.;:]*{STARTS})", r"\1. ", text)
     whole, starts, points_to_subsection = 0, 0, False
     for sentence in re.split(r"\.\s+", text.rstrip(".:; ")):
         sentence = re.sub(r"^(?:\(?\d+[A-Z]*\)? (?=[A-Z]))?(?:However, ?\u2014? ?)?", "", sentence.strip(" ,"))
@@ -529,7 +531,11 @@ def commencement_info(root: ET.Element, today: dt.date) -> dict[str, Any] | None
         content = prov.find("prov.body")
         text = comparable_text(content if content is not None else prov)
         named = "commencement" in (child_text(prov, "heading") or "").lower()
-        if (named and index < 4) or ((named or index < 4) and START_SENTENCE.search(text)):
+        starts = START_SENTENCE.findall(text)
+        # Further on, "takes effect" is mostly about notices and orders, and "This section comes into force ..."
+        # speaks only for itself; provision_status reads that.
+        others = [found for found in starts if re.search(r"into (?:force|operation)$", found) and not re.search(r"\bThis (?:sub)?(?:section|clause|regulation|rule|part)\b", found, re.I)]
+        if (named or starts) if index < 4 else others:
             clauses.append(prov)
             texts.append(text)
     if not clauses:

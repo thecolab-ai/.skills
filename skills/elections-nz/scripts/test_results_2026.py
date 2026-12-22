@@ -103,7 +103,12 @@ class Results2026(unittest.TestCase):
         row = json.loads(out)["data"][0]
         self.assertEqual(row["winning_candidate"], {"candidate": "EXAMPLE, Aroha", "valid_votes": 60, "majority": 15, "party": "Example Party"})
         self.assertIsNone(row["turnout"])
-        self.assertEqual(run(["electorate", "Nowhere", "--year", "2026"])[0], 0)
+        for name in ("Hon Aroha Example", "Aroha Example MP", "Rt Hon Dr Example"):
+            self.assertTrue(json.loads(run(["candidate", name, "--year", "2026", "--json"])[1])["data"], name)
+        self.assertEqual(json.loads(run(["electorate", "Otahuhu electorate", "--year", "2026", "--json"])[1])["data"], [row])
+        code, out, err = run(["electorate", "Otahuhuu", "--year", "2026", "--json"])
+        self.assertEqual((code, out), (2, ""))
+        self.assertIn("no 2026 electorate matches", err)
         code, _, err = run(["electorate", "Seat", "--year", "2026"])
         self.assertEqual(code, 2)
         self.assertIn("matches 67 electorates", err)
@@ -122,9 +127,16 @@ class Results2026(unittest.TestCase):
         # The site's ordinary pages carry a challenge script; that alone is not a block.
         self.assertEqual(run(["results", "--year", "2026"], answer=OVERALL + "<script src='/cdn-cgi/challenge-platform/main.js'></script>")[0], 0)
 
-    def test_turnout_is_not_published_yet(self):
+    def test_unknown_electorate_in_earlier_years_is_an_error(self):
+        turnout = (Path(__file__).resolve().parents[1] / "tests/fixtures/turnout.csv").read_text(encoding="utf-8")
+        code, out, err = run(["electorate", "Nowhere", "--year", "2023", "--json"], answer=turnout)
+        self.assertEqual((code, out), (2, ""), err)
+        self.assertIn("no 2023 electorate matches", err)
+
+    def test_turnout_is_not_on_these_pages(self):
         code, out, err = run(["turnout", "--year", "2026", "--json"])
-        self.assertEqual((code, out, json.loads(err)["error"]), (7, "", "not_published_yet"))
+        self.assertEqual((code, out, json.loads(err)["error"]), (7, "", "not_available"))
+        self.assertIn("has not checked", json.loads(err)["message"])
 
 
 if __name__ == "__main__":

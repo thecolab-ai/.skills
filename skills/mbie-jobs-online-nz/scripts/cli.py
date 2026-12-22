@@ -24,7 +24,7 @@ def parse_input_date(value,option):
  return parsed
 def select(rows,column,term,what):
  """Rows whose label contains the term; an unknown label is an error, not an empty success."""
- found=[r for r in rows if term.casefold() in r[column].casefold()]
+ found=[r for r in rows if term.casefold()==r[column].casefold()] or [r for r in rows if term.casefold() in r[column].casefold()]
  if not found:raise LookupError(f"no {what} matches {term!r}; published values: {', '.join(sorted({r[column] for r in rows}))}")
  return found
 def main():

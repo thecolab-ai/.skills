@@ -818,7 +818,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     reg = sub.add_parser("register", help="Housing register: how many are waiting, by area, priority or bedrooms (MSD)")
     reg.add_argument("--area", help="Area name, e.g. 'Far North District'")
-    reg.add_argument("--type", choices=("ta", "auckland-board"), default="ta", help="Kind of area (default ta: district or city council)")
+    reg.add_argument("--type", choices=("ta", "auckland-board"), help="Kind of area (default ta: district or city council)")
     reg.add_argument("--by", choices=("priority", "bedrooms", "area"), help="Break the Housing Register down")
     reg.add_argument("--trend", action="store_true", help="Include every period in the file")
     reg.add_argument("--json", action="store_true", help="Emit machine-readable JSON")

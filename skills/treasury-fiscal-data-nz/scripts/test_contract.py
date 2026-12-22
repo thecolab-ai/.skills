@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Deterministic repository contract test for this skill."""
+import contextlib
 import io
 import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT / "lib"))
@@ -56,6 +58,32 @@ class RewordedLine(unittest.TestCase):
 
     def test_line_in_one_publication_only_is_reported(self):
         self.assertEqual(self.left_out(PRE_ELECTION), {"obegal": "published only in the later publication"})
+
+    def test_line_without_a_shared_forecast_is_reported(self):
+        from treasury_workbooks import without_shared_forecast
+        after = records(BUDGET)
+        for row in after:
+            if row["measure"] == "CPI inflation" and row["forecast_status"] == "forecast":
+                row["period"] = "2031-06-30"
+        self.assertEqual({row["measure"] for row in compare_key_indicators(records(BUDGET), after)}, {"OBEGALx"})
+        self.assertEqual([(row["measure_key"], row["reason"]) for row in without_shared_forecast(records(BUDGET), after)],
+                         [("cpi inflation", "no forecast period is in both publications")])
+        self.assertEqual(without_shared_forecast(records(BUDGET), records(BUDGET)), [])
+
+    def test_clipped_comparison_is_labelled(self):
+        import cli
+        publication, workbook = {"title": "x", "url": "https://www.treasury.govt.nz/x"}, {"url": "https://www.treasury.govt.nz/x.xlsx"}
+        out = io.StringIO()
+        with mock.patch.object(cli, "get_publications", return_value=("", [])), mock.patch.object(cli, "resolve_publication", return_value=publication), \
+                mock.patch.object(cli, "get_resources", return_value=[]), mock.patch.object(cli, "select_charts_workbook", return_value=workbook), \
+                mock.patch.object(cli.nzfetch, "fetch_bytes", return_value=(b"", "", "x")), \
+                mock.patch.object(cli, "parse_key_indicators", side_effect=[records(BUDGET), records(PRE_ELECTION)]), \
+                mock.patch.object(sys, "argv", ["cli.py", "compare", "--from", "a", "--to", "b", "--limit", "1", "--json"]), \
+                contextlib.redirect_stdout(out):
+            self.assertEqual(cli.main(), 0)
+        payload = json.loads(out.getvalue())
+        self.assertEqual(len(payload["data"]), 1)
+        self.assertTrue(any("showing 1 of 2" in line for line in payload["warnings"]), payload["warnings"])
 
     def test_nothing_comparable_is_an_error(self):
         with self.assertRaises(ComparisonError):

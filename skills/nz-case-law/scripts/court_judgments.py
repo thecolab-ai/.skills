@@ -24,6 +24,25 @@ def text_matches_query(text: str, query: str):
     return bool(needles) and all(token in haystack for token in needles)
 
 
+def identifier_key(text) -> str:
+    """"[2011] NZSC 158", "2011 nzsc 158" and "SC63/2010" / "SC 63/2010" compare as the same thing."""
+    return "".join(normalised_tokens(str(text or "")))
+
+
+def identifiers(row: dict) -> set:
+    """Every citation and file number the case record shows, including the judgments listed on its page."""
+    decisions = row.get("decisions") or []
+    values = [row.get("citation"), row.get("case_number"), *(item.get("citation") for item in decisions)]
+    return {key for value in values if (key := identifier_key(value))}
+
+
+def record_text(row: dict) -> str:
+    fields = ("case_name", "citation", "case_number", "summary", "result", "search_excerpt", "case_page_url")
+    decisions = row.get("decisions") or []
+    return " ".join([*(str(row.get(field) or "") for field in fields),
+                     *(f"{item.get('citation') or ''} {item.get('title') or ''}" for item in decisions)])
+
+
 def judge_match_evidence(text: str, query: str):
     """Return published judge-context evidence, never a bare name hit."""
     tokens = normalised_tokens(query)

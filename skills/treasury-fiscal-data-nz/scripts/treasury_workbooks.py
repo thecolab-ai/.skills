@@ -583,10 +583,26 @@ def align_definitions(
     return shared, not_compared
 
 
+def without_shared_forecast(
+    before: list[dict[str, object]], after: list[dict[str, object]]
+) -> list[dict[str, object]]:
+    """Comparable indicators that still give no row, because no forecast period is in both publications."""
+
+    def forecasts(records: list[dict[str, object]]) -> set[tuple[str, str]]:
+        return {(str(row["measure_key"]), str(row["period"])) for row in records if row["forecast_status"] == "forecast"}
+
+    compared = {key for key, _ in forecasts(before) & forecasts(after)}
+    return [
+        {"measure_key": key, "reason": "no forecast period is in both publications"}
+        for key in align_definitions(before, after)[0]
+        if key not in compared
+    ]
+
+
 def compare_key_indicators(
     before: list[dict[str, object]],
     after: list[dict[str, object]],
-    limit: int = 100,
+    limit: int | None = None,
 ) -> list[dict[str, object]]:
     """Compare shared forecast definitions and periods without fuzzy alignment."""
 

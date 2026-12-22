@@ -26,7 +26,7 @@ def fold(value: str) -> str:
 
 def matches_member_name(member_name: str, query: str) -> bool:
     """True when every word of the query is in the name, in either order and with or without macrons."""
-    words = set(fold(query).split())
+    words = set(fold(query).split()) - {"rt", "hon", "dr", "sir", "dame", "mr", "mrs", "ms", "miss", "mp"}  # the list has no titles
     return bool(words) and words <= set(fold(member_name).split())
 
 
@@ -72,6 +72,6 @@ def find_party(members: list[dict[str, str]], query: str) -> list[dict[str, str]
 
 
 def find_electorate(members: list[dict[str, str]], query: str) -> list[dict[str, str]]:
-    wanted = fold(query)
+    wanted = fold(query).removesuffix(" electorate")
     exact = [member for member in members if fold(member["electorate"]) == wanted]
     return exact or [member for member in members if wanted and member["member_type"] == "electorate" and wanted in fold(member["electorate"])]

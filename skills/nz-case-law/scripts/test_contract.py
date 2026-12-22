@@ -63,6 +63,29 @@ def check_empty_result_is_explained():
         assert code == 6 and not data and "source_schema_failure" in err, (code, data, err)
 
 
+def check_a_judgment_on_the_page_read_is_found():
+    for argv in (["citation", "[2011] NZSC 158"], ["citation", "2011 NZSC 158"], ["judgment", "[2011] NZSC 158"], ["search", "[2011] NZSC 158"],
+                 ["judgment", "SC63/2010"], ["judgment", "SC 63/2010"]):
+        code, data, err = run_cli(argv, SEARCH)
+        assert code == 0 and "SC 63/2010" in [row.get("case_number") for row in data["data"]], (argv, data.get("data"), err)
+    code, data, _ = run_cli(["citation", "[2011] NZSC 15"], SEARCH)
+    assert data["data"] == [] and any("do not show that citation" in note for note in data["warnings"]), data["warnings"]
+
+
+def check_clipped_or_unread_cases_are_not_complete():
+    page = (FIXTURES / "search-judicial-review.html").read_text(encoding="utf-8")
+    small = page.replace("4365", str(page.count("<article")))
+    whole = {"/search/SearchForm": small, "/cases/": "case-information-page.html"}
+    code, data, _ = run_cli(["search", "judicial review"], whole)
+    assert code == 0 and data["coverage"]["complete"] is True, data["coverage"]
+    code, data, _ = run_cli(["search", "judicial review", "--limit", "1"], whole)
+    assert data["coverage"]["complete"] is False and any("Showing 1 of 2" in note for note in data["warnings"]), data["warnings"]
+    code, data, _ = run_cli(["search", "Tannadyce tax"], {"/search/SearchForm": small})
+    assert code == 0 and data["coverage"]["complete"] is False, data["coverage"]
+    assert any("could not be read; they may match" in note for note in data["warnings"]), data["warnings"]
+    assert not any("do not show" in note for note in data["warnings"]), data["warnings"]
+
+
 def check_supreme_court_names():
     pages = {"start=10": "<div>later page failed</div>", "judgments-supreme": "judgments-supreme.html"}
     code, data, err = run_cli(["recent", "--court", "NZSC", "--limit", "2"], pages)
@@ -73,7 +96,8 @@ def check_supreme_court_names():
 
 if __name__ == "__main__":
     status = run_contract_test(Path(__file__).resolve().parents[1])
-    for check in (check_common_search_is_not_empty, check_empty_result_is_explained, check_supreme_court_names):
+    for check in (check_common_search_is_not_empty, check_empty_result_is_explained, check_a_judgment_on_the_page_read_is_found,
+                  check_clipped_or_unread_cases_are_not_complete, check_supreme_court_names):
         try:
             check()
             print(f"[PASS] {check.__name__}")

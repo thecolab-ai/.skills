@@ -63,6 +63,8 @@ def parse_period(raw: Any) -> str | None:
     match = re.fullmatch(r"([A-Za-z]{3,9})[-_ ]?'?(\d{4}|\d{2})", value)
     if match:
         name, year = match.group(1).lower(), int(match.group(2))
+        if len(match.group(2)) == 4 and not 2000 <= year <= 2099:
+            return None  # periods keep two digits, so 1926 would read as 2026
         full = [dt.date(2000, i, 1).strftime("%B").lower() for i in range(1, 13)]
         for index, month in enumerate(full, start=1):
             if name in (month, month[:3]) or (name == "sept" and index == 9):

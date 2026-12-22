@@ -140,7 +140,9 @@ class Registers(unittest.TestCase):
                  (("fsp-get", "550746"), {"record": PAGES["fsp-record"].replace("FSP550746", "FSP1")}),
                  (("fsp-get", "550746"), {"services": services.replace("serviceGroupName", "renamed")}),
                  (("fsp-get", "550746"), {"services": services.replace("appRecordServiceInformation", "renamed")}),
-                 (("society-get", "227038", "--officers"), {"record": PAGES["society-record"].replace("Officers", "People")})]
+                 (("society-get", "227038", "--officers"), {"record": PAGES["society-record"].replace("Officers", "People")}),
+                 (("society-get", "227038", "--officers"), {"officers": PAGES["society-officers"].replace("activeOfficers", "currentOfficers")}),
+                 (("society-get", "227038", "--officers"), {"officers": PAGES["society-officers"].replace("RoleSubType", "RoleKind")})]
         for argv, changes in cases:
             with self.subTest(argv=argv, changes=list(changes)):
                 code, payload = self.run_cli(*argv, **changes)

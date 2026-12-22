@@ -65,6 +65,11 @@ def type_path(value: object) -> str:
     return re.sub(r"[^A-Za-z]", "", str(value or ""))
 
 
+def has_closed(closing_date: str | None, closing_at: str | None) -> bool:
+    now = datetime.now(NZ)
+    return datetime.fromisoformat(closing_at) < now if closing_at else bool(closing_date) and closing_date < now.date().isoformat()
+
+
 def normalise(row: dict, stamp: str, kind: str) -> dict[str, object]:
     """One search row. ``kind`` is submissions, business or reports."""
     feed_id = row.get("id")
@@ -83,7 +88,7 @@ def normalise(row: dict, stamp: str, kind: str) -> dict[str, object]:
         "date": {"submissions": closing_date, "reports": parse_date(row.get("publicationDate"))}.get(kind),
         "closing_date": closing_date, "closing_at": closing_at, "timezone": timezone,
         "closing_date_note": "no closing date has been set" if kind == "submissions" and closing_date is None else None,
-        "status": "open" if kind == "submissions" else None,
+        "status": ("closed" if has_closed(closing_date, closing_at) else "open") if kind == "submissions" else None,
         "document_url": f"{SITE}/download/SelectCommitteeReport/{attachment}" if kind == "reports" and attachment else None,
         "source_url": f"{SITE}/{pages.get(kind, f'v/0/{feed_id}')}", "retrieved_at": stamp,
     }
@@ -103,7 +108,7 @@ def normalise_call(detail: dict, stamp: str) -> dict[str, object]:
         raise ValueError("call for submissions does not say whether it has closed")
     body = detail.get("descriptionHtml") or {}
     return {
-        **record, "status": "closed" if expired else "open", "opening_date": parse_date(detail.get("openingDateNz")),
+        **record, "status": "closed" if expired else record["status"], "opening_date": parse_date(detail.get("openingDateNz")),
         "description": plain_text(body.get("body")), "contact_email": detail.get("contactEmail") or None,
         "links": [{"title": link.get("displayName"), "url": link["uri"]} for link in detail.get("relatedLinks") or [] if str(link.get("uri", "")).startswith("https://")],
     }

@@ -209,9 +209,25 @@ def test_area_names_are_matched_never_guessed() -> None:
     assert code == 0 and data["area"] == "Far North District" and data["total_recipients"] == 6255, err
     code, data, _ = run(FakeMSD(), "area", "Opotiki")
     assert code == 0 and data["area"] == "Ōpōtiki District"
-    for wanted, message in (("Hutt", "ambiguous"), ("Narnia", "unknown"), ("Total", "unknown")):
+    # "North" is part of one name only, but it is not that district's name.
+    for wanted, message in (("Hutt", "Lower Hutt City, Upper Hutt City"), ("North", "Similar names: Far North District"), ("Narnia", "unknown"), ("Total", "unknown")):
         code, data, err = run(FakeMSD(), "area", wanted)
         assert code == 2 and message in err and data["results"] == [], (wanted, err)
+
+
+def test_years_outside_this_century_and_unreadable_counts_are_refused() -> None:
+    for quarter in ("Sep 1926", "September 2126"):
+        code, data, err = run(FakeMSD(), "main-benefits", "--quarter", quarter)
+        assert code == 2 and data["results"] == [], (quarter, err)
+    cli = _load_cli()
+    good = b"Quarter,Benefit_Group,Count\nDec_19,X,1\n"
+    for body, expected in ((good, None), (good + b"Dec_19,Y,S\n", 6), (good + b"Dec_19,Y,\n", 6)):
+        with mock.patch.object(cli.nzfetch, "fetch_bytes", return_value=(body, "text/csv", "x")):
+            try:
+                rows, _ = cli.fetch_csv_rows("x", required_columns={"Count"})
+                assert expected is None and len(rows) == 1, body
+            except SystemExit as exc:
+                assert exc.code == expected, (body, exc.code)
 
 
 def test_sanctions_and_monthly() -> None:

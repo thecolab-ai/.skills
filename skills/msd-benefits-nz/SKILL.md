@@ -86,7 +86,7 @@ python3 skills/msd-benefits-nz/scripts/cli.py list-quarters --json
 - From 2020 MSD does not publish cross-tabulations. Ask for one breakdown at a time; two exit `7`.
 - "Other Main Benefits" includes Youth Payment in area figures, and in `trend` from Mar_20 only. The output says so.
 - Sanctions are counted during a quarter. Traffic light colours are counted at its end.
-- Area names are matched exactly or as a unique part of a name. Anything else exits `2` with the options. "Auckland" differs by area type, so check the `area` in the answer.
+- Area names must match, with or without "District", "City", "Council" or "Region". Anything else exits `2` with similar names or the options. "Auckland" differs by area type, so check the `area` in the answer.
 - `warnings` says when the newest release looks too old. A changed layout exits `6`.
 
 ## Terms

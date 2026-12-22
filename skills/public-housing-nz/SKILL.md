@@ -86,7 +86,7 @@ python3 skills/public-housing-nz/scripts/cli.py <command> [flags]
 
 - `register [--json]` - the three register totals for the newest month; `--trend` adds the earlier months
 - `register --by priority|bedrooms|area [--type ta|auckland-board] [--trend] [--json]` - Housing Register breakdown, newest quarter
-- `register --area NAME [--type ta|auckland-board] [--by priority|bedrooms] [--json]` - one area; without `--by` it includes the five-year series
+- `register --area NAME [--type ta|auckland-board] [--by priority|bedrooms] [--json]` - one area; without `--by` it includes the five-year series. The name must match, with or without "District" or "City"; a region such as Otago is refused
 - `emergency-housing [--trend] [--json]` - national, newest month
 - `emergency-housing --area NAME [--json]` - one council area, newest quarter
 - `datasets [--query Q] [--limit N] [--json]` - list HUD housing datasets/resources via CKAN package_search (format + last-modified)

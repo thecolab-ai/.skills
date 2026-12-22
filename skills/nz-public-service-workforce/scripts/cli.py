@@ -123,10 +123,16 @@ def contractors(args) -> tuple[list[dict], dict]:
         rows = [row for row in rows if int(row["period_end"][:4]) >= args.start]
         if not rows:
             raise InputError(f"no figures from {args.start}; the file runs from 2018 to {latest}")
+    gaps = {}
+    if args.start is not None:
+        for row in rows:
+            gaps[row["agency"]] = min(row["period_end"], gaps.get(row["agency"], "9"))
+        gaps = {agency: first for agency, first in gaps.items() if int(first[:4]) > args.start}
     totals = [row for row in rows if row["group"] == workforce.TOTAL_GROUPS]
     rows = [row for row in rows if row["group"] != workforce.TOTAL_GROUPS] + totals
     return rows, meta_for(url, SIZE_PAGE, latest, unit="NZD", note=" ".join(
-        [SPEND_NOTE, *([TOTAL_NOTE] if totals else []), MACRONS]))
+        [*([f"The file has no {args.start} figures for {len(gaps)} of these; the first are: "
+            + ", ".join(f"{agency} {first}" for agency, first in list(gaps.items())[:5]) + "."] if gaps else []), SPEND_NOTE, *([TOTAL_NOTE] if totals else []), MACRONS]))
 
 
 def pay(args, kind: str) -> tuple[list[dict], dict]:

@@ -140,6 +140,8 @@ def test_area_returns_real_numbers() -> None:
     assert ps.staleness(published, datetime(2027, 1, 30, tzinfo=timezone.utc)) is None
     assert "days ago" in ps.staleness(published, datetime(2027, 6, 1, tzinfo=timezone.utc))
     assert "All" not in rows and p["data"]["workbook_published"] == "2026-12-17"
+    for name in ("Waitemat\u0101", "waitemata police district", "Counties Manukau"):
+        assert run("area", name, "--year", "2025")[0] == 0, name
     rc, p = run("area", "New Zealand", "--year", "2025")
     assert rc == 0 and [r["count"] for r in p["data"]["rows"]] == [359718], "the 'All' row, not a sum of rows"
 
@@ -166,8 +168,9 @@ def test_ignored_filter_is_caught() -> None:
 def test_bad_input_and_changed_exports_fail_closed() -> None:
     for argv, message in (
         (["area", "Narnia"], "unknown police district"),
-        (["area", "Auckland", "--year", "1999"], "Available years"),
-        (["area", "an"], "ambiguous"),
+        (["area", "Auckland City", "--year", "1999"], "Available years"),
+        (["area", "Auckland", "--year", "2025"], "Similar: Auckland City. Available:"),
+        (["area", "an"], "unknown police district"),
         (["trend", "--offence", "arson"], "unknown offence"),
     ):
         rc, p = run(*argv)

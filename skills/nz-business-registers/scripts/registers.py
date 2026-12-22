@@ -326,8 +326,10 @@ def society_history(page: Node) -> tuple[list[dict], list[dict]]:
 
 def officers(page: Node) -> list[dict]:
     """Current officers as the public tab lists them: role, name and start date. No contact details."""
-    return [{"name": one(v, "individualName") or one(v, "entityName"), "role": one(v, "RoleSubType"),
-             "from": iso(one(v, "AppointedDate"))}
-            for v in (attributes(b) for b in page.find("appRecord")
-                      if b.under("-roleRecord") and any("activeOfficers" in c for c in b.classes))
-            if one(v, "RoleSubType")]
+    found = [{"name": one(v, "individualName") or one(v, "entityName"), "role": one(v, "RoleSubType"),
+              "from": iso(one(v, "AppointedDate"))}
+             for v in (attributes(b) for b in page.find("appRecord")
+                       if b.under("-roleRecord") and any("activeOfficers" in c for c in b.classes)) if v]
+    if any(not officer["name"] or not officer["role"] for officer in found):
+        raise ValueError("an officer has no name or role")
+    return found

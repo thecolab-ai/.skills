@@ -142,6 +142,30 @@ def test_bounded_modes_keep_full_text() -> None:
     assert code == 0 and [turn["debate_id"] for turn in payload["data"]] == ["2026-09-23-finance"]
 
 
+def test_quotes_titles_and_punctuation_do_not_hide_matches() -> None:
+    day = ["--date", "2026-09-23"]
+    want = run(["search", "finance", *day], feed())[1]["total"]
+    assert want
+    for query in ('"finance"', "\u201cFinance\u201d", '"minister of finance"', "finance minister"):
+        code, payload, err = run(["search", query, *day], feed())
+        assert code == 0 and payload["total"], (query, err)
+    assert run(["search", '"finance minister of"', *day], feed())[1]["total"] == 0
+    for name in ("Rt Hon Nicola Willis", "Nicola Willis MP", "Mrs Willis"):
+        assert run(["speaker", name, *day], feed())[1]["total"] == 1, name
+    for argv in (["speaker", "Nicola Wilis", *day], ["speaker", "Nicola Wilis", "--sittings", "1"]):
+        code, _, err = run(argv, feed())
+        assert code == 2 and "no MP matching" in err["message"], (argv, err)
+    # Known, or a presiding officer, but silent that day: a real answer of none.
+    for name in ("Craig Foss", "Smith", "Madam Speaker"):
+        code, payload, err = run(["speaker", name, *day], feed())
+        assert code == 0, (name, err)
+    bill = {**DEBATE, "title": "Children\u2019s Commissioner (2025\u201326) Bill"}
+    code, payload, _ = run(["bill", "Children's Commissioner (2025-26) Bill"], feed([bill]))
+    assert code == 0 and payload["total"] == 1, payload
+    code, payload, _ = run(["bill", "Commissioner of Children Bill"], feed([bill]))
+    assert payload["total"] == 0 and any("mention" in note for note in payload["warnings"]), payload["warnings"]
+
+
 def test_invalid_input_never_reaches_the_network() -> None:
     offline = AssertionError("must not fetch")
     for argv in (["oral-questions", "--date", "../../etc"], ["search", "x", "--date", "2026-02-30"], ["search", "x", "--from", "yesterday"],

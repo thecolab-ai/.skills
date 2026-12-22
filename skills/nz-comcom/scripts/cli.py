@@ -473,19 +473,33 @@ def words(text: str) -> list[str]:
     return [_NAME_FORMS.get(word, word) for word in re.findall(r"[a-z0-9]+", folded)]
 
 
-def matches_keyword(text: str, keyword: str) -> bool:
-    """True when every keyword word is in the text as a whole word (or its plural).
+def keyword_match(text: str, keyword: str) -> str | None:
+    """"phrase" when the keyword's words stand together in the text, "words_apart" when they are all there but not together.
 
+    Words apart are not a name: a page that mentions Citizens Advice and insurance is not about Citizens Insurance.
     The site's own search is fuzzy: "Downer" also returns Tower and Power.
     """
     wanted, have = words(keyword), words(text)
+    while len(wanted) > 1 and wanted[-1] in set(_NAME_FORMS.values()):
+        wanted.pop()  # "Trade Me Ltd" is the "Trade Me" on the register
     if not wanted:
-        return False
-    present = set(have) | {word + "s" for word in have} | {word[:-1] for word in have if word.endswith("s") and len(word) > 3}
-    if all(word in present for word in wanted):
-        return True
-    joined = "".join(wanted)  # "TradeMe" and "Trade Me"
-    return any("".join(have[i:j]) == joined for i in range(len(have)) for j in range(i + 1, min(i + 5, len(have)) + 1))
+        return None
+
+    def same(word: str, other: str) -> bool:
+        return word == other or word + "s" == other or (len(word) > 3 and word == other + "s")
+
+    size = len(wanted)
+    if any(all(map(same, wanted, have[i:i + size])) for i in range(len(have) - size + 1)):
+        return "phrase"
+    joined = "".join(wanted)  # "TradeMe" and "Trade Me", but not "a NZ" for "ANZ"
+    if any("".join(have[i:j]) == joined and all(len(word) > 1 for word in have[i:j])
+           for i in range(len(have)) for j in range(i + 1, min(i + 5, len(have)) + 1)):
+        return "phrase"
+    return "words_apart" if all(any(same(word, other) for other in have) for word in wanted) else None
+
+
+def matches_keyword(text: str, keyword: str) -> bool:
+    return keyword_match(text, keyword) is not None
 
 
 def card_text(card: dict[str, Any]) -> str:
@@ -599,20 +613,30 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
     unchecked: list[dict[str, Any]] = []
     loose: list[dict[str, Any]] = []
     for hit in hits:
-        if matches_keyword(card_text(hit), keyword):
+        on_card = keyword_match(card_text(hit), keyword)
+        if on_card == "phrase":
             hit["match"] = "card_text"
         elif checked < CASE_MAX_PAGE_CHECKS:
             checked += 1
-            hit["match"] = "case_page" if matches_keyword(case_page_text(fetch(hit["url"])), keyword) else "fuzzy"
+            on_page = keyword_match(case_page_text(fetch(hit["url"])), keyword)
+            hit["match"] = "case_page" if on_page == "phrase" else "words_apart" if on_page or on_card else "fuzzy"
+        elif on_card:
+            hit["match"] = "words_apart"
         else:
             hit["match"] = "unchecked"
         if hit["match"] == "fuzzy":
             loose.append(hit)
         elif hit["match"] == "unchecked":
             unchecked.append(hit)
-    found = [hit for hit in hits if hit["match"] in {"card_text", "case_page"}]
+    found = [hit for hit in hits if hit["match"] in {"card_text", "case_page", "words_apart"}]
+    apart = sum(hit["match"] == "words_apart" for hit in found)
     unread = max(total - cards_read, 0)
     notes = []
+    if apart:
+        notes.append(
+            f"{apart} case(s) marked words_apart have the words of {keyword!r}, but not together. If it is a name, those cases may "
+            "be about someone else."
+        )
     if loose:
         notes.append(
             f"The site's search also returned {len(loose)} looser hit(s) that do not contain {keyword!r}. They are left out."
@@ -629,13 +653,15 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
             f"No case register entry containing {keyword!r} was found. Some entries are titled 'Withheld', so this does not "
             "prove there is no case."
         )
+        if loose:
+            notes.append("The looser hits are listed because nothing matched: check whether one is the same business under another name.")
     return {
         "source": source,
         "site_total": total,
         "matched": len(found),
         "loose_hits_excluded": len(loose),
         "hits_not_checked": len(unchecked) + unread,
-        "complete": not unchecked and not unread and len(found) <= limit,
+        "complete": not unchecked and not unread and len(found) <= limit and (bool(found) or not loose),
         "notes": notes,
         "results": found[:limit],
         "loose_hits": [{"title": hit["title"], "url": hit["url"], "match": hit["match"]} for hit in [*loose, *unchecked]],
@@ -645,7 +671,7 @@ def find_cases(keyword: str, limit: int) -> dict[str, Any]:
 def cmd_cases(args: argparse.Namespace) -> int:
     if args.keyword is not None:
         found = find_cases(args.keyword, args.limit)
-        if not args.include_loose:
+        if not args.include_loose and found["results"]:
             del found["loose_hits"]
     else:
         source = f"{BASE}/case-register/case-register-entries/"

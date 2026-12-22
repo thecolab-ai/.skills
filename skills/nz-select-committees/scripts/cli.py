@@ -152,11 +152,11 @@ def item_detail(item_id: str, stamp: str) -> tuple[dict, dict]:
     return (normalise_call if kind == "CallForSubmissions" else normalise_item)(raw, stamp), raw
 
 
-def find_items(text: str, stamp: str, limit: int) -> tuple[list[dict], bool]:
-    """Items and open calls whose public title contains ``text``."""
+def find_items(text: str, stamp: str, kinds: tuple[str, ...]) -> tuple[list[dict], bool]:
+    """Records of these kinds whose public title contains ``text``."""
     phrase = '"' + re.sub(r"^petition:\s*", "", text, flags=re.I).replace('"', " ").strip() + '"'
     found, complete = [], True
-    for kind in ("submissions", "business"):
+    for kind in kinds:
         rows, total = search(kind, {"keyword": phrase}, 1, FEED_PAGE)
         complete = complete and total <= FEED_PAGE
         found += [record for record in (normalise(row, stamp, kind) for row in rows) if fold(text) in fold(record["title"])]
@@ -189,6 +189,9 @@ def run(args: argparse.Namespace, stamp: str) -> dict[str, object]:
     elif args.command in {"open-submissions", "closing-soon"}:
         rows, _ = search("submissions", {}, 1, FEED_PAGE)
         data = sorted((normalise(row, stamp, "submissions") for row in rows), key=lambda item: item["closing_at"] or item["closing_date"] or "9")
+        closed = sum(item["status"] == "closed" for item in data)
+        data = [item for item in data if item["status"] == "open"]
+        if closed: notes.append(f"{closed} call(s) the feed still lists have passed their closing time and are left out.")
         undated = sum(item["closing_date"] is None for item in data)
         today = datetime.now(NZ).date()
         if args.command == "closing-soon":
@@ -199,8 +202,9 @@ def run(args: argparse.Namespace, stamp: str) -> dict[str, object]:
         committee_id, name = resolve_committee(args.committee, parliament)
         notes.append(f"Matched committee: {name}.")
         chosen = parliament or current
-        if parliament is None and not _rows("business", {"selectCommittee": committee_id, "parliament": str(current)}, 1, 1)[1]:
-            chosen = current - 1
+        while parliament is None and chosen > FIRST_PARLIAMENT and not _rows("business", {"selectCommittee": committee_id, "parliament": str(chosen)}, 1, 1)[1]:
+            chosen -= 1
+        if chosen != current and parliament is None:
             notes.append(f"The feed lists no business for this committee in Parliament {current} yet, so this is Parliament {chosen}.")
         rows, total = search("business", {"selectCommittee": committee_id, "parliament": str(chosen)}, page, args.limit)
         data = [normalise(row, stamp, "business") for row in rows]
@@ -218,8 +222,10 @@ def run(args: argparse.Namespace, stamp: str) -> dict[str, object]:
             record, raw = item_detail(given, stamp); data = [record]
         elif re.fullmatch(GUID, given, re.I):
             raise LookupError("give the whole id as printed, for example Briefing/" + given)
+        elif re.search(GUID, given, re.I) or "://" in given:
+            raise LookupError("give the id as printed, for example Briefing/GUID, or words from the title; a web address is not searched")
         else:
-            data, complete = find_items(given, stamp, args.limit)
+            data, complete = find_items(given, stamp, ("submissions", "business") if args.command == "evidence" else ("submissions", "business", "reports"))
             if args.command == "evidence":
                 exact = [item for item in data if fold(item["title"]) == fold(given)]
                 data = [item for item in exact if not item["id"].startswith("CallForSubmissions/")] or exact or data
@@ -227,10 +233,15 @@ def run(args: argparse.Namespace, stamp: str) -> dict[str, object]:
                 if len(data) > 1: raise LookupError(f"{given!r} matches {len(data)} items; use one id: " + "; ".join(f"{item['id']} ({item['title'][:60]}, Parliament {item['parliament']})" for item in data[:8]))
             if len(data) == 1:
                 record, raw = item_detail(str(data[0]["id"]), stamp); data = [record]
-        if args.command == "evidence": data = [_with_evidence(data[0], raw, args.limit)]
+        if args.command == "evidence":
+            data = [_with_evidence(data[0], raw, args.limit)]
+            shown = data[0]
+            if len(shown["evidence"]) < shown["evidence_total"]: notes.append(f"Showing {len(shown['evidence'])} of {shown['evidence_total']} documents; raise --limit for more.")
         if not complete: notes.append("PARTIAL: too many mentions to check them all; use a longer title.")
+        complete = complete and all(item.get("evidence_complete", True) for item in data)
         notes += _old(data, current)
     total = len(data)
+    if total > args.limit: notes.append(f"Showing {args.limit} of {total}; raise --limit for more.")
     return {"data": data[: args.limit], "total": total, "complete": complete and total <= args.limit, "url": url, "notes": notes}
 
 

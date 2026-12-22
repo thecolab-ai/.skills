@@ -294,6 +294,10 @@ def fetch_csv_rows(
         if missing:
             die(f"schema error: CSV from {url} missing required columns: {', '.join(missing)}", code=6)
         rows = [row for row in reader if keep is None or keep(row)]
+        # These rows are added up. One that is not a number would silently make a total too small.
+        bad = next((row["Count"] for row in rows if as_int(row["Count"]) is None), None) if "Count" in headers else None
+        if bad is not None:
+            die(f"schema error: CSV from {url} has a count that is not a number: {bad!r}", code=6)
         return rows, final_url
     except csv.Error as e:
         die(f"invalid CSV from {url}: {e}", code=6)
@@ -554,6 +558,25 @@ def csv_region(args: argparse.Namespace, quarter: str) -> None:
 # --------------------------------------------------------------------------- #
 
 
+PLACE_WORDS = {"district", "city", "council", "region"}
+
+
+def pick_place(options: list[str], wanted: str, what: str) -> str:
+    """The place with this name, with or without "District" and the like. "Otago" is not Central Otago District."""
+    key = mw.fold(wanted)
+    exact = [name for name in options if mw.fold(name) == key]
+    bare = [word for word in key.split() if word not in PLACE_WORDS]
+    if not exact and len(bare) == len(key.split()):
+        exact = [name for name in options if bare and [w for w in mw.fold(name).split() if w not in PLACE_WORDS] == bare]
+    if len(exact) == 1:
+        return exact[0]
+    close = exact or [name for name in options if key and key in mw.fold(name)]
+    if close:
+        die(f"no single {what} is called '{wanted}'. Similar names: " + ", ".join(close), code=2)
+    die(f"unknown {what} '{wanted}'. Available: " + ", ".join(options), code=2)
+    return ""
+
+
 def pick(options: list[str], wanted: str, what: str) -> str:
     """Exact match, then a unique substring. Never a guess."""
     key = mw.fold(wanted)
@@ -773,7 +796,7 @@ def area_result(args: argparse.Namespace, kind: str, wanted: str, quarter: str |
     alias = {"other region": "other", "auckland city": "auckland super city"}
     if mw.fold(wanted) not in map(mw.fold, rows):
         wanted = alias.get(mw.fold(wanted), wanted)
-    name = pick(list(rows), wanted, AREA_TYPES[kind])
+    name = pick_place(list(rows), wanted, AREA_TYPES[kind])
     table, row = rows[name]
     names = [c[0] for c in table.columns if c[-1] == "Number" and c[0] != "Total"]
     if args.group and "youth" in args.group.lower():
@@ -951,7 +974,7 @@ def cmd_monthly(args: argparse.Namespace) -> None:
         if not names:
             raise mw.WorkbookError(f"no monthly tables by {AREA_TYPES[args.type]}")
         alias = {"auckland super city": "auckland city"} if args.type == "ta" else {}
-        area = pick(names, alias.get(mw.fold(args.area), args.area), AREA_TYPES[args.type])
+        area = pick_place(names, alias.get(mw.fold(args.area), args.area), AREA_TYPES[args.type])
         records = []
         for table in usable:
             row = table.find(area)

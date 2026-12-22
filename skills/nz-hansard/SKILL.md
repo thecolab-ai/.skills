@@ -54,7 +54,8 @@ python3 scripts/cli.py debate 2026-09-23-finance --json
 - `--from`, `--to` (sitting dates, inclusive) and `--parliament N` narrow the archive.
 - `search`, `speaker` and `bill` return index records without text. Pass an `id` to `debate`, or use
   `--date YYYY-MM-DD` or `--sittings N` (1–20) to get full text straight away.
-- Bad dates and unknown or ambiguous MP names exit 2.
+- With `--date` or `--sittings`, `search` needs every word, and quoted words together, somewhere in the debate.
+- Bad dates and unknown or ambiguous MP names exit 2. With `--date` or `--sittings`, an MP who is known but did not speak gives no results.
 
 ## Coverage and interpretation
 

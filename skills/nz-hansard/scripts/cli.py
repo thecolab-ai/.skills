@@ -82,8 +82,31 @@ def parse_input_date(value: str, option: str) -> date:
     return parsed
 
 
+TITLES = {"rt", "hon", "dr", "sir", "dame", "mr", "mrs", "ms", "miss", "madam", "mp"}
+PRESIDING = {"speaker", "deputy", "assistant", "chairperson", "temporary", "acting", "clerk", "the"}
+PUNCTUATION = str.maketrans({"\u2018": "'", "\u2019": "'", "\u02bc": "'", "\u201c": '"', "\u201d": '"', **dict.fromkeys("\u2010\u2011\u2012\u2013\u2014", "-")})
+
+
+class ManyMembers(LookupError):
+    pass
+
+
 def fold(value: str) -> str:
-    return "".join(c for c in unicodedata.normalize("NFKD", value) if not unicodedata.combining(c)).casefold()
+    """Lower case, without macrons and with plain quotes and dashes."""
+    return "".join(c for c in unicodedata.normalize("NFKD", value.translate(PUNCTUATION)) if not unicodedata.combining(c)).casefold()
+
+
+def name_tokens(value: str) -> set[str]:
+    words = set(re.findall(r"\w+", fold(value)))
+    return words - TITLES or words
+
+
+def phrases(query: str) -> list[str]:
+    """Quoted phrases whole, everything else word by word."""
+    folded = fold(query)
+    quoted = re.findall(r'"([^"]*)"', folded)
+    rest = re.sub(r'"[^"]*"', " ", folded).replace('"', " ")
+    return [" ".join(part.split()) for part in [*quoted, *rest.split()] if re.search(r"\w", part)]
 
 
 def _rows(payload: dict) -> tuple[list[dict], int]:
@@ -152,10 +175,21 @@ def load_sitting(sitting_date: str, stamp: str, daily: dict | None = None) -> di
 
 def _filter_record(command: str, args: argparse.Namespace, record: dict[str, object]) -> list[dict[str, object]]:
     if command == "speaker":
-        wanted = re.findall(r"\w+", fold(args.name))
-        return [turn for turn in record["turns"] if set(wanted) <= set(re.findall(r"\w+", fold(str(turn["speaker_as_published"]))))]
-    needle = fold(args.query)
-    return [item for item in record["debates"] if needle in fold(f"{item['section']} {item['title']} {' '.join(item['subheadings'])} {item['text']}")]
+        wanted = name_tokens(args.name)
+        return [turn for turn in record["turns"] if wanted <= set(re.findall(r"\w+", fold(str(turn["speaker_as_published"]))))]
+    needles = phrases(args.query)
+    texts = ((item, " ".join(fold(f"{item['section']} {item['title']} {' '.join(item['subheadings'])} {item['text']}").split())) for item in record["debates"])
+    return [item for item, text in texts if all(needle in text for needle in needles)]
+
+
+def check_speaker(args: argparse.Namespace, found: list) -> list:
+    """No speech is only an answer for a name Hansard knows; otherwise it may be a spelling mistake."""
+    if args.command == "speaker" and not found and not name_tokens(args.name) <= PRESIDING | TITLES:
+        try:
+            resolve_member(args.name, None)
+        except ManyMembers:
+            pass
+    return found
 
 
 def resolve_member(name: str, parliament: int | None) -> list[dict[str, str]]:
@@ -163,15 +197,14 @@ def resolve_member(name: str, parliament: int | None) -> list[dict[str, str]]:
     lists = lists.get("Members") if isinstance(lists, dict) else None
     if not isinstance(lists, dict) or not lists:
         raise ValueError("Hansard filter list had no members")
-    titles = {"rt", "hon", "dr", "sir", "dame"}
-    wanted = set(re.findall(r"\w+", fold(name))) - titles
-    if not wanted:
+    wanted = name_tokens(name)
+    if not wanted or wanted <= TITLES:
         raise LookupError("give a speaker's name")
     people: dict[str, dict[str, str]] = {}
     for number, entries in lists.items():
         if parliament is None or str(parliament) == str(number):
             for entry in entries:
-                tokens = set(re.findall(r"\w+", fold(entry["DisplayName"]))) - titles
+                tokens = name_tokens(entry["DisplayName"])
                 if wanted <= tokens:
                     people.setdefault(" ".join(sorted(tokens)), {})[entry["MemberId"]] = entry["DisplayName"]
     exact = " ".join(sorted(wanted))
@@ -179,7 +212,7 @@ def resolve_member(name: str, parliament: int | None) -> list[dict[str, str]]:
     if not people:
         raise LookupError(f"no MP matching {name!r} in the Hansard member list" + (f" for Parliament {parliament}" if parliament else "") + "; presiding officers are only found with --date or --sittings")
     if len(people) > 1:
-        raise LookupError(f"{name!r} matches {len(people)} MPs: " + "; ".join(sorted({n for ids in people.values() for n in ids.values()})[:15]))
+        raise ManyMembers(f"{name!r} matches {len(people)} MPs: " + "; ".join(sorted({n for ids in people.values() for n in ids.values()})[:15]))
     return [{"id": key, "name": value} for key, value in next(iter(people.values())).items()]
 
 
@@ -195,7 +228,7 @@ def search_archive(args: argparse.Namespace, stamp: str) -> tuple[list[dict], in
         notes.append("Oral questions are listed under the MP who asked, not the minister who answered.")
     else:
         filters["types"] = ["Debate"]
-        filters["keyword"] = args.query if args.command == "search" else '"' + args.query.replace('"', " ").strip() + '"'
+        filters["keyword"] = args.query.translate(PUNCTUATION) if args.command == "search" else '"' + args.query.replace('"', " ").strip() + '"'
     if args.command != "bill":
         rows, total = search_feed(filters, args.page, args.limit)
         return [normalise(row, stamp) for row in rows], total, args.page * args.limit >= total, notes
@@ -205,6 +238,8 @@ def search_archive(args: argparse.Namespace, stamp: str) -> tuple[list[dict], in
     matches = [normalise(row, stamp) for row in rows if needle in fold(str(row.get("title")))]
     if mentions > len(rows):
         notes.append(f"PARTIAL: only the newest {len(rows)} of {mentions} debates that mention this were checked; narrow with --from, --to or --parliament.")
+    if mentions and not matches:
+        notes.append(f"No debate is headed with this name, but {mentions} mention(s) it; try 'search'.")
     first = (args.page - 1) * args.limit
     if matches and first >= len(matches):
         raise LookupError(f"--page {args.page} is past the last page")
@@ -251,11 +286,12 @@ def run(args: argparse.Namespace, stamp: str) -> dict[str, object]:
     if chosen:
         record = load_sitting(chosen, stamp)
         if args.command == "latest": return {"data": record, "total": 1, "complete": True, "url": TRANSCRIPT + chosen, "notes": [f"Sitting date: {chosen}."]}
-        data = oral_question_excerpt(record) if args.command == "oral-questions" else _filter_record(args.command, args, record)
+        data = oral_question_excerpt(record) if args.command == "oral-questions" else check_speaker(args, _filter_record(args.command, args, record))
         return _bounded(data, args.limit, chosen, [])
     if bounded:
         selected, _ = sittings(stamp, bounded)
         data = [item for daily in selected for item in _filter_record(args.command, args, load_sitting(str(daily["sitting_date"]), stamp, daily))]
+        check_speaker(args, data)
         return _bounded(data, args.limit, None, [f"Covered only the latest {len(selected)} sitting(s), {selected[-1]['sitting_date']} to {selected[0]['sitting_date']}."])
     rows, total, complete, notes = search_archive(args, stamp)
     newest, _ = sittings(stamp, 1)

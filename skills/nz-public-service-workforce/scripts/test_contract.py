@@ -68,6 +68,11 @@ class Workforce(unittest.TestCase):
         self.assertEqual((june["months"], june["period_start"], september["months"], september["opex_nzd"]), (12, "2025-07-01", 3, 124856373))
         self.assertIn("not the quarter alone", payload["meta"]["note"])
 
+    def test_start_before_the_figures_is_stated(self):
+        rows = self.run_cli("contractors", "Health NZ", "--from", "2018")[1]
+        self.assertIn(f"no 2018 figures for 1 of these; the first are: {rows['results'][0]['agency']} {rows['results'][0]['period_end']}", rows["meta"]["note"])
+        self.assertNotIn("no 2026 figures", self.run_cli("contractors", "Health NZ", "--from", "2026")[1]["meta"]["note"])
+
     def test_total_rows_carry_a_warning(self):
         code, payload = self.run_cli("contractors")
         self.assertEqual(payload["results"][-1]["group"], "Total")

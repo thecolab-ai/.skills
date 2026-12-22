@@ -76,7 +76,7 @@ def main():
     except nzfetch.Blocked:raise
     except (nzfetch.FetchError,ValueError):report["tableau"]={"status":"unavailable_or_schema_changed"}
     report["requested_filters"]={k:v for k,v in vars(a).items() if k not in {"json","limit","command"}};data.append(report)
-  env=result_envelope(ok=True,source_name="New Zealand Police - Police Data NZ",source_url=SOURCE,retrieved_at=stamp,freshness="updated on the last working day of each month",query=vars(a),data=data,warnings=WARN,blocked=False)
+  env=result_envelope(ok=True,source_name="New Zealand Police - Police Data NZ",source_url=SOURCE,retrieved_at=stamp,freshness="updated on the last working day of each month",query=vars(a),data=data,warnings=WARN+([f"PARTIAL: showing {len(data)} of {len(reports)} reports; raise --limit"] if a.command!="definitions" and len(data)<len(reports) else []),blocked=False)
   if a.json:print(json.dumps(env,indent=2,ensure_ascii=False,allow_nan=False))
   else:print(format_human(a.command,data))
   return 0

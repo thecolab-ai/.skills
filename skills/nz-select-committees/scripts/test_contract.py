@@ -94,6 +94,33 @@ def test_real_closing_times_are_new_zealand_time() -> None:
     assert run(["open-submissions"], feed(submissions=[bad]))[0] == 6
 
 
+def test_closed_calls_are_not_listed_as_open() -> None:
+    now = datetime.now(sc.NZ)
+    past = [{**OPEN, "closingDateNz": f"{(now - timedelta(days=30)).date()}T23:59:00Z"}, {**OPEN, "id": ITEM, "closingDateNz": f"{(now - timedelta(minutes=2)):%Y-%m-%dT%H:%M:00Z}"}]
+    live = {**OPEN, "id": HEALTH, "closingDateNz": f"{(now + timedelta(days=1)).date()}T23:59:00Z"}
+    for argv in (["open-submissions"], ["closing-soon", "--days", "2"]):
+        _, payload, err = run(argv, feed(submissions=[*past, live]))
+        assert [item["id"][-36:] for item in payload["data"]] == [HEALTH], (argv, err, payload)
+        assert any("2 call(s)" in note and "left out" in note for note in payload["warnings"]), payload["warnings"]
+
+
+def test_item_and_evidence_say_what_was_covered() -> None:
+    title = sc.public_title(REPORT["title"])
+    source = feed(reports=[REPORT, {**REPORT, "id": HEALTH}])
+    code, payload, err = run(["item", title], source)
+    assert code == 0 and payload["total"] == 2 and all(item["id"].startswith("SelectCommitteeReport/") for item in payload["data"]), (payload, err)
+    for given in (f"https://selectcommittees.parliament.nz/v/6/{ITEM}", f"v/6/{ITEM}"):
+        code, _, err = run(["item", given], source)
+        assert code == 2 and "id as printed" in err["message"], err
+    code, payload, _ = run(["evidence", f"Briefing/{ITEM}", "--limit", "1"], feed(evidence=[EVIDENCE] * 3))
+    assert payload["complete"] is False and any("Showing 1 of 3" in note for note in payload["warnings"]), payload
+
+
+def test_business_steps_back_to_the_newest_records() -> None:
+    code, payload, err = run(["business", "--committee", "health"], feed(business=[{**BRIEFING, "parliamentNumber": 51}]))
+    assert code == 0 and payload["total"] == 1 and any("so this is Parliament 51" in note for note in payload["warnings"]), (payload, err)
+
+
 def test_private_names_are_left_out() -> None:
     for title, expected in (
         ("Petition of Alex Example: End bottom trawling", "Petition: End bottom trawling"),

@@ -128,6 +128,8 @@ def get(kind: str, args) -> tuple[list[dict], dict]:
         record.update(name_history=names, status_history=statuses)
         if args.officers:
             record["officers"] = registers.officers(visit.tab("Officers", row["number"]))
+            if record["status"] == "Registered" and not record["officers"]:
+                raise ValueError("no current officers could be read for a registered society")
     return [record], {"total": 1, "returned": 1, "complete": True}
 
 

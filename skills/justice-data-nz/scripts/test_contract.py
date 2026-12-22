@@ -23,6 +23,12 @@ def test_each_workbook_has_its_own_topic() -> None:
         ("Collections", "justice-services"),
     ], [t["topic"] for t in parser.links]
     assert "Children-adopted" in parser.links[2]["filename"]
+    # Reworded link text must not fall back to the heading of the workbook before it.
+    page = (SKILL_DIR / "tests" / "fixtures" / "family-court-links.html").read_text(encoding="utf-8")
+    for wording in ("Download the children adopted data tables", "XLSX"):
+        parser = cli.TableLinkParser()
+        parser.feed(page.replace("View or download the children adopted data tables", wording))
+        assert "Protection" not in parser.links[2]["topic"] and parser.links[2]["topic"], (wording, parser.links[2]["topic"])
 
 
 if __name__ == "__main__":

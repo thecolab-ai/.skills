@@ -64,6 +64,8 @@ A statistics command takes 10 to 25 seconds, because the source asks for 10 seco
 - Victimisations count crimes against people and places; proceedings count action against alleged offenders. One person can be counted more than once in both. A proceeding is not a conviction.
 - `not_published` means Police list no figure for that offence and year. It is not a zero.
 - Recorded crime is not a direct measure of all crime.
+- `--area` needs the district's own name. Auckland is three districts (Auckland City, Waitemata and Counties/Manukau), so
+  `Auckland` alone is refused with the names.
 - Police districts are not council areas. Comparing districts needs their populations.
 - Do not produce person-level, address-level, profiling or predictive-policing output.
 
