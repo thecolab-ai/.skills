@@ -61,7 +61,8 @@ def probe_satellite(satellite: str) -> tuple[str, str]:
             feed, code, error = failure["satellite"], failure["code"], failure["error"]
             if code == 6:
                 return "FAIL", f"schema_failure on {feed}: {error}"
-            if code not in (4, 5) or DEAD_LINK.search(error):
+            # An empty or frozen file is a dead feed that did answer, so only a network error is a skip.
+            if code not in (4, 5) or DEAD_LINK.search(error) or "network error" not in error:
                 return "FAIL", f"{feed}: {error}"
         if done.returncode:
             error = payload["error"]["message"]

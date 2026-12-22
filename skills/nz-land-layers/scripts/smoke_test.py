@@ -167,6 +167,13 @@ def fixture_checks():
               "one unreachable layer makes a marked partial answer")
         code, answer = run("point", "--lon", "170", "--lat", "-45", "--layer", "drainage")
         check(code == 5 and answer["results"] == [] and answer["error"]["type"] == "upstream_unavailable", "an unreachable only layer fails")
+        check(answer["meta"]["source_url"] == cli.LAYERS["drainage"]["source_url"], "the error cites the layer that was asked for")
+    limited = lambda *_: (_ for _ in ()).throw(cli.SourceError("network error: rate limited by the source", 4, "120"))
+    for first, second in ((down, limited), (limited, down)):
+        with patch.dict(cli.READERS, {"drainage": first, "river": second}):
+            code, answer = run("point", "--lon", "170", "--lat", "-45", "--layer", "drainage", "--layer", "river")
+            check(code == 4 and answer["error"]["retry_after"] == "120" and "down" in answer["error"]["message"]
+                  and {gap["code"] for gap in answer["meta"]["layers_not_read"]} == {4, 5}, "mixed failures keep every cause and the retry time")
     for arguments in (("point", "--lon", "-45", "--lat", "170"), ("point", "--lon", "nan", "--lat", "-45"), ("point", "--lon", "170", "--lat", "-45", "--layer", "soil"),
                       ("point", "--lon", "170", "--lat", "-45", "--river-radius", "50000")):
         check(run(*arguments)[0] == 2, "bad input refused: " + " ".join(arguments))

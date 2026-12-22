@@ -117,7 +117,7 @@ def parse_daily(body: bytes, station: str, start: date, end: date) -> dict[str, 
         raise SkillError(6, "NOAA returned dates outside the range asked for")
     rows = []
     problems: dict[str, list[dict[str, Any]]] = {output: [] for output in DAILY_ELEMENTS}
-    part_days = []
+    part_days: dict[str, str] = {}
     for day in days:
         row: dict[str, Any] = {"date": day}
         notes = []
@@ -146,7 +146,7 @@ def parse_daily(body: bytes, station: str, start: date, end: date) -> dict[str, 
                 continue
             row[output] = value
             if name == "PRCP" and measured in PART_DAY:
-                part_days.append(day)
+                part_days[day] = PART_DAY[measured]
                 notes.append(f"rain_mm covers part of the day only ({PART_DAY[measured]})")
         if notes:
             row["notes"] = notes
@@ -167,20 +167,27 @@ def parse_daily(body: bytes, station: str, start: date, end: date) -> dict[str, 
         if present:
             if output == "rain_mm":
                 entry["total_mm_of_days_with_data"] = round(sum(present.values()), 1)
-                entry["part_day_dates"] = part_days
+                entry["days_with_full_day_data"] = len(present) - len(part_days)
+                entry["part_day_dates"] = list(part_days)
+                if part_days:
+                    entry["warning"] = (f"{len(part_days)} of these days have rain for part of the day only, "
+                                        "so the total and the highest can be too low")
             else:
                 entry["mean_of_days_with_data"] = round(sum(present.values()) / len(present), 1)
             for label, pick in (("lowest", min), ("highest", max)):
                 when = pick(present, key=lambda item: present[item])
                 entry[label] = {"value": present[when], "date": when}
+                if output == "rain_mm" and when in part_days:
+                    entry[label]["part_of_day_only"] = part_days[when]
         summary[output] = entry
     if not any(entry["days_with_data"] or entry["reported_but_not_used"] for entry in summary.values()):
         raise SkillError(5, f"NOAA has no daily values for {station} from {start} to {end}. That means unknown, not zero rain")
     return {
         "coverage": {
-            "status": "partial" if any(entry["days_without_data"] for entry in summary.values()) else "complete",
+            "status": "partial" if part_days or any(entry["days_without_data"] for entry in summary.values()) else "complete",
             "days_in_range": len(days),
             "days_with_data": {output: entry["days_with_data"] for output, entry in summary.items()},
+            "days_with_rain_for_part_of_the_day": len(part_days),
         },
         "summary": summary,
         "days": rows,

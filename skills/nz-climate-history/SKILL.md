@@ -50,6 +50,8 @@ python3 skills/nz-climate-history/scripts/cli.py hourly --station NZM00093831 --
 - **Rain records have large gaps since 2025.** Auckland's has 3 days in 2025 and 18
   in 2026 to 9 December. Kaitaia's rain stops in 1998. The span shown by `stations`
   hides gaps like these.
+- **Say when rain covers part of a day only.** `part_day_dates` lists those days. The
+  total, and the highest day, can then be too low.
 - **Mention `reported_but_not_used`.** Values that failed NOAA's checks, and rain
   zeros NOAA marks as uncertain, are left out of totals but listed. They can be
   real: Auckland's 238.5 mm on 27 January 2023, the day of the floods, is one.

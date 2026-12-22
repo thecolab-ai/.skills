@@ -18,6 +18,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import nzfetch  # noqa: E402
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
+from source_failures import combine, describe  # noqa: E402
 
 CC_BY = "CC BY 4.0"
 DRAINAGE_ZIP = ("https://datastore.landcareresearch.co.nz/dataset/486076fc-878a-42af-b245-889e4dc3ad1e/resource/"
@@ -63,9 +64,9 @@ class InputError(ValueError):
 
 
 class SourceError(Exception):
-    def __init__(self, message, code=6, retry_after=None):
+    def __init__(self, message, code=6, retry_after=None, *, meta=None):
         super().__init__(message)
-        self.code, self.retry_after = code, retry_after
+        self.code, self.retry_after, self.meta = code, retry_after, meta or {}
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -338,13 +339,16 @@ def point(args):
         try:
             record.update(READERS[name](lon, lat, args.river_radius))
         except SourceError as exc:
-            failures.append(exc)
+            failures.append((name, exc))
             record.update(status="unavailable", error=str(exc), error_code=exc.code)
             if exc.retry_after:
                 record["retry_after"] = exc.retry_after
         records.append(record)
     if len(failures) == len(names):
-        raise failures[0]
+        code, message, retry_after = combine(failures)
+        failed = [{"layer": name, "source_url": LAYERS[name]["source_url"], **describe(exc)} for name, exc in failures]
+        url = next(gap["source_url"] for gap in failed if gap["code"] == code)
+        raise SourceError(message, code, retry_after, meta={"source_url": url, "layers_not_read": failed})
     meta = {**source_meta(), "longitude": lon, "latitude": lat, "complete": not failures}
     if failures:
         meta["warning"] = "Partial answer: at least one layer could not be read. Its value is unknown."
@@ -405,7 +409,7 @@ def main(argv=None):
     except InputError as exc:
         return fail(argv, 2, str(exc))
     except SourceError as exc:
-        return fail(argv, exc.code, str(exc), exc.retry_after)
+        return fail(argv, exc.code, str(exc), exc.retry_after, exc.meta)
     if args.json:
         print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
     else:
@@ -416,9 +420,9 @@ def main(argv=None):
     return 0
 
 
-def fail(argv, code, message, retry_after=None):
+def fail(argv, code, message, retry_after=None, meta=None):
     if "--json" in argv:
-        print(json.dumps(error_envelope(code, message, source_meta(), retry_after=retry_after), indent=2, ensure_ascii=False))
+        print(json.dumps(error_envelope(code, message, {**source_meta(), **(meta or {})}, retry_after=retry_after), indent=2, ensure_ascii=False))
     else:
         print(f"nz-land-layers: {message}", file=sys.stderr)
     return code

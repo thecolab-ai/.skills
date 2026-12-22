@@ -199,22 +199,32 @@ def print_daily(record: dict) -> None:
     print(f"{record['name']} ({record['station']}), {record['from']} to {record['to']}: {record['coverage']['status']}")
     for name, entry in record["summary"].items():
         parts = [f"{entry['days_with_data']} of {total} days have data"]
+        if entry.get("part_day_dates"):
+            parts[0] += f", {len(entry['part_day_dates'])} of them for part of the day only"
         if "total_mm_of_days_with_data" in entry:
             parts.append(f"total {entry['total_mm_of_days_with_data']} on those days")
         if "mean_of_days_with_data" in entry:
             parts.append(f"mean {entry['mean_of_days_with_data']}")
         for label in ("lowest", "highest"):
             if label in entry:
-                parts.append(f"{label} {entry[label]['value']} on {entry[label]['date']}")
+                parts.append(f"{label} {entry[label]['value']} on {entry[label]['date']}"
+                             + (" (part of the day only)" if "part_of_day_only" in entry[label] else ""))
         print(f"  {name}: {'; '.join(parts)}")
+        if entry.get("warning"):
+            print(f"    {entry['warning']}: {', '.join(entry['part_day_dates'][:5])}"
+                  + (f" and {len(entry['part_day_dates']) - 5} more" if len(entry["part_day_dates"]) > 5 else ""))
         for item in entry["reported_but_not_used"][:5]:
             print(f"    not used: {item['reported_value']} on {item['date']} ({item['reason']})")
         if len(entry["reported_but_not_used"]) > 5:
             print(f"    and {len(entry['reported_but_not_used']) - 5} more; see --json")
     if record.get("days"):
         print(f"{'Date':<12}{'Rain mm':>9}{'Max C':>8}{'Min C':>8}{'Mean C':>8}")
+        part_days = record["summary"]["rain_mm"].get("part_day_dates", [])
         for row in record["days"]:
-            print(f"{row['date']:<12}{show(row['rain_mm']):>9}{show(row['temp_max_c']):>8}{show(row['temp_min_c']):>8}{show(row['temp_mean_c']):>8}")
+            rain = show(row["rain_mm"]) + ("*" if row["date"] in part_days else "")
+            print(f"{row['date']:<12}{rain:>9}{show(row['temp_max_c']):>8}{show(row['temp_min_c']):>8}{show(row['temp_mean_c']):>8}")
+        if part_days:
+            print("* rain for part of the day only")
 
 
 def print_hourly(record: dict) -> None:

@@ -73,6 +73,25 @@ def check_daily():
     partial = FLOOD.replace(b'"39.1",",,S"', b'"39.1","A,,S"')
     part = climate.parse_daily(partial, AUCKLAND, date(2023, 1, 25), date(2023, 1, 30))
     assert part["summary"]["rain_mm"]["part_day_dates"] == ["2023-01-26"]
+    # Regression: one six-hour rain report was called a complete day.
+    day = (AUCKLAND, date(2023, 1, 26), date(2023, 1, 26))
+    one_day = [b"\n".join(line for line in body.splitlines() if b'"DATE"' in line or b"2023-01-26" in line) for body in (FLOOD, partial)]
+    whole, part = (climate.parse_daily(body, *day) for body in one_day)
+    assert "warning" not in whole["summary"]["rain_mm"] and whole["summary"]["rain_mm"]["days_with_full_day_data"] == 1
+    rain = part["summary"]["rain_mm"]
+    assert part["coverage"]["status"] == "partial" and part["coverage"]["days_with_rain_for_part_of_the_day"] == 1
+    assert (rain["total_mm_of_days_with_data"], rain["days_with_data"], rain["days_with_full_day_data"]) == (39.1, 1, 0)
+    assert rain["highest"] == {"value": 39.1, "date": "2023-01-26", "part_of_day_only": "one 6-hour report"} and "too low" in rain["warning"]
+    for summary_only in (False, True):
+        record = {"name": "Auckland", "station": AUCKLAND, "from": "2023-01-26", "to": "2023-01-26", **part}
+        if summary_only:
+            del record["days"]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.print_daily(record)
+        text = out.getvalue()
+        assert ": partial" in text and "1 of them for part of the day only" in text and "too low" in text, text
+        assert "39.1 on 2023-01-26 (part of the day only)" in text and ("39.1*" in text) is not summary_only, text
 
 
 def check_daily_failures():

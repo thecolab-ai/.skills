@@ -16,6 +16,7 @@ from provenance import error_envelope, geojson_envelope, parse_bbox, provenance,
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_failures import combine, describe  # noqa: E402
 
 HOST = "firms.modaps.eosdis.nasa.gov"
 BASE = f"https://{HOST}/data/active_fire"
@@ -43,11 +44,10 @@ WINDOWS = {"24h": timedelta(hours=24), "48h": timedelta(hours=48), "7d": timedel
 
 
 class SkillError(Exception):
-    def __init__(self, code: int, message: str, retry_after: str | None = None, *,
-                 satellite_failures: list[dict[str, Any]] | None = None):
+    def __init__(self, code: int, message: str, retry_after: str | None = None, *, meta: dict[str, Any] | None = None):
         super().__init__(message)
         self.code, self.retry_after = code, retry_after
-        self.satellite_failures = satellite_failures
+        self.meta = meta or {}
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -161,11 +161,11 @@ def cmd_detections(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any],
             continue
         rows += found
         files.append(info)
-    failed = [{"satellite": satellite, "code": exc.code, "error": str(exc)} for satellite, exc in failures]
+    failed = [{"satellite": satellite, "source_url": source_url(satellite, args.window), **describe(exc)} for satellite, exc in failures]
     if not files:
-        satellite, exc = next((failure for failure in failures if failure[1].code == 6), failures[-1])
-        raise SkillError(exc.code, f"no usable satellite file; {satellite}: {exc}", exc.retry_after,
-                         satellite_failures=failed)
+        code, message, retry_after = combine(failures)
+        url = next(gap["source_url"] for gap in failed if gap["code"] == code)
+        raise SkillError(code, f"no usable satellite file: {message}", retry_after, meta={"source_url": url, "satellites_not_checked": failed})
     if near:
         # The file covers Australia and New Zealand, so only the circle limits a point
         # search: a detection just past the national box is still within the radius.
@@ -241,9 +241,7 @@ def main(argv: list[str] | None = None) -> int:
         results, details, lines = args.func(args)
     except SkillError as exc:
         if machine:
-            meta: dict[str, Any] = provenance(source_url("noaa-20", "24h"), PUBLISHER, licence=LICENCE)
-            if exc.satellite_failures is not None:
-                meta["satellites_not_checked"] = exc.satellite_failures
+            meta = {**provenance(source_url("noaa-20", "24h"), PUBLISHER, licence=LICENCE), **exc.meta}
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
             print(f"nz-fire-hotspots: {exc}", file=sys.stderr)

@@ -27,11 +27,14 @@ with a header and no rows, and had not changed since 12 November 2026.
 - A file whose newest row is over 36 hours old, or older than the window asked for, is
   refused as out of date: it cannot show that the period was clear.
 - Missing columns, cut-off rows and impossible values are schema failures (code 6).
-  They take precedence over outages when all feeds fail.
+  When all feeds fail, a schema failure decides the exit code, then a block or rate
+  limit, then an outage. The message names every feed, and `retry_after` is the longest
+  wait any of them asked for.
 - The command returns partial results if at least one feed is usable. JSON responses
-  list each failed feed's code and message in `meta.satellites_not_checked`.
+  list each failed feed's file, code, message and any `retry_after` in `meta.satellites_not_checked`.
 - The smoke check probes NOAA-20 and NOAA-21 separately, with an 80-second timeout
-  for each. A schema failure or HTTP 404 or 410 on either feed fails smoke.
+  for each. A schema failure, an empty or out-of-date file, or HTTP 404
+  or 410 on either feed fails smoke.
   Unavailable or timed-out feeds are reported as skips. Both feeds must be usable
   for the live check to pass.
 - `latest_data` is the newest detection anywhere in the file, usually over Australia.

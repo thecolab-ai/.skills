@@ -59,7 +59,7 @@ Both take `--json`. The skill needs coordinates; it does not look up addresses.
 - Give each map's own words, its date and its publisher. Some maps are old: the
   Wellington slope map is from 1995.
 - If `meta.partial` is true, some maps could not be reached. Name them from
-  `could_not_check` and do not fill the gap.
+  `could_not_check` and do not fill the gap. If one has `retry_after`, wait that long.
 - An entry marked `superseded` has a newer map that this skill does not have.
 - Fault traces are listed when they are within 1 km, on a map too coarse for one
   property.

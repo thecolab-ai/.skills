@@ -17,6 +17,7 @@ from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+from source_failures import combine, describe  # noqa: E402
 
 MAPPED = "mapped here"
 NOT_MAPPED = "not mapped here"
@@ -41,9 +42,10 @@ _down: set[str] = set()  # hosts that failed during this run, so one dead server
 
 
 class SkillError(Exception):
-    def __init__(self, code: int, message: str, retry_after: str | None = None):
+    def __init__(self, code: int, message: str, retry_after: str | None = None, *, meta: dict[str, Any] | None = None):
         super().__init__(message)
         self.code, self.retry_after = code, retry_after
+        self.meta = meta or {}
 
 
 class ArgumentParser(argparse.ArgumentParser):
@@ -260,28 +262,32 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
     try:
         region, district = locate(point)
     except SkillError as exc:
-        raise SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after) from exc
-    checks: list[tuple[str, str, Any]] = []
+        raise SkillError(exc.code, f"could not work out which council area this is: {exc}", exc.retry_after,
+                         meta={"source_url": registry.REGIONS}) from exc
+    checks: list[tuple[str, str, str, Any]] = []
     if "tsunami" in hazards:
-        checks.append(("tsunami", "Tsunami evacuation zones (national)", lambda: check_tsunami(point)))
+        checks.append(("tsunami", "Tsunami evacuation zones (national)", registry.TSUNAMI, lambda: check_tsunami(point)))
     if "fault" in hazards:
-        checks.append(("fault", "Active fault traces within 1 km (national, 1:250,000)", lambda: check_faults(point, "traces")))
-        checks.append(("fault", "Fault avoidance zones and awareness areas (high resolution)", lambda: check_faults(point, "zones")))
+        checks.append(("fault", "Active fault traces within 1 km (national, 1:250,000)", registry.FAULT_TRACES, lambda: check_faults(point, "traces")))
+        checks.append(("fault", "Fault avoidance zones and awareness areas (high resolution)", registry.FAULT_AVOIDANCE,
+                       lambda: check_faults(point, "zones")))
     for row in registry.LAYERS:
         if row["hazard"] in hazards and row["region"] == region and (not row["districts"] or district in row["districts"]):
-            checks.append((row["hazard"], row["layer"], lambda row=row: check_council_layer(row, point)))
-    results, failed, last_error = [], [], None
-    for hazard, name, check in checks:
+            checks.append((row["hazard"], row["layer"], row["url"], lambda row=row: check_council_layer(row, point)))
+    results, failed, failures = [], [], []
+    for hazard, name, url, check in checks:
         try:
             results.append(check())
         except SkillError as exc:
-            last_error = exc
-            failed.append({"hazard": hazard, "layer": name, "error": str(exc)})
+            failures.append((name, exc))
+            failed.append({"hazard": hazard, "layer": name, "layer_url": url, **describe(exc)})
     if failed and not results:
-        raise SkillError(last_error.code, f"every map failed; first: {failed[0]['layer']}: {failed[0]['error']}", last_error.retry_after)
+        code, message, retry_after = combine(failures)
+        url = next(gap["layer_url"] for gap in failed if gap["code"] == code)
+        raise SkillError(code, f"every map failed: {message}", retry_after, meta={"source_url": url, "could_not_check": failed})
     place = " / ".join(filter(None, [district, region])) or "outside every council area"
     for hazard in hazards:
-        if hazard not in {name for name, _, _ in checks}:
+        if hazard not in {name for name, *_ in checks}:
             results.append(result(hazard, None, NO_MAP, f"this skill has no {hazard} map for {place}; the council may have one"))
     results.sort(key=lambda row: hazards.index(row["hazard"]))
     meta = {"source_url": registry.REGIONS, "latitude": args.lat, "longitude": args.lon, "region": region, "district": district,
@@ -362,7 +368,7 @@ def main(argv: list[str] | None = None) -> int:
         results, details, lines = args.func(args)
     except SkillError as exc:
         if "--json" in argv:
-            meta = provenance(registry.TSUNAMI, PUBLISHER, licence=LICENCE)
+            meta = {**provenance(registry.TSUNAMI, PUBLISHER, licence=LICENCE), **exc.meta}
             print(json.dumps(error_envelope(exc.code, str(exc), meta, retry_after=exc.retry_after), indent=2, ensure_ascii=False))
         else:
             print(f"nz-hazard-layers: {exc}", file=sys.stderr)

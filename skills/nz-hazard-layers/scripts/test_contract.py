@@ -154,6 +154,21 @@ class HazardLayers(unittest.TestCase):
         self.assertEqual(self.at("tsunami", at={registry.TSUNAMI: cli.nzfetch.Blocked("403")})["error"]["code"], 4)
         self.assertEqual(self.at(None, at={registry.REGIONS: cli.nzfetch.FetchError("down")})["error"]["code"], 5)
 
+    def test_mixed_failures_keep_every_cause_and_the_retry_time(self):
+        """Regression: the first map's message went out with the last map's code, and the retry time was lost."""
+        limited, down = cli.nzfetch.RateLimited("HTTP 429", retry_after="120"), cli.nzfetch.FetchError("HTTP 503")
+        payload = self.at("fault", at={registry.FAULT_TRACES: limited, registry.FAULT_AVOIDANCE: down})
+        self.assertEqual((payload["error"]["code"], payload["error"]["retry_after"]), (4, "120"))
+        self.assertIn("429", payload["error"]["message"])
+        self.assertIn("503", payload["error"]["message"])
+        gaps = {gap["layer_url"]: gap for gap in payload["meta"]["could_not_check"]}
+        self.assertEqual({url: gap["code"] for url, gap in gaps.items()}, {registry.FAULT_TRACES: 4, registry.FAULT_AVOIDANCE: 5})
+        self.assertEqual(gaps[payload["meta"]["source_url"]]["retry_after"], "120")
+        # The same detail is kept when another map did answer.
+        cli._down.clear()
+        payload = self.at("fault", at={registry.FAULT_TRACES: limited})
+        self.assertEqual([gap.get("retry_after") for gap in payload["meta"]["could_not_check"]], ["120"])
+
     def test_renamed_layer_missing_field_or_partial_answer_is_refused(self):
         renamed = {**NAMES, registry.TSUNAMI: "Something else"}
         self.assertEqual(self.at("tsunami", names=renamed)["error"]["code"], 6)

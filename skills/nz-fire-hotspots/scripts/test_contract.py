@@ -148,8 +148,8 @@ class FireHotspots(unittest.TestCase):
                 self.assertEqual((result[0], payload["error"]["code"]), (6, 6))
                 self.assertIn(schema_error, payload["error"]["message"])
                 self.assertEqual(payload["meta"]["satellites_not_checked"], [
-                    {"satellite": satellite, "code": 6, "error": schema_error}
-                    if satellite == broken_feed else {"satellite": satellite, "code": 5, "error": "network error: down"}
+                    {"satellite": satellite, "source_url": cli.source_url(satellite, "24h"),
+                     **({"code": 6, "error": schema_error} if satellite == broken_feed else {"code": 5, "error": "network error: down"})}
                     for satellite in cli.DEFAULT_SATELLITES
                 ])
                 self.assert_schema_fails_smoke(result, broken_feed)
@@ -160,7 +160,7 @@ class FireHotspots(unittest.TestCase):
         self.assertEqual(result[0], 0)
         self.assertTrue(payload["meta"]["partial"])
         self.assertEqual(payload["meta"]["satellites_not_checked"], [
-            {"satellite": "noaa-20", "code": 6, "error": "FIRMS noaa-20 file has changed; missing columns: frp"}
+            {"satellite": "noaa-20", "source_url": cli.source_url("noaa-20", "24h"), "code": 6, "error": "FIRMS noaa-20 file has changed; missing columns: frp"}
         ])
         self.assert_schema_fails_smoke(result, "noaa-20")
 
@@ -217,6 +217,13 @@ class FireHotspots(unittest.TestCase):
                 self.assertEqual(outcome, "FAIL")
                 self.assertIn(f"HTTP {status}", detail)
 
+    def test_smoke_fails_on_an_empty_or_frozen_feed(self):
+        for dead in (HEADER, VIIRS.replace("2026-12-2", "2026-11-2")):
+            for feed in cli.DEFAULT_SATELLITES:
+                code, out = self.run_smoke(**{feed: dead})
+                self.assertEqual(code, 1, out)
+                self.assertIn(f"[FAIL] live FIRMS files: {feed}: the ", out)
+
     def test_smoke_passes_when_both_feeds_are_healthy(self):
         self.assertEqual(self.run_smoke(), (0, "[PASS] live FIRMS files\n"))
 
@@ -232,6 +239,27 @@ class FireHotspots(unittest.TestCase):
                     self.assertIn("[SKIP] live FIRMS files: noaa-21", out)
                 self.assertNotIn("[PASS]", out)
                 self.assertNotIn("[FAIL]", out)
+
+    def test_mixed_outages_keep_every_cause_in_either_order(self):
+        """Regression: the message named one satellite, the code came from the other, and the retry time was lost."""
+        limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="120")
+        stale = VIIRS.replace("2026-12-2", "2026-11-2")
+        answers = []
+        for order in (("noaa-20", "noaa-21"), ("noaa-21", "noaa-20")):
+            payload = self.data("--satellite", order[0], "--satellite", order[1], noaa_20_viirs=limited, noaa_21_viirs=stale)
+            self.assertEqual((payload["error"]["code"], payload["error"]["retry_after"]), (4, "120"))
+            self.assertEqual(payload["meta"]["source_url"], cli.source_url("noaa-20", "24h"))
+            answers.append(payload["error"])
+            gaps = {gap["satellite"]: gap for gap in payload["meta"]["satellites_not_checked"]}
+            self.assertEqual((gaps["noaa-20"]["retry_after"], gaps["noaa-21"]["code"]), ("120", 5))
+            self.assertIn("out of date", gaps["noaa-21"]["error"])
+        self.assertEqual(answers[0], answers[1])
+        self.assertIn("429", answers[0]["message"])
+        self.assertIn("noaa-21: the feed is out of date", answers[0]["message"])
+
+    def test_error_cites_the_file_that_was_asked_for(self):
+        payload = self.data("--satellite", "noaa-21", "--window", "48h", noaa_21_viirs=cli.nzfetch.FetchError("down"))
+        self.assertEqual(payload["meta"]["source_url"], cli.source_url("noaa-21", "48h"))
 
     def test_blocked_and_down(self):
         self.assertEqual(self.data(noaa_20_viirs=cli.nzfetch.Blocked("403"), noaa_21_viirs=cli.nzfetch.Blocked("403"))["error"]["code"], 4)

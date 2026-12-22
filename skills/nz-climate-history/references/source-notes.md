@@ -30,8 +30,8 @@ Flags come from [readme.txt](https://www.ncei.noaa.gov/pub/data/ghcn/daily/readm
 - Any quality flag means the value failed a check. The CLI sets it to null and lists it.
 - Rain of 0 with measurement flag `H` means "0, or the amount could not be calculated".
   Flags `I` and `P` mean no rain report was received. All three become null and are listed.
-- Flags `A`, `C` and `E` are totals for part of a day. They count, and their dates are
-  in `part_day_dates`.
+- Flags `A`, `C` and `E` are totals for part of a day. They count, but the answer
+  is marked `partial`, their dates are in `part_day_dates`, and the total can be too low.
 - NOAA says values with source flag `S` come from shared synoptic reports and "may differ
   significantly" from true daily data, particularly for rain.
 - UTC day: on 27 January 2023 the daily value (238.5 mm) matched the 24-hour report at
