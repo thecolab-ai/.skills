@@ -55,6 +55,7 @@ python3 skills/nz-pet-baby-prices/scripts/cli.py shops
 
 - Each shop in `shops` has a status: `ok`, `no_match`, `no_price` (it lists the product without a price), `partial`, `blocked`, `unavailable`, `changed` or `not_checked`. Name every shop that is not `ok` or `no_match`. When the search names a pack size, status and `offers` are for that size only. Blocked does not mean it lacks the product.
 - `more_results_at` names shops with more results than were read. A product may be there; use a fuller name or a higher `--limit`.
+- A search that says "food" leaves out toys, treats, bowls, litter and supplements. Search for those by name.
 - `other_titles_seen` shows results left out because they lack a word searched for. Shops name things differently: Animates sells "Mini Dry Dog Food" where others say "Mini Adult". Offer these as possible matches only.
 - Exit codes: 2 bad input, 4 every shop asked was blocked, 5 unreachable, 6 page format changed.
 

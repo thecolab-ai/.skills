@@ -592,6 +592,17 @@ def test_demand_says_which_periods_are_missing() -> None:
     assert [cli.trading_periods(dt.date(2026, *d)) for d in ((4, 5), (9, 27), (12, 22))] == [50, 46, 48]
 
 
+def test_demand_labels_of_the_repeated_hour_are_not_clock_times() -> None:
+    """Regression: 02:40 and 02:50, EMI's names for the second 02:00 and 02:30, were given as local times."""
+    times = sorted([f"{n // 2:02d}:{n % 2 * 30:02d}" for n in range(48)] + ["02:40", "02:50"])
+    body = _demand_csv().decode() + "".join(f"05/04/2026 {t}:00,x,NZ,New Zealand,1.5,100\n" for t in times)
+    data = json.loads(_run(["demand", "--from", "2026-04-05", "--json"], lambda u: body.encode())[1])
+    assert data["complete"] is True and data["count"] == 50 and data["summary"]["total_gwh"] == 75, data
+    assert [r["period_start"][11:16] for r in data["demand"] if r.get("time_is_label")] == ["02:40", "02:50"], data["demand"][:9]
+    assert len(data["warnings"]) == 1 and "not clock times" in data["warnings"][0], data["warnings"]
+    assert _run(["demand", "--from", "2026-04-05"], lambda u: body.encode())[1].count("EMI label, not a clock time") == 2
+
+
 def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
     """Regression: an ArcGIS error sent with HTTP 200 was reported as no outages."""
     failed = b'{"error":{"code":500,"message":"Error performing query operation","details":[]}}'
@@ -658,6 +669,7 @@ def main() -> int:
     test_a_frozen_em6_feed_is_not_current()
     test_carbon_says_which_figures_are_missing()
     test_demand_says_which_periods_are_missing()
+    test_demand_labels_of_the_repeated_hour_are_not_clock_times()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_an_error_page_that_stalls_is_still_an_error()
     test_rate_limited_outage_feed_exits_4()

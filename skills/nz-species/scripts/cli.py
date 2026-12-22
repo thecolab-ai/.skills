@@ -212,9 +212,14 @@ def live_history(species_id: int) -> list[dict[str, Any]]:
                 "change_reason": title(assessment.get("changeReason")),
                 "url": f"{NZTCS}/assessments/{assessment['assessmentId']}",
             })
-        except (KeyError, TypeError) as exc:
-            raise SkillError(6, f"NZTCS assessment format changed: missing {exc}") from exc
-    return sorted(history, key=lambda h: (h["year_assessed"] or 0, h["year_published"] or 0), reverse=True)
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise SkillError(6, f"NZTCS assessment format changed: {type(exc).__name__} {exc}") from exc
+    for entry in history:
+        blank = [key for key in ("category", "status", "report", "report_status") if not isinstance(entry[key], str) or not entry[key].strip()]
+        blank += [key for key in ("year_assessed", "year_published") if type(entry[key]) is not int and (key == "year_assessed" or entry[key] is not None)]
+        if blank:
+            raise SkillError(6, f"NZTCS gives no usable {', '.join(blank)} for an assessment of taxon {species_id}")
+    return sorted(history, key=lambda h: (h["year_assessed"], h["year_published"] or 0), reverse=True)
 
 
 def cmd_status(args: argparse.Namespace) -> dict[str, Any]:

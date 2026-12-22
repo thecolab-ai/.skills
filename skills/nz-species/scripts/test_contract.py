@@ -102,7 +102,15 @@ class SpeciesTests(unittest.TestCase):
 
     def test_one_unreadable_taxon_does_not_hide_the_others(self):
         """Regression: one assessment that could not be read ended the whole lookup with no results."""
-        for bad in ([], {"error": "server error"}, None):
+        def changed(part, key, value):
+            reply = json.loads(json.dumps(SOURCES["kea"]))
+            for entry in reply:
+                target = entry["assessment"]["model"]
+                (target["category"] if part == "category" else target if part == "assessment" else entry["report"]["model"])[key] = value
+            return reply
+        for bad in ([], {"error": "server error"}, None, changed("category", "title", None), changed("category", "umbrellaCategory", " "),
+                    changed("assessment", "populationTrend", "Declining"), changed("assessment", "category", None), changed("assessment", "qualifiers", ["DP"]),
+                    changed("report", "yearAssessed", None), changed("report", "yearAssessed", "2021")):
             asked = []
             def fetch(url):
                 if "/rest/all-assessments/" in url:

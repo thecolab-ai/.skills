@@ -72,7 +72,8 @@ or street in the notices. Name one company to go faster: `wellington`,
   `meta.expected_end_passed_excluded` is how many of those had published an end
   that has gone; do not call the rest overdue.
 - `start_note` marks a Waipā or Alpine start given as midnight, which may be only
-  the date. `alert_expires` there is when the alert lapses, not when power returns.
+  the date. On that day the notice is `unknown`, not `current`: say work is planned
+  for today and the start time is not given. `alert_expires` there is when the alert lapses, not when power returns.
 - `affected_text` holds a published range such as `1-10`; the count stays `null`.
 - Network Waitaki publishes almost only planned work. Electra and Network Tasman
   refuse some overseas networks.

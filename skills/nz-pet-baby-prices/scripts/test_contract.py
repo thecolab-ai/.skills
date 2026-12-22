@@ -239,6 +239,21 @@ def test_words_that_only_the_product_page_has() -> None:
     assert (shop["status"], shop["more_results"], opened, sizes) == ("no_match", True, [], []), "two of three words missing is not a near address"
     shop, opened, sizes = stock("lamb dog food blue", "lamb-dry-dog-food", "lamb-dry-cat-food", "beef-dry-dog-food")
     assert (shop["status"], opened, sizes) == ("ok", ["lamb-dry-dog-food", "lamb-dry-cat-food"], ["Blue 8kg"]), (shop, opened, sizes)
+    # Regression: one address with every word hid another product whose matching colour is only a variant.
+    shop, opened, sizes = stock("beef rope blue", "beef-rope-blue", "beef-rope")
+    assert (shop["status"], shop["more_results"], opened, len(sizes)) == ("ok", False, ["beef-rope-blue", "beef-rope"], 3), (shop, opened, sizes)
+    shop, opened, sizes = stock("beef rope blue", "beef-rope-blue", "beef-rope", limit=1)
+    assert (shop["more_results"], opened) == (True, ["beef-rope-blue"]), (shop, opened)
+    # Regression: "food" was ignored, so the cheapest "dog food" was a toy.
+    shop, opened, sizes = stock("dog food", "dog-toy", "dry-dog-food", limit=1)
+    assert (opened, sizes) == (["dry-dog-food"], ["Red 2kg", "Blue 8kg"]), (opened, sizes)
+    shop, opened, sizes = stock("dog food", "dog-toy")
+    assert (shop["status"], opened, sizes) == ("no_match", ["dog-toy"], []), (shop, opened, sizes)
+    food = lambda title, *categories: m.is_food(title, None, categories)
+    assert all(map(food, ("Dry Dog Food", "Royal Canin Mini Adult 8kg", "Royal Canin Toy Breed Dry Dog Food", "Supplementary Cat Food 85g")))
+    assert not any(map(food, ("Dog Toy", "Dog Treats 200g", "Cat Litter 10kg", "Dog Food Bowl", "Cat Food Storage Bin 10kg", "Probiotics Dog Supplement Powder 1kg", "Dog Coat")))
+    assert food("Chicken Pouch", "Wet Dog Food") and not food("Squeaky Toy", "Dog Food & Toys")
+    assert m.asks_for_food("royal canin dog food 8kg") and not any(map(m.asks_for_food, ("dog food bowl", "kong classic", "dog food treats")))
     shop, opened, _ = stock("zebra unicorn", "lamb-dry-dog-food")
     assert (shop["status"], shop["more_results"], opened) == ("no_match", False, [])
     print("[PASS] fixture words found only on the product page: variants, and searches with only category words")

@@ -256,10 +256,15 @@ def parse_cap(utility, payload, meta, now):
         centre = spots((sum(p[1] for p in ring) / len(ring), sum(p[0] for p in ring) / len(ring)) for ring in rings if ring)
         status = 'cancelled' if alert.findtext(f'{CAP}msgType') == 'Cancel' else window(start, end, now) if planned else 'current'
         notes = {}
-        if status == 'unknown':
+        begin = datetime.fromisoformat(start.replace('Z', '+00:00')).astimezone(NZ) if start else None
+        date_only = planned and begin is not None and (begin.hour, begin.minute) == (0, 0)
+        if date_only and status == 'current':
+            status = 'unknown'
+            notes['status_note'] = 'It is planned for today, but the start is given only as midnight, so the feed does not show if work has begun.'
+        elif status == 'unknown':
             notes['status_note'] = ('Still in the operator\'s feed, but its estimated restoration time has passed. The feed does not say if power is back.' if end
                                     else 'Its start time has passed and the notice gives no restoration time this tool can read.')
-        if planned and start and datetime.fromisoformat(start.replace('Z', '+00:00')).astimezone(NZ).strftime('%H:%M') == '00:00':
+        if date_only:
             notes['start_note'] = 'The operator gives midnight as the start of planned work, which may mean only the date. Work may start later that day.'
         rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), status, start=start, end=end,
                          area=', '.join(areas), geometry=centre, description=text,

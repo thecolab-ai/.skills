@@ -24,6 +24,10 @@ LOOSE_MULTIPLIER = re.compile(r"\b\d+\s*x\b|\bx\s*\d+\b|\bbundle\b")
 
 FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
 SAME_WORD = {"canine": "dog", "feline": "cat", "kibble": "dry", "nappie": "nappy", "diaper": "nappy"}
+# "food" is left out of a product's identity because shops often omit it, so a search that says "food" is checked with these.
+FOOD = re.compile(r"\b(?:foods?|kibble)\b")
+FOOD_GEAR = re.compile(r"\b(?:bowls?|bins?|containers?|storage|scoops?|mats?|dispensers?|feeders?|makers?|processors?|mashers?|spoons?|scales?|toys?\s*$)\b")
+NOT_FOOD = re.compile(r"\b(?:toys?|treats?|chews?|bones?|litter|shampoos?|conditioners?|wipes?|supplements?|beds?|collars?|leads?|leash(?:es)?|harness(?:es)?|tablets?|capsules?|powder|oil)\b")
 KIND_GROUPS = ({"dog", "cat"}, {"dry", "wet"})
 KIND_WORDS = set().union(*KIND_GROUPS)
 NO_VARIANT = {"", "default title", "one size", "default", "tba", "."}
@@ -152,6 +156,23 @@ def words(*texts: Any) -> set[str]:
             found.add(word)
     # A nappy's size number is its identity; the weight range beside it is a gloss.
     return found | labels | (set() if labels else weights)
+
+
+def asks_for_food(query: str) -> bool:
+    return bool(FOOD.search(_normal(query))) and not FOOD_GEAR.search(_normal(query)) and not NOT_FOOD.search(_normal(query))
+
+
+def is_food(title: str, variant: str | None, categories: Iterable[str]) -> bool:
+    """Whether a result is food: it says so, or it is sold by weight and is not a treat, toy or litter."""
+    name = _normal(f"{title} {variant or ''}")
+    if FOOD_GEAR.search(name):
+        return False
+    if FOOD.search(name):
+        return True
+    if NOT_FOOD.search(name):
+        return False
+    size = parse_size(title, variant)
+    return bool(size and size["unit"] == "g") or any(FOOD.search(_normal(c)) for c in categories)
 
 
 def variant_text(value: Any) -> str:

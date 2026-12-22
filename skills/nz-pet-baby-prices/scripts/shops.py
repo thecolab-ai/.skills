@@ -15,7 +15,7 @@ from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
 
-from matching import KIND_WORDS, clean, identity, parse_size, valid_gtin, variant_text, words  # noqa: E402
+from matching import FOOD, KIND_WORDS, asks_for_food, clean, identity, is_food, parse_size, valid_gtin, variant_text, words  # noqa: E402
 
 # One direct request per page. A shop that refuses is reported, never retried through a proxy.
 nzfetch.proxy_url = lambda: ""
@@ -86,6 +86,7 @@ class Search:
 
     def __init__(self, shop: "Shop", text: str, wanted: set[str], gtin: str | None, limit: int, get: Callable[..., str]) -> None:
         self.shop, self.text, self.wanted, self.gtin, self.limit, self.get = shop, text, wanted, gtin, limit, get
+        self.food = not gtin and asks_for_food(text)
         self.offers: list[dict[str, Any]] = []
         self.source_url = shop.home
         self.left_out: list[dict[str, Any]] = []  # not offers: a match without a price, or another product with a barcode
@@ -125,6 +126,8 @@ class Search:
             "price_time": utc_now(), "source_url": url,
         }
         wanted = gtin == self.gtin if self.gtin else self.relevant(brand, title, variant, categories=categories)
+        if wanted and self.food and not is_food(title, variant, categories or []):
+            wanted = False  # "dog food" is not a dog toy
         if wanted and price is not None:
             self.offers.append(offer)
             return
@@ -196,7 +199,7 @@ def petstock(s: Search) -> None:
         raise PageChanged("sitemap index lists no sitemaps")
     # Addresses often leave out "dog" or "dry", so those words count only when nothing else was asked for.
     wanted = s.wanted - KIND_WORDS or s.wanted
-    found: dict[str, tuple[int, int, int]] = {}  # address: words it lacks, "dog" or "dry" words it lacks, length
+    found: dict[str, tuple[int, int, int, int]] = {}  # address: words it lacks, "dog" or "dry" words it lacks, not food, length
     seen = 0
     for url in maps:
         for handle in re.findall(r"<loc>https://(?:www\.)?petstock\.co\.nz/products/([^<]+)</loc>", s.get(url)):
@@ -205,13 +208,13 @@ def petstock(s: Search) -> None:
                 continue
             slug = words(urllib.parse.unquote(handle).replace("-", " "))
             if wanted & slug:
-                found[handle] = (len(wanted - slug), len(s.wanted - slug), len(slug))
+                found[handle] = (len(wanted - slug), len(s.wanted - slug), int(s.food and not FOOD.search(handle)), len(slug))
     if not seen:
         raise PageChanged("sitemaps list no products")
-    # A colour, flavour or brand may be only on the product page. When no address has every word, open the nearest ones.
-    nearest = min((lacks for lacks, _, _ in found.values()), default=0)
-    handles = sorted((h for h in found if found[h][0] == nearest and 2 * nearest <= len(wanted)), key=lambda h: (found[h], h))
-    s.more = len(found if nearest else handles) > min(s.limit, len(handles))  # some that share a word were not opened
+    # A colour, flavour or brand may be only on the product page. So open the addresses with the most words first,
+    # then others with at least half of the words, and say when some that share a word were not opened.
+    handles = sorted((h for h in found if 2 * found[h][0] <= len(wanted)), key=lambda h: (found[h], h))
+    s.more = len(found) > min(s.limit, len(handles))
     for handle in handles[: s.limit]:
         url = f"https://www.petstock.co.nz/products/{handle}"
         page = s.detail(url)

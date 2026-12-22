@@ -843,6 +843,7 @@ def cmd_demand(args: argparse.Namespace) -> None:
                 "demand_gwh": value,
                 "average_mw": round(value * 2000, 1),
                 "demand_dollars": cost,
+                **({} if period[1][14:19] in ("00:00", "30:00") else {"time_is_label": True}),
             }
         )
 
@@ -863,6 +864,12 @@ def cmd_demand(args: argparse.Namespace) -> None:
                         + (f"; and {len(short) - 5} more days" if len(short) > 5 else ""))
     if end > today:
         warnings.append(f"The dates asked for run past today, {today}")
+    complete = not warnings
+    # On the day the clocks go back, EMI names the repeated half hours 02:40 and 02:50.
+    labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
+    if labels:
+        warnings.append("These are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
+                        + ". Trading periods start on the hour or half hour, and EMI uses such labels when the clocks go back and 2 am to 3 am happens twice. Match them to prices by their order in the day, not by time")
     values = [row["demand_gwh"] for row in demand]
     peak = max(demand, key=lambda row: row["demand_gwh"]) if demand else None
     data = {
@@ -882,7 +889,7 @@ def cmd_demand(args: argparse.Namespace) -> None:
             "peak_period_start": peak["period_start"] if peak else None,
         },
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
-        "complete": not warnings,
+        "complete": complete,
         "warnings": warnings,
         "demand": demand,
     }
@@ -2303,7 +2310,7 @@ def render_demand(data: dict[str, Any]) -> str:
     for item in rows[:24]:
         lines.append(
             f"{item.get('period_start')}  {item.get('region_id', '').ljust(3)}  "
-            f"{item.get('demand_gwh'):.3f} GWh  {item.get('average_mw'):,.1f} MW avg"
+            f"{item.get('demand_gwh'):.3f} GWh  {item.get('average_mw'):,.1f} MW avg" + ("  (EMI label, not a clock time)" if item.get("time_is_label") else "")
         )
     if len(rows) > 24:
         lines.append(f"... {len(rows) - 24} more rows; use --json for full output")

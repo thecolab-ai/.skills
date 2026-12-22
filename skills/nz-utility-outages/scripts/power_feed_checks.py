@@ -115,7 +115,7 @@ def invoke(arguments, broken=()):
 
 def run():
     states = {name: [(row['id'], row['status']) for row in parsed(name)] for name in feeds.FEEDS}
-    assert states['waipa'] == [('0', 'current')] and states['alpine'] == []
+    assert states['waipa'] == [('0', 'unknown')] and states['alpine'] == []
     assert states['mainpower'] == [('J1', 'current'), ('J2', 'resolved')], 'a live job must not be listed twice'
     assert states['eanetworks'] == [('E1', 'current'), ('E2', 'planned')], 'a postponed job uses its alternate date'
     assert states['northpower'] == [('1', 'planned'), ('INCD-1', 'current')]
@@ -136,7 +136,8 @@ def run():
         row = parsed('waipa', cap_payload(text=text, **options))[0]
         assert row['alert_expires'] == '2026-12-22T03:00:00Z', row
         return row['status'], row['end'], 'status_note' in row, 'start_note' in row
-    assert waipa('Estimated restoration 4:30pm Tue 22 December. ') == ('current', '2026-12-22T03:30:00Z', False, True)
+    assert waipa('Estimated restoration 4:30pm Tue 22 December. ') == ('unknown', '2026-12-22T03:30:00Z', True, True)
+    assert waipa('Estimated restoration 4:30pm Tue 22 December. ', onset='2026-12-22T09:00:00+13:00') == ('current', '2026-12-22T03:30:00Z', False, False)
     assert waipa('Estimated restoration 2:30pm Tue 22 December. ') == ('unknown', '2026-12-22T01:30:00Z', True, True)
     for unclear in ('', 'Estimated restoration unknown. ', 'Estimated restoration 4:30pm Mon 22 December. ', 'Estimated restoration 4:30pm Thu 31 June. '):
         assert waipa(unclear) == ('unknown', None, True, True), unclear
@@ -193,10 +194,17 @@ def run():
             assert code == 0 and [row['id'] for row in data['results']] == listed, text
             assert (data['meta']['unknown_status_excluded'], data['meta']['expected_end_passed_excluded']) == (omitted, 0), text
             assert {row['current_basis'] for row in data['results']} == {'operator'}, text
-        # Waipā has no such list, so its planned work stays current, marked as resting on the published time.
+        # Waipā has no such list. A start given as midnight is only a date, so that work is not called current.
+        data = json.loads(invoke(['outages', '--utility', 'waipa', '--status', 'current', '--json'])[1])
+        assert (data['results'], data['meta']['unknown_status_excluded'], data['meta']['expected_end_passed_excluded']) == ([], 1, 0), data
+        assert 'does not show if work has begun' in invoke(['outages', '--utility', 'waipa'])[1]
+    timed = {'waipa': cap_payload(onset='2026-12-22T09:00:00+13:00')}
+    with patch.dict(PAYLOADS, timed), patch.object(cli, 'datetime', Clock):
+        # With a real start time it stays current, marked as resting on the published time.
         data = json.loads(invoke(['outages', '--utility', 'waipa', '--status', 'current', '--json'])[1])
         assert [row['current_basis'] for row in data['results']] == ['published_time'], data
         assert 'has not said it started' in invoke(['outages', '--utility', 'waipa'])[1]
+    with patch.dict(PAYLOADS, late), patch.object(cli, 'datetime', Clock):
         assert 'does not list it as under way' in invoke(['outages', '--utility', 'mainpower'])[1]
     print('[PASS] fixture planned work is current only when listed, or says it rests on the published time')
     everything = json.dumps([parsed(name) for name in feeds.FEEDS])
