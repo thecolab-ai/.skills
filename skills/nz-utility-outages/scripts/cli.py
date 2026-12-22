@@ -112,9 +112,6 @@ def fetch(utility, *, binary=False):
             return power_feeds.fetch(utility)
         if binary:
             return nzfetch.fetch_bytes(url, timeout=10, allowed_hosts=ALLOWED_HOSTS)[0]
-        # Wellington declares text/html despite returning valid JSON.
-        if utility == 'wellington':
-            return json.loads(nzfetch.fetch_text(url, timeout=10, allowed_hosts=ALLOWED_HOSTS))
         if utility == 'kiwirail':
             return fetch_kiwirail(url)
         return fetch_json(url)

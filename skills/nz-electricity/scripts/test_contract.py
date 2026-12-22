@@ -424,6 +424,22 @@ def test_no_em6_readings_is_a_failure() -> None:
             rc, out, err, _ = _run([command, "--json"], lambda u: body)
             assert (rc, out) == (code, "") and err, (command, body, rc, out)
 
+    def ask(command: str, *items: dict):
+        return _run([*command.split(), "--json"], lambda u: json.dumps({"items": items}).encode())
+
+    # Rows without the number that was asked for are not an answer; zero and negative numbers are.
+    zone = {"grid_zone_id": 2, "grid_zone_name": "Auckland"}
+    for row in ({"status": "maintenance"}, zone, {**zone, "price": None}, {**zone, "price": "soon"}, {"price": 5}, {"grid_zone_id": "x", "price": 5}):
+        assert ask("spot", row)[:2] == (6, ""), row
+    for price in (0, -1.5, 12.06):
+        rc, out, _, _ = ask("spot", {**zone, "price": price})
+        assert rc == 0 and json.loads(out)["prices"][0]["dollars_per_mwh"] == price, out
+    south = {"grid_zone_id": 9, "grid_zone_name": "Christchurch", "price": None}
+    assert ask("spot", {**zone, "price": 5}, south)[0] == 0 and ask("spot --region 9", {**zone, "price": 5}, south)[0] == 6
+    for row in ({"status": "maintenance"}, {"nz_carbon_gkwh": None, "nz_renewable": 99}):
+        assert ask("carbon", row, {"nz_carbon_gkwh": 22.3})[:2] == (6, ""), row
+    assert ask("carbon", {"nz_carbon_gkwh": 0})[0] == 0
+
 
 def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
     """Regression: an ArcGIS error sent with HTTP 200 was reported as no outages."""
@@ -432,6 +448,8 @@ def test_outage_reply_without_a_list_is_not_zero_outages() -> None:
         for body, code in ((failed, 5), (b"{}", 6), (b"null", 6), (b'"soon"', 6)):
             rc, out, _, _ = _run(["outages", "--company", company, "--all", "--json"], lambda u: body)
             assert rc == code and json.loads(out)["errors"], (company, body, rc, out[:300])
+        # Only Unison sends a bare list; from anyone else it means the feed has changed.
+        assert _run(["outages", "--company", company, "--all", "--json"], lambda u: b"[]")[0] == (0 if company == "unison" else 6), company
     # What each source really sends when it has none.
     none = {"vector": b'{"type":"FeatureCollection","features":[]}', "wellington": b'{"unplannedOutages":[],"plannedOutages":[]}',
             "orion": b'{"CurrentOutages":[],"RecentOutages":[],"PlannedOutages":[]}', "powerco": b'{"features":[]}',

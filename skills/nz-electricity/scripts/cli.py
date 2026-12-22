@@ -417,6 +417,12 @@ def em6_items(path: str) -> list[dict[str, Any]]:
     return items
 
 
+def need_reading(items: list[dict[str, Any]], field: str, path: str) -> None:
+    """Zero and negative values are real. No number at all is a failed read, not a price or a reading."""
+    if not any(isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool) for item in items):
+        die(f"unexpected JSON from {EM6_BASE + path}: no {field} value", code=6)
+
+
 def request_url_json(
     url: str,
     params: dict[str, Any] | None = None,
@@ -620,11 +626,14 @@ def resolve_region(raw: str | None, items: list[dict[str, Any]]) -> int | None:
 def cmd_spot(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     items = em6_items("/region/price/")
+    if not all(type(item.get("grid_zone_id")) is int for item in items):
+        die(f"unexpected JSON from {EM6_BASE}/region/price/: a price has no region", code=6)
     region_id = resolve_region(args.region, items)
     if region_id is not None:
         items = [item for item in items if int(item.get("grid_zone_id", -1)) == region_id]
     if region_id is not None and not items:
         die(f"no EM6 spot price returned for region {args.region}")
+    need_reading(items, "price", "/region/price/")
     items = sorted(items, key=lambda x: int(x.get("grid_zone_id", 0)))
     data = {
         "source": "EM6 Current Regional Price API",
@@ -648,6 +657,7 @@ def cmd_spot(args: argparse.Namespace) -> None:
 def cmd_carbon(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     items = em6_items("/current_carbon_intensity/")
+    need_reading(items[:1], "nz_carbon_gkwh", "/current_carbon_intensity/")  # newest first
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",
@@ -1415,7 +1425,10 @@ def group_customers(properties: dict[str, Any]) -> int | None:
 
 def feed_list(payload: Any, key: str | None, url: str) -> list[Any]:
     """The feed's own list, which may be empty. A reply without one is a failure, not "no outages"."""
-    found = payload.get(key) if key and isinstance(payload, dict) else payload
+    if key:
+        found = payload.get(key) if isinstance(payload, dict) else None
+    else:
+        found = payload
     if isinstance(found, list):
         return found
     problem = payload.get("error") if isinstance(payload, dict) else None

@@ -125,7 +125,8 @@ def run():
 
     for utility, binary, method, response in (
         ('watercare', False, 'fetch_bytes', (b'[]', 'application/json', cli.SOURCES['watercare']['source_url'])),
-        ('wellington', False, 'fetch_text', '{}'),
+        # Wellington labels its JSON as text/html.
+        ('wellington', False, 'fetch_bytes', (b'{}', 'text/html', cli.SOURCES['wellington']['source_url'])),
         ('kiwirail', False, 'fetch_bytes', (json.dumps({'results': '', 'pagination': '', 'summary': '<strong>0 results</strong> found', 'error': 0}).encode(), 'application/json', cli.SOURCES['kiwirail']['source_url'])),
         ('kiwirail-calendar', True, 'fetch_bytes', (data['kiwirail-calendar'], 'application/pdf', cli.SOURCES['kiwirail-calendar']['source_url'])),
     ):

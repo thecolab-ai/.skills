@@ -36,7 +36,7 @@ COMMANDS = {
     "nz-electricity": [["outages"], ["outages", "--company", "unison"], ["spot"], ["carbon"]],
     "nz-libraries": [["search", "kiwi", "--network", "auckland"], ["search", "kiwi", "--network", "christchurch"]],
     "nz-species": [["status", "kea"], ["near", "--lat", "-42.94", "--lon", "171.56"]],
-    "nz-utility-outages": [["outages", "--utility", name] for name in ("watercare", "kiwirail", "electra", "networkwaitaki")],
+    "nz-utility-outages": [["outages", "--utility", name] for name in ("watercare", "wellington", "kiwirail", "electra", "networkwaitaki")],
     "the-warehouse-nz": [["stores"]],
     "biosecurity-nz": [["restrictions"], ["notifiable"]],
 }

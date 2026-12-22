@@ -258,10 +258,12 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
                 build(dataset, workbook, partial, url, now)
             except (zipfile.BadZipFile, KeyError, AttributeError, IndexError, UnicodeDecodeError) as exc:
                 raise WorkbookError(f"LAWA's {dataset} file could not be read: {type(exc).__name__}: {exc}", 6) from exc
-            for old in folder.glob(f"{dataset}__*.sqlite"):
-                old.unlink(missing_ok=True)
+            # Publish first and never remove the file just published: another run may be about to open it.
             partial.replace(target)
-    db = sqlite3.connect(target)
+            for old in folder.glob(f"{dataset}__*.sqlite"):
+                if old != target:
+                    old.unlink(missing_ok=True)
+    db = sqlite3.connect(f"{target.absolute().as_uri()}?mode=ro", uri=True)  # never creates an empty file
     db.row_factory = sqlite3.Row
     return db
 
@@ -471,7 +473,8 @@ def answer(dataset: str, args: Any) -> dict[str, Any]:
         value = getattr(args, name)
         if value:
             try:
-                dt.date.fromisoformat(value)
+                # Also accepts 20250601, so keep one spelling: dates are compared as text.
+                setattr(args, name, dt.date.fromisoformat(value).isoformat())
             except ValueError:
                 raise WorkbookError(f"--{name.split('_')[0]} must be a date like 2025-06-01", 2) from None
     if args.limit < 1 or args.samples < 0:

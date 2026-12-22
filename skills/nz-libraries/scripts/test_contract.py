@@ -921,7 +921,7 @@ def test_a_real_answer_of_none_still_counts() -> None:
     assert (found["total_results"], len(found["results"])) == (1301, 1), found
     # A music record's type is a list; this used to crash.
     for kind, name in ((["Product", "MusicAlbum"], "Abbey Road"), ("Movie", "Frozen"), ("Book", "Kiwi")):
-        page = '<title>x | WCL Catalogue</title><script type="application/ld+json">' + json.dumps({"@type": kind, "name": name}) + "</script>"
+        page = '<title>x | WCL Catalogue</title><a href="/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/1/2?RECDISP=REC">Copies</a><script type="application/ld+json">' + json.dumps({"@type": kind, "name": name}) + "</script>"
         with mock.patch.object(cli, "request_text", return_value=page):
             assert cli.wellington_book("1:2")["title"] == name, kind
     # An id from an old search is a bad id, not a book called "Result | WCL Catalogue".
@@ -935,7 +935,8 @@ def test_wellington_pages_must_be_about_the_record() -> None:
     site = '<script type="application/ld+json">{"@type":"WebSite","name":"WCL Catalogue"}</script>'
     link = '<a href="/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/1/2?RECDISP=REC">Copies</a>'
     stale = "<p>Session must be logged in to display this page</p>"
-    copies = ("<table><thead><tr><th>Location</th></tr></thead><tr><td>Karori</td><td>Adult</td><td>641</td><td>Available</td></tr></table>")
+    heads = "<table><thead><tr><th>Location</th><th>Collection</th><th>Call number</th><th>{}</th></tr></thead>"
+    copies = heads.format("Status/Desc") + "<tr><td>Karori</td><td>Adult</td><td>641</td><td>Available</td></tr></table>"
 
     def ask(command: str, full: str, xhld: str = copies):
         return _run_transport([command, "wellington:1:2", "--json"], lambda url, method: (xhld if "/XHLD/" in url else full).encode())
@@ -943,7 +944,7 @@ def test_wellington_pages_must_be_about_the_record() -> None:
     assert ask("book", "<title>Scheduled upgrade</title>" + site)[0] == 6
     assert ask("book", "<title>Result | WCL Catalogue</title>" + site + stale)[0] == 2
     # About half of the real records carry broken details: a trailing comma, or an unescaped quote.
-    comma = '<title>x | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"Kiwi","author":"Lee",}</script>'
+    comma = '<title>x | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"Kiwi","author":"Lee",}</script>' + link
     rc, payload, _, _ = ask("book", comma)
     assert rc == 0 and '"Kiwi"' in json.dumps(payload) and "Lee" in json.dumps(payload), payload
     quote = '<title>And &quot;I&quot; quote | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"And "I" quote"}</script>'
@@ -954,6 +955,17 @@ def test_wellington_pages_must_be_about_the_record() -> None:
     assert ask("availability", comma, '<p class="xerror">None found</p>')[0] == 0
     assert ask("availability", comma, "<table><tr><td>Maintenance in progress</td></tr></table>")[0] == 6
     assert ask("availability", comma, stale)[0] == 2
+    # Another record's page is not this record, however well it reads.
+    assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25"))[0] == 6
+    assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/3") + stale)[0] == 2
+    # A table of something else is not a list of copies.
+    hours = "<table><tr><th>Library</th><th>Mon</th><th>Tue</th><th>Wed</th></tr><tr><td>Karori</td><td>9</td><td>9</td><td>9</td></tr></table>"
+    assert ask("availability", comma, hours)[0] == 6
+    assert ask("availability", comma, heads.format("Status/Desc") + "</table>")[0] == 6
+    issues = heads.format("Holdings Summary") + "<tr><td>Central</td><td>Magazines</td><td>051</td><td>2019 to now</td></tr></table>"
+    rc, payload, _, _ = ask("availability", comma, hours + copies + issues)
+    text = json.dumps(payload)
+    assert rc == 0 and text.count('"branch"') == 2 and '"status": "Available"' in text and '"issues_held": "2019 to now"' in text, payload
 
 
 def main() -> int:

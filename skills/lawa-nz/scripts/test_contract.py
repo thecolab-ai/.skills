@@ -170,6 +170,10 @@ def test_workbook_commands() -> None:
     assert site["samples_truncated"] is True and site["trends"][0]["to_year"] == 2025, site
     assert "do not represent the whole town" in data["meta"]["warnings"][0]
 
+    answers = [_run(cli, ["air", "--site", "timaru", "--from", start, "--to", end, "--samples", "9", "--json"])[1]["results"]
+               for start, end in (("2016-01-02", "2016-01-03"), ("20160102", "20160103"), ("2015-W53-6", "2015-W53-7"))]
+    assert answers[0][0]["samples_in_range"] == 4 and answers[0] == answers[1] == answers[2], answers
+
     code, data, _ = _run(cli, ["lakes", "--site", "rotorua", "--json"])
     lake = data["results"][0]
     assert code == 0 and lake["latest"][0]["time_zone"] == "UTC" and "T" in lake["latest"][0]["sampled"], lake["latest"][0]
@@ -194,6 +198,38 @@ def test_workbook_commands() -> None:
     assert "not today's conditions" in data["meta"]["warnings"][0]
     code, data, _ = _run(cli, ["swim-history", "--site", "akaroa", "--samples", "9", "--result", "red", "--json"])
     assert any(s["value"] == ">24200" and s["limit"] == "above" for s in data["results"][0]["samples"]), data["results"][0]["samples"]
+
+
+def test_workbook_cache_is_published_safely() -> None:
+    """Regression: a second run removed the finished file before replacing it, so a third could read an empty one."""
+    cli = _load_cli()
+    sheets = json.loads((FIXTURES / "workbooks.json").read_text(encoding="utf-8"))["air"]
+    with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+        folder = cli.workbooks.cache_dir()
+        folder.mkdir()
+        old, other = folder / "air__old.v2.sqlite", folder / "lakes__x.v2.sqlite"
+        for path in (old, other):
+            path.touch()
+        published, removed = [], []
+        unlink = Path.unlink
+
+        def fetch(url, _accept):
+            if url.endswith("/download-data"):
+                return f'<a href="/media/abc/{FILES["air"]}">Download</a>'.encode()
+            if not published:  # another run finishes while this one is still downloading
+                published.append(True)
+                cli.workbooks.open_dataset("air").close()
+            return _xlsx(sheets)
+
+        def note(path, missing_ok=False):
+            removed.append(path.name)
+            unlink(path, missing_ok=missing_ok)
+
+        with mock.patch.object(cli.workbooks, "_fetch", side_effect=fetch), mock.patch.object(Path, "unlink", note):
+            db = cli.workbooks.open_dataset("air")
+        assert db.execute("SELECT COUNT(*) FROM samples").fetchone()[0] > 0
+        db.close()
+        assert removed == [old.name] and other.exists(), removed
 
 
 def test_workbook_commands_fail_closed() -> None:
@@ -253,6 +289,7 @@ if __name__ == "__main__":
     test_card_parser_multi_p_and_state_reset()
     test_commands_fail_closed_on_unexpected_json_shapes()
     test_workbook_commands()
+    test_workbook_cache_is_published_safely()
     test_workbook_commands_fail_closed()
     print("[PASS] contract lawa-nz CardParser state reset and schema fail-closed")
     raise SystemExit(0)

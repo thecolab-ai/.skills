@@ -1171,8 +1171,9 @@ def wellington_book(raw_id: str):
         if isinstance(parsed, dict) and clean_text(parsed.get("name")) and not kinds & {"organization", "library", "website", "webpage", "breadcrumblist"}:
             data = parsed
             break
-    # The details of many real records are broken JSON, so a link to this record's own copies also proves the page.
-    if not data and not re.search(rf"/XHLD/OPAC/BIBENQ/{set_id}/{record_id}\b", text):
+    # Every real record page links to its own copies. Without that link the page is about something else,
+    # even if its details can be read. (The details of many real records are broken JSON.)
+    if not re.search(rf"/XHLD/OPAC/BIBENQ/{set_id}/{record_id}\b", text):
         check_wellington_session(text)
         raise unreadable_page(url, text, "catalogue record")
     title = clean_text(data.get("name") or data.get("title") or "")
@@ -1205,19 +1206,23 @@ def wellington_availability(raw_id: str):
     set_id, record_id = parse_spydus_id(raw_id)
     url = f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/{set_id}/{record_id}?RECDISP=REC"
     text = request_text(url, headers=wcl_headers())
-    rows = []
-    for row in re.findall(r"<tr[^>]*>(.*?)</tr>", text, re.I | re.S):
-        cells = [clean_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.I | re.S)]
-        if len(cells) >= 4:
-            rows.append(
-                {
-                    "branch": cells[0],
-                    "collection": cells[1],
-                    "call_number": cells[2],
-                    "status": cells[3],
-                }
-            )
-    if not rows and not re.search(r">\s*None found\s*<", text, re.I):
+    rows, holdings = [], []
+    # Only tables with the catalogue's own headings hold copies. Magazines can have a second one for the issues held.
+    for table in re.findall(r"<table\b[^>]*>(.*?)</table>", text, re.I | re.S):
+        heads = [clean_text(h).casefold() for h in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.I | re.S)]
+        if heads[:3] != ["location", "collection", "call number"] or len(heads) < 4:
+            continue
+        if heads[3].startswith("status"):
+            kept, last = rows, "status"
+        elif heads[3].startswith("holdings"):
+            kept, last = holdings, "issues_held"
+        else:
+            continue
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.I | re.S):
+            cells = [clean_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.I | re.S)]
+            if len(cells) >= 4:
+                kept.append(dict(zip(("branch", "collection", "call_number", last), cells)))
+    if not rows and not holdings and not re.search(r">\s*None found\s*<", text, re.I):
         check_wellington_session(text)
         raise unreadable_page(url, text, "copies table")
     book = wellington_book(raw_id)
@@ -1227,6 +1232,7 @@ def wellington_availability(raw_id: str):
         "title": book.get("title"),
         "author": book.get("author"),
         "locations": rows,
+        **({"holdings": holdings} if holdings else {}),
         "source": "Spydus XHLD availability table",
     }
 
@@ -1593,6 +1599,8 @@ def print_availability(payload):
         call = loc.get("call_number") or ""
         suffix = " | ".join([p for p in [status, call] if p])
         print(f"- {name}" + (f" ({suffix})" if suffix else ""))
+    for held in payload.get("holdings") or []:
+        print(f"- Issues held at {held['branch']}: {held['issues_held']} ({held['call_number']})")
     if payload.get("note"):
         print(f"Note: {payload['note']}")
 
