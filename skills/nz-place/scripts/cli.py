@@ -231,7 +231,6 @@ def areas_at(lat: float, lon: float) -> dict[str, Any]:
 def parse_address(text: str) -> dict[str, Any]:
     notes: list[str] = []
     clean = re.sub(r"\s+", " ", fold(text)).strip(" ,")
-    clean = re.sub(r"[\s,]+(?:new zealand|nz|aotearoa)$", "", clean, flags=re.IGNORECASE)
     if re.match(r"^(?:p\.?\s?o\.?\s*box|private bag)\b", clean, re.IGNORECASE):
         raise CliError(2, "PO boxes and private bags have no location; give a street address")
     level = re.match(r"^(?:level|floor)\s+\w+[\s,]+(?=.*\d)", clean, re.IGNORECASE)
@@ -255,7 +254,9 @@ def parse_address(text: str) -> dict[str, Any]:
         notes.append(f"Ignored postcode {found[0]}: the source has no postcodes.")
         return " "
 
-    rest = re.sub(r"(?<![\w/])(?<!\d-)\d{4}(?![\w/])(?!-\d)", drop, rest)
+    rest = re.sub(r"(?<!\w)(?<!\d[-/])\d{4}(?!\w)(?![-/]\d)", drop, rest)
+    # After the postcode is gone, because the country can stand on either side of it.
+    rest = re.sub(r"[\W_]+(?:(?:new[\W_]+zealand|n\.?z|aotearoa)(?!\w)[\W_]*)+$", "", rest, flags=re.IGNORECASE)
     typed = tokens(rest)
     if not typed:
         raise CliError(2, "give a road name after the street number")
