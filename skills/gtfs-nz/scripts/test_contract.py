@@ -839,6 +839,27 @@ def fixture_checks():
                     code, out = answers(rolled.getvalue(), command)
                     check(code == 0 and any('ends before it starts' in w for w in out['meta']['warnings']), f'{command} goes by feed_info when a calendar row is damaged: {out}')
                 check(answers(rolled.getvalue(), 'departures', '--stop', stop)[0] == 6, 'departures refuses the damaged calendar')
+            # Regression: a row with no service ID, or for a service no trip uses, kept an ended timetable looking current.
+            def without_info(name, change):
+                out = io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(edited(name, change))) as source_zip, zipfile.ZipFile(out, 'w') as z:
+                    for n in source_zip.namelist():
+                        if n != 'feed_info.txt':
+                            z.writestr(n, source_zip.read(n))
+                return out.getvalue()
+            def calendar_with(service):
+                def change(rows):
+                    for row in rows:
+                        row['end_date'] = '20270131'
+                    rows.append({**rows[-1], 'service_id': service, 'end_date': '20281231'})
+                return change
+            with mock.patch.object(cli, 'nz_today', return_value=cli.date(2028, 1, 1)):
+                code, out = answers(without_info('calendar.txt', calendar_with('')), 'feeds')
+                check(code == 6 and 'service_id is blank' in out['error']['message'], 'a calendar row without a service ID is damage')
+                code, out = answers(without_info('calendar.txt', calendar_with('unused')), 'feeds')
+                check(code == 5 and 'ended on 2027-01-31' in out['error']['message'], 'an unused service does not extend the timetable')
+            code, out = answers(edited('calendar_dates.txt', lambda rows: rows.append({**rows[-1], 'service_id': '', 'exception_type': '1'})), 'feeds')
+            check(code == 6 and 'service_id is blank' in out['error']['message'], 'an added date without a service ID is damage')
             # Regression: a service no trip uses made a timetable where nothing runs look available.
             def idle(rows):
                 for row in rows:

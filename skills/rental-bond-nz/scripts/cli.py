@@ -696,6 +696,9 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     age = today.year * 12 + today.month - int(last_period[:4]) * 12 - int(last_period[5:])
     if age > STALE_AFTER_MONTHS:
         warnings.append(f"Stale: the newest rows are for {last_period}, {age} months ago. The source normally updates monthly or quarterly.")
+    def number(label: str) -> int:
+        return int(label[:4]) * 12 + int(label[5:]) - 1
+
     # A quarterly row is labelled with its first month but covers three.
     def covers_to(label: str) -> str:
         month = int(label[:4]) * 12 + int(label[5:]) - 1 + (2 if quarter else 0)
@@ -710,22 +713,23 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     if to_ and to_ > last_month:
         warnings.append(f"Partial: this file ends at {last_month}, so nothing later than that is included.")
 
-    area_found = False
+    held: dict[str, set[int]] = {}  # every matching area, with the periods it has, so one with none is still named
     filtered: list[dict[str, Any]] = []
     for row, time_frame in zip(rows, periods):
         location = bond_row_location(row, args.scope, sa2_names)
         if args.area:
             if not match_bond_area(args.area.strip(), location, row):
                 continue
-            area_found = True
         elif not is_default_bond_row(row, args.scope):
             # default to all-row trend for manageable output
             continue
+        found = held.setdefault(location, set())
         if from_ and covers_to(time_frame) < from_:
             continue
         if to_ and time_frame > to_:
             continue
 
+        found.add(number(time_frame))
         location_id = (row.get("Location Id") or "").strip()
         filtered.append(
             {
@@ -747,23 +751,17 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
             }
         )
 
-    if args.area and not area_found:
+    if args.area and not held:
         hint = "SA2 names such as 'Avondale Central (Auckland)', or a six-digit SA2 code" if quarter else "council or region names"
         raise ValueError(f"unknown area '{args.area}': nothing in the '{args.scope}' file matches it. It uses {hint}.")
     if quarter and any((from_ and row["time_frame"] < from_) or (to_ and covers_to(row["time_frame"]) > to_) for row in filtered):
         warnings.append("Each quarterly row covers three months from its time_frame, so the first or last row here includes months outside the range asked for. There are no monthly figures in this file.")
     if not filtered:
         warnings.append("The area exists in this file but has no rows for the requested period; the source suppresses small counts.")
-    def number(label: str) -> int:
-        return int(label[:4]) * 12 + int(label[5:]) - 1
-
     step = 3 if quarter else 1
     wanted = [m for m in range(number(first_period), number(last_period) + 1, step)
               if not (from_ and m + step - 1 < number(from_)) and not (to_ and m > number(to_))]
-    held: dict[str, set[int]] = {}
-    for row in filtered:
-        held.setdefault(row["location"], set()).add(number(row["time_frame"]))
-    gaps = {place: missing for place, found in held.items() if (missing := [m for m in wanted if m not in found])}
+    gaps = {place: missing for place, found in held.items() if filtered and (missing := [m for m in wanted if m not in found])}
     for place, missing in list(gaps.items())[:10]:
         warnings.append(f"INCOMPLETE: the source has no row for {place} for {len(missing)} of the {len(wanted)} periods asked for: {month_ranges(missing, step)}. That does not mean no bonds.")
     if len(gaps) > 10:

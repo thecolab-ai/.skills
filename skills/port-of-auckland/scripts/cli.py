@@ -29,6 +29,7 @@ ALLOWED_HOSTS = {'poal.co.nz', 'www.poal.co.nz', 'www.port-tauranga.co.nz', 'por
                  'southport.co.nz'}
 PORTS = ('auckland', 'tauranga', 'marlborough', 'bluff')
 STALE_DAYS = 7
+BLUFF_NEAR_DAYS = 60  # the nearest listed call is normally within days of the update
 USER_AGENT = 'TheColab-port-of-auckland/1.0'
 FEEDS = {
     ('auckland', 'arrivals'): ('https://poal.co.nz/operations/schedules/arrivals/download', 'Port of Auckland Ltd'),
@@ -293,16 +294,6 @@ def parse_bluff_arrivals(text):
     headers = [row['heading'] for row in rows if row['cells'] == BLUFF_FIELDS]
     if not stamp or not {'Ships for arrival', 'Cruise ships for arrival'} <= set(headers):
         raise SkillError('Source schema error: South Port arrivals tables or update time missing')
-    # The page gives no year. Take the latest year that does not put the update in the future.
-    now = datetime.now(NZ)
-    latest = None
-    for year in (now.year, now.year - 1):
-        value = local_time(f'{stamp[2]} {year} {stamp[1].upper()}', '%d %b %Y %I:%M%p')
-        if datetime.fromisoformat(value) <= now + timedelta(hours=1):
-            latest = value
-            break
-    if latest is None:
-        raise SkillError('Source schema error: South Port update time is in the future')
     results = []
     for row in rows:
         if row['heading'] not in ('Ships for arrival', 'Cruise ships for arrival') or row['cells'] == BLUFF_FIELDS:
@@ -318,7 +309,32 @@ def parse_bluff_arrivals(text):
         # A cruise ship may be listed in both tables.
         if not any((r['vessel'], r['arrival']) == (record['vessel'], record['arrival']) for r in results):
             results.append(record)
-    return results, latest
+    return results, bluff_update(stamp, [r[field][:10] for r in results for field in ('arrival', 'departs') if r[field]])
+
+
+def bluff_update(stamp, days):
+    """When South Port last changed the page, or None if that is unclear. Its stamp has no year.
+
+    The listed calls do have one, and a schedule names ships due soon after it was updated. The clock alone
+    would make a page left alone for a year look new again.
+    """
+    now = datetime.now(NZ)
+    calls = [date.fromisoformat(day) for day in days]
+    found = []
+    for year in range(min([now.year - 1, *(day.year - 1 for day in calls)]), now.year + 1):
+        try:
+            value = local_time(f'{stamp[2]} {year} {stamp[1].upper()}', '%d %b %Y %I:%M%p')
+        except SkillError:
+            continue  # 29 February is not in every year
+        when = datetime.fromisoformat(value)
+        if when <= now + timedelta(hours=1):
+            found.append((min((abs((day - when.date()).days) for day in calls), default=None), value))
+    if not found:
+        raise SkillError('Source schema error: South Port update time is unreadable or in the future')
+    if not calls:
+        return None
+    apart, value = min(found)
+    return value if apart <= BLUFF_NEAR_DAYS else None
 
 
 PARSERS = {('auckland', 'arrivals'): parse_arrivals, ('auckland', 'truck-turns'): parse_trucks,
@@ -466,6 +482,8 @@ def dated(payload, port):
     """The feed's meta, with a warning when a port has stopped updating its page."""
     meta = payload['meta']
     if port in ('marlborough', 'bluff'):
+        if 'latest_data' not in meta:
+            return {**meta, 'warnings': ['unknown age: the page gives its last update without a year and its listed calls do not settle it, so this schedule may be out of date']}
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(meta['latest_data'])).days
         if age > STALE_DAYS:
             return {**meta, 'warnings': [f'stale: the port last updated this schedule {age} days ago']}

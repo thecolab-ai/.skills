@@ -99,7 +99,7 @@ FEEDS = {
 # Fields consumed by this reader; all upstream columns are preserved on records.
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 # Saved with each cached timetable. Raise it when Feed.problem() checks more, so older copies are downloaded again.
-CHECKS = 4
+CHECKS = 5
 REQUIRED = ('agency.txt', 'stops.txt', 'routes.txt', 'trips.txt', 'stop_times.txt')
 FIELDS = {
     'agency.txt': ('agency_name', 'agency_timezone'),
@@ -148,6 +148,8 @@ def gtfs_date(value):
 def check_calendar(name, row, seen):
     """Refuse a row of calendar.txt or calendar_dates.txt that is damaged, or contradicts one already seen."""
     service = row['service_id']
+    if not service:
+        raise ValueError('service_id is blank')
     if name == 'calendar.txt':
         key, fault = service, f'service {service!r} is repeated'
         if gtfs_date(row['start_date']) > gtfs_date(row['end_date']):
@@ -433,14 +435,20 @@ class Feed:
         """Service dates the feed can answer for: feed_info narrowed by its own calendars."""
         if self._validity is None:
             starts, ends, services, overrides = [], [], set(), set()
+            try:
+                used = {row['service_id'] for row in self.rows('trips.txt')}
+            except DAMAGE:
+                used = None  # cannot tell, so every service counts
             # A damaged row could move the dates, so dates() then goes by feed_info instead.
             for row in self.rows('calendar.txt', optional=True):
                 check_calendar('calendar.txt', row, services)
+                if used is not None and row['service_id'] not in used:
+                    continue  # runs nothing, so it says nothing about how long the timetable lasts
                 starts.append(gtfs_date(row['start_date']))
                 ends.append(gtfs_date(row['end_date']))
             for row in self.rows('calendar_dates.txt', optional=True):
                 check_calendar('calendar_dates.txt', row, overrides)
-                if row['exception_type'] == '1':
+                if row['exception_type'] == '1' and (used is None or row['service_id'] in used):
                     starts.append(gtfs_date(row['date']))
                     ends.append(gtfs_date(row['date']))
             if not ends:

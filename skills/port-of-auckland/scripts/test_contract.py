@@ -95,6 +95,17 @@ class FixtureTests(unittest.TestCase):
         january = type('Clock', (cli.datetime,), {'now': classmethod(lambda cls, tz=None: cls(2027, 1, 3, 9, 0, tzinfo=tz))})
         with patch.object(cli, 'datetime', january):
             self.assertEqual(cli.parse_bluff_arrivals(source)[1], '2026-12-22T15:16+13:00')
+        # Regression: a page left alone for a year looked freshly updated again.
+        later = type('Clock', (cli.datetime,), {'now': classmethod(lambda cls, tz=None: cls(2027, 12, 22, 17, 0, tzinfo=tz))})
+        with patch.object(cli, 'datetime', later):
+            self.assertEqual(cli.parse_bluff_arrivals(source)[1], '2026-12-22T15:16+13:00')
+            self.assertTrue(cli.dated({'meta': {'latest_data': '2026-12-22T15:16+13:00'}}, 'bluff')['warnings'][0].startswith('stale:'))
+            stamp = cli.re.match('(.*)/(.*)', '03:16pm/22 Dec')
+            for days, known in ((['2026-12-26', '2027-03-01'], '2026-12-22T15:16+13:00'), (['2027-12-23'], '2027-12-22T15:16+13:00'),
+                                (['2027-07-01'], None), ([], None)):
+                self.assertEqual(cli.bluff_update(stamp, days), known, days)
+            self.assertEqual(cli.bluff_update(cli.re.match('(.*)/(.*)', '03:16pm/29 Feb'), ['2024-03-02']), '2024-02-29T15:16+13:00')
+        self.assertIn('may be out of date', cli.dated({'meta': {}}, 'bluff')['warnings'][0])
         for broken in (source.replace('<h2 class="h2 pb-5">Ships for arrival', '<h2>Arriving'), source.replace('Last modified at', ''),
                        source.replace('Time Etd', 'ETD'), source.replace('23 Dec 26', 'tomorrow'),
                        source.replace('<td class="p-5">EX001</td>', '')):

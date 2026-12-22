@@ -125,6 +125,15 @@ def monthly_checks():
         gaps = [w for w in data["warnings"] if w.startswith("INCOMPLETE")]
         assert code == 0 and bool(gaps) == expected, (first, data)
         assert not gaps or "Far North District for 1 of the 3 periods asked for: 2026-09." in gaps[0], gaps
+    # Regression: a matching area with no row at all in the period vanished while another match answered.
+    code, quarterly_page = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale"])
+    body = next(path for path in FIXTURES.glob("detailed-quarterly-*.csv")).read_bytes()
+    lines = body.splitlines(keepends=True)
+    gone = b"".join(line for line in lines if not line.startswith(b"1/07/2026,327500,"))
+    assert gone != body
+    code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", "2026-07", "--to", "2026-09"], {quarterly_page["source_url"].split("?m=")[0]: gone})
+    assert code == 0 and {r["location_id"] for r in data["records"]} == {"133100"}, data
+    assert any("Avondale (Christchurch City) for 1 of the 1 periods asked for: 2026-07." in w for w in data["warnings"]), data["warnings"]
     assert cli.month_ranges([24314, 24317, 24323], 3) == "2026-03 to 2026-06, 2026-12"
     print("[PASS] fixture monthly TLA and region bond CSVs (real excerpts), with missing months named")
 

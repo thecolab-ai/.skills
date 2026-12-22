@@ -66,6 +66,8 @@ gives `passengers`. `status` is always `expected`: ships already in port or depa
 are left out. An `arrival` with a date and no time means the port gave no time. A
 `caveat` marks rows whose departure is listed before their arrival.
 `meta.warnings` says when either schedule has not been updated for over a week.
+Bluff's page gives its update time without a year, so the year comes from the listed
+calls. If they do not settle it, `latest_data` is left out and a warning says so.
  No source supplies coordinates,
 so spatial filtering and GeoJSON are not offered.
 
