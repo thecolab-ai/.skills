@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import html
 import json
+import math
 import pathlib
 import re
 import sys
 import urllib.parse
 from html.parser import HTMLParser
 from typing import Any
+from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -29,15 +32,31 @@ ALLOWED_HOSTS = (
     "onzpr.mpi.govt.nz",
     "pierpestregister.mpi.govt.nz",
     "piersearch.mpi.govt.nz",
+    "services2.arcgis.com",
     "www.mpi.govt.nz",
 )
+RESTRICTIONS_LAYER = (
+    "https://services2.arcgis.com/28amRQMPTiEvaF1p/arcgis/rest/services/"
+    "Marine_and_Freshwater_Biosecurity_Restrictions_(PUBLIC_VIEW)/FeatureServer/0"
+)
+RESTRICTION_FIELDS = (
+    "Species", "Restriction_AreaName", "Restriction_Environment", "Restriction_Type", "Restriction_EffectiveDate",
+    "Restriction_Activities", "Restriction_AreaDescription", "Restriction_URL", "Restriction_Source", "DisplayStyle",
+)
+SPECIES_ALIASES = {
+    "gold clam": "corbicula", "golden clam": "corbicula", "freshwater clam": "corbicula", "asian clam": "corbicula",
+    "rock snot": "didymo", "wakame": "undaria", "japanese kelp": "undaria", "oyster parasite": "bonamia",
+}
+RESTRICTIONS_MAX_AGE_DAYS = 180
 
 ONZPR_PACKAGE = "the-official-new-zealand-pest-register"
 PIER_PACKAGE = "product-import-export-requirements"
 
 
 class SkillError(Exception):
-    pass
+    def __init__(self, message: str = "", code: int = 1):
+        super().__init__(message)
+        self.code = code
 
 
 class NotFoundError(SkillError):
@@ -691,6 +710,132 @@ def cmd_responses(args: argparse.Namespace) -> dict[str, Any]:
     }
 
 
+def layer_json(params: dict[str, Any] | None) -> dict[str, Any]:
+    url = RESTRICTIONS_LAYER + ("/query?" + urllib.parse.urlencode(params) if params else "?f=json")
+    try:
+        payload, _ = fetch_json(url)
+    except BlockedSource as exc:
+        raise SkillError(f"network error: MPI's map layer refused the request: {exc.url}", 4) from exc
+    except SkillError as exc:
+        raise SkillError(str(exc), 6 if "expected JSON" in str(exc) else 5) from exc
+    if not isinstance(payload, dict):
+        raise SkillError("MPI's map layer returned an unexpected JSON shape", 6)
+    if "error" in payload:  # ArcGIS reports failures inside an HTTP 200
+        raise SkillError(f"MPI's map layer returned an error: {payload['error']}", 5)
+    return payload
+
+
+def layer_date(value: Any, label: str) -> dt.date | None:
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise SkillError(f"MPI's map layer has an unreadable {label}: {value!r}", 6)
+    return dt.datetime.fromtimestamp(value / 1000, ZoneInfo("Pacific/Auckland")).date()
+
+
+def parse_point(value: str) -> tuple[float, float]:
+    try:
+        lat, lon = (float(part) for part in value.split(","))
+    except ValueError:
+        raise SkillError("--point must be LAT,LON, for example --point=-37.80,175.29", 2) from None
+    if not (math.isfinite(lat) and math.isfinite(lon) and -55 <= lat <= -28 and (160 <= lon <= 180 or -180 <= lon <= -174)):
+        raise SkillError(f"--point {value} is not in New Zealand; give latitude first", 2)
+    return lat, lon
+
+
+def notice_url(value: Any) -> str | None:
+    """Take the web address; one row has a browser add-on's address wrapped around it."""
+    found = re.findall(r"https?://[^\s]+?(?=https?://|\s|$)", str(value or ""))
+    return found[-1] if found else None
+
+
+def cmd_restrictions(args: argparse.Namespace) -> dict[str, Any]:
+    if args.radius_km is not None and not args.point:
+        raise SkillError("--radius-km needs --point", 2)
+    radius = 1.0 if args.radius_km is None else args.radius_km
+    if not (math.isfinite(radius) and 0 <= radius <= 100):
+        raise SkillError("--radius-km must be from 0 to 100", 2)
+    params: dict[str, Any] = {"where": "1=1", "outFields": "*", "returnGeometry": "false", "orderByFields": "OBJECTID", "f": "json"}
+    if args.point:
+        lat, lon = parse_point(args.point)
+        params |= {
+            "geometry": f"{lon},{lat}", "geometryType": "esriGeometryPoint", "inSR": 4326,
+            "spatialRel": "esriSpatialRelIntersects", "distance": radius * 1000, "units": "esriSRUnit_Meter",
+        }
+    info = layer_json(None).get("editingInfo") or {}
+    edited = layer_date(info.get("dataLastEditDate") or info.get("lastEditDate"), "edit date")
+    if edited is None:
+        raise SkillError("MPI's map layer no longer says when it was edited", 6)
+    payload = layer_json(params)
+    features = payload.get("features")
+    if not isinstance(features, list) or payload.get("exceededTransferLimit"):
+        raise SkillError("MPI's map layer returned an incomplete list", 6)
+    if not args.point and not features:
+        raise SkillError("MPI's map layer is empty, which is not credible", 6)
+    areas = []
+    for feature in features:
+        row = feature.get("attributes") if isinstance(feature, dict) else None
+        missing = [name for name in RESTRICTION_FIELDS if not isinstance(row, dict) or name not in row]
+        if missing:
+            raise SkillError(f"MPI's map layer changed; missing {', '.join(missing)}", 6)
+        started = layer_date(row["Restriction_EffectiveDate"], "start date")
+        areas.append(
+            {
+                "species": row["Species"],
+                "area": row["Restriction_AreaName"],
+                "area_description": row["Restriction_AreaDescription"],
+                "environment": row["Restriction_Environment"],
+                "notice_type": row["Restriction_Type"],
+                "effective_from": started.isoformat() if started else None,
+                "rules": clean_text(row["Restriction_Activities"] or "") or "not stated; read the notice",
+                "is_exemption_area": "exemption" in str(row["DisplayStyle"] or "").lower(),
+                "notice_url": notice_url(row["Restriction_URL"]),
+                "issued_by": row["Restriction_Source"],
+            }
+        )
+    if args.species:
+        wanted = args.species.strip().lower()
+        needle = SPECIES_ALIASES.get(wanted, wanted)
+        everything = areas
+        if args.point:
+            rows = layer_json({"where": "1=1", "outFields": "Species", "returnGeometry": "false", "f": "json"}).get("features") or []
+            everything = [{"species": f["attributes"]["Species"]} for f in rows]
+        known = sorted({str(a["species"]) for a in everything})
+        if not needle or not any(needle in name.lower() for name in known):
+            raise SkillError(f"no restriction in this layer names {args.species!r}; it covers: {', '.join(known)}", 2)
+        # 'Various' covers several species, so it always stays in.
+        areas = [a for a in areas if needle in str(a["species"]).lower() or str(a["species"]).lower() == "various"]
+    if args.environment:
+        areas = [a for a in areas if str(a["environment"]).lower() == args.environment]
+    age = (dt.datetime.now(dt.timezone.utc).date() - edited).days
+    warnings = [
+        f"This layer was last edited on {edited} ({age} days ago). Newer notices may be missing and old ones may have ended",
+        f"Rules here are summaries. Read each notice, and check MPI's current list before moving a boat or gear: {ACTIVE_RESPONSES_URL}",
+        "Covers marine and freshwater pests only. Regional council, iwi (rāhui) and other rules may also apply",
+    ]
+    if age > RESTRICTIONS_MAX_AGE_DAYS:
+        warnings.insert(0, "STALE: do not treat this as the current list")
+    result = {
+        "kind": "restrictions",
+        "status": "ok" if areas else "none_listed",
+        "meta": {
+            "source_url": RESTRICTIONS_LAYER,
+            "publisher": "Ministry for Primary Industries (MPI)",
+            "retrieved_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+            "latest_data": edited.isoformat(),
+            "licence": "not stated for this layer",
+            "total_matches": len(areas),
+            "returned": len(areas),
+            "truncated": False,
+            "warnings": warnings,
+        },
+        "results": areas,
+    }
+    if not areas:
+        result["meta"]["finding_meaning"] = "This layer lists no matching area. That does NOT mean no restriction applies"
+    return result
+
+
 def cmd_sources(args: argparse.Namespace) -> dict[str, Any]:
     packages = []
     errors = []
@@ -798,6 +943,19 @@ def emit(result: dict[str, Any], as_json: bool) -> None:
         print(f"MPI active biosecurity responses: {len(result.get('responses', []))} links")
         for item in result.get("responses", []):
             print(f"- {item['title']}: {item['url']}")
+    elif kind == "restrictions":
+        meta = result["meta"]
+        print(meta.get("finding_meaning") or f"MPI marine and freshwater biosecurity areas: {meta['returned']}")
+        for area in result["results"]:
+            exempt = " [EXEMPTION AREA]" if area["is_exemption_area"] else ""
+            print(f"\n{area['area']} ({area['species']}, {area['environment']}){exempt}")
+            print(f"  {area['notice_type']} from {area['effective_from']}, issued by {area['issued_by']}")
+            print(f"  {area['rules']}")
+            print(f"  {area['notice_url']}")
+        print()
+        for warning in meta["warnings"]:
+            print(f"! {warning}")
+        print(f"Source: {meta['source_url']} | retrieved {meta['retrieved_at']}")
     elif kind == "sources":
         print("Biosecurity NZ sources")
         for package in result.get("packages", []):
@@ -848,6 +1006,14 @@ def build_parser() -> argparse.ArgumentParser:
     responses.add_argument("--json", action="store_true")
     responses.set_defaults(func=cmd_responses)
 
+    restrictions = sub.add_parser("restrictions", help="Marine and freshwater controlled areas and their rules")
+    restrictions.add_argument("--species", help="for example gold clam, caulerpa, didymo")
+    restrictions.add_argument("--environment", choices=("marine", "freshwater"))
+    restrictions.add_argument("--point", metavar="LAT,LON", help="areas at or near a point, for example --point=-37.80,175.29")
+    restrictions.add_argument("--radius-km", type=float, help="distance around --point (default 1)")
+    restrictions.add_argument("--json", action="store_true")
+    restrictions.set_defaults(func=cmd_restrictions)
+
     sources = sub.add_parser("sources", help="Show source datasets and endpoint notes")
     sources.add_argument("--json", action="store_true")
     sources.set_defaults(func=cmd_sources)
@@ -860,14 +1026,25 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     parser = build_parser()
-    args = parser.parse_args()
+    argv: list[str] = []
+    for item in sys.argv[1:]:  # argparse reads a leading minus as a flag
+        if argv and argv[-1] == "--point":
+            argv[-1] = f"--point={item}"
+        else:
+            argv.append(item)
+    args = parser.parse_args(argv)
     try:
         result = args.func(args)
         emit(result, getattr(args, "json", False))
     except BlockedSource as exc:
         emit(blocked_payload("requested source", exc.url, exc.status), getattr(args, "json", False))
     except SkillError as exc:
-        die(str(exc))
+        if args.command == "restrictions" and args.json:
+            types = {2: "invalid_input", 4: "blocked", 5: "upstream_unavailable", 6: "schema_failure"}
+            now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+            meta = {"source_url": RESTRICTIONS_LAYER, "publisher": "Ministry for Primary Industries (MPI)", "retrieved_at": now}
+            print(json.dumps({"meta": meta, "results": [], "error": {"code": exc.code, "type": types[exc.code], "message": str(exc)}}, indent=2, ensure_ascii=False))
+        die(str(exc), exc.code)
 
 
 if __name__ == "__main__":
