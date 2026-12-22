@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Deterministic contract and offline tests for nz-species."""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import unittest
+import urllib.parse
+from pathlib import Path
+from unittest import mock
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(SKILL_DIR / "scripts"), str(SKILL_DIR.parents[1] / "lib")]
+
+from contract_test import run_contract_test  # noqa: E402
+import cli  # noqa: E402
+
+SOURCES = json.loads((SKILL_DIR / "tests" / "fixtures" / "sources.json").read_text(encoding="utf-8"))
+REPORTS = [name.strip() for name in cli.snapshot()["reports"].values()]
+ARTHURS_PASS = ["near", "--lat", "-42.94", "--lon", "171.56"]
+
+
+def fake_fetch(url: str):
+    if "/rest/reports/" in url:
+        return REPORTS
+    if "/rest/all-assessments/" in url:
+        return SOURCES["kea"]
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+    field = query["facet"][0]
+    key = "vague" if "coordinateUncertaintyInMeters" in query else field
+    values = SOURCES["facets"][key][int(query["facetOffset"][0]):]
+    return {"count": 3016, "facets": [{"field": field, "counts": [{"name": n, "count": c} for n, c in values]}]}
+
+
+def run(argv: list[str], fetch=fake_fetch) -> tuple[int, dict]:
+    out = io.StringIO()
+    with mock.patch.object(cli, "fetch", side_effect=fetch), contextlib.redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    return code, json.loads(out.getvalue())
+
+
+class SpeciesTests(unittest.TestCase):
+    def test_status_is_live_and_leaks_no_personal_data(self):
+        code, data = run(["status", "kea"])
+        record = data["results"][0]
+        self.assertEqual((code, record["status"], record["checked"]), (0, "Nationally Endangered", "live"))
+        self.assertEqual([h["year_assessed"] for h in record["history"]], [2021, 2016])
+        text = json.dumps(data)
+        for secret in ("synthetic.person", "synthetic-token", "private note", "synthetic note"):
+            self.assertNotIn(secret, text)
+
+    def test_names(self):
+        self.assertEqual([t["species"] for t in cli.resolve("KĀKĀPŌ")[0]], ["Strigops habroptilus"])
+        kea, others = cli.resolve("kea")
+        self.assertEqual(len(kea), 1)  # not akeake or floerkeana
+        self.assertTrue(others)
+        self.assertEqual(len(cli.resolve("Petroica macrocephala")[0]), 5)  # every subspecies
+        self.assertEqual(run(["status", "zzzz"])[0], 2)
+        self.assertIn("kea", run(["status", "keaa"])[1]["error"]["message"])
+
+    def test_live_failure_is_labelled(self):
+        def down(url):
+            raise cli.SkillError(5, "source unavailable")
+        code, data = run(["status", "kea"], down)
+        self.assertEqual(code, 0)
+        self.assertTrue(data["results"][0]["checked"].startswith("copy taken"))
+        self.assertIsNone(data["results"][0]["history"])
+        self.assertIn("live check failed", data["meta"]["warnings"][0])
+        code, data = run(["list", "--category", "extinct"], down)
+        self.assertFalse(data["meta"]["matches_live_report_list"])
+        renamed = json.loads(json.dumps(SOURCES["kea"]).replace("umbrellaCategory", "umbrella"))
+        self.assertEqual(run(["status", "kea"], lambda url: renamed)[0], 6)
+        self.assertEqual(run(["status", "kea"], lambda url: [])[0], 6)
+
+    def test_list_counts_and_new_report_warning(self):
+        code, data = run(["list", "--category", "Threatened", "--limit", "5"])
+        self.assertEqual((code, data["meta"]["total_matches"], data["meta"]["truncated"]), (0, 1168, True))
+        self.assertTrue(data["meta"]["matches_live_report_list"])
+        newer = [r for r in REPORTS if not r.startswith("Birds")] + ["Birds 2026 (Example et al. 2027)"]
+        _, data = run(["list", "--category", "nationally-critical", "--group", "birds"], lambda url: newer)
+        self.assertFalse(data["meta"]["matches_live_report_list"])
+        self.assertIn("OUT OF DATE", data["meta"]["warnings"][0])
+        self.assertEqual(run(["list", "--category", "cuddly"])[0], 2)
+
+    def test_near_hides_places_and_explains_counts(self):
+        code, data = run([*ARTHURS_PASS, "--group", "birds"])
+        rows = {r["species"]: r for r in data["results"]}
+        self.assertEqual(code, 0)
+        self.assertEqual(rows["Nestor notabilis"]["threat_status"][0]["status"], "Nationally Endangered")
+        self.assertEqual(rows["Petroica macrocephala"]["common_name"], "tomtit")
+        self.assertEqual(len(rows["Petroica macrocephala"]["threat_status"]), 5)
+        self.assertIn("may not be inside", rows["Naultinus gemmeus"]["position_note"])
+        self.assertIsNone(rows["Nestor notabilis"]["position_note"])
+        self.assertEqual(data["meta"]["records_not_identified_to_species"], 34)
+        for row in data["results"]:
+            self.assertFalse({"latitude", "longitude", "locality", "key", "url"} & set(row))
+        _, data = run([*ARTHURS_PASS, "--category", "threatened"])
+        self.assertEqual([(r["species"], r["category_match"]) for r in data["results"]][-1], ("Petroica macrocephala", "some subspecies only"))
+
+    def test_near_refuses_pinpoint_searches(self):
+        for extra in (["--radius-km", "1"], ["--radius-km", "nan"], ["--since", "3000"], ["--group", "lichens"]):
+            self.assertEqual(run([*ARTHURS_PASS, *extra])[0], 2, extra)
+        self.assertEqual(run(["near", "--lat", "51.5", "--lon", "0.1"])[0], 2)
+        _, data = run(["near", "--lat", "-42.94321", "--lon", "171.56789"])
+        self.assertEqual((data["meta"]["search"]["lat"], data["meta"]["search"]["lon"]), (-42.94, 171.57))
+        self.assertNotIn("42.94321", json.dumps(data))
+
+    def test_gbif_paging_and_format(self):
+        def paged(url):
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
+            start = int(query["facetOffset"][0])
+            return {"count": 1500, "facets": [{"counts": [{"name": f"Name{n} example", "count": 1} for n in range(start, min(start + 1000, 1500))]}]}
+        with mock.patch.object(cli, "fetch", side_effect=paged):
+            self.assertEqual(len(cli.facet([], "scientificName")[1]), 1500)
+        self.assertEqual(run(ARTHURS_PASS, lambda url: REPORTS if "nztcs" in url else {"total": 5})[0], 6)
+        self.assertEqual(run(ARTHURS_PASS, lambda url: REPORTS if "nztcs" in url else {"count": 5, "facets": []})[0], 6)
+
+    def test_only_get_requests_to_read_addresses(self):
+        with mock.patch.object(cli.nzfetch, "fetch_json", return_value=[]) as sent:
+            cli.fetch("https://nztcs.org.nz/rest/all-assessments/1")
+        self.assertEqual(sent.call_args.kwargs["method"], "GET")
+        self.assertNotIn("data", sent.call_args.kwargs)
+        source = (SKILL_DIR / "scripts" / "cli.py").read_text(encoding="utf-8")
+        self.assertEqual(source.count("nzfetch.fetch_"), 1)
+
+
+def main() -> int:
+    result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(SpeciesTests))
+    audit = run_contract_test(SKILL_DIR)
+    return 0 if audit == 0 and result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
