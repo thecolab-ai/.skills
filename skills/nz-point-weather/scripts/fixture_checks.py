@@ -1,0 +1,193 @@
+"""Offline checks on small trimmed responses captured from both sources on 22 December 2026."""
+import contextlib
+import copy
+import io
+import json
+import math
+import tempfile
+from datetime import date, datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+import cli
+import support
+import weather
+from support import SkillError
+
+FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+NOW = datetime(2026, 12, 22, 1, 30, tzinfo=timezone.utc)
+
+
+def load(name):
+    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+
+
+def expect(code, action, *args, **kwargs):
+    try:
+        action(*args, **kwargs)
+    except SkillError as exc:
+        assert exc.code == code, (code, exc.code, str(exc))
+        return str(exc)
+    raise AssertionError(f"expected exit code {code}")
+
+
+def run(argv, body=None, error=None):
+    """Run the CLI offline; return exit code, parsed JSON and the URLs asked for."""
+    urls = []
+
+    def fake(url, **kwargs):
+        urls.append(url)
+        assert kwargs["headers"]["User-Agent"].endswith("(+https://github.com/thecolab-ai/.skills)")
+        assert "@" not in kwargs["headers"]["User-Agent"]
+        if error:
+            raise error
+        return body, "application/json", url
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return NOW.astimezone(tz)
+
+    out = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
+            mock.patch.object(support.nzfetch, "fetch_bytes", fake), mock.patch.object(cli, "datetime", Clock), \
+            contextlib.redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    return code, json.loads(out.getvalue()), urls
+
+
+def check_forecast():
+    raw = load("met-forecast.json")
+    body = json.dumps(raw).encode()
+    result = weather.parse_forecast(body, 240, "Pacific/Auckland", NOW)
+    steps = {row["time_utc"]: row for row in result["steps"]}
+    first = steps["2026-12-22T01:00:00Z"]
+    assert first["time_local"] == "2026-12-22T14:00+13:00"
+    assert (first["air_temperature_c"], first["wind_speed_ms"], first["precipitation_period_hours"]) == (16.2, 5.2, 1)
+    assert steps["2026-12-24T17:00:00Z"]["precipitation_period_hours"] == 1
+    assert steps["2026-12-24T18:00:00Z"]["precipitation_period_hours"] == 6
+    last = steps["2026-12-31T12:00:00Z"]
+    assert last["precipitation_mm"] is None and last["precipitation_period_hours"] is None
+    assert result["coverage"]["steps_without_precipitation"] == 1
+    # The forecast ends before the 240 hours asked for.
+    assert result["coverage"]["status"] == "partial"
+
+    stale = datetime(2026, 12, 24, 2, tzinfo=timezone.utc)
+    assert "stale" in expect(5, weather.parse_forecast, body, 48, "Pacific/Auckland", stale)
+    changed = copy.deepcopy(raw)
+    changed["properties"]["meta"]["units"]["wind_speed"] = "knots"
+    expect(6, weather.parse_forecast, json.dumps(changed).encode(), 48, "Pacific/Auckland", NOW)
+    empty = copy.deepcopy(raw)
+    empty["properties"]["timeseries"] = []
+    expect(5, weather.parse_forecast, json.dumps(empty).encode(), 48, "Pacific/Auckland", NOW)
+    expect(6, weather.parse_forecast, b"<html>busy</html>", 48, "Pacific/Auckland", NOW)
+
+    code, payload, urls = run(["forecast", "--lat", "-40.978765", "--lon", "175.636499", "--hours", "2"], body)
+    assert code == 0 and len(urls) == 1 and "lat=-40.9787&lon=175.6364" in urls[0]
+    assert payload["meta"]["latest_data"] == "2026-12-22T01:16:17Z" and "CC BY 4.0" in payload["meta"]["licence"]
+    assert any("frost" in note for note in payload["results"][0]["notes"])
+
+
+def check_history():
+    raw = load("power-daily.json")
+    body = json.dumps(raw).encode()
+    span = (date(2026, 12, 15), date(2026, 12, 22))
+    result = weather.parse_history(body, *span, lat=-40.9787, gdd_base=10, et0=True)
+    rain = result["summary"]["rain_mm"]
+    assert (rain["days_with_data"], rain["days_missing"], rain["latest_date"]) == (4, 4, "2026-12-18")
+    assert rain["missing_dates"] == ["2026-12-19/2026-12-22"]
+    assert rain["total_of_days_with_data"] == 4.0  # 3.27 + 0.3 + 0.22 + 0.16; -999 never counts
+    assert result["days"][-1]["rain_mm"] is None and result["coverage"]["status"] == "partial"
+    # Solar lags rain, so evapotranspiration is unknown on 18 December, not zero.
+    row = result["days"][3]
+    assert row["rain_mm"] == 0.16 and row["solar_mj_m2"] is None
+    assert row["reference_evapotranspiration_mm_calculated"] is None
+    assert row["growing_degree_days_calculated"] == 5.17  # (10.29 + 20.06) / 2 - 10, rounded
+
+    # East of the date line POWER's solar date is one behind the local calendar date.
+    shifted = weather.parse_history(body, date(2026, 12, 16), date(2026, 12, 17), shift_days=1, lat=-43.95)
+    assert [day["rain_mm"] for day in shifted["days"]] == [3.27, 0.3]
+
+    empty = copy.deepcopy(raw)
+    for column in empty["properties"]["parameter"].values():
+        column.update(dict.fromkeys(column, -999.0))
+    expect(5, weather.parse_history, json.dumps(empty).encode(), *span, lat=-41)
+    for path, value in ((("parameters", "PRECTOTCORR", "units"), "in/day"), (("header", "time_standard"), "UTC")):
+        changed = copy.deepcopy(raw)
+        node = changed
+        for key in path[:-1]:
+            node = node[key]
+        node[path[-1]] = value
+        expect(6, weather.parse_history, json.dumps(changed).encode(), *span, lat=-41)
+    renamed = copy.deepcopy(raw)
+    renamed["properties"]["parameter"]["RAIN"] = renamed["properties"]["parameter"].pop("PRECTOTCORR")
+    expect(6, weather.parse_history, json.dumps(renamed).encode(), *span, lat=-41)
+
+    argv = ["history", "--lat", "-43.95", "--lon", "-176.55", "--from", "2026-12-16", "--to", "2026-12-18", "--summary"]
+    code, payload, urls = run(argv, body)
+    assert code == 0 and len(urls) == 1 and "start=20261215&end=20261217" in urls[0]
+    record = payload["results"][0]
+    assert "days" not in record and record["calculated"] == {}
+    assert any("24% low to 60% high" in note for note in record["notes"])
+    assert weather.missing_ranges(["a", "b", "c", "d"], {"b"}) == ["a", "c/d"]
+
+
+def check_formulas():
+    # FAO Irrigation and Drainage Paper 56, example 18 (Brussels, 6 July): 3.9 mm/day.
+    dew = 237.3 * math.log(1.409 / 0.6108) / (17.27 - math.log(1.409 / 0.6108))
+    value = weather.reference_evapotranspiration(
+        low=12.3, high=21.5, dew=dew, wind_2m=2.078, solar=22.07, pressure=100.1, lat=50.8, elevation=100, day_of_year=187,
+    )
+    assert abs(value - 3.9) < 0.05, value
+    assert weather.growing_degree_days(5, 21, 10) == 3 and weather.growing_degree_days(2, 12, 10) == 0
+
+
+def check_errors():
+    point = ["--lat", "-41", "--lon", "175.5"]
+    assert "negative" in expect(2, weather.check_point, 41.0, 175.5)
+    for argv in (
+        ["forecast", "--lat", "-33.8", "--lon", "151.2"],
+        ["forecast", "--lat", "nan", "--lon", "175"],
+        ["forecast", *point, "--hours", "0"],
+        ["history", *point, "--from", "2026-12-20", "--to", "2026-12-10"],
+        ["history", *point, "--from", "2026-12-20", "--to", "2027-01-10"],
+        ["history", *point, "--from", "1979-01-01"],
+        ["history", *point, "--from", "20261201"],
+        ["history", *point, "--from", "2026-12-01", "--gdd-base", "nan"],
+    ):
+        code, payload, urls = run(argv, b"{}")
+        assert code == 2 and payload["error"]["type"] == "invalid_input" and payload["results"] == [] and not urls, argv
+    nzfetch = support.nzfetch
+    for error, expected in (
+        (nzfetch.RateLimited("busy", retry_after="60"), 4), (nzfetch.Blocked("wall"), 4), (nzfetch.FetchError("HTTP 500"), 5),
+    ):
+        code, payload, _ = run(["forecast", *point], error=error)
+        assert code == expected and payload["results"] == [] and "network error" in payload["error"]["message"]
+        assert expected == 5 or payload["error"]["type"] == "blocked"
+    assert run(["forecast", *point], error=nzfetch.RateLimited("busy", retry_after="60"))[1]["error"]["retry_after"] == "60"
+
+
+def check_cache():
+    calls = []
+
+    def fake(url, **_):
+        calls.append(url)
+        return b"{}", "", url
+
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
+            mock.patch.object(support.nzfetch, "fetch_bytes", fake):
+        first = support.fetch("https://api.met.no/x", "api.met.no", max_age=1800, timeout=10)
+        assert support.fetch("https://api.met.no/x", "api.met.no", max_age=1800, timeout=10) == first and len(calls) == 1
+        saved = next(Path(folder).glob("*.json"))
+        saved.write_text(saved.read_text().replace(first[1], "2026-01-01T00:00:00Z"))
+        support.fetch("https://api.met.no/x", "api.met.no", max_age=1800, timeout=10)
+        assert len(calls) == 2  # an expired copy is refetched, never served
+
+
+CHECKS = (check_forecast, check_history, check_formulas, check_errors, check_cache)
+
+
+def check_all():
+    for check in CHECKS:
+        check()
+    return [check.__name__ for check in CHECKS]
