@@ -23,6 +23,10 @@
 - Version IDs add `_en_{version_date}`, for example `act_public_1990_109_en_2022-08-30`.
 - The website accepts `latest` as the current-version alias. XML payloads expose the resolved `date.as.at`.
 - Some agency-published secondary legislation uses ephemeral `~` identifier segments. Treat those IDs as less stable.
+- The search filter value is `secondary_legislation` (underscore), while URLs use `secondary-legislation` (hyphen). A wrong filter value is not an error: the site answers "no results".
+- Two versions on one day get a letter suffix, for example `2026-09-30B`.
+- XML files carry no "in force" flag. A clause that has ended has `deletion-status`; a whole instrument that has ended has `date.terminated`. The in-force label comes from `/{work}/en/latest/versions/`, which needs no query string.
+- Provisions that have not commenced look the same in the XML as those that have. Only the commencement clause tells them apart.
 
 ## Access caveats
 
@@ -36,4 +40,5 @@
 1. Use `search` to resolve the work when only a title is known.
 2. Use `get-section ACT_ID SECTION --json` for exact text and source URL.
 3. Use `versions ACT_ID --json` to check point-in-time history.
-4. Use `updates --since YYYY-MM-DD --json` to flag recently published matching legislation.
+4. Use `changes ACT_ID --since YYYY-MM-DD --json` to see which clauses changed in one instrument.
+5. Use `updates --since YYYY-MM-DD --json` to flag recently published matching legislation, when the feed generator is reachable.

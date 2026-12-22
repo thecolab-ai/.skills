@@ -17,6 +17,7 @@ import re
 import sys
 import urllib.parse
 import xml.etree.ElementTree as ET
+import zoneinfo
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -53,6 +54,16 @@ API_TYPE = {
 }
 
 
+REF_TYPES = ["act", "bill", "regulation", "secondary-legislation"]
+DEFAULT_SUBTYPE = {"act": "public", "bill": "government", "secondary-legislation": "pco-drafted"}
+AGENCY_SUBTYPE = "agency-drafted"
+AGENCY_NOTE = (
+    "Published by the agency, not the Parliamentary Counsel Office. legislation.govt.nz lists it in a pilot service and "
+    "says some data may be missing or incorrect; it holds no text here, so read the rule at the agency link. "
+    "An 'in force' label in this list is not proof the rule is current: older editions can stay listed as in force."
+)
+
+
 class CliError(RuntimeError):
     def __init__(self, message: str, *, code: str = "error", source_url: str | None = None):
         super().__init__(message)
@@ -62,6 +73,13 @@ class CliError(RuntimeError):
 
 def now_iso() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def nz_today() -> dt.date:
+    try:
+        return dt.datetime.now(zoneinfo.ZoneInfo("Pacific/Auckland")).date()
+    except zoneinfo.ZoneInfoNotFoundError:
+        return dt.datetime.now(dt.timezone(dt.timedelta(hours=12))).date()
 
 
 def normalise_text(value: Any) -> str:
@@ -143,6 +161,8 @@ def fetch_bytes(
             ) from exc
         if "429" in text:
             raise CliError("upstream rate limit returned HTTP 429", code="upstream_rate_limited", source_url=url) from exc
+        if re.search(r"\bHTTP 404\b", text):
+            raise CliError(f"not found on the source site. {exc}", code="not_found", source_url=url) from exc
         raise CliError(f"upstream fetch failed. {exc}", code="upstream_http", source_url=url) from exc
 
 
@@ -208,6 +228,14 @@ def split_legislation_path(url_or_path: str) -> dict[str, str] | None:
 
 def parse_ref(raw: str, *, default_type: str = "act", default_subtype: str = "public") -> dict[str, str]:
     raw = raw.strip()
+    # "regulation 2020/174", and the series prefixes printed on regulations
+    # (SR to 2012, LI 2013-2021, SL from 2022), name the type explicitly.
+    prefixed = re.match(r"^(act|bill|regulations?|secondary[-_ ]legislation|SR|LI|SL)\s+(\S.*)$", raw, flags=re.I)
+    if prefixed:
+        word = prefixed.group(1).lower().replace(" ", "-")
+        raw = prefixed.group(2)
+        default_type = "secondary-legislation" if word in {"sr", "li", "sl"} else str(type_from_user(word))
+        default_subtype = DEFAULT_SUBTYPE[default_type]
     from_path = split_legislation_path(raw)
     if from_path:
         return from_path
@@ -235,6 +263,7 @@ def parse_ref(raw: str, *, default_type: str = "act", default_subtype: str = "pu
             "number": year_number.group(2),
             "language": "en",
             "version": "latest",
+            "type_assumed": "" if prefixed or default_type != "act" else "yes",
         }
 
     raise CliError(
@@ -268,10 +297,59 @@ def ref_from_url(url: str) -> dict[str, str] | None:
     return split_legislation_path(url)
 
 
-def load_xml(raw_ref: str, *, version: str | None, timeout: int) -> tuple[ET.Element, dict[str, str], str]:
-    ref = parse_ref(raw_ref)
+def resolve_ref(raw_ref: str, legislation_type: str | None = None) -> dict[str, str]:
+    """Parse a reference, applying an explicit --type to bare year/number pairs."""
+    kind = type_from_user(legislation_type)
+    if not kind:
+        return parse_ref(raw_ref)
+    ref = parse_ref(raw_ref, default_type=kind, default_subtype=DEFAULT_SUBTYPE[kind])
+    if ref["type"] != kind:
+        raise CliError(f"--type {legislation_type} does not match the reference {raw_ref}", code="bad_input")
+    ref["type_assumed"] = ""
+    return ref
+
+
+def load_xml(
+    raw_ref: str, *, version: str | None, timeout: int, legislation_type: str | None = None
+) -> tuple[ET.Element, dict[str, str], str]:
+    ref = resolve_ref(raw_ref, legislation_type)
     if version:
         ref["version"] = version
+    if ref["subtype"] == AGENCY_SUBTYPE:
+        raise CliError(
+            "this rule is published by an agency and legislation.govt.nz holds no text for it; "
+            "run get-act on the same reference for its status and the agency's document link",
+            code="text_not_held",
+            source_url=canonical_url(ref),
+        )
+    try:
+        return fetch_xml(ref, timeout=timeout)
+    except CliError as exc:
+        # A bare year/number is read as an Act first. Numbers with no Act are
+        # nearly always regulations, so try that before reporting "not found".
+        if not (ref.get("type_assumed") and exc.code == "not_found"):
+            raise
+        regulation = {
+            **ref,
+            "type": "secondary-legislation",
+            "subtype": "pco-drafted",
+            "type_assumed": "",
+            "type_note": "No public Act was found for this number, so it was read as a regulation.",
+        }
+        try:
+            return fetch_xml(regulation, timeout=timeout)
+        except CliError as second:
+            if second.code == "not_found":
+                raise CliError(
+                    f"no public Act or regulation numbered {raw_ref} was found"
+                    + (f" with version {ref['version']}" if ref["version"] != "latest" else ""),
+                    code="not_found",
+                    source_url=exc.source_url,
+                ) from second
+            raise
+
+
+def fetch_xml(ref: dict[str, str], *, timeout: int) -> tuple[ET.Element, dict[str, str], str]:
     url = canonical_url(ref, fmt="xml")
     body, final_url, content_type = fetch_bytes(url, timeout=timeout, accept="application/xml,text/xml,*/*;q=0.8")
     if "html" in content_type and b"<act" not in body[:1000].lower():
@@ -316,14 +394,105 @@ def act_metadata(root: ET.Element, ref: dict[str, str], xml_url: str) -> dict[st
         "type": ref["type"],
         "subtype": ref["subtype"],
         "year": root.attrib.get("year") or ref["year"].lstrip("~"),
-        "number": root.attrib.get("act.no") or root.attrib.get("reg.no") or root.attrib.get("number") or ref["number"].lstrip("~"),
+        "number": root.attrib.get("act.no") or root.attrib.get("reg.no") or root.attrib.get("sr.no") or root.attrib.get("number") or ref["number"].lstrip("~"),
         "as_at": as_at if as_at and as_at != "nulldate" else None,
         "assent": root.attrib.get("date.assent"),
         "terminated": None if root.attrib.get("date.terminated") == "nulldate" else root.attrib.get("date.terminated"),
         "administered_by": admin,
+        "type_note": (
+            "Read as an Act. A regulation can share this number; pass --type regulation for it."
+            if ref.get("type_assumed")
+            else ref.get("type_note")
+        ),
         "source_url": canonical_url(ref, version=ref.get("version", "latest"), fmt="html"),
         "xml_url": xml_url,
         "pdf_url": canonical_url(ref, version=resolved_version or ref.get("version", "latest"), fmt="pdf"),
+    }
+
+
+def parent_map(root: ET.Element) -> dict[ET.Element, ET.Element]:
+    return {child: parent for parent in root.iter() for child in parent}
+
+
+def deletion_status(element: ET.Element, parents: dict[ET.Element, ET.Element]) -> str | None:
+    """The source's own word (repealed, revoked, expired...) for an ended provision.
+
+    The marker can sit on the clause or on the Part, subpart or schedule holding it.
+    """
+    node: ET.Element | None = element
+    while node is not None:
+        if node.attrib.get("deletion-status"):
+            return node.attrib["deletion-status"].strip().lower()
+        node = parents.get(node)
+    return None
+
+
+MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
+
+
+def commencement_info(root: ET.Element, today: dt.date) -> dict[str, Any] | None:
+    """Return the instrument's own commencement clause and whether it defers anything."""
+    schedule_provs = {id(prov) for sched in root.iter("schedule") for prov in sched.iter("prov")}
+    body = [prov for prov in root.iter("prov") if id(prov) not in schedule_provs]
+    for prov in body[:4]:
+        if "commencement" not in (child_text(prov, "heading") or "").lower():
+            continue
+        content = prov.find("prov.body")
+        text = element_text(content if content is not None else prov)
+        dates = [nz_date_to_iso(found) for found in re.findall(rf"\b\d{{1,2}} (?:{MONTHS}) \d{{4}}\b", text)]
+        deferred = bool(
+            re.search(r"Order in Council|Proclamation|Gazette|date (?:to be )?(?:appointed|set)|dates? set by", text, re.I)
+            or any(date and date > today.isoformat() for date in dates)
+        )
+        return {
+            "label": child_text(prov, "label"),
+            "text": text,
+            "defers_some_provisions": deferred,
+            "history_notes": [element_text(note) for note in prov.findall(".//history-note")],
+        }
+    return None
+
+
+def provision_status(
+    prov: ET.Element,
+    root: ET.Element,
+    *,
+    instrument: dict[str, Any],
+    commencement: dict[str, Any] | None,
+) -> tuple[str, str]:
+    """Return (status, reason). Anything the source does not settle is 'unknown'."""
+    deleted = deletion_status(prov, parent_map(root))
+    if deleted:
+        return ("repealed", f"the source marks this provision as {deleted}")
+    legal = instrument.get("legal_status")
+    if legal in {"repealed", "revoked", "not_in_force", "expired", "terminated", "lapsed"}:
+        return ("not_in_force", f"the whole instrument is marked {legal.replace('_', ' ')}")
+    if instrument.get("is_latest_version") is False:
+        return ("historical_version", "this is an earlier version, not the current text")
+    if legal != "in_force":
+        return ("unknown", "the source's status for the whole instrument could not be read")
+    if commencement and commencement["defers_some_provisions"]:
+        return (
+            "commencement_unconfirmed",
+            "the instrument is in force, but its commencement clause leaves some provisions to start later; "
+            "read the commencement text before treating this provision as law in force",
+        )
+    return ("in_force", "the instrument is in force and this provision is not marked as repealed")
+
+
+def last_change(prov: ET.Element) -> dict[str, Any] | None:
+    notes = prov.findall(".//history-note")
+    if not notes:
+        return None
+    dated = []
+    for note in notes:
+        dated.append((nz_date_to_iso(child_text(note, "amendment-date")) or "", note))
+    note = max(dated, key=lambda pair: pair[0])[1]
+    return {
+        "operation": child_text(note, "amending-operation"),
+        "date": nz_date_to_iso(child_text(note, "amendment-date")),
+        "affected": child_text(note, "amended-provision"),
+        "note": element_text(note),
     }
 
 
@@ -335,6 +504,7 @@ def section_rows(root: ET.Element, *, limit: int | None = None) -> tuple[list[di
         for sched_prov in sched.iter("prov"):
             prov_to_schedule[id(sched_prov)] = schedule_name
 
+    parents = parent_map(root)
     rows: list[dict[str, Any]] = []
     for prov in root.findall(".//prov"):
         raw_label = child_text(prov, "label")
@@ -358,6 +528,7 @@ def section_rows(root: ET.Element, *, limit: int | None = None) -> tuple[list[di
                 "heading": heading,
                 "xml_id": prov.attrib.get("id"),
             }
+        row["deletion_status"] = deletion_status(prov, parents)
         rows.append(row)
     total = len(rows)
     if limit is not None:
@@ -470,16 +641,35 @@ def section_payload(
         "history_notes": history,
         "source_url": source_url,
     }
+    payload["last_change"] = last_change(prov)
+    payload["other_notes"] = [element_text(note) for note in prov.findall(".//amends-note")]
     if kind == "schedule-clause":
         payload["schedule"] = schedule_label
     return payload
 
 
 def parse_total(html_text: str) -> int | None:
-    match = re.search(r"has returned\s+([\d,]+)\s+results?", html_text, flags=re.I)
+    match = re.search(r"has returned\s+([\d,]+|no)\s+results?", html_text, flags=re.I)
     if not match:
         return None
-    return int(match.group(1).replace(",", ""))
+    return 0 if match.group(1).lower() == "no" else int(match.group(1).replace(",", ""))
+
+
+TYPE_BADGES = {"act", "bill", "secondary_legislation", "amendment_paper"}
+
+
+def card_badges(block: str) -> list[str]:
+    """Status badges in a card, as snake_case. Read from the badge elements so a
+    title such as "Current Account Act" or the text "Not in force" cannot leak in."""
+    found = re.findall(r'<span[^>]*class="[^"]*\bbadge-component\b[^"]*"[^>]*>(.*?)</span>', block, flags=re.I | re.S)
+    names = [re.sub(r"[^a-z0-9]+", "_", normalise_text(item).lower()).strip("_") for item in found]
+    return list(dict.fromkeys(name for name in names if name and name not in TYPE_BADGES))
+
+
+def legal_status(badges: list[str]) -> str | None:
+    """The one badge that states legal effect, if any."""
+    other = [badge for badge in badges if badge not in {"latest_version", "previous_version", "agency_published"}]
+    return other[0] if len(other) == 1 else None
 
 
 def href_to_item(href: str, title: str, block: str) -> dict[str, Any]:
@@ -488,11 +678,8 @@ def href_to_item(href: str, title: str, block: str) -> dict[str, Any]:
     kind = ref["type"] if ref else None
     as_at_match = re.search(r"as at\s+([0-9]{1,2}\s+[A-Za-z]+\s+[0-9]{4}(?:\s+\([^)]*\))?)", block)
     as_at = nz_date_to_iso(as_at_match.group(1)) if as_at_match else None
-    block_text = normalise_text(block)
-    status: list[str] = []
-    for label in ("Latest version", "Previous version", "In force", "Not in force", "Current", "Enacted", "Terminated"):
-        if re.search(rf"\b{re.escape(label)}\b", block_text, flags=re.I):
-            status.append(label.lower().replace(" ", "_"))
+    status = card_badges(block)
+    admin = re.search(r"Administered by\s+([^<]+)", block)
     return {
         "title": normalise_text(title),
         "url": url,
@@ -503,6 +690,9 @@ def href_to_item(href: str, title: str, block: str) -> dict[str, Any]:
         "number": ref["number"] if ref else None,
         "as_at": as_at,
         "status": status,
+        "legal_status": legal_status(status),
+        "agency_published": "agency_published" in status or bool(ref and ref["subtype"] == AGENCY_SUBTYPE),
+        "administered_by": normalise_text(admin.group(1)) if admin else None,
     }
 
 
@@ -550,7 +740,9 @@ def web_search(
     if query:
         params["search_term"] = query
     if legislation_type:
-        params["legislation_type"] = legislation_type
+        # The site ignores "secondary-legislation" and answers "no results"; its
+        # filter value uses an underscore even though its URLs use a hyphen.
+        params["legislation_type"] = API_TYPE[legislation_type]
         if legislation_type == "bill":
             params["search_for"] = "bill"
     if bill_status:
@@ -560,11 +752,27 @@ def web_search(
 
     url = BASE_URL + "/items/?" + urllib.parse.urlencode(params)
     html_text, final_url = fetch_text(url, timeout=timeout)
+    total = parse_total(html_text)
+    results = parse_search_cards(html_text, limit=limit)
+    if total is None:
+        raise CliError(
+            "the search page did not state a result count; its layout may have changed",
+            code="upstream_parse_error",
+            source_url=final_url,
+        )
+    if total and not results:
+        raise CliError(
+            f"the site reports {total} results but none could be read; its layout may have changed",
+            code="upstream_parse_error",
+            source_url=final_url,
+        )
     return {
         "source": "legislation.govt.nz web search",
         "source_url": final_url,
-        "total": parse_total(html_text),
-        "results": parse_search_cards(html_text, limit=limit),
+        "total": total,
+        "returned": len(results),
+        "complete": len(results) >= total,
+        "results": results,
     }
 
 
@@ -651,9 +859,10 @@ def parse_version_cards(html_text: str, *, limit: int) -> list[dict[str, Any]]:
         versions.append(
             {
                 "as_at": date_value,
-                "title": normalise_text(anchor.group(2)) if anchor else None,
+                "title": re.sub(r"\s*\(Viewing now\)$", "", normalise_text(anchor.group(2))) if anchor else None,
                 "url": to_absolute(anchor.group(1)) if anchor else None,
                 "status": status,
+                "legal_status": legal_status(card_badges(block)),
                 "pdf_url": to_absolute(re.search(r'href="([^"]+\.pdf)"', block).group(1))
                 if re.search(r'href="([^"]+\.pdf)"', block)
                 else None,
@@ -663,13 +872,39 @@ def parse_version_cards(html_text: str, *, limit: int) -> list[dict[str, Any]]:
     return versions
 
 
-def version_list_url(ref: dict[str, str], root: ET.Element, *, limit: int) -> str:
-    as_at = root.attrib.get("date.as.at") or ref.get("version")
-    if not as_at or as_at == "latest" or as_at == "nulldate":
-        as_at = ref.get("version", "latest")
-    per_page = min(max(limit, 1), 50)
-    base = canonical_url(ref, version=as_at, fmt="html").rstrip("/")
-    return f"{base}/versions/?per_page={per_page}"
+def fetch_versions(ref: dict[str, str], *, timeout: int) -> tuple[list[dict[str, Any]], bool, str]:
+    """Return (versions newest first, whether older ones exist on a further page, url).
+
+    The plain URL lists the newest 50. Its paging needs a query string, which the
+    site's robots.txt disallows, so older versions are reported as not read.
+    """
+    url = canonical_url(ref, version="latest").rstrip("/") + "/versions/"
+    html_text, final_url = fetch_text(url, timeout=timeout)
+    versions = parse_version_cards(html_text, limit=1000)
+    if not versions:
+        raise CliError("no versions could be read from the versions page", code="upstream_parse_error", source_url=final_url)
+    more = bool(re.search(r'<a[^>]+rel="next"', html_text))
+    return versions, more, final_url
+
+
+def instrument_status(ref: dict[str, str], as_at: str | None, *, timeout: int) -> dict[str, Any]:
+    """Status of the whole instrument, as the site labels it. Never guesses."""
+    try:
+        versions, _, url = fetch_versions(ref, timeout=timeout)
+    except CliError as exc:
+        return {"legal_status": None, "is_latest_version": None, "status_source_url": exc.source_url, "warning": f"status not read: {exc}"}
+    latest = next((item for item in versions if item["status"] == "latest"), None)
+    wanted = ref.get("version", "latest")
+    if wanted == "latest":
+        card = latest
+    else:
+        card = next((item for item in versions if item["as_at"] in {wanted, as_at}), None)
+    return {
+        "legal_status": card["legal_status"] if card else None,
+        "is_latest_version": card["status"] == "latest" if card else None,
+        "latest_version": latest["as_at"] if latest else None,
+        "status_source_url": url,
+    }
 
 
 def rss_feed(params: dict[str, str], *, timeout: int) -> tuple[str, bytes | None]:
@@ -728,31 +963,65 @@ def output(data: dict[str, Any], as_json: bool) -> None:
     command = data.get("command")
     if command == "get-act":
         act = data["act"]
-        print(f"{act.get('title')} ({act.get('year')} No {act.get('number')})")
-        print(f"as at: {act.get('as_at') or '-'} | source: {act.get('source_url')}")
+        number = f" ({act['year']} No {act['number']})" if act.get("number") else ""
+        print(f"{act.get('title')}{number}")
+        if act.get("agency_published"):
+            print(f"listed as: {act.get('listed_status') or 'unknown'} | {act.get('administered_by') or '-'} | source: {act.get('source_url')}")
+            for link in act["agency_links"]:
+                print(f"- {link['label']}: {link['url']}")
+            print(act["note"])
+            return
+        print(f"as at: {act.get('as_at') or '-'} | status: {act['instrument_status'].get('legal_status') or 'unknown'} | source: {act.get('source_url')}")
+        if act.get("type_note"):
+            print(f"note: {act['type_note']}")
         print(f"sections shown: {len(data.get('sections', []))} of {data.get('sections_total', 0)}")
         for row in data.get("sections", [])[:20]:
             label = row.get("label") or "-"
             heading = row.get("heading") or ""
-            print(f"- {label}: {heading}")
+            ended = f" [{row['deletion_status']}]" if row.get("deletion_status") else ""
+            print(f"- {label}: {heading}{ended}")
     elif command == "get-section":
         act = data["act"]
         section = data["section"]
         print(f"{act.get('title')} section {section.get('label')}: {section.get('heading')}")
-        print(section.get("text") or "")
+        print(f"status: {section['provision_status']} ({section['provision_status_reason']}) | as at: {section.get('as_at') or '-'}")
+        if act.get("type_note"):
+            print(f"note: {act['type_note']}")
+        print(section.get("text") or "(the source holds no text for this provision)")
+        if section["provision_status"] == "commencement_unconfirmed":
+            print(f"commencement: {act['commencement']['text']}")
+        for note in section["history_notes"] + section["other_notes"]:
+            print(f"history: {note}")
         print(f"source: {section.get('source_url')}")
     elif command in {"search", "list-bills", "updates"}:
-        print(f"{command}: {data.get('total', len(data.get('results', [])))} result(s)")
+        shown = len(data.get("results", []))
+        total = data.get("total")
+        print(f"{command}: {shown if total is None else total} result(s)" + (f", showing {shown}" if total and total > shown else ""))
         for item in data.get("results", [])[: data.get("limit", DEFAULT_LIMIT)]:
             date = item.get("as_at") or item.get("published") or item.get("updated") or "-"
-            print(f"- {item.get('title')} [{date}]")
+            status = item.get("legal_status") or ", ".join(item.get("status") or []) or "status not stated"
+            print(f"- {item.get('title')} [{date}] {status}" if command != "updates" else f"- {item.get('title')} [{date}]")
+            if item.get("agency_published"):
+                print("  agency-published: text is on the agency's site")
             if item.get("url"):
                 print(f"  {item['url']}")
     elif command == "versions":
         act = data["act"]
         print(f"{act.get('title')}: {len(data.get('versions', []))} version(s)")
         for item in data.get("versions", []):
-            print(f"- {item.get('as_at')}: {item.get('status')} {item.get('url') or ''}")
+            print(f"- {item.get('as_at')}: {item.get('status')} {item.get('legal_status') or 'status unknown'} {item.get('url') or ''}")
+        if not data["complete"]:
+            print("(older versions exist that are not listed here)")
+    elif command == "changes":
+        print(f"{data['act'].get('title')}: {data['total']} change(s) from version {data['from_version']} to {data['to_version']}")
+        for item in data["changes"]:
+            note = (item.get("last_change") or {}).get("note")
+            print(f"- {item['change']}: {item['label'] or '-'} {item['heading'] or ''}" + (f" | {note}" if note else ""))
+            if "after_text" in item:
+                print(f"  before: {item['before_text']}\n  after: {item['after_text']}")
+        for warning in data["warnings"]:
+            print(f"note: {warning}")
+        print(f"source: {data['source_url']}")
     elif command == "sources":
         print("legislation-nz official sources:")
         for item in data["sources"]:
@@ -785,9 +1054,69 @@ def output_error(exc: CliError, args: argparse.Namespace) -> None:
     print(detail, file=sys.stderr)
 
 
+def parse_agency_page(html_text: str, ref: dict[str, str], url: str) -> dict[str, Any]:
+    """Read the listing page of a rule that an agency, not the PCO, publishes."""
+    title = re.search(r"<h1\b[^>]*>(.*?)</h1>", html_text, flags=re.I | re.S)
+    badges = card_badges(html_text)
+    if not title or "agency_published" not in badges:
+        raise CliError("could not read the agency-published listing page", code="upstream_parse_error", source_url=url)
+
+    def field(label: str) -> str | None:
+        match = re.search(rf">\s*{label}\s*</div>\s*<div[^>]*>(.*?)</div>", html_text, flags=re.I | re.S)
+        value = normalise_text(match.group(1)) if match else ""
+        return value if value not in {"", "-"} else None
+
+    links = []
+    for href, label in re.findall(r"<a\b[^>]*href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>", html_text, flags=re.I | re.S):
+        text = normalise_text(label)
+        if re.match(r"Download|Find this legislation on agency website", text, flags=re.I) and href.startswith("http"):
+            links.append({"label": text, "url": html.unescape(href)})
+    made_under = re.search(r"<p>(This secondary legislation is made under.*?)</p>", html_text, flags=re.I | re.S)
+    admin = re.search(r"Administered by\s+([^<]+)", html_text)
+    published = re.search(r"as at\s+(\d{1,2} [A-Za-z]+ \d{4})", html_text)
+    return {
+        "title": normalise_text(title.group(1)),
+        "work_id": work_id(ref),
+        "type": ref["type"],
+        "subtype": ref["subtype"],
+        "as_at": nz_date_to_iso(published.group(1)) if published else None,
+        "agency_published": True,
+        "listed_status": legal_status([badge for badge in badges if badge != "unmatched"]),
+        "unmatched": "unmatched" in badges,
+        "administered_by": normalise_text(admin.group(1)) if admin else None,
+        "made_under": normalise_text(made_under.group(1)) if made_under else None,
+        "commencement_date": field("Commencement date"),
+        "end_date": field("End date"),
+        "agency_links": list({link["url"]: link for link in links}.values()),
+        "source_url": url,
+        "text_available": False,
+        "note": AGENCY_NOTE,
+    }
+
+
 def cmd_get_act(args: argparse.Namespace) -> None:
-    root, ref, xml_url = load_xml(args.act_id, version=args.version, timeout=args.timeout)
+    ref = resolve_ref(args.act_id, args.type)
+    if ref["subtype"] == AGENCY_SUBTYPE:
+        if args.version:
+            ref["version"] = args.version
+        html_text, final_url = fetch_text(canonical_url(ref), timeout=args.timeout)
+        output(
+            {
+                "command": "get-act",
+                "status": "ok",
+                "retrieved_at": now_iso(),
+                "source": "legislation.govt.nz agency-published listing",
+                "act": parse_agency_page(html_text, ref, final_url),
+                "sections_total": None,
+                "sections": [],
+            },
+            args.json,
+        )
+        return
+    root, ref, xml_url = load_xml(args.act_id, version=args.version, timeout=args.timeout, legislation_type=args.type)
     act = act_metadata(root, ref, xml_url)
+    act["instrument_status"] = instrument_status(ref, act["as_at"], timeout=args.timeout)
+    act["commencement"] = commencement_info(root, nz_today())
     section_limit = None if args.all_sections else args.sections_limit
     sections, total = section_rows(root, limit=section_limit)
     output(
@@ -806,11 +1135,18 @@ def cmd_get_act(args: argparse.Namespace) -> None:
 
 
 def cmd_get_section(args: argparse.Namespace) -> None:
-    root, ref, xml_url = load_xml(args.act_id, version=args.version, timeout=args.timeout)
+    root, ref, xml_url = load_xml(args.act_id, version=args.version, timeout=args.timeout, legislation_type=args.type)
     act = act_metadata(root, ref, xml_url)
     prov = find_section(root, args.section)
     if prov is None:
         raise CliError(f"section {args.section} not found in {act.get('title') or args.act_id}", code="not_found", source_url=act["source_url"])
+    act["instrument_status"] = instrument_status(ref, act["as_at"], timeout=args.timeout)
+    act["commencement"] = commencement_info(root, nz_today())
+    section = section_payload(prov, act, root)
+    section["as_at"] = act["as_at"]
+    section["provision_status"], section["provision_status_reason"] = provision_status(
+        prov, root, instrument=act["instrument_status"], commencement=act["commencement"]
+    )
     output(
         {
             "command": "get-section",
@@ -818,10 +1154,169 @@ def cmd_get_section(args: argparse.Namespace) -> None:
             "retrieved_at": now_iso(),
             "source": "legislation.govt.nz XML format",
             "act": act,
-            "section": section_payload(prov, act, root),
+            "section": section,
         },
         args.json,
     )
+
+
+def comparable_text(element: ET.Element, *, skip: tuple[str, ...] = ("notes", "history")) -> str:
+    """Text without history notes, so an added note alone is not a change."""
+    parts: list[str] = []
+
+    def walk(node: ET.Element) -> None:
+        parts.append(node.text or "")
+        for child in node:
+            if child.tag not in skip:
+                walk(child)
+            parts.append(child.tail or "")
+
+    walk(element)
+    return normalise_text(" ".join(parts))
+
+
+def comparison_units(root: ET.Element) -> dict[str, dict[str, Any]]:
+    """Every clause, plus the parts of each schedule that sit outside clauses
+    (tables, forms, lists), keyed by the source's stable element id."""
+    parents = parent_map(root)
+    schedule_of = {id(prov): sched for sched in root.iter("schedule") for prov in sched.iter("prov")}
+    units: dict[str, dict[str, Any]] = {}
+    for element in root.iter():
+        if element.tag not in {"prov", "schedule"}:
+            continue
+        label = child_text(element, "label")
+        if element.tag == "schedule":
+            name, text = f"Schedule {label}" if label else "Schedule", comparable_text(element, skip=("notes", "history", "prov"))
+        else:
+            sched = schedule_of.get(id(element))
+            sched_label = child_text(sched, "label") if sched is not None else None
+            name = f"Schedule {sched_label or ''}".strip() + f" clause {label}" if sched is not None else label
+            text = comparable_text(element)
+        key = element.attrib.get("id") or f"{element.tag}:{name}"
+        if key in units:
+            raise CliError(f"two provisions share the id {key}, so versions cannot be compared", code="upstream_parse_error")
+        units[key] = {
+            "label": name,
+            "kind": "schedule" if element.tag == "schedule" else "clause",
+            "heading": child_text(element, "heading"),
+            "deletion": deletion_status(element, parents),
+            "text": text,
+            "last_change": last_change(element) if element.tag == "prov" else None,
+        }
+    return units
+
+
+def compare_versions(old: ET.Element, new: ET.Element, *, with_text: bool = False) -> list[dict[str, Any]]:
+    before, after = comparison_units(old), comparison_units(new)
+    changes: list[dict[str, Any]] = []
+
+    def squash(text: str) -> str:
+        return re.sub(r"\s+", "", text)
+
+    for key in [*after, *(key for key in before if key not in after)]:
+        a, b = before.get(key), after.get(key)
+        if a is None:
+            kind = "added"
+        elif b is None:
+            kind = "removed"
+        elif b["deletion"] and not a["deletion"]:
+            kind = "repealed"
+        elif a["deletion"] and not b["deletion"]:
+            kind = "restored"
+        elif squash(a["text"]) != squash(b["text"]):
+            kind = "text_changed"
+        else:
+            continue
+        unit = b or a
+        assert unit is not None
+        row = {"change": kind, "label": unit["label"], "kind": unit["kind"], "heading": unit["heading"], "xml_id": key,
+               "last_change": b["last_change"] if b else None}
+        if with_text:
+            row["before_text"] = a["text"] if a else None
+            row["after_text"] = b["text"] if b else None
+        changes.append(row)
+    return changes
+
+
+def iso_date(value: str | None, option: str) -> str | None:
+    if value is None:
+        return None
+    try:
+        return dt.date.fromisoformat(value).isoformat()
+    except ValueError as exc:
+        raise CliError(f"{option} must be a date such as 2026-07-01", code="bad_input") from exc
+
+
+def version_day(version: dict[str, Any]) -> str:
+    # Ids can carry a suffix when two versions share a day, e.g. 2026-09-30B.
+    return str(version["as_at"] or "")[:10]
+
+
+def cmd_changes(args: argparse.Namespace) -> None:
+    since, until = iso_date(args.since, "--since"), iso_date(args.to, "--to")
+    assert since is not None
+    today = nz_today().isoformat()
+    if since > today or (until and until < since):
+        raise CliError("--since must not be in the future or after --to", code="bad_input")
+    root, ref, xml_url = load_xml(args.act_id, version=None, timeout=args.timeout, legislation_type=args.type)
+    act = act_metadata(root, ref, xml_url)
+    versions, more, versions_url = fetch_versions({**ref, "version": "latest"}, timeout=args.timeout)
+    end = until or today
+    older = [item for item in versions if version_day(item) <= since]
+    current = [item for item in versions if version_day(item) <= end]
+    if not older and more:
+        raise CliError(
+            f"the version in force on {since} is older than the newest {len(versions)} versions this skill can list; use a later --since",
+            code="history_not_covered",
+            source_url=versions_url,
+        )
+    if not current:
+        raise CliError(f"no version existed on {end}; the first is {version_day(versions[-1])}", code="not_found", source_url=versions_url)
+    first_after_since = not older
+    base, target = (older[0] if older else versions[-1]), current[0]
+    changes: list[dict[str, Any]] = []
+    if base["as_at"] != target["as_at"]:
+        old_root, _, _ = fetch_version_xml(ref, base, timeout=args.timeout)
+        new_root = root if target["status"] == "latest" else fetch_version_xml(ref, target, timeout=args.timeout)[0]
+        changes = compare_versions(old_root, new_root, with_text=args.text)
+    between = versions[versions.index(target) : versions.index(base)]
+    warnings = ["Version dates are when changes took effect in the text; a change made but not yet in effect is not shown."]
+    if first_after_since:
+        warnings.append(f"The instrument has no version as early as {since}; it is compared from its first version, {base['as_at']}.")
+    if target["legal_status"] != "in_force":
+        ended = f" (ended {act['terminated']})" if act["terminated"] else ""
+        warnings.insert(0, f"The whole instrument is marked {target['legal_status'] or 'with a status that could not be read'}{ended}. Its clauses are not marked one by one.")
+    output(
+        {
+            "command": "changes",
+            "status": "ok",
+            "retrieved_at": now_iso(),
+            "source": "legislation.govt.nz dated XML versions",
+            "source_url": versions_url,
+            "act": act,
+            "since": since,
+            "to": end,
+            "from_version": base["as_at"],
+            "to_version": target["as_at"],
+            "from_status": base["legal_status"],
+            "to_status": target["legal_status"],
+            "new_since": first_after_since,
+            "versions_between": [
+                {key: item[key] for key in ("as_at", "legal_status", "incorporated_amendments", "url")} for item in between
+            ],
+            "total": len(changes),
+            "changes": changes,
+            "warnings": warnings,
+        },
+        args.json,
+    )
+
+
+def fetch_version_xml(
+    ref: dict[str, str], version: dict[str, Any], *, timeout: int
+) -> tuple[ET.Element, dict[str, str], str]:
+    name = "latest" if version["status"] == "latest" else str(version["as_at"])
+    return fetch_xml({**ref, "version": name}, timeout=timeout)
 
 
 def cmd_search(args: argparse.Namespace) -> None:
@@ -864,11 +1359,17 @@ def cmd_search(args: argparse.Namespace) -> None:
 
 
 def cmd_versions(args: argparse.Namespace) -> None:
-    root, ref, xml_url = load_xml(args.act_id, version=args.version, timeout=args.timeout)
-    act = act_metadata(root, ref, xml_url)
-    url = version_list_url(ref, root, limit=args.limit)
-    html_text, final_url = fetch_text(url, timeout=args.timeout)
-    versions = parse_version_cards(html_text, limit=args.limit)
+    ref = resolve_ref(args.act_id, args.type)
+    if args.version:
+        ref["version"] = args.version
+    if ref["subtype"] == AGENCY_SUBTYPE:
+        act: dict[str, Any] = {"title": None, "work_id": work_id(ref), "agency_published": True, "note": AGENCY_NOTE}
+    else:
+        root, ref, xml_url = load_xml(args.act_id, version=args.version, timeout=args.timeout, legislation_type=args.type)
+        act = act_metadata(root, ref, xml_url)
+    versions, more, final_url = fetch_versions(ref, timeout=args.timeout)
+    act["title"] = act["title"] or versions[0]["title"]
+    shown = versions[: max(args.limit, 1)]
     output(
         {
             "command": "versions",
@@ -878,7 +1379,8 @@ def cmd_versions(args: argparse.Namespace) -> None:
             "source_url": final_url,
             "act": act,
             "limit": args.limit,
-            "versions": versions,
+            "complete": not more and len(shown) == len(versions),
+            "versions": shown,
         },
         args.json,
     )
@@ -894,7 +1396,7 @@ def cmd_updates(args: argparse.Namespace) -> None:
     params = {"id": "search"}
     legislation_type = type_from_user(args.type)
     if legislation_type:
-        params["legislation_type"] = legislation_type
+        params["legislation_type"] = API_TYPE[legislation_type]
     feed_url, body = rss_feed(params, timeout=args.timeout)
     final_url = feed_url
     if body is None:
@@ -905,8 +1407,9 @@ def cmd_updates(args: argparse.Namespace) -> None:
         updated = parse_iso_or_none(entry.get("updated")) or parse_iso_or_none(entry.get("published"))
         if updated and updated >= since_dt:
             filtered.append(entry)
-        if len(filtered) >= args.limit:
-            break
+    shown = filtered[: max(args.limit, 0)]
+    dates = [parse_iso_or_none(entry.get("updated")) or parse_iso_or_none(entry.get("published")) for entry in entries]
+    oldest = min((date for date in dates if date), default=None)
     output(
         {
             "command": "updates",
@@ -918,7 +1421,9 @@ def cmd_updates(args: argparse.Namespace) -> None:
             "type": legislation_type,
             "limit": args.limit,
             "total": len(filtered),
-            "results": filtered,
+            "feed_oldest_entry": oldest.isoformat() if oldest else None,
+            "complete": bool(oldest and oldest <= since_dt and len(shown) == len(filtered)),
+            "results": shown,
         },
         args.json,
     )
@@ -990,18 +1495,20 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Query official New Zealand legislation sources")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("get-act", help="fetch Act metadata and section headings from official XML")
-    p.add_argument("act_id", help="year/number, work_id, version_id, or legislation.govt.nz URL")
+    p = sub.add_parser("get-act", help="fetch metadata and headings for an Act or regulation")
+    p.add_argument("act_id", help="year/number such as 2003/52, 'regulation 2020/174', work_id, version_id, or legislation.govt.nz URL")
     p.add_argument("--version", default=None, help="version date YYYY-MM-DD, or latest")
+    p.add_argument("--type", choices=REF_TYPES, default=None, help="type of a bare year/number (default: Act, then regulation)")
     p.add_argument("--sections-limit", type=int, default=200, help="maximum section headings to include")
     p.add_argument("--all-sections", action="store_true", help="include all section headings")
     add_common(p)
     p.set_defaults(func=cmd_get_act)
 
-    p = sub.add_parser("get-section", help="fetch one section from official XML")
-    p.add_argument("act_id", help="year/number, work_id, version_id, or legislation.govt.nz URL")
+    p = sub.add_parser("get-section", help="fetch one section, regulation or clause with its status")
+    p.add_argument("act_id", help="year/number such as 2003/52, 'regulation 2020/174', work_id, version_id, or legislation.govt.nz URL")
     p.add_argument("section", help="section label, for example 5 or 83ZE")
     p.add_argument("--version", default=None, help="version date YYYY-MM-DD, or latest")
+    p.add_argument("--type", choices=REF_TYPES, default=None, help="type of a bare year/number (default: Act, then regulation)")
     add_common(p)
     p.set_defaults(func=cmd_get_section)
 
@@ -1016,11 +1523,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_search)
 
     p = sub.add_parser("versions", help="list point-in-time versions for a work")
-    p.add_argument("act_id", help="year/number, work_id, version_id, or legislation.govt.nz URL")
+    p.add_argument("act_id", help="year/number such as 2003/52, 'regulation 2020/174', work_id, version_id, or legislation.govt.nz URL")
     p.add_argument("--version", default=None, help="starting version date, or latest")
     p.add_argument("--limit", type=int, default=25)
+    p.add_argument("--type", choices=REF_TYPES, default=None, help="type of a bare year/number (default: Act, then regulation)")
     add_common(p)
     p.set_defaults(func=cmd_versions)
+
+    p = sub.add_parser("changes", help="list clauses of one Act or regulation that changed since a date")
+    p.add_argument("act_id", help="year/number, work_id, or legislation.govt.nz URL")
+    p.add_argument("--since", required=True, help="date YYYY-MM-DD")
+    p.add_argument("--to", default=None, help="end date YYYY-MM-DD (default: today)")
+    p.add_argument("--type", choices=REF_TYPES, default=None, help="type of a bare year/number (default: Act, then regulation)")
+    p.add_argument("--text", action="store_true", help="include the full text before and after each change")
+    add_common(p)
+    p.set_defaults(func=cmd_changes)
 
     p = sub.add_parser("updates", help="list official feed updates since a date")
     p.add_argument("--since", required=True, help="ISO date/datetime, for example 2026-07-01")
