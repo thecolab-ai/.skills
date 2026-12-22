@@ -1,6 +1,8 @@
 """Parsers for Medsafe's public recalls database HTML tables."""
 from __future__ import annotations
+import html
 import re
+import unicodedata
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse, parse_qs
 
@@ -98,3 +100,68 @@ def parse_detail(text, source, retrieved):
     if not fields.get("medsafe_reference"): raise ValueError("Medsafe detail table missing reference")
     fields.update({"id":fields["medsafe_reference"],"source_url":source,"retrieved_at":retrieved})
     return fields
+
+
+PRODUCT_COLUMNS = ["product", "active ingredients", "sponsor", "status", "approval date", "notification date"]
+_PREVIOUS_NAMES = re.compile(r"\(Previously known as:\s*(.*)\)\s*$", re.I)
+_STRENGTH_WORDS = {"mg", "mcg", "g", "ml", "iu", "units"}
+
+
+def parse_products(text):
+    """Read Medsafe's product search grid, checking it holds as many rows as the page states."""
+    stated = re.search(r"<strong[^>]*>\s*([\d,]+) records? found\s*</strong>", text, re.I)
+    p = Tables(); p.feed(text)
+    table = next((t for t in p.tables if t and [cell["text"].casefold() for cell in t[0]] == PRODUCT_COLUMNS), None)
+    if not stated or table is None:
+        raise ValueError("Medsafe product search did not contain the expected results table")
+    products = []
+    for row in table[1:]:
+        if not any(cell["text"] for cell in row): continue
+        if len(row) != len(PRODUCT_COLUMNS) or not row[0]["text"]:
+            raise ValueError("Medsafe product search contained a malformed row")
+        name = html.unescape(row[0]["text"])  # Some old names are escaped twice at source.
+        previous = _PREVIOUS_NAMES.search(name)
+        # A comma followed by a space ends the trade name; "1:200,000" does not.
+        names = [_PREVIOUS_NAMES.sub("", name).split(", ")[0].strip()]
+        if previous: names += [part.strip() for part in previous.group(1).split(", ") if part.strip()]
+        products.append({"names": names, "active_ingredients": row[1]["text"]})
+    if len(products) != int(stated.group(1).replace(",", "")):
+        raise ValueError(f"Medsafe product search stated {stated.group(1)} records but listed {len(products)}")
+    return products
+
+
+def name_words(name):
+    """Split a name into comparable words: accents, case, trade marks and punctuation do not matter."""
+    plain = unicodedata.normalize("NFKD", re.sub(r"[®™©]", " ", name).replace("&", " and ")).casefold()
+    plain = "".join(char for char in plain if not unicodedata.combining(char))
+    return re.findall(r"\d+(?:\.\d+)?|[^\W\d_]+", plain)
+
+
+def _without_strength(words):
+    """'Zantac 150' is also the brand 'Zantac'."""
+    end = len(words)
+    while end > 1 and (words[end-1][0].isdigit() or words[end-1] in _STRENGTH_WORDS): end -= 1
+    return words[:end] if max((len(word) for word in words[:end] if word.isalpha()), default=0) >= 4 else words
+
+
+def match_brand(recall_name, brand):
+    """Match a whole brand name, never part of one. Returns how it matched, or None."""
+    recall, full = name_words(recall_name), name_words(brand)
+    for words in (full, _without_strength(full)):
+        if not words: continue
+        if recall == words: return "same_name" if words == full else "same_name_without_strength"
+        if sum(map(len, words)) >= 4 and any(recall[i:i+len(words)] == words for i in range(len(recall)-len(words)+1)):
+            return "brand_within_notice_name"
+    return None
+
+
+def select_ingredient_products(products, term):
+    """Drop products where the term is only the tail of another ingredient (adrenaline in noradrenaline)."""
+    needle = re.escape(term.casefold())
+    starts = [bool(re.search(r"(?<![^\W_])" + needle, item["active_ingredients"].casefold())) for item in products]
+    if not any(starts): return products, []
+    kept, dropped = [], set()
+    for item, starts_word in zip(products, starts):
+        if starts_word or not re.search(needle, item["active_ingredients"].casefold()): kept.append(item)
+        else: dropped.add(item["active_ingredients"])
+    return kept, sorted(dropped)

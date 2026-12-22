@@ -100,6 +100,193 @@ metadata:
             result = run_one(skill, 10)
             self.assertEqual(result["status"], "fail")
 
+    def smoke_result(self, stdout: str, stderr: str = "", code: int = 0) -> dict[str, object]:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = self.make_skill(
+                Path(tmp),
+                f"import sys\nprint({stdout!r})\nprint({stderr!r}, file=sys.stderr)\nraise SystemExit({code})\n",
+            )
+            return run_one(skill, 10)
+
+    # Trimmed from the nightly runs of 19 to 21 December 2026, all recorded as "gated".
+    BROKEN_NIGHTLY_LOGS = {
+        "comcom-connectivity-map: dead link": (
+            "[PASS] fixture parser extracts annual report years\n"
+            "[SKIP] providers returns provider workbook rows or fails closed on upstream error\n"
+            '  "error": "dead_link",\n'
+            '  "message": "HTTP 404 from https://www.comcom.govt.nz/assets/Uploads/Provider-List.xlsx"\n'
+            "[PASS] providers flags unsupported map years", "", 0),
+        "nz-mps-electorates: moved to a host the skill refuses": (
+            '[SKIP] Parliament source unavailable: {"error": "source_unavailable", "message": '
+            "\"outbound URL host is not in the declared allowlist: 'www.parliament.nz'\"}", "", 0),
+        "class4-grants-nz: renamed column behind a fixture's network error": (
+            "[PASS] fixture grant CSV money normalisation\n[PASS] live DIA society websites list",
+            "class4-grants-nz: network error downloading grants CSV: blocked HTML response\n"
+            "class4-grants-nz: unexpected grants CSV schema: missing required column(s): Amount_Granted_Final", 6),
+        "nz-recycling-locator: real failure excused by another source's timeout": (
+            "[PASS] live ecycle\n[FAIL] live branz: BRANZ ArcGIS features are missing\n[PASS] live crc\n"
+            "[SKIP] tyrewise: network error: https://www.tyrewise.co.nz/ unavailable (read operation timed out)\n"
+            "[PASS] live repair", "", 1),
+    }
+
+    def test_broken_skills_are_not_reported_as_gated(self) -> None:
+        for name, (stdout, stderr, code) in self.BROKEN_NIGHTLY_LOGS.items():
+            with self.subTest(name):
+                self.assertEqual(self.smoke_result(stdout, stderr, code)["status"], "fail")
+
+    def test_schema_exit_code_and_404_are_failures_without_a_status_line(self) -> None:
+        for stderr, code in (("network error; see above", 6), ("network error calling x: HTTP 404 from x", 5)):
+            with self.subTest(code=code):
+                self.assertEqual(self.smoke_result("[PASS] fixture ok", stderr, code)["status"], "fail")
+
+    def test_outage_detail_printed_before_the_failure_line_still_gates(self) -> None:
+        result = self.smoke_result(
+            "[PASS] fixture ok\n  stderr: https://x unavailable (network error: refused)\n"
+            "[FAIL] facilities returns rows\n1 test(s) failed.", "", 1)
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["unavailable"]))
+
+    def test_failure_log_names_the_evidence(self) -> None:
+        result = self.smoke_result(*self.BROKEN_NIGHTLY_LOGS["comcom-connectivity-map: dead link"])
+        self.assertIn('error: broken, not blocked: "error": "dead_link"', str(result["log"]))
+        self.assertEqual(result["skip_causes"], ["broken"])
+
+    def test_skip_causes_separate_blocked_from_other_reasons(self) -> None:
+        for line, cause in (
+            ("[SKIP] FENZ unavailable: https://x blocked after 1 attempt(s) (bot-challenge interstitial)", "blocked"),
+            ("[SKIP] Hansard redirected to bot-challenge host: outbound URL host is not in the declared "
+             "allowlist: 'validate.perfdrive.com'", "blocked"),
+            ("[SKIP] live datasets: upstream blocked or unavailable (exit 4)", "blocked"),
+            ("[SKIP] live product: upstream http 429: https://x", "blocked"),
+            ("[SKIP] Overpass fetch failed: HTTP 502 from https://x", "unavailable"),
+            ("[SKIP] upstream unavailable", "unavailable"),
+            ("[SKIP] requires EXAMPLE_API_KEY", "credential"),
+            ("[SKIP] live projections probe: intentionally not run (54 MB download)", "other"),
+        ):
+            with self.subTest(line):
+                result = self.smoke_result(line)
+                self.assertEqual((result["status"], result["skip_causes"]), ("gated", [cause]))
+
+    def test_blocked_run_without_a_skip_line_is_labelled_blocked(self) -> None:
+        result = self.smoke_result("[PASS] fixture ok", "x: network error: https://x blocked after 1 attempt(s)", 4)
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["blocked"]))
+
+    def test_deliberate_fixture_errors_on_stderr_do_not_break_a_skip(self) -> None:
+        result = self.smoke_result(
+            "[PASS] fixture schema guard\n[SKIP] live check requires operator-supplied personal credentials",
+            "error: unexpected Akahu /transactions response schema: expected object with items list",
+        )
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["credential"]))
+
+    def test_schema_exit_in_one_check_is_not_excused_by_another_timeout(self) -> None:
+        # geonet-nz's smoke prints each child's CalledProcessError and lets the
+        # child's own stderr through; the withdrawn lookup exited 6 and Tilde timed out.
+        result = self.smoke_result(
+            "[PASS] fixture GeoNet GeoJSON feature normalisation\n"
+            "[FAIL] live withdrawn quake lookup Command '['python3', 'cli.py', 'quake', 'x', '--json']' "
+            "returned non-zero exit status 6.\n"
+            "[FAIL] tilde latest WLGT water height Command '['python3', 'cli.py', 'tilde-latest']' "
+            "timed out after 45 seconds",
+            "geonet-nz: schema error: cannot tell whether x was withdrawn: unrecognised quality 'new'\n"
+            "geonet-nz: upstream unavailable: The read operation timed out",
+            1,
+        )
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("error: broken, not blocked:", str(result["log"]))
+
+    def test_bot_challenge_exiting_4_is_gated_as_blocked(self) -> None:
+        for stderr in ("bot-challenge interstitial", "access refused by the source"):
+            with self.subTest(stderr):
+                result = self.smoke_result("[FAIL] live earthquake fetch", stderr, 4)
+                self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["blocked"]))
+
+    BLOCKED = "x: https://x blocked after 1 attempt(s) (bot-challenge interstitial)"
+
+    def test_outage_does_not_excuse_another_failure(self) -> None:
+        """Regression: any outage in the run, or exit 4, gated every failure in it."""
+        blocked, missing = self.BLOCKED, "[FAIL] live result omitted required source URL"
+        cases = {
+            "unlabelled schema error above a skip": (
+                "source schema error: missing coordinates\n[SKIP] other probe timed out", "", 4),
+            "the same on stderr": ("[SKIP] other probe timed out", "source schema error: missing coordinates", 4),
+            "another wording": ("parse error: missing coordinates\n[SKIP] other probe timed out", "", 4),
+            "assertion, then a blocked skip": (f"{missing}\n[SKIP] list: {blocked}", "", 4),
+            "blocked skip, then assertion": (f"[SKIP] list: {blocked}\n{missing}", "", 4),
+            "blocked skip, detail on stderr": (f"[SKIP] other probe timed out\n{missing}", blocked, 4),
+            "blocked failure first": (f"[FAIL] live list: {blocked}\n{missing}", "", 4),
+            "blocked failure last": (f"{missing}\n[FAIL] live list: {blocked}", "", 1),
+            "detail below the blocked failure": (f"[FAIL] live list\n  stderr: {blocked}\n{missing}", "", 4),
+            "detail above the blocked failure": (f"  stderr: {blocked}\n[FAIL] live list\n{missing}", "", 4),
+            "two failures, one error on stderr": (f"[FAIL] live list\n{missing}", blocked, 4),
+            "blocked failure and an unlabelled error": (
+                f"[FAIL] live list: {blocked}\nerror: response is missing coordinates", "", 4),
+            "unlabelled blocked line and error": (f"{blocked}\nerror: response is missing coordinates", "", 4),
+            "outage repeated below the failure it explains": (
+                f"[FAIL] live rates: upstream unavailable\nnetwork error: rates timed out\n{missing}", "", 4),
+            "error below the skip": ("[SKIP] other probe timed out\nparse error: missing coordinates", "", 4),
+            "a fault with no error word": ("rows had no coordinates\n[SKIP] other probe timed out", "", 4),
+            "one child error for two failed commands": (
+                "[FAIL] a Command 'x' returned non-zero exit status 1.\n"
+                "[FAIL] b Command 'y' returned non-zero exit status 1.", blocked, 1),
+        }
+        for name, (stdout, stderr, code) in cases.items():
+            with self.subTest(name):
+                result = self.smoke_result("[PASS] fixture ok\n" + stdout, stderr, code)
+                self.assertEqual(result["status"], "fail", result["log"])
+                self.assertRegex(str(result["log"]), "error: (no outage explains|broken, not blocked): ")
+
+    def test_outage_that_explains_every_failure_stays_gated(self) -> None:
+        blocked, refused = self.BLOCKED, "x: https://x unavailable (network error: refused)"
+        cases = {
+            "challenge alone": ("", blocked, 4, "blocked"),
+            "challenge on stdout": (blocked, "", 4, "blocked"),
+            "skip alone, exit 4": (f"[SKIP] list: {blocked}", "", 4, "blocked"),
+            "each error above": (f"  {refused}\n[FAIL] a\n  {refused}\n[FAIL] b\n2 test(s) failed.", "", 1, "unavailable"),
+            "each error below": (f"[FAIL] a\n  {refused}\n[FAIL] b\n  {refused}", "", 1, "unavailable"),
+            "one child error each on stderr": (
+                "[FAIL] a Command 'x' returned non-zero exit status 1.\n"
+                "[FAIL] b Command 'y' returned non-zero exit status 1.", f"{refused}\n{refused}", 1, "unavailable"),
+        }
+        for name, (stdout, stderr, code, cause) in cases.items():
+            with self.subTest(name):
+                result = self.smoke_result("[PASS] fixture ok\n" + stdout, stderr, code)
+                self.assertEqual(result["status"], "gated", result["log"])
+                self.assertIn(cause, result["skip_causes"])
+
+    def test_reported_live_failure_is_never_a_pass(self) -> None:
+        result = self.smoke_result("[PASS] fixture ok\n[FAIL] live list: HTTP 503 from https://x", "", 0)
+        self.assertEqual(result["status"], "gated")
+
+    def test_runner_timeout_keeps_output_the_smoke_did_not_flush(self) -> None:
+        for line in ("[FAIL] fixture parser rejected expected source row", "[FAIL] live result omitted its source URL"):
+            with self.subTest(line), tempfile.TemporaryDirectory() as tmp:
+                skill = self.make_skill(Path(tmp), f"import time\nprint({line!r})\ntime.sleep(30)\n")
+                result = run_one(skill, 2)
+                self.assertEqual(result["status"], "fail", result["log"])
+                self.assertIn(line, str(result["log"]))
+
+    def test_runner_timeout_keeps_a_fixture_failure_already_printed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = self.make_skill(
+                Path(tmp),
+                "import sys, time\n"
+                "print('[FAIL] fixture parser rejected expected source row', flush=True)\n"
+                "print('partial detail', file=sys.stderr, flush=True)\n"
+                "time.sleep(30)\n",
+            )
+            result = run_one(skill, 2)
+        self.assertEqual(result["status"], "fail")
+        self.assertIn("[FAIL] fixture parser rejected expected source row", str(result["log"]))
+        self.assertIn("smoke timeout after 2s", str(result["log"]))
+
+    def test_runner_timeout_alone_is_still_gated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = self.make_skill(
+                Path(tmp),
+                "import time\nprint('[PASS] fixture ok', flush=True)\ntime.sleep(30)\n",
+            )
+            result = run_one(skill, 2)
+        self.assertEqual((result["status"], result["skip_causes"]), ("gated", ["unavailable"]))
+
     def test_zero_assertion_success_is_untested(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             skill = self.make_skill(Path(tmp), "raise SystemExit(0)\n")

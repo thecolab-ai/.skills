@@ -44,6 +44,8 @@ SHARED_RUNTIME_MODULES = frozenset(
         "nztime.py",
         "result_contract.py",
         "skill_metadata.py",
+        "source_failures.py",
+        "cli_args.py",
     }
 )
 

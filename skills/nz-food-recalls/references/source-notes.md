@@ -5,9 +5,19 @@
 - Declared outbound hosts: www.mpi.govt.nz
 - Access mode: bounded first-party portal/index retrieval
 - Authentication: none
-- Last verified: 2026-07-19
+- Last verified: 2026-12-22
 - Update cadence: source-managed active notices
 - Reuse: retain primary-source links, published context and Crown/source terms; no republishing claim is made
+
+## Access on 2026-12-22
+
+The host uses Imperva bot protection. It intermittently answers with a 212-byte challenge page and status 200, which
+`lib/nzfetch.py` reports as blocked. During this check the list and notices opened from one host while a New Zealand
+machine was challenged; research earlier that day was challenged from both. Hence the `gated` health label. Challenges
+are never solved or bypassed. No other official source of food recalls was found.
+
+robots.txt allows the recall pages and asks for `Crawl-delay: 10`. A filtered search reads up to 80 notices and does not
+wait between them, so prefer `latest`, `recall` or a small `--limit`.
 
 ## Feasibility decision
 
@@ -18,5 +28,9 @@ The source does not consistently publish an active/closed field. `active` return
 ## Parser and maintenance
 
 Fixtures cover yearly listing, batch/date text, milk-allergen retrieval, distribution and consumer action. Layout changes fail closed with exit code 6.
+
+A detail page counts as a notice only if its canonical address is the notice asked for and its introduction declares a
+recall or an official warning. All 675 notices listed on 2026-12-22 do. Anything else served with HTTP 200, such as a
+maintenance page, exits 6. One notice has no consumer advice section, so `consumer_action` can be null.
 
 Source-owner expectations: bounded, read-only access; no accounts, submission, notification, booking, payment, mutation, private-data enrichment, or automated contact flows.

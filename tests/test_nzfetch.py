@@ -1,3 +1,5 @@
+import email.message
+import http.client
 import gzip
 import http.server
 import importlib
@@ -5,6 +7,7 @@ import os
 import pathlib
 import sys
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -57,6 +60,43 @@ def http_error(status, retry_after=None):
     return urllib.error.HTTPError(
         "https://example.test/data", status, "blocked", headers, None
     )
+
+
+@contextmanager
+def local_server(headers: list, sent: bytes, status: int = 200, stall: float = 0):
+    """Serve exactly these framing headers and bytes, wait if asked, then close the connection."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, format, *args):
+            pass
+
+        def do_GET(self):
+            self.send_response(status)
+            self.send_header("Content-Type", "text/csv")
+            for name, value in headers:
+                self.send_header(name, value)
+            self.end_headers()
+            self.wfile.write(sent)
+            self.wfile.flush()
+            time.sleep(stall)
+            self.close_connection = True
+
+        do_HEAD = do_GET
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/data"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
+
+
+def local_server_closing_early(declared: int, sent: bytes):
+    """Serve a body that stops before its declared Content-Length."""
+    return local_server([("Content-Length", str(declared))], sent)
 
 
 @contextmanager
@@ -163,6 +203,270 @@ class NzfetchTests(unittest.TestCase):
         self.assertEqual(body, b"12345678")
         self.assertTrue(response.read_sizes)
         self.assertLessEqual(max(response.read_sizes), 9)
+
+    def test_body_shorter_than_content_length_is_a_retryable_failure(self):
+        # Regression: HTTPResponse.read(amt) returns a short body without raising
+        # when the connection closes early, and the 13 bytes were returned as the
+        # whole 100-byte download.
+        with local_server_closing_early(100, b"PAR1 partial!") as url:
+            with self.assertRaisesRegex(
+                nzfetch.FetchError,
+                r"network error: incomplete read \(connection closed after 13 of 100",
+            ) as caught:
+                nzfetch.fetch_bytes(url, timeout=5)
+        self.assertNotIsInstance(caught.exception, nzfetch.Blocked)
+        with local_server_closing_early(13, b"PAR1 partial!") as url:
+            self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], b"PAR1 partial!")
+
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_http_error_keeps_its_status_and_retry_time(self, urlopen):
+        for headers, wait in (({"Retry-After": "900"}, "900"), ({}, None), (None, None)):
+            urlopen.side_effect = urllib.error.HTTPError("https://example.test/data", 503, "down", headers, None)
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual((caught.exception.status, caught.exception.retry_after), (503, wait))
+            self.assertFalse(caught.exception.no_answer)
+        for failure in (TimeoutError("timed out"), urllib.error.URLError("no route")):
+            urlopen.side_effect = failure
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual((caught.exception.status, caught.exception.retry_after, caught.exception.no_answer), (None, None, True))
+        # A reply that arrived but can't be used is not silence.
+        urlopen.side_effect = None
+        urlopen.return_value = FakeResponse(b'{"error":', "application/json")
+        with self.assertRaises(nzfetch.FetchError) as caught:
+            nzfetch.fetch_json("https://example.test/data")
+        self.assertFalse(caught.exception.no_answer)
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_dead_proxy_does_not_replace_what_the_source_said(self, urlopen, build_opener):
+        """Regression: a 429 followed by a refused proxy became "no answer" and lost the retry time."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "2"
+        url = "https://example.test/data"
+
+        def attempt(direct, proxy):
+            urlopen.side_effect = [direct]
+            build_opener.return_value.open.side_effect = [proxy, proxy]
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_json(url)
+            return caught.exception
+
+        limited = attempt(http_error(429, "120"), http.client.IncompleteRead(b""))
+        self.assertEqual(limited.retry_after, "120")
+        for dead in (urllib.error.URLError("refused"), TimeoutError("timed out")):
+            limited = attempt(http_error(429, "120"), dead)
+            self.assertIsInstance(limited, nzfetch.RateLimited)
+            self.assertEqual((limited.retry_after, limited.no_answer), ("120", False))
+            for reply in (http_error(403), FakeResponse(b"<html>Down for maintenance</html>", "text/html")):
+                blocked = attempt(reply, dead)
+                self.assertIsInstance(blocked, nzfetch.Blocked)
+                self.assertFalse(blocked.no_answer)
+            cut = attempt(http.client.IncompleteRead(b""), dead)
+            self.assertFalse(cut.no_answer)
+            self.assertIn("incomplete read", str(cut))
+            self.assertTrue(attempt(TimeoutError("timed out"), dead).no_answer)
+        # The other way round, the reply that came through the proxy counts.
+        self.assertEqual(attempt(TimeoutError("timed out"), http_error(429, "60")).retry_after, "60")
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_later_block_keeps_an_earlier_wait(self, urlopen, build_opener):
+        """Regression: 429 with a wait, then a 403 through the proxy, lost the wait."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        challenge = FakeResponse(b"<html>Checking your browser - Incapsula</html>", "text/html")
+        for later, kind in ((http_error(403), nzfetch.Blocked), (challenge, nzfetch.Blocked), (http_error(503), nzfetch.FetchError)):
+            urlopen.side_effect = [http_error(429, "417")]
+            build_opener.return_value.open.side_effect = [later]
+            with self.assertRaises(kind) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual(caught.exception.retry_after, "417")
+            self.assertEqual(nzfetch.error_text(caught.exception).count("retry after: 417"), 1)
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_the_wait_that_ends_last_is_kept(self, urlopen, build_opener):
+        """Regression: 429 asking for 120 seconds, then a 403 asking for 5, said to retry after 5."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        date = "Fri, 31 Dec 2100 00:00:00 GMT"
+        for first, second, kept in (("120", "5", "120"), ("5", "120", "120"), (date, "5", date), ("5", date, date), ("soon", "5", "5"), ("5", "soon", "5")):
+            for status in (403, 429, 503):
+                urlopen.side_effect = [http_error(429, first)]
+                build_opener.return_value.open.side_effect = [http_error(status, second)]
+                with self.subTest(first=first, second=second, status=status), self.assertRaises(nzfetch.FetchError) as caught:
+                    nzfetch.fetch_bytes("https://example.test/data")
+                self.assertEqual(caught.exception.retry_after, kept)
+
+    @mock.patch("nzfetch.time.monotonic")
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_wait_counts_from_when_it_was_asked_for(self, urlopen, build_opener, clock):
+        """Regression: 100 seconds asked for at 0, then 80 at 30, was reported as 100 at 30."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        for first, second, left in (("100", "80", "80"), ("100", "20", "70"), ("100", None, "70"), ("20", None, None), ("20", "5", "5")):
+            now = [1000.0]
+            clock.side_effect = lambda now=now: now[0]
+
+            def later(*_args, now=now, second=second, **_kwargs):
+                now[0] += 30
+                raise http_error(429, second)
+
+            urlopen.side_effect = [http_error(429, first)]
+            build_opener.return_value.open.side_effect = later
+            with self.subTest(first=first, second=second), self.assertRaises(nzfetch.RateLimited) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual(caught.exception.retry_after, left)
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_an_unusable_reply_keeps_an_earlier_wait(self, urlopen, build_opener):
+        """Regression: 429 with a wait, then a corrupt or oversized reply through the proxy, lost the wait."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        corrupt = FakeResponse(b"\x1f\x8b\x08\x00", "application/json", content_encoding="gzip")
+        for later, kind in ((corrupt, nzfetch.InvalidCompressedBody), (FakeResponse(b"x" * 50, "text/plain"), nzfetch.ResponseTooLarge)):
+            urlopen.side_effect = [http_error(429, "417")]
+            build_opener.return_value.open.side_effect = [later]
+            with self.subTest(kind=kind), self.assertRaises(kind) as caught:
+                nzfetch.fetch_bytes("https://example.test/data", max_bytes=20)
+            self.assertEqual(caught.exception.retry_after, "417")
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_wait_sent_with_a_success_is_kept(self, urlopen, build_opener):
+        """Regression: a waiting page can answer 200. Its Retry-After was dropped, so a 404 on the retry read as "no such file"."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        page = FakeResponse(b"<html>Checking your browser - Incapsula</html>", "text/html")
+        page.headers["Retry-After"] = "417"
+        urlopen.side_effect = [page]
+        build_opener.return_value.open.side_effect = [http_error(404)]
+        with self.assertRaises(nzfetch.FetchError) as caught:
+            nzfetch.fetch_bytes("https://example.test/data")
+        self.assertEqual((caught.exception.retry_after, caught.exception.limited), ("417", True))
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_caller_can_ask_what_an_earlier_attempt_was_told(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        urlopen.side_effect = [http_error(429, "417"), FakeResponse(b"fine", "text/plain")]
+        build_opener.return_value.open.side_effect = [FakeResponse(b"not a table", "text/plain")]
+        self.assertEqual(nzfetch.fetch_bytes("https://example.test/data")[0], b"not a table")
+        self.assertEqual(nzfetch.earlier_wait(), "417")
+        self.assertEqual([nzfetch.wait_with(code) for code in (2, 4, 5, 6, 7)], [None, "417", "417", "417", None])
+        # Regression: a failure known to have no wait was given the latest fetch's, which was about another address.
+        self.assertEqual([nzfetch.wait_with(5, stated) for stated in (nzfetch.NO_WAIT, "90", None)], [None, "90", "417"])
+        nzfetch.forget_wait()
+        self.assertEqual((nzfetch.earlier_wait(), nzfetch.wait_with(6)), (None, None))
+        nzfetch.fetch_bytes("https://example.test/other")
+        self.assertIsNone(nzfetch.earlier_wait())
+
+    def test_a_stalled_body_still_counts_as_an_answer(self):
+        """Regression: headers arrived and the body stalled, but the source was called unreachable."""
+        with local_server([("Content-Length", "20")], b"partial", stall=1.5) as url:
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes(url, timeout=0.3)
+        self.assertFalse(caught.exception.no_answer)
+        self.assertIn("timed out", str(caught.exception))
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_stalled_body_through_the_proxy_keeps_an_earlier_block(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        stalled = FakeResponse()
+        stalled.read = mock.Mock(side_effect=TimeoutError("timed out"))
+        for first, retry_after in ((http_error(429, "120"), "120"), (urllib.error.URLError("refused"), None)):
+            urlopen.side_effect = [first]
+            build_opener.return_value.open.side_effect = [stalled]
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual((caught.exception.retry_after, caught.exception.no_answer), (retry_after, False))
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_truncated_body_is_retried_through_the_proxy(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        short = FakeResponse(body=b"abc")
+        short.headers["Content-Length"] = "6"
+        whole = FakeResponse(body=b"abcdef")
+        whole.headers["Content-Length"] = "6"
+        urlopen.return_value = short
+        build_opener.return_value.open.return_value = whole
+
+        self.assertEqual(nzfetch.fetch_bytes("https://example.test/data")[0], b"abcdef")
+        build_opener.return_value.open.assert_called_once()
+
+    def test_content_length_is_only_enforced_when_it_frames_the_body(self):
+        cases = {
+            "absent": ({}, {}),
+            "chunked": ({"Content-Length": "9", "Transfer-Encoding": "chunked"}, {}),
+            "malformed": ({"Content-Length": "9x"}, {}),
+            "negative": ({"Content-Length": "-9"}, {}),
+            "contradictory but chunked": ({"Content-Length": "9, 4", "Transfer-Encoding": "chunked"}, {}),
+            "contradictory reply to head": ({"Content-Length": "9, 4"}, {"_method": "HEAD"}),
+            "huge but chunked": ({"Content-Length": "9" * 4400, "Transfer-Encoding": "chunked"}, {}),
+            "no content": ({"Content-Length": "9"}, {"status": 204}),
+            "not modified": ({"Content-Length": "9"}, {"status": 304}),
+            "head": ({"Content-Length": "9"}, {"_method": "HEAD"}),
+            "repeated equal": ({"Content-Length": "3, 3"}, {}),
+            "repeated equal with a leading zero": ({"Content-Length": "3, 03"}, {}),
+        }
+        for name, (headers, attributes) in cases.items():
+            with self.subTest(name):
+                response = FakeResponse(body=b"abc")
+                response.headers.update(headers)
+                for attribute, value in attributes.items():
+                    setattr(response, attribute, value)
+                self.assertEqual(nzfetch._read_response_limited(response), b"abc")
+        response = FakeResponse(body=b"abc")
+        response.headers.update({"Content-Length": "4", "Content-Encoding": "gzip"})
+        with self.assertRaises(nzfetch.IncompleteResponse):
+            nzfetch._read_response_limited(response)
+
+    def test_contradictory_lengths_are_rejected_when_http_client_reads_the_first(self):
+        # Regression: older http.client reads only to the first length, so a CSV lost its last row.
+        # Newer versions refuse the reply themselves; the next test covers whichever is installed.
+        for lengths in (("15", "19"), ("19", "15"), ("15, 19",), ("19", "19x"), ("9" * 4400,)):
+            response = FakeResponse(body=b"id,name\n1,aa\n2")
+            response.headers = email.message.Message()
+            for value in lengths:
+                response.headers["Content-Length"] = value
+            with self.subTest(lengths=[value[:12] for value in lengths]), mock.patch(
+                "nzfetch.urllib.request.urlopen", return_value=response
+            ), self.assertRaisesRegex(nzfetch.FetchError, "Content-Length"):
+                nzfetch.fetch_bytes("https://example.test/data.csv")
+
+    def test_contradictory_or_implausible_lengths_are_a_typed_failure(self):
+        rows = b"id,name\n1,aa\n2,bbb\n"
+        for lengths in (("15", "19"), ("19", "15"), ("15, 19",), ("19", "19", "15"), ("19", "19x"), ("9" * 4400,), ("0" * 4399 + "7",), ("9" * 19,)):
+            with self.subTest(lengths=[value[:12] for value in lengths]), local_server(
+                [("Content-Length", value) for value in lengths], rows
+            ) as url:
+                with self.assertRaises(nzfetch.FetchError):
+                    nzfetch.fetch_bytes(url, timeout=5)
+        with local_server([("Content-Length", "15"), ("Content-Length", "19"), ("Transfer-Encoding", "identity")], rows) as url:
+            with self.assertRaises(nzfetch.FetchError):
+                nzfetch.fetch_bytes(url, timeout=5)
+        with local_server([("Content-Length", "19"), ("Content-Length", "19")], rows) as url:
+            self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], rows)
+
+    def test_reply_without_a_body_may_name_an_encoding(self):
+        headers = [("Content-Encoding", "gzip"), ("Content-Length", "120")]
+        with local_server(headers, b"") as url:
+            body, content_type, _ = nzfetch.fetch_bytes(url, method="HEAD", timeout=5)
+        self.assertEqual((body, content_type), (b"", "text/csv"))
+        with local_server([("Content-Encoding", "gzip")], b"", status=204) as url:
+            self.assertEqual(nzfetch.fetch_bytes(url, timeout=5)[0], b"")
+        with local_server([("Content-Encoding", "gzip"), ("Content-Length", "0")], b"") as url:
+            with self.assertRaises(nzfetch.InvalidCompressedBody):
+                nzfetch.fetch_bytes(url, timeout=5)
 
     @mock.patch("nzfetch.urllib.request.urlopen")
     def test_invalid_caller_limit_is_rejected_before_network(self, urlopen):
@@ -1010,6 +1314,16 @@ class NzfetchTests(unittest.TestCase):
             for name, value in safe_headers.items():
                 with self.subTest(header=name):
                     self.assertEqual(target_requests[0].get(name), value)
+
+    def test_a_redirect_whose_own_body_stalls_is_still_followed(self):
+        """Regression: the redirect's unread body timed out, so a working server was called dead."""
+        with local_server([("Content-Length", "2")], b"ok") as target:
+            with local_server([("Location", target), ("Content-Length", "50")], b"moved", 302, stall=2) as origin, \
+                    mock.patch.object(nzfetch, "_validate_outbound_url"):  # it refuses the test servers' ports
+                body, _content_type, final_url = nzfetch.fetch_bytes(
+                    origin, browser_headers=False, timeout=1, allowed_hosts={"127.0.0.1"}
+                )
+        self.assertEqual((body, final_url), (b"ok", target))
 
     def test_allowlist_redirect_handler_preserves_credentials_on_same_origin(self):
         handler = nzfetch._AllowlistRedirectHandler(frozenset({"example.test"}))

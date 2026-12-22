@@ -14,16 +14,17 @@ import csv
 import html as html_lib
 import io
 import json
-import math
 import pathlib
 import re
 import sys
 import textwrap
 import urllib.parse
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from typing import Any, Iterable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import cli_args  # noqa: E402
 import nzfetch  # noqa: E402
 
 CKAN_BASE = "https://catalogue.data.govt.nz"
@@ -46,7 +47,21 @@ UA = "nz-grants-skill/1.0 (+https://github.com/thecolab-ai/.skills)"
 DEFAULT_TIMEOUT = 20
 MAX_LIMIT = 200
 
-MONEY_FIELDS = ("Amount_Requested_Final", "Amount_Granted_Final", "Amount_Refunded_Clean")
+# DIA renamed the amount columns in 2026. Output keeps the earlier names, so each
+# maps to the header names the CSV has used, checked in order.
+AMOUNT_COLUMNS = {
+    "Amount_Requested_Final": ("Amount_Requested_Final", "Amount_Requested"),
+    "Amount_Granted_Final": ("Amount_Granted_Final", "Amount_Granted"),
+    "Amount_Refunded_Clean": ("Amount_Refunded_Clean", "Amount_Refunded"),
+}
+# CSV columns each class4 filter reads; any one of a group is enough.
+FILTER_COLUMNS = {
+    "period": ("Date_of_Accept/Decline", "Year_of_Accept/Decline", "Year"),
+    "recipient": ("Final_Organisation_Name", "Organisation_Name"),
+    "tla": ("Territorial_Local_Authority",),
+    "funder": ("Society_Name",),
+    "status": ("Status",),
+}
 
 
 class UpstreamUnavailable(RuntimeError):
@@ -54,6 +69,15 @@ class UpstreamUnavailable(RuntimeError):
 
     exit_code = 5
     error = "upstream_unavailable"
+
+    @property
+    def retry_after(self) -> str | None:
+        """What the source asked for on this fetch, also when its later reply was no use."""
+        return getattr(self.__cause__, "retry_after", None) or self.earlier
+
+    def __init__(self, *args: object) -> None:
+        super().__init__(*args)
+        self.earlier = nzfetch.earlier_wait()
 
 
 class UpstreamBlocked(UpstreamUnavailable):
@@ -90,9 +114,9 @@ def fetch_bytes(url: str, timeout: int = DEFAULT_TIMEOUT, *, expect_json: bool =
         )
         return body
     except nzfetch.Blocked as exc:
-        raise UpstreamBlocked(f"blocked fetching {url}: {exc}") from exc
+        raise UpstreamBlocked(f"blocked fetching {url}: {nzfetch.error_text(exc)}") from exc
     except nzfetch.FetchError as exc:
-        raise UpstreamUnavailable(str(exc)) from exc
+        raise UpstreamUnavailable(nzfetch.error_text(exc)) from exc
 
 
 def fetch_text(url: str, timeout: int = DEFAULT_TIMEOUT) -> str:
@@ -104,7 +128,8 @@ def fetch_json(url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
     try:
         return json.loads(raw)
     except json.JSONDecodeError as exc:
-        raise SourceSchemaError(f"invalid JSON from {url}: {exc}") from exc
+        exc.retry_after = nzfetch.earlier_wait()
+        raise SourceSchemaError(f"invalid JSON from {url}: {nzfetch.error_text(exc)}") from exc
 
 
 def ckan(action: str, params: dict[str, Any], timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
@@ -131,12 +156,51 @@ def class4_csv_url(timeout: int = DEFAULT_TIMEOUT) -> tuple[str, list[dict[str, 
         if csv_resources:
             csv_resources.sort(key=lambda r: (r.get("last_modified") or r.get("created") or "", r.get("name") or ""), reverse=True)
             return str(csv_resources[0].get("url") or CLASS4_FALLBACK_CSV), resources, package_url
-    except UpstreamUnavailable:
-        pass
+    except UpstreamUnavailable as exc:
+        # The fallback file is on the same host, so a wait it asked for applies to that too.
+        if exc.retry_after:
+            raise
     return CLASS4_FALLBACK_CSV, resources, package_url
 
 
-def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, str]]:
+def amount_columns(fieldnames: Iterable[str]) -> dict[str, str]:
+    """Map each output amount name to its CSV column, or fail: a missing one is not $0."""
+    present = set(fieldnames)
+    found = {
+        name: next((header for header in headers if header in present), None)
+        for name, headers in AMOUNT_COLUMNS.items()
+    }
+    missing = [" or ".join(AMOUNT_COLUMNS[name]) for name, header in found.items() if header is None]
+    if missing:
+        raise SourceSchemaError(f"source schema: Class 4 CSV has no amount column {'; '.join(missing)}")
+    return {name: header for name, header in found.items() if header}
+
+
+def unreadable_amounts(row: dict[str, str]) -> int:
+    """Count amounts that are neither blank nor a number money() can read."""
+    return sum(
+        money(row.get(name)) is None and not amount_is_blank(row.get(name))
+        for name in AMOUNT_COLUMNS
+    )
+
+
+def decision_date(row: dict[str, str]) -> str:
+    """Return the accept/decline date as YYYY-MM-DD, or '' when absent, invalid or in the future."""
+    text = str(row.get("Date_of_Accept/Decline") or "").strip()
+    match = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})\b", text)
+    parts = (match[3], match[2], match[1]) if match else text[:10].split("-")
+    try:
+        value = date(*map(int, parts))
+    except (TypeError, ValueError):
+        return ""
+    return value.isoformat() if value <= date.today() else ""
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def csv_rows(url: str | None = None, timeout: int = 90, filters: Iterable[str] = ()) -> Iterable[dict[str, str]]:
     if not url:
         url, _, _ = class4_csv_url(timeout=min(timeout, DEFAULT_TIMEOUT))
     try:
@@ -149,16 +213,31 @@ def csv_rows(url: str | None = None, timeout: int = 90) -> Iterable[dict[str, st
             allowed_hosts=ALLOWED_HOSTS,
         )
     except nzfetch.Blocked as exc:
-        raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {exc}") from exc
+        raise UpstreamBlocked(f"blocked downloading Class 4 CSV: {nzfetch.error_text(exc)}") from exc
     except nzfetch.FetchError as exc:
-        raise UpstreamUnavailable(f"error downloading Class 4 CSV: {exc}") from exc
+        raise UpstreamUnavailable(f"error downloading Class 4 CSV: {nzfetch.error_text(exc)}") from exc
     text = body.decode("utf-8-sig", "replace")
     # Error pages and JSON responses can parse as CSV, even when the fetch succeeds.
     content = text.lstrip()
     if not content or content.startswith(("<", "{", "[")):
         raise SourceSchemaError("source schema: expected Class 4 CSV data")
     try:
-        yield from csv.DictReader(io.StringIO(text))
+        reader = csv.DictReader(io.StringIO(text), strict=True)
+        fieldnames = [name.strip() for name in reader.fieldnames or ()]
+        reader.fieldnames = fieldnames
+        amounts = amount_columns(fieldnames)
+        for name in filters:
+            if not set(FILTER_COLUMNS[name]) & set(fieldnames):
+                raise SourceSchemaError(
+                    f"source schema: Class 4 CSV has no {' or '.join(FILTER_COLUMNS[name])} column for --{name}"
+                )
+        for row in reader:
+            # A cell that is missing, not just empty, means the file was cut off: its amounts are unknown, not zero.
+            if None in row or None in row.values():
+                raise SourceSchemaError(f"source schema: line {reader.line_num} of the Class 4 CSV is incomplete, so part of the file is missing")
+            yield {**row, **{name: row[header] for name, header in amounts.items()}}
+        if not text.endswith("\n"):
+            raise SourceSchemaError("source schema: the Class 4 CSV stops part-way through a line, so part of the file is missing")
     except csv.Error as exc:
         raise SourceSchemaError(f"source schema: invalid Class 4 CSV: {exc}") from exc
 
@@ -167,16 +246,43 @@ def norm(value: Any) -> str:
     return re.sub(r"\s+", " ", str(value or "").strip()).lower()
 
 
-def money(value: Any) -> float:
-    text = str(value or "").strip().replace("$", "").replace(",", "")
-    if not text or text.lower() in {"n/a", "na", "-", ".."}:
-        return 0.0
-    try:
-        number = float(text)
-    except ValueError:
-        return 0.0
-    # float() accepts "NaN"/"Infinity"; those are not amounts and are not valid JSON.
-    return number if math.isfinite(number) else 0.0
+# The source leaves some amounts empty and writes NULL in 2,271 refund cells:
+# both mean "not stated". Any other text that is not a plain number (N/A, NaN,
+# Infinity, NZD12) is unreadable.
+BLANK_AMOUNTS = {"", "null"}
+# Commas count only as thousands separators: "1,2,3" and "1 2" are not amounts.
+AMOUNT_TEXT = re.compile(r"(-?)(?:\$ ?)?(-?)([1-9][0-9]{0,2}(?:,[0-9]{3})+(?:\.[0-9]*)?|[0-9]+(?:\.[0-9]*)?|\.[0-9]+)")
+MAX_AMOUNT = 1e12  # Far above any grant; larger text is a data error, or infinity.
+
+
+def money(value: Any) -> float | None:
+    """Return a source amount, or None when it is blank or unreadable: never a guessed $0."""
+    match = AMOUNT_TEXT.fullmatch(str(value or "").strip())
+    if not match or (match[1] and match[2]):
+        return None
+    amount = float(match[3].replace(",", ""))
+    if amount > MAX_AMOUNT:
+        return None
+    return -amount if amount and (match[1] or match[2]) else amount
+
+
+def amount_is_blank(value: Any) -> bool:
+    return re.sub(r"[$,\s]", "", str(value or "")).lower() in BLANK_AMOUNTS
+
+
+def add_amount(total: float | None, value: Any) -> float | None:
+    """Add a readable amount to a running total; blank and unreadable ones add nothing."""
+    amount = money(value)
+    if amount is None:
+        return total
+    return amount if total is None else total + amount
+
+
+def total_out(total: float | None, rows: int) -> float | None:
+    """Round a total; None when the rows it covers held no readable amount."""
+    if total is None:
+        return None if rows else 0.0
+    return round(total, 2)
 
 
 def parse_date(value: Any) -> tuple[int | None, int | None]:
@@ -217,7 +323,7 @@ def period_matches(row: dict[str, str], period: str | None) -> bool:
 
 def clean_class4_row(row: dict[str, str]) -> dict[str, Any]:
     out: dict[str, Any] = dict(row)
-    for field in MONEY_FIELDS:
+    for field in AMOUNT_COLUMNS:
         if field in row:
             out[field + "_Number"] = money(row[field])
     year, month = parse_date(row.get("Date_of_Accept/Decline"))
@@ -246,10 +352,16 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
     validate_period(args.period)
     csv_url, resources, package_url = class4_csv_url(timeout=args.timeout)
     records: list[dict[str, Any]] = []
-    scanned = matched = accepted = declined = 0
-    total_requested = total_granted = total_refunded = 0.0
-    for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60)):
+    scanned = matched = accepted = declined = unreadable = 0
+    latest = ""
+    retrieved_at = utc_now()
+    filters = [name for name in FILTER_COLUMNS if getattr(args, name, None)]
+    total_requested: float | None = None
+    total_granted: float | None = None
+    total_refunded: float | None = None
+    for row in csv_rows(url=csv_url, timeout=max(args.timeout, 60), filters=filters):
         scanned += 1
+        latest = max(latest, decision_date(row))
         if not class4_match(row, args):
             continue
         matched += 1
@@ -258,27 +370,35 @@ def command_class4(args: argparse.Namespace) -> dict[str, Any]:
             accepted += 1
         elif status == "declined":
             declined += 1
-        total_requested += money(row.get("Amount_Requested_Final"))
-        total_granted += money(row.get("Amount_Granted_Final"))
-        total_refunded += money(row.get("Amount_Refunded_Clean"))
+        unreadable += unreadable_amounts(row)
+        total_requested = add_amount(total_requested, row.get("Amount_Requested_Final"))
+        total_granted = add_amount(total_granted, row.get("Amount_Granted_Final"))
+        total_refunded = add_amount(total_refunded, row.get("Amount_Refunded_Clean"))
         if len(records) < args.limit:
             records.append(clean_class4_row(row))
+    if not scanned:
+        raise SourceSchemaError("source schema: Class 4 CSV has a header but no rows")
+    if unreadable:
+        print(f"nz-grants: warning: {unreadable} amounts could not be read and are left out of the totals", file=sys.stderr)
     return {
         "kind": "class4_grants",
         "source": "DIA / Granted.govt.nz Class 4 grants CSV via data.govt.nz",
         "source_url": csv_url,
         "package_url": package_url,
         "granted_url": GRANTED_URL,
+        "retrieved_at": retrieved_at,
+        "latest_data": latest or None,
         "filters": {k: getattr(args, k) for k in ("period", "recipient", "tla", "funder", "status", "query") if getattr(args, k, None)},
         "scanned": scanned,
         "matched": matched,
         "returned": len(records),
         "accepted": accepted,
         "declined": declined,
+        "unreadable_amounts": unreadable,
         "totals": {
-            "requested": round(total_requested, 2),
-            "granted": round(total_granted, 2),
-            "refunded": round(total_refunded, 2),
+            "requested": total_out(total_requested, matched),
+            "granted": total_out(total_granted, matched),
+            "refunded": total_out(total_refunded, matched),
         },
         "resources": [resource_summary(r) for r in resources],
         "records": records,
@@ -548,11 +668,12 @@ def command_fund_get(args: argparse.Namespace) -> dict[str, Any]:
 
 
 def print_class4(data: dict[str, Any]) -> None:
-    totals = data["totals"]
+    granted = data["totals"]["granted"]
     print(
         f"Class 4 grants: {data['matched']:,} matched from {data['scanned']:,} rows; "
-        f"granted ${totals['granted']:,.2f}"
+        f"granted {'unknown' if granted is None else f'${granted:,.2f}'}"
     )
+    print(f"Latest decision in the source: {data['latest_data'] or 'unknown'} | source: {data['source_url']}")
     for row in data.get("records", []):
         print(
             "- "
@@ -616,7 +737,7 @@ def main(argv: list[str] | None = None) -> int:
     get.add_argument("--json", action="store_true", help="print machine-readable JSON")
     get.set_defaults(func=command_fund_get, human=print_fund)
 
-    args = parser.parse_args(argv)
+    args = cli_args.parse(parser, argv)
     if getattr(args, "limit", 1) < 1:
         die("--limit must be >= 1")
     if getattr(args, "limit", 1) > MAX_LIMIT:
@@ -634,11 +755,14 @@ def main(argv: list[str] | None = None) -> int:
         payload = {"error": exc.error, "message": str(exc)}
         if exc.exit_code == 4:
             payload["blocked"] = True
+        wait = exc.retry_after
+        if wait:
+            payload["retry_after"] = wait
         if getattr(args, "json", False):
             print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False), file=sys.stderr)
         else:
             label = {4: "Blocked", 6: "Source schema changed"}.get(exc.exit_code, "Upstream unavailable")
-            print(f"{label}: {exc}", file=sys.stderr)
+            print(f"{label}: {nzfetch.error_text(exc)}", file=sys.stderr)
         return exc.exit_code
 
 

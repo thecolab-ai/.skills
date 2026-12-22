@@ -129,7 +129,7 @@ and exit with the numeric `error.code` from the exit-code table below. Error
 types are `invalid_input`, `missing_configuration`, `blocked`,
 `upstream_unavailable`, `schema_failure`, and `unsupported_operation` for codes
 2 through 7 respectively. Preserve an upstream `Retry-After` value in optional
-`error.retry_after` when rate-limited. Do not report access, network, or parser
+`error.retry_after` when rate-limited or unavailable. Do not report access, network, or parser
 failures as successful empty results.
 
 Spatial data commands accept `--bbox minLon,minLat,maxLon,maxLat` where spatial
@@ -191,3 +191,21 @@ health are recorded independently. Static assertion sites are reported as
 diagnostic evidence but are not relabelled as fixture assertions. A smoke test
 that performs zero meaningful assertions reports `gated` or `untested`, never
 `pass`.
+
+The smoke runner separates "blocked from this network" from "broken":
+
+- `gated` means a check could not run here, and `skip_causes` says why, one entry
+  per skip: `blocked` (bot challenge, 403, 406, 429 or 451), `unavailable`
+  (timeout, 5xx, DNS), `credential`, or `other` (deliberate or unexplained).
+- `fail` means the skill or its source changed, so another network would not help:
+  HTTP 404 or 410, a redirect to a host outside the declared allowlist, a schema
+  error, or exit code 6. It applies even when the smoke test printed `[SKIP]`, and
+  the log ends with an `error: broken, not blocked:` line naming the evidence.
+
+A `[SKIP]` line, or the detail lines under it, must therefore carry the real error.
+An outage in one check does not excuse a failure in another: each `[FAIL]` needs its
+own outage evidence, on its line or in the detail lines directly above or below it.
+Print those lines on the same side of every `[FAIL]`, and print a check that could
+not run because an earlier one failed as `[SKIP]`. Exit code 4, or an error on the
+other stream, excuses only a single failure. Anything else is `fail`, and the log
+names it after `error: no outage explains:`.

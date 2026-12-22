@@ -26,7 +26,10 @@ python3 scripts/install_pack.py nz-public-data --target /absolute/path/to/skills
 
 Existing folders are never replaced unless the operator deliberately passes
 `--force`. Pack installation copies the canonical skill folders selected by the
-manifest; implementations are not duplicated in this repository.
+manifest; implementations are not duplicated in this repository. The installer also
+copies the shared `lib/` modules a skill uses into that skill's `scripts/` folder,
+so an installed skill runs without this repository. `scripts/test_contract.py` still
+needs the repository.
 
 `scripts/generate_catalogue.py` derives the catalogue and pack manifests from
 SKILL.md metadata. The legacy aggregate plugin descriptor is static compatibility

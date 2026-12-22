@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-22",
-  "skill_count": 209,
+  "skill_count": 217,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -835,7 +835,7 @@
         "www.dia.govt.nz",
         "www.granted.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1569,7 +1569,7 @@
     },
     {
       "name": "geonet-nz",
-      "description": "Query GeoNet New Zealand public earthquake, volcano alert, GeoNet news, and Tilde sensor endpoints through a lightweight no-login CLI. Use when the task involves recent NZ earthquakes, felt/MMI-filtered quakes, earthquake detail by publicID, volcanic alert levels, volcanic activity bulletins, GeoNet public geohazard updates, coastal tsunami gauge water heights, or DART deep-ocean buoy readings. Read-only; no authentication required.",
+      "description": "Query GeoNet New Zealand public earthquake, volcano alert, GeoNet news, and Tilde sensor endpoints through a lightweight no-login CLI. Use when the task involves recent NZ earthquakes ('was that an earthquake?', MMI-filtered quakes), earthquake detail by publicID, how many people reported feeling a quake and how strongly, volcanic alert levels, volcanic activity bulletins, GeoNet public geohazard updates, coastal tsunami gauge water heights, or DART deep-ocean buoy readings. Leaves out quakes GeoNet has withdrawn. Covers recent quakes only, not earthquake history by place or date. Read-only; no authentication required.",
       "path": "skills/geonet-nz",
       "category": "environment",
       "source_owner": "GeoNet",
@@ -1589,7 +1589,7 @@
         "api.geonet.org.nz",
         "tilde.geonet.org.nz"
       ],
-      "last_verified": "2026-07-22",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1673,7 +1673,7 @@
     },
     {
       "name": "gns-hazards-nz",
-      "description": "Use when a task needs source-derived New Zealand active-fault features, ArcGIS layer metadata, latest modelled shaking contours, or versioned GeoNet ShakingLayers event files and contour GeoJSON. Provides read-only GNS Science and GeoNet discovery, count, ID, paging, metadata, and spatial-query primitives without authentication.",
+      "description": "Use when a task needs source-derived New Zealand active-fault features, ArcGIS layer metadata, latest modelled shaking contours, versioned GeoNet ShakingLayers event files and contour GeoJSON, or the probability of landslides set off by a recent earthquake. Fault data is for non-commercial use only. Provides read-only GNS Science and GeoNet discovery, count, ID, paging, metadata, and spatial-query primitives without authentication.",
       "path": "skills/gns-hazards-nz",
       "category": "environment",
       "source_owner": "GNS Science",
@@ -1691,9 +1691,10 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "gis.gns.cri.nz",
-        " shakinglayers.geonet.org.nz"
+        " shakinglayers.geonet.org.nz",
+        " services2.arcgis.com"
       ],
-      "last_verified": "2026-07-26",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1711,7 +1712,7 @@
       "writes": false,
       "browser": false,
       "risk": "low",
-      "cache_ttl": "24h",
+      "cache_ttl": "8h",
       "schema_version": "1",
       "skill_type": "html-readonly",
       "pack": "nz-commercial-web",
@@ -1720,7 +1721,7 @@
         "grocer.nz",
         "meilisearch.grocer.nz"
       ],
-      "last_verified": "2026-07-24",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2246,8 +2247,33 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "medsafe-medicines-nz",
+      "description": "Check whether a medicine is approved in New Zealand, whether it is prescription, restricted or pharmacy-only, who sells it, and get links to its official data sheet or consumer leaflet (CMI), by brand or active ingredient, from Medsafe. Returns links and metadata, never leaflet text or doses, and is not medical advice. Not for recalls, funding, side effects or interactions.",
+      "path": "skills/medsafe-medicines-nz",
+      "category": "health",
+      "source_owner": "Medsafe",
+      "source_type": "official",
+      "source_url": "https://www.medsafe.govt.nz/DbSearch/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.medsafe.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "medsafe-recalls-nz",
-      "description": "Search official Medsafe medicine and medical-device recalls and safety communications. Use for product, batch, hazard and action retrieval; not medical advice.",
+      "description": "Check Medsafe's official recall database for New Zealand medicines and medical devices by brand, active ingredient, device name, batch or product code. Ingredient searches also check that ingredient's brand names. Reports the source and is not medical advice. Not for food or general consumer products, approval status, or Medsafe safety communications.",
       "path": "skills/medsafe-recalls-nz",
       "category": "health",
       "source_owner": "Medsafe",
@@ -2266,8 +2292,8 @@
       "allowed_domains": [
         "www.medsafe.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -2804,6 +2830,31 @@
         "www.rialto.co.nz"
       ],
       "last_verified": "2026-07-19",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-climate-history",
+      "description": "Observed weather history at New Zealand stations from NOAA, no key: daily rain and maximum, minimum and mean temperature at 15 stations, some back to the 1940s, and hourly temperature, humidity, wind and rain reports at about 50, including Queenstown, Dunedin, Nelson, Hamilton and Napier. Use for how cold it got last winter, the temperature on a past date, or how much rain a station recorded. Always shows how many days have data. Not a forecast, not live conditions (records lag 1 to 2 weeks), and not every town; use nz-point-weather for forecasts or a modelled value anywhere.",
+      "path": "skills/nz-climate-history",
+      "category": "environment",
+      "source_owner": "NOAA National Centers for Environmental Information",
+      "source_type": "official",
+      "source_url": "https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ncei.noaa.gov"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -4695,8 +4746,59 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-fire-hotspots",
+      "description": "List satellite heat detections (hotspots) over mainland New Zealand from NASA FIRMS files with approximate 24-hour, 48-hour or 7-day windows, near a point or in a box. Use for \"has a satellite seen heat near Twizel\", \"fire hotspots in Canterbury this week\" or \"map recent hotspots\". A detection is not a confirmed fire, and none does not mean no fire. Not for emergencies, fire bans (use nz-fire-season) or fire service callouts (use fenz-incidents-nz).",
+      "path": "skills/nz-fire-hotspots",
+      "category": "environment",
+      "source_owner": "NASA LANCE FIRMS",
+      "source_type": "official",
+      "source_url": "https://firms.modaps.eosdis.nasa.gov/data/active_fire/",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "firms.modaps.eosdis.nasa.gov"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-fire-season",
+      "description": "Look up New Zealand's outdoor fire season and fire bans for a place: open, restricted (permit needed) or prohibited (total fire ban), plus extra bans on fireworks, campfires, bonfires, BBQs or mowers. Use for \"can I light a fire here\", \"is there a fire ban in Marlborough\", \"do I need a fire permit\" or \"are fireworks banned\". Returns what Fire and Emergency New Zealand publishes, not a go-ahead. Does not cover today's fire danger level, DOC land rules, council smoke rules or current fires.",
+      "path": "skills/nz-fire-season",
+      "category": "environment",
+      "source_owner": "Fire and Emergency New Zealand",
+      "source_type": "official",
+      "source_url": "https://utility.arcgis.com/usrsvcs/servers/b381ba9bdd4046c2b71a6b1a1e39da78/rest/services/FENZ/MapServer",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "utility.arcgis.com",
+        " services1.arcgis.com"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-food-recalls",
-      "description": "Search official MPI food recalls by product, brand, allergen, hazard, batch and date. Use for source-backed current and historical food-recall checks.",
+      "description": "Look up official MPI food recalls in New Zealand by product, brand, allergen, hazard or batch. MPI's website often blocks automated access, so expect to give the user the link to its recall page instead. Reports the source and is not medical advice. Not for medicines or other consumer products.",
       "path": "skills/nz-food-recalls",
       "category": "safety",
       "source_owner": "Ministry for Primary Industries",
@@ -4715,8 +4817,8 @@
       "allowed_domains": [
         "www.mpi.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "gated",
       "maintainer": "@adam91holt"
     },
     {
@@ -4793,8 +4895,8 @@
         "www.communitymatters.govt.nz",
         "www.granted.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -4823,6 +4925,41 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-hazard-layers",
+      "description": "Show what published New Zealand hazard maps say at a point (latitude and longitude): flood, tsunami evacuation zone, liquefaction, active fault and landslide. Use for \"what hazards affect this house\", \"is this in a flood zone\", \"is it in a tsunami evacuation zone\", \"is there a fault nearby\" or \"has anyone mapped liquefaction here\". Each map gets its own answer (mapped here, not mapped here, or no map found) with its source, date and licence. Gives no overall risk rating and does not replace a LIM report. Not for live warnings or recent earthquakes.",
+      "path": "skills/nz-hazard-layers",
+      "category": "environment",
+      "source_owner": "NEMA, GNS Science and New Zealand councils",
+      "source_type": "official",
+      "source_url": "https://services5.arcgis.com/cJn6oR1QqErYBL5d/arcgis/rest/services/Aotearoa_Tsunami_Evac_Zones/FeatureServer/117",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services5.arcgis.com",
+        " services.arcgis.com",
+        " services1.arcgis.com",
+        " services2.arcgis.com",
+        " services6.arcgis.com",
+        " services7.arcgis.com",
+        " gis.gns.cri.nz",
+        " mapping.gw.govt.nz",
+        " gis.ccc.govt.nz",
+        " gis1.ecan.govt.nz",
+        " maps.es.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-healthpoint",
       "description": "Query Healthpoint NZ health-service directory: NZ pharmacies, GPs, urgent care, hospitals, dentists, and specialists. Returns locations, contact details, opening hours, and services. No booking or login.",
       "path": "skills/nz-healthpoint",
@@ -4844,6 +4981,35 @@
         "www.healthpoint.co.nz"
       ],
       "last_verified": "2026-07-19",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-land-layers",
+      "description": "Look up basic land facts at a New Zealand point: national soil drainage class, mapped land use in 1989 and 2020, and the nearest mapped river, each with its source, scale, date and licence. Use for is this land well drained, was it in forest in 1990, dairy or non-dairy grazing, which stream is closest. Not for slope or elevation (use nz-stac), detailed soil maps (S-map), land use capability, erosion class, titles or owners.",
+      "path": "skills/nz-land-layers",
+      "category": "geospatial",
+      "source_owner": "Manaaki Whenua, Ministry for the Environment and LINZ",
+      "source_type": "mixed",
+      "source_url": "https://datastore.landcareresearch.co.nz/dataset/nzenvds",
+      "auth": "none",
+      "access_mode": "public-ArcGIS-REST-and-ZIP-range",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "drainage layer kept until deleted; others none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "datastore.landcareresearch.co.nz",
+        "arcgis.mfe.govt.nz",
+        "services.arcgis.com",
+        "data.mfe.govt.nz",
+        "data.linz.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5197,6 +5363,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-point-weather",
+      "description": "Weather for any farm, paddock or other point in New Zealand by latitude and longitude, no key: the hourly forecast (temperature, rain, wind, humidity) and daily history since 1981 (rain, temperature, humidity, wind, solar), with optional growing degree days and evapotranspiration. Use for rain so far this season, wind over the next two days, or season-to-date growing conditions. History is a modelled grid of about 50 km, not a gauge. Does not give spray, shearing, lambing or frost advice, weather warnings, or station records (use nz-climate-history).",
+      "path": "skills/nz-point-weather",
+      "category": "environment",
+      "source_owner": "MET Norway; NASA POWER",
+      "source_type": "official",
+      "source_url": "https://api.met.no/weatherapi/locationforecast/2.0/documentation",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "30m forecast, 6h history",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "api.met.no",
+        "power.larc.nasa.gov"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-police-data",
       "description": "Official New Zealand Police crime statistics by police district and year: recorded victimisations (assault, sexual offences, burglary, theft, robbery), proceedings against alleged offenders (including drug, traffic, fraud and weapons offences), and monthly Police demand and activity. Answers questions like 'how many burglaries in Waikato last year' or 'is assault rising in Northland'. National or one of 12 police districts, from 2018 (victimisations) or 2016 (proceedings). Also lists official Police Data NZ reports and definitions. Not for suburb, street or police-station figures, demographics, individual cases, court outcomes (use justice-data-nz) or crime prediction.",
       "path": "skills/nz-police-data",
@@ -5250,7 +5442,7 @@
     },
     {
       "name": "nz-product-recalls",
-      "description": "Search official Product Safety New Zealand non-food consumer-product recalls by product, supplier, category, hazard and date.",
+      "description": "Check whether a consumer product sold in New Zealand has a recall notice (heaters, toys, cots, chargers, appliances, clothing) by product word, brand, supplier, category, hazard or date, using the official Product Safety site's own search over all its notices. Not for food recalls, medicines or medical devices, or most vehicle recalls.",
       "path": "skills/nz-product-recalls",
       "category": "safety",
       "source_owner": "Product Safety New Zealand",
@@ -5269,8 +5461,8 @@
       "allowed_domains": [
         "www.productsafety.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -5473,6 +5665,33 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-satellite-greenness",
+      "description": "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos.",
+      "path": "skills/nz-satellite-greenness",
+      "category": "geospatial",
+      "source_owner": "European Union Copernicus programme",
+      "source_type": "mixed",
+      "source_url": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a",
+      "auth": "none",
+      "access_mode": "public-STAC-and-COG-HTTPS",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "earth-search.aws.element84.com",
+        "sentinel-cogs.s3.us-west-2.amazonaws.com",
+        "sentinels.copernicus.eu"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-schools",
       "description": "Query official Ministry of Education school directory, roll, location and enrolment-zone resources. Use for source-backed school lookup, not rankings.",
       "path": "skills/nz-schools",
@@ -5577,7 +5796,7 @@
     },
     {
       "name": "nz-stac",
-      "description": "Find LINZ elevation, coastal LiDAR, and aerial imagery collections and COG tiles from public NZ STAC catalogues. Use for DEM/DSM, coastal elevation footprints, RGB/infrared tile footprints, paired aerial survey coverage across capture dates, and elevation point sampling guidance.",
+      "description": "Read ground elevation at a New Zealand point, and slope and aspect for a paddock, drawn boundary or circle, from LINZ 1 m LiDAR tiles. Also finds LINZ elevation, coastal LiDAR and aerial imagery collections, COG tiles and paired aerial survey coverage. Use for how high, how steep, which way it faces, DEM/DSM and RGB/infrared tile footprints. Not for soil, land use or satellite greenness, and it gives no verdict against any slope rule.",
       "path": "skills/nz-stac",
       "category": "geospatial",
       "source_owner": "Toitū Te Whenua Land Information New Zealand",
@@ -5598,7 +5817,7 @@
         "nz-imagery.s3.ap-southeast-2.amazonaws.com",
         "nz-coastal.s3.ap-southeast-2.amazonaws.com"
       ],
-      "last_verified": "2026-12-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -6403,8 +6622,8 @@
         "www.pharmac.govt.nz",
         " schedule.pharmac.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {

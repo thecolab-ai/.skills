@@ -1,6 +1,5 @@
 import json
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -40,6 +39,41 @@ class InstallPackTests(unittest.TestCase):
             self.assertFalse(stale.exists())
             self.assertTrue((target / "pptx" / "SKILL.md").is_file())
 
+    def test_shared_modules_are_copied_only_where_used(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "installed"
+            completed = self.run_installer("nz-public-data", "--target", str(target))
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            # A plain import, a dynamic import, and an import made by a helper module.
+            for skill in ("stats-nz", "safetravel-nz", "nz-tides-surf"):
+                self.assertEqual(
+                    (target / skill / "scripts" / "nzfetch.py").read_bytes(),
+                    (ROOT / "lib" / "nzfetch.py").read_bytes(),
+                    skill,
+                )
+        with tempfile.TemporaryDirectory() as tmp:
+            completed = self.run_installer("artifact-tools", "--target", tmp)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(list(Path(tmp).rglob("nzfetch.py")), [])
+
+    def test_dangling_symlink_destination_is_refused_before_any_change(self) -> None:
+        """Regression: a dangling link passed --dry-run, then the real install failed partway."""
+        skills = json.loads((ROOT / "packs" / "artifact-tools.json").read_text(encoding="utf-8"))["skills"]
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / "installed"
+            target.mkdir()
+            first = target / skills[0]
+            first.mkdir()
+            (first / "kept.txt").write_text("kept", encoding="utf-8")
+            (target / skills[-1]).symlink_to(Path(tmp) / "missing")
+            for extra in (("--dry-run",), ("--force",)):
+                with self.subTest(extra=extra):
+                    completed = self.run_installer("artifact-tools", "--target", str(target), "--force", *extra)
+                    self.assertEqual(completed.returncode, 2, completed.stdout)
+                    self.assertIn("symbolic-link destination", completed.stderr)
+                    self.assertTrue((first / "kept.txt").is_file())
+                    self.assertTrue((target / skills[-1]).is_symlink())
+
     def test_dry_run_does_not_create_the_target(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = Path(tmp) / "preview"
@@ -73,8 +107,8 @@ class InstallPackTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 2)
         self.assertIn("invalid choice", completed.stderr)
 
-    def test_installed_skill_clis_do_not_require_source_specific_repository_libs(self) -> None:
-        """Installed skills may use the common runtime, but must bundle source parsers."""
+    def test_installed_skill_clis_run_from_the_installed_folder(self) -> None:
+        """Every installed CLI must start with nothing but its own folder."""
 
         with tempfile.TemporaryDirectory() as tmp:
             temporary_root = Path(tmp)
@@ -87,14 +121,7 @@ class InstallPackTests(unittest.TestCase):
                 )
                 self.assertEqual(installed.returncode, 0, installed.stderr)
                 installed_skills.extend(manifest["skills"])
-
-            # Current CLIs deliberately support the repository's common HTTP/time/result
-            # runtime. Do not copy any source-specific parser from top-level lib/:
-            # those must resolve from each independently installed skill folder.
-            common_runtime = temporary_root / "lib"
-            common_runtime.mkdir()
-            for module in ("nzfetch.py", "nztime.py", "result_contract.py"):
-                shutil.copy2(ROOT / "lib" / module, common_runtime / module)
+            self.assertEqual([path.name for path in temporary_root.iterdir()], ["installed"])
 
             environment = os.environ.copy()
             environment.pop("PYTHONPATH", None)
@@ -117,7 +144,7 @@ class InstallPackTests(unittest.TestCase):
             self.assertEqual(
                 failures,
                 [],
-                "installed skill CLIs imported source-specific top-level lib modules:\n"
+                "installed skill CLIs did not start from the installed folder:\n"
                 + "\n".join(failures),
             )
 
