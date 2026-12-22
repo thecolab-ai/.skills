@@ -828,6 +828,17 @@ def utc_text(epoch_ms: Any) -> str:
     return datetime.fromtimestamp(epoch_ms // 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def landslide_events() -> set[str]:
+    """Every earthquake the landslide layer holds now, wherever its polygons are."""
+    params = {"where": "1=1", "outFields": "PUBLIC_ID", "returnDistinctValues": "true", "returnGeometry": "false", "f": "json"}
+    data, _ = fetch_json(LANDSLIDE_LAYER + "/query", params)
+    rows = data.get("features") if isinstance(data, dict) else None
+    ids = [(row.get("attributes") or {}).get("PUBLIC_ID") if isinstance(row, dict) else None for row in rows or []]
+    if not isinstance(rows, list) or data.get("exceededTransferLimit") or not all(ids):
+        die(f"source schema failure: no usable list of landslide events: {str(data)[:200]}", 6)
+    return set(ids)
+
+
 def cmd_landslide_probability(args: argparse.Namespace) -> None:
     metadata, _ = fetch_json(LANDSLIDE_LAYER, {"f": "json"})
     if not isinstance(metadata, dict) or metadata.get("name") != "Landslide probability 256m polygon":
@@ -873,12 +884,17 @@ def cmd_landslide_probability(args: argparse.Namespace) -> None:
                 "probability_range": props["PROB_RANGE"],
             },
         })
+    note = "No polygons here does not mean no landslide is possible; it means no qualifying recent earthquake reached the layer's lowest probability band."
     if args.event:
-        validate_event_id(args.event)
-        if args.event not in events and not args.bbox:
+        held = set(events)
+        if args.event not in held and args.bbox:
+            # An empty box can't tell "no model for this earthquake" from "modelled, but not here", so ask without the box.
+            held = landslide_events()
+            note = f"The layer holds {args.event}, but none of its polygons are inside this box. That does not mean no landslide is possible here."
+        if args.event not in held:
             die(
                 f"event {args.event} is not in the landslide probability layer, which only holds recent "
-                f"earthquakes above M4.0 with shaking over 0.1 g. Events in it now: {', '.join(events) or 'none'}",
+                f"earthquakes above M4.0 with shaking over 0.1 g. Events in it now: {', '.join(sorted(held)) or 'none'}",
                 5,
                 category="not_found",
             )
@@ -899,9 +915,7 @@ def cmd_landslide_probability(args: argparse.Namespace) -> None:
         "units": "probability from 0 to 1 of a landslide within a 256 m by 256 m grid cell",
         "note": (
             "Covers landslides set off by recent earthquakes only, not rain. Results are generated "
-            "automatically and automated versions have not been reviewed by landslide experts. No polygons "
-            "here does not mean no landslide is possible; it means no qualifying recent earthquake reached "
-            "the layer's lowest probability band."
+            "automatically and automated versions have not been reviewed by landslide experts. " + note
         ),
         "bbox": args.bbox,
         "events": list(events.values()),

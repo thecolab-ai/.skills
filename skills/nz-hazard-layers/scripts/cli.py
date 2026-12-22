@@ -339,9 +339,12 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
     failed = [details[exc] for _, exc in ranked(failures)]
     lookups = [{**exc.meta, **describe(exc)} for exc in (no_region, no_district) if exc]
     lookup_failed = {"council_lookup_failed": lookups} if lookups else {}
+    # A lookup that is not already named as the reason for a gap. Running the command again repeats it, so its wait counts too.
+    others = [(f"Council {kind} lookup", exc) for kind, exc in (("region", no_region), ("district", no_district)) if exc and exc not in unplaced.values()]
     if failed and not results:
-        code, message, retry_after = combine(failures)
-        url = next(gap["source_url"] for gap in failed if gap.get("requested", True))  # a skipped map always follows one that was asked
+        code, message, retry_after = combine(failures + others)
+        # A skipped map always follows one that was asked.
+        url = next(exc.meta.get("source_url") or details[exc]["source_url"] for _, exc in ranked(failures + others) if exc.meta.get("requested", True))
         raise SkillError(code, f"every map failed: {message}", retry_after or nzfetch.NO_WAIT, meta={"source_url": url, "could_not_check": failed, **lookup_failed})
     place = " / ".join(filter(None, [district, region])) or ("council area not known" if no_region or no_district else "outside every council area")
     for hazard in hazards:
@@ -362,6 +365,8 @@ def cmd_at(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], list[st
             lines.append(f"  Note: {row['caveat']}")
     if failed:
         lines += ["", "PARTIAL ANSWER. These maps could not be checked:", *(f"  - {f['hazard']}: {f['layer']}: {with_wait(f)}" for f in failed)]
+    if others:
+        lines += ["", *(f"{name} failed: {with_wait(describe(exc))}" for name, exc in others)]
     return results, meta, [*lines, "", NOTICE]
 
 

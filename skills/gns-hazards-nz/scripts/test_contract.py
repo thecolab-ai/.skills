@@ -104,7 +104,7 @@ class CapabilityContractTests(TestCase):
         self.assertNotIn("CC BY 4.0", licence)
         self.assertIn("GeoNet", licence)
 
-    def landslide(self, response, *argv, edited=1796111734479):
+    def landslide(self, response, *argv, edited=1796111734479, held=None):
         """Run landslide-probability offline: layer metadata first, then the query."""
         args = self.cli.build_parser().parse_args(["landslide-probability", *argv, "--json"])
         metadata = {
@@ -112,6 +112,8 @@ class CapabilityContractTests(TestCase):
             "editingInfo": {"dataLastEditDate": edited},
         }
         replies = [(metadata, "https://services2.arcgis.com/m"), (response, "https://services2.arcgis.com/q")]
+        if held is not None:
+            replies.append(({"features": [{"attributes": {"PUBLIC_ID": event}} for event in held]}, "https://services2.arcgis.com/e"))
         with mock.patch.object(self.cli, "fetch_json", side_effect=replies):
             return self.capture_command(args.func, args)
 
@@ -138,6 +140,18 @@ class CapabilityContractTests(TestCase):
         result = self.landslide({"type": "FeatureCollection", "features": []})
         self.assertEqual(result["feature_count"], 0)
         self.assertIn("does not mean", result["note"])
+
+    def test_an_empty_box_does_not_speak_for_an_earthquake_that_is_not_in_the_layer(self):
+        # Regression: with --bbox, Kaikoura 2016 was said to be below the lowest probability band. The layer never held it.
+        empty, box = {"type": "FeatureCollection", "features": []}, ("--bbox", "173,-43,175,-41")
+        code, error = self.capture_error(lambda: self.landslide(empty, "--event", "2016p858000", *box, held=["2026p866048"]))
+        self.assertEqual(code, 5)
+        self.assertIn("2026p866048", error["error"]["message"])
+        result = self.landslide(empty, "--event", "2026p866048", *box, held=["2026p866048"])
+        self.assertEqual(result["feature_count"], 0)
+        self.assertIn("none of its polygons are inside this box", result["note"])
+        self.assertNotIn("lowest probability band", result["note"])
+        self.assertEqual(self.capture_error(lambda: self.landslide(empty, "--event", "2026p866048", *box, held=[None]))[0], 6)
 
     def test_landslide_unknown_event_truncation_and_changed_fields_fail(self):
         data = fixture("landslide-probability.json")

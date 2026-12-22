@@ -217,10 +217,22 @@ class HazardLayers(unittest.TestCase):
             os.environ.pop("FETCH_PROXY", None)
             code = cli.main(["at", "--lat", "-43.53", "--lon", "172.63", "--hazard", "flood", "--json"])
         payload = json.loads(out.getvalue())
-        self.assertEqual((code, payload["error"].get("retry_after")), (5, None), payload)
+        # The error is about the whole command, which asks both lookups again; each lookup keeps only its own wait.
+        self.assertEqual((code, payload["error"].get("retry_after"), payload["meta"]["source_url"].partition("/query")[0]), (4, "120", registry.DISTRICTS), payload)
         self.assertEqual([gap.get("retry_after") for gap in payload["meta"]["could_not_check"]], [None])
         self.assertEqual({gap["source_url"].partition("/query")[0]: gap.get("retry_after") for gap in payload["meta"]["council_lookup_failed"]},
                          {registry.REGIONS: None, registry.DISTRICTS: "120"})
+
+    def test_a_wait_from_a_council_lookup_is_never_lost(self):
+        """Regression: a plain region outage hid the 300 seconds the district lookup asked for."""
+        down = {registry.REGIONS: http_error(503), registry.DISTRICTS: http_error(503, "300")}
+        payload = self.at("flood", at=down)
+        self.assertEqual((payload["error"]["code"], payload["error"]["retry_after"]), (5, "300"))
+        self.assertIn("Council district lookup", payload["error"]["message"])
+        for hazard in ("flood", "tsunami"):  # every map failed, then only the council maps
+            code, out, err = self.run_cli("at", "--lat", "-41.2", "--lon", "174.8", "--hazard", hazard, at=down)
+            self.assertEqual(code, 5 if hazard == "flood" else 0)
+            self.assertIn("retry after: 300", out + err)
 
     def test_a_missing_layer_does_not_hide_another_map_on_the_same_server(self):
         """Regression: one fault layer's failure stopped the others being asked, or threw away a zone already found."""
