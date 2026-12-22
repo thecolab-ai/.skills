@@ -273,6 +273,16 @@ def road_words(value: str) -> str:
     return " ".join(ABBREVIATIONS.get(word, word) for word in re.findall(r"[a-z0-9]+", folded))
 
 
+def names_road(wanted: str, row: dict[str, Any]) -> str | None:
+    """Where an entry names this road: its own "road" field, or only the council's other text. One entry can close several roads."""
+    if road_words(wanted) in road_words(row["road"]):
+        return "road"
+    for field in ("description", "between", "section"):
+        if f" {road_words(wanted)} " in f" {road_words(row[field] or '')} ":
+            return field
+    return None
+
+
 def council_key(value: str) -> str:
     key = re.sub(r" (district|council)\b", "", road_words(value))
     if key not in COUNCILS:
@@ -291,7 +301,7 @@ def closures(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         raise CLIError("--radius needs --near", 2)
     keys = [council_key(args.council)] if args.council else list(COUNCILS)
     coverage, results, warnings, failures = [], [], [], []
-    near_unknown = other_status = 0
+    near_unknown = other_status = cut_short = 0
     for key in keys:
         spec = COUNCILS[key]
         try:
@@ -310,8 +320,11 @@ def closures(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         if data["reopened"]:
             warnings.append(f"{data['reopened']} {spec['name']} entries marked reopened are left out")
         for row, lines in data["rows"]:
-            if args.road and road_words(args.road) not in road_words(row["road"]):
-                continue
+            if args.road:
+                row["road_named_in"] = names_road(args.road, row)
+                if not row["road_named_in"]:
+                    cut_short += bool(row.get("description_cut_short"))
+                    continue
             if args.near:
                 if not lines:
                     near_unknown += 1
@@ -336,6 +349,10 @@ def closures(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         warnings.insert(0, f"No matching entry in the lists of {', '.join(checked)}. {NOT_LISTED}")
     else:
         warnings.append(f"Checked only {', '.join(checked)}. A road that is not listed is not confirmed open.")
+    if any(row.get("road_named_in", "road") != "road" for row in results):
+        warnings.append("some entries are filed under another road and only mention this one (see road_named_in); read the description to see which roads are affected")
+    if cut_short:
+        warnings.append(f"{cut_short} other entries have a description the council cut short, so a road named only in the missing part would not be found")
     if other_status:
         warnings.append(f"{other_status} entries match but have another status; run again without --status to see them")
     if near_unknown:
@@ -386,7 +403,7 @@ def build_parser() -> ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     command = sub.add_parser("closures", help="closures and restrictions the councils list now")
     command.add_argument("--council", help="tararua, gisborne or waitaki (default: all three)")
-    command.add_argument("--road", help="part of a road name")
+    command.add_argument("--road", help="part of a road name; also finds entries that mention the road in their description")
     command.add_argument("--status", choices=CATEGORIES, help="one category only")
     command.add_argument("--near", type=near_arg, metavar="LON,LAT", help="entries near a point (WGS84)")
     command.add_argument("--radius", type=radius_arg, metavar="METRES", help="distance for --near (default 5000)")

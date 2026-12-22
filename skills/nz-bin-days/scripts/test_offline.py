@@ -152,6 +152,12 @@ def test_hamilton_published_shift_is_marked() -> None:
     assert red["regular_day"] == "Friday" and red["dates"][0]["weekday"] == "Saturday" and red["dates"][0]["differs_from_regular_day"]
     assert yellow["dates"][0]["date"] == "2026-12-26" and yellow["dates"][0]["basis"] == "published_by_council"
     assert run_cli(Web(address, None, "<p></p>"), "next", "1 Example Street")[1]["results"][0]["status"] == "no_collection_listed"
+    # Regression: only a flat was listed, and the answer was that nothing is collected at number 1.
+    for text in ("2/1 Example Street Nawton", "1A Example Street Nawton", "1-3 Example Street Nawton"):
+        flat = run_cli(Web(address, [{**rows[0], "Address": text}], "<p></p>"), "next", "1 Example Street")[1]["results"][0]
+        assert flat["status"] == "address_not_confirmed" and text in flat["message"], flat
+    for text in ("12 Example Street Nawton", "1 Example Street North Nawton", "1/12 Example Street Nawton"):
+        assert run_cli(Web(address, [{**rows[0], "Address": text}], "<p></p>"), "next", "1 Example Street")[1]["results"][0]["status"] == "no_collection_listed", text
     elsewhere = [{**rows[0], "Address": "1 Example Street Ngaruawahia"}]
     assert run_cli(Web(address, elsewhere, "<p></p>"), "next", "1 Example Street")[1]["results"][0]["status"] == "address_not_confirmed"
 
@@ -322,6 +328,14 @@ def test_matching_text_is_checked_on_the_map_too() -> None:
     flat = [example("Bridge Pa", "Hastings", number="3/1")]
     row = ("3/1 Example Street BRIDGE PA HASTINGS 4175", "LOT 2 DP 2")
     assert len(bins(HASTINGS, flat, [row], on_map=[("1/1 Example Street BRIDGE PA HASTINGS 4175", "Lot 2 DP 2")])["collections"]) == 2
+    # Regression: a map showing only flat 2 confirmed the plain street number on the same parcel.
+    row = ("1 Example Street BRIDGE PA HASTINGS 4175", "LOT 2 DP 2")
+    refused = bins(HASTINGS, here, [row], on_map=[("2/1 Example Street BRIDGE PA HASTINGS 4175", "Lot 2 DP 2")])
+    assert refused["status"] == "address_not_confirmed" and "map shows 2/1 Example Street" in refused["message"], refused
+    # Regression: a search that found only a flat was "no collection listed".
+    for council, who in ((HASTINGS, here), (NAPIER, [example("Marewa", "Napier", NAPIER)])):
+        got = bins(council, who, [("2/1 Example Street", "LOT 2 DP 2")])
+        assert got["status"] == "address_not_confirmed" and "2/1 Example Street" in got["message"], got
     # Napier gives no legal description, so its map must show this number and road in this suburb.
     marewa = [example("Marewa", "Napier", NAPIER)]
     for shown, fine in (("1 Example Street Marewa", True), ("1 Example Street", True), ("1 Example Street Taradale", False), ("2 Example Street Marewa", False), (None, False)):
@@ -458,6 +472,10 @@ def test_an_address_that_is_not_current_is_flagged() -> None:
 def test_western_bay_private_fields_stay_out() -> None:
     address = [linz(1, "1", "Example Street", "Waihi Beach", "Waihi Beach", "Western Bay of Plenty District")]
     pages = {"addressSearch2": SAMPLES["wbop_search_xml"], "addressInfo2": SAMPLES["wbop_info"]}
+    flat = {**pages, "addressSearch2": pages["addressSearch2"].replace("<LocationText>1 ", "<LocationText>2/1 ")}
+    assert flat != pages
+    only = run_cli(Web(address, notice="<p></p>", **flat), "next", "1 Example Street")[1]["results"][0]
+    assert only["status"] == "address_not_confirmed" and "2/1 EXAMPLE STREET" in only["message"], only
     code, body = run_cli(Web(address, notice="<p></p>", **pages), "next", "1 Example Street")
     text = json.dumps(body)
     assert code == 0 and body["results"][0]["collections"][0]["dates"][0]["date"] == "2026-12-25", body

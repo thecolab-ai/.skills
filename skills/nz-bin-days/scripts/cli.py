@@ -264,6 +264,22 @@ def same_street_number(record: dict[str, Any], text: str) -> bool:
     return record["number"].lower().split("/")[-1] in {n.split("/")[-1] for n in council_numbers(record, text)}
 
 
+def same_street_rows(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    """The rows for this address. Refuses when the council lists only a flat, letter or range at the same street number."""
+    found = [row for row in rows if same_street_address(record, row[field])]
+    if not found:
+        ours = int(re.findall(r"\d+", record["number"].split("/")[-1])[0])
+        close = set()
+        for row in rows:
+            for number in council_numbers(record, row[field]):
+                digits = [int(d) for d in re.findall(r"\d+", number.split("/")[-1])]
+                if digits and min(digits) <= ours <= max(digits):
+                    close.add(str(clean(row[field])))
+        if close:
+            raise UnconfirmedAddress(f"the council does not list this exact address, only {'; '.join(sorted(close)[:6])}")
+    return found
+
+
 def names_this_address(record: dict[str, Any], text: str) -> bool:
     """Whether a council record is for this address, or its whole street number. A flat does not stand for the whole."""
     ours = record["number"].lower()
@@ -319,7 +335,7 @@ def from_hamilton(record: dict[str, Any], cfg: dict[str, Any], name: str, today:
     for row in rows:
         if not isinstance(row, dict) or not {"Address", "RedBin", "YellowBin", "CollectionDay"} <= row.keys():
             raise SourceError(6, f"{name} is missing expected fields", url=where[0], publisher=name)
-    for row in confirmed_rows(record, [r for r in rows if same_street_address(record, r["Address"])], "Address"):
+    for row in confirmed_rows(record, same_street_rows(record, rows, "Address"), "Address"):
         number = row["CollectionDay"]
         if number not in range(1, 8):
             raise SourceError(6, f"{name} returned an unexpected collection day", url=where[0], publisher=name)
@@ -335,7 +351,7 @@ def from_waikato(record: dict[str, Any], cfg: dict[str, Any], name: str, today: 
     rows = request(cfg["url"] + "?" + urllib.parse.urlencode(query), name)
     if not isinstance(rows, list) or not all(isinstance(r, dict) and "address" in r and isinstance(r.get("collections"), list) for r in rows):
         raise SourceError(6, f"{name} returned an unexpected format", url=where[0], publisher=name)
-    rows = confirmed_rows(record, [r for r in rows if same_street_address(record, r["address"])], "address")
+    rows = confirmed_rows(record, same_street_rows(record, rows, "address"), "address")
     found = []
     for row in rows:
         for entry in row["collections"]:
@@ -406,7 +422,8 @@ def confirmed_rows(record: dict[str, Any], rows: list[dict[str, Any]], field: st
     found = by_location(record, rows, field) if by_location else []
     if not found:
         listed = "; ".join(sorted({str(clean(r[field])) for r in rows})[:6])
-        raise UnconfirmedAddress(f"the council lists this street and number as {listed}, which could not be matched to this address")
+        mapped = f"; its property map shows {'; '.join(record['mapped'][:6])} here" if record.get("mapped") else ""
+        raise UnconfirmedAddress(f"the council lists this street and number as {listed}, which could not be matched to this address{mapped}")
     record["note"] = f"The council lists this address as {clean(found[0][field])}. Its property map shows that property at this location."
     return found
 
@@ -417,20 +434,23 @@ def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], f
     The address text and the legal description must both match, because the council gives
     two properties the same text ("1826 State Highway 2 HAWKES BAY"). A missing description confirms nothing.
     With known_text the row's text already fits this address, so the map need only show the same number and road on
-    the same legal description, because flats can share one parcel. Napier's search gives no legal description or
+    the same legal description. Flats can share one parcel, so one flat may confirm another, but not the plain street
+    number. Napier's search gives no legal description or
     suburb, so there the map's own address must fit instead, and another flat there does not.
     """
     here = [f["attributes"] for f in arcgis_query(
         HAWKES_BAY_PROPERTIES, "Hastings District Council", ["PropertyAddress", "LegalDescription"],
         geometry=f"{record['lon']},{record['lat']}", geometryType="esriGeometryPoint", inSR=4326, spatialRel="esriSpatialRelIntersects",
     )]
+    on_map = same_street_number if "/" in record["number"] else names_this_address
+    record["mapped"] = sorted({str(clean(p["PropertyAddress"])) for p in here if p["PropertyAddress"]})
     found = []
     for row in rows:
         text, legal = tokens(row[field]), tokens(row.get("legal_description"))
         if known_text and "legal_description" not in row:
             if any(names_this_address(record, p["PropertyAddress"]) and describes(place_words(record, clean(p["PropertyAddress"])), record) for p in here):
                 found.append(row)
-        elif legal and any(tokens(p["LegalDescription"]) == legal and (tokens(p["PropertyAddress"]) == text or known_text and same_street_number(record, p["PropertyAddress"])) for p in here):
+        elif legal and any(tokens(p["LegalDescription"]) == legal and (tokens(p["PropertyAddress"]) == text or known_text and on_map(record, p["PropertyAddress"])) for p in here):
             found.append(row)
     return found
 
@@ -440,13 +460,13 @@ def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: dat
     text = request(cfg["search"], name, form={"term": f"{record['number'].upper()} {record['road']}"}, as_json=False)
     if "AddressSearchResponse" not in text:
         raise SourceError(6, f"{name} address search returned an unexpected format", url=cfg["search"], publisher=name)
-    ids = []
+    listed = []
     for block in re.findall(r"(?s)<AddressSearchResult>\s*<ValuationId>.*?</AddressSearchResult>", text.replace("<AddressSearchResult><AddressSearchResult>", "<AddressSearchResult>")):
         ref, place = re.search(r"<ValuationId>([^<]+)<", block), re.search(r"<LocationText>([^<]+)<", block)
         if not ref or not place:
             raise SourceError(6, f"{name} address search is missing expected fields", url=cfg["search"], publisher=name)
-        if same_street_address(record, html.unescape(place.group(1))) and ref.group(1) not in ids:
-            ids.append(ref.group(1))
+        listed.append({"ref": ref.group(1), "place": html.unescape(place.group(1))})
+    ids = list(dict.fromkeys(row["ref"] for row in same_street_rows(record, listed, "place")))
     if len(ids) > 6:
         raise SourceError(6, f"{name} lists too many properties at this address to check safely", url=cfg["search"], publisher=name)
     found, others = [], set()
@@ -502,7 +522,7 @@ def from_hawkes_bay(record: dict[str, Any], cfg: dict[str, Any], name: str, toda
     for row in rows:
         # Only the valuation number is dropped: any other bracketed text may name a place.
         row["_place"] = str(row.get("property_location") or row["value"]).strip().removesuffix(f"({row.get('valuation_id')})").strip()
-    rows = confirmed_rows(record, [r for r in rows if same_street_address(record, r["_place"])], "_place", hawkes_bay_by_location)
+    rows = confirmed_rows(record, same_street_rows(record, rows, "_place"), "_place", hawkes_bay_by_location)
     if len(rows) > 6:
         raise SourceError(6, f"{name} lists too many properties at this address to check safely", url=search, publisher=name)
     found = []

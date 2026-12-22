@@ -220,6 +220,9 @@ def untimed_checks(source, check, tmp, weekday, trips):
           ask(*late, '--date', '2026-10-07', '--calendar-day', '--time', '02:00')[0] == 0 and
           ask(*morning, '--date', '2026-10-07', '--calendar-day')[0] == 0 and
           'may fall on' not in ask(*morning, '--date', '2026-10-07')[1], 'untimed pick-ups that cannot be in the window are not counted')
+    # Regression: a service-date answer counted a pick-up that was over before the time asked for.
+    passed = lambda time: ask('07:30:00', '07:50:00', '--date', '2026-10-06', '--time', time, leaves='08:10:00')[0]
+    check([passed(time) for time in ('07:00', '07:45', '08:00')] == [1, 1, 0], 'an untimed pick-up before --time is not counted on a service date')
     # Regression: a bus that reaches the next timed stop at 23:55 and waits there until 00:05 was counted for the next day.
     check([ask('23:30:00', '23:55:00', '--date', f'2026-10-0{on}', '--calendar-day', leaves='24:05:00')[0] for on in (6, 7)] == [1, 0],
           'an untimed pick-up is over before the bus arrives at the next timed stop, not before it leaves')
@@ -377,7 +380,7 @@ def fixture_checks():
             # All three captured trips are active on this date. Make overnight/no-pickup/untimed cases.
             selected[0]['departure_time'] = '25:10:00'
             selected[1]['pickup_type'] = '1'
-            selected[2]['departure_time'] = ''
+            selected[2]['departure_time'] = selected[2]['arrival_time'] = ''
             modified_zip(changed, {'stop_times.txt': selected})
             test = cli.Feed(changed, 'at', source['retrieved_at'])
             try:

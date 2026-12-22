@@ -111,6 +111,12 @@ def check_rows() -> None:
     check(rows["BEACH ROAD"]["licence"] == "CC BY-SA 4.0", "share-alike licence lost")
     for spelling in ("Tahuokaretu Road", "tahuokaretu", "TAHUOKARETU RD"):
         check(len(invoke("closures", "--road", spelling)[1]["results"]) == 1, spelling)
+    # Regression: Short Street closes too, but the council files the entry under Bridge Road.
+    _code, payload = invoke("closures", "--council", "waitaki", "--road", "Short St")
+    check([(r["road"], r["road_named_in"]) for r in payload["results"]] == [("BRIDGE ROAD", "description")], payload["results"])
+    check(any("filed under another road" in w for w in payload["meta"]["warnings"]), payload["meta"])
+    _code, payload = invoke("closures", "--road", "Nowhere Road")
+    check(payload["results"] == [] and any("cut short" in w for w in payload["meta"]["warnings"]), payload["meta"])
     _code, payload = invoke("closures", "--near", "176.35,-40.41", "--radius", "5000")
     check([r["road"] for r in payload["results"]] == ["TAHUOKARETU RD"] and payload["results"][0]["distance_m"] < 1000, payload["results"])
 

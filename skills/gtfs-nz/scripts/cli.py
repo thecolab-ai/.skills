@@ -629,7 +629,7 @@ def trips(feed, args):
     return feed.output(records, total, route_id=route['route_id'])
 
 
-def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, calendar_day):
+def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, threshold, calendar_day):
     """Count pick-ups with no published time: (in this answer's window, only possibly on this calendar day).
 
     A blank time lies between the trip's timed stops on either side. That is enough to tell whether a trip of
@@ -655,7 +655,7 @@ def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, calenda
             latest = None if high is None else local_clock(service_day, high)
             possible = local_clock(service_day, low).date() <= day and (
                 latest is None or latest.date() >= day and latest.timestamp() >= from_instant)
-            if possible if calendar_day else service_day == day:
+            if possible if calendar_day else service_day == day and (high is None or high >= threshold):
                 here += 1
             elif possible and not calendar_day:
                 other += 1
@@ -712,7 +712,7 @@ def departures(feed, args):
         last_sequence[row['trip_id']] = max(sequence, last_sequence.get(row['trip_id'], sequence))
         if row['stop_id'] in included and not row['departure_time'] and row.get('pickup_type') != '1':
             blanks.append((row['trip_id'], sequence))
-    untimed, untimed_other = untimed_pickups(feed, blanks, trip_index, active, day, from_instant, args.calendar_day)
+    untimed, untimed_other = untimed_pickups(feed, blanks, trip_index, active, day, from_instant, threshold, args.calendar_day)
     after_midnight = night_before = 0
 
     def matching():

@@ -83,6 +83,19 @@ class AddressTests(unittest.TestCase):
         code, out, _ = run(AssertionError("no council call expected"), place("no_match"))
         self.assertEqual((code, json.loads(out)["lookup_status"]), (0, "address_not_found"))
 
+    def test_a_flat_does_not_stand_for_the_plain_number(self):
+        # Regression: 63 Miranda Street was answered with the value of 2/63 when that was the only LINZ address there.
+        found = place(unit="2")
+        found["results"][0] |= {"full_address": "2/63 Miranda Street", "match": "unit, letter or range at this number"}
+        code, out, _ = run(AssertionError("no council call expected"), found)
+        data = json.loads(out)
+        self.assertEqual((code, data["lookup_status"], data["results"], data["candidates"][0]["full_address"]), (0, "only_part_of_number", [], "2/63 Miranda Street"))
+        text = run(AssertionError("no council call expected"), found, argv=("rates", "--address", "x"))[1]
+        self.assertIn("not a LINZ address", text)
+        self.assertIn("2/63 Miranda Street", text)
+        found["results"][0]["match"] = "exact"
+        self.assertEqual(json.loads(run([{**STRATFORD, "Property_Address": "2/63 Miranda Street"}], found)[1])["lookup_status"], "found")
+
     def test_every_rating_unit_is_listed_and_mismatches_are_marked(self):
         found = place(area="Dunedin City", number=50, road="The Octagon")
         data = json.loads(run([DUNEDIN, {**DUNEDIN, "Formatted_address": "50 The Octagon Dunedin", "Total_rates": None}], found)[1])

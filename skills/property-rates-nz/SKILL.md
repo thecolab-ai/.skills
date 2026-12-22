@@ -63,6 +63,8 @@ Waimate and part of Waitaki. Any other council is an error that lists the covere
 `lookup_status` is `found` when a value was found for that address. Otherwise:
 
 - `several_addresses`: ask which one is meant, then run again with the full address. Nothing is chosen for you.
+- `only_part_of_number`: LINZ lists only a unit, letter or range at that number, such as 2/63 for 63. No value is given.
+  Ask whether that is the one meant.
 - `results` can hold several rating units at one point, such as flats. All are listed.
 - `different_address`: the council lists that land only under another address, for example a neighbouring flat. Don't
   give that value as the answer. `address_check` shows this row by row.

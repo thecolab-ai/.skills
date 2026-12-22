@@ -233,6 +233,10 @@ def lookup(query: str, die: Fail) -> dict[str, Any]:
         return {**base, "lookup_status": "address_not_found", "candidates": found["similar"], "total_candidates": found["total_similar"],
                 "notes": [*found["notes"], "This does not prove the address doesn't exist. LINZ suburb names can differ from everyday ones."]}
     address = found["results"][0]
+    if address.get("match", "exact") != "exact":
+        return {**base, "lookup_status": "only_part_of_number", "candidates": found["results"], "total_candidates": found["total_matches"],
+                "notes": [*found["notes"], "LINZ has no address with exactly this number, only a unit, letter or range at it. Its value may not be the whole "
+                          "property's, so none was looked up. Confirm which one is meant, then run again with the full address."]}
     area = address["territorial_authority"]
     council = council_for(area)
     if not council:
@@ -264,9 +268,10 @@ def lookup(query: str, die: Fail) -> dict[str, Any]:
 
 
 def render(data: dict[str, Any]) -> None:
-    if data["lookup_status"] in ("several_addresses", "address_not_found"):
+    if data["lookup_status"] in ("several_addresses", "address_not_found", "only_part_of_number"):
         several = data["lookup_status"] == "several_addresses"
         print(f"{data['total_candidates']} addresses match; none chosen. Run again with the full one:" if several
+              else "That exact number is not a LINZ address; not looked up. At this number:" if data["lookup_status"] == "only_part_of_number"
               else "No LINZ address matches." + (" Similar addresses:" if data["candidates"] else ""))
         for row in data["candidates"]:
             print(f"- {row['full_address']} ({row['territorial_authority']})")
