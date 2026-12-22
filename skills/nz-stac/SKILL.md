@@ -54,6 +54,7 @@ hrefs only. They do not download DEM or DSM rasters.
    `sampling_status`: `sampled`, `nodata`, `no_tile`, or `sampling_required`
    when the file's compression is not LERC. In that last case run the returned
    `gdallocationinfo` command with GDAL. Coastal collections are not accepted.
+   Give the height with its survey date; see "Point dates" below.
 6. For slope and aspect, use `slope` with a circle or a GeoJSON boundary. Always
    report the cell size with the figure, and `valid_share` when the status is
    `partial`. See "Slope" below.
@@ -81,6 +82,18 @@ python3 skills/nz-stac/scripts/cli.py point --lon 174.72 --lat -36.9 --collectio
 
 Every data command supports `--json`. `tiles`, `point` and `pairs` also support
 `--format geojson`. Human output is the default.
+
+## Point dates
+
+- `latest_data` is the end of the survey that supplied the cell. It is null when
+  that is not certain or there is no height.
+- `local_capture_certain` is true only when one dated survey covers the point.
+  Otherwise pass on `local_capture_note`, which says why.
+- `local_latest_survey` is the newest known survey end at the point. When capture
+  is uncertain, the height may come from another survey in `surveys`.
+- `collection_latest_data` is the newest survey anywhere in the collection, and
+  `sheet_latest_data` the newest on that map sheet. Never quote either as the
+  date of the height.
 
 ## Slope
 
@@ -124,7 +137,7 @@ Every data command supports `--json`. `tiles`, `point` and `pairs` also support
   `candidates` and `items_inspected`; there is no unbounded item crawl.
 - JSON envelopes and records carry `source_url`, `publisher`, `licence`,
   `retrieved_at` (UTC) and `latest_data` (capture end, or the catalogue title's
-  stated year range). Unknown metadata stays null.
+  stated year range). Unknown metadata stays null. `point` differs: see "Point dates".
 - Elevations are metres. The national DEM uses NZVD2016; other collections leave
   `vertical_datum` null, so check their own documentation. LINZ states ±0.2 m
   vertical accuracy (95%) for the national DEM.

@@ -228,6 +228,56 @@ def checks(auckland_dem, offline):
     check(fetched.call_count == 2 and len(surveys) == 2 and not complete and surveys[0]["capture_end"] == "2024-02-01T00:00:00Z"
           and surveys[1]["capture_end"] is None, "every overlapping survey is listed and unknown dates stay unknown")
 
+    # Regression: point gave the national collection's newest date, 2026, for a cell surveyed up to January 2024.
+    base = cli.ROOTS["elevation"].removesuffix("catalog.json")
+    sheet_dates = {"start_datetime": "2005-01-01T00:00:00Z", "end_datetime": "2025-05-05T00:00:00Z"}
+    summary = {"kind": "elevation", "product": "DEM", "resolution_m": 1}
+    old, new, undated = ({"start_datetime": "2010-01-01T00:00:00Z", "end_datetime": "2010-02-01T00:00:00Z"},
+                         {"start_datetime": "2020-12-14T11:00:00Z", "end_datetime": "2024-01-29T11:00:00Z"}, {})
+
+    def national_point(selector, local, height, own=sheet_dates):
+        surveys = {f"{base}a/s{i}/dem_1m/2193/BA31_10000_0505.json": {"properties": props} for i, props in enumerate(local)}
+        item = {"properties": own, "links": [{"rel": "derived_from", "href": u.replace(base, "s3://nz-elevation/")} for u in surveys]}
+        dated = lambda: {"latest_data": "2025-05-05T00:00:00Z"}
+        found = {"command": "tiles", "collection": selector, "bbox": [174.72, -36.9] * 2, "count": 1, "truncated": False,
+                 "latest_data": "2026-05-02T12:00:00Z", "source_url": base,
+                 "tiles": [{"id": "BA31", "collection": selector, "source_url": base + "a/own/BA31.json", **dated(), "cog_assets": [{"url": base + "BA31.tiff", **dated()}]}]}
+        run = lambda *extra: ["cli.py", "point", "--lon", "174.72", "--lat", "-36.9", "--collection", selector, *extra]
+        texts = []
+        for argv in (run("--json"), run("--format", "geojson"), run()):
+            out = io.StringIO()
+            with patch.object(cli, "fetch_json", side_effect=lambda url: surveys.get(url, item)), patch.object(cli, "collection_summary", return_value={**summary, "collection": selector}), \
+                    patch.object(cli, "find_tiles", return_value=copy.deepcopy(found)), patch.object(cli, "grid_bounds", return_value=(0, 0, 9e6, 9e6)), \
+                    patch.object(dem, "Cog") as cog, patch("sys.argv", argv), contextlib.redirect_stdout(out):
+                cog.return_value.value.return_value = height
+                check(cli.main() == 0, "point runs")
+            texts.append(out.getvalue())
+        record, shape = json.loads(texts[0]), json.loads(texts[1])
+        check(shape["latest_data"] == shape["features"][0]["properties"]["latest_data"] == record["latest_data"], "GeoJSON gives the same date as JSON")
+        return record, texts[2]
+
+    national_dsm, region = cli.NATIONAL_DEM.replace("dem_1m", "dsm_1m"), "elevation:a/own/dem_1m/2193"
+    newest = new["end_datetime"]
+    for selector, local, height, latest, local_latest, words in (
+            (cli.NATIONAL_DEM, [new], 5.374, newest, newest, "The one survey here was captured 2020-12-14T11:00:00Z to 2024-01-29T11:00:00Z"),
+            (national_dsm, [new], 5.374, newest, newest, "The one survey here"),
+            (cli.NATIONAL_DEM, [old, new], 5.374, None, newest, "uncertain: 2 surveys cover this point"),
+            (cli.NATIONAL_DEM, [old, undated], 5.374, None, old["end_datetime"], "dates are incomplete"),
+            (cli.NATIONAL_DEM, [undated], 5.374, None, None, "No survey date is known here"),
+            (cli.NATIONAL_DEM, [], 5.374, None, None, "No survey date is known here"),
+            (cli.NATIONAL_DEM, [new], None, None, None, "This collection has no height at this point")):
+        record, text = national_point(selector, local, height)
+        case = f"{len(local)} surveys, {words}"
+        check((record["latest_data"], record["local_latest_survey"], record["local_capture_certain"]) == (latest, local_latest, latest is not None), f"point dates the cell, not the country: {case}")
+        check(record["collection_latest_data"] == "2026-05-02T12:00:00Z" and len(record["surveys"]) == len(local), f"the collection date is labelled: {case}")
+        check(all("latest_data" not in r and r["sheet_latest_data"] == "2025-05-05T00:00:00Z" for r in (record["tiles"][0], record["tiles"][0]["cog_assets"][0])), "a sheet's date is labelled as the sheet's")
+        check(words in record["local_capture_note"] and record["local_capture_note"] in text and text.count("\nSurvey elevation:") == len(local)
+              and "not a date for this point: 2026-05-02" in text, f"the text says the same: {case}")
+    for own, latest in ((new, newest), ({"datetime": newest}, newest), (undated, None)):
+        record, _ = national_point(region, [], 5.374, own)
+        check(record["latest_data"] == record["local_latest_survey"] == record["tiles"][0]["latest_data"] == latest and record["local_capture_certain"] == bool(latest)
+              and record["collection_latest_data"] == "2026-05-02T12:00:00Z", "a regional tile is dated by itself, never by its collection")
+
     # Point elevation: read, missing, unsupported and unreachable are four different answers.
     class Fake:
         answer = 47.287

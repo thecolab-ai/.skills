@@ -175,6 +175,40 @@ class GrocerCacheTests(unittest.TestCase):
                 self.assertEqual((caught.exception.code, self.path.read_bytes()), (1, OLD))
                 self.assertIn("No space left on device", json.loads(out.getvalue())["message"] if "--json" in argv else out.getvalue())
 
+    def test_a_full_disk_during_a_refresh_is_a_json_error_for_every_command(self):
+        """Regression: a full cache volume ended in a traceback. Only the disk is faked, so the real save path runs."""
+        cli, cache = self.cli, self.path.parent
+        saved = cache / "base_v3.duckdb"
+        old, new = database(), database(blocks=3)
+        real_open = io.open
+
+        def full_disk(file, mode="r", *args, **kwargs):
+            handle = real_open(file, mode, *args, **kwargs)
+            if "w" in mode:
+                write = handle.write
+
+                def part_then_full(body):
+                    write(body[:4096])
+                    raise OSError(28, "No space left on device")
+
+                handle = mock.MagicMock(wraps=handle)
+                handle.__enter__.return_value = handle
+                handle.__exit__.side_effect = lambda *_: handle.close()
+                handle.write.side_effect = part_then_full
+            return handle
+
+        for argv in (["stores"], ["search", "milk"], ["barcode", "9415007000000"], ["prices", "5", "--store-id", "230"], ["history", "5"], ["product", "5"], ["query", "select 1"]):
+            saved.write_bytes(old)
+            out, err = io.StringIO(), io.StringIO()
+            with self.subTest(argv=argv), mock.patch.object(cli, "CACHE", cache), mock.patch.object(cli, "duckdb", mock.Mock(Error=type("Error", (Exception,), {}))), \
+                 mock.patch.object(cli, "http_get", return_value=new) as get, mock.patch.object(io, "open", side_effect=full_disk), \
+                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), self.assertRaises(SystemExit) as caught:
+                cli.main(["--refresh", *argv, "--json"])
+            found = json.loads(err.getvalue())
+            self.assertEqual((get.call_count, caught.exception.code, found["error"], out.getvalue()), (1, 1, "local_failure", ""))
+            self.assertIn("No space left on device", found["message"])
+            self.assertEqual((saved.read_bytes(), list(cache.glob("*.part"))), (old, []))
+
     def test_bad_numbers_are_refused_before_anything_is_read(self):
         cli = self.cli
         for argv in (["stores", "--limit", "-1"], ["stores", "--limit", "0"], ["prices", "5", "--limit", "9" * 25], ["history", "5", "--limit", "x"],

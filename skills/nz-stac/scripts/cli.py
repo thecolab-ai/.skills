@@ -613,6 +613,39 @@ def merge_surveys(parts):
     return [merged[k] for k in sorted(merged)], complete
 
 
+def tile_surveys(tile, east, north):
+    """Surveys that may have supplied the cell at a point. Also stops the tile passing off a wider date as the cell's."""
+    item = fetch_json(tile["source_url"])
+    props = item.get("properties", {})
+    window = (capture_window(props.get("start_datetime"), props.get("end_datetime"))
+              or capture_window(props.get("datetime"), props.get("datetime")))
+    mosaic = tile["collection"] == NATIONAL_DEM or bool(links(item, "derived_from"))
+    for record in (tile, *tile["cog_assets"]):
+        del record["latest_data"]
+        record["sheet_latest_data" if mosaic else "latest_data"] = window[2] if window else None
+    if mosaic:
+        return survey_dates(item, (east, north, east, north))
+    entry = {"survey": tile["collection"], "capture_start": window[1] if window else None,
+             "capture_end": window[2] if window else None, "source_url": tile["source_url"].rsplit("/", 1)[0] + "/collection.json"}
+    return {tile["collection"]: entry}, window is not None
+
+
+def local_capture(status, surveys, complete):
+    """What is known of when the ground at the point was surveyed: (certain, newest date, note)."""
+    if status in ("no_tile", "nodata"):
+        return False, None, "This collection has no height at this point, so there is no capture date for one."
+    newest = max((s["capture_end"] for s in surveys if s["capture_end"]), default=None)
+    if len(surveys) == 1 and complete:
+        return True, newest, f"The one survey here was captured {surveys[0]['capture_start']} to {newest}."
+    reasons = []
+    if len(surveys) > 1:
+        reasons.append(f"{len(surveys)} surveys cover this point and LINZ does not say which one supplied the height")
+    if not complete:
+        reasons.append("the source survey list or its dates are incomplete")
+    return False, newest, (f"Capture date uncertain: {'; '.join(reasons)}. "
+                           + (f"The newest known survey here ended {newest}, but the height may be from another." if newest else "No survey date is known here."))
+
+
 def point_result(value, lon, lat):
     if not math.isfinite(lon) or not math.isfinite(lat):
         raise SourceError("Longitude and latitude must be finite numbers", 2)
@@ -627,8 +660,7 @@ def point_result(value, lon, lat):
     for tile in result["tiles"]:
         cog = tile["cog_assets"][0]["url"]
         tile["gdal_command"] = f"gdallocationinfo -valonly -wgs84 {shlex.quote('/vsicurl/' + cog)} {lon} {lat}"
-        if national:
-            parts.append(survey_dates(fetch_json(tile["source_url"]), (east, north, east, north)))
+        parts.append(tile_surveys(tile, east, north))
         if elevation is not None:
             continue
         try:
@@ -645,13 +677,15 @@ def point_result(value, lon, lat):
         elif status == "no_tile":
             status = "nodata"
             note = "The tile has no elevation at this point. No coarser map was substituted."
-    output = {**result, "command": "point", "longitude": lon, "latitude": lat,
-              "sampling_status": status, "elevation": elevation, "sampling_note": note,
-              "value_units": "metres", "vertical_datum": NATIONAL_DATUM if national else None,
-              "product": summary["product"], "resolution_m": summary["resolution_m"]}
-    if national:
-        output["surveys"], output["survey_dates_complete"] = merge_surveys(parts)
-    return output
+    surveys, complete = merge_surveys(parts)
+    certain, newest, capture_note = local_capture(status, surveys, complete)
+    # The collection's own date is its newest survey anywhere in the country, so it cannot date this cell.
+    return {**result, "latest_data": newest if certain else None, "collection_latest_data": result["latest_data"],
+            "local_latest_survey": newest, "local_capture_certain": certain, "local_capture_note": capture_note,
+            "surveys": surveys, "survey_dates_complete": complete, "command": "point", "longitude": lon, "latitude": lat,
+            "sampling_status": status, "elevation": elevation, "sampling_note": note,
+            "value_units": "metres", "vertical_datum": NATIONAL_DATUM if national else None,
+            "product": summary["product"], "resolution_m": summary["resolution_m"]}
 
 
 def cells_covered(label, row):
@@ -728,6 +762,11 @@ def slope_command(args):
                         {"type": "circle", "longitude": args.lon, "latitude": args.lat, "radius_m": radius})
 
 
+def print_surveys(surveys):
+    for row in surveys:
+        print(f"Survey {row['survey']} | {row['capture_start'] or 'unknown'} to {row['capture_end'] or 'unknown'}")
+
+
 def print_slope(result):
     record = result["results"][0]
     print(f"{record['status']} | {record['area_ha']} ha | {record['valid_share']:.2%} valid 1 m cells")
@@ -747,8 +786,7 @@ def print_slope(result):
         part = "" if aspect["cells"] == aspect["cells_in_area"] else f"In the {aspect['cells']} of {aspect['cells_in_area']} 10 m cells with data: "
         print(f"{part}Overall it falls towards {aspect['overall_direction'] or 'no clear direction'}"
               f" ({aspect['overall_bearing_deg']}°); {aspect['share_flat_under_2deg']:.0%} is under 2°")
-    for row in record["surveys"]:
-        print(f"Survey {row['survey']} | {row['capture_start']} to {row['capture_end']}")
+    print_surveys(record["surveys"])
     print(f"Method: {record['method']}\nSource: {result['meta']['source_url']} | {result['meta']['licence']}")
 
 
@@ -875,7 +913,9 @@ def main():
             if args.command == "point":
                 print(f"{result['sampling_status']}: elevation {result['elevation']} {result['value_units']}"
                       f" ({result['vertical_datum'] or 'datum: see the collection documentation'})")
-                print(result["sampling_note"])
+                print(f"{result['sampling_note']}\n{result['local_capture_note']}")
+                print_surveys(result["surveys"])
+                print(f"Newest survey anywhere in this collection, not a date for this point: {result['collection_latest_data']}")
             print(f"{result['count']} tiles; truncated={result['truncated']}")
         return 0
     except SourceError as exc:

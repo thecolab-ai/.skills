@@ -207,6 +207,9 @@ and decodes LERC2 versions 3 to 5. Any other layout is refused with exit 7.
 Sheet metadata lists its source survey tiles as `derived_from` links. The
 survey dates come from those tiles that touch the area, up to 12 of them;
 `survey_dates_complete` is false beyond that or when a date is missing.
+The national DSM lists its surveys the same way. National collection and sheet dates
+cover far more than one cell, so `point` reports them as `collection_latest_data`
+and `sheet_latest_data`, and takes `latest_data` from the survey at the point.
 
 ### Slope cross-check
 
