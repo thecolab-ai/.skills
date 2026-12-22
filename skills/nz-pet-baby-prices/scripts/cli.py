@@ -70,6 +70,8 @@ def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | 
             record.update(status="partial", message=f"some products could not be read; {reason}")
         else:
             record.update(status=status, message=reason)
+    elif not search.offers and search.unpriced:
+        record.update(status="no_price", message=f"{search.unpriced} matching product(s) or size(s) found, but the shop shows no price for them")
     elif not search.offers:
         seen = f"; it returned for example: {'; '.join(search.other_titles[:3])}" if search.other_titles else ""
         record.update(status="no_match", message=f"no priced product in the results read {'had this barcode' if gtin else 'had every word searched for'}{seen}")
@@ -127,7 +129,7 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
         offers = same
     groups = group_offers(offers)
     skipped = [r["shop"] for r in records if r["status"] == "not_checked"]
-    unread = [r["shop"] for r in records if r["status"] not in {"ok", "no_match", "not_checked"}]
+    unread = [r["shop"] for r in records if r["status"] not in {"ok", "no_match", "no_price", "not_checked"}]
     if unread:
         warnings.append(f"Blocked or not fully read: {', '.join(unread)}. They may sell this product.")
     if skipped:
@@ -156,7 +158,7 @@ def failure(data: dict[str, Any]) -> tuple[int, str] | None:
     statuses = {r["status"] for r in data["shops"] if r["retrieved_at"]}
     if not statuses:
         return 2, "none of the chosen shops can answer this search"
-    if statuses & {"ok", "partial", "no_match"}:
+    if statuses & {"ok", "partial", "no_match", "no_price"}:
         return None
     detail = "; ".join(f"{r['shop']}: {r['message']}" for r in data["shops"] if r["retrieved_at"])
     code = 4 if "blocked" in statuses else 5 if "unavailable" in statuses else 6

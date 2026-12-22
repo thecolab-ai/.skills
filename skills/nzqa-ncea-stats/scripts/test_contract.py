@@ -156,6 +156,9 @@ class NceaTests(unittest.TestCase):
         self.fails(["subject", "physics"], 6, lambda f: f.pop(name))
         self.fails(["subject", "physics"], 6, lambda f: f.__setitem__(name, f[name][:1]))
         self.fails(["subject", "physics"], 6, lambda f: [r.__setitem__(f[name][0].index("Merit Rate"), "n/a") for r in f[name][1:]])
+        # Regression: a quote left open in the header line was a traceback.
+        with mock.patch.object(cli, "decode", return_value='"Academic Year,Region\n2025,x\n'):
+            self.assertIn("damaged", self.fails(["subject", "physics"], 6))
         # A new year page whose files are still last year's must not be passed off as new.
         self.fails(["subject", "physics"], 6, years="2025 2026")
         for error, code in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("HTTP 503"), 5)):

@@ -106,10 +106,10 @@ def load(stem: str, group: str | None, columns: tuple[str, ...]) -> tuple[list[d
     published, url = found[0]
     reader = csv.DictReader(io.StringIO(decode(fetch(url, "text/csv,*/*"))), strict=True)
     needed = {*columns, "Academic Year", "Cohort Warning"} | ({group_column} if group_column else set())
-    missing = needed - set(reader.fieldnames or [])
-    if missing:
-        raise SkillError(6, f"NZQA changed the {stem} file; missing columns: {', '.join(sorted(missing))}")
     try:
+        missing = needed - set(reader.fieldnames or [])
+        if missing:
+            raise SkillError(6, f"NZQA changed the {stem} file; missing columns: {', '.join(sorted(missing))}")
         rows = list(reader)
     except csv.Error as exc:
         raise SkillError(6, f"NZQA's {stem} file is damaged: {exc}") from exc

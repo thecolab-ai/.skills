@@ -486,6 +486,11 @@ def test_spot_shows_which_prices_are_old_or_missing() -> None:
     assert "Not as recent" in ask(old, "--region", "auckland") and "WARNING" not in ask(old, "--region", "otago")
     gap = ask([{**zones[0], "price": None}, *zones[1:13]], "--json")
     assert gap["complete"] is False and "Southland" in gap["warnings"][0] and "Northland" in gap["warnings"][1], gap
+    # Regression: with no times at all, every price passed as the newest.
+    for items in ([{**zone, "timestamp": None} for zone in zones], [{**zones[0], "timestamp": None}, *zones[1:]]):
+        data, text = ask(items, "--json"), ask(items)
+        assert data["complete"] is False and "no time" in data["warnings"][0] and "Northland" in data["warnings"][0], data
+        assert "None" not in text and "WARNING" in text and "time not given" in text, text
     assert "Northland      no price" in ask([{**zones[0], "price": None}, *zones[1:]])
 
 
@@ -503,6 +508,12 @@ def test_demand_says_which_periods_are_missing() -> None:
     assert data["complete"] is False and data["count"] == 47 and "2026-11-03T12:00:00" in data["warnings"][0], data["warnings"]
     code, text = ask((head + "Demand ($)\n" + "".join(whole.splitlines(True)[:40])).encode())
     assert code == 0 and "WARNING" in text and "40 of 48" in text, text
+    # Regression: a repeated row filled the place of a missing one, and was added to the total.
+    lines = whole.splitlines(True)
+    data = json.loads(ask((head + "Demand ($)\n" + "".join([*lines[:18], lines[17], *lines[19:]])).encode(), "--json")[1])
+    assert data["complete"] is False and data["count"] == 47 and data["summary"]["total_gwh"] == 70.5, data["warnings"]
+    assert "repeats 1" in data["warnings"][0] and "47 of 48" in data["warnings"][1], data["warnings"]
+    assert ask((head + "Demand ($)\n" + whole + lines[17].replace("1.5", "1.6")).encode(), "--json")[0] == 6
     # A line that was cut off is not a period without a figure.
     assert ask((head + "Demand ($)\n" + whole + "04/11/2026 00:00:00,x,NZ").encode(), "--json")[0] == 6
     assert [cli.trading_periods(dt.date(2026, *d)) for d in ((4, 5), (9, 27), (12, 22))] == [50, 46, 48]

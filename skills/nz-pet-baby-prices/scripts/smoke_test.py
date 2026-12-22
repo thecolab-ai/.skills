@@ -32,7 +32,7 @@ def check(label: str, *args: str, size: str | None) -> bool:
         for group in data["results"]:
             assert len({o["pack_size"]["text"] for o in group["offers"] if o["pack_size"]}) <= 1
         print(f"[PASS] live {label}: {len(offers)} priced offer(s) from {len({o['shop'] for o in offers})} shop(s)")
-    skipped = [r for r in asked if r["status"] not in {"ok", "no_match"}]
+    skipped = [r for r in asked if r["status"] not in {"ok", "no_match", "no_price"}]
     for r in skipped:
         print(f"[SKIP] {r['shop']}: network error: {r['status']}: {r['message']}")
     if not offers and not skipped:

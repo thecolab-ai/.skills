@@ -271,6 +271,10 @@ def test_changed_pages() -> None:
         assert status(pet(change), shop)["status"] == "changed", (shop, status(pet(change), shop))
     assert status(baby({"babyfactory": rename("window.category", "window.items")}), "Baby Factory")["status"] == "changed"
     assert status(baby({"babycity": rename("oe_currency_value", "money")}), "babycity")["status"] == "changed"
+    # Regression: cards that kept the price's place but not the price were read as "no match".
+    for left in ("", "TBC", "0.00"):
+        page = baby({"babycity": lambda body: re.sub(r'(oe_currency_value">)[^<]*', rf"\g<1>{left}", body)})
+        assert status(page, "babycity")["status"] == "changed", (left, status(page, "babycity"))
     # Regression: one product without a price stopped the shop being read, so the barcode it shares was not seen.
     def add_unpriced(page: str) -> str:
         first = '<div class="col tp-product-item' + page.split('<div class="col tp-product-item')[1]
@@ -286,6 +290,7 @@ def test_changed_pages() -> None:
     # A price that is missing, zero or not a number is counted, never shown as $0.
     data = pet({"petdirect.co.nz/search": lambda b: re.sub(r'"discountedUnitPrice": \d+', '"discountedUnitPrice": 0', b)})
     assert status(data, "Petdirect")["offers"] == 0 and status(data, "Petdirect")["results_without_price"] > 0
+    assert status(data, "Petdirect")["status"] == "no_price", status(data, "Petdirect")
     print("[PASS] fixture changed pages, empty results and missing prices are told apart")
 
 

@@ -654,7 +654,10 @@ def cmd_spot(args: argparse.Namespace) -> None:
     unpriced = [str(item.get("grid_zone_name")) for item in items if as_float(item.get("price")) is None]
     if unpriced:
         warnings.append("EM6 gives no price for: " + ", ".join(unpriced))
-    older = [f"{item.get('grid_zone_name')} ({item.get('timestamp') or 'no time given'})" for item in items if str(item.get("timestamp") or "") != newest]
+    untimed = [str(item.get("grid_zone_name")) for item in items if not item.get("timestamp")]
+    if untimed:
+        warnings.append("EM6 gives no time, so the price may be old, for: " + ", ".join(untimed))
+    older = [f"{item.get('grid_zone_name')} ({item['timestamp']})" for item in items if item.get("timestamp") and str(item["timestamp"]) != newest]
     if older:
         warnings.append(f"Not as recent as the newest price, {newest}: " + ", ".join(older))
     data = {
@@ -747,10 +750,20 @@ def cmd_demand(args: argparse.Namespace) -> None:
     rows, source_url = fetch_report_csv_rows(url)
     demand, blank = [], []
     listed: dict[str, int] = {}
+    seen: dict[tuple[str | None, str], dict[str, str]] = {}
+    repeated = 0
     for row in rows:
         if region_id and row.get("Region ID") != region_id:
             continue
-        day = nz_datetime(row.get("Period start", ""))[:10]
+        # EMI gives every period its own start, also in the hour repeated when the clocks go back.
+        period = (row.get("Region ID"), nz_datetime(row.get("Period start", "")))
+        if period in seen:
+            if seen[period] != row:
+                die(f"schema failure: EMI gives two different figures for {period[0]} at {period[1]}", 6)
+            repeated += 1
+            continue
+        seen[period] = row
+        day = period[1][:10]
         listed[day] = listed.get(day, 0) + 1
         value = as_float(row.get("Demand (GWh)"))
         cost = as_float(row.get("Demand ($)"))
@@ -770,6 +783,8 @@ def cmd_demand(args: argparse.Namespace) -> None:
         )
 
     warnings = []
+    if repeated:
+        warnings.append(f"EMI's report repeats {repeated} trading period(s); each is counted once")
     if blank:
         warnings.append(f"EMI gives no demand for {len(blank)} trading period(s), left out of the total and peak: "
                         + ", ".join(blank[:5]) + (f" and {len(blank) - 5} more" if len(blank) > 5 else ""))
@@ -861,7 +876,7 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
             continue
         if in_parameters:
             try:
-                parts = next(csv.reader([line]))
+                parts = next(csv.reader([line], strict=True))
             except csv.Error as e:
                 die(f"invalid GUEHMT metadata CSV from {source_url}: {e}")
             if len(parts) >= 2:
@@ -2160,7 +2175,7 @@ def render_spot(data: dict[str, Any]) -> str:
     if not prices:
         return "No regional spot prices returned."
     def when(item: dict[str, Any]) -> str:
-        return f"{item.get('timestamp')}  TP{item.get('trading_period')}"
+        return f"{item.get('timestamp') or 'time not given'}  TP{item.get('trading_period')}"
 
     together = len({when(item) for item in prices}) == 1
     lines = [f"EM6 regional spot prices: {len(prices)} region(s) ({data.get('elapsed_ms')} ms)"]
@@ -2608,7 +2623,10 @@ def iter_solar_rows(text: str, columns: tuple[str, ...], max_rows: int) -> Itera
     if not text.strip():
         raise SolarCommandError(6, "schema failure: solar CSV was empty")
     reader = csv.DictReader(io.StringIO(text), strict=True)
-    header = list(reader.fieldnames or [])
+    try:
+        header = list(reader.fieldnames or [])
+    except csv.Error as exc:
+        raise SolarCommandError(6, f"schema failure: solar CSV is damaged: {exc}") from exc
     if header != list(columns):
         raise SolarCommandError(
             6,
