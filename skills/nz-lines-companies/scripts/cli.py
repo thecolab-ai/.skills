@@ -141,7 +141,7 @@ def split(entry: dict[str, Any], measure: str, planned: bool) -> float | None:
         return tidy(causes.get(PLANNED), places)
     known = {cause: amount for cause, amount in causes.items() if amount is not None}
     headline = entry[HEADLINES[measure]]
-    if headline is None or not known or abs(sum(known.values()) - headline) > max(0.01 * headline, SAME[measure]):
+    if headline is None or not known or abs(sum(known.values()) - headline) > 0.01 * headline + 1e-9:
         return None
     return tidy(sum(amount for cause, amount in known.items() if cause != PLANNED), places)
 
@@ -153,13 +153,13 @@ def blank_warning(rows: list[dict[str, Any]], names: tuple[str, ...]) -> list[st
 
 
 def mismatch(entry: dict[str, Any], measure: str) -> str:
-    """How the causes differ from the published total, or "" where they agree."""
+    """How the causes differ from the published total, or "" where they agree. For a tiny total, 1% is less than rounding."""
     known, headline = [amount for amount in entry[measure].values() if amount is not None], entry[HEADLINES[measure]]
     unit, places = ("minutes", 3) if measure == "SAIDI" else ("power cuts", 4)
     if headline is None or not known:
         return f"there are no published {unit} to compare"
     total = sum(known)
-    return "" if abs(total - headline) <= SAME[measure] else f"{total:.{places}f} {unit} by cause, {headline:.{places}f} published"
+    return "" if abs(total - headline) <= min(SAME[measure], 0.01 * headline + 1e-9) else f"{total:.{places}f} {unit} by cause, {headline:.{places}f} published"
 
 
 def split_warning(rows: list[dict[str, Any]], table: dict[tuple[str, int], dict[str, Any]]) -> list[str]:
@@ -385,7 +385,7 @@ def cmd_interruptions(args):
             "customer_minutes_lost": tidy(lost, 0),
             "minutes_added_to_company_average": tidy(value(row["saidi_value"], "SAIDI"), 3),
         })
-    order = (lambda r: r["start"] or "") if args.sort == "newest" else (lambda r: r["customer_minutes_lost"] or 0)
+    order = (lambda r: r["start"] or "") if args.sort == "newest" else (lambda r: -1 if r["customer_minutes_lost"] is None else r["customer_minutes_lost"])
     rows.sort(key=order, reverse=True)
     shown, counts = page(rows, args.limit)
     extra.update(
@@ -414,6 +414,12 @@ def cmd_interruptions(args):
     if undated:
         warnings.append(f"INCOMPLETE: {undated} matching {company} interruption(s) have no start time in the source, so they are left out and may "
                         "belong to the dates asked for. Run without --from and --to to see them.")
+    blanks = [f"{name} for {empty}" for name in ("start", "end", "customers_affected", "customer_minutes_lost", "minutes_added_to_company_average")
+              if (empty := sum(row[name] is None for row in rows))]
+    if blanks:
+        warnings.append(f"INCOMPLETE: of the {len(rows)} matching interruptions, the source gives no {'; no '.join(blanks)}. Null is unknown, not zero.")
+        if args.sort == "largest" and any(row["customer_minutes_lost"] is None for row in rows):
+            warnings.append("INCOMPLETE: interruptions with unknown customer minutes cannot be ranked, so they are listed last and any of them could be the largest.")
     extra["count_by_cause"] = dict(sorted(causes.items(), key=lambda item: -item[1]))
     if not rows:
         extra["empty_note"] = f"No disclosed {company} interruption matches. This does not prove there was no power cut."

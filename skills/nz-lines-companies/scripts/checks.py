@@ -141,6 +141,9 @@ def run() -> None:
     def gap(headline: float, total: float) -> tuple:
         entry = {"SAIFI": {"Planned interruption": 0.25, "Lightning": total - 0.25}, "power_cuts_per_customer": headline}
         return cli.split(entry, "SAIFI", False), cli.mismatch(entry, "SAIFI")
+    # Regression: a gap of 2% passed without a word because it was smaller than rounding.
+    assert gap(0.02, 0.0196) == (None, "0.0196 power cuts by cause, 0.0200 published"), gap(0.02, 0.0196)
+    assert gap(0.0, 0.0)[1] == ""
     assert gap(0.9, 0.89) == (None, "0.8900 power cuts by cause, 0.9000 published"), gap(0.9, 0.89)  # Scanpower 2020, 1.1%
     assert gap(1.301, 1.305324) == (1.06, "1.3053 power cuts by cause, 1.3010 published")  # Alpine Energy 2017, 0.3%
     assert gap(1.301, 1.3014) == (1.05, "")
@@ -187,6 +190,15 @@ def run() -> None:
         data = call(no_start, "interruptions", "--company", "Northpower", *bounds)[1]
         assert any(row["start"] is None for row in data["results"]) is (not bounds), (bounds, data["results"])
         assert any("no start time" in text for text in data["meta"].get("warnings", [])) is warned, (bounds, data["meta"])
+    # Regression: an interruption of unknown size was called complete, and ranked as if nobody lost power.
+    unknown = source(lambda t: t.replace("2025/04/04 02:13:00,0.5306044141572275,0.002931516100316174,191,34571", "NA,NA,NA,NA,NA"))
+    year = ("--company", "Northpower", "--from", "2025-04-01")
+    for extra, ranked in ((("--sort", "largest"), True), ((), False)):
+        meta, results = (data := call(unknown, "interruptions", *year, *extra)[1])["meta"], data["results"]
+        assert meta["complete"] is False and "of the 11 matching interruptions" in meta["warnings"][0] and "no end for 1" in meta["warnings"][0], meta
+        assert "no customer_minutes_lost for 1; no minutes_added_to_company_average for 1" in meta["warnings"][0], meta
+        assert any("cannot be ranked" in text for text in meta["warnings"]) is ranked and (results[-1]["customer_minutes_lost"] is None or not ranked), meta
+    assert call(unknown, "interruptions", *year, "--cause", "vegetation")[1]["meta"].get("warnings") is None
     for bad in (["--feeder", "zzz"], ["--cause", "aliens"], ["--from", "2026-02-01", "--to", "2026-01-01"]):
         assert call(live, "interruptions", "--company", "Northpower", *bad)[0] == 2, bad
     print("[PASS] interruption filters, totals, empty answers and withheld details")
