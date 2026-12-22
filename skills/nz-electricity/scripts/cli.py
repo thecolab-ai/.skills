@@ -1305,7 +1305,9 @@ def cmd_prices(args: argparse.Namespace) -> None:
                 sources.append(day_source)
             elif not month_day_rows and day not in whole_days:
                 missing_sources.append(day.isoformat())
-            rows.extend(day_rows or month_day_rows)
+            day_periods = {as_float(row.get("TradingPeriod")) for row in day_rows}
+            rows.extend(row for row in month_day_rows if as_float(row.get("TradingPeriod")) not in day_periods)
+            rows.extend(day_rows)
 
     if not sources:
         die(
