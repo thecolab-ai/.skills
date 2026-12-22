@@ -179,8 +179,8 @@ def cmd_providers(args: argparse.Namespace) -> dict[str, Any]:
     empty_note = "NZQA lists no organisation offering this now"
     start = page.find('summary="Qualification organisation list"')
     title = re.search(r'<th class="cmptp">(.*?)</th>', page[start:], re.S) if start >= 0 else None
-    if not title or not text(title.group(1)):
-        # A wrong number and a qualification with one or no provider both give a page without a list.
+    if not title or not text(title.group(1)) or not cells(page[start:]):
+        # A wrong number and a qualification with one or no provider can both give an empty list, so ask the qualification's own page.
         fields = parse_detail(fetch(DETAIL, [("selectedItemKey", number)])[0])
         if not fields["Qualification Title"]:
             raise SkillError(2, f"NZQA has no qualification numbered {number}")

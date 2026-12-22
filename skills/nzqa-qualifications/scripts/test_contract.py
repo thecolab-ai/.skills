@@ -100,6 +100,7 @@ class QualificationTests(unittest.TestCase):
         self.fails(2, ["providers", "99999"], "<h1>Qualification organisation list</h1>", blank)
         # The register says 13 providers but the list is empty: that is a fault, not "nobody offers it".
         self.fails(6, ["providers", "2660"], "<h1>Qualification organisation list</h1>", page("qualification"))
+        self.fails(6, ["providers", "2660"], re.sub(r"<td\b.*</td>", "", page("providers"), flags=re.S), page("qualification"))  # titled, but no names
 
     def test_standard_status_and_replacement(self):
         code, data, _ = run(["standards", "20257"], page("standards"))
