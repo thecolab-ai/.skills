@@ -108,6 +108,20 @@ class FireHotspots(unittest.TestCase):
     def test_stale_file_is_refused(self):
         self.assertEqual(self.data(now=NOW + timedelta(days=3))["error"]["code"], 5)
 
+    def test_file_with_nothing_from_the_window_is_not_a_complete_check(self):
+        """Regression: a feed frozen 29 hours ago answered a 24-hour search as complete."""
+        def feed(hours, where="-43.5,172.5"):
+            seen = NOW - timedelta(hours=hours)
+            return HEADER + f"{where},330.0,0.4,0.4,{seen:%Y-%m-%d,%H%M},N20,nominal,2.0NRT,290.0,5.0,N\n"
+        here = ("--lat", "-43.5", "--lon", "172.5")
+        for window, hours, code in (("24h", 29, 5), ("24h", 25, 5), ("24h", 23, 0), ("48h", 29, 0), ("48h", 37, 5), ("7d", 37, 5)):
+            payload = self.data(*here, "--satellite", "noaa-20", "--window", window, noaa_20_viirs=feed(hours))
+            self.assertEqual(payload.get("error", {}).get("code", 0), code, (window, hours))
+        # A healthy second satellite must not hide the frozen one.
+        payload = self.data(*here, noaa_20_viirs=feed(29), noaa_21_viirs=feed(1, "-31.0,150.0"))
+        self.assertEqual((payload["meta"]["partial"], payload["results"]), (True, []))
+        self.assertEqual([gap["satellite"] for gap in payload["meta"]["satellites_not_checked"]], ["noaa-20"])
+
     def test_changed_or_cut_off_files_fail(self):
         cases = (VIIRS.replace("frp", "power", 1), VIIRS.rstrip("\n")[:-25], VIIRS.replace("2026-12-14", "14/12/2026"),
                  VIIRS.replace("-37.", "-937."), "<html>maintenance</html>")

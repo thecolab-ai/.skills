@@ -39,6 +39,7 @@ FILE_EAST_EDGE = 180.0
 EARTH_RADIUS_KM = 6371.0
 # The Australia and New Zealand file normally has new detections every day.
 STALE_AFTER = timedelta(hours=36)
+WINDOWS = {"24h": timedelta(hours=24), "48h": timedelta(hours=48), "7d": timedelta(days=7)}
 
 
 class SkillError(Exception):
@@ -111,7 +112,8 @@ def load(satellite: str, window: str, now: datetime) -> tuple[list[dict[str, Any
         raise SkillError(5, "the file is empty for all of Australia and New Zealand, so this satellite's feed is probably down")
     newest = max(row["detected_at"] for row in rows)
     age = now - datetime.strptime(newest, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-    if age > STALE_AFTER:
+    # A file with nothing from the period asked about can't show that the period was clear.
+    if age > min(STALE_AFTER, WINDOWS[window]):
         raise SkillError(5, f"the feed is out of date: its newest detection anywhere in Australia or New Zealand is {newest}")
     return rows, {"satellite": satellite, "source_url": url, "newest_detection_in_file": newest,
                   "oldest_detection_in_file": min(row["detected_at"] for row in rows), "rows_in_file": len(rows)}
@@ -218,7 +220,7 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--lon", type=finite, help="WGS84 longitude")
     command.add_argument("--radius-km", type=bounded(0.5, 500, float), help="search radius (default 25)")
     command.add_argument("--bbox", type=parse_bbox, metavar="minLon,minLat,maxLon,maxLat", help="WGS84 box")
-    command.add_argument("--window", choices=("24h", "48h", "7d"), default="24h", help="which FIRMS file to read (default 24h)")
+    command.add_argument("--window", choices=tuple(WINDOWS), default="24h", help="which FIRMS file to read (default 24h)")
     command.add_argument("--satellite", action="append", choices=list(SATELLITES), help="repeat for more than one (default noaa-20 and noaa-21)")
     command.add_argument("--limit", type=bounded(1, 5000, int), default=50, help="rows to show, newest first (default 50)")
     command.add_argument("--format", choices=("json", "geojson"), help="geojson gives a FeatureCollection")
