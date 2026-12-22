@@ -92,6 +92,18 @@ def price_checks():
     print("[PASS] fixture suppressed prices are null, never zero or a shifted column")
 
 
+def missing_sales_checks():
+    """Regression: a row without a sales count crashed the text output."""
+    row = dict.fromkeys(("median_sale_price_nzd", "lower_quartile_sale_price_nzd", "upper_quartile_sale_price_nzd"), 1)
+    row.update(area="X", area_type="Region", period_description="sales agreed in May 2026")
+    meta = {"warnings": [], "source_url": "u", "latest_data": "d", "retrieved_at": "r", "licence": "l"}
+    for count, expected in ((None, "number of sales not published"), (0, "0 sales"), (1234, "1,234 sales")):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            cli.print_human("price", {"results": [{**row, "sales_count": count}], "meta": meta})
+        assert expected in out.getvalue(), out.getvalue()
+
+
 def index_checks():
     code, data = run(["index", "--area", "NZ"])
     row = data["results"][0]
@@ -225,6 +237,7 @@ def ownership_checks():
 
 if __name__ == "__main__":
     ownership_checks()
+    missing_sales_checks()
     price_checks()
     index_checks()
     failure_checks()

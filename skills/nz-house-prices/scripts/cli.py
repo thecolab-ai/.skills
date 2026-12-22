@@ -273,10 +273,11 @@ def print_human(command: str, payload: dict[str, Any]) -> None:
         if command == "areas":
             print(f"{row['area']} ({row['area_type']}), data to {row['latest_period']}")
         elif command == "price":
+            sales = "number of sales not published" if row["sales_count"] is None else f"{row['sales_count']:,} sales"
             print(
                 f"{row['area']} ({row['area_type']}), {row['period_description']}: median {money(row['median_sale_price_nzd'])}, "
                 f"lower quartile {money(row['lower_quartile_sale_price_nzd'])}, "
-                f"upper quartile {money(row['upper_quartile_sale_price_nzd'])}, {row['sales_count']:,} sales"
+                f"upper quartile {money(row['upper_quartile_sale_price_nzd'])}, {sales}"
             )
         else:
             change, basis = row["annual_change_percent"], row["annual_change_basis"]
