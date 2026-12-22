@@ -139,6 +139,7 @@ def checks() -> None:
         return source(apply)
 
     assert call(edit(lambda t: t[0].__setitem__(1, "New field")), "production")[0] == 6
+    assert call(edit(lambda t: t[0].append("Karewa")), "production")[0] == 6, "a new field must not be left out quietly"
     assert call(edit(lambda t: t[1].__setitem__(0, "20/12/2026")), "production")[0] == 6
     assert call(edit(lambda t: t[1].__setitem__(1, "n/a")), "production")[0] == 6
     assert call(edit(lambda t: t.__delitem__(slice(1, None))), "production")[0] == 6
