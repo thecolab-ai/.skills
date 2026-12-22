@@ -130,6 +130,14 @@ def file_discovery_checks():
     print("[PASS] fixture newest file is chosen; stale, missing and changed files are reported")
 
 
+def cut_off_checks():
+    """Regression: a file that stopped part-way through its last row was read as if the row's figures were blank."""
+    name = "detailed-monthly-tla-tenancy-december-2026.csv"
+    whole = (FIXTURES / "detailed-monthly-tla-tenancy-december-2026-excerpt.csv").read_bytes().rstrip()
+    code, data = run_cli(["bonds"], {ASSETS + name: whole[: whole.rindex(b",")]})
+    assert code == 6, data
+
+
 def market_rent_checks():
     code, data = run_cli(["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--property-type", "house"])
     assert code == 0, data
@@ -264,6 +272,7 @@ if __name__ == "__main__":
     quarterly_checks()
     monthly_checks()
     file_discovery_checks()
+    cut_off_checks()
     market_rent_checks()
     outage_checks()
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))

@@ -200,6 +200,8 @@ def fetch_csv_rows(url: str, timeout: int, required: set[str]) -> tuple[list[dic
         rows = list(reader)
     if not rows:
         raise SourceChanged(f"source schema changed: {final_url} has no data rows")
+    if any(None in row or None in row.values() for row in rows):
+        raise SourceChanged(f"source schema changed: {final_url} has a broken row, so part of it may be missing")
     return rows, final_url
 
 
