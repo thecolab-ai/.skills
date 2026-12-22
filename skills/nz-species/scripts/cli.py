@@ -239,6 +239,8 @@ def cmd_status(args: argparse.Namespace) -> dict[str, Any]:
             now = current[0]
             record |= {key: now[key] for key in ("category", "status", "qualifiers", "year_assessed", "report", "population_size", "population_trend", "change_from_previous", "change_reason", "url")}
             record |= {"checked": "live", "history": history}
+            if now["year_published"] is None:
+                warnings.append(f"{taxon['name']}: NZTCS gives no publication year for its current assessment")
         except SkillError as exc:
             record["history"] = None
             if exc.code == 6:  # NZTCS answered, so the copy may be out of date: give no status rather than the copy's

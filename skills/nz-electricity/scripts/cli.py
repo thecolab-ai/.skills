@@ -868,7 +868,7 @@ def cmd_demand(args: argparse.Namespace) -> None:
     # On the day the clocks go back, EMI names the repeated half hours 02:40 and 02:50.
     labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
     if labels:
-        warnings.append("These are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
+        warnings.append("These starts, and the ends beside them, are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
                         + ". Trading periods start on the hour or half hour, and EMI uses such labels when the clocks go back and 2 am to 3 am happens twice. Match them to prices by their order in the day, not by time")
     values = [row["demand_gwh"] for row in demand]
     peak = max(demand, key=lambda row: row["demand_gwh"]) if demand else None

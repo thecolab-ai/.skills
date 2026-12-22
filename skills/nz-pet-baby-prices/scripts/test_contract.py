@@ -253,9 +253,15 @@ def test_words_that_only_the_product_page_has() -> None:
     assert all(map(food, ("Dry Dog Food", "Royal Canin Mini Adult 8kg", "Royal Canin Toy Breed Dry Dog Food", "Supplementary Cat Food 85g")))
     assert not any(map(food, ("Dog Toy", "Dog Treats 200g", "Cat Litter 10kg", "Dog Food Bowl", "Cat Food Storage Bin 10kg", "Probiotics Dog Supplement Powder 1kg", "Dog Coat")))
     assert food("Chicken Pouch", "Wet Dog Food") and not food("Squeaky Toy", "Dog Food & Toys")
+    assert not m.is_food("KONG Food Dispensing Dog Toy", "Large", []) and not m.is_food("Dog Food Toy", "Large", []) and not food("Dog Food Supplement Powder 200g")
+    assert all(map(food, ("Toy & Mini Adult Dog Food", "Toy/X-Small Puppy 1.5kg", "Beef & Bone Broth Dog Food")))
+    # Regression: a product whose address shares only "dog" was never opened, and Petstock still looked fully checked.
+    data = cli.compare("royal canin dog food", names="petstock", get=lambda url, **_: "<loc>https://www.petstock.co.nz/sitemap-0.xml</loc>" if url.endswith("/sitemap.xml")
+                       else "<loc>https://www.petstock.co.nz/products/dog-food-medium-adult</loc>")
+    assert (status(data, "Petstock")["status"], status(data, "Petstock")["more_results"]) == ("no_match", True) and any("addresses only" in w for w in data["warnings"]), data
     assert m.asks_for_food("royal canin dog food 8kg") and not any(map(m.asks_for_food, ("dog food bowl", "kong classic", "dog food treats")))
     shop, opened, _ = stock("zebra unicorn", "lamb-dry-dog-food")
-    assert (shop["status"], shop["more_results"], opened) == ("no_match", False, [])
+    assert (shop["status"], shop["more_results"], opened) == ("no_match", True, [])
     print("[PASS] fixture words found only on the product page: variants, and searches with only category words")
 
 

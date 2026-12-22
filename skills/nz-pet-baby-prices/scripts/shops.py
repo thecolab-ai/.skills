@@ -94,6 +94,7 @@ class Search:
         self.other_titles: list[str] = []
         self.unpriced = 0
         self.more = False
+        self.note: str | None = None
         self.failed_pages: list[tuple[str, Exception]] = []
 
     def quoted(self) -> str:
@@ -200,21 +201,23 @@ def petstock(s: Search) -> None:
     # Addresses often leave out "dog" or "dry", so those words count only when nothing else was asked for.
     wanted = s.wanted - KIND_WORDS or s.wanted
     found: dict[str, tuple[int, int, int, int]] = {}  # address: words it lacks, "dog" or "dry" words it lacks, not food, length
-    seen = 0
+    seen = products = 0
     for url in maps:
         for handle in re.findall(r"<loc>https://(?:www\.)?petstock\.co\.nz/products/([^<]+)</loc>", s.get(url)):
             seen += 1
             if "-variant-" in handle:
                 continue
+            products += 1
             slug = words(urllib.parse.unquote(handle).replace("-", " "))
             if wanted & slug:
                 found[handle] = (len(wanted - slug), len(s.wanted - slug), int(s.food and not FOOD.search(handle)), len(slug))
     if not seen:
         raise PageChanged("sitemaps list no products")
     # A colour, flavour or brand may be only on the product page. So open the addresses with the most words first,
-    # then others with at least half of the words, and say when some that share a word were not opened.
+    # then others with at least half of the words. No address proves what its page says, so every unopened one counts as unread.
     handles = sorted((h for h in found if 2 * found[h][0] <= len(wanted)), key=lambda h: (found[h], h))
-    s.more = len(found) > min(s.limit, len(handles))
+    s.more = products > min(s.limit, len(handles))
+    s.note = "Petstock was searched by the words in its product addresses only, so a product whose address uses other words is missed."
     for handle in handles[: s.limit]:
         url = f"https://www.petstock.co.nz/products/{handle}"
         page = s.detail(url)

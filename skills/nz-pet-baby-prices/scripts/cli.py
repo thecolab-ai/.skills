@@ -78,7 +78,7 @@ def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | 
         seen = f"; it returned for example: {'; '.join(search.other_titles[:3])}" if search.other_titles else ""
         record.update(status="no_match", message=f"no priced product in the results read {'had this barcode' if gtin else 'had every word searched for'}{seen}")
     return {**record, "offers": len(search.offers), "more_results": search.more, "other_results_ignored": search.unrelated, "other_titles_seen": search.other_titles,
-            "results_without_price": search.unpriced, "source_url": search.source_url, "retrieved_at": shop_readers.utc_now()}, search.offers, search.left_out
+            "results_without_price": search.unpriced, "search_note": search.note, "source_url": search.source_url, "retrieved_at": shop_readers.utc_now()}, search.offers, search.left_out
 
 
 def size_status(record: dict[str, Any], offers: list[dict[str, Any]], unpriced: list[dict[str, Any]], wanted: dict[str, Any]) -> None:
@@ -163,6 +163,7 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
     more = [r["shop"] for r in records if r["more_results"]]
     if more:
         warnings.append(f"More results exist than were read at: {', '.join(more)}. Use a fuller product name or a higher --limit.")
+    warnings.extend(r["search_note"] for r in records if r.get("search_note"))
     if any(o["price_type"] == "member" for o in offers):
         warnings.append("Prices marked member need the shop's membership.")
     first = next((r for r in records if r["retrieved_at"]), None)

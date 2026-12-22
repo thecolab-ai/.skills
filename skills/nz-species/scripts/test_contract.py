@@ -130,6 +130,14 @@ class SpeciesTests(unittest.TestCase):
             self.assertIn("status unknown", text.getvalue())
         self.assertEqual(run(["status", "Petroica macrocephala"], lambda url: [])[0], 6)  # none could be read
 
+    def test_a_missing_publication_year_is_said(self):
+        reply = json.loads(json.dumps(SOURCES["kea"]))
+        for entry in reply:
+            entry["report"]["model"]["yearPublished"] = None
+        code, data = run(["status", "kea"], lambda url: reply if "/rest/all-assessments/" in url else fake_fetch(url))
+        self.assertEqual((code, data["results"][0]["checked"]), (0, "live"))
+        self.assertTrue(any("no publication year" in w for w in data["meta"]["warnings"]), data["meta"])
+
     def test_unreadable_success_never_uses_the_copy(self):
         def status(body, content_type):
             def fetch_bytes(url, *, is_challenge, **_options):
