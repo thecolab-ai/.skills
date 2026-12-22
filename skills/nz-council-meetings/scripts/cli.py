@@ -438,8 +438,10 @@ def cmd_coverage(args: argparse.Namespace) -> dict[str, Any]:
 
 def show_start(record: dict[str, Any]) -> str:
     if record.get("start"):
-        return record["start"][:16].replace("T", " ") + " " + record["utc_offset"]
+        extra = f" ({record['time_note']})" if record.get("time_note") else ""
+        return record["start"][:16].replace("T", " ") + " " + record["utc_offset"] + extra
     note = f"; {record['time_text']}" if record.get("time_text") else ""
+    note += f"; {record['time_note']}" if record.get("time_note") else ""
     return f"{record['date']} (NZ date, {record['utc_offset']}; no clock time given{note})"
 
 

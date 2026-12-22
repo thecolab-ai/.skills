@@ -182,8 +182,8 @@ def _meeting(date_text: str, time_text: str, title: str, location: str, document
         if status:
             break
 
-    # The time column is free text and sometimes names a licence or consent
-    # applicant, so only the clock time or a "following the meeting" phrase is kept.
+    # The time column is free text. Words after the clock time, such as the matter
+    # being heard, are returned separately as published.
     if timing:
         shown, rest = timing[0].strip(), time_text[timing.end():].strip(" -–,.")
     elif RELATIVE_TIME.match(time_text):
@@ -209,7 +209,7 @@ def _meeting(date_text: str, time_text: str, title: str, location: str, document
         "start": at.isoformat() if clock else None,
         "utc_offset": offset,
         "time_text": shown,
-        "time_note_withheld": bool(rest),
+        "time_note": rest or None,
         "location": location or None,
         "status": status,
         "status_text": status_text,
