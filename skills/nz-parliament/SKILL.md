@@ -1,6 +1,6 @@
 ---
 name: nz-parliament
-description: "Track New Zealand Parliament bills and their legislative progress from the public bills.parliament.nz API. Use when the task involves NZ bills, legislation before Parliament, a bill's status or stage (first reading, select committee, etc.), who introduced a bill, government vs member's bills, or searching bills by keyword. Keyless, read-only; no login. Covers bills only (not MP directory, votes, Hansard, or petitions)."
+description: "Look up New Zealand Parliament bills, written questions to ministers, and petitions from Parliament's public feeds. Use for what bills are before Parliament, a bill's stage, sponsor or which Parliament it belongs to, what a minister said in reply to a written question, which MP asked, and which petitions are open, have the most signatures or got a response. Read-only and keyless. Does not cover MP lists, votes, debates or oral questions (Hansard), select committees, or searching petitions by who started them."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -18,70 +18,95 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://bills.parliament.nz"
-  thecolab.allowed_domains: "bills.parliament.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.allowed_domains: "bills.parliament.nz, petitions.parliament.nz, questions.parliament.nz, selectcommittees.parliament.nz"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
 # NZ Parliament
 
-Track bills before the New Zealand Parliament and their progress through the House,
-from the public **bills.parliament.nz** JSON API. Keyless, read-only; no login,
-account, or API key.
+Look up bills, written questions to ministers, and petitions from the New Zealand
+Parliament's public JSON feeds. Keyless, read-only; no login, account, or API key.
 
 ## Use this when
 
 - A user asks **what bills are before Parliament**, or to search bills by keyword
-- A user wants a **bill's status / current stage** (first reading, select committee,
-  second reading, royal assent, etc.) and its stage timeline
-- A user wants to know **who introduced a bill**, or government vs member's bills
-- A workflow needs machine-readable NZ legislation-in-progress data
+- A user wants a **bill's current stage**, stage timeline, sponsor, or which Parliament it belongs to
+- A user asks **what a minister said** in reply to a written question, or what an MP has asked
+- A user asks **which petitions are open**, have the most signatures, or what happened to one
 
 ## Do not use this for
 
-- MP directory, electorates, party lists — not covered (bot-protected source)
-- Votes / divisions, Hansard debates, written questions, petitions — not covered
-- The full text of enacted law — use legislation.govt.nz
-- Government press releases / ministers — use the `nz-ministers` skill
+- Debates, speeches and oral questions: use `nz-hansard`
+- Party votes and divisions: use `nz-parliament-votes`
+- Select committee submissions and reports: use `nz-select-committees`
+- MPs and electorates (`nz-mps-electorates`) or ministers (`nz-ministers`)
+- The text of enacted law: use `legislation-nz`
+- Finding petitions by who started them: not supported, and petitioners' names are never returned
 
 ## Commands
 
 ```bash
 cli=skills/nz-parliament/scripts/cli.py
 
-# Current bills before the House
-python3 $cli bills
+# Bills the site lists as "current", with the Parliament each belongs to
 python3 $cli bills --limit 30 --json
 
-# Search bills by keyword (across all bills, not just current)
+# Search all bills by keyword
 python3 $cli bills --keyword climate --all
-python3 $cli bills -k "firearms" --all --json
 
-# One bill's detail + stage timeline (by bill number or id)
-python3 $cli bill 324-1
-python3 $cli bill 204-1 --json
-python3 $cli bill 31-1 --parliament 54   # bill numbers restart each Parliament
+# One bill's detail and stage timeline (by bill number or id)
+python3 $cli bill 353-1 --parliament 54   # bill numbers restart each Parliament
+
+# Written questions to ministers, with replies
+python3 $cli questions '"emergency housing"' --from 2026-01-01 --json
+python3 $cli questions "dunedin hospital" --minister "Simeon Brown"
+python3 $cli question 41385 2026 --json
+
+# Petitions
+python3 $cli petitions --status open --sort signatures --limit 10
+python3 $cli petitions "lung cancer" --json
+python3 $cli petition d245fb8b-cbc1-491d-cceb-08df087aadbc --json
 ```
 
 ### Arguments
 
-- `bills` — `-k/--keyword TEXT`, `--all` (include non-current bills), `--limit N`
-  (1–50, default 20), `--page N`, `--json`
-- `bill <ref>` — `<ref>` is a bill number (e.g. `324-1`), exact title, or bill id (GUID);
-  `--parliament N` to pick one Parliament's bill; `--json`. A number or title that matches
-  several bills exits 2 and lists the candidates (number, Parliament, title, id) instead of guessing.
+- `bills`: `-k/--keyword TEXT`, `--all`, `--limit N` (1–50, default 20), `--page N`, `--json`
+- `bill <ref>`: a bill number (e.g. `353-1`), exact title, or bill id (GUID); `--parliament N`;
+  `--json`. A number or title that matches several bills exits 2 and lists the candidates.
+- `questions [QUERY]`: `--minister NAME`, `--member NAME` (the MP who asked), `--from`, `--to`
+  (release dates, inclusive), `--parliament N`, `--limit N` (1–50, default 10), `--page N`, `--json`
+- `question NUMBER YEAR`: `--json`
+- `petitions [QUERY]`: `--status` (`open`, `closed-for-signatures`, `select-committee`,
+  `referred-to-minister`, `reported`, `lapsed`), `--parliament N`, `--sort date|signatures`,
+  `--limit N` (1–50, default 20), `--page N`, `--json`
+- `petition ID`: `--json`
+
+Put double quotes inside the query to search for a phrase. `--minister` takes a person's name;
+the feed has no working portfolio filter, so put a title in the query (`'"Minister of Health"'`).
+
+## Reading the answers
+
+- **"Current" bills.** The bills site keeps bills from earlier Parliaments under its "current" tab.
+  Check `parliament`, `current_parliament` and `from_current_parliament` on every bill. Whether an
+  older bill has been reinstated is **not checked**: say so instead of calling it current.
+- **Filters.** The feeds ignore a filter they don't know and return everything. The CLI tests each
+  filter it uses and stops with an error if the feed ignored it.
+- **Dates.** `latest_data` is the release date of the newest question in the feed. A new Parliament
+  can have no questions yet. Dates and times are New Zealand time.
+- **Petitions.** The feed still labels a petition "Open" after signing ends. `status` corrects this
+  from the closing date; `status_as_published` keeps the feed's label.
+- `complete: false` means there are more pages; `total` is the full count.
+- The sponsoring MP appears in `bill` detail, not in the list.
+
+## Reuse terms
+
+Unconfirmed. Parliament's copyright page is behind a bot wall and could not be read on
+22 December 2026. Check with Parliament before republishing or using the data commercially.
 
 ## Resources
 
-- CLI entrypoint: `scripts/cli.py`
-- Smoke test: `scripts/smoke_test.py`
-- API endpoints, response shapes, and scope: `references/api-notes.md`
-
-## Notes
-
-- Data are live snapshots from bills.parliament.nz.
-- The bill **list** shows the bill type (Government / Member's / Local / Private)
-  but not the sponsoring MP; the sponsoring MP appears in `bill` **detail**.
-- `--json` on every command gives machine-readable output for agent chaining.
-- Use NZ English in any summaries built from the output (organisation, colour).
+- CLI entrypoint: `scripts/cli.py`, with questions and petitions in `scripts/parliament_feeds.py`
+- Tests: `scripts/test_contract.py` (offline), `scripts/smoke_test.py` (live)
+- API endpoints, response shapes, and scope: `references/api-notes.md`, `references/source-notes.md`

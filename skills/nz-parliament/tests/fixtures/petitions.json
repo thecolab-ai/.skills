@@ -1,0 +1,29 @@
+[
+  {
+    "id": "11111110-2222-3333-4444-555555555555",
+    "parliamentNumber": null,
+    "title": "Petition of Alex Example: Fund lung cancer screening",
+    "status": "Open",
+    "signatureCount": 300,
+    "lastModified": "2026-12-22T13:20:32.18Z",
+    "iobClosingDate": "2099-06-30T00:00:00Z"
+  },
+  {
+    "id": "11111111-2222-3333-4444-555555555555",
+    "parliamentNumber": null,
+    "title": "Petition of Sam Example on behalf of Pool Friends: Keep the local pool open\n",
+    "status": "Open",
+    "signatureCount": 200,
+    "lastModified": "2026-12-22T13:20:32.18Z",
+    "iobClosingDate": "2026-12-01T00:00:00Z"
+  },
+  {
+    "id": "11111112-2222-3333-4444-555555555555",
+    "parliamentNumber": null,
+    "title": "Petition of Jo Example and 32 others: Petition 1999/0022 of Jo Example and 32 others",
+    "status": "Reported",
+    "signatureCount": 10,
+    "lastModified": "2026-12-22T13:20:32.18Z",
+    "iobClosingDate": "1999-09-24T00:00:00Z"
+  }
+]
