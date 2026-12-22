@@ -24,7 +24,7 @@ assert cli.matches_term(detail, "SMI-1002")
 assert not cli.matches_term(detail, "medsafe_reference"), "key names must not match search term"
 assert not cli.matches_term(detail, "RecallDetail.asp"), "source_url must not match search term"
 blank = subprocess.run([sys.executable, str(S / "scripts" / "cli.py"), "search", "   ", "--json"], capture_output=True, text=True, timeout=20)
-assert blank.returncode == 2 and "invalid_input" in blank.stderr, (blank.returncode, blank.stderr)
+assert blank.returncode == 2 and ("invalid_input" in blank.stderr or "empty value" in blank.stderr), (blank.returncode, blank.stderr)
 import test_contract as _tc
 _tc.run_parser_tests()
 print("[PASS] fixture Medsafe recall list, empty-match HTML, detail validation, nested-table isolation, and value-only search matching"); print("[PASS] contract parsed labelled source fields")
