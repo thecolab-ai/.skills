@@ -229,7 +229,8 @@ def restoration(text, start):
 
 
 def read_alerts(details):
-    """Every alert that is a real notice, how a later one replaces it, whether it matched any notice, and the names it refers to that matched none."""
+    """Every alert that is a real notice, with four facts: how a later one replaces it, how a later one refers to an earlier
+    issue of it, whether it replaces any notice here, and the names it refers to that are not here."""
     alerts = []
     for link, text in details.items():
         try:
@@ -243,21 +244,30 @@ def read_alerts(details):
             alerts.append((link, alert))
     named = lambda alert: (alert.findtext(f'{CAP}sender'), alert.findtext(f'{CAP}identifier'))
     sent = lambda alert: when(alert.findtext(f'{CAP}sent')) or ''
-    found, matched, gone = {}, set(), {}
+    found, reissued, matched, gone = {}, {}, set(), {}
     for link, alert in alerts:
         kind = alert.findtext(f'{CAP}msgType')
         if kind not in ('Cancel', 'Update'):
             continue
-        about = dict.fromkeys(tuple(item.split(',')[:2]) for item in (alert.findtext(f'{CAP}references') or '').split())
-        gone[link] = [name[1] for name in about if len(name) == 2]
-        for other, older in alerts:
-            # An operator can send a notice again under the same name, so only an earlier one is replaced.
-            if other != link and named(older) in about and sent(older) <= sent(alert):
+        gone[link] = []
+        # Each reference is "sender,identifier,time sent".
+        for sender, name, *issued in dict.fromkeys(tuple(item.split(',')) for item in (alert.findtext(f'{CAP}references') or '').split() if ',' in item):
+            issue = min(when(issued[0]) or sent(alert), sent(alert)) if issued else sent(alert)
+            here = False
+            for other, older in alerts:
+                if other == link or named(older) != (sender, name):
+                    continue
+                if sent(older) <= issue:
+                    here = True
+                    if found.get(other) != 'Cancel':
+                        found[other] = kind
+                else:  # An operator can send a notice again under the same name. That newer issue still stands.
+                    reissued[other] = kind
+            if here:
                 matched.add(link)
-                gone[link] = [name for name in gone[link] if name != named(older)[1]]
-                if found.get(other) != 'Cancel':
-                    found[other] = kind
-    return [(link, alert, found.get(link), link in matched, gone.get(link, [])) for link, alert in alerts]
+            else:
+                gone[link].append(name)
+    return [(link, alert, found.get(link), reissued.get(link), link in matched, gone.get(link, [])) for link, alert in alerts]
 
 
 def parse_cap(utility, payload, meta, now):
@@ -266,7 +276,7 @@ def parse_cap(utility, payload, meta, now):
     if len(links) > len(payload['details']):
         meta['partial_note'] = f'{len(links)} notices listed; only the first {len(payload["details"])} were read.'
     rows = []
-    for link, alert, replaced_by, matched, gone in read_alerts(payload['details']):
+    for link, alert, replaced_by, reissued, matched, gone in read_alerts(payload['details']):
         info = alert.find(f'{CAP}info')
         cancels = alert.findtext(f'{CAP}msgType') == 'Cancel'
         if replaced_by == 'Update' or (cancels and matched and not gone):
@@ -276,7 +286,7 @@ def parse_cap(utility, payload, meta, now):
             about = ', '.join(gone)
             rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), 'cancelled', source_status='Cancel',
                              description=f'Cancels notice {about or "(not named)"}. The feed gives no other details.',
-                             planned=None, updated=alert.findtext(f'{CAP}sent')))
+                             planned=None, updated=alert.findtext(f'{CAP}sent'), cancels=gone))
             continue
         if info is None:
             raise ValueError('CAP alert layout changed')
@@ -299,6 +309,10 @@ def parse_cap(utility, payload, meta, now):
         elif status == 'unknown':
             notes['status_note'] = ('Still in the operator\'s feed, but its estimated restoration time has passed. The feed does not say if power is back.' if end
                                     else 'Its start time has passed and the notice gives no restoration time this tool can read.')
+        if reissued and not cancels and not replaced_by:
+            notes['status_note'] = ' '.join(filter(None, [notes.get('status_note'), f'A later {"cancellation" if reissued == "Cancel" else "update"} names an earlier issue of this notice, not this one.']))
+        if cancels:
+            notes['cancels'] = gone
         if date_only:
             notes['start_note'] = 'The operator gives midnight as the start of planned work, which may mean only the date. Work may start later that day.'
         rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), status, start=start, end=end,

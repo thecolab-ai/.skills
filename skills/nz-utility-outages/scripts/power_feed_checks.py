@@ -153,8 +153,10 @@ def run():
                                      f'<status>Actual</status><msgType>{kind}</msgType><references>{refers}</references>{info}</alert>')
         rows = parsed('waipa', feed)
         told[:] = [row['description'] for row in rows if row['source_status'] == 'Cancel']
+        named[:] = [row.get('cancels') for row in rows if row['id'] == '2']
+        noted[:] = [row['id'] for row in rows if 'earlier issue' in row.get('status_note', '')]
         return {row['id']: row['status'] for row in rows}
-    told = []
+    told, named, noted = [], [], []
     job = 'op,job-0,2026-12-20T10:00:00+13:00'
     assert alerts('Cancel', job) == {'0': 'cancelled', '1': 'unknown'}
     assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00') == {'0': 'unknown', '1': 'unknown', '2': 'cancelled'}
@@ -163,6 +165,15 @@ def run():
     for refers in (f'{job} op,gone,2026-12-01T10:00:00+13:00', f'op,gone,2026-12-01T10:00:00+13:00 {job}'):
         assert alerts('Cancel', refers) == {'0': 'cancelled', '1': 'unknown', '2': 'cancelled'}
         assert told == ['Cancels notice gone. The feed gives no other details.'], told
+    # Regression: a notice sent again under the same name was hidden by a cancellation of its earlier issue.
+    first = 'op,job-0,2026-12-20T09:00:00+13:00'
+    assert alerts('Cancel', f'{first} op,job-1,2026-12-20T10:00:00+13:00') == {'0': 'unknown', '1': 'cancelled', '2': 'cancelled'}
+    assert (named, noted) == ([['job-0']], ['0']), (named, noted)
+    # Regression: a cancellation with details of its own did not say which notices it cancels.
+    whole = next(iter(cap_payload()['details'].values()))
+    whole = whole[whole.index('<info>'):whole.index('</alert>')]
+    assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00 op,lost,2026-12-01T10:00:00+13:00', info=whole)['2'] == 'cancelled'
+    assert named == [['gone', 'lost']], named
     assert alerts('Cancel', f'{job} op,job-1,2026-12-20T10:00:00+13:00') == {'0': 'cancelled', '1': 'cancelled'}
     assert alerts('Ack', job) == {'0': 'unknown', '1': 'unknown'}
     block = next(iter(cap_payload()['details'].values()))

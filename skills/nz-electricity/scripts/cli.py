@@ -1296,7 +1296,8 @@ def combine_prices(better: list[dict[str, str]], other: list[dict[str, str]]) ->
 def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]]) -> tuple[list[dict[str, str]], list[str], bool, bool]:
     """The day's rows with the month file's, the day files read, whether another may exist but could not be read, and whether an interim price was used.
 
-    The final file is read first. The interim one is read only while a trading period still lacks a price.
+    The day files only fill gaps in the month file, which EMI publishes after them. The final one is read first, and
+    the interim one only while a trading period still lacks a price.
     """
     def keep(row: dict[str, str]) -> bool:
         return row.get("PointOfConnection", "").upper() == node and emi_date(row.get("TradingDate"), "trading date") == day
@@ -1307,11 +1308,8 @@ def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]
         found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS)
         unsure = unsure or doubt
         if source:
-            if url == interim_url:
-                interim = bool(priced_periods(found) - priced_periods(rows))
-                rows = combine_prices(rows, found)
-            else:
-                rows = combine_prices(found, rows)
+            interim = url == interim_url and bool(priced_periods(found) - priced_periods(rows))
+            rows = combine_prices(rows, found)
             sources.append(source)
         if all_priced(rows, day):
             return rows, sources, False, interim
@@ -1357,10 +1355,10 @@ def cmd_prices(args: argparse.Namespace) -> None:
             # The daily file can have this node even when the month file covers other nodes.
             day_rows, day_sources, unsure, interim = price_rows_from_day(node, day, month_day_rows)
             sources.extend(day_sources)
-            if not day_sources and not month_day_rows and day not in whole_days:
-                missing_sources.append(day.isoformat())
-            elif unsure or (month_unsure and not all_priced(day_rows, day)):
+            if unsure or (month_unsure and not all_priced(day_rows, day)):
                 unchecked.append(day.isoformat())
+            elif not day_sources and not month_day_rows and day not in whole_days:
+                missing_sources.append(day.isoformat())
             if interim:
                 interim_dates.append(day.isoformat())
             rows.extend(day_rows)
@@ -1405,7 +1403,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
     }
     warnings = []
     if missing_sources:
-        warnings.append("No price file could be read for: " + ", ".join(missing_sources[:10])
+        warnings.append("EMI has no price file for: " + ", ".join(missing_sources[:10])
                         + (f" and {len(missing_sources) - 10} more days" if len(missing_sources) > 10 else ""))
     if unchecked:
         warnings.append(f"Some or all prices for {node} are missing on these days, and a file that may have them could not be read. Try again later: "

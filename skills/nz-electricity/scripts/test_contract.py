@@ -659,7 +659,7 @@ def test_prices_say_what_is_missing() -> None:
             _fail_503(url)
         return _price_csv(*whole)
     data = json.loads(_run(["prices", "--node", "OTA2201", "--from", "2026-11-03", "--to", "2026-11-04", "--json"], daily)[1])
-    assert data["complete"] is False and data["missing_dates"] == ["2026-11-04"] and data["warnings"] == ["No price file could be read for: 2026-11-04"], data["warnings"]
+    assert data["complete"] is False and (data["missing_dates"], data["unchecked_dates"]) == ([], ["2026-11-04"]) and "Try again later: 2026-11-04" in data["warnings"][0], data["warnings"]
 
 
 def test_clock_changes_without_a_time_zone_database() -> None:
@@ -695,7 +695,7 @@ def test_prices_use_a_day_file_when_the_month_file_lacks_the_day() -> None:
     data = ask(day("2025-12-30") + day("2025-12-31", count=20), None, *both)
     assert data["count"] == 68 and data["missing_dates"] == [] and "2025-12-31 has 20 of 48" in data["warnings"][0], data["warnings"]
     data = ask(day("2025-12-30"), None, "--from", "2025-12-31")
-    assert data["warnings"] == ["No price file could be read for: 2025-12-31"], data["warnings"]
+    assert data["warnings"] == ["EMI has no price file for: 2025-12-31"], data["warnings"]
     # A complete day for another node still counts as a file read for the date.
     asked.clear()
     data = ask(day("2025-12-30", "BEN2201"), None, "--from", "2025-12-30")
@@ -707,14 +707,14 @@ def test_prices_try_daily_when_month_covers_only_another_node() -> None:
     date = "2025-12-31"
     other_node = [(date, str(period), "BEN2201", "200") for period in range(1, 49)]
     daily = [(date, str(period), "OTA2201", "100") for period in range(1, 49)]
-    for month in (other_node, [*other_node, (date, "1", "OTA2201", "90")]):
+    for month, average in ((other_node, 100), ([*other_node, (date, "1", "OTA2201", "90")], 99.79)):  # the month's own price wins
         def route(url: str) -> bytes:
             return _price_csv(*(month if "/ByMonth/" in url else daily))
 
         rc, out, err, seen = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], route)
         assert rc == 0, err
         data = json.loads(out)
-        assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, 100), (data["warnings"], seen)
+        assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, average), (data["warnings"], seen)
 
 
 def test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read() -> None:
@@ -758,9 +758,9 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
                   (others, rows(blank=(7,)), rows()), (others, others, rows()), ([], [], rows())):
         data = ask(*files)
         assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, 100), (data["warnings"], data["sources"])
-    # The final daily price wins, then the month's, then the interim one.
-    data = ask(rows(periods=(1, 2), price="50"), rows(periods=(1,), price="70"), rows(price="90"))
-    assert [row["dollars_per_mwh"] for row in data["prices"]] == [70, 50] + [90] * 46 and data["complete"] is True, data["warnings"]
+    # The month's price wins, then the final daily one, then the interim one: EMI publishes the month file last.
+    data = ask(rows(periods=(1,), price="50"), rows(periods=(1, 2), price="70"), rows(price="90"))
+    assert [row["dollars_per_mwh"] for row in data["prices"]] == [50, 70] + [90] * 46 and data["complete"] is True, data["warnings"]
     assert data["interim_dates"] == [date], data["interim_dates"]
     # Regression: with no final daily file, the interim price replaced the month's.
     for final in (None, _fail_503):
@@ -773,6 +773,15 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
     assert data["unchecked_dates"] == [date] and "Check the point of connection" not in " ".join(data["warnings"]), data["warnings"]
     assert "Check the point of connection" in " ".join(ask(None, others, None)["warnings"])
     assert ask(_fail_503, rows(), None)["complete"] is True
+    # Regression: a day whose files timed out was listed with the days EMI has no file for.
+    def two_days(url: str, down=_fail_503) -> bytes:
+        if url.endswith("_incomplete.csv"):
+            return _price_csv(*[("2026-01-01", str(n), "OTA2201", "100") for n in range(1, 49)])
+        return down(url) if "/ByMonth/" in url or url.endswith("20260102_FinalEnergyPrices.csv") else _fail_404(url)
+    for down, dates in ((_fail_503, ([], ["2026-01-02"])), (_fail_404, (["2026-01-02"], []))):
+        rc, out, err, _ = _run(["prices", "--node", "OTA2201", "--from", "2026-01-01", "--to", "2026-01-02", "--json"], lambda url: two_days(url, down))
+        data = json.loads(out)
+        assert (rc, data["missing_dates"], data["unchecked_dates"], data["complete"]) == (0, *dates, False), (err, data["warnings"])
     # Blank everywhere is still a gap, and an empty file is not proof that the node code is wrong.
     data = ask(rows(blank=(5,)), rows(blank=(5,)), rows(blank=(5,)))
     assert data["complete"] is False and "47 of 48" in data["warnings"][0], data["warnings"]
@@ -785,7 +794,7 @@ def test_prices_merge_monthly_and_daily_periods() -> None:
     month = [(date, str(period), "OTA2201", "100") for period in range(1, 48)]
     month += [(date, str(period), "BEN2201", "200") for period in range(1, 49)]
     last_period = (date, "48", "OTA2201", "120")
-    for daily, first_price in (([last_period], 100), ([(date, "01", "OTA2201", "110"), last_period], 110)):
+    for daily, first_price in (([last_period], 100), ([(date, "01", "OTA2201", "110"), last_period], 100)):
         def route(url: str) -> bytes:
             return _price_csv(*(month if "/ByMonth/" in url else daily))
 
