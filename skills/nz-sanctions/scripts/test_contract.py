@@ -102,6 +102,21 @@ class Sanctions(unittest.TestCase):
             self.assertIn("2026-12-10", str(output))
         self.assertEqual(self.run_cli("search", "Harmless Widgets Limited")[1]["meta"]["result"], "no match")
 
+    def test_listed_names_shorter_than_three_letters(self):
+        rows = self.sheets["Russia Sanctions Register"]
+        rostec = next(row for row in rows if "Rostec" in row.values())
+        name, alias, identifier = (next(c for r in rows for c, v in r.items() if v == heading)
+                                   for heading in ("First name", "Alias/Alternate Spellings", "Unique Identifier"))
+        rows += [{**rostec, name: "RT", alias: "Russia Today", identifier: "ENT-486"},
+                 {**rostec, name: "RT-Example Holding", alias: "", identifier: "ENT-X"},
+                 {**rostec, name: "A7 Example Settlements", alias: "Example; A7", identifier: "Ent-512"}]
+        for text in ("RT", "rt", "RT JSC"):
+            self.assertEqual(self.names(text), [("exact name or alias", "RT"), ("every word found", "RT-Example Holding")], text)
+        self.assertEqual(self.names("A7", "--type", "organisation"), [("exact name or alias", "A7 Example Settlements")])
+        for argv in (("AO",), ("R",), ("A8",), ("RT", "--type", "ship"), ("R\u0422",)):
+            code, payload = self.run_cli("search", *argv)
+            self.assertEqual((code, payload["results"]), (2, []), argv)
+
     def test_legal_form_words_do_not_match_everything(self):
         self.assertEqual(self.names("Widget Joint Stock Company"), [])
 

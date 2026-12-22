@@ -128,8 +128,6 @@ def search(args) -> tuple[list[dict], dict]:
     if not imo and (not re.search(r"[A-Za-z]", name) or re.search(r"(?i)\bimo(?:\b|[0-9])", name) and re.search(r"[0-9]", name)
                     or any(register.valid_imo(n) for n in re.findall(r"(?<![0-9])[0-9]{7}(?![0-9])", name))):
         raise InputError("this looks like a ship number that could not be read; give the 7 digits alone, and search the name separately")
-    if not imo and len("".join(register.tokens(name))) < 3:
-        raise InputError("give at least three letters of a name, or a 7-digit IMO number")
     if imo and args.type not in (None, "ship"):
         raise InputError("an IMO number can only match a ship")
     data, meta = load()
@@ -137,6 +135,10 @@ def search(args) -> tuple[list[dict], dict]:
         found = [{"match": "IMO number", **ship} for ship in data["ships"] if ship["imo"] == imo[1]]
     else:
         found = register.match_names([row for key in ([TYPES[args.type]] if args.type else TYPES.values()) for row in data[key]], name)
+        # Some listed names are this short (RT, A7). Any other short text is too little to report "no match" on.
+        if len("".join(register.tokens(name))) < 3 and not any(row["match"] == "exact name or alias" for row in found):
+            raise InputError(f"no {args.type or 'entry'} is listed under exactly {name!r}, which is too short to search further; "
+                             "give at least three letters of a name, or a 7-digit IMO number")
     for row in found:
         if row["kind"] == "person":
             row["note"] = PERSON_NOTE
@@ -256,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     if "--json" in argv:
         print(json.dumps(error_envelope(code, message, provenance(PAGE, PUBLISHER, licence=LICENCE), retry_after=retry_after), indent=2, ensure_ascii=False))
     else:
-        print(f"nz-sanctions: {message}. The register was not checked.", file=sys.stderr)
+        print(f"nz-sanctions: {message}. This is not clearance.", file=sys.stderr)
     return code
 
 

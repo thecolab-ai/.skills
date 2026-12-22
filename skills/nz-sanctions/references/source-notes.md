@@ -44,6 +44,9 @@ Closest first: exact name or alias (ignoring words such as Limited, JSC and Corp
 word found, start of a word, register name inside the name given, similar spelling. Names on the register are in Latin
 letters, so input holding any other letter is refused rather than reported as no match. So is a ship number mixed with a name.
 
+Two listed names have only two characters (`RT` and the alias `A7`). Text that short is answered only when it is exactly a
+listed name or alias; otherwise it is refused, not reported as no match.
+
 ## People
 
 Names, aliases, dates and places of birth, citizenships and descriptions are returned as MFAT publishes them. Where the
