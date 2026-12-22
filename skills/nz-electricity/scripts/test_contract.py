@@ -501,7 +501,7 @@ def test_a_frozen_em6_feed_is_not_current() -> None:
 
     def ask(command: str, when: str | None) -> tuple:
         price = {"timestamp": when, "trading_period": 1, "grid_zone_id": 2, "grid_zone_name": "Auckland", "price": 5}
-        carbon = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5}
+        carbon = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5, "nz_renewable": 98.9, "min_24hrs_gkwh": 20.2, "max_24hrs_gkwh": 29.3}
         body = json.dumps({"items": [carbon if command == "carbon" else price]}).encode()
         data, text = (_run([*command.split(), *extra], lambda u: body) for extra in (["--json"], []))
         assert (data[0], text[0]) == (0, 0), (data, text)
@@ -514,6 +514,27 @@ def test_a_frozen_em6_feed_is_not_current() -> None:
         for when, words in ((at(24), "24 hours old"), (at(24, ""), "24 hours old"), (at(120), "5 days old"), ("soon", "can't be read"), (at(0.6)[:10], "no time of day"), (None, "no time")):
             data, text = ask(command, when)
             assert data["complete"] is False and words in data["warnings"][0] and "WARNING" in text and words in text, (command, when, data)
+
+
+def test_carbon_says_which_figures_are_missing() -> None:
+    """Regression: a reading with no renewable percentage was complete, and the text said "None%"."""
+    when = (FAKE_NOW_UTC - dt.timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    whole = {"timestamp": when, "trading_period": 1, "nz_carbon_gkwh": 21.5, "nz_renewable": 98.9, "min_24hrs_gkwh": 20.2, "max_24hrs_gkwh": 29.3}
+
+    def ask(*items: dict) -> tuple:
+        body = json.dumps({"items": items}).encode()
+        data, text = (_run(["carbon", *extra], lambda u: body) for extra in (["--json"], []))
+        assert (data[0], text[0]) == (0, 0), (data, text)
+        return json.loads(data[1]), text[1]
+
+    assert ask(whole, whole)[0]["complete"] is True
+    for value in (None, "", "n/a"):
+        data, text = ask({**whole, "nz_renewable": value})
+        assert data["complete"] is False and "renewable percentage" in data["warnings"][0], data
+        assert "Renewable generation: not given" in text and "WARNING" in text and "21.5" in text and "None" not in text, text
+    data, text = ask({"timestamp": when, "nz_carbon_gkwh": 21.5})
+    assert "24-hour low" in data["warnings"][0] and "None" not in text, (data, text)
+    assert "earlier readings" in ask(whole, {**whole, "nz_renewable": None})[0]["warnings"][0]
 
 
 def test_demand_says_which_periods_are_missing() -> None:
@@ -589,6 +610,7 @@ def main() -> int:
     test_no_em6_readings_is_a_failure()
     test_spot_shows_which_prices_are_old_or_missing()
     test_a_frozen_em6_feed_is_not_current()
+    test_carbon_says_which_figures_are_missing()
     test_demand_says_which_periods_are_missing()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_rate_limited_outage_feed_exits_4()

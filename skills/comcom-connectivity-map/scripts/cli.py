@@ -426,7 +426,17 @@ def read_shared_strings(zf: zipfile.ZipFile) -> list[str]:
     return strings
 
 
-def parse_sheet_rows(sheet_xml: bytes, shared: list[str]) -> list[list[str]]:
+def percent_styles(zf: zipfile.ZipFile) -> set[str]:
+    """Ids of the cell styles that show a number as a percentage."""
+    if "xl/styles.xml" not in zf.namelist():
+        return set()
+    root = ET.fromstring(zf.read("xl/styles.xml"))
+    formats = {"9": "0%", "10": "0.00%"}  # built into Excel, so never listed in the file
+    formats.update({n.attrib.get("numFmtId", ""): n.attrib.get("formatCode", "") for n in root.findall("a:numFmts/a:numFmt", XLSX_NS)})
+    return {str(i) for i, style in enumerate(root.findall("a:cellXfs/a:xf", XLSX_NS)) if "%" in formats.get(style.attrib.get("numFmtId", ""), "")}
+
+
+def parse_sheet_rows(sheet_xml: bytes, shared: list[str], percent: set[str] | None = None) -> list[list[str]]:
     root = ET.fromstring(sheet_xml)
     rows: list[list[str]] = []
     for row_node in root.findall(".//a:sheetData/a:row", XLSX_NS):
@@ -437,6 +447,8 @@ def parse_sheet_rows(sheet_xml: bytes, shared: list[str]) -> list[list[str]]:
             while len(row) < col:
                 row.append("")
             value = cell_value(cell, shared)
+            if value and cell.attrib.get("t", "n") == "n" and cell.attrib.get("s", "0") in (percent or ()):
+                value += PERCENT_MARK
             row.append(value)
         rows.append(row)
     return rows
@@ -539,14 +551,18 @@ def print_human(payload: dict[str, Any]) -> None:
         for row in payload.get("providers", []):
             print("  - " + "; ".join(f"{k}: {v}" for k, v in row.items() if v))
     elif command == "series":
-        print(f"  Published {payload['published']}; latest year {payload['latest_data']}. {payload['period_note']}")
+        print(f"  Published {payload['published']}; latest figure {payload['latest_data'] or 'none in the years asked for'}. {payload['period_note']}")
         for item in payload["series"]:
             print(f"  {item['code']} {item['statistic']} ({item['unit']})")
             for value in item["values"]:
                 shown = value["missing_reason"] if value["value"] is None else f"{value['value']:,}"
                 print(f"    {value['year']}: {shown}")
-            if item["notes"]:
-                print(f"    Note: {item['notes']}")
+            for note in (item.get("unit_note"), item["notes"]):
+                if note:
+                    print(f"    Note: {note}")
+        for line in [*(f"WARNING: {w}" for w in payload["warnings"]), payload.get("code_note")]:
+            if line:
+                print(f"  {line}")
         if payload.get("range_note"):
             print(f"  {payload['range_note']}")
         if payload["returned"] < payload["total"]:
@@ -575,6 +591,7 @@ SERIES_TOPICS: dict[str, tuple[str, ...]] = {
     "5g": ("B-NC5.1", "B-NC5.2"),
     "data": ("A-T1", "B-T1.3", "B-T2.3", "B-T3.3"),
 }
+PERCENT_MARK = "\0%"  # added to a number the sheet shows as a percentage: 0.6 there reads 60%
 YEAR_HEADER = re.compile(r"(?:19|20)\d{2}/\d{2}")
 
 
@@ -599,6 +616,7 @@ def workbook_sheets(body: bytes, source_url: str) -> dict[str, list[list[str]]]:
         with zipfile.ZipFile(BytesIO(body)) as zf:
             members = set(zf.namelist())
             shared = read_shared_strings(zf)
+            percent = percent_styles(zf)
             targets = {
                 rel.attrib.get("Id"): rel.attrib.get("Target", "")
                 for rel in ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
@@ -608,7 +626,7 @@ def workbook_sheets(body: bytes, source_url: str) -> dict[str, list[list[str]]]:
                 target = resolve_xlsx_target(
                     targets.get(sheet.attrib.get(OFFICE_REL), ""), members, source_url=source_url
                 )
-                sheets[sheet.attrib.get("name", "").strip()] = parse_sheet_rows(zf.read(target), shared)
+                sheets[sheet.attrib.get("name", "").strip()] = parse_sheet_rows(zf.read(target), shared, percent)
             return sheets
     except (zipfile.BadZipFile, ET.ParseError, KeyError, UnicodeDecodeError, zlib.error) as exc:
         raise SkillError(
@@ -653,7 +671,7 @@ def respondents_fallback() -> tuple[list[dict[str, str]], dict[str, str]]:
 
 def series_value(raw: str) -> tuple[float | int | None, str | None]:
     """Return (number, None), or (None, reason) when the cell holds no number."""
-    text = raw.strip()
+    text = raw.removesuffix(PERCENT_MARK).strip()
     if not text:
         return None, "not published for this year"
     try:
@@ -665,13 +683,15 @@ def series_value(raw: str) -> tuple[float | int | None, str | None]:
     return (int(number) if number.is_integer() else number), None
 
 
-def series_unit(statistic: str, definition: str, values: list[float | int]) -> str:
-    """The sheet has no unit column, so read it from the name and definition, and say so when neither tells."""
+def series_unit(statistic: str, definition: str, values: list[float | int], percent: bool = False) -> str:
+    """The sheet has no unit column, so read it from the name, definition and number format, and say so when none tells."""
     low, meaning = statistic.lower(), definition.lower()
     if "coverage by population" in low:
         return "share of population, 0 to 1"
     if "coverage by land" in low:
         return "share of land area, 0 to 1"
+    if percent:
+        return "share, 0 to 1 (0.38 is 38%)"
     if "percentage" in low or re.match(r"(?:total )?percent", meaning):
         return "share, 0 to 1 (0.38 is 38%)" if all(0 <= v <= 1 for v in values) else "percent"
     if "(in mbps)" in low:
@@ -708,15 +728,25 @@ def parse_series(rows: list[list[str]], source_url: str) -> list[dict[str, Any]]
         cell = lambda i: row[i].strip() if i < len(row) else ""  # noqa: E731
         if not cell(0) or not cell(name_col):
             continue
-        values = []
+        values, shown_as_percent = [], []
         for index, year in years:
             number, missing = series_value(cell(index))
+            if number is not None:
+                shown_as_percent.append(cell(index).endswith(PERCENT_MARK))
             values.append({"year": year, "value": number, **({"missing_reason": missing} if missing else {})})
+        figures = [v["value"] for v in values if v["value"] is not None]
+        percent = bool(figures) and all(shown_as_percent)
+        conflict = None
+        if percent and not series_unit(cell(name_col), cell(def_col), figures).startswith("share"):
+            conflict = "The workbook shows these figures as percentages, but its definition doesn't describe a percentage. Say so when giving them."
+        elif any(shown_as_percent) and not percent:
+            conflict = "The workbook shows only some of these figures as percentages, so the unit may change between years."
         records.append(
             {
                 "code": cell(0),
                 "statistic": cell(name_col),
-                "unit": series_unit(cell(name_col), cell(def_col), [v["value"] for v in values if v["value"] is not None]),
+                "unit": series_unit(cell(name_col), cell(def_col), figures, percent),
+                **({"unit_note": conflict} if conflict else {}),
                 "definition": cell(def_col),
                 "notes": cell(notes_col) or None,
                 "values": values,
@@ -763,6 +793,18 @@ def cmd_series(args: argparse.Namespace) -> int:
         if not chosen[0]["values"]:
             raise SkillError(f"The latest year published is {latest}.", code="invalid_input")
     total = len(chosen)
+    warnings = []
+    for record in chosen:
+        dated = [v["year"] for v in record["values"] if v["value"] is not None]
+        record["latest_data"] = dated[-1] if dated else None
+        name = f"{record['code']} {record['statistic']}"
+        if not dated:
+            warnings.append(f"{name}: no figure in the years asked for ({record['values'][-1]['missing_reason']})")
+        elif dated[-1] != latest:
+            warnings.append(f"{name}: no figure after {dated[-1]} ({record['values'][-1]['missing_reason']})")
+    shown = chosen[: args.limit]
+    warnings = warnings[:20] + ([f"and {len(warnings) - 20} more series: see each one's latest_data"] if len(warnings) > 20 else [])
+    repeated = sorted({r["code"] for r in chosen if sum(o["code"] == r["code"] for o in chosen) > 1})
     early = args.from_year is not None and args.from_year < int(first[:4]) + 1
     payload = {
         "status": "ok",
@@ -773,14 +815,17 @@ def cmd_series(args: argparse.Namespace) -> int:
         "licence": LICENCE,
         "retrieved_at": fetched_at().replace("+00:00", "Z"),
         "published": link["published"] or None,
-        "latest_data": latest,
+        "latest_data": max((r["latest_data"] for r in shown if r["latest_data"]), default=None),
+        "workbook_latest_year": latest,
         "period_note": "Years end 30 June; subscriber counts are as at 30 June. Most answers are rounded by the source.",
         "note": "National totals only. Codes and definitions change between years, so read notes. 'Confidential' is the source's word for a withheld value.",
         "total": total,
         "returned": min(total, args.limit),
-        "complete": total <= args.limit and not early,
+        "complete": total <= args.limit and not early and not warnings,
+        "warnings": warnings,
+        **({"code_note": f"The source uses the same code for different series: {', '.join(repeated)}. Go by the name."} if repeated else {}),
         **({"range_note": f"INCOMPLETE: the workbook starts at {first}, so earlier years asked for are not in the answer."} if early else {}),
-        "series": chosen[: args.limit],
+        "series": shown,
     }
     emit(payload, args.json)
     return 0

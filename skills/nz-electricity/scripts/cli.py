@@ -709,6 +709,14 @@ def cmd_carbon(args: argparse.Namespace) -> None:
     need_reading(items[:1], "nz_carbon_gkwh", "/current_carbon_intensity/")  # newest first
     newest = items[0].get("timestamp")
     stale = em6_age_warning(newest) if newest else "EM6 gives no time for this reading, so it may be old"
+    warnings = [stale] if stale else []
+    wanted = {"nz_renewable": "renewable percentage", "min_24hrs_gkwh": "24-hour low", "max_24hrs_gkwh": "24-hour high"}
+    absent = [label for key, label in wanted.items() if as_float(items[0].get(key)) is None]
+    if absent:
+        warnings.append("EM6 gives no figure in the newest reading for: " + ", ".join(absent))
+    gaps = [str(item.get("timestamp") or "no time") for item in items[1:] if any(as_float(item.get(key)) is None for key in ("nz_carbon_gkwh", "nz_renewable"))]
+    if gaps:
+        warnings.append("EM6 gives no carbon or renewable figure in the earlier readings at: " + ", ".join(gaps))
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",
@@ -716,8 +724,8 @@ def cmd_carbon(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "readings": items,
         "latest_timestamp": newest or None,
-        "complete": not stale,
-        "warnings": [stale] if stale else [],
+        "complete": not warnings,
+        "warnings": warnings,
     }
     emit(data, args.json, render_carbon)
 
@@ -2224,13 +2232,17 @@ def render_carbon(data: dict[str, Any]) -> str:
     if not readings:
         return "No carbon intensity readings returned."
     latest = readings[0]
+
+    def given(key: str, unit: str = "") -> str:
+        return "not given" if as_float(latest.get(key)) is None else f"{latest[key]}{unit}"
+
     lines = [
         f"EM6 current carbon intensity ({data.get('elapsed_ms')} ms)",
-        f"Timestamp: {latest.get('timestamp') or 'not given'}  TP{latest.get('trading_period')}",
+        f"Timestamp: {latest.get('timestamp') or 'not given'}  TP{latest.get('trading_period') or ' not given'}",
         *(f"WARNING: {warning}" for warning in data.get("warnings") or []),
         f"Carbon intensity: {latest.get('nz_carbon_gkwh')} gCO2/kWh",
-        f"Renewable generation: {latest.get('nz_renewable')}%",
-        f"24h range: {latest.get('min_24hrs_gkwh')} - {latest.get('max_24hrs_gkwh')} gCO2/kWh",
+        f"Renewable generation: {given('nz_renewable', '%')}",
+        f"24h range: {given('min_24hrs_gkwh')} - {given('max_24hrs_gkwh')} gCO2/kWh",
     ]
     return "\n".join(lines)
 

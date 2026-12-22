@@ -314,13 +314,16 @@ def make_book(sheets: dict[str, list[list[str]]]) -> bytes:
     with zipfile.ZipFile(out, "w") as zf:
         tags = "".join(f'<sheet name="{n}" sheetId="{i}" r:id="r{i}"/>' for i, n in enumerate(sheets, 1))
         zf.writestr("xl/workbook.xml", f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>{tags}</sheets></workbook>')
+        zf.writestr("xl/styles.xml", f'<styleSheet xmlns="{main}"><numFmts><numFmt numFmtId="170" formatCode="0.0%"/></numFmts>'
+                    '<cellXfs><xf numFmtId="0"/><xf numFmtId="9"/><xf numFmtId="170"/></cellXfs></styleSheet>')
         rels = "".join(f'<Relationship Id="r{i}" Target="worksheets/sheet{i}.xml"/>' for i in range(1, len(sheets) + 1))
         zf.writestr("xl/_rels/workbook.xml.rels", f"<Relationships>{rels}</Relationships>")
         for i, rows in enumerate(sheets.values(), 1):
             xml = ""
             for r, row in enumerate(rows, 1):
                 cells = "".join(
-                    f'<c r="{chr(65 + c)}{r}" t="inlineStr"><is><t>{v}</t></is></c>' for c, v in enumerate(row) if v
+                    f'<c r="{chr(65 + c)}{r}" s="{2 if v[-1] == "~" else 1}"><v>{v[:-1]}</v></c>' if v[-1] in "%~"  # 0.6% is 0.6 shown as 60%
+                    else f'<c r="{chr(65 + c)}{r}" t="inlineStr"><is><t>{v}</t></is></c>' for c, v in enumerate(row) if v
                 )
                 xml += f'<row r="{r}">{cells}</row>'
             zf.writestr(f"xl/worksheets/sheet{i}.xml", f'<worksheet xmlns="{main}"><sheetData>{xml}</sheetData></worksheet>')
@@ -416,6 +419,33 @@ class ProvidersAndSeriesTests(unittest.TestCase):
         data = self.run_main("series", "--topic", "satellite", "--from", "2010")[1]
         self.assertFalse(data["complete"])
         self.assertIn("starts at 2022/23", data["range_note"])
+
+    def test_figures_shown_as_percentages_are_shares(self) -> None:
+        # Regression: ISP-1124 says "Total number" but holds 60%, 1.7% and 2.58%; its unit was "not stated".
+        rows = SERIES["Time Series"]
+        self.series_book = make_book({"Time Series": [*rows[:3], ["I-1", "Business connections under 20GB", "Total number of connections", "0.6%", "0.017~", "0.0258~"],
+                                                      ["I-2", "Business connections", "Total number of connections", "0.6%", "", "12"],
+                                                      ["I-3", "Lines under 10Mbps", "Percent of connections", "0.6%", "0.5%", "0.4%"]]})
+        one, two, three = (self.run_main("series", "--code", code)[1]["series"][0] for code in ("I-1", "I-2", "I-3"))
+        self.assertEqual(([v["value"] for v in one["values"]], one["unit"][:13]), ([0.6, 0.017, 0.0258], "share, 0 to 1"))
+        self.assertIn("definition doesn't describe a percentage", one["unit_note"])
+        self.assertIn("only some", two["unit_note"])
+        self.assertNotIn("unit_note", three)
+
+    def test_a_series_without_a_current_figure_is_not_complete(self) -> None:
+        # Regression: a series whose only cell was blank came back complete, dated to the workbook's last year.
+        rows = SERIES["Time Series"]
+        self.series_book = make_book({"Time Series": [*rows, ["A-1", "Dial-up lines", "Number of lines", "50", "40"], ["B-S9", "Another eSIM count", "Number", "", "", "7"]]})
+        data = self.run_main("series", "--code", "A-1", "--from", "2025")[1]
+        self.assertEqual((data["complete"], data["latest_data"], data["workbook_latest_year"]), (False, None, "2024/25"))
+        self.assertIn("not published for this year", data["warnings"][0])
+        data = self.run_main("series", "--code", "A-1")[1]
+        self.assertEqual((data["complete"], data["latest_data"]), (False, "2023/24"))
+        self.assertIn("no figure after 2023/24", data["warnings"][0])
+        data = self.run_main("series", "--search", "eSIM")[1]
+        self.assertEqual((data["complete"], data["latest_data"], len(data["warnings"])), (False, "2024/25", 1))
+        self.assertIn("Confidential", data["warnings"][0])
+        self.assertIn("B-S9", data["code_note"])
 
     def test_series_units(self) -> None:
         # Regression: shares, speeds and revenue were all labelled as counts.
