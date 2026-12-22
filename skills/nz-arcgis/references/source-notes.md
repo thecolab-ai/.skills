@@ -4,7 +4,7 @@ Primary source: https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/servic
 
 Authentication: none
 
-Last verified: 2026-10-08
+Last verified: 2026-12-22
 
 Outbound hosts and exact roots:
 
@@ -22,10 +22,51 @@ Outbound hosts and exact roots:
 - ccc: https://gis.ccc.govt.nz/server/rest/services
 - gns: https://gis.gns.cri.nz/server/rest/services
 - herenga: https://maps.herengaanuku.govt.nz/maps/rest/services
-- mfe: https://arcgis.mfe.govt.nz/server1/rest/services
+- mfe: https://arcgis.mfe.govt.nz/server1/rest/services, https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted
 - moe: https://services9.arcgis.com/ygJ1AFEQ1sNGJz4H/arcgis/rest/services
 - health: https://services2.arcgis.com/9V7Qc4NIcvZBm0io/arcgis/rest/services
 - mbie: https://services-ap1.arcgis.com/0380iqO8xVVhk66v/arcgis/rest/services
+
+Reviewed layers only (`reviewed_only` in `orgs.json`), added 22 December 2026:
+
+- ashburton: https://services9.arcgis.com/NytpEGq96Tbi1rIl/arcgis/rest/services, https://gis.adc.govt.nz/server/rest/services
+- boprc: https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services
+- clutha: https://gis.cluthadc.govt.nz/arcgis/rest/services
+- ecan: https://gis.ecan.govt.nz/arcgis/rest/services, https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services, https://gis1.ecan.govt.nz/arcgis/rest/services
+- es: https://maps.es.govt.nz/server/rest/services
+- fenz: https://services1.arcgis.com/dcVyucRsXCQAi3GL/arcgis/rest/services, https://utility.arcgis.com/usrsvcs/servers/b381ba9bdd4046c2b71a6b1a1e39da78/rest/services
+- gdc: https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services
+- geonet: https://services2.arcgis.com/X3qSy0bYVFfbfwMe/arcgis/rest/services
+- hbrc: https://services1.arcgis.com/hWByVnSkh6ElzHkf/arcgis/rest/services, https://gis.hbrc.govt.nz/server/rest/services
+- horizons: https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services
+- hurunui: https://services.arcgis.com/yz3Bly07x1dczMks/arcgis/rest/services
+- hutt: https://services1.arcgis.com/DlsnLEhGfXazS5Er/arcgis/rest/services
+- kaipara: https://services9.arcgis.com/DUYVFPAJ5YcaFDs0/arcgis/rest/services
+- manawatu: https://services9.arcgis.com/CzWZ8m5FuciqBibe/arcgis/rest/services
+- marlborough: https://gis.marlborough.govt.nz/server/rest/services
+- mpi: https://services2.arcgis.com/28amRQMPTiEvaF1p/arcgis/rest/services, https://geospatial.mpi.govt.nz/portal/rest/services
+- ncc: https://services1.arcgis.com/Y4k7lyf2XTGeQC6V/arcgis/rest/services
+- nema: https://services5.arcgis.com/cJn6oR1QqErYBL5d/arcgis/rest/services
+- npdc: https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services
+- nrc: https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services
+- orc: https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services
+- pncc: https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services
+- qldc: https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services
+- rotorua: https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services, https://gis.rdc.govt.nz/server/rest/services
+- selwyn: https://gis.selwyn.govt.nz/arcgis/rest/services
+- southlanddc: https://services7.arcgis.com/XzQIGWOKjRuVk0Xy/arcgis/rest/services
+- tararua: https://services-ap1.arcgis.com/ry1jWJjaLhqVCFK6/arcgis/rest/services
+- taupo: https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services
+- tcdc: https://services5.arcgis.com/MYtLmLEStmKgdmln/arcgis/rest/services
+- trc: https://services.arcgis.com/MMPHUPU6MnEt0lEK/arcgis/rest/services
+- waimakariri: https://gisservices.waimakariri.govt.nz/arcgis/rest/services
+- waipa: https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services
+- wairarapa: https://services.arcgis.com/A7cbKwgfOOpgi0u0/arcgis/rest/services
+- waitaki: https://services6.arcgis.com/18uRagbQ26OU6noY/arcgis/rest/services
+- wastenet: https://services3.arcgis.com/v5RzLI7nHYeFImL4/arcgis/rest/services
+- wdc: https://services1.arcgis.com/RfTgcgHraFPg7Fq4/arcgis/rest/services
+- whakatane: https://services7.arcgis.com/j6iZKHlCHnF3lABj/arcgis/rest/services
+- wrc: https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services
 
 The runtime registry, `orgs.json`, permits exact HTTPS host/path pairs. ArcGIS Online roots include the tenant ID; Enterprise roots include the specific REST services path. It deliberately does not trust all tenants on an ArcGIS host. Public service discovery includes MapServer, FeatureServer and ImageServer, while feature count/query commands require a numeric MapServer/FeatureServer layer. `describe` additionally accepts service URLs for metadata.
 
@@ -47,7 +88,7 @@ The existing `wcc-arcgis-nz` skill remains unchanged, including its wider legacy
 
 `layers-auckland.json` is generated from `skills/nz-data-catalogue/data/catalogue.json.gz` (derived from `akl-catalogue-v4.json`), from non-duplicate A/B catalogue rows marked `Covers Auckland: yes`. It contains 167 unique FeatureServer/MapServer layer URLs with live metadata checks; repeated URLs merge problem tags and caveats. National layers covering Auckland are included. Each record retains the catalogue ID, licence and caveat, source URL, publisher, probe date and published edit timestamp where available. The original catalogue freshness label is separate (`catalogue_latest_data`).
 
-`curation-exclusions.json` records omitted candidates. These include non-layer tile URLs and private/third-party/other unverified tenants. Tiled PC78/PC120 maps and scene/raster services are not feature extracts. An accessible directory does not establish a universal licence, source completeness or authority for every record: retain layer-specific caveats and unknown licences as absent fields, with placeholder text in `licence_note`. Curated `retrieved_at` and `verified_at` retain the actual metadata probe time. Catalogue envelope retrieval time is its maximum verified probe timestamp. `orgs` uses the repository registry URL and the maximum applicable timestamp in `verification.json`; it makes no network request. NEMA is excluded because the only selected layer requires permission for public release.
+`curation-exclusions.json` records omitted candidates. These include non-layer tile URLs and private/third-party/other unverified tenants. Tiled PC78/PC120 maps and scene/raster services are not feature extracts. An accessible directory does not establish a universal licence, source completeness or authority for every record: retain layer-specific caveats and unknown licences as absent fields, with placeholder text in `licence_note`. Curated `retrieved_at` and `verified_at` retain the actual metadata probe time. Catalogue envelope retrieval time is its maximum verified probe timestamp. `orgs` uses the repository registry URL and the maximum applicable timestamp in `verification.json`; it makes no network request. NEMA's alert-history layer stays excluded because it requires permission for public release; its tsunami evacuation map is a separate, reviewed layer.
 
 ## Bounds and output
 
@@ -74,4 +115,42 @@ Files in `tests/fixtures/` were captured from public metadata, service directori
 
 [Additional source selection](layers-nz.md) documents 28 records from 21 catalogue rows. `layers --curated nz` combines them with the 167 original Auckland records; `layers --curated akl` retains its existing selection. Additional records and their metadata/count verification timestamps are in `layers-nz.json`; failures and deferred HTML/imagery sources are in `more-layer-exclusions.json`. Watercare water/wastewater pipes (S0277/S0278) and Council validated landslides (S0402) were already in the original selection and remain available.
 
-Robots checks: Christchurch and Watercare returned 404 for robots.txt, tiles.arcgis.com returned 404, the ArcGIS Online services hosts returned 403, and Dunedin's apps host returned a generic unavailable-page HTML rather than robot rules. Only documented REST API requests were used on these sources; there was no HTML data scraping. The tiled image host returned a universal Disallow rule, so DEM/DSM probes and identify support are deferred. Flooded's public landing page embeds Survey123; its Council launch announcement describes submissions as private. No contact details or user submissions are stored in this skill's fixtures or reference files; all new parser fixture values are synthetic.
+Robots checks: Christchurch and Watercare returned 404 for robots.txt, tiles.arcgis.com returned 404, the ArcGIS Online services hosts returned 403, and Dunedin's apps host returned a generic unavailable-page HTML rather than robot rules. Only documented REST API requests were used on these sources; there was no HTML data scraping. The tiled image host returned a universal Disallow rule, so Auckland DEM/DSM is not read, including by `identify`. Flooded's public landing page embeds Survey123; its Council launch announcement describes submissions as private. No contact details or user submissions are stored in this skill's fixtures or reference files; all new parser fixture values are synthetic.
+
+## Names and field review
+
+Rule, enforced in `scripts/field_policy.py` and `layer_rule` in `scripts/cli.py`:
+
+1. A layer in `reviewed-layers.json` returns only its `fields`. The same list limits `--fields`, `--where`, `--group-by`, `--sum`, `describe` and image attributes.
+2. An organisation with `reviewed_only` refuses every other layer before any request.
+3. For the older organisations, a layer is refused if its service, layer or field names look like a consent, permit, property, grave or person record and it has no review.
+4. Staff-name fields are dropped everywhere.
+
+Why layer names count, not just field names: names were found in ordinary fields. Examples are Queenstown-Lakes `DESCRIPTION`, Northland `AuthorisationName`, Horizons `ATH_NAME`, Auckland Transport `PrincipalOrganisation` and contaminated-site names. Taranaki, Bay of Plenty and Queenstown-Lakes consent layers have no field whose name gives it away.
+
+Before 22 December 2026 this skill returned names from three layers it already listed: Auckland stormwater consents (holder and officer), Auckland Transport roadworks (applicant) and Watercare Central Interceptor activities (contact). Those fields are now withheld.
+
+To add a layer: read its distinct values, not just its field names. Approve categories, dates, sizes and place names. Leave out free text, addresses, legal descriptions, and consent or application numbers, which lead to the holder through public registers. Record the licence as the item states it, or "Not stated". Check whether one consent fills several rows; if so set `repeated_rows` and `sum_allowed: false`. Add an entry to `reviewed-layers.json`, a row to `layers-reviewed.md`, and the root to `orgs.json` with `reviewed_only`.
+
+The review is of field meaning on one day. A publisher could later put a name in an approved category field.
+
+## Added 22 December 2026
+
+- Robots: the new council and MPI map servers returned 404 or an error for robots.txt. ArcGIS Online hosts returned 403 as before, and `utility.arcgis.com` returned an HTML page with no rules.
+- Hawke's Bay (`gis.hbrc.govt.nz`) and Clutha answer only from New Zealand addresses. Elsewhere they time out, which is `request_failed`.
+- FENZ fire seasons come through ArcGIS Online's public proxy for item `b381ba9bdd4046c2b71a6b1a1e39da78`. No token is used. If the address changes, resolve it from that item.
+- Coverage for council layers is checked against Stats NZ's 2026 meshblock areas. Other layers use the published extent, converted locally from NZTM or Web Mercator. Both cost at most one extra request, and only when a layer returns nothing.
+- Climate projections (`identify`): `variable_name` includes FD frost days, GDD5 and GDD10 growing degree days, TX25 and TX30 hot days, PR rainfall, DD1mm dry days, PEDsrad drought deficit, T mean temperature and sfcWind wind. `scenario` is ssp126, ssp245 or ssp370. `future_period` is fp2021-2040, fp2041-2060, fp2080-2099, or a warming level wl1.5, wl2 or wl3. `annual_or_season` is ANN, DJF, MAM, JJA or SON. `data_type` is change_data or base_data. An unfiltered read covers over 3,000 rasters and times out.
+
+Left out:
+
+| Source | Reason |
+|---|---|
+| Tasman District (`gispublic.tasman.govt.nz`), Porirua's map server, Top of the South Maps | robots.txt disallows all automated access |
+| Whakatāne freedom camping | item says "For use by Whakatane District Council staff." |
+| Rangitīkei plan zones and rates | data terms require permission |
+| MPI erosion susceptibility | "Externally owned data, see Landcare Research NZ Ltd"; reuse terms unclear |
+| Eagle Technology copies of land cover and school zones | terms tie use to ArcGIS software |
+| Cemetery and burial records | named individuals; no stated licence |
+| Property rating layers for Taranaki, New Plymouth and Lower Hutt | not reviewed here; belong with property rates |
+| Nelson camping layer | holds seven campgrounds and dump stations, not bylaw areas |

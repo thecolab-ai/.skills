@@ -1,0 +1,50 @@
+{
+ "rural-land": {
+  "description": "Rural land use (LUCAS 1989 to 2020) at a point, and named rivers and streams near it",
+  "note": "Land use is the 2020 map, not current stock or crop. River lines come from Topo50: small drains are missing.",
+  "layers": [
+   {"url": "https://arcgis.mfe.govt.nz/server1/rest/services/Unrestricted/MfE_LUCAS_LUM_NZ_Mainland_2020_v005_feature/FeatureServer/0", "distance": 0},
+   {"url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_River_Name_Lines_Pilot/FeatureServer/0", "distance": 1000}
+  ]
+ },
+ "farm-rule-zones": {
+  "description": "Farm rule zones: which regional plan nutrient, groundwater and surface water zone a point is in (Canterbury only)",
+  "note": "Zone names only. The rules are in the Canterbury Land and Water Regional Plan. Other regions are not covered here, which does not mean they have no rules.",
+  "layers": [
+   {"url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/LWRP/MapServer/17", "distance": 0},
+   {"url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/PlanningZones/MapServer/2", "distance": 0},
+   {"url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/PlanningZones/MapServer/15", "distance": 0}
+  ]
+ },
+ "toilets-fountains": {
+  "description": "Public toilets (Wellington) and drinking fountains (Wellington, Christchurch) near a point",
+  "note": "Council assets only. Results are not sorted by distance.",
+  "layers": [
+   {"url": "https://gis.wcc.govt.nz/arcgis/rest/services/Parks/Parks/MapServer/5", "distance": 1000},
+   {"url": "https://gis.wcc.govt.nz/arcgis/rest/services/Parks/Parks/MapServer/15", "distance": 1000},
+   {"url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/WaterSupply/FeatureServer/1", "distance": 1000}
+  ]
+ },
+ "dog-areas": {
+  "description": "Dog exercise, on-lead and prohibited areas at a point (Christchurch, Palmerston North, Hamilton, Taupō, Whakatāne, Gisborne, Ashburton)",
+  "note": "No area at the point does not mean dogs are allowed there. Areas can overlap and have seasons or times: read every row and check the bylaw.",
+  "layers": [
+   {"url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/Regulatory/FeatureServer/4", "distance": 0},
+   {"url": "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services/PARKS_DOG_AREAS/FeatureServer/0", "distance": 0},
+   {"url": "https://services1.arcgis.com/R6s0QqCMQdwKY6yp/arcgis/rest/services/Dogparks2024/FeatureServer/0", "distance": 0},
+   {"url": "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services/Dog_Control_Bylaw/FeatureServer/0", "distance": 0},
+   {"url": "https://services7.arcgis.com/j6iZKHlCHnF3lABj/arcgis/rest/services/Dog_Control_Areas/FeatureServer/0", "distance": 0},
+   {"url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/Dog_Exercise_Areas/FeatureServer/2", "distance": 0},
+   {"url": "https://gis.adc.govt.nz/server/rest/services/Dog_Control_Bylaw_Areas/FeatureServer/1", "distance": 0}
+  ]
+ },
+ "contaminated-land": {
+  "description": "Contaminated land and hazardous-activity (HAIL) register entries at a point (Greater Wellington, Otago, Southland)",
+  "note": "A site missing from a register is not proof the land is clean. Site names are withheld.",
+  "layers": [
+   {"url": "https://services2.arcgis.com/RS7BXJAO6ksvblJm/arcgis/rest/services/Selected_Land_Use_Register_Regional_View/FeatureServer/0", "distance": 0},
+   {"url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services/HAIL/FeatureServer/0", "distance": 0},
+   {"url": "https://maps.es.govt.nz/server/rest/services/Public/General/MapServer/42", "distance": 0}
+  ]
+ }
+}

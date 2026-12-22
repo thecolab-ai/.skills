@@ -236,4 +236,6 @@ if __name__ == "__main__":
         from fixture_checks import run
         run()
         run_regression_checks()
+        from lookup_checks import run as run_lookups
+        run_lookups()
     raise SystemExit(result)
