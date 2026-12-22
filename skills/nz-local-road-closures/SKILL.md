@@ -49,7 +49,8 @@ python3 scripts/cli.py sources --json
 4. **Give the dates.** `latest_data` is when the council's feed last synced;
    `council_updated_on` is when the council last changed that entry. `old_entry` marks
    entries untouched for over 180 days, or undated. They may be out of date.
-5. **Quote `description`.** It often narrows the status, such as "dry weather only"
+5. **Quote `description`.** `other_notes` (Tararua) is a second text that may be from an earlier stage. If it
+   contradicts the status, go by `council_status` and `description`, and never report it as the current restriction. The description often narrows the status, such as "dry weather only"
    or a holiday reopening. `--road` finds roads with a word starting with that text, so "Main" also finds "Mains Road". `road_named_in` says where the name was found: `road` is an exact match, `longer_road_name` means
    the listed name only starts with or contains it ("Murphy Street Extension" for "Murphy Street") and may be a different road, so check `road`, and `description` means
    the entry is filed under another road and mentions this one, so read which part is closed. For travel in bad weather, send the person to the council.

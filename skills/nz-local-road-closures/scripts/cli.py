@@ -149,11 +149,15 @@ def parse_row(key: str, raw: dict[str, Any]) -> dict[str, Any] | None:
         code, road = text(raw["Road_Statu"]), text(raw["road_name"])
         parts = [f"{int(float(raw[f]))} m" if text(raw[f]) else None for f in ("start_m", "end_m")]
         names = [text(raw["start_name"]), text(raw["end_name"])]
+        issue, notes = text(raw["issue"]), text(raw["notes"])
         record = {"council_status": text(raw["Stats_Text"]) or code, "kind": None, "cause": None,
-                  "description": "; ".join(dict.fromkeys(t for t in (text(raw["issue"]), text(raw["notes"])) if t)) or None,
+                  "description": issue or notes,
                   "section": " to ".join(p for p in parts if p) or None,
                   "between": " and ".join(n for n in names if n) or None,
                   "starts": None, "expected_end": None, "listed_on": day(moment(raw["added_on"]))}
+        # Live, notes can say "Road closed due to slip" from 2023 beside an issue saying it is open to light vehicles.
+        if issue and notes and notes != issue:
+            record["other_notes"] = notes
         updated = moment(raw["chgd_on"]) or moment(raw["added_on"])
     elif key == "gisborne":
         code, road = text(raw["road_status"]), text(raw["road_id"])
@@ -280,8 +284,8 @@ def names_road(wanted: str, row: dict[str, Any]) -> str | None:
     # From the start of a word: "Main Road" is not "Domain Road". It may still be another road: "Murphy Street Extension" is not "Murphy Street".
     if f" {road_words(wanted)}" in f" {road_words(row['road'])}":
         return "longer_road_name"
-    for field in ("description", "between", "section"):
-        if f" {road_words(wanted)} " in f" {road_words(row[field] or '')} ":
+    for field in ("description", "other_notes", "between", "section"):
+        if f" {road_words(wanted)} " in f" {road_words(row.get(field) or '')} ":
             return field
     return None
 
@@ -366,6 +370,8 @@ def closures(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         warnings.append("some entries have a status this tool does not know; read council_status and description")
     if any(row["category"] == "planned" for row in results):
         warnings.append("planned closures may be lifted for some dates; read the description")
+    if any(row.get("other_notes") for row in results):
+        warnings.append("other_notes is a second text the council keeps for the entry. It can be from an earlier stage and contradict the status; go by council_status and description")
     if any(row["old_entry"] for row in results):
         warnings.append(f"old_entry marks rows the council has not updated for over {OLD_ROW_DAYS} days, or never dated")
     single = coverage[0] if len(keys) == 1 else None
@@ -429,6 +435,8 @@ def human(rows: list[dict[str, Any]], meta: dict[str, Any]) -> None:
             print(f"  between {row['between']}")
         if row["description"]:
             print(f"  {row['description']}{'...' if row.get('description_cut_short') else ''}")
+        if row.get("other_notes"):
+            print(f"  council's other notes, which may be from an earlier stage: {row['other_notes']}")
         dates = [f"{label} {row[key]}" for label, key in (("from", "starts"), ("expected to end", "expected_end"),
                                                          ("council updated", "council_updated_on")) if row[key]]
         print("  " + "; ".join(dates + (["old entry"] if row["old_entry"] else [])))

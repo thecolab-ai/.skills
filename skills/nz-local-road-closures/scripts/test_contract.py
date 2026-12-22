@@ -120,7 +120,19 @@ def check_rows() -> None:
     entry = server.data["tararua"]["features"][0]["attributes"]
     entry.update(road_name="Domain Road", issue="Washout", notes="Pahiatua Track also closed at the junction")
     _code, payload = invoke("closures", "--council", "tararua", "--road", "Pahiatua Track", server=server)
-    check([(r["road"], r["description"]) for r in payload["results"]] == [("Domain Road", "Washout; Pahiatua Track also closed at the junction")], payload["results"])
+    check([(r["road"], r["description"], r["other_notes"], r["road_named_in"]) for r in payload["results"]]
+          == [("Domain Road", "Washout", "Pahiatua Track also closed at the junction", "other_notes")], payload["results"])
+    # Regression: an old "Road closed" note was joined to the newer issue, as if both were the current restriction.
+    entry.update(issue="Road open to Light vehicles only.", notes="Road closed due to slip - 15/02/2023")
+    row = next(r for r in invoke("closures", "--council", "tararua", server=server)[1]["results"] if r["road"] == "Domain Road")
+    check(row["description"] == "Road open to Light vehicles only." and row["other_notes"].startswith("Road closed"), row)
+    shown = invoke("closures", "--council", "tararua", "--road", "Domain Road", server=server, machine=False)[1]
+    check("may be from an earlier stage: Road closed" in shown and "go by council_status" in shown, shown)
+    for issue, notes in (("", "Slip"), ("Slip", " "), ("Slip", "Slip")):
+        entry.update(issue=issue, notes=notes)
+        row = next(r for r in invoke("closures", "--council", "tararua", server=server)[1]["results"] if r["road"] == "Domain Road")
+        check(row["description"] == "Slip" and "other_notes" not in row, row)
+    entry.update(issue="Washout", notes="Pahiatua Track also closed at the junction")
     for asked, found in (("Main Road", 0), ("Domain Road", 1), ("Domain", 1)):
         check(len(invoke("closures", "--council", "tararua", "--road", asked, server=server)[1]["results"]) == found, asked)
     # Regression: a longer name was given as the road itself, so a closure could be pinned on the wrong road.

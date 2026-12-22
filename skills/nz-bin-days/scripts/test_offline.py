@@ -559,6 +559,36 @@ def test_a_fortnightly_bin_gets_no_date_unless_the_council_gives_one() -> None:
     assert "No date given: the council says fortnightly" in out.getvalue() and out.getvalue().count("2026-12-04") == 1, out.getvalue()
 
 
+def test_a_week_group_alone_gives_no_date() -> None:
+    """Live: Manchester Street, Feilding is only "U-Wednesday-2", and was given a date for the next Wednesday."""
+    def ask(council: str, row: dict) -> dict:
+        address = [linz(1, "1", "Example Street", "Exampleton", "Exampleton", council)]
+        return run_cli(Web(address, [row], "<p></p>"), "next", "1 Example Street, Exampleton", today=date(2026, 8, 12))[1]["results"][0]
+
+    road = {"Road_Label": "Example Street", "Locality": "Feilding"}
+    for council, row, day in (
+        ("Manawatu District", {**road, "Refuse_Day": "U-Wednesday-2"}, "U-Wednesday-2"),
+        ("Gore District", {"Day": "Monday", "Council": "Gore", "Week": 1}, "Monday"),
+        ("Waimakariri District", {"CollectionDay": "Monday", "LOCATION": "x", "AreaType": "y", "CollectionWeek": "Week 1"}, "Monday"),
+        ("Lower Hutt City", {"Collection_Day": "Monday", "Day_Zone": "Monday Zone 2"}, "Monday"),
+    ):
+        record = ask(council, row)
+        item = record["collections"][0]
+        assert record["status"] == "ok" and item["regular_day"] == day and item["dates"] == [] and "week group" in item["dates_note"], record
+    # Twice a week, with no group, is an ordinary schedule.
+    item = ask("Manawatu District", {**road, "Refuse_Day": "U-Monday and Thursday"})["collections"][0]
+    assert [d["weekday"] for d in item["dates"]] == ["Thursday", "Monday"] and "dates_note" not in item, item
+    item = ask("Masterton District", {"Rubbish": "Friday", "WheelieBin": "1", "GlassCrate": "2"})["collections"][0]
+    assert item["what"] == "Rubbish" and item["dates"][0]["date"] == "2026-08-14", item
+
+
+def test_a_council_saying_no_recycling_is_not_a_recycling_day() -> None:
+    address = [linz(1, "1", "Example Street", "Central", "Palmerston North", "Palmerston North City")]
+    row = {"BAG_DAY": "Monday", "RECYCLE_DAY": "Monday", "DESCRIPTION": "x", "CollectionDate": 1797764400000, "CollDescr": "No Recycle collection"}
+    bag, recycling = run_cli(Web(address, [row]), "next", "1 Example Street")[1]["results"][0]["collections"]
+    assert bag["dates"] and recycling["dates"] == [] and recycling["available"] is False and recycling["council_text"] == "No Recycle collection", recycling
+
+
 def test_the_country_can_be_abbreviated_with_spaces() -> None:
     for text in ("9 Richmond Avenue, Taupo, N. Z.", "9 Richmond Avenue, Taupo, N Z 3330", "9 Richmond Avenue, Taupo, N.Z."):
         assert cli.split_address(text)[2] == cli.split_address("9 Richmond Avenue, Taupo, NZ")[2], text

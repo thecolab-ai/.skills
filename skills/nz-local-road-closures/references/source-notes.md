@@ -20,7 +20,9 @@ requests for all three. Lists were 9, 11 and 5 rows when checked.
   for 48 hours is flagged stale and the answer partial. Entries can be years old: one Tararua
   row was last changed in February 2023 and one Gisborne row in July 2023.
 - Tararua: codes `RC`, `CHT` and `FWD` come with the council's text. Dates are NZ dd/mm/yyyy.
-  `notes` is used only when `issue` is blank, because older notes contradict newer issues.
+  `issue` is the description. `notes` can be left from an earlier stage and contradict it (Dittmer Road
+  and Mangatuna Road on 22 December 2026), so it is returned apart as `other_notes`, or as the
+  description when `issue` is blank.
 - Gisborne: the `GDC_Road_Closure_Points` layer repeats the same roads, so only lines are read.
 - Waitaki: there is no status column. `impact` is Planned, Unplanned or Caution. Its view also
   carries reopened rows (`isReopen = 1`), which are left out and counted in `warnings`.

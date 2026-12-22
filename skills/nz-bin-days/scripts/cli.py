@@ -627,7 +627,7 @@ def from_hawkes_bay(record: dict[str, Any], cfg: dict[str, Any], name: str, toda
 
 def layer_fields(cfg: dict[str, Any]) -> list[str]:
     fields = [*cfg.get("days", {}), *cfg["details"], *cfg.get("dated_text", []), *cfg.get("this_week", {}).values()]
-    fields += [cfg[key] for key in ("day", "what", "council_address", "road", "source_note") if key in cfg]
+    fields += [cfg[key] for key in ("day", "week_group", "what", "council_address", "road", "source_note") if key in cfg]
     return list(dict.fromkeys(fields))
 
 
@@ -673,6 +673,10 @@ def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: da
                 item["_dates"] = dated_text(row, cfg, name)
             if "this_week" in cfg and what != "Rubbish bag":
                 item["this_week"] = this_week(row, cfg, name, today)
+                if fold(item["this_week"]["council_text"]).startswith("no "):
+                    item.update(regular_day=None, available=False, council_text=item["this_week"]["council_text"])
+            if "week_group" in cfg and re.search(r"[1-9]", str(row[cfg["week_group"]] or "")):
+                item["_week_group"] = True
             if cfg.get("source_note") and clean(row[cfg["source_note"]]):
                 item["council_note"] = clean(row[cfg["source_note"]])
             if item not in found:
@@ -783,6 +787,7 @@ def finish_dates(items: list[dict[str, Any]], today: date) -> bool:
     past = False
     for item in items:
         published, regular = item.pop("_dates"), weekdays_in(item["regular_day"])
+        in_week_group = item.pop("_week_group", False)
         entries = []
         if published:
             for day, text in published:
@@ -797,6 +802,8 @@ def finish_dates(items: list[dict[str, Any]], today: date) -> bool:
         elif regular and (often := str(item.get("details", {}).get("frequency") or "weekly")).lower() != "weekly":
             # The weekday comes round every week, but this bin does not. A date would be wrong every other time.
             item["dates_note"] = f"No date given: the council says {often.lower()} and does not say which weeks. Check with the council."
+        elif regular and in_week_group:
+            item["dates_note"] = "No date given: the council puts this address in a week group and does not say which weeks that is, or which bins go out. Check with the council."
         else:
             for weekday in regular:
                 day = today + timedelta(days=(weekday - today.weekday()) % 7)

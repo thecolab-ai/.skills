@@ -17,6 +17,7 @@ SOUTHLAND_LICENCE = "CC BY 4.0 (stated on the layer; attribute the three Southla
 
 # kind: area (point in polygon), road (nearby road lines, matched by name) or an address service.
 # details: council field -> plain label, returned as the council wrote it.
+# week_group: the field holding a week number when the layer names neither the weeks nor the bins. No date can be worked out from one.
 # notice: (page, start regex, end regex) for the council's own holiday text.
 COUNCILS: dict[str, dict[str, Any]] = {
     "Hamilton City": {
@@ -79,6 +80,7 @@ COUNCILS: dict[str, dict[str, Any]] = {
         "url": "https://apps.dunedin.govt.nz/arcgis/rest/services/Public/Refuse_Collection_Property/MapServer/1",
         "day": "collectionDay",
         "council_address": "fmtaddress",
+        "week_group": "pickWeek",
         "details": {"pickWeek": "collection week code", "CurrentWeek": "current week code"},
         "page": "https://www.dunedin.govt.nz/do-it-online/search/collection-days",
         "notes": ["The council does not explain its week codes in this layer, so they are returned as published. " + WEEK_NOTE],
@@ -108,39 +110,39 @@ COUNCILS: dict[str, dict[str, Any]] = {
         "notice": ("https://www.hastingsdc.govt.nz/services/rubbish-and-recycling/collection-days/", r"Holiday kerbside collection changes", r"When do I put my rubbish"),
     },
     "Masterton District": {
-        "kind": "area", "url": WAIRARAPA, "day": "Rubbish",
+        "kind": "area", "url": WAIRARAPA, "days": {"Rubbish": "Rubbish"},
         "details": {"WheelieBin": "wheelie bin week", "GlassCrate": "glass crate week"},
         "page": "https://www.mstn.govt.nz/roads-water-and-rubbish/rubbish-recycling-and-waste",
         "notes": [WEEK_NOTE],
     },
     "Carterton District": {
-        "kind": "area", "url": WAIRARAPA, "day": "Rubbish",
+        "kind": "area", "url": WAIRARAPA, "days": {"Rubbish": "Rubbish"},
         "details": {"WheelieBin": "wheelie bin week", "GlassCrate": "glass crate week"},
         "page": "https://cdc.govt.nz/recycling/",
         "notes": [WEEK_NOTE],
     },
     "South Wairarapa District": {
-        "kind": "area", "url": WAIRARAPA, "day": "Rubbish",
+        "kind": "area", "url": WAIRARAPA, "days": {"Rubbish": "Rubbish"},
         "details": {"WheelieBin": "wheelie bin week", "GlassCrate": "glass crate week"},
         "page": "https://swdc.govt.nz/services/rubbish-and-recycling/",
         "notice": ("https://swdc.govt.nz/services/rubbish-and-recycling/", r"Holiday collections between", r"Rubbish and recycling collections"),
         "notes": [WEEK_NOTE],
     },
     "Invercargill City": {
-        "kind": "area", "url": SOUTHLAND, "day": "Day",
+        "kind": "area", "url": SOUTHLAND, "day": "Day", "week_group": "Week",
         "details": {"Council": "council", "Week": "week"},
         "page": "https://www.icc.govt.nz/services/rubbish-recycling/bin-collections",
         "notice": ("https://www.icc.govt.nz/contact-us/christmas-new-years-hours", r"Rubbish and Recycling There will be", r"Visit wastenet|Invercargill Transfer Station"),
         "licence": SOUTHLAND_LICENCE, "notes": [WEEK_NOTE],
     },
     "Southland District": {
-        "kind": "area", "url": SOUTHLAND, "day": "Day",
+        "kind": "area", "url": SOUTHLAND, "day": "Day", "week_group": "Week",
         "details": {"Council": "council", "Week": "week"},
         "page": "https://www.southlanddc.govt.nz/home-and-property/waste-and-recycling/wheelie-bin/",
         "licence": SOUTHLAND_LICENCE, "notes": [WEEK_NOTE],
     },
     "Gore District": {
-        "kind": "area", "url": SOUTHLAND, "day": "Day",
+        "kind": "area", "url": SOUTHLAND, "day": "Day", "week_group": "Week",
         "details": {"Council": "council", "Week": "week"},
         "page": "https://www.goredc.govt.nz/services/waste-minimisation-collection/rubbish-collection-transfer-station",
         "licence": SOUTHLAND_LICENCE, "notes": [WEEK_NOTE],
@@ -149,6 +151,7 @@ COUNCILS: dict[str, dict[str, Any]] = {
         "kind": "area",
         "url": "https://gisservices.waimakariri.govt.nz/arcgis/rest/services/KerbsideCollection/KerbsideCollection/MapServer/2",
         "day": "CollectionDay",
+        "week_group": "CollectionWeek",
         "details": {"LOCATION": "area", "AreaType": "area type", "CollectionWeek": "week"},
         "page": "https://www.waimakariri.govt.nz/services/rubbish,-recycling-and-organics/kerbside-collections",
         "notice": ("https://www.waimakariri.govt.nz/services/rubbish,-recycling-and-organics/kerbside-collections", r"Public Holidays Kerbside collections will move", r"Please make sure your bin is out"),
@@ -158,6 +161,7 @@ COUNCILS: dict[str, dict[str, Any]] = {
         "kind": "road",
         "url": "https://services9.arcgis.com/CzWZ8m5FuciqBibe/arcgis/rest/services/Refuse_Recycling_Collection_Day/FeatureServer/0",
         "day": "Refuse_Day",
+        "week_group": "Refuse_Day",
         "road": "Road_Label",
         "details": {"Locality": "area"},
         "page": "https://www.mdc.govt.nz/",
@@ -193,6 +197,7 @@ COUNCILS: dict[str, dict[str, Any]] = {
         "kind": "area",
         "url": "https://services1.arcgis.com/DlsnLEhGfXazS5Er/arcgis/rest/services/Rubbish_and_recycling_collection_days/FeatureServer/0",
         "day": "Collection_Day",
+        "week_group": "Day_Zone",
         "details": {"Day_Zone": "zone"},
         "page": "https://www.huttcity.govt.nz/",
         "notes": ["The zone sets the recycling week. " + WEEK_NOTE],
