@@ -2,12 +2,18 @@
 
 - Primary owner: Stats NZ
 - Primary source: https://www.stats.govt.nz
-- Declared outbound hosts: tools.summaries.stats.govt.nz,www.stats.govt.nz
+- Declared outbound hosts: infoshare.stats.govt.nz,tools.summaries.stats.govt.nz,www.stats.govt.nz
 - Access mode: public-api
 - Authentication: none
-- Last verified: 2026-10-11
+- Last verified: 2026-12-22
 
 The skill is read-only unless its SKILL.md metadata explicitly declares mutations. Live results must retain source and retrieval-time context. A blocked, unavailable, or changed source is an explicit failure state, never an empty successful dataset.
+
+## Terms and robots.txt
+
+Checked on 2026-12-22. `https://www.stats.govt.nz/robots.txt` sets `Crawl-delay: 10` and disallows only `/admin` and `/Security`. `infoshare.stats.govt.nz` has no robots.txt (404); the skill uses the same 10-second delay there. Content is CC BY 4.0 unless marked otherwise: `https://www.stats.govt.nz/about-us/copyright/`.
+
+`tests/fixtures/` holds trimmed copies of the November 2026 card, June 2026 and 2025 emissions, and April and December 2026 Infoshare tables. Form state in the Infoshare pages is synthetic.
 
 ## Place-summary travel to work
 
