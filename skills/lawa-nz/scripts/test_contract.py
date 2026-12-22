@@ -350,6 +350,17 @@ def test_workbook_commands_fail_closed() -> None:
         with mock.patch.object(owner, name, side_effect=fault):
             code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"])
         assert code == 5 and "could not be saved" in data["error"]["message"], data
+    # Regression: a cache folder that can't be searched ended in a traceback.
+    real = pathlib.Path.exists
+
+    def closed(path, *args, **kwargs):
+        if path.name.endswith(".sqlite"):
+            raise PermissionError(13, "Permission denied")
+        return real(path, *args, **kwargs)
+
+    with mock.patch.object(pathlib.Path, "exists", closed):
+        code, data, _ = _run(cli, ["air", "--site", "timaru", "--json"])
+    assert code == 5 and "cannot use the cache folder" in data["error"]["message"], data
     # A date range with no samples must say so.
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--from", "2030-01-01", "--json"])
     assert code == 0 and data["results"][0]["samples_in_range"] == 0 and "no samples match" in data["meta"]["warnings"][-1], data

@@ -669,11 +669,14 @@ def respondents_fallback() -> tuple[list[dict[str, str]], dict[str, str]]:
     return questionnaire_respondents(workbook_sheets(body, book_url), book_url), link
 
 
+NOT_PUBLISHED = "not published for this year"
+
+
 def series_value(raw: str) -> tuple[float | int | None, str | None]:
     """Return (number, None), or (None, reason) when the cell holds no number."""
     text = raw.removesuffix(PERCENT_MARK).strip()
     if not text:
-        return None, "not published for this year"
+        return None, NOT_PUBLISHED
     try:
         number = float(text)
     except ValueError:
@@ -801,8 +804,15 @@ def cmd_series(args: argparse.Namespace) -> int:
         name = f"{record['code']} {record['statistic']}"
         if not dated:
             warnings.append(f"{name}: no figure in the years asked for ({record['values'][-1]['missing_reason']})")
-        elif dated[-1] != latest:
+            continue
+        if dated[-1] != latest:
             warnings.append(f"{name}: no figure after {dated[-1]} ({record['values'][-1]['missing_reason']})")
+        # Blank years before a series starts are only a gap when those years were asked for.
+        gaps = [v for v in record["values"] if v["value"] is None and v["year"] < dated[-1]
+                and (args.from_year is not None or v["year"] > dated[0] or v["missing_reason"] != NOT_PUBLISHED)]
+        if gaps:
+            reasons = dict.fromkeys(v["missing_reason"] for v in gaps)
+            warnings.append(f"{name}: no figure for {', '.join(v['year'] for v in gaps)} ({'; '.join(reasons)})")
     # Looked for in the whole workbook: a search by name can show only one of the series that share a code.
     repeated = {code: names for code in sorted({r["code"] for r in shown}) if len(names := [r["statistic"] for r in records if r["code"] == code]) > 1}
     early = args.from_year is not None and args.from_year < int(first[:4]) + 1

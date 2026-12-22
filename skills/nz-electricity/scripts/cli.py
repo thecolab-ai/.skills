@@ -418,16 +418,26 @@ def em6_items(path: str) -> list[dict[str, Any]]:
     return items
 
 
+def em6_time(raw: Any) -> tuple[dt.datetime | None, str]:
+    """When a reading was taken, or None and what is wrong with the time EM6 gives."""
+    if not raw:
+        return None, "no time"
+    try:
+        when = dt.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None, "a time that can't be read"
+    if not re.search(r"\d[T ]\d{2}:?\d{2}", str(raw)):
+        return None, "a date but no time of day"
+    return when, ""
+
+
 def em6_age_warning(newest: Any) -> str | None:
     """EM6 publishes every half hour, so a newest reading hours old means its feed has stopped. Times are UTC."""
     if not newest:
         return None  # the caller names readings without a time
-    try:
-        when = dt.datetime.fromisoformat(str(newest).replace("Z", "+00:00"))
-    except ValueError:
-        return f"EM6 gives a time that can't be read, so the reading may be old: {newest}"
-    if not re.search(r"\d[T ]\d{2}:?\d{2}", str(newest)):
-        return f"EM6 gives a date but no time of day, so the reading may be hours old: {newest}"
+    when, problem = em6_time(newest)
+    if when is None:
+        return f"EM6 gives {problem}, so the reading may be old: {newest}"
     if when.tzinfo is None:
         when = when.replace(tzinfo=dt.timezone.utc)
     hours = (dt.datetime.now(dt.timezone.utc) - when).total_seconds() / 3600
@@ -608,7 +618,7 @@ def as_float(raw: Any) -> float | None:
     """Parse an upstream numeric cell. Blank or non-numeric text gives None;
     a non-finite value (NaN, inf, or an overflowing literal such as 1e999) is
     upstream schema drift and exits 6 rather than leaking into the output."""
-    if raw is None:
+    if raw is None or isinstance(raw, bool):  # float(False) is 0.0, but false is not a figure
         return None
     if isinstance(raw, str):
         raw = raw.replace(",", "").strip()
@@ -715,15 +725,27 @@ def cmd_carbon(args: argparse.Namespace) -> None:
               "trading_period": "trading period", "nz_carbon_t": "tonnes of carbon", "nz_carbon_gkwh_prev": "previous intensity",
               "nz_carbon_change_gkwh": "change in intensity", "current_month_avg_gkwh": "average this month",
               "current_year_avg_gkwh": "average this year", "pct_current_year_gkwh": "comparison with this year"}
-    wanted.update({key: key for item in items for key in item if key not in {*wanted, "nz_carbon_gkwh", "timestamp", "trading_date"}})
-    absent = [label for key, label in wanted.items() if as_float(items[0].get(key)) is None]
+    added = {key for item in items for key in item} - {*wanted, "nz_carbon_gkwh", "timestamp", "trading_date"}
+    wanted.update({key: key for key in sorted(added)})
+    # A new field may hold text. It is a figure if any reading has a number there.
+    texts = {key for key in added if not any(as_float(item.get(key)) is not None for item in items)}
+
+    def lacks(item: dict[str, Any], key: str) -> bool:
+        return item.get(key) in (None, "") if key in texts else as_float(item.get(key)) is None
+
+    absent = [label for key, label in wanted.items() if lacks(items[0], key)]
     if absent:
         warnings.append("EM6 gives no figure in the newest reading for: " + ", ".join(absent))
     wanted = {"nz_carbon_gkwh": "carbon intensity", **wanted}
     for item in items[1:]:
-        absent = [label for key, label in wanted.items() if as_float(item.get(key)) is None]
+        absent = [label for key, label in wanted.items() if lacks(item, key)]
         if absent:
             warnings.append(f"EM6 gives no figure in the earlier reading at {item.get('timestamp') or 'no time'} for: " + ", ".join(absent))
+    for place, item in enumerate(items[1:], 2):
+        when, problem = em6_time(item.get("timestamp"))
+        if when is None:
+            stated = f" ({item['timestamp']})" if item.get("timestamp") else ""
+            warnings.append(f"EM6 gives {problem} for reading {place} of {len(items)}{stated}, so when it was taken is not known")
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",

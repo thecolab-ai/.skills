@@ -546,6 +546,21 @@ def test_carbon_says_which_figures_are_missing() -> None:
         assert data["complete"] is False and data["warnings"] == [f"EM6 gives no figure in the earlier reading at 2026-12-01T00:00:00Z for: {words}"], data
 
 
+    # Regression: an earlier reading that can't be placed in time was returned as complete.
+    for given, words in ((None, "no time"), ("", "no time"), ("soon", "can't be read"), ("2026-12-01", "no time of day")):
+        data, text = ask(whole, whole, {**whole, "timestamp": given})
+        assert data["complete"] is False and len(data["warnings"]) == 1 and "reading 3 of 3" in data["warnings"][0], (given, data)
+        assert words in data["warnings"][0] and words in text, (given, data)
+    # Regression: false passed as the figure 0.
+    for key, words in (("nz_carbon_gkwh", "carbon intensity"), ("nz_renewable", "renewable percentage")):
+        for value in (False, True):
+            data = ask(whole, {**whole, key: value})[0]
+            assert data["complete"] is False and words in data["warnings"][0], (key, data)
+    data, text = ask({**whole, "nz_renewable": False})
+    assert data["complete"] is False and "Renewable generation: not given" in text, (data, text)
+    # A new field that holds text is not a missing figure; a gap in one that holds numbers is.
+    assert ask({**whole, "note": "final"}, {**whole, "note": "final"})[0]["complete"] is True
+    assert "extra" in ask({**whole, "extra": 4}, {**whole, "extra": "n/a"})[0]["warnings"][0]
     data = ask({**whole, "current_month_avg_gkwh": None}, whole)[0]
     assert data["complete"] is False and "average this month" in data["warnings"][0], data
     data = ask(whole, {**whole, "something_new": None})[0]

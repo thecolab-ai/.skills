@@ -154,10 +154,6 @@ def year_span(rows: list[dict[str, str]], args: argparse.Namespace) -> tuple[int
     years = sorted({int(row["Academic Year"]) for row in rows})
     first = args.year or args.from_year or years[0]
     last = args.year or args.to_year or years[-1]
-    if args.year and (args.from_year or args.to_year):
-        raise SkillError(2, "use --year, or --from and --to, not both")
-    if args.from_year and args.to_year and first > last:
-        raise SkillError(2, "--from must not be after --to")
     if first > last or first < years[0] or last > years[-1]:
         raise SkillError(2, f"this file covers {years[0]} to {years[-1]}")
     return first, last
@@ -479,6 +475,11 @@ def main(argv: list[str] | None = None) -> int:
         args = build_parser().parse_args(argv)
         if getattr(args, "limit", 1) < 1:
             raise SkillError(2, "--limit must be at least 1")
+        first, last = getattr(args, "from_year", None), getattr(args, "to_year", None)
+        if getattr(args, "year", None) and (first or last):
+            raise SkillError(2, "use --year, or --from and --to, not both")
+        if first and last and first > last:
+            raise SkillError(2, "--from must not be after --to")
         try:
             data = args.func(args)
         except (ValueError, IndexError) as exc:  # a figure that is not a number

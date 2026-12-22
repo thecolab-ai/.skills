@@ -249,7 +249,11 @@ def open_dataset(dataset: str) -> sqlite3.Connection:
         raise WorkbookError(f"cannot use the cache folder {folder}: {exc}", 5) from exc
     key = re.sub(r"[^A-Za-z0-9.-]+", "_", url.split("/media/")[1])
     target = folder / f"{dataset}__{key}.v2.sqlite"
-    if not target.exists():
+    try:
+        saved = target.exists()
+    except OSError as exc:  # the folder is there but can't be searched
+        raise WorkbookError(f"cannot use the cache folder {folder}: {exc}", 5) from exc
+    if not saved:
         body = _fetch(url, "*/*")
         now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
         try:

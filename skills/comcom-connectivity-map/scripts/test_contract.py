@@ -458,6 +458,26 @@ class ProvidersAndSeriesTests(unittest.TestCase):
             data = self.run_main("series", "--search", "old line", "--limit", str(limit))[1]
             self.assertEqual((data["complete"], len(data["warnings"]), data["total"]), (False, limit, 30))
 
+    def test_a_gap_inside_a_series_is_named(self) -> None:
+        # Regression: blank years between published figures came back complete with no warning.
+        head = SERIES["Time Series"][:3]
+        self.series_book = make_book({"Time Series": [*head, ["G-1", "Fixed wireless", "Number", "5", "", "7"], ["G-2", "Late starter", "Number", "", "6", "7"],
+                                                      ["G-3", "Withheld at first", "Number", "Confidential", "6", "7"], ["G-4", "Whole", "Number", "5", "6", "7"]]})
+        for argv, words in (
+            (("G-1",), "no figure for 2023/24 (not published for this year)"),
+            (("G-1", "--from", "2024"), "no figure for 2023/24"),
+            (("G-1", "--from", "2025"), None),
+            (("G-2",), None),  # it had not started
+            (("G-2", "--from", "2023"), "no figure for 2022/23"),
+            (("G-2", "--from", "2024"), None),
+            (("G-3",), "no figure for 2022/23 (Confidential)"),
+            (("G-4", "--from", "2023"), None),
+        ):
+            data = self.run_main("series", "--code", *argv)[1]
+            self.assertEqual((data["complete"], len(data["warnings"])), (words is None, 0 if words is None else 1), argv)
+            if words:
+                self.assertIn(words, data["warnings"][0])
+
     def test_series_units(self) -> None:
         # Regression: shares, speeds and revenue were all labelled as counts.
         for name, definition, values, unit in (

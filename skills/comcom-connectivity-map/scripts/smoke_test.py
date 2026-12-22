@@ -222,7 +222,8 @@ series_status, _ = json_command(
     ["series", "--json"],
     lambda data: (
         data.get("status") == "ok"
-        and data.get("complete") is True
+        # A gap in an earlier year is the source's own; it must be named, and the latest year must be there.
+        and data.get("complete") is (not data.get("warnings"))
         and all(isinstance(item["values"][-1]["value"], int) for item in data.get("series", [{"values": [{"value": None}]}])),
         "expected a number for the latest year of every headline series",
     ),

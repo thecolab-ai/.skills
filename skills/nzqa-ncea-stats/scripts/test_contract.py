@@ -140,6 +140,10 @@ class NceaTests(unittest.TestCase):
         self.fails(["attainment", "--level", "2", "--region", "all", "--gender", "all"], 2)
         self.fails(["subject", "physics", "--year", "1990"], 2)
         self.fails(["subject", "physics", "--year", "2025", "--from", "2019"], 2)
+        # A mistake in the years is reported even when NZQA can't be reached.
+        for years in (["--from", "2025", "--to", "2019"], ["--year", "2025", "--from", "2019"]):
+            with mock.patch.object(cli, "load", side_effect=AssertionError("fetched")):
+                self.fails(["subject", "physics", *years], 2)
         self.fails(["files", "--year", "1999"], 2)
         self.fails(["attainment"], 2)
 
