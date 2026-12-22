@@ -88,6 +88,7 @@ class Search:
         self.shop, self.text, self.wanted, self.gtin, self.limit, self.get = shop, text, wanted, gtin, limit, get
         self.offers: list[dict[str, Any]] = []
         self.source_url = shop.home
+        self.left_out: list[dict[str, Any]] = []  # returned with a barcode, but not an offer
         self.unrelated = 0
         self.other_titles: list[str] = []
         self.unpriced = 0
@@ -116,23 +117,23 @@ class Search:
         title, variant = clean(title), variant_text(variant)
         if not title:
             raise PageChanged("a product has no title")
-        if self.gtin:
-            if gtin != self.gtin:
-                self.ignore(title)
-                return
-        elif not self.relevant(brand, title, variant, categories=categories):
-            self.ignore(title)
-            return
-        if price is None:
-            self.unpriced += 1
-            return
-        self.offers.append({
+        offer = {
             "shop": self.shop.name, "title": title, "variant": variant or None, "brand": clean(brand) or None, "brand_source": "shop" if brand else None,
-            "pack_size": parse_size(title, variant), "price_nzd": price, "list_price_nzd": regular if regular and regular > price else None,
+            "pack_size": parse_size(title, variant), "price_nzd": price, "list_price_nzd": regular if regular and price and regular > price else None,
             "price_type": "member" if member else "standard", "stock": stock, "stock_text": stock_text,
             "gtin": gtin, "barcode_source": source if gtin else None, "categories": categories or [], "seller": seller,
             "price_time": utc_now(), "source_url": url,
-        })
+        }
+        wanted = gtin == self.gtin if self.gtin else self.relevant(brand, title, variant, categories=categories)
+        if wanted and price is not None:
+            self.offers.append(offer)
+            return
+        if gtin:  # it can still show that the shop puts one barcode on several products
+            self.left_out.append(offer)
+        if wanted:
+            self.unpriced += 1
+        else:
+            self.ignore(title)
 
     def detail(self, url: str) -> str | None:
         """A single unreadable product page makes the shop's answer partial, not empty."""

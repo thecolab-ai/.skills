@@ -60,6 +60,8 @@ python3 skills/nz-water-performance/scripts/cli.py wastewater --council Carterto
   and doubt extreme values: the top entry is rated "Very Uncertain".
 - A null figure was not reported. `meta.not_reported` counts networks left out of
   a ranking. A council missing from it is not proof of low leakage.
+- In `--by council`, a council that left out a network has `partial_value`, not
+  `value`, and is listed after the ranked ones. Never call it the lowest.
 - `s124` consents have run out but still apply while a new one is decided.
 - Supplies are often named after a scheme. If a town is not found, use `council`.
   Watercare runs Auckland's network; `council Auckland` lists only small sites.

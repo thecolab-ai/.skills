@@ -109,6 +109,12 @@ def run() -> None:
     code, data = call(live, "rank", "--metric", "water-loss", "--by", "council")
     assert (data["results"][1]["council"], data["results"][1]["value"]) == ("Queenstown Lakes District Council", 2506326), data
     assert call(live, "rank", "--metric", "leakage", "--by", "council")[0] == 2
+    # Regression: a council that left out a network was ranked lowest on the part it did report.
+    small = lambda n, t: t + "Queenstown Lakes District Council,NEW001,New,1,,,Data Not Available,,4 - Reliable,1,,4 - Reliable\n" if n.startswith("DW") else t
+    data = call(source(small), "rank", "--metric", "water-loss", "--by", "council", "--lowest")[1]
+    last = data["results"][-1]
+    assert (last["council"], last["value"], last["partial_value"], last["networks_not_reported"]) == ("Queenstown Lakes District Council", None, 2506326, 1), data
+    assert all(r["value"] is not None for r in data["results"][:-1]) and "Queenstown Lakes" in data["meta"]["not_ranked"] and not data["meta"]["complete"], data["meta"]
     assert call(live, "rank", "--metric", "advisory-days")[1]["results"][0]["value"] == 113
     print("[PASS] rankings count what was not reported and refuse totals that make no sense")
 

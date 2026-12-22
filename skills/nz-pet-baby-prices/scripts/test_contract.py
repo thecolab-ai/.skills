@@ -145,10 +145,23 @@ def test_mismatches() -> None:
     record = {"status": "ok", "message": None, "more_results": False, "source_url": "", "retrieved_at": "2026-12-22T00:00:00Z"}
     for item in found:
         item["price_type"] = "standard"
-    replies = {"petdirect": ({**record, "shop": "A", "offers": 2}, found[:2]), "petstock": ({**record, "shop": "B", "offers": 1}, found[2:])}
+    replies = {"petdirect": ({**record, "shop": "A", "offers": 2}, found[:2], []), "petstock": ({**record, "shop": "B", "offers": 1}, found[2:], [])}
     with mock.patch.object(cli, "read_shop", lambda shop, *_: replies[shop.key]), mock.patch.object(cli, "public_offer", dict):
         data = cli.compare("Acme Lamb Dry Dog Food 8kg", names="petdirect,petstock")
     assert [g["matched_by"] for g in data["results"]] == [None, None] and "more than one product or size" in data["warnings"][0], data
+    # Regression: a variant that was unpriced, or not what was searched for, hid the same reuse in the shop readers.
+    def suggest(*variants: dict[str, Any]) -> list[dict[str, Any]]:
+        product = {"title": "Acme Baby Wash", "vendor": "Acme", "type": "Bath", "variants": [{"id": n, "available": True, "barcode": code, **v} for n, v in enumerate(variants)]}
+        def get(url: str, **_: Any) -> str:
+            return json.dumps(product if url.endswith(".js") else {"resources": {"results": {"products": [{"title": "Acme Baby Wash", "vendor": "Acme", "type": "Bath", "handle": "wash"}]}}})
+        shop = next(s for s in shops.SHOPS if s.read is shops.shopify)
+        return list(cli.read_shop(shop, "acme wash a2", {"acme", "wash", "a2"}, None, 4, get))
+    for other in ({"title": "Unscented 250ml", "price": 900}, {"title": "A2 250ml", "price": None}):
+        _, kept, left_out = suggest({"title": "A2 500ml", "price": 1500}, other)
+        assert [o["variant"] for o in kept] == ["A2 500ml"] and len(left_out) == 1, (kept, left_out)
+        assert "more than one product" in m.drop_shared_barcodes(kept, left_out)[0] and kept[0]["gtin"] is None
+    _, kept, left_out = suggest({"title": "A2 500ml", "price": 1500}, {"title": "Unscented 250ml", "price": 900, "barcode": None})
+    assert not m.drop_shared_barcodes(kept, left_out) and kept[0]["gtin"]
     unbranded = [offer("A", "Acme Tub"), offer("B", "Acme Tub 24 pack", brand=None), offer("C", "Acmeology Tub", brand=None)]
     m.fill_brands(unbranded)
     assert [o["brand"] for o in unbranded] == ["Acme", "Acme", None]

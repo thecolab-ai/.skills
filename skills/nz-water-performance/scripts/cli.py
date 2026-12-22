@@ -294,16 +294,30 @@ def cmd_rank(args):
         rows = []
         for name, members in groups.items():
             known = [m[field] for m in members if m[field] is not None]
+            whole, total = len(known) == len(members), round(sum(known)) if known else None
             if known:
-                rows.append({"council": name, "value": round(sum(known)), "networks_reported": len(known), "networks_not_reported": len(members) - len(known)})
-        columns = ("council", "value", "networks_reported", "networks_not_reported")
+                rows.append({"council": name, "value": total if whole else None, "partial_value": None if whole else total,
+                             "networks_reported": len(known), "networks_not_reported": len(members) - len(known)})
+        partial = sorted((r for r in rows if r["value"] is None), key=lambda r: -r["partial_value"])
+        if partial:
+            largest = "; ".join(f"{r['council']} ({r['partial_value']:,})" for r in partial[:3])
+            extra["not_ranked"] = (f"{len(partial)} councils left out some networks. Their partial_value is only a part, so they are listed after the ranked councils "
+                                   f"and could belong anywhere above that figure. Largest parts: {largest}")
+        if len(groups) > len(rows):
+            extra["councils_with_no_figure"] = len(groups) - len(rows)
+        columns = ("council", "value", "partial_value", "networks_reported", "networks_not_reported")
     else:
         rows = [{"supply_id": r["supply_id"], "supply": r["supply"], "council": r[owner], "value": r[field], "confidence": r[trust] if trust else None}
                 for r in reported]
         columns = ("supply_id", "supply", "council", "value", "confidence")
-    rows.sort(key=lambda r: (r["value"] if args.lowest else -r["value"], r["council"]))
+    def place(row: dict[str, Any]) -> tuple[bool, float, str]:
+        number = row["partial_value"] if row["value"] is None else row["value"]
+        return row["value"] is None, number if args.lowest else -number, row["council"]
+
+    rows.sort(key=place)
     shown, counts = page(rows, args.limit)
     extra.update(metric=args.metric, units=UNITS[args.metric], not_reported=len(pool) - len(reported))
+    counts["complete"] = counts["complete"] and not extra["not_reported"]
     return shown, {**extra, **counts}, columns
 
 

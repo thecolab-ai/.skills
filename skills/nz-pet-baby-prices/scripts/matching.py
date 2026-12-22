@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import html
 import re
-from typing import Any
+from typing import Any, Iterable
 
 MEASURES = {"kg": ("g", 1000.0), "g": ("g", 1.0), "l": ("ml", 1000.0), "ml": ("ml", 1.0)}
 UNIT_PRICE = {"g": ("kg", 1000.0), "ml": ("L", 1000.0), "each": ("item", 1.0)}
@@ -174,10 +174,10 @@ def _brand(offer: dict[str, Any]) -> list[str]:
     return re.findall(r"\w+", _normal(offer.get("brand")))
 
 
-def fill_brands(offers: list[dict[str, Any]]) -> None:
+def fill_brands(offers: list[dict[str, Any]], left_out: Iterable[dict[str, Any]] = ()) -> None:
     """Give an unbranded offer a brand another shop states, when its title starts with it."""
     known = sorted({clean(o["brand"]) for o in offers if o.get("brand")}, key=len, reverse=True)
-    for offer in offers:
+    for offer in [*offers, *left_out]:
         if offer.get("brand"):
             continue
         title = _normal(offer["title"])
@@ -187,10 +187,14 @@ def fill_brands(offers: list[dict[str, Any]]) -> None:
                 break
 
 
-def drop_shared_barcodes(offers: list[dict[str, Any]]) -> list[str]:
-    """A shop that puts one barcode on different products or sizes cannot be matched by it."""
+def drop_shared_barcodes(offers: list[dict[str, Any]], left_out: Iterable[dict[str, Any]] = ()) -> list[str]:
+    """A shop that puts one barcode on different products or sizes cannot be matched by it.
+
+    left_out holds products the shop returned that are not offers: unpriced, or not what was searched for.
+    """
+    used = {(offer["shop"], offer.get("gtin")) for offer in offers}
     seen: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for offer in offers:
+    for offer in [*offers, *(o for o in left_out if (o["shop"], o.get("gtin")) in used)]:
         if offer.get("gtin"):
             seen.setdefault((offer["shop"], offer["gtin"]), []).append(offer)
     notes = []

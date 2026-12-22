@@ -94,6 +94,22 @@ class NceaTests(unittest.TestCase):
         self.assertEqual((data["results"], data["meta"]["complete"]), ([], False), data["meta"])
         self.assertIn("Northland, Year 12 (2025)", " ".join(data["meta"]["warnings"]))
 
+    def test_a_group_with_no_rows_at_all_is_named(self):
+        # Regression: a region with no row for a subject in any year was left out of --region all without a word.
+        def drop(files):
+            for name, rows in files.items():
+                if name.startswith("Enrolment") and "Region" in "".join(rows[0]):
+                    region = rows[0].index("Region")
+                    extra = list(next(r for r in rows[1:] if r[region] == "Northland"))
+                    extra[region], extra[rows[0].index("Qualification")] = "Elsewhere", "Another Qualification"
+                    rows.append(extra)
+        for argv, named in ((["--region", "all"], True), (["--region", "northland"], False)):
+            code, data = run(["attainment", "--level", "2", "--year", "2025", *argv], drop)
+            words = " ".join(data["meta"]["warnings"])
+            self.assertEqual((code, "no rows in any year for" in words and "Elsewhere, Year 12" in words), (0, named), words)
+            if named:
+                self.assertFalse(data["meta"]["complete"])
+
     def test_similar_subjects_are_kept_apart_but_mentioned(self):
         data = run(["subject", "physics"])[1]
         self.assertEqual({r["subject"] for r in data["results"]}, {"Physics"})

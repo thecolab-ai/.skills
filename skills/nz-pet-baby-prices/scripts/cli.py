@@ -47,13 +47,13 @@ def choose_shops(kind: str, names: str | None) -> list[shop_readers.Shop]:
     return [known[k] for k in dict.fromkeys(keys)]
 
 
-def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | None, limit: int, get: Any) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Ask one shop. Any failure becomes a status, never an empty success."""
+def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | None, limit: int, get: Any) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Ask one shop: its status, its offers, and what it returned that is not an offer. A failure is never an empty success."""
     search = shop_readers.Search(shop, text, wanted, gtin, limit, get)
     record: dict[str, Any] = {"shop": shop.name, "id": shop.key, "status": "ok", "message": None}
     if gtin and not shop.barcodes:
         record.update(status="not_checked", message="this shop does not publish barcodes; search by name instead")
-        return {**record, "offers": 0, "more_results": False, "source_url": shop.home, "retrieved_at": None}, []
+        return {**record, "offers": 0, "more_results": False, "source_url": shop.home, "retrieved_at": None}, [], []
     error: Exception | None = None
     try:
         shop.read(search)
@@ -74,7 +74,7 @@ def read_shop(shop: shop_readers.Shop, text: str, wanted: set[str], gtin: str | 
         seen = f"; it returned for example: {'; '.join(search.other_titles[:3])}" if search.other_titles else ""
         record.update(status="no_match", message=f"no priced product in the results read {'had this barcode' if gtin else 'had every word searched for'}{seen}")
     return {**record, "offers": len(search.offers), "more_results": search.more, "other_results_ignored": search.unrelated, "other_titles_seen": search.other_titles,
-            "results_without_price": search.unpriced, "source_url": search.source_url, "retrieved_at": shop_readers.utc_now()}, search.offers
+            "results_without_price": search.unpriced, "source_url": search.source_url, "retrieved_at": shop_readers.utc_now()}, search.offers, search.left_out
 
 
 def public_offer(offer: dict[str, Any]) -> dict[str, Any]:
@@ -108,16 +108,17 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
 
     with ThreadPoolExecutor(max_workers=len(chosen)) as pool:  # one request at a time per shop
         answers = list(pool.map(lambda s: read_shop(s, text, wanted, gtin, limit, get), chosen))
-    records = [record for record, _ in answers]
-    offers = [offer for _, found in answers for offer in found]
+    records = [record for record, _, _ in answers]
+    offers = [offer for _, found, _ in answers for offer in found]
+    left_out = [offer for _, _, others in answers for offer in others]
     for shop in shop_readers.SHOPS:
         if shop not in chosen:
             records.append({"shop": shop.name, "id": shop.key, "status": "not_checked", "message": "not selected for this search", "offers": 0,
                             "more_results": False, "source_url": shop.home, "retrieved_at": None})
 
-    # Before the size filter, which would hide that a shop uses one barcode for several sizes.
-    fill_brands(offers)
-    warnings = drop_shared_barcodes(offers)
+    # Before the size filter, and with what was left out, which would hide that a shop uses one barcode twice.
+    fill_brands(offers, left_out)
+    warnings = drop_shared_barcodes(offers, left_out)
     size_filter = None
     if wanted_size:
         same = [o for o in offers if size_key(o["pack_size"]) == size_key(wanted_size)]
