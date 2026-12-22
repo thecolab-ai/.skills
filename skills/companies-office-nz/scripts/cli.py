@@ -12,12 +12,15 @@ Supported commands:
   shareholders - shareholder allocations (HTML parse, public)
   documents  - filing history / documents list (JSON API)
   full       - all of the above in one call
+  stats      - monthly company formation and failure counts since 2001
 """
 from __future__ import annotations
 
 import argparse
+import csv
 import html as html_lib
 from html.parser import HTMLParser
+import io
 import json
 import os
 import pathlib
@@ -25,6 +28,7 @@ import re
 import sys
 import time
 import urllib.parse
+from datetime import datetime, timezone
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -49,6 +53,20 @@ STATUS_MAP = {
 
 
 ALLOWED_HOSTS = frozenset({"app.companiesoffice.govt.nz"})
+STATS_URL = (
+    "https://www.companiesoffice.govt.nz/assets/companies-office/company-statistics/"
+    "monthly-company-statistics-since-2001.csv"
+)
+STATS_HOSTS = frozenset({"www.companiesoffice.govt.nz"})
+STATS_FIELDS = {  # file column: output field
+    "Company_incorporations": "incorporations",
+    "Company_removals": "removals",
+    "Company_liquidations": "liquidations",
+    "Company_receiverships": "receiverships",
+    "Company_voluntary_administrations": "voluntary_administrations",
+}
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September",
+          "October", "November", "December")
 
 
 def die(msg: str, code: int = 1) -> None:
@@ -90,6 +108,113 @@ def get_html(url: str, timeout: int = 25) -> str:
         die(f"network error: {e}")
     except nzfetch.FetchError as e:
         die(str(e))
+
+
+# ---------------------------------------------------------------------------
+# Company statistics
+# ---------------------------------------------------------------------------
+
+def parse_stats(text: str) -> list[dict]:
+    """Monthly counts, oldest first. Any missing month or changed column is an error."""
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))
+    wanted = {"Year", "Month_number", "Month_name", *STATS_FIELDS}
+    if not wanted <= set(reader.fieldnames or []):
+        raise ValueError(f"statistics file columns changed: {reader.fieldnames}")
+    rows = []
+    for raw in reader:
+        try:
+            year, month = int(raw["Year"]), int(raw["Month_number"])
+            counts = {field: int(raw[column]) for column, field in STATS_FIELDS.items()}
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"statistics file has an unreadable row: {raw}") from exc
+        if not 1 <= month <= 12 or raw["Month_name"] != MONTHS[month - 1] or min(counts.values()) < 0:
+            raise ValueError(f"statistics file has an invalid row: {raw}")
+        if rows and year * 12 + month != rows[-1]["_index"] + 1:
+            raise ValueError(f"statistics file skips or repeats a month at {year}-{month:02d}")
+        rows.append({"month": f"{year}-{month:02d}", **counts, "_index": year * 12 + month})
+    if not rows:
+        raise ValueError("statistics file has no rows")
+    return rows
+
+
+def yearly_stats(rows: list[dict], latest_month: int) -> list[dict]:
+    """Calendar-year totals, plus each year's total to the last month shown for a like-for-like comparison."""
+    years: dict[int, list[dict]] = {}
+    for row in rows:
+        years.setdefault(int(row["month"][:4]), []).append(row)
+    output = []
+    for year, months in years.items():
+        numbers = [int(m["month"][5:]) for m in months]
+        record = {
+            "year": year,
+            "months": f"{MONTHS[numbers[0] - 1]} to {MONTHS[numbers[-1] - 1]}",
+            "complete_year": len(numbers) == 12,
+            **{field: sum(m[field] for m in months) for field in STATS_FIELDS.values()},
+        }
+        if numbers[0] == 1 and numbers[-1] >= latest_month:
+            record["same_period"] = {
+                "months": f"January to {MONTHS[latest_month - 1]}",
+                **{field: sum(m[field] for m in months[:latest_month]) for field in STATS_FIELDS.values()},
+            }
+        output.append(record)
+    return output
+
+
+def company_stats(start: str | None, end: str | None, yearly: bool) -> dict:
+    for option, value in (("--from", start), ("--to", end)):
+        if value and not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", value):
+            die(f"invalid input: {option} must be a month like 2025-03", 2)
+    if start and end and start > end:
+        die("invalid input: --from must not be after --to", 2)
+    try:
+        text = nzfetch.fetch_text(STATS_URL, timeout=25, allowed_hosts=STATS_HOSTS)
+        rows = parse_stats(text)
+    except nzfetch.RateLimited as e:
+        die(f"network error: rate_limited (retry_after={e.retry_after}): {e}", 4)
+    except nzfetch.Blocked as e:
+        die(f"network error: {e}", 4)
+    except nzfetch.FetchError as e:
+        die(f"network error: {e}", 5)
+    except ValueError as e:
+        die(f"source schema changed: {e}", 6)
+    first, latest = rows[0]["month"], rows[-1]["month"]
+    if (start and start > latest) or (end and end < first):
+        die(f"invalid input: no data for that period; the file covers {first} to {latest}", 2)
+    now = datetime.now(timezone.utc)
+    warnings = []
+    if start and start < first:
+        warnings.append(f"The file starts at {first}; earlier months are not included.")
+    if end and end > latest:
+        warnings.append(f"The newest month published is {latest}; later months are not included.")
+    if now.year * 12 + now.month - rows[-1]["_index"] > 3:
+        warnings.append(f"STALE: the newest month in the file is {latest}.")
+    if not start and not end and not yearly:
+        chosen = rows[-13:]  # includes the same month a year earlier
+    else:
+        chosen = [r for r in rows if (start or first) <= r["month"] <= (end or latest)]
+    results = yearly_stats(chosen, int(chosen[-1]["month"][5:])) if yearly else [
+        {k: v for k, v in r.items() if k != "_index"} for r in chosen]
+    return {
+        "_kind": "stats",
+        "meta": {"source_url": STATS_URL, "publisher": "New Zealand Companies Office", "licence": "CC BY 4.0",
+                 "retrieved_at": now.isoformat(timespec="seconds").replace("+00:00", "Z"), "latest_data": latest,
+                 "first_data": first, "unit": "number of companies"},
+        "results": results,
+        "warnings": warnings,
+    }
+
+
+def stats_table(data: dict) -> tuple[list[str], list[list[str]]]:
+    fields = list(STATS_FIELDS.values())
+    rows = []
+    for item in data["results"]:
+        label = item.get("month") or (str(item["year"]) if item["complete_year"] else f"{item['year']} ({item['months']})")
+        rows.append([label, *(f"{item[f]:,}" for f in fields)])
+    if data["results"] and "year" in data["results"][-1] and not data["results"][-1]["complete_year"]:
+        for item in data["results"][:-1]:
+            if "same_period" in item:
+                rows.append([f"{item['year']} ({item['same_period']['months']})", *(f"{item['same_period'][f]:,}" for f in fields)])
+    return ["period", *(f.replace("_", " ") for f in fields)], rows
 
 
 # ---------------------------------------------------------------------------
@@ -489,6 +614,17 @@ def emit(data: Any, as_json: bool, output_mode: str = "human") -> None:
 def emit_human(data: Any) -> None:
     kind = data.get("_kind") if isinstance(data, dict) else None
 
+    if kind == "stats":
+        header, rows = stats_table(data)
+        widths = [max(len(str(r[i])) for r in [header, *rows]) for i in range(len(header))]
+        for row in [header, *rows]:
+            print("  ".join(str(c).ljust(w) if i == 0 else str(c).rjust(w) for i, (c, w) in enumerate(zip(row, widths))))
+        for line in data["warnings"]:
+            print(line)
+        meta = data["meta"]
+        print(f"Source: {meta['publisher']}, {meta['source_url']}; data to {meta['latest_data']}; retrieved {meta['retrieved_at']}")
+        return
+
     if kind == "search":
         total = data.get("total_matches")
         results = data.get("results") or []
@@ -587,6 +723,13 @@ def emit_human(data: Any) -> None:
 
 def emit_md(data: Any) -> None:
     kind = data.get("_kind") if isinstance(data, dict) else None
+
+    if kind == "stats":
+        header, rows = stats_table(data)
+        for row in [header, ["---", *["---:"] * (len(header) - 1)], *rows]:
+            print("| " + " | ".join(row) + " |")
+        print("\n" + " ".join([*data["warnings"], f"Source: {data['meta']['source_url']}, data to {data['meta']['latest_data']}."]))
+        return
 
     if kind == "search":
         results = data.get("results") or []
@@ -779,6 +922,10 @@ def cmd_full(args: argparse.Namespace) -> None:
 # Argument parser
 # ---------------------------------------------------------------------------
 
+def cmd_stats(args: argparse.Namespace) -> None:
+    emit(company_stats(args.from_month, args.to_month, args.yearly), args.json, args.output)
+
+
 def _add_output_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument("--json", action="store_true", help="emit JSON")
     p.add_argument("--output", choices=["human", "md"], default="human", help="output format (human or md)")
@@ -838,6 +985,14 @@ def build_parser() -> argparse.ArgumentParser:
     f.add_argument("--doc-limit", type=int, default=10, help="documents to include in full output (default: 10)")
     _add_output_flags(f)
     f.set_defaults(func=cmd_full)
+
+    # stats
+    st = sub.add_parser("stats", help="monthly incorporations, removals, liquidations and other failures since 2001")
+    st.add_argument("--from", dest="from_month", help="first month, YYYY-MM (default: last 13 months)")
+    st.add_argument("--to", dest="to_month", help="last month, YYYY-MM")
+    st.add_argument("--yearly", action="store_true", help="calendar-year totals, with same-period totals for a part year")
+    _add_output_flags(st)
+    st.set_defaults(func=cmd_stats)
 
     return p
 
