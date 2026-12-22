@@ -463,17 +463,18 @@ def get_table(
     # Look for gaps along everything the table offers, so one at the edge of the range asked for is seen too.
     offered = [label for _, label in variables[-1].options]
     absent = [label for label in absent_periods(offered) if in_range(label, start, end)]
-    if last and len(periods) < sum(in_range(label, start, end) for label in offered):
+    cut = bool(last) and len(periods) < sum(in_range(label, start, end) for label in offered)
+    if cut:
         absent = [label for label in absent if period_key(label) > period_key(periods[0][1])]
     oldest = min(offered, key=period_key)
     kind = newest[4:5]
 
     def month(key: tuple[int, int]) -> int:
-        return key[0] * 12 + (key[1] if kind else 0)
+        return key[0] * 12 + (max(key[1], 1) if kind else 0)  # a year on its own starts in January
 
-    # With --last, the caller chose how far back to go, so only the end of the range can fall short.
+    # When --last shortens the answer, the caller chose how far back to go, so only the end can fall short.
     note = range_note(month(period_key(oldest)), month(period_key(newest)), {"M": 1, "Q": 3}.get(kind, 12),
-                      month(bound_key(start, end=False)) if start and not last else None, month(bound_key(end, end=True)) if end else None,
+                      month(bound_key(start, end=False)) if start and not cut else None, month(bound_key(end, end=True)) if end else None,
                       f"{oldest} to {newest}")
     meta: dict[str, Any] = provenance(
         SEARCH_URL, "Stats NZ", licence=LICENCE, latest_data=newest, retrieved_at=download.retrieved_at

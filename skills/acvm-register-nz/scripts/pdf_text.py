@@ -558,6 +558,30 @@ def alike(one: Any, two: Any) -> bool:
     return one is not None and one == two
 
 
+def inline_image(body: bytes, lexer: Lexer) -> tuple[Stream, int]:
+    """An image written straight into the page, with its short names spelled out, and where it ends."""
+    names = {"W": "Width", "H": "Height", "BPC": "BitsPerComponent", "D": "Decode", "IM": "ImageMask", "F": "Filter", "DP": "DecodeParms"}
+    meta: dict[str, Any] = {}
+    while not isinstance(key := lexer.next(), Op):
+        if key is None:
+            raise PdfError("unterminated inline image")
+        meta[names.get(key, key)] = lexer.next()
+    if key != "ID":
+        raise PdfError("an inline image cannot be read")
+    start, wide, high = lexer.pos + 1, meta.get("Width"), meta.get("Height")
+    ending = re.compile(rb"\s*EI(?=\s|$)")
+    if meta.get("ImageMask") is True and "Filter" not in meta and type(wide) is int and type(high) is int:
+        # The size is known, so bytes that happen to spell EI cannot end it early.
+        size = (wide + 7) // 8 * high
+        end = ending.match(body, start + size)
+        if end:
+            return Stream(meta, body[start:start + size], True), end.end()
+    end = re.compile(rb"\sEI(?=\s|$)").search(body, lexer.pos)
+    if not end:
+        raise PdfError("unterminated inline image")
+    return Stream(meta, body[start:end.start()]), end.end()
+
+
 class PageReader:
     def __init__(self, doc: Document, page: dict):
         self.doc = doc
@@ -571,8 +595,9 @@ class PageReader:
         self.invisible = False
         self.layers = doc.hidden_layers()
         notes = [doc.map(a) for a in doc.list(page.get("Annots"))]
-        # A form field with its own appearance is drawn over the page too.
-        self.markup = any(doc.get(a.get("Subtype")) in MARKUP or (doc.get(a.get("Subtype")) == "Widget" and "AP" in a) for a in notes)
+        # Anything with its own appearance, such as a form field, is drawn over the page too.
+        notes = [a for a in notes if doc.get(a.get("Subtype")) != "Popup" and (doc.get(a.get("Subtype")) in MARKUP or "AP" in a)]
+        self.markup = bool(notes)
         self.fonts: dict[int, Font] = {}
         contents = [doc.get(x) for x in doc.list(page.get("Contents"))]
         body = b"\n".join(doc.decode(x) for x in contents if isinstance(x, Stream))
@@ -587,6 +612,20 @@ class PageReader:
             "ctm": IDENTITY, "font": None, "size": 0.0, "Tc": 0.0, "Tw": 0.0, "Tz": 1.0, "TL": 0.0, "Ts": 0.0, "Tr": 0,
             "clips": clips, "w": 1.0, "fill": (0.0, 0.0, 0.0), "stroke": (0.0, 0.0, 0.0), "fill space": None, "stroke space": None,
             "ca": 1.0, "CA": 1.0, "mask": False, "solid stroke": True}, 0)
+        for note in notes:
+            self.annotate(note)
+
+    def annotate(self, note: dict) -> None:
+        """A comment may cross out, cover or replace the words under it, so none of those are trusted."""
+        for key in ("Rect", "QuadPoints"):
+            values = [self.doc.get(x) for x in self.doc.list(note.get(key))]
+            if (key == "Rect" and len(values) != 4) or len(values) % 4 or not all(type(v) in (int, float) for v in values):
+                raise PdfError("the page has a comment or form field whose place cannot be read")
+            for start in range(0, len(values), 8):
+                xs, ys = values[start:start + 8:2], values[start + 1:start + 8:2]
+                area = (min(xs), min(ys), max(xs), max(ys))
+                if area[0] < area[2] and area[1] < area[3]:
+                    self.cover(Shape([quad(area, IDENTITY)]), (), None, opaque=False, why="under a comment or form field")
 
     @staticmethod
     def clip(clips: tuple, shape: Shape) -> tuple:
@@ -617,18 +656,31 @@ class PageReader:
             return WHITE if not any(values) else f"{parts[1]} {values}"
         return None
 
-    def see_through(self, image: Any, ctm: tuple) -> Callable[[tuple], bool] | None:
-        """For a picture with a soft mask, such as MPI's approval stamp: is it nearly clear over this box?"""
-        mask = self.doc.get(image.meta.get("SMask")) if isinstance(image, Stream) else None
+    def see_through(self, image: Any, ctm: tuple, stencil: bool = False) -> Callable[[tuple], bool] | None:
+        """For a stencil: is it quite clear over this box? For a soft mask, such as MPI's approval stamp: nearly clear?"""
+        mask = image if stencil else self.doc.get(image.meta.get("SMask")) if isinstance(image, Stream) else None
         size = ctm[0] * ctm[3] - ctm[1] * ctm[2]
-        if not isinstance(mask, Stream) or not size or "Decode" in mask.meta or self.doc.get(mask.meta.get("BitsPerComponent")) != 8:
+        if not isinstance(mask, Stream) or not size:
+            return None
+        decode = [self.doc.get(x) for x in self.doc.list(mask.meta.get("Decode"))]
+        if (decode not in ([], [0, 1], [1, 0])) if stencil else (decode or self.doc.get(mask.meta.get("BitsPerComponent")) != 8):
             return None
         wide, high = self.doc.get(mask.meta.get("Width")), self.doc.get(mask.meta.get("Height"))
+        limit = 0 if stencil else MOSTLY_CLEAR * 255
         try:
             alpha = self.doc.decode(mask)
         except PdfError:
             return None
-        if type(wide) is not int or type(high) is not int or not 0 < wide * high <= len(alpha):
+        if type(wide) is not int or type(high) is not int or wide < 1 or high < 1:
+            return None
+        if stencil:
+            line = (wide + 7) // 8
+            if len(alpha) < line * high or wide * high > MAX_STREAM:
+                return None
+            # One bit a dot, each row starting on a whole byte. A 0 is painted unless Decode is [1 0].
+            spread = [bytes(255 * ((byte >> bit & 1) == (decode == [1, 0])) for bit in range(7, -1, -1)) for byte in range(256)]
+            alpha = b"".join(b"".join(spread[byte] for byte in alpha[r * line:(r + 1) * line])[:wide] for r in range(high))
+        if wide * high > len(alpha):
             return None
 
         def clear(box: tuple) -> bool:
@@ -638,11 +690,11 @@ class PageReader:
             left, right = max(0, int(min(across))), min(wide, int(max(across)) + 1)
             top, bottom = max(0, int(min(down))), min(high, int(max(down)) + 1)
             dots = (right - left) * (bottom - top)
-            return right <= left or bottom <= top or sum(sum(alpha[r * wide + left:r * wide + right]) for r in range(top, bottom)) <= MOSTLY_CLEAR * 255 * dots
+            return right <= left or bottom <= top or sum(sum(alpha[r * wide + left:r * wide + right]) for r in range(top, bottom)) <= limit * dots
         return clear
 
     def cover(self, shape: Shape, clips: tuple, colour: Any, margin: float = 0.0, outline: bool = False,
-              clear: Callable[[tuple], bool] | None = None, *, opaque: bool) -> None:
+              clear: Callable[[tuple], bool] | None = None, *, opaque: bool, why: str = "painted over") -> None:
         """Something is painted: glyphs already under it may no longer be readable."""
         area = shape.box
         for other in clips:
@@ -664,7 +716,7 @@ class PageReader:
                 continue
             hit = self.touches(shape, box, margin) if outline else shape.holds(box) != OUTSIDE
             if hit and all(c.holds(box) != OUTSIDE for c in clips) and not (clear and clear(box)):
-                self.unseen[number] = "painted over"
+                self.unseen[number] = why
         self.paint.append((shape, clips, colour, margin if outline else None, opaque, clear))
 
     @staticmethod
@@ -774,7 +826,7 @@ class PageReader:
             self.images += 1
             # A stencil, such as a watermark's dots, is painted in the current fill colour and may leave holes.
             paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), state["fill"] if stencil else None, state["ca"],
-                  clear=self.see_through(image, state["ctm"]), holes=stencil)
+                  clear=self.see_through(image, state["ctm"], stencil), holes=stencil)
 
         def show(raw: bytes) -> None:
             nonlocal tm, text_clip
@@ -868,7 +920,12 @@ class PageReader:
                         state["clips"] = self.clip(state["clips"], Shape(drawn, clipping == "W*"))
                     path, clipping = [], None
                 elif token == "sh":
-                    if state["clips"]:
+                    shading = self.doc.get(self.doc.map(resources.get("Shading")).get(args[-1]))
+                    box = self.doc.list((shading.meta if isinstance(shading, Stream) else self.doc.map(shading)).get("BBox"))
+                    box = [self.doc.get(x) for x in box]
+                    if len(box) == 4 and all(type(x) in (int, float) for x in box):
+                        paint(Shape([quad(box, state["ctm"])]), None, state["ca"])
+                    elif state["clips"]:
                         paint(state["clips"][-1], None, state["ca"])
                 elif token == "w":
                     state["w"] = args[-1]
@@ -946,12 +1003,8 @@ class PageReader:
                         else:
                             picture(form, self.doc.get(form.meta.get("ImageMask")) is True)
                 elif token == "BI":
-                    head = body[lexer.pos:body.find(b"ID", lexer.pos)]
-                    picture(stencil=bool(re.search(rb"/(IM|ImageMask)\s+true\b", head)))
-                    end = re.compile(rb"\sEI(?=\s|$)").search(body, lexer.pos)
-                    if not end:
-                        raise PdfError("unterminated inline image")
-                    lexer.pos = end.end()
+                    image, lexer.pos = inline_image(body, lexer)
+                    picture(image, image.meta.get("ImageMask") is True)
             except (IndexError, TypeError, KeyError, ValueError) as exc:
                 if isinstance(exc, PdfError):
                     raise
@@ -1026,7 +1079,8 @@ def read_pdf(data: bytes) -> list[dict]:
             elif letters and letters < 200 and reader.images:
                 record["unreadable"] = "most of the page is a picture"
             elif not letters:
-                record["unreadable"] = "the page has no text layer (scanned image or outlined artwork)"
+                lost = next((reader.unseen[i] for i, g in enumerate(reader.glyphs) if g[5].strip() and i in reader.unseen), None)
+                record["unreadable"] = f"none of the page's text could be confirmed as visible ({lost})" if lost else "the page has no text layer (scanned image or outlined artwork)"
         except (PdfError, RecursionError, IndexError, TypeError, AttributeError, KeyError, ValueError) as exc:
             record["rows"] = []
             record["unreadable"] = str(exc) if isinstance(exc, PdfError) else "the page structure is damaged"

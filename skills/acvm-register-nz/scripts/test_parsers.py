@@ -340,11 +340,45 @@ class LabelTests(unittest.TestCase):
             self.assertEqual((got["result"], got["passages"]), ("not found on the label", []))
             self.assertIn("layers", got["unreadable_pages"][0]["why"])
 
-    def test_marked_up_page_is_only_partly_trusted(self):
-        data = pdf(at(50, 700, "Withholding 7 days")).replace(b"/Type/Page/Parent", b"/Annots[<</Subtype/StrikeOut>>]/Type/Page/Parent")
-        got = self.quote(data)
-        self.assertEqual(got["result"], "quoted from part of the label")
-        self.assertIn("cross out", got["unreadable_pages"][0]["why"])
+    def test_text_under_a_comment_is_not_quoted(self):
+        """Regression: words under a redaction or a strikeout were quoted, with only a warning."""
+        plain = "".join(at(50, 600 - 12 * n, "Shake well before use and keep out of reach of children.") for n in range(6))
+        over, away = b"/Rect[40 690 400 720]", b"/Rect[40 90 400 120]"
+        for note, quoted in (
+            (b"/Subtype/Redact" + over, False), (b"/Subtype/StrikeOut" + away + b"/QuadPoints[40 720 400 720 40 690 400 690]", False),
+            (b"/Subtype/Screen/AP<</N 9 0 R>>" + over, False), (b"/Subtype/StrikeOut" + away, True), (b"/Subtype/Link" + over, True),
+            (b"/Subtype/Popup" + over, True), (b"/Subtype/StrikeOut", False),
+        ):
+            with self.subTest(note):
+                got = self.quote(pdf(self.SEVEN + plain).replace(b"/Type/Page/Parent", b"/Annots[<<" + note + b">>]/Type/Page/Parent"))
+                self.assertEqual(bool(got["passages"]), quoted)
+                if not quoted:
+                    self.assertIn("comment or form field", " ".join(page["why"] for page in got["unreadable_pages"]))
+        # The words that follow on the next page are checked too.
+        data = pdf(at(50, 700, "WITHHOLDING PERIOD") + plain, at(50, 700, "Meat: 7 days"))
+        head, _, tail = data.rpartition(b"/Type/Page/Parent")
+        got = self.quote(head + b"/Annots[<</Subtype/Redact" + over + b">>]/Type/Page/Parent" + tail)
+        self.assertNotIn("7 days", json.dumps(got["passages"]))
+
+    def test_a_shading_covers_only_its_own_box(self):
+        plain = "".join(at(50, 600 - 12 * n, "Shake well before use and keep out of reach of children.") for n in range(6))
+        for box, order, quoted in ((b"[0 730 612 792]", "/Sh1 sh {}", True), (b"[0 730 612 792]", "{} /Sh1 sh", True), (b"[0 600 612 792]", "/Sh1 sh {}", False), (b"[0 600 612 792]", "{} /Sh1 sh", False)):
+            with self.subTest(box=box, order=order):
+                data = pdf(order.format(self.SEVEN + plain)).replace(b"/Resources<<", b"/Resources<</Shading<</Sh1<</ShadingType 2/BBox" + box + b">>>>")
+                self.assertEqual(bool(self.quote(data)["passages"]), quoted)
+
+    def test_a_stencil_covers_only_where_it_has_ink(self):
+        """A clear part of a watermark, drawn over or under the words, does not hide them."""
+        words = at(150, 700, "WITHHOLDING PERIOD: 7 days") + "".join(at(50, 600 - 12 * n, "Shake well before use and keep out of reach of children.") for n in range(6))
+        for data, decode, quoted in ((b"\x7f", "", True), (b"\x80", "", False), (b"\x80", "/D[1 0]", True), (b"\x00", "", False), (b"\xef", "", False)):
+            stencil = f"q 0 g 600 0 0 30 0 690 cm BI /W 8 /H 1 /IM true /BPC 1 {decode} ID {data.decode('latin1')} EI Q "
+            for stream in (stencil + words, words + stencil):
+                with self.subTest(data=data, decode=decode, first=stream[:1]):
+                    self.assertEqual(bool(self.quote(pdf(stream))["passages"]), quoted)
+        mask = b"\n9 0 obj <</Subtype/Image/Width 8/Height 1/ImageMask true/BitsPerComponent 1/Length 1>>\nstream\n%s\nendstream endobj"
+        for data, quoted in ((b"\x7f", True), (b"\x00", False)):
+            page = pdf(words + "q 0 g 600 0 0 30 0 690 cm /X Do Q").replace(b"/Resources<<", b"/Resources<</XObject<</X 9 0 R>>")
+            self.assertEqual(bool(self.quote(page + mask % data)["passages"]), quoted)
 
     def test_not_a_pdf(self):
         with self.assertRaises(PdfError):

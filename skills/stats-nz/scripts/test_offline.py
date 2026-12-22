@@ -391,6 +391,31 @@ class InfoshareTests(Offline):
             code, data = self.stock(*bounds)
             self.assertEqual((code, "range_note" in data["meta"], data["meta"]["complete"]), (0, note, not note), bounds)
 
+    def test_a_limit_that_cuts_nothing_does_not_hide_a_short_range(self):
+        self.select_page = re.sub(r"<option[^>]*>2022\s*</option>", "", self.select_page)
+        everything = self.table
+        for bounds, note in ((("--from", "2000", "--last", "1"), False), (("--from", "2000", "--last", "99"), True), (("--from", "2000"), True)):
+            newest_only = "\n".join(line for line in everything.splitlines() if not line.startswith(("2023", "2024")))
+            self.table = everything if note else newest_only
+            code, data = self.stock(*bounds)
+            self.assertEqual(code, 0, data)
+            meta = data["meta"]
+            self.assertEqual(("range_note" in meta, meta["complete"]), (note, not note), bounds)
+
+    def test_a_year_on_its_own_starts_in_january(self):
+        """Regression: --from 2025 was read as the month before January, so a table that starts then looked short."""
+        info = {"table_reference": "", "last_updated": "", "units": "", "footnotes": []}
+        page = mock.Mock(url="u", text=cli.infoshare.FIELD + "cbShowStatusFlags", content_type="text/csv", retrieved_at="2026-12-22T00:00:00Z")
+        for labels, starts in ((["2025M1", "2025M2"], {"2025": False, "2025-01": False, "2024-12": True, "2024": True}),
+                               (["2025Q1", "2025Q2"], {"2025": False, "2025-01": False, "2024-12": True, "2024": True}),
+                               (["2025", "2026"], {"2025": False, "2024": True})):
+            time = mock.Mock(options=[(label, label) for label in labels], field="lbVariableOptions")
+            for start, note in starts.items():
+                with mock.patch.multiple(cli.infoshare, open_table=lambda *_: (mock.Mock(title="t", path="p"), page, [time]), hidden_fields=lambda _page: [],
+                                         request=lambda *_: page, parse_table_csv=lambda *_: ([], info), choose=lambda *_: []):
+                    meta = cli.infoshare.get_table("t", {}, start=start)["meta"]
+                self.assertEqual(("range_note" in meta, meta["complete"]), (note, not note), (labels, start))
+
     def test_unpadded_period_is_not_a_false_gap(self):
         self.assertEqual(cli.infoshare.absent_periods(["2025M8", "2025M9", "2025M10", "2025M12"]), ["2025M11"])
         self.assertEqual(cli.infoshare.absent_periods(["2025M08", "2025M9", "2025M10"]), [])
