@@ -81,9 +81,16 @@ def quarterly_checks():
     code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Atlantis"])
     assert code == 2 and "unknown area" in data["message"], data
     code, data = run_cli(["bonds", "--scope", "quarter", "--from", "2027-01"])
-    assert code == 2 and "covers 2026-04 to 2026-07" in data["message"], data
+    assert code == 2 and "covers 2026-04 to 2026-09" in data["message"], data
     code, data = run_cli(["bonds", "--scope", "quarter", "--from", "2019-01", "--limit", "1"])
     assert code == 0 and data["truncated"] and any(w.startswith("Partial") for w in data["warnings"]), data
+    # Regression: a month inside the newest quarter was refused as outside the file.
+    whole = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", "2026-07"])[1]
+    assert whole["file_covers"] == {"from": "2026-04", "to": "2026-09"} and not any("three months" in w for w in whole["warnings"]), whole
+    for first, last in (("2026-09", "2026-09"), ("2026-08", "2026-10"), ("2026-07", "2026-07")):
+        code, data = run_cli(["bonds", "--scope", "quarter", "--area", "Avondale", "--from", first, "--to", last])
+        assert code == 0 and data["records"] == whole["records"] and any("covers three months" in w for w in data["warnings"]), (first, last, data)
+        assert any(w.startswith("Partial") for w in data["warnings"]) == (last == "2026-10"), data
     print("[PASS] fixture unknown codes, unknown areas and periods outside the file are explicit")
 
 

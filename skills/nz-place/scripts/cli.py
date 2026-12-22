@@ -354,6 +354,8 @@ def cmd_address(args: argparse.Namespace) -> dict[str, Any]:
                      "everyday ones: check 'similar', or leave the suburb out.")
     elif len(matches) == 1 and not typed_locality(parsed["tokens"], matches[0]):
         notes.append("No suburb or town was given. This is the only LINZ address with that number and road; confirm the town.")
+    if any(row["address_lifecycle"] != "Current" for row in matches):
+        notes.append("LINZ does not list every match as a current address: see address_lifecycle. A proposed address may not be built or in use.")
     return finish(args, "address", args.text, ADDRESS_LAYER, matches, similar, notes)
 
 

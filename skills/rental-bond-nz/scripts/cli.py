@@ -673,13 +673,19 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     age = today.year * 12 + today.month - int(last_period[:4]) * 12 - int(last_period[5:])
     if age > STALE_AFTER_MONTHS:
         warnings.append(f"Stale: the newest rows are for {last_period}, {age} months ago. The source normally updates monthly or quarterly.")
-    if (from_ and from_ > last_period) or (to_ and to_ < first_period):
-        raise ValueError(f"invalid period: the current '{args.scope}' file covers {first_period} to {last_period} only")
+    # A quarterly row is labelled with its first month but covers three.
+    def covers_to(label: str) -> str:
+        month = int(label[:4]) * 12 + int(label[5:]) - 1 + (2 if quarter else 0)
+        return f"{month // 12}-{month % 12 + 1:02d}"
+
+    last_month = covers_to(last_period)
+    if (from_ and from_ > last_month) or (to_ and to_ < first_period):
+        raise ValueError(f"invalid period: the current '{args.scope}' file covers {first_period} to {last_month} only")
     if from_ and from_ < first_period:
         warnings.append(f"Partial: this file starts at {first_period}, so nothing earlier than that is included."
                         + (" The source page links the 1993 to 2019 quarterly file as a ZIP." if quarter else ""))
-    if to_ and to_ > last_period:
-        warnings.append(f"Partial: this file ends at {last_period}, so nothing later than that is included.")
+    if to_ and to_ > last_month:
+        warnings.append(f"Partial: this file ends at {last_month}, so nothing later than that is included.")
 
     area_found = False
     filtered: list[dict[str, Any]] = []
@@ -692,7 +698,7 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
         elif not is_default_bond_row(row, args.scope):
             # default to all-row trend for manageable output
             continue
-        if from_ and time_frame < from_:
+        if from_ and covers_to(time_frame) < from_:
             continue
         if to_ and time_frame > to_:
             continue
@@ -721,6 +727,8 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
     if args.area and not area_found:
         hint = "SA2 names such as 'Avondale Central (Auckland)', or a six-digit SA2 code" if quarter else "council or region names"
         raise ValueError(f"unknown area '{args.area}': nothing in the '{args.scope}' file matches it. It uses {hint}.")
+    if quarter and any((from_ and row["time_frame"] < from_) or (to_ and covers_to(row["time_frame"]) > to_) for row in filtered):
+        warnings.append("Each quarterly row covers three months from its time_frame, so the first or last row here includes months outside the range asked for. There are no monthly figures in this file.")
     if not filtered:
         warnings.append("The area exists in this file but has no rows for the requested period; the source suppresses small counts.")
     if any(row["bedrooms"] == "1" for row in filtered):
@@ -744,7 +752,7 @@ def cmd_bonds(args: argparse.Namespace) -> dict[str, Any]:
         "period_unit": dataset["period_unit"],
         "rent_unit": RENT_UNIT,
         "licence": LICENCE,
-        "file_covers": {"from": first_period, "to": last_period},
+        "file_covers": {"from": first_period, "to": last_month},
         "latest_data": last_period,
         "generated_at": now_iso(),
         "from": from_,
@@ -841,7 +849,9 @@ def render_human(payload: dict[str, Any]) -> None:
 
     if kind == "tenancy_bond_series":
         print(f"source_url: {payload['source_url']}")
-        print(f"retrieved: {payload['generated_at']}  data to: {payload['latest_data']}  rents: {payload['rent_unit']}")
+        print(f"retrieved: {payload['generated_at']}  data to: {payload['file_covers']['to']}  rents: {payload['rent_unit']}")
+        if payload["scope"] == "quarter":
+            print("each row is a quarter, shown by its first month")
         print(f"returned: {payload['returned']} of {payload['matched']}")
         for row in payload.get("records", []):
             kind_text = f" {row['dwelling_type']}, bedrooms {row['bedrooms']}" if row["dwelling_type"] else ""

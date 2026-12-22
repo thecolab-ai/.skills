@@ -39,7 +39,7 @@ SHORT = {
     "street": "st", "saint": "st", "road": "rd", "avenue": "ave", "av": "ave", "drive": "dr", "place": "pl",
     "crescent": "cres", "cr": "cres", "terrace": "tce", "ter": "tce", "lane": "ln", "court": "ct", "close": "cl",
     "highway": "hwy", "parade": "pde", "boulevard": "blvd", "mount": "mt", "grove": "gr", "square": "sq",
-    "north": "n", "south": "s", "east": "e", "west": "w",
+    "north": "n", "nth": "n", "south": "s", "sth": "s", "east": "e", "west": "w",
 }
 ROAD_SUFFIXES = {"n", "s", "e", "w", "extension", "upper", "lower"}
 WIDE_WORDS = {"new", "zealand", "nz", "aotearoa", "city", "district"}
@@ -223,11 +223,39 @@ def council_key(record: dict[str, Any]) -> str:
     return record["council_key"] or ""
 
 
+def other_road(record: dict[str, Any], after: list[str]) -> bool:
+    """Whether the words after the road make it another road: "Main Road North", but not "West Coast Road West Melton"."""
+    return bool(after) and after[0] in ROAD_SUFFIXES and not describes({word for word in after if not word.isdigit()}, record)
+
+
 def same_street_address(record: dict[str, Any], council_text: str) -> bool:
     text = tokens(re.sub(r"\([^)]*\)", " ", council_text))
     wanted = [record["number"], *tokens(record["road"])]
-    after = text[len(wanted):]
-    return text[: len(wanted)] == wanted and not (after and after[0] in ROAD_SUFFIXES)
+    return text[: len(wanted)] == wanted and not other_road(record, text[len(wanted):])
+
+
+def council_numbers(record: dict[str, Any], text: str) -> list[str]:
+    """The street numbers a council record gives on this road, or none if it is for another road.
+
+    "3 - 10B George Street" is unit 3 at 10B, so it reads as 3/10B. "1/349 & 329 West Melton Road" has two.
+    """
+    parts, road = tokens(re.sub(r"^\s*(\w+)\s+-\s+(?=\d)", r"\1/", text or "")), tokens(record["road"])
+    for at in range(1, len(parts) - len(road) + 1):
+        if parts[at : at + len(road)] == road:
+            numbers = parts[:at]
+            return numbers if all(re.search(r"\d", n) for n in numbers) and not other_road(record, parts[at + len(road):]) else []
+    return []
+
+
+def same_street_number(record: dict[str, Any], text: str) -> bool:
+    """The same street number and road, whatever the unit."""
+    return record["number"].lower().split("/")[-1] in {n.split("/")[-1] for n in council_numbers(record, text)}
+
+
+def names_this_address(record: dict[str, Any], text: str) -> bool:
+    """Whether a council record is for this address. A record for the whole number covers its units, but two units differ."""
+    ours = record["number"].lower()
+    return any(n == ours or n.split("/")[-1] == ours.split("/")[-1] and not ("/" in n and "/" in ours) for n in council_numbers(record, text))
 
 
 def metres(lon1: float, lat1: float, lon2: float, lat2: float) -> float:
@@ -358,8 +386,11 @@ def confirmed_rows(record: dict[str, Any], rows: list[dict[str, Any]], field: st
         if not named:
             clear = clear and len({tuple(tokens(r[field])) for r in chosen}) == 1
             clear = clear and all(not words[id(chosen[0])] <= words[id(r)] or any(describes(words[id(r)], n) for n in namesakes) for r in others)
-        if clear:
+        if clear and not by_location:
             return chosen
+        # The same text can stand for two properties, so where there is a map it must agree as well.
+        if clear and (found := by_location(record, chosen, field, known_text=True)):
+            return found
     found = by_location(record, rows, field) if by_location else []
     if not found:
         listed = "; ".join(sorted({str(clean(r[field])) for r in rows})[:6])
@@ -368,11 +399,14 @@ def confirmed_rows(record: dict[str, Any], rows: list[dict[str, Any]], field: st
     return found
 
 
-def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], field: str, known_text: bool = False) -> list[dict[str, Any]]:
     """Rows for the property the councils' own map shows at this LINZ point.
 
     The address text and the legal description must both match, because the council gives
     two properties the same text ("1826 State Highway 2 HAWKES BAY"). A missing description confirms nothing.
+    With known_text the row's text already fits this address, so the map need only show the same number and road on
+    the same legal description, because flats can share one parcel. Napier's search gives no legal description or
+    suburb, so there the map's own address must fit instead.
     """
     here = [f["attributes"] for f in arcgis_query(
         HAWKES_BAY_PROPERTIES, "Hastings District Council", ["PropertyAddress", "LegalDescription"],
@@ -381,7 +415,10 @@ def hawkes_bay_by_location(record: dict[str, Any], rows: list[dict[str, Any]], f
     found = []
     for row in rows:
         text, legal = tokens(row[field]), tokens(row.get("legal_description"))
-        if legal and any(tokens(p["PropertyAddress"]) == text and tokens(p["LegalDescription"]) == legal for p in here):
+        if known_text and "legal_description" not in row:
+            if any(same_street_number(record, p["PropertyAddress"]) and describes(place_words(record, clean(p["PropertyAddress"])), record) for p in here):
+                found.append(row)
+        elif legal and any(tokens(p["LegalDescription"]) == legal and (tokens(p["PropertyAddress"]) == text or known_text and same_street_number(record, p["PropertyAddress"])) for p in here):
             found.append(row)
     return found
 
@@ -407,6 +444,9 @@ def from_wbop(record: dict[str, Any], cfg: dict[str, Any], name: str, today: dat
         try:
             result = json.loads(raw[start:])["GetRefuseInformationByValuationResponse"]["GetRefuseInformationByValuationResult"]
             if result["ValuationFound"] != "true":
+                continue
+            # A property with no bins has this message in place of the list.
+            if "ServiceConnectionList" not in result and "no active service connections" in fold(result.get("Message")):
                 continue
             for service in as_list((result["ServiceConnectionList"] or {}).get("ServiceConnection")):
                 near = metres(record["lon"], record["lat"], float(service["Long"]), float(service["Lat"])) <= COUNCIL_MATCH_METRES
@@ -480,6 +520,18 @@ def layer_fields(cfg: dict[str, Any]) -> list[str]:
     return list(dict.fromkeys(fields))
 
 
+def own_records(record: dict[str, Any], rows: list[dict[str, Any]], field: str) -> list[dict[str, Any]]:
+    """The land at a point can carry its neighbours' records too. Keep this address's; refuse if there are only others."""
+    named = [r for r in rows if clean(r[field])]
+    ours = [r for r in named if names_this_address(record, r[field])]
+    if named and not ours:
+        listed = sorted({str(clean(r[field])) for r in named})
+        more = f" and {len(listed) - 6} more" if len(listed) > 6 else ""
+        raise UnconfirmedAddress(f"the council's records for this land are for {'; '.join(listed[:6])}{more}")
+    exact = [r for r in ours if record["number"].lower() in council_numbers(record, r[field])]
+    return exact or ours or rows
+
+
 def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: date) -> list[dict[str, Any]]:
     area = cfg["kind"] == "area"
     params: dict[str, Any] = {
@@ -491,6 +543,8 @@ def from_layer(record: dict[str, Any], cfg: dict[str, Any], name: str, today: da
     rows = [f["attributes"] for f in arcgis_query(cfg["url"], name, layer_fields(cfg), **params)]
     if not area:
         rows = [r for r in rows if tokens(r[cfg["road"]]) == tokens(record["road"])]
+    if "council_address" in cfg:
+        rows = own_records(record, rows, cfg["council_address"])
     found: list[dict[str, Any]] = []
     for row in rows:
         details = {label: clean(row[field]) for field, label in cfg["details"].items() if clean(row[field])}
@@ -679,15 +733,15 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
     key = council_key(record)
     if record["council"] in OTHER_SKILLS:
         skill = OTHER_SKILLS[record["council"]]
-        return [{"status": "other_skill", **base, "skill": skill, "message": f"Use the {skill} skill for this council."}], linz
+        return [{"status": "other_skill", **base, "skill": skill, "message": f"Use the {skill} skill for this council. {unchecked}".strip()}], linz
     if key not in COUNCILS:
-        return [{"status": "not_covered", **base, "message": "This skill has no source for this council. That does not mean there is no collection."}], linz
+        return [{"status": "not_covered", **base, "message": ("This skill has no source for this council. That does not mean there is no collection. " + unchecked).strip()}], linz
     cfg = COUNCILS[key]
     name = f"{key} Council"
     try:
         items = SOURCES[cfg["kind"]](record, cfg, name, today)
     except UnconfirmedAddress as exc:
-        message = f"No day given: {exc}. If that is the same property, or you are unsure, check with the council: {cfg['page']}"
+        message = f"No day given: {exc}. If that is the same property, or you are unsure, check with the council: {cfg['page']} {unchecked}".strip()
         return [{"status": "address_not_confirmed", **base, "message": message}], linz
     retrieved = utc_now()
     warnings = [*([record["note"]] if "note" in record else []), *cfg.get("notes", [])]

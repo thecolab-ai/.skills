@@ -246,17 +246,19 @@ def test_napier_blank_property_is_not_no_collection() -> None:
     address = [linz(1, "1", "Example Street", "Marewa", "Napier", "Napier City")]
     search = [{"value": "1 Example Street (0001)", "valuation_id": "1", "sufi_id": "1", "ra_unique_id": "1"}]
     page = {"success": True, "html": SAMPLES["napier_html"]}
-    code, body = run_cli(Web(address, page, "<p></p>", do_search=search), "next", "1 Example Street")
+    code, body = run_cli(Web(address, page, "<p></p>", do_search=search, map=[("1 Example Street Marewa", "Lot 1 DP 1")]), "next", "1 Example Street")
     assert code == 0 and [(c["what"], c["regular_day"]) for c in body["results"][0]["collections"]] == [("Rubbish collection", "Every Monday - Out by 7am"), ("Recycling collection", "Every Friday - Out by 7am")]
     assert "0001" not in json.dumps(body)
     blank = {"success": True, "html": SAMPLES["napier_html"].replace("1 Example Street", "").replace("Every Monday - Out by 7am", "No Collection")}
-    code, _ = run_cli(Web(address, blank, "<p></p>", do_search=search), "next", "1 Example Street")
+    code, _ = run_cli(Web(address, blank, "<p></p>", do_search=search, map=[("1 Example Street Marewa", "Lot 1 DP 1")]), "next", "1 Example Street")
     assert code == 6
 
 
 def bins(council: str, addresses: list[dict], rows: list[tuple], detail: str | None = None, on_map: tuple = ()) -> dict:
     """The result for address 1, given (council address, legal description) search rows and the collection reply's address."""
     search = [{"value": f"{text} (000{i}A)", "valuation_id": f"000{i}A", "sufi_id": "1", "ra_unique_id": "1", "legal_description": legal} for i, (text, legal) in enumerate(rows)]
+    if council == NAPIER:  # Napier's search has no legal description
+        search = [{k: v for k, v in row.items() if k != "legal_description"} for row in search]
     page = {"success": True, "html": SAMPLES["napier_html"].replace("1 Example Street", rows[0][0] if detail is None else detail)}
     # Address 1 is the one asked for; LINZ returns it by id, then every address on the same street and number.
     web = Web(addresses, page, "<p></p>", do_search=search, map=list(on_map))
@@ -305,8 +307,53 @@ def test_a_shared_city_name_is_not_enough() -> None:
         assert {c["council_address"] for c in record["collections"]} == {plain[0]} and len(record["collections"]) == 2, record
     # Otherwise a town, suburb or row for a different known address is fine.
     clive = example("Clive", "", address_id=2)
-    for addresses, rows in (([here], [plain]), ([here], [("1 Example Street BRIDGE PA HASTINGS 4175", "")]), ([here, clive], [plain, ("1 Example Street CLIVE 4180", "")])):
-        assert len(bins(HASTINGS, addresses, rows)["collections"]) == 2, rows
+    for addresses, rows in (([here], [plain]), ([here], [("1 Example Street BRIDGE PA HASTINGS 4175", "LOT 1 DP 1")]), ([here, clive], [plain, ("1 Example Street CLIVE 4180", "")])):
+        assert len(bins(HASTINGS, addresses, rows, on_map=[rows[0]])["collections"]) == 2, rows
+
+
+def test_matching_text_is_checked_on_the_map_too() -> None:
+    """Regression: when the text matched, the legal description was not compared, so another parcel's days were given."""
+    here, row = [example("Bridge Pa", "Hastings")], ("1 Example Street BRIDGE PA HASTINGS 4175", "LOT 2 DP 2")
+    for on_map in ([], [(row[0], "LOT 1 DP 1")], [(row[0], None)], [("3 Example Street BRIDGE PA HASTINGS 4175", row[1])]):
+        assert bins(HASTINGS, here, [row], on_map=on_map)["status"] == "address_not_confirmed", on_map
+    assert bins(HASTINGS, here, [(row[0], None)], on_map=[row])["status"] == "address_not_confirmed"
+    # Flats share a parcel, and the map may show the other flat.
+    flat = [example("Bridge Pa", "Hastings", number="3/1")]
+    row = ("3/1 Example Street BRIDGE PA HASTINGS 4175", "LOT 2 DP 2")
+    assert len(bins(HASTINGS, flat, [row], on_map=[("1/1 Example Street BRIDGE PA HASTINGS 4175", "Lot 2 DP 2")])["collections"]) == 2
+    # Napier gives no legal description, so its map must show this number and road in this suburb.
+    marewa = [example("Marewa", "Napier", NAPIER)]
+    for shown, fine in (("1 Example Street Marewa", True), ("1 Example Street", True), ("1 Example Street Taradale", False), ("2 Example Street Marewa", False), (None, False)):
+        got = bins(NAPIER, marewa, [("1 Example Street", "")], on_map=[(shown, "Lot 1 DP 1")])
+        assert ("collections" in got) == fine, (shown, got)
+
+
+def test_a_neighbours_record_is_not_this_address() -> None:
+    """Regression: 1 The Octagon, Dunedin was answered with the 36 records of George Street properties on the same land."""
+    def ask(number: str, *texts: str | None) -> dict:
+        rows = [{"collectionDay": day, "fmtaddress": text, "pickWeek": "1", "CurrentWeek": "n"} for day, text in zip(("Monday", "Tuesday", "Friday"), texts)]
+        code, body = run_cli(Web([example("Central", "Dunedin", "Dunedin City", number=number)], rows), "next", f"{number} Example Street, Dunedin")
+        assert code == 0, body
+        return body["results"][0]
+
+    wrong = ask("1", "4 - 10 George Street Dunedin", "2A George Street Dunedin")
+    assert wrong["status"] == "address_not_confirmed" and "collections" not in wrong and "2A George Street" in wrong["message"], wrong
+    for number, texts, days in (
+        ("1", ("1 Example Street Dunedin", "2A George Street Dunedin"), {"Monday"}),
+        ("3/1", ("2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin", "1 Example Street Dunedin"), {"Tuesday"}),
+        ("3/1", ("2 - 1 Example Street Dunedin", "1 Example Street Dunedin"), {"Tuesday"}),
+        ("1", ("2 - 1 Example Street Dunedin", "3 - 1 Example Street Dunedin"), {"Monday", "Tuesday"}),
+        ("1", (None,), {"Monday"}),
+    ):
+        got = ask(number, *texts)
+        assert {c["regular_day"] for c in got.get("collections", [])} == days, (number, texts, got)
+    # Real council wording: several numbers in one record, a short "Nth", and a suburb that starts with a direction.
+    west = {**cli.address_record(example("West Melton", "")), "number": "329", "road": "West Coast Road"}
+    for text, fine in (("1/349 & 329 West Coast Road West Melton", True), ("329 West Coast Road West", False), ("349 West Coast Road West Melton", False), ("329 Old West Coast Road West Melton", False)):
+        assert cli.names_this_address(west, text) == fine, text
+    assert cli.names_this_address({**west, "road": "Gladstone Road North", "places": ["Mosgiel", None]}, "329 Gladstone Road Nth Mosgiel")
+    for number, text in (("1", "1A Example Street Dunedin"), ("1", "1 Example Street North Dunedin"), ("3/1", "2 - 1 Example Street Dunedin"), ("1", "1 - 12 Example Street Dunedin")):
+        assert ask(number, text)["status"] == "address_not_confirmed", (number, text)
 
 
 def test_two_properties_with_the_same_council_text() -> None:
@@ -327,11 +374,11 @@ def test_collection_reply_must_be_about_the_same_address() -> None:
         (HASTINGS, example("Mahora", "Hastings"), "1 Example Street HASTINGS 4120", ["1 Example Street Clive", "1 Example Street CLIVE HASTINGS 4120", "1 Example Street HASTINGS 4175"]),
     ):
         for detail in [*wrong, "3 Example Street", "1A Example Street", "1/1 Example Street", "1 Example Street North", "1 Other Street"]:
-            record = bins(council, [address], [(row, "")], detail)
+            record = bins(council, [address], [(row, "LOT 1 DP 1")], detail, [(row, "LOT 1 DP 1")])
             assert record["status"] == "address_not_confirmed" and "collections" not in record, (detail, record)
             assert f"collection answer was for {detail}" in record["message"], record
         for detail in (row, row.upper(), "1 Example Street"):
-            assert len(bins(council, [address], [(row, "")], detail)["collections"]) == 2, detail
+            assert len(bins(council, [address], [(row, "LOT 1 DP 1")], detail, [(row, "LOT 1 DP 1")])["collections"]) == 2, detail
     # A row matched on the map does not excuse a reply that names a third place.
     row = ("1 Example Street HAVELOCK NORTH 4130", "LOT 1 DP 1")
     assert bins(HASTINGS, [example("Pukahu", "Hastings")], [row], "1 Example Street CLIVE 4130", [row])["status"] == "address_not_confirmed"
@@ -346,7 +393,7 @@ def test_the_council_saying_no_is_not_a_collection() -> None:
 
     def ask(first: str, second: str) -> dict:
         page = {"success": True, "html": SAMPLES["napier_html"].replace(rubbish, first).replace(recycling, second)}
-        code, body = run_cli(Web(address, page, "<p></p>", do_search=search), "next", "1 Example Street 4110")
+        code, body = run_cli(Web(address, page, "<p></p>", do_search=search, map=[("1 Example Street Marewa", "Lot 1 DP 1")]), "next", "1 Example Street 4110")
         assert code == 0, body
         return body["results"][0]
 
@@ -364,12 +411,16 @@ def test_an_unchecked_postcode_is_always_mentioned() -> None:
     """Regression: ", New Zealand" after the postcode hid the warning, and lists of candidates never had it."""
     here, there = example("Marewa", "Napier", NAPIER), example("Taradale", "Napier", NAPIER, address_id=2)
     search = [{"value": "1 Example Street (0001)", "valuation_id": "1", "sufi_id": "1", "ra_unique_id": "1"}]
-    web = Web([here], {"success": True, "html": SAMPLES["napier_html"]}, "<p></p>", do_search=search)
+    web = Web([here], {"success": True, "html": SAMPLES["napier_html"]}, "<p></p>", do_search=search, map=[("1 Example Street Marewa", "Lot 1 DP 1")])
     for typed, said in (("1 Example Street, Napier 6011, New Zealand", True), ("1 Example Street, Napier 6011", True), ("1 Example Street, 6011 Napier", True), ("1 Example Street, Napier", False)):
         for command, linz_rows in (("next", [here]), ("next", [here, there]), ("lookup", [here, there])):
             web.addresses = linz_rows
             code, body = run_cli(web, command, typed)
             assert code == 0 and all(("(6011) was not checked" in json.dumps(r)) == said for r in body["results"]), (typed, command, body)
+        # Also when no day is given: an unconfirmed address, another skill's council, or no source.
+        for web_there in (Web([here], {"success": True}, do_search=search), Web([example("Epsom", "Auckland", "Auckland")]), Web([example("Kaikoura", "", "Kaikoura District")])):
+            code, body = run_cli(web_there, "next", typed.replace("Napier", ""))
+            assert code == 0 and "collections" not in body["results"][0] and ("was not checked" in body["results"][0]["message"]) == said, (typed, body)
 
 
 def test_western_bay_private_fields_stay_out() -> None:
@@ -385,6 +436,12 @@ def test_western_bay_private_fields_stay_out() -> None:
         reply = SAMPLES["wbop_info"].replace(old, new)
         _, body = run_cli(Web(address, notice="<p></p>", addressSearch2=SAMPLES["wbop_search_xml"], addressInfo2=reply), "next", "1 Example Street")
         assert body["results"][0]["status"] == "address_not_confirmed" and "collections" not in body["results"][0], new
+
+    # Live: a property with no bins has a message in place of the list. Any other missing list is a changed format.
+    for message, expected in (("Valuation has no Active Service Connections", (0, "no_collection_listed")), ("Try again later", (6, None))):
+        reply = json.dumps({"GetRefuseInformationByValuationResponse": {"GetRefuseInformationByValuationResult": {"ValuationFound": "true", "ServiceZone": "Urban", "Message": message}}})
+        code, body = run_cli(Web(address, notice="<p></p>", addressSearch2=SAMPLES["wbop_search_xml"], addressInfo2=reply), "next", "1 Example Street")
+        assert (code, body["results"][0]["status"] if code == 0 else None) == expected, body
 
 
 def test_errors_never_repeat_the_address() -> None:

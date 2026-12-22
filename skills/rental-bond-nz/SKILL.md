@@ -57,7 +57,7 @@ python3 skills/rental-bond-nz/scripts/cli.py datasets --json
 
 ## Reading the answers
 
-- Rents are NZ dollars per week. State the period with every figure. For `bonds` that is the row's own `time_frame` (with `--scope quarter`, the first month of the quarter: `2026-07` is July to September 2026); `latest_data` is only how far the whole file goes. For `market-rent`, `latest_data` holds the six-month window.
+- Rents are NZ dollars per week. State the period with every figure. For `bonds` that is the row's own `time_frame` (with `--scope quarter`, the first month of the quarter: `2026-07` is July to September 2026); `latest_data` is the newest row's `time_frame` and `file_covers` is how far the whole file goes. `--from` and `--to` return every quarter they touch. For `market-rent`, `latest_data` holds the six-month window.
 - `market-rent` covers only the six-month window the source shows now. `--period` checks that window's first month; use `bonds` for history.
 - `market-rent` suburbs and `bonds --scope quarter` areas have different boundaries. The quarterly file uses Stats NZ SA2 areas, so one suburb can match several of them. Don't average their medians.
 - Repeat the `warnings`. One of them is the source's own caution that one-bedroom figures may be wrong.

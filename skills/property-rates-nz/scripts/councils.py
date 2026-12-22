@@ -228,10 +228,10 @@ def lookup(query: str, die: Fail) -> dict[str, Any]:
                             "address_source": found["meta"]}
     if found["match_status"] == "several_matches":
         return {**base, "lookup_status": "several_addresses", "candidates": found["results"], "total_candidates": found["total_matches"],
-                "notes": ["Ask which address is meant; don't choose one for the user."]}
+                "notes": [*found["notes"], "Ask which address is meant; don't choose one for the user."]}
     if found["match_status"] == "no_match":
         return {**base, "lookup_status": "address_not_found", "candidates": found["similar"], "total_candidates": found["total_similar"],
-                "notes": ["This does not prove the address doesn't exist. LINZ suburb names can differ from everyday ones."]}
+                "notes": [*found["notes"], "This does not prove the address doesn't exist. LINZ suburb names can differ from everyday ones."]}
     address = found["results"][0]
     area = address["territorial_authority"]
     council = council_for(area)
