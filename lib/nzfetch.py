@@ -695,6 +695,7 @@ def fetch_bytes(
     # must not replace that outcome: it is what the source said, with its retry time.
     answered = False
     for opener in openers:
+        replied = False  # this attempt's headers arrived, whatever happens to the body
         req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
         try:
             resp = (
@@ -702,6 +703,7 @@ def fetch_bytes(
                 if opener
                 else urllib.request.urlopen(req, **direct_kw)
             )
+            replied = True
             final_url = resp.geturl()
             if allowed is not None:
                 _validate_outbound_url(final_url, allowed)
@@ -745,8 +747,11 @@ def fetch_bytes(
             last_was_block = False
             continue
         except (TimeoutError, OSError) as e:  # bare socket timeout / connection reset
-            if answered:
+            # A body that stalls or is cut off still came from a source that answered.
+            if last_was_block or (answered and not replied):
+                answered = answered or replied
                 continue
+            answered = replied
             last = f"network error: {e}"
             last_status = None
             last_retry_after = None

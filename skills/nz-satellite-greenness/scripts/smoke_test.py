@@ -6,11 +6,13 @@ import contextlib
 import copy
 import io
 import json
+import os
 import struct
 import subprocess
 import sys
 import tempfile
 import tracemalloc
+import urllib.error
 import zlib
 from datetime import date
 from pathlib import Path
@@ -157,6 +159,26 @@ def fixture_checks():
         check(sentinel.scan(groups, circle, .8, 1, 40)["status"] == "no_clear_image", "cloud on every date is a normal answer")
     with images({"scl": [sentinel.SourceError("network error: down", 5)]}):
         fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 5, "unreadable image files are an outage, not cloud")
+    # What the image host said must survive: 403 is a block, 429 has a wait, 503 and no connection are outages.
+    def host_says(status, retry_after=None):
+        reply = {"Retry-After": retry_after} if retry_after else {}
+        failure = urllib.error.HTTPError("https://example.test", status, "no", reply, None) if status else urllib.error.URLError("refused")
+
+        class Opener:
+            def open(self, request, timeout=None):
+                raise failure
+        return patch.object(sentinel.nzfetch.urllib.request, "build_opener", lambda *_: Opener())
+    for status, wait, code in ((403, None, 4), (429, "120", 4), (503, None, 5), (None, None, 5)):
+        with patch.dict(os.environ), host_says(status, wait):
+            os.environ.pop("FETCH_PROXY", None)
+            try:
+                sentinel.scan(groups, circle, .8, 1, 40)
+                check(False, f"image host reply {status} is an error")
+            except sentinel.SourceError as exc:
+                check((exc.code, exc.retry_after) == (code, wait) and sentinel.IMAGE_HOST in str(exc), f"image host reply {status} keeps its cause and address")
+    outside = [("image_file_unreadable", {"failure": "blocked", "detail": "network error: blocked by x"}), ("outside_image", {})]
+    with patch.object(sentinel, "assess", side_effect=outside):
+        fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 4, "a neighbour that misses the paddock does not hide a block")
     with images({"scl": [sentinel.SourceError("network error: rate limited", 4, "30")]}):
         fails(lambda: sentinel.scan(groups, circle, .8, 1, 40), 4, "rate limiting stops the run")
 

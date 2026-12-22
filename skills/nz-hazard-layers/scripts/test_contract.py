@@ -232,6 +232,39 @@ class HazardLayers(unittest.TestCase):
         self.assertEqual([gap["retry_after"] for gap in payload["meta"]["could_not_check"]], ["120", "120"])
         self.assertIn(registry.FAULT_AWARENESS, asked)
 
+    def test_stalled_maps_do_not_hide_one_that_works(self):
+        """Regression: two maps that answered and then stalled made the whole server look dead."""
+        answers = {registry.FAULT_AWARENESS: ZONE, registry.REGIONS: [{"REGC2025_V1_00_NAME": "Wellington Region"}],
+                   registry.DISTRICTS: [{"TA2025_V1_00_NAME": "Lower Hutt City"}]}
+
+        class Reply(io.BytesIO):
+            headers, status, stalled = {"Content-Type": "application/json"}, 200, False
+
+            def geturl(self):
+                return self.url
+
+            def read(self, *size):
+                if self.stalled:
+                    raise TimeoutError("timed out")
+                return super().read(*size)
+
+        class Opener:
+            def open(self, request, timeout=None):
+                layer, _, query = request.full_url.partition("?")
+                layer, wanted = layer.removesuffix("/query"), urllib.parse.parse_qs(query).get("outFields", [""])[0].split(",")
+                rows = [{"attributes": {name: row.get(name) for name in wanted}} for row in answers.get(layer, [])]
+                reply = Reply(json.dumps({"features": rows} if wanted != [""] else {"name": NAMES[layer]}).encode())
+                reply.url, reply.stalled = request.full_url, layer in (registry.FAULT_TRACES, registry.FAULT_AVOIDANCE)
+                return reply
+
+        out = io.StringIO()
+        with mock.patch.dict(os.environ), mock.patch.object(cli.nzfetch.urllib.request, "build_opener", lambda *_: Opener()), contextlib.redirect_stdout(out):
+            os.environ.pop("FETCH_PROXY", None)
+            code = cli.main(["at", "--lat", "-41.227", "--lon", "174.873", "--hazard", "fault", "--json"])
+        payload = json.loads(out.getvalue())
+        self.assertEqual((code, [row["layer_url"] for row in payload["results"]]), (0, [registry.FAULT_AWARENESS]), payload)
+        self.assertEqual(len(payload["meta"]["could_not_check"]), 2)
+
     def test_one_run_does_not_remember_the_last_ones_outage(self):
         self.at("fault", at={registry.FAULT_TRACES: no_answer(), registry.FAULT_AVOIDANCE: no_answer()})
         self.assertFalse(self.at("fault")["meta"]["partial"])

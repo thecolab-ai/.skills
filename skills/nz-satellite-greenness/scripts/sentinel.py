@@ -310,7 +310,7 @@ def assess(scene, project_area, min_clear):
     except SourceError as exc:
         if exc.code not in (4, 5) or exc.retry_after or "rate limited" in str(exc):
             raise
-        return UNREADABLE, {**record, "detail": str(exc)}
+        return UNREADABLE, {**record, "failure": "blocked" if exc.code == 4 else "unavailable", "detail": str(exc)}
     return reason, {**record, "clear_pixels": len(cells), **found, "whole_image_cloud_percent":
                     round(scene["cloud"], 1) if isinstance(scene["cloud"], (int, float)) else None}
 
@@ -326,7 +326,8 @@ def scan(groups, project_area, min_clear, readings, max_images):
         for scene in group:
             reason, record = assess(scene, project_area, min_clear)
             checked += 1
-            verdict = (reason, record)
+            if verdict is None or reason != "outside_image":  # a neighbour that misses the paddock excuses nothing
+                verdict = (reason, record)
             if reason not in ("outside_image", UNREADABLE):
                 break  # a neighbouring tile is only worth trying when this one could not show the paddock
         if verdict[0] is None:
@@ -335,7 +336,9 @@ def scan(groups, project_area, min_clear, readings, max_images):
             refused.append({"reason": verdict[0], **verdict[1]})
     unreadable = sum(r["reason"] == UNREADABLE for r in refused)
     if refused and not found and unreadable == len(refused):
-        raise SourceError("network error: none of the image files could be read", 5)
+        blocked = [r for r in refused if r["failure"] == "blocked"]
+        detail = (blocked or refused)[0]["detail"].removeprefix("network error: ")
+        raise SourceError(f"network error: none of the image files could be read: {detail}", 4 if blocked else 5)
     return {"readings": found, "refused": refused, "images_checked": checked, "passes_unchecked": left,
             "passes_unreadable": unreadable, "status": "clear" if found else "no_images" if not groups
             else "partial" if left or unreadable

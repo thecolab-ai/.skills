@@ -7,6 +7,7 @@ import os
 import pathlib
 import sys
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -62,8 +63,8 @@ def http_error(status, retry_after=None):
 
 
 @contextmanager
-def local_server(headers: list, sent: bytes, status: int = 200):
-    """Serve exactly these framing headers and bytes, then close the connection."""
+def local_server(headers: list, sent: bytes, status: int = 200, stall: float = 0):
+    """Serve exactly these framing headers and bytes, wait if asked, then close the connection."""
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format, *args):
@@ -77,6 +78,7 @@ def local_server(headers: list, sent: bytes, status: int = 200):
             self.end_headers()
             self.wfile.write(sent)
             self.wfile.flush()
+            time.sleep(stall)
             self.close_connection = True
 
         do_HEAD = do_GET
@@ -267,6 +269,28 @@ class NzfetchTests(unittest.TestCase):
             self.assertTrue(attempt(TimeoutError("timed out"), dead).no_answer)
         # The other way round, the reply that came through the proxy counts.
         self.assertEqual(attempt(TimeoutError("timed out"), http_error(429, "60")).retry_after, "60")
+
+    def test_a_stalled_body_still_counts_as_an_answer(self):
+        """Regression: headers arrived and the body stalled, but the source was called unreachable."""
+        with local_server([("Content-Length", "20")], b"partial", stall=1.5) as url:
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes(url, timeout=0.3)
+        self.assertFalse(caught.exception.no_answer)
+        self.assertIn("timed out", str(caught.exception))
+
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_stalled_body_through_the_proxy_keeps_an_earlier_block(self, urlopen, build_opener):
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        stalled = FakeResponse()
+        stalled.read = mock.Mock(side_effect=TimeoutError("timed out"))
+        for first, retry_after in ((http_error(429, "120"), "120"), (urllib.error.URLError("refused"), None)):
+            urlopen.side_effect = [first]
+            build_opener.return_value.open.side_effect = [stalled]
+            with self.assertRaises(nzfetch.FetchError) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual((caught.exception.retry_after, caught.exception.no_answer), (retry_after, False))
 
     @mock.patch("nzfetch.urllib.request.build_opener")
     @mock.patch("nzfetch.urllib.request.urlopen")
