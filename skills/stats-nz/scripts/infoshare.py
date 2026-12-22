@@ -476,6 +476,10 @@ def get_table(
     note = range_note(month(period_key(oldest)), month(period_key(newest)), {"M": 1, "Q": 3}.get(kind, 12),
                       month(bound_key(start, end=False)) if start and not cut else None, month(bound_key(end, end=True)) if end else None,
                       f"{oldest} to {newest}")
+    if cut and start:
+        note = " ".join(filter(None, (f"--last kept only the newest {len(periods)} of the periods from {start}; leave it out for the rest.", note)))
+    # A period can be there with no figure in it: suppressed, confidential or not collected.
+    blank = [", ".join(str(row[k]) for k in ("period", *names)) for row in rows if not row["available"]]
     meta: dict[str, Any] = provenance(
         SEARCH_URL, "Stats NZ", licence=LICENCE, latest_data=newest, retrieved_at=download.retrieved_at
     )
@@ -489,15 +493,18 @@ def get_table(
             "seasonal_adjustment": seasonal_note(ref.title, *(label for pick in labels for label in pick)),
             "footnotes": info["footnotes"],
             "periods_returned": len(periods),
-            "complete": not absent and not note,
+            "complete": not absent and not note and not blank,
             **({"range_note": note} if note else {}),
             "missing_periods": absent,
+            "unavailable_value_count": len(blank),
+            "unavailable_values": blank[:MAX_LISTED],
             "note": "Totals and their parts are separate rows. Do not add them together.",
         }
     )
     return result_envelope(rows, meta)
 
 
+MAX_LISTED = 50
 FARM_TYPES = [
     "All farms", "Dairy farms", "Sheep and beef farms", "Sheep, beef, and grain farms", "Horticulture and fruit growing farms",
     "Poultry, deer, and other livestock", "Cropping and other farms",

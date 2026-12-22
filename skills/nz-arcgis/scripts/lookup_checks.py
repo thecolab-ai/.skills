@@ -270,6 +270,26 @@ def check_point_states():
     def dead(*args, **kwargs):
         raise cli.ClientError('timed out', 5, 'upstream_http_failure')
     assert states(dead) == {(5, 'request_failed')}
+    # Regression: running out of time before the count was known read as "nothing here".
+    def out_of_time(url, params=None, **kwargs):
+        if (params or {}).get('returnIdsOnly'):
+            raise cli.ClientError('command exceeded 55-second deadline', 6, 'resource_limit')
+        return zone_server('13', found=True)(url, params, **kwargs)
+    for argv in (['query', NUTRIENT, *at], ['at', NUTRIENT, *at], ['query', NUTRIENT, *at, '--format', 'geojson'], ['query', NUTRIENT, *at[:-1]], ['query', NUTRIENT, '--json']):
+        code, out, err = run_cli(argv, out_of_time)
+        assert code == 6 and '55-second deadline' in out + err and 'no_feature' not in out + err, (argv, code, out, err)
+    # Features that did arrive are kept when only the count is missing.
+    def no_count(url, params=None, **kwargs):
+        if (params or {}).get('returnCountOnly'):
+            raise cli.ClientError('command exceeded 55-second deadline', 6, 'resource_limit')
+        reply = zone_server('13', found=True)(url, params, **kwargs)
+        return dict(reply, fields=[f for f in reply['fields'] if f['name'] != 'OBJECTID']) if params is None and 'fields' in reply else reply
+    for command in ('query', 'at'):
+        code, out, err = run_cli([command, PLAIN, *at], no_count)
+        data = json.loads(out)
+        row = data['results'][0] if command == 'at' else data
+        assert code == 0 and row['point_status'] == 'feature_found' and row['incomplete'] is True and 'matched_count' not in row, (command, out, err)
+        assert 'INCOMPLETE' in run_cli([command, PLAIN, *at[:-1]], no_count)[1]
     # Without declared councils the layer's own rectangle decides.
     box = {'xmin': 1700000, 'ymin': 5880000, 'xmax': 1800000, 'ymax': 5980000, 'spatialReference': {'wkid': 2193}}
     for place, extent, expected in ((['-36.85', '174.76'], box, 'no_feature_at_point'), (['-43.5', '172.6'], box, 'outside_coverage'),

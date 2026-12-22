@@ -348,6 +348,7 @@ class LabelTests(unittest.TestCase):
             (b"/Subtype/Redact" + over, False), (b"/Subtype/StrikeOut" + away + b"/QuadPoints[40 720 400 720 40 690 400 690]", False),
             (b"/Subtype/Screen/AP<</N 9 0 R>>" + over, False), (b"/Subtype/StrikeOut" + away, True), (b"/Subtype/Link" + over, True),
             (b"/Subtype/Popup" + over, True), (b"/Subtype/StrikeOut", False),
+            (b"/Subtype/Widget/FT/Tx/V(Replacement)/MK<</BG[1 1 1]>>" + over, False), (b"/Subtype/Widget/FT/Tx" + away, True),
         ):
             with self.subTest(note):
                 got = self.quote(pdf(self.SEVEN + plain).replace(b"/Type/Page/Parent", b"/Annots[<<" + note + b">>]/Type/Page/Parent"))

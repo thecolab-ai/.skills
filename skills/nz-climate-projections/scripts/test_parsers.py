@@ -89,6 +89,12 @@ class CommandTests(unittest.TestCase):
     def test_missing_value_is_null(self):
         code, got = self.run_cli(changed(lambda d: d["properties"]["Values"].__setitem__(1, "NoData")), *self.frost)
         self.assertEqual((code, got["results"][0]["projected_changes"][0]["change"]), (0, None))
+        # Regression: one blank among good values was reported as complete.
+        for index in range(4):
+            code, got = self.run_cli(changed(lambda d: d["properties"]["Values"].__setitem__(index, "NoData")), *self.frost)
+            notes = [n for n in got["meta"]["notes"] if n.startswith("PARTIAL")]
+            self.assertEqual((code, got["meta"]["complete"], len(notes)), (0, False, 1))
+            self.assertRegex(notes[0], r"\((baseline|\d{4}-\d{4}, \w+ emissions)\)\.$")
 
     def test_no_data_is_an_error(self):
         sea = changed(lambda d: d["properties"].__setitem__("Values", ["NoData"] * 4))

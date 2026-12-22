@@ -209,6 +209,16 @@ class SeriesTests(Offline):
         self.assertIs(self.run_cli("series", "ECTQ.S4AXP", "--from", "2025")[1]["meta"]["complete"], True)
         self.assertIs(self.run_cli("series", "ECTQ.S4AXP", "--limit", "2")[1]["meta"]["complete"], True)
 
+    def test_a_series_with_a_blank_figure_is_not_complete(self):
+        lines = fixture("cards.csv").splitlines()
+        at = max(i for i, line in enumerate(lines) if line.startswith("ECTQ.S4AXP,"))
+        cells = lines[at].split(",")
+        cells[2] = ""
+        lines[at] = ",".join(cells)
+        self.bodies[CARDS] = zipped("\n".join(lines))
+        data = self.run_cli("series", "ECTQ.S4AXP", "--limit", "2")[1]
+        self.assertEqual((data["meta"]["complete"], len(data["matches"][0]["unavailable_periods"])), (False, 1), data)
+
     def test_search_does_not_skip_a_broken_row(self):
         self.bodies[CARDS] = zipped(fixture("cards.csv").rstrip() + "\nECTQ.S4AXP,2026.12")
         code, data = self.run_cli("series-search", "debit card proportion", "--release", "cards")
@@ -394,13 +404,22 @@ class InfoshareTests(Offline):
     def test_a_limit_that_cuts_nothing_does_not_hide_a_short_range(self):
         self.select_page = re.sub(r"<option[^>]*>2022\s*</option>", "", self.select_page)
         everything = self.table
-        for bounds, note in ((("--from", "2000", "--last", "1"), False), (("--from", "2000", "--last", "99"), True), (("--from", "2000"), True)):
+        for bounds, note in ((("--from", "2000", "--last", "1"), True), (("--last", "1"), False), (("--to", "2025", "--last", "1"), False), (("--from", "2000", "--last", "99"), True), (("--from", "2000"), True)):
             newest_only = "\n".join(line for line in everything.splitlines() if not line.startswith(("2023", "2024")))
-            self.table = everything if note else newest_only
+            self.table = newest_only if bounds[-1] == "1" else everything
             code, data = self.stock(*bounds)
             self.assertEqual(code, 0, data)
             meta = data["meta"]
             self.assertEqual(("range_note" in meta, meta["complete"]), (note, not note), bounds)
+
+    def test_a_blank_figure_is_not_complete(self):
+        """Regression: a row with no figure in it was counted as part of a complete answer."""
+        self.assertIn("3043981", self.table)
+        self.table = self.table.replace("3043981", "..")
+        code, data = self.stock("--from", "2023", "--to", "2025")
+        meta = data["meta"]
+        self.assertEqual((code, meta["complete"], meta["missing_periods"], meta["unavailable_value_count"]), (0, False, [], 1))
+        self.assertEqual(meta["unavailable_values"], ["2025, Southland Region, Total Sheep"])
 
     def test_a_year_on_its_own_starts_in_january(self):
         """Regression: --from 2025 was read as the month before January, so a table that starts then looked short."""

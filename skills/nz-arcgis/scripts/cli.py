@@ -636,7 +636,8 @@ def query_layer(args, url, metadata):
                 reasons.append('returned fewer features than the count selection')
             truncated = incomplete or total > len(features)
     except ClientError as exc:
-        if exc.category != 'resource_limit':
+        # With no count and no features, nothing is known: an empty answer would read as 'nothing there'.
+        if exc.category != 'resource_limit' or (total is None and not features):
             raise
         incomplete = truncated = True
         reasons.append(str(exc))
@@ -878,7 +879,7 @@ def look_up(args, target, distance, areas=None):
     if metadata.get('geometryType') == 'esriGeometryPoint':
         query.format = 'json'  # coordinates are useful for points; polygons can be megabytes
     data = query_layer(query, url, metadata)
-    status = point_status(query, org, url, metadata, data['matched_count'], areas)
+    status = point_status(query, org, url, metadata, data.get('matched_count', data['feature_count']), areas)
     return dict(dict(base, layer=review.get('name') or metadata.get('name')), **provenance(url, org, metadata), **status,
                 **{k: data[k] for k in ('matched_count', 'feature_count', 'truncated', 'incomplete', 'truncation_reasons', 'warnings') if k in data}, features=data['features'])
 
@@ -1219,7 +1220,7 @@ def human_output(command, result):
         print_terms(meta)
     elif command == 'at':
         for row in rows:
-            print(f"{row['layer']}: {row['point_status']}" + (f" ({row['matched_count']} matched, {len(row['features'])} shown)" if row['features'] else ''))
+            print(f"{row['layer']}: {row['point_status']}" + (f" ({row.get('matched_count', 'unknown number')} matched, {len(row['features'])} shown)" if row['features'] else ''))
             if row.get('error'):
                 print(f"  Error: {row['error']['message']}")
             for feature in row['features']:
@@ -1277,6 +1278,8 @@ def human_output(command, result):
         print_terms(meta)
     else:
         print(f"Returned {len(rows)} features; truncated={result['truncated']}; incomplete={result['incomplete']}")
+        for reason in result.get('truncation_reasons', []):
+            print(f"INCOMPLETE: {reason}")
         print_terms(meta)
         for row in rows[:5]:
             print('  ' + json.dumps(row['attributes'], ensure_ascii=False, allow_nan=False))

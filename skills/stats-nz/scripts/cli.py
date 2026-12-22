@@ -823,7 +823,7 @@ def in_range(period: str, start: str | None, end: str | None) -> bool:
 
 def cmd_series(args: argparse.Namespace) -> None:
     matches = releases.get_series(args.id, release_documents(), args.release)
-    kept, gaps, cut, notes = [], [], False, []
+    kept, gaps, cut, notes, blanks = [], [], False, [], 0
     low, high = (year * 12 + month if bound else None for bound in (period_arg(args.from_date), period_arg(args.to_date, end=True))
                  for year, month in [bound or (0, 0)])
     for match in matches:
@@ -840,16 +840,18 @@ def cmd_series(args: argparse.Namespace) -> None:
                        if in_range(p, args.from_date, args.to_date) and (args.from_date or releases.month_number(p) > oldest)]
             gaps += missing
             marks = [releases.month_number(p) for p in periods]
+            blank = [o["period"] for o in chosen if o["value"] is None]
+            blanks += len(blank)
             notes.append(releases.range_note(marks[0], marks[-1], releases.usual_step(args.id, marks), low, high, f"{periods[0]} to {periods[-1]}"))
             kept.append({**match, "latest_period": match["observations"][-1]["period"], "missing_periods": missing[: releases.MAX_GAPS],
-                         "missing_period_count": len(missing), "observations_in_range": in_dates, "observations": chosen})
+                         "missing_period_count": len(missing), "unavailable_periods": blank, "observations_in_range": in_dates, "observations": chosen})
     if not kept:
         spans = "; ".join(f"{m['observations'][0]['period']} to {m['observations'][-1]['period']}" for m in matches)
         raise SourceError(2, f"no observations in that date range; the series covers {spans}", matches[0]["url"])
     first = kept[0]
     meta = releases.series_meta(first["url"], first["retrieved_at"], first["latest_period"])
     note = next(filter(None, notes), None)
-    meta["complete"] = not gaps and not cut and not note
+    meta["complete"] = not gaps and not cut and not note and not blanks
     if note:
         meta["range_note"] = note
     payload = {
@@ -872,6 +874,8 @@ def cmd_series(args: argparse.Namespace) -> None:
                 print(f"Showing the newest {len(match['observations'])} of {match['observations_in_range']} observations. Raise --limit for the rest.")
             if match["missing_period_count"]:
                 print(f"Missing periods ({match['missing_period_count']}): {', '.join(match['missing_periods'])}")
+            if match["unavailable_periods"]:
+                print(f"Incomplete: Stats NZ gives no figure for {', '.join(match['unavailable_periods'])}")
             print(match["url"])
         if p["meta"].get("range_note"):
             print(f"Incomplete: {p['meta']['range_note']}")
@@ -970,6 +974,8 @@ def render_infoshare(p: dict[str, Any]) -> None:
         print(f"Note: {note}")
     if info["missing_periods"]:
         print(f"Missing: this table has no {', '.join(info['missing_periods'])}")
+    if info["unavailable_value_count"]:
+        print(f"Incomplete: Stats NZ gives no figure for {info['unavailable_value_count']} of the {len(p['results'])} values asked for")
     if info.get("range_note"):
         print(f"Incomplete: {info['range_note']}")
     print(info["note"])

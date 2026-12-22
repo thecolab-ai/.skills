@@ -595,8 +595,8 @@ class PageReader:
         self.invisible = False
         self.layers = doc.hidden_layers()
         notes = [doc.map(a) for a in doc.list(page.get("Annots"))]
-        # Anything with its own appearance, such as a form field, is drawn over the page too.
-        notes = [a for a in notes if doc.get(a.get("Subtype")) != "Popup" and (doc.get(a.get("Subtype")) in MARKUP or "AP" in a)]
+        # Anything with its own appearance is drawn over the page too. A form field may be drawn without one.
+        notes = [a for a in notes if doc.get(a.get("Subtype")) != "Popup" and (doc.get(a.get("Subtype")) in {*MARKUP, "Widget"} or "AP" in a)]
         self.markup = bool(notes)
         self.fonts: dict[int, Font] = {}
         contents = [doc.get(x) for x in doc.list(page.get("Contents"))]

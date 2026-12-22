@@ -97,18 +97,22 @@ def cmd_point(args) -> Answer:
         raise SkillError(2, f"the source has no {args.season} figures for {args.topic}. Use --season annual.")
     if all(value is None for value, _ in found.values()):
         raise SkillError(2, "no data at this point. It is probably sea, or a coastal cell the land grid leaves out. Try a point slightly inland.")
-    results, absent = [], []
+    results, absent, blank = [], [], []
     for topic, code, plain, base_unit, change_unit in wanted:
         if (code, None, None) not in found:
             absent.append(plain)
             continue
         base, unit = found[code, None, None]
+        if base is None:
+            blank.append(f"{plain} (baseline)")
         changes = []
         for period in periods:
             for name in names:
                 value, got = found[code, period, SCENARIOS[name]]
                 if (unit, got) != (base_unit, change_unit):
                     raise SkillError(6, f"source format changed: {code} is now in {unit!r} and {got!r}")
+                if value is None:
+                    blank.append(f"{plain} ({period}, {name} emissions)")
                 changes.append({"period": period, "scenario": f"{name} emissions ({SCENARIOS[name]})", "change": None if value is None else round(value, 2), "unit": change_unit})
         results.append({"topic": topic, "variable": plain, "source_code": code, "season": args.season, "baseline_period": args.baseline,
                         "baseline_value": None if base is None else round(base, 2), "baseline_unit": base_unit, "projected_changes": changes})
@@ -118,9 +122,11 @@ def cmd_point(args) -> Answer:
              "Each figure is the average of several climate models. The spread between models is not included, so real uncertainty is wider than the gap between scenarios.")
     if absent:
         notes += (f"PARTIAL: the source has no {args.season} figures for {'; '.join(absent)}. Use --season annual.",)
+    if blank:
+        notes += (f"PARTIAL: the source has no value at this point for {'; '.join(blank)}.",)
     if any(r["source_code"] in ("PR", "R99pVAL") for r in results):
         notes += ("Rainfall changes are percentages of the baseline, not millimetres.",)
-    extra = {"point": {"lat": args.lat, "lon": args.lon}, "baseline": args.baseline, "grid": "about 5 km", "complete": not absent}
+    extra = {"point": {"lat": args.lat, "lon": args.lon}, "baseline": args.baseline, "grid": "about 5 km", "complete": not absent and not blank}
     return Answer(results, url if len(topics) == 1 else SERVICE, page.retrieved_at, None, notes, extra)
 
 
