@@ -43,6 +43,7 @@ class Answer(NamedTuple):
     notes: tuple = ()
     extra: dict = {}
     licence: str | None = None
+    publisher: str | None = None
 
 
 def utc_now() -> str:
@@ -135,7 +136,7 @@ def run(parser: argparse.ArgumentParser, source_url: str, publisher: str, licenc
         answer = command(args)
         if not answer.retrieved_at:
             raise SkillError(6, "the result has no retrieval time")
-        meta: dict[str, Any] = provenance(answer.source_url, publisher, licence=answer.licence or licence, latest_data=answer.latest_data, retrieved_at=answer.retrieved_at)
+        meta: dict[str, Any] = provenance(answer.source_url, answer.publisher or publisher, licence=answer.licence or licence, latest_data=answer.latest_data, retrieved_at=answer.retrieved_at)
         meta.update(answer.extra)
         if answer.notes:
             meta["notes"] = list(answer.notes)
