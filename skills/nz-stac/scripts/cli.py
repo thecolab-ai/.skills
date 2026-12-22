@@ -652,6 +652,10 @@ def point_result(value, lon, lat):
     return output
 
 
+def cells_covered(label, row):
+    return f"{row['cells']} of {row['cells_in_area']} at {label}"
+
+
 def slope_result(polygons, threshold, described):
     """Slope and aspect from the national 1 m LiDAR DEM only."""
     boundary.check_simple(polygons)
@@ -684,10 +688,12 @@ def slope_result(polygons, threshold, described):
             parts.append(survey_dates(item, (west, south, east, north)))
         sheets.append({"sheet": record["id"], "url": cog_url})
     found = dem.terrain(grid, window, polygons, threshold)
-    expected, valid = found.pop("expected_cells"), found.pop("valid_cells")
+    valid, expected = found["coverage"]["1m"].values()
     if not expected:
         raise SourceError("Area is too small to contain a 1 m cell", 2)
-    status = "no_data" if not valid else "complete" if valid == expected else "partial"
+    # A 5 m or 10 m cell needs neighbours further out, so it can be missing where every 1 m cell is there.
+    short = {label: row for label, row in found["coverage"].items() if row["cells"] < row["cells_in_area"]}
+    status = "no_data" if not valid else "partial" if short else "complete"
     surveys, dated = merge_surveys(parts)
     ends = [s["capture_end"] for s in surveys if s["capture_end"]]
     record = {"status": status, "area": described, "area_ha": round(hectares, 3),
@@ -695,7 +701,8 @@ def slope_result(polygons, threshold, described):
               "threshold_deg": threshold, **found, "method": dem.METHOD, "vertical_datum": NATIONAL_DATUM,
               "resolution_m": 1, "sheets": sheets, "surveys": surveys, "survey_dates_complete": dated}
     if status != "complete":
-        record["warning"] = ("LINZ publishes no 1 m LiDAR elevation for part or all of this area. "
+        record["warning"] = ("LINZ publishes no 1 m LiDAR elevation for part or all of this area, or for the ground right beside it. "
+                             f"Cells with a slope: {', '.join(cells_covered(label, row) for label, row in short.items())}. "
                              "Missing cells are left out and the 8 m contour map was not substituted.")
     meta = {**source_metadata(url), "licence": summary["licence"], "collection": NATIONAL_DEM}
     if ends:
@@ -727,12 +734,16 @@ def print_slope(result):
     if record["elevation_m"]:
         print("Elevation {min} to {max} m, mean {mean} m (NZVD2016)".format(**record["elevation_m"]))
     for label, row in record["slope_deg"].items():
-        if row:
-            print(f"Slope at {label} cells: mean {row['mean']}°, median {row['median']}°, p90 {row['p90']}°, "
+        if not row:
+            print(f"Slope at {label} cells: " + ("not known" if record["coverage"][label]["cells_in_area"] else "no cell of this size is centred in the area"))
+        else:
+            part = "" if row["cells"] == row["cells_in_area"] else f" (only {row['cells']} of {row['cells_in_area']} cells)"
+            print(f"Slope at {label} cells{part}: mean {row['mean']}°, median {row['median']}°, p90 {row['p90']}°, "
                   f"max {row['max']}°, {row['share_over_threshold']:.1%} over {record['threshold_deg']}°")
     aspect = record["downslope_aspect"]
     if aspect:
-        print(f"Overall it falls towards {aspect['overall_direction'] or 'no clear direction'}"
+        part = "" if aspect["cells"] == aspect["cells_in_area"] else f"In the {aspect['cells']} of {aspect['cells_in_area']} 10 m cells with data: "
+        print(f"{part}Overall it falls towards {aspect['overall_direction'] or 'no clear direction'}"
               f" ({aspect['overall_bearing_deg']}°); {aspect['share_flat_under_2deg']:.0%} is under 2°")
     for row in record["surveys"]:
         print(f"Survey {row['survey']} | {row['capture_start']} to {row['capture_end']}")

@@ -228,7 +228,9 @@ def ask_once(read: Callable[[], Any]) -> Callable[[], Any]:
                 known.append((None, exc))
         value, exc = known[0]
         if exc:
-            raise SkillError(exc.code, str(exc), exc.retry_after, meta=dict(exc.meta)) from exc
+            again = SkillError(exc.code, str(exc), meta=dict(exc.meta))
+            again.retry_after = exc.retry_after  # its own wait, not that of the maps read since
+            raise again from exc
         return value
     return answer
 

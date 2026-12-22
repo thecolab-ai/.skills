@@ -329,9 +329,8 @@ def percentile(ordered, share):
 
 
 def terrain(grid, window, polygons, threshold):
-    """Slope statistics per block size, aspect, elevation range and valid share for an area."""
-    slopes, aspect, heights = {}, None, []
-    expected = valid = 0
+    """Slope statistics per block size with how much of the area each covers, aspect and elevation range."""
+    slopes, coverage, aspect, heights = {}, {}, None, []
     for size in CELL_SIZES:
         first_col, blocks = _blocks(grid, window, size)
         angles, gradients, wanted = [], [], 0
@@ -353,9 +352,8 @@ def terrain(grid, window, polygons, threshold):
                 angles.append(math.degrees(math.atan(math.hypot(east, up))))
                 if size == CELL_SIZES[-1]:
                     gradients.append((east, up))
-        if size == 1:
-            expected, valid = wanted, len(angles)
         label = f"{size}m"
+        coverage[label] = {"cells": len(angles), "cells_in_area": wanted}
         if angles:
             angles.sort()
             slopes[label] = {"cells": len(angles), "cells_in_area": wanted,
@@ -365,8 +363,8 @@ def terrain(grid, window, polygons, threshold):
         else:
             slopes[label] = None
         if gradients:
-            aspect = _aspect(gradients)
-    return {"expected_cells": expected, "valid_cells": valid, "slope_deg": slopes, "downslope_aspect": aspect,
+            aspect = {**_aspect(gradients), "cells_in_area": wanted}
+    return {"coverage": coverage, "slope_deg": slopes, "downslope_aspect": aspect,
             "elevation_m": {"min": round(min(heights), 2), "mean": round(sum(heights) / len(heights), 2),
                             "max": round(max(heights), 2)} if heights else None}
 

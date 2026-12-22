@@ -190,6 +190,38 @@ class RetryTime(unittest.TestCase):
                     for gap in answer.get("meta", {}).get("satellites_not_checked", []):
                         self.assertEqual(gap["retry_after"], "417", said)
 
+    def test_the_wait_belongs_to_the_reply_that_failed(self):
+        """Regression: later replies were fetched before the first was checked, and an outage page sent as a success lost its wait."""
+        hourly = ("hourly", "--station", "NZM00093891", "--from", "2025-12-31", "--to", "2026-01-02")
+        good_year = "open('skills/nz-climate-history/tests/fixtures/hourly-dunedin.psv', 'rb').read()"
+        zone = '{"features": [{"attributes": {"Name": "A", "Zone_": "Z", "District": "B", "Region": "C", "SEASON": "Unavailable", "LAST_UPDATED": 1}}]}'
+        cases = (  # skill, command, what the refused address then sends, what any other sends, exit code, named in the answer
+            ("nz-fire-season", COMMANDS["nz-fire-season"], repr(zone.encode()), """b'{"features": []}'""", 6, "Unavailable"),
+            ("nz-climate-history", hourly, "b'down for maintenance'", good_year, 6, "_2025.psv"),
+            ("nz-climate-history", hourly, "b'down for maintenance'", "None", 6, "_2025.psv"),
+            ("class4-grants-nz", ("preview", "--limit", "1"), "b'<html>Service temporarily unavailable</html>'", "b''", 4, "HTML"),
+            ("nz-grants", ("class4", "--limit", "1"), "b'<html>Service temporarily unavailable</html>'", "b''", 4, "blocked"),
+        )
+        script = MIXED[:MIXED.index("    if url not in seen:")] + """    if not seen or url in seen:
+        if url not in seen:
+            seen.add(url)
+            raise urllib.error.HTTPError(url, 429, "busy", {"Retry-After": "417"}, io.BytesIO(b""))
+        body = FIRST
+    else:
+        body = OTHER
+    if body is None:
+        raise urllib.error.HTTPError(url, 503, "down", {}, io.BytesIO(b""))
+    return urllib.response.addinfourl(io.BytesIO(body), email.message.Message(), url, 200)
+""" + MIXED[MIXED.index("urllib.request.OpenerDirector.open = reply"):]
+        for skill, argv, first, other, code, named in cases:
+            with self.subTest(skill=skill, other=other), mock.patch.dict(globals(), MIXED=script.replace("FIRST", first).replace("OTHER", other)), \
+                    mock.patch.dict(MIXED_COMMANDS, {skill: argv}):
+                done = self.mixed(skill, "")
+                said = done.stdout + done.stderr
+                self.assertEqual(done.returncode, code, said)
+                self.assertIn(named, said)
+                self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), said)
+
     def test_a_waiting_page_sent_as_a_success_keeps_its_wait(self):
         """Regression: only error replies were asked for a wait, so the 404 after a waiting page read as a missing file."""
         page = """        headers = email.message.Message()

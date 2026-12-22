@@ -157,15 +157,15 @@ def checks(auckland_dem, offline):
     grid = dem.empty_grid(window)
     dem.add_sheet(grid, window, west)
     half = dem.terrain(copy.deepcopy(grid), window, [[ring]], 10)
-    check(half["valid_cells"] == 80 * 39 and half["expected_cells"] == 6400, "a missing sheet lowers the valid cell count")
+    check(half["coverage"]["1m"] == {"cells": 80 * 39, "cells_in_area": 6400}, "a missing sheet lowers the valid cell count")
     dem.add_sheet(grid, window, east)
     joined = dem.terrain(grid, window, [[ring]], 10)
-    check(joined["valid_cells"] == 6400 and all(abs(joined["slope_deg"][k][m] - 12) < .01 for k in ("1m", "5m", "10m") for m in ("mean", "max")),
+    check(joined["coverage"]["1m"]["cells"] == 6400 and all(abs(joined["slope_deg"][k][m] - 12) < .01 for k in ("1m", "5m", "10m") for m in ("mean", "max")),
           "a block across two sheets has no seam")
     check(joined["downslope_aspect"]["overall_bearing_deg"] == 225 and joined["downslope_aspect"]["share_by_direction"]["SW"] == 1,
           "aspect is the downhill compass direction")
     hole = [(1030, 1030), (1050, 1030), (1050, 1050), (1030, 1050), (1030, 1030)]
-    check(dem.terrain(grid, window, [[ring, hole]], 10)["expected_cells"] == 6000, "holes in a boundary are left out")
+    check(dem.terrain(grid, window, [[ring, hole]], 10)["coverage"]["1m"]["cells_in_area"] == 6000, "holes in a boundary are left out")
     level = dem.empty_grid(window)
     dem.add_sheet(level, window, Sheet(900, 1200, 300, 300, lambda e, n: 5.0))
     flat = dem.terrain(level, window, [[ring]], 10)["downslope_aspect"]
@@ -183,6 +183,28 @@ def checks(auckland_dem, offline):
 
     square = lambda side, tall=None: [[[(1500000, 5200000), (1500000 + side, 5200000), (1500000 + side, 5200000 + (tall or side)),
                                        (1500000, 5200000 + (tall or side)), (1500000, 5200000)]]]
+    # Regression: 2 m inside the edge of the LiDAR every 1 m cell has a slope but a third of the 10 m cells do not,
+    # and the answer was still called complete.
+    sheet = Sheet(1499998, 5201000, 4000, 4000, lambda e, n: (e - 1499998) * .2)
+    tile = {"id": "AS21", "cog_assets": [{"url": "https://example.test/AS21.tiff"}]}
+    for box, status, cells in ((square(30), "partial", ((900, 900), (30, 36), (6, 9))), (square(3), "complete", ((9, 9), (1, 1), (0, 0)))):
+        if status == "complete":
+            box = [[[(x + 502, y) for x, y in r] for r in rings] for rings in box]
+        with patch.object(cli, "fetch_json", side_effect=only_national), patch.object(cli, "grid_bounds", return_value=(1499000, 5199000, 1504000, 5202000)), \
+                patch.object(cli, "tile_record", return_value=tile), patch.object(cli, "survey_dates", return_value=({}, False)), patch.object(dem, "Cog", return_value=sheet):
+            result = cli.slope_result(box, 5, {})
+        record = result["results"][0]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            cli.print_slope(result)
+        text = out.getvalue()
+        check(record["status"] == status and tuple(tuple(row.values()) for row in record["coverage"].values()) == cells, f"slope near the LiDAR edge is {status}: {record['coverage']}")
+        if status == "partial":
+            check(record["valid_share"] == 1 and "30 of 36 at 5m, 6 of 9 at 10m" in record["warning"] and "10m cells (only 6 of 9 cells)" in text
+                  and "In the 6 of 9 10 m cells with data: Overall" in text and record["downslope_aspect"]["cells_in_area"] == 9, "the text says which cell sizes fall short")
+        else:
+            check("warning" not in record and "10m cells: no cell of this size is centred" in text, "an area smaller than a 10 m cell is not called incomplete")
+    asked.clear()
     with patch.object(cli, "fetch_json", side_effect=only_national):
         record = cli.slope_result(square(100), 10, {})["results"][0]
         check(record["status"] == "no_data" and record["valid_share"] == 0 and record["slope_deg"]["1m"] is None and record["warning"]

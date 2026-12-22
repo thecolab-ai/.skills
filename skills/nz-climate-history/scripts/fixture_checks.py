@@ -296,7 +296,26 @@ def check_cli():
 CHECKS = (check_daily, check_daily_failures, check_hourly, check_stations, check_cli)
 
 
+def check_years_one_by_one():
+    """Regression: every year was fetched before any was checked, so a bad year stayed saved when a later one was down."""
+    argv = ["hourly", "--station", DUNEDIN, "--from", "2025-12-31", "--to", "2026-10-09"]
+
+    def answer(url):
+        if "_2026" in url:
+            raise support.nzfetch.FetchError("HTTP 503")
+        return b"down for maintenance"
+
+    out = io.StringIO()
+    with tempfile.TemporaryDirectory() as folder, mock.patch.object(support, "CACHE", Path(folder)), \
+            mock.patch.object(support.nzfetch, "fetch_bytes", lambda url, **_: (answer(url), "", url)), \
+            mock.patch.object(cli, "nz_today", lambda: date(2026, 12, 22)), contextlib.redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+        left = list(Path(folder).glob("*.json"))
+    assert code == 6 and "_2025.psv" in out.getvalue() and not left, (code, out.getvalue(), left)
+
+
 def check_all():
+    check_years_one_by_one()
     for check in CHECKS:
         check()
     return [check.__name__ for check in CHECKS]

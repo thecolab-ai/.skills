@@ -358,6 +358,7 @@ class NzfetchTests(unittest.TestCase):
         build_opener.return_value.open.side_effect = [FakeResponse(b"not a table", "text/plain")]
         self.assertEqual(nzfetch.fetch_bytes("https://example.test/data")[0], b"not a table")
         self.assertEqual(nzfetch.earlier_wait(), "417")
+        self.assertEqual([nzfetch.wait_with(code) for code in (2, 4, 5, 6, 7)], [None, "417", "417", "417", None])
         nzfetch.fetch_bytes("https://example.test/other")
         self.assertIsNone(nzfetch.earlier_wait())
 

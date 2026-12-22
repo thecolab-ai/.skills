@@ -205,15 +205,16 @@ def cmd_status(args: argparse.Namespace) -> tuple[list[Any], dict[str, Any], lis
     point = {"geometry": f"{args.lon},{args.lat}", "geometryType": "esriGeometryPoint", "inSR": 4326,
              "spatialRel": "esriSpatialRelIntersects"}
     # All three must answer: an Open season can still carry a ban.
-    zone_rows, zone_url = query(ZONES_LAYER, ZONE_FIELDS, **point)
-    temporary_rows, temporary_url = query(TEMPORARY_LAYER, TEMPORARY_FIELDS, **point)
-    ban_rows, ban_url = query(BAN_LAYER, BAN_FIELDS, **point)
+    # Each is checked before the next is asked for, so a failure has its own layer's wait.
     with reading(ZONES_LAYER):
+        zone_rows, zone_url = query(ZONES_LAYER, ZONE_FIELDS, **point)
         zones = [zone_record(row) for row in zone_rows]
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     with reading(TEMPORARY_LAYER):
+        temporary_rows, temporary_url = query(TEMPORARY_LAYER, TEMPORARY_FIELDS, **point)
         temporary = [row for row in map(temporary_record, temporary_rows) if row["starts"] <= now <= row["ends"]]
     with reading(BAN_LAYER):
+        ban_rows, ban_url = query(BAN_LAYER, BAN_FIELDS, **point)
         bans = [ban_record(row) for row in ban_rows]
     result = {"latitude": args.lat, "longitude": args.lon, "zones": zones, "temporary_zones": temporary,
               "section_52_bans": bans, "scope": SCOPE}

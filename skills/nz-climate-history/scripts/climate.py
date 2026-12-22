@@ -211,68 +211,77 @@ def _failed(code: str, source: str) -> bool:
 
 
 def parse_hourly(bodies: list[bytes], station: str, start: date, end: date) -> dict[str, Any]:
-    """start and end are inclusive local dates; the source files are in UTC."""
+    return join_hourly([read_hourly(body, station, start, end) for body in bodies], station, start, end)
+
+
+def read_hourly(body: bytes, station: str, start: date, end: date) -> dict[str, Any]:
+    """Check one year's whole file. start and end are inclusive local dates; the source files are in UTC."""
     observations: dict[datetime, dict[str, Any]] = {}
     name = zone_name = None
     zone = first = last = None
-    for body in bodies:
-        reader = csv.DictReader(io.StringIO(body.decode("utf-8", "replace")), delimiter="|")
-        needed = {"STATION", "Station_name", "DATE", "LATITUDE", "LONGITUDE"} | set(HOURLY_ELEMENTS.values()) | set(RAIN_PERIODS)
-        needed |= {f"{item}_Quality_Code" for item in [*HOURLY_ELEMENTS.values(), *RAIN_PERIODS]}
-        absent = needed - set(reader.fieldnames or [])
-        if absent:
-            raise SkillError(6, f"NOAA hourly file is missing columns: {', '.join(sorted(absent)[:5])}")
-        for source in whole_rows(reader, body):
-            if source["STATION"] != station:
-                raise SkillError(6, f"NOAA returned station {source['STATION']!r}, expected {station}")
-            if zone is None:
-                name = source["Station_name"]
-                lat, lon = _float(source["LATITUDE"], "latitude"), _float(source["LONGITUDE"], "longitude")
-                zone_name = station_zone(lat, lon)
-                zone = ZoneInfo(zone_name)
-                first = datetime(start.year, start.month, start.day, tzinfo=zone).astimezone(timezone.utc)
-                after = end + timedelta(days=1)
-                last = datetime(after.year, after.month, after.day, tzinfo=zone).astimezone(timezone.utc)
-            try:
-                time = datetime.fromisoformat(source["DATE"]).replace(tzinfo=timezone.utc)
-            except (TypeError, ValueError) as exc:
-                raise SkillError(6, f"NOAA hourly time format changed: {source['DATE']!r}") from exc
-            if not first <= time < last:
-                continue
-            row: dict[str, Any] = {
-                "time_utc": time.isoformat().replace("+00:00", "Z"),
-                "time_local": time.astimezone(zone).isoformat(timespec="minutes"),
-            }
-            unused = []
+    reader = csv.DictReader(io.StringIO(body.decode("utf-8", "replace")), delimiter="|")
+    needed = {"STATION", "Station_name", "DATE", "LATITUDE", "LONGITUDE"} | set(HOURLY_ELEMENTS.values()) | set(RAIN_PERIODS)
+    needed |= {f"{item}_Quality_Code" for item in [*HOURLY_ELEMENTS.values(), *RAIN_PERIODS]}
+    absent = needed - set(reader.fieldnames or [])
+    if absent:
+        raise SkillError(6, f"NOAA hourly file is missing columns: {', '.join(sorted(absent)[:5])}")
+    for source in whole_rows(reader, body):
+        if source["STATION"] != station:
+            raise SkillError(6, f"NOAA returned station {source['STATION']!r}, expected {station}")
+        if zone is None:
+            name = source["Station_name"]
+            lat, lon = _float(source["LATITUDE"], "latitude"), _float(source["LONGITUDE"], "longitude")
+            zone_name = station_zone(lat, lon)
+            zone = ZoneInfo(zone_name)
+            first = datetime(start.year, start.month, start.day, tzinfo=zone).astimezone(timezone.utc)
+            after = end + timedelta(days=1)
+            last = datetime(after.year, after.month, after.day, tzinfo=zone).astimezone(timezone.utc)
+        try:
+            time = datetime.fromisoformat(source["DATE"]).replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError) as exc:
+            raise SkillError(6, f"NOAA hourly time format changed: {source['DATE']!r}") from exc
+        if not first <= time < last:
+            continue
+        row: dict[str, Any] = {
+            "time_utc": time.isoformat().replace("+00:00", "Z"),
+            "time_local": time.astimezone(zone).isoformat(timespec="minutes"),
+        }
+        unused = []
 
-            def read(column: str, label: str) -> float | None:
-                text = (source[column] or "").strip()
-                if not text:
-                    return None
-                value = _float(text, column)
-                if value <= -900:
-                    return None
-                code = (source[f"{column}_Quality_Code"] or "").strip()
-                if _failed(code, (source.get(f"{column}_Source_Code") or "").strip()):
-                    unused.append({"field": label, "reported_value": value, "quality_code": code})
-                    return None
-                return value
+        def read(column: str, label: str) -> float | None:
+            text = (source[column] or "").strip()
+            if not text:
+                return None
+            value = _float(text, column)
+            if value <= -900:
+                return None
+            code = (source[f"{column}_Quality_Code"] or "").strip()
+            if _failed(code, (source.get(f"{column}_Source_Code") or "").strip()):
+                unused.append({"field": label, "reported_value": value, "quality_code": code})
+                return None
+            return value
 
-            for output, column in HOURLY_ELEMENTS.items():
-                row[output] = read(column, output)
-            row["rain_reports"] = []
-            for column, period in RAIN_PERIODS.items():
-                value = read(column, column)
-                if value is not None:
-                    report = {"mm": value, "period_hours": period, "source_field": column}
-                    measured = (source.get(f"{column}_Measurement_Code") or "").strip()
-                    if measured:
-                        report["measurement_code"] = measured
-                    row["rain_reports"].append(report)
-            if unused:
-                row["reported_but_not_used"] = unused
-            observations[time] = row
+        for output, column in HOURLY_ELEMENTS.items():
+            row[output] = read(column, output)
+        row["rain_reports"] = []
+        for column, period in RAIN_PERIODS.items():
+            value = read(column, column)
+            if value is not None:
+                report = {"mm": value, "period_hours": period, "source_field": column}
+                measured = (source.get(f"{column}_Measurement_Code") or "").strip()
+                if measured:
+                    report["measurement_code"] = measured
+                row["rain_reports"].append(report)
+        if unused:
+            row["reported_but_not_used"] = unused
+        observations[time] = row
+    return {"name": name, "zone_name": zone_name, "first": first, "last": last, "observations": observations}
 
+
+def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: date) -> dict[str, Any]:
+    """The years' files as one record."""
+    observations = {time: row for file in files for time, row in file["observations"].items()}
+    name, zone_name, first, last = next(([file[key] for key in ("name", "zone_name", "first", "last")] for file in files if file["name"] is not None), [None] * 4)
     rows = [observations[time] for time in sorted(observations)]
     if not rows:
         raise SkillError(5, f"NOAA has no hourly observations for {station} from {start} to {end}. That means unknown, not calm or dry")

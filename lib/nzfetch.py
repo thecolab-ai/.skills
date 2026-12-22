@@ -226,8 +226,11 @@ def earlier_wait() -> str | None:
 
 
 def wait_with(code: int, stated: str | None = None) -> str | None:
-    """The wait to report with a failure: the one stated, or for an unusable reply (exit 5 or 6) the earlier one."""
-    return stated or (earlier_wait() if code in (5, 6) else None)
+    """The wait to report with a failure: the one stated, or for a refused or unusable reply (exit 4 to 6) the earlier one.
+
+    Check each reply before asking for the next: this is about the latest fetch only.
+    """
+    return stated or (earlier_wait() if code in (4, 5, 6) else None)
 
 
 class ResponseTooLarge(FetchError):

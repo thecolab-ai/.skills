@@ -94,7 +94,9 @@ Every data command supports `--json`. `tiles`, `point` and `pairs` also support
   facing each way and the share under 2°.
 - **Limits.** One Polygon or MultiPolygon, up to 100 ha, inside a box of up to
   300 ha. Circles are 10 to 560 m in radius. Blocks may cross map sheets.
-- **Gaps.** `complete`, `partial` or `no_data`, with `valid_share`. There is no
+- **Gaps.** `complete`, `partial` or `no_data`. `valid_share` is for 1 m cells
+  only; `coverage` gives the cells found at each size, and near the edge of the
+  LiDAR the 10 m slope and aspect lose more of the area. There is no
   fallback to the 8 m contour map: it read 0.07° on a block that LiDAR puts at
   about 6°.
 - **Dates.** `surveys` lists each source survey whose tiles cover the area. Where

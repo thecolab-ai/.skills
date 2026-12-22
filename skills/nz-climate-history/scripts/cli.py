@@ -10,7 +10,7 @@ from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
-from climate import DAILY_ELEMENTS, STATION_ID, distance_km, parse_daily, parse_hourly, parse_stations
+from climate import DAILY_ELEMENTS, STATION_ID, distance_km, join_hourly, parse_daily, parse_stations, read_hourly
 from provenance import error_envelope, provenance, result_envelope
 from support import Parser, SkillError, fetch, nzfetch, unusable
 
@@ -148,7 +148,7 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
         raise SkillError(2, "hourly covers up to 366 days at a time; the source files are large")
     # NZ is ahead of UTC, so the first local day starts on the previous UTC date.
     years = range((args.start - timedelta(days=1)).year, args.end.year + 1)
-    bodies, urls, stamps, absent = [], [], [], []
+    files, urls, stamps, absent, waits = [], [], [], [], []
     for year in years:
         url = f"{HOURLY_URL}/{year}/psv/GHCNh_{args.station}_{year}.psv"
         try:
@@ -158,15 +158,20 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
                 raise
             absent.append(year)
             continue
-        bodies.append(body)
+        try:  # before the next request, so a bad file is named, not kept, and has its own wait
+            files.append(read_hourly(body, args.station, args.start, args.end))
+        except SkillError as exc:
+            raise unusable(exc, url)
+        waits.append(nzfetch.earlier_wait())
         urls.append(url)
         stamps.append(stamp)
-    if not bodies:
+    if not files:
         raise SkillError(5, f"NOAA has no hourly file for {args.station} in {', '.join(map(str, absent))}. "
                             "Check the ID with: stations --dataset hourly --year YEAR", url=url)
     try:
-        record = parse_hourly(bodies, args.station, args.start, args.end)
+        record = join_hourly(files, args.station, args.start, args.end)
     except SkillError as exc:
+        exc.retry_after = exc.retry_after or next(filter(None, waits), None)
         raise unusable(exc, *urls)
     if args.summary:
         del record["hours"]
