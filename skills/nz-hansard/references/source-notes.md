@@ -2,12 +2,26 @@
 
 - Owner/source: New Zealand Parliament Hansard, `https://hansard.parliament.nz/`
 - Authentication: none
-- Last verified: 2026-07-19
-- Exact transcript pattern: `/hansard-transcript/YYYY-MM-DD`
-- Access: public, read-only HTML; host `hansard.parliament.nz`
+- Last verified: 2026-12-22, from a host outside New Zealand; robots.txt says `Allow: /`
+- Reuse terms: unconfirmed; Parliament's copyright page is behind a bot wall
 
-Exact sitting pages publish the official transcript with sitting date, volume, headings, questions and attributed speaker turns. The parser returns stable date-plus-heading debate IDs, full item text and bounded speaker turns with per-record source URL, retrieval time and transcript status. Heading/narrative boundaries prevent later sections from being attributed to the preceding speaker. `oral-questions` returns only items in the named section.
+The pages this skill used to parse are now an empty app shell, so it reads the site's own JSON feed.
 
-The Blazor host returns only its client shell for its browser-shaped request path but server-renders the official transcript for a lean curl-compatible request. This connector uses that bounded source-specific mode through `nzfetch`; no browser automation or access-control bypass is involved.
+| Endpoint | Returns |
+|---|---|
+| `POST /api/data/search` | `{"value": [...], "@odata.count": N}`, newest first, at most 1,000 rows a page |
+| `GET /api/data/searchFilters` | Parliaments, and members by Parliament |
+| `GET /api/resources/transcript/YYYY-MM-DD` | the sitting's HTML inside a JSON string, or `null` if the House did not sit |
 
-The official browse route is parsed only for canonical `/hansard-transcript/YYYY-MM-DD` links. `latest` returns that listing; undated search/speaker/bill commands search the latest five sittings by default and accept `--sittings` from 1 to 20, while `--date` selects one deterministic sitting. The CLI reports the bounded corpus in its warnings. Full-text search covers debate text rather than headings alone. Some networks receive Parliament's Radware challenge; that is an explicit blocked result, and the shared fetch layer retains user-configured proxy routing.
+- Filters that work: `keyword` (double quotes make a phrase), `dateFrom`, `dateTo` (`YYYY-MM-DD` only),
+  `parliament`, `types`, `subtypes` and `members` (`[{"id": GUID, "name": "..."}]`). An unknown filter
+  name, including `id`, is ignored and returns everything. The CLI first sends an impossible value for
+  each filter it uses and stops if records come back.
+- `types`: `Daily` (one per sitting), `Debate` (a headed item) and `DebateItem` (one speech, question or
+  vote). The full text is searched on `Debate`; the same words can also match a `DebateItem`, so the CLI
+  searches debates only to avoid counting twice.
+- `progress`: `Final`, `Corrected` or `Draft`.
+- Record ids match element ids in the transcript with the dashes removed, which is how `debate` finds
+  the text. Older transcripts head oral questions "Questions for Oral Answer".
+- Member lists leave out most presiding-officer contributions, which the feed records with an empty member id.
+- A bot challenge is reported as `blocked`.

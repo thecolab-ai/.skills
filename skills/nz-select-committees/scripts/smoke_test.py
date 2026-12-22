@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-import json,subprocess,sys
+"""Offline fixture check plus a bounded live probe of the select-committee feed."""
+import json
+import subprocess
+import sys
 from pathlib import Path
-S=Path(__file__).resolve().parents[1];sys.path.insert(0,str(S.parents[1]/"lib"))
-from select_committees import parse_detail,parse_listing  # noqa: E402
-rows=parse_listing((S/"tests/fixtures/open.html").read_text(),"https://www3.parliament.nz/en/pb/sc/make-a-submission/open/","2026-07-19T00:00:00Z")
-assert len(rows)==2 and rows[0]["date"]=="2026-07-19" and rows[0]["status"]=="open" and rows[0]["source_url"].startswith("https://www3.parliament.nz/")
-assert rows[0]["closing_at"].startswith("2026-07-19T23:59:00+") and rows[0]["timezone"]=="Pacific/Auckland"
-detail=parse_detail((S/"tests/fixtures/detail.html").read_text(),rows[0]["source_url"],"2026-07-19T00:00:00Z")
-assert detail["membership"][0]["role"]=="Chairperson" and detail["evidence"][0]["url"].endswith("evidence.pdf")
-navigation=parse_listing((S/"tests/fixtures/navigation-only.html").read_text(),"https://www3.parliament.nz/en/pb/sc/make-a-submission/open/","2026-07-19T00:00:00Z")
-empty=parse_listing((S/"tests/fixtures/empty-reports.html").read_text(),"https://www3.parliament.nz/en/pb/sc/reports/all/","2026-07-19T00:00:00Z")
-assert navigation==[] and empty==[]
-dissolved=parse_listing((S/"tests/fixtures/open-dissolved.html").read_text(),"https://www3.parliament.nz/en/pb/sc/make-a-submission/open/","2026-11-07T00:00:00Z")
-assert [r["title"] for r in dissolved]==["Example Amendment Bill","Sample Claims Settlement Bill"] and all(r["closing_date"] is None and r["closing_at"] is None and r["status"]=="open" and r["committee"] is None for r in dissolved)
-print("[PASS] fixture select-committee title, deadline, status, N/A deadline and canonical URL")
-import test_contract as _tc
-_tc.run_parser_tests()
-print("[PASS] fixture Radware exit-4 classification, nav-free membership, Deputy Chairperson role, and deadline bounds")
-for invalid in (("reports","--since","not-a-date"),("reports","--since","2026-02-30")):
- run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),*invalid,"--json"],capture_output=True,text=True,timeout=10)
- assert run.returncode==2 and "valid YYYY-MM-DD" in run.stderr
-print("[PASS] select-committee dates fail before source retrieval")
-run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"open-submissions","--limit","2","--json"],capture_output=True,text=True,timeout=45)
-if run.returncode==0:
- p=json.loads(run.stdout);assert p["source"]["url"].endswith("/open/");print("[PASS] live official open-submissions listing")
-elif run.returncode in {4,5}:print(f"[SKIP] Parliament blocked/unavailable: {run.stderr.strip()}")
-else:print(run.stderr,file=sys.stderr);raise SystemExit(1)
+
+SKILL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL / "scripts"))
+from select_committees import normalise, normalise_call  # noqa: E402
+
+fixture = json.loads((SKILL / "tests/fixtures/feed.json").read_text(encoding="utf-8"))
+call = normalise(fixture["open"], "2026-12-22T00:00:00Z", "submissions")
+detail = normalise_call(fixture["open_detail"], "2026-12-22T00:00:00Z")
+assert call["closing_date"] is None and detail["closing_date"] is None and "no closing date has been set" in detail["description"]
+assert "2099" not in json.dumps([call, detail])
+print("[PASS] fixture open call with no closing date set")
+
+for argv, check in (
+    (["committees"], lambda p: len(p["data"]) >= 10 and all(row["parliament"] >= 55 for row in p["data"])),
+    (["open-submissions", "--limit", "5"], lambda p: isinstance(p["data"], list) and "2099" not in json.dumps(p)),
+    (["reports", "--since", "2026-09-01", "--limit", "2"], lambda p: p["data"] and p["data"][0]["date"] >= "2026-09-01"),
+):
+    run = subprocess.run([sys.executable, str(SKILL / "scripts/cli.py"), *argv, "--json"], capture_output=True, text=True, timeout=120)
+    if run.returncode == 0:
+        assert check(json.loads(run.stdout)), run.stdout[:500]
+        print(f"[PASS] live select committees {argv[0]}")
+    elif run.returncode in {4, 5}:
+        print(f"[SKIP] Parliament blocked/unavailable: {run.stderr.strip()[:200]}")
+    else:
+        print(run.stderr, file=sys.stderr)
+        raise SystemExit(1)

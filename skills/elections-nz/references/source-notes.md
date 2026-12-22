@@ -3,11 +3,20 @@
 - Owner: Electoral Commission
 - Primary source: https://elections.nz/stats-and-research/
 - Authentication: none
-- Last verified: 2026-09-12
+- Last verified: 2026-12-22, from a New Zealand connection (2026 results pages)
 - Result exports: `https://archive.electionresults.govt.nz/electionresults_YEAR/statistics/csv/` (original host `https://electionresults.govt.nz/` is the 404-only fallback)
+- 2026 results pages: `https://www.electionresults.govt.nz/electionresults_2026/`
 - Finance publications: `https://elections.nz/`
 - Allowed hosts: `elections.nz`, `www.elections.nz`, `electionresults.govt.nz`, `www.electionresults.govt.nz`, `archive.electionresults.govt.nz`
 - Access: public and read-only
+
+## 2026 results pages
+
+The 2026 site has no `/statistics/csv/` export yet. It says the detailed E9 information is "expected to be available by Friday 29 January". The CLI reads `index` (party table), `successful-candidates.html`, `electorate-status.html` (links to the 71 electorates) and `electorate-details-NN.html`. Party votes and seats, candidate votes and party votes must add up to the printed totals, and the electorate winner must match the successful-candidates page. `/robots.txt` answers 404. Once the CSV files are out, add 2026 to `SUPPORTED_RESULT_YEARS` after checking their layout.
+
+The site refused this repository's build host with HTTP 403 and served a New Zealand connection. A researcher's later plain request from New Zealand was challenged. A refusal or challenge is reported as `blocked`. Ordinary pages also contain a `challenge-platform` script, so a page counts as a challenge only when its results table is missing.
+
+## Earlier elections
 
 The results website publishes final-election CSV tables including overall party results, electorate turnout and winning electorate candidates. Each export has an explicit parser and stable typed fields; banner/header rows never become data. Electorate lookup combines the exact turnout row and winning-candidate record. Candidate lookup accepts published surname-first and natural-order names with Māori diacritics. General-election years 2017, 2020, and 2023 are accepted, as those archives publish `/statistics/csv/` exports; earlier 2005–2014 archives use a separate legacy `e9` layout (`e9/csv/e9_part*.csv`) without `/statistics/csv/` tables and fail explicitly as unsupported years (exit 2).
 

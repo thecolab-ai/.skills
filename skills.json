@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-22",
-  "skill_count": 202,
+  "skill_count": 209,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -900,7 +900,7 @@
     },
     {
       "name": "companies-office-nz",
-      "description": "Search and inspect New Zealand Companies Register records through read-only public website endpoints. Use when the task involves NZ company lookup by name, company number, or NZBN; company status, incorporation date, entity type; director names and appointment dates; shareholder allocations and percentages; registered addresses; filing history and public documents; or any company governance data not covered by the NZBN Register skill. No login, API key, or account required. Read-only.",
+      "description": "Search and inspect New Zealand Companies Register records through read-only public website endpoints. Use when the task involves NZ company lookup by name, company number, or NZBN; company status, incorporation date, entity type; director names and appointment dates; shareholder allocations and percentages; registered addresses; filing history and public documents; or any company governance data not covered by the NZBN Register skill. Also gives monthly counts of companies formed, removed, liquidated or put into receivership since 2001, for questions like \"are more companies going under this year\". No login, API key, or account required. Read-only.",
       "path": "skills/companies-office-nz",
       "category": "government",
       "source_owner": "New Zealand Companies Office",
@@ -917,9 +917,10 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "app.companiesoffice.govt.nz"
+        "app.companiesoffice.govt.nz",
+        " www.companiesoffice.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1213,7 +1214,7 @@
     },
     {
       "name": "elections-nz",
-      "description": "Query official New Zealand election results, electorate voting, turnout, aggregate party political finance and reporting rules from the Electoral Commission.",
+      "description": "Official New Zealand general election results from the Electoral Commission: who won the 2026 election, seats and party votes, electorate winners, majorities and every candidate's votes, plus 2017, 2020 and 2023 results with turnout, and party donations, election expenses and reporting rules. Does not cover local elections, polls, voter-level data, or MPs who joined or left after election day.",
       "path": "skills/elections-nz",
       "category": "government",
       "source_owner": "Electoral Commission",
@@ -1236,8 +1237,8 @@
         "www.electionresults.govt.nz",
         "archive.electionresults.govt.nz"
       ],
-      "last_verified": "2026-09-12",
-      "health": "healthy",
+      "last_verified": "2026-12-22",
+      "health": "gated",
       "maintainer": "@adam91holt"
     },
     {
@@ -2007,8 +2008,8 @@
         "catalogue.data.govt.nz",
         "www.justice.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "gated",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -2091,7 +2092,7 @@
     },
     {
       "name": "legislation-nz",
-      "description": "Resolves, searches, and checks New Zealand Acts, Bills, secondary legislation, sections, point-in-time versions, and update feeds from official legislation.govt.nz and PCO sources. Use when a task needs NZ legislation text, exact section citations, current in-force status, amendments since a date, current Bills, or source caveats.",
+      "description": "Finds and quotes New Zealand Acts, regulations, Bills and other secondary legislation from legislation.govt.nz: search by title or content, fetch a regulation or section by number with its text, status (in force, repealed, replaced, not yet commenced), history note and as-at date, and list which clauses changed since a date. Also lists rules published by agencies, such as codes of welfare, with the agency link. Use for 'what does regulation 26 of the freshwater standards say', 'is this section still in force' or 'what changed in this Act since June'. Not legal advice, and not council plans or bylaws, or court decisions.",
       "path": "skills/legislation-nz",
       "category": "government",
       "source_owner": "New Zealand Parliamentary Counsel Office",
@@ -2112,7 +2113,7 @@
         "catalogue.data.govt.nz",
         "www.legislation.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "gated",
       "maintainer": "@adam91holt"
     },
@@ -2220,7 +2221,7 @@
     },
     {
       "name": "mbie-jobs-online-nz",
-      "description": "Query official MBIE Jobs Online advertised-vacancy trends by occupation, industry, region and skill level with methodology context.",
+      "description": "Query official MBIE Jobs Online advertised-vacancy trends by occupation, industry, region and skill level, from the newest quarter MBIE has published. Use for \"are job ads rising or falling in Auckland\". Returns an index, not vacancy counts or job listings.",
       "path": "skills/mbie-jobs-online-nz",
       "category": "employment",
       "source_owner": "Ministry of Business, Innovation and Employment",
@@ -2240,7 +2241,7 @@
         "www.mbie.govt.nz",
         "mbie.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "degraded",
       "maintainer": "@adam91holt"
     },
@@ -2402,12 +2403,12 @@
     },
     {
       "name": "msd-benefits-nz",
-      "description": "Query official New Zealand MSD benefit statistics - Jobseeker Support, Sole Parent Support, Supported Living Payment, Youth Payment, NZ Superannuation and Veteran's Pension recipient numbers by quarter, gender, ethnicity, age group, and Work and Income region. Use for working-age benefit numbers, main benefit counts, welfare/superannuation recipient breakdowns, and benefit trends. No API key or browser session required.",
+      "description": "Current New Zealand benefit numbers from the Ministry of Social Development (MSD): how many people are on Jobseeker Support (the dole), Work Ready, Sole Parent Support, Supported Living Payment, Youth Payment, NZ Super or Veteran's Pension. Latest quarter and latest month, by district, regional council, Auckland local board, Work and Income region or service centre, and by gender, ethnicity, age and time on benefit. Also benefit sanctions and the traffic light system, and a quarterly series back to December 2014. Not for benefit rates, eligibility, payment dates, individual cases or the housing register (use public-housing-nz for that). No API key.",
       "path": "skills/msd-benefits-nz",
       "category": "social-policy",
       "source_owner": "Ministry of Social Development",
       "source_type": "official",
-      "source_url": "https://www.msd.govt.nz/documents/about-msd-and-our-work/",
+      "source_url": "https://www.msd.govt.nz/about-msd-and-our-work/publications-resources/statistics/benefit/index.html",
       "auth": "none",
       "access_mode": "public-download",
       "data_class": "public",
@@ -2421,7 +2422,7 @@
       "allowed_domains": [
         "www.msd.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2724,8 +2725,34 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-business-registers",
+      "description": "Look up New Zealand's Financial Service Providers Register (FSPR) and Incorporated Societies Register. Use for \"is this company a registered financial service provider\", \"which dispute resolution scheme covers them\", \"is this financial adviser licensed\", \"did our tennis club re-register under the 2022 Act\" or \"who are the officers of this society\". Gives status, dates, services, licences, dispute scheme, former names and, on request, society officers. Not for limited companies, directors or shareholders (companies-office-nz), charities, or advice on whether a provider is safe to use.",
+      "path": "skills/nz-business-registers",
+      "category": "government",
+      "source_owner": "New Zealand Companies Office",
+      "source_type": "official",
+      "source_url": "https://fsp-app.companiesoffice.govt.nz/orp-master/service/create.html?targetAppCode=orp-master&service=registerItemSearch",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "fsp-app.companiesoffice.govt.nz",
+        " app.businessregisters.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-case-law",
-      "description": "Search publicly available official New Zealand judgments by citation, court, party, judge, date and subject. Retrieval only; coverage is not exhaustive and this is not legal advice.",
+      "description": "Searches official New Zealand court judgments on courtsofnz.govt.nz (Supreme Court, Court of Appeal, High Court) by subject, party, judge or citation, and lists recent judgments by court. Use for 'find judicial review cases', 'latest Supreme Court decisions' or 'what happened in SC 63/2010'. Returns case names, dates, summaries and links to the judgments. Reads the first page of site results, so coverage is partial; use nz-tribunal-decisions for tribunals and the Employment Court. Not legal advice.",
       "path": "skills/nz-case-law",
       "category": "legal",
       "source_owner": "Courts of New Zealand",
@@ -2744,7 +2771,7 @@
       "allowed_domains": [
         "www.courtsofnz.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "degraded",
       "maintainer": "@adam91holt"
     },
@@ -2801,7 +2828,7 @@
       "allowed_domains": [
         "www.comcom.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2885,6 +2912,51 @@
         "www.wharenuisportscentre.co.nz"
       ],
       "last_verified": "2026-07-19",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-council-meetings",
+      "description": "Find New Zealand council meetings, agendas and minutes across 19 city, district and regional councils: what is coming up, what was cancelled or postponed, links to the papers, and keyword search of agenda item titles. Use for questions such as what is on a council's next agenda, which councils are discussing water or rates, or where a meeting's minutes are. Reads councils on the InfoCouncil platform, including Christchurch, Dunedin, Tauranga, Hutt City, Hastings and Northland. Does not cover Auckland, Wellington or Hamilton, read PDF text, or summarise decisions. Not for council events or pools, or for central-government consultations.",
+      "path": "skills/nz-council-meetings",
+      "category": "government",
+      "source_owner": "Participating New Zealand councils",
+      "source_type": "official",
+      "source_url": "https://hastings.infocouncil.biz/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "aucklandcouncil.resolve.red",
+        "carterton.infocouncil.biz",
+        "centralotago.infocouncil.biz",
+        "christchurch.infocouncil.biz",
+        "councillive.ccc.govt.nz",
+        "hastings.infocouncil.biz",
+        "horowhenua.infocouncil.biz",
+        "huttcity.infocouncil.biz",
+        "infocouncil.boprc.govt.nz",
+        "infocouncil.dunedin.govt.nz",
+        "infocouncil.fndc.govt.nz",
+        "infocouncil.tauranga.govt.nz",
+        "napier.infocouncil.biz",
+        "northland.infocouncil.biz",
+        "palmerstonnorth.infocouncil.biz",
+        "southland.infocouncil.biz",
+        "tararua.infocouncil.biz",
+        "taupo.infocouncil.biz",
+        "waimate.infocouncil.biz",
+        "wairoa.infocouncil.biz",
+        "westernbayofplenty.infocouncil.biz"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -4727,27 +4799,27 @@
     },
     {
       "name": "nz-hansard",
-      "description": "Search official New Zealand parliamentary debates, speeches and oral-question transcripts by speaker, date, topic, bill and sitting.",
+      "description": "Search official New Zealand Hansard from 2003 on: what MPs said in the House, debates on a topic or bill, an MP's speeches, and oral questions with ministers' answers. Gives the full text of a debate with each speaker as published. Does not cover written questions, party votes, bill status, or select committee hearings.",
       "path": "skills/nz-hansard",
       "category": "government",
       "source_owner": "New Zealand Parliament",
       "source_type": "official",
       "source_url": "https://hansard.parliament.nz/",
       "auth": "none",
-      "access_mode": "html-readonly",
+      "access_mode": "public-api",
       "data_class": "public",
       "writes": false,
       "browser": false,
       "risk": "medium",
       "cache_ttl": "24h",
       "schema_version": "1",
-      "skill_type": "html-readonly",
+      "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
         "hansard.parliament.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -4866,7 +4938,7 @@
     },
     {
       "name": "nz-ministers",
-      "description": "Query New Zealand government ministers, their portfolios, and their press releases from beehive.govt.nz. Use when the task involves NZ ministers, who holds a portfolio (health, finance, energy, etc.), a minister's bio, or all the releases/speeches by a given minister, plus the latest government announcements. The latest-releases feed is keyless; per-minister data uses an optional --browser (CloakBrowser) bootstrap to clear bot protection, then cached cookies for plain HTTP. Read-only; no login or account.",
+      "description": "Find out who is the Minister of anything in the New Zealand Government: look up a portfolio (health, finance, housing), list every minister with acting roles and the list's date, and get a minister's profile, diary, releases and speeches, or the latest government announcements. Read-only. Does not cover MPs who aren't ministers, party spokespeople, or past ministers.",
       "path": "skills/nz-ministers",
       "category": "government",
       "source_owner": "New Zealand Government",
@@ -4883,20 +4955,21 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "www.beehive.govt.nz"
+        "www.beehive.govt.nz",
+        " www.dpmc.govt.nz"
       ],
-      "last_verified": "2026-10-08",
+      "last_verified": "2026-12-22",
       "health": "gated",
       "maintainer": "@adam91holt"
     },
     {
       "name": "nz-mps-electorates",
-      "description": "Query official current New Zealand MP, electorate, party, portfolio, role, committee and public office contact records.",
+      "description": "Look up New Zealand MPs as elected at the 2026 General Election: who won an electorate, which party an MP belongs to, list or electorate seat, and all of a party's MPs. Labelled 'as elected', so later resignations and replacements are not shown. Does not give email addresses, committee membership or ministerial portfolios (use nz-ministers), or vote counts (use elections-nz).",
       "path": "skills/nz-mps-electorates",
       "category": "government",
-      "source_owner": "New Zealand Parliament",
+      "source_owner": "Electoral Commission",
       "source_type": "official",
-      "source_url": "https://www3.parliament.nz/en/mps-and-electorates/members-of-parliament/",
+      "source_url": "https://www.electionresults.govt.nz/electionresults_2026/successful-candidates.html",
       "auth": "none",
       "access_mode": "html-readonly",
       "data_class": "public",
@@ -4908,10 +4981,10 @@
       "skill_type": "html-readonly",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "www3.parliament.nz"
+        "www.electionresults.govt.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "gated",
       "maintainer": "@adam91holt"
     },
     {
@@ -4978,7 +5051,7 @@
     },
     {
       "name": "nz-parliament",
-      "description": "Track New Zealand Parliament bills and their legislative progress from the public bills.parliament.nz API. Use when the task involves NZ bills, legislation before Parliament, a bill's status or stage (first reading, select committee, etc.), who introduced a bill, government vs member's bills, or searching bills by keyword. Keyless, read-only; no login. Covers bills only (not MP directory, votes, Hansard, or petitions).",
+      "description": "Look up New Zealand Parliament bills, written questions to ministers, and petitions from Parliament's public feeds. Use for what bills are before Parliament, a bill's stage, sponsor or which Parliament it belongs to, what a minister said in reply to a written question, which MP asked, and which petitions are open, have the most signatures or got a response. Read-only and keyless. Does not cover MP lists, votes, debates or oral questions (Hansard), select committees, or searching petitions by who started them.",
       "path": "skills/nz-parliament",
       "category": "government",
       "source_owner": "New Zealand Parliament",
@@ -4995,9 +5068,12 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "bills.parliament.nz"
+        "bills.parliament.nz",
+        " petitions.parliament.nz",
+        " questions.parliament.nz",
+        " selectcommittees.parliament.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5023,6 +5099,32 @@
         "journals.parliament.nz"
       ],
       "last_verified": "2026-09-12",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-pay-rules",
+      "description": "Look up New Zealand's official pay and tax rates with their start and end dates: minimum wage (now and back to 1997), income tax brackets, secondary tax codes, ACC earners' levy, KiwiSaver contribution rates, student loan threshold and interest, and IRD mileage rates per kilometre. Also public holidays and regional anniversary days, 2010 to next year. Use for \"what is the minimum wage\", \"tax brackets this year\", \"when is Auckland Anniversary\" or \"is 27 April a public holiday\". Gives rates and dates only: no take-home pay or holiday pay sums, and no advice. Not for benefit rates or Working for Families.",
+      "path": "skills/nz-pay-rules",
+      "category": "employment",
+      "source_owner": "Employment New Zealand and Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.employment.govt.nz/pay-and-hours/pay-and-wages/minimum-wage/minimum-wage-rates-and-types",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.employment.govt.nz",
+        " www.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5096,7 +5198,7 @@
     },
     {
       "name": "nz-police-data",
-      "description": "Query official anonymised New Zealand Police victimisation, proceedings and offence statistics with suppression and interpretation context.",
+      "description": "Official New Zealand Police crime statistics by police district and year: recorded victimisations (assault, sexual offences, burglary, theft, robbery), proceedings against alleged offenders (including drug, traffic, fraud and weapons offences), and monthly Police demand and activity. Answers questions like 'how many burglaries in Waikato last year' or 'is assault rising in Northland'. National or one of 12 police districts, from 2018 (victimisations) or 2016 (proceedings). Also lists official Police Data NZ reports and definitions. Not for suburb, street or police-station figures, demographics, individual cases, court outcomes (use justice-data-nz) or crime prediction.",
       "path": "skills/nz-police-data",
       "category": "public-safety",
       "source_owner": "New Zealand Police",
@@ -5117,8 +5219,8 @@
         "police.govt.nz",
         "public.tableau.com"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "gated",
       "maintainer": "@adam91holt"
     },
     {
@@ -5169,6 +5271,31 @@
       ],
       "last_verified": "2026-07-19",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-public-service-workforce",
+      "description": "Look up staff numbers, contractor and consultant spending, average salaries and gender pay gaps at New Zealand government departments and Crown entities, from the Public Service Commission. Use for \"how many people work at MBIE\", \"which departments have grown\", \"how much did Health NZ spend on consultants\", \"average salary at Customs\" or \"what do policy analysts earn in the public service\". Gives agency totals and averages, not individual salaries or chief executive pay, and does not cover councils, schools or hospital job types.",
+      "path": "skills/nz-public-service-workforce",
+      "category": "government",
+      "source_owner": "Public Service Commission Te Kawa Mataaho",
+      "source_type": "official",
+      "source_url": "https://www.publicservice.govt.nz/data/workforce-data/public-sector-composition/workforce-size",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.publicservice.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -5321,6 +5448,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-sanctions",
+      "description": "Check a company, bank, person, ship or product code against New Zealand's Russia Sanctions Register, published by MFAT. Use for \"is this supplier on the NZ sanctions list\", \"is this ship sanctioned\", \"can this HS code be exported to Russia or Belarus\" or \"what exemptions have been granted\". Returns the register's entry, the measures and the register date. No match is not clearance. Does not cover United Nations or Iran sanctions, terrorist designations, other countries' lists or who owns a company, and gives no legal advice.",
+      "path": "skills/nz-sanctions",
+      "category": "government",
+      "source_owner": "Ministry of Foreign Affairs and Trade",
+      "source_type": "official",
+      "source_url": "https://www.mfat.govt.nz/en/countries-and-regions/europe/ukraine/russian-invasion-of-ukraine/sanctions/russia-sanctions-register",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.mfat.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-schools",
       "description": "Query official Ministry of Education school directory, roll, location and enrolment-zone resources. Use for source-backed school lookup, not rankings.",
       "path": "skills/nz-schools",
@@ -5348,28 +5500,27 @@
     },
     {
       "name": "nz-select-committees",
-      "description": "Track official New Zealand select committees, open submissions, business, public evidence and reports. Read-only; does not submit on a user's behalf.",
+      "description": "Look up New Zealand select committees: which bills and inquiries are open for public submissions and when they close, what a committee is working on, its reports, and released submissions and evidence. Use for 'have your say' and 'can I still submit on this bill' questions. Read-only: does not make a submission, list committee members, or name submitters or petitioners.",
       "path": "skills/nz-select-committees",
       "category": "government",
       "source_owner": "New Zealand Parliament",
       "source_type": "official",
-      "source_url": "https://www3.parliament.nz/en/pb/sc/",
+      "source_url": "https://selectcommittees.parliament.nz/",
       "auth": "none",
-      "access_mode": "html-readonly",
+      "access_mode": "public-api",
       "data_class": "public",
       "writes": false,
       "browser": false,
       "risk": "medium",
       "cache_ttl": "24h",
       "schema_version": "1",
-      "skill_type": "html-readonly",
+      "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "www3.parliament.nz",
-        " www.parliament.nz"
+        "selectcommittees.parliament.nz"
       ],
-      "last_verified": "2026-07-19",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -5482,6 +5633,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-tourism-data",
+      "description": "Look up how full New Zealand hotels, motels, holiday parks and backpackers were, by month and area: occupancy rate, guest nights (domestic and international), guest arrivals and length of stay since June 2020, from MBIE's Accommodation Data Programme. Use for \"how full were Queenstown hotels in October\", \"guest nights in Rotorua\" or \"are more international visitors staying in Auckland\". Does not cover visitor spending, visitor numbers outside commercial accommodation, Airbnb and holiday homes, room prices or bookings.",
+      "path": "skills/nz-tourism-data",
+      "category": "economics",
+      "source_owner": "Ministry of Business, Innovation and Employment",
+      "source_type": "official",
+      "source_url": "https://teic.mbie.govt.nz/teiccategories/datareleases/adp/",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "teic.mbie.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-traffic-counts",
       "description": "Query NZ traffic, cycle and pedestrian count sites and time series, from Auckland Transport, NZTA TMS, Heart of the City, Hamilton, Christchurch, Wellington and Tauranga. Use for historical volumes, active-mode monitoring and nearby count sites.",
       "path": "skills/nz-traffic-counts",
@@ -5536,6 +5712,31 @@
         "api.opendata.metlink.org.nz"
       ],
       "last_verified": "2026-07-19",
+      "health": "gated",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-tribunal-decisions",
+      "description": "Finds published decisions of New Zealand tribunals and specialist courts in the Ministry of Justice decision finder: Human Rights Review Tribunal (privacy), Employment Court, Environment Court, Disputes Tribunal, real estate agent, lawyer and immigration adviser discipline, ACC, benefit and student allowance appeals, Māori Land Court, land valuation, weathertight homes and more. Use for 'recent privacy decisions', 'latest Employment Court decisions' or 'Disputes Tribunal cases about used cars'. Returns titles, dates, the source's summary and PDF links, not the decision text. Does not search by a person's name, and leaves out the Tenancy Tribunal and Employment Relations Authority. For the Supreme Court, Court of Appeal and High Court use nz-case-law. Not legal advice.",
+      "path": "skills/nz-tribunal-decisions",
+      "category": "legal",
+      "source_owner": "Ministry of Justice",
+      "source_type": "official",
+      "source_url": "https://www.justice.govt.nz/courts/decisions/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.justice.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
       "health": "gated",
       "maintainer": "@adam91holt"
     },
@@ -6317,10 +6518,10 @@
     },
     {
       "name": "public-housing-nz",
-      "description": "Query New Zealand public and social housing open data from the Ministry of Housing and Urban Development (HUD) on data.govt.nz — public housing stock (Kainga Ora and community housing providers), social housing IRRS and market-rent tenancies, accommodation supplement recipients and weekly spend, and the Local Housing Statistics dashboard (housing affordability, rent burden, bonds, building consents, MSD benefit numbers, and the year-on-year change in the public/social housing register). Use when the task involves NZ public housing, the social housing register or wait-list, Kainga Ora, housing deprivation, accommodation supplement, housing affordability, or HUD housing statistics. No API key, login, or browser session required.",
+      "description": "New Zealand public (state/social) housing figures: how many people are on the housing register or wait-list, by council area, Auckland local board, priority A/B and bedrooms needed; the transfer register; emergency housing grants, spending and households, national or by council area. Also public housing stock (Kainga Ora and community housing providers), social housing tenancies, Accommodation Supplement, and the HUD Local Housing Statistics dashboard (rents, affordability, bonds, building consents). From the Ministry of Social Development and HUD. Use for state house waiting list, housing register, emergency housing or motel numbers, Kainga Ora homes. Not for applying for a house, a person's place on the list, or private rental listings. No API key.",
       "path": "skills/public-housing-nz",
       "category": "social-policy",
-      "source_owner": "Ministry of Housing and Urban Development and Stats NZ",
+      "source_owner": "Ministry of Housing and Urban Development, Ministry of Social Development and Stats NZ",
       "source_type": "official",
       "source_url": "https://catalogue.data.govt.nz",
       "auth": "none",
@@ -6334,9 +6535,10 @@
       "skill_type": "public-download",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "catalogue.data.govt.nz"
+        "catalogue.data.govt.nz",
+        "www.msd.govt.nz"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -6879,8 +7081,8 @@
         "www.treasury.govt.nz",
         "treasury.govt.nz"
       ],
-      "last_verified": "2026-10-08",
-      "health": "degraded",
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {

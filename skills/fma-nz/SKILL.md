@@ -68,7 +68,7 @@ python3 skills/fma-nz/scripts/cli.py <command>
 ## Notes
 
 - Read-only, no keys or session credentials required for the FMA public pages the skill queries.
-- Advice-provider register discovery is source-limited: FMA links to the Financial Service Providers Register for searchable coverage, and that register requires a JS-enabled flow in this environment.
+- Advice-provider register discovery is source-limited: FMA links to the Financial Service Providers Register for searchable coverage, and the `nz-business-registers` skill searches that register.
 - Upstream is handled defensively with `upstream_unavailable` exits when traffic is blocked.
 
 ## Resources

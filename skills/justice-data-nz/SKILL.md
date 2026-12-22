@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.justice.govt.nz/justice-sector-policy/research-data/justice-statistics/data-tables/"
   thecolab.allowed_domains: "catalogue.data.govt.nz,www.justice.govt.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "gated"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -92,3 +92,4 @@ python3 skills/justice-data-nz/scripts/cli.py youth --year 2025 --scope youth-co
 - Workbooks are parsed with Python standard-library `zipfile` and XML tools; no external packages are required
 - `tables` can fall back to data.govt.nz CKAN metadata if the MoJ page is blocked, but current values require the direct MoJ workbook downloads
 - Every network call has a timeout and upstream failures are reported as clear user-facing errors
+- `justice.govt.nz/robots.txt` disallows `/assets/`, where the workbooks sit. The data commands download only the one or two workbooks a question needs, once per run. Do not loop over years or tables, and use `tables` to give people the link for topics with no command

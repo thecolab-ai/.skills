@@ -1,6 +1,6 @@
 ---
 name: companies-office-nz
-description: "Search and inspect New Zealand Companies Register records through read-only public website endpoints. Use when the task involves NZ company lookup by name, company number, or NZBN; company status, incorporation date, entity type; director names and appointment dates; shareholder allocations and percentages; registered addresses; filing history and public documents; or any company governance data not covered by the NZBN Register skill. No login, API key, or account required. Read-only."
+description: "Search and inspect New Zealand Companies Register records through read-only public website endpoints. Use when the task involves NZ company lookup by name, company number, or NZBN; company status, incorporation date, entity type; director names and appointment dates; shareholder allocations and percentages; registered addresses; filing history and public documents; or any company governance data not covered by the NZBN Register skill. Also gives monthly counts of companies formed, removed, liquidated or put into receivership since 2001, for questions like \"are more companies going under this year\". No login, API key, or account required. Read-only."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -18,8 +18,8 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://app.companiesoffice.govt.nz/companies/app"
-  thecolab.allowed_domains: "app.companiesoffice.govt.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.allowed_domains: "app.companiesoffice.govt.nz, www.companiesoffice.govt.nz"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -38,6 +38,7 @@ Query rich public Companies Register data through a deterministic no-login Pytho
 - A workflow needs the full filing history or document list for a company
 - A user asks about a company's registered office, address for service, or contact details from the register
 - A task requires company number, incorporation date, status, or entity type
+- A user asks how many companies are starting up or failing, by month or year
 
 ## Do not use this for
 
@@ -46,7 +47,7 @@ Query rich public Companies Register data through a deterministic no-login Pytho
 - Paid company extract purchase (CompanyExtract fee document)
 - PPSR / Personal Property Securities Register — this is a separate register at ppsr.companiesoffice.govt.nz
 - GST numbers, industry classifications, trading names, or Australian Business Numbers — use `nzbn-register` for these
-- Non-company entities (trusts, partnerships, incorporated societies) — limited support
+- Non-company entities (trusts, partnerships, incorporated societies) — limited support; use `nz-business-registers` for incorporated societies
 - Bulk scraping or full-register replication
 
 ## Preferred workflow
@@ -123,6 +124,21 @@ python3 skills/companies-office-nz/scripts/cli.py full 973228
 python3 skills/companies-office-nz/scripts/cli.py full 1830488 --doc-limit 20 --json
 python3 skills/companies-office-nz/scripts/cli.py full 1830488 --output md
 ```
+
+**`stats [--from YYYY-MM] [--to YYYY-MM] [--yearly] [--json] [--output md]`**
+
+Monthly incorporations, removals, liquidations, receiverships and voluntary administrations, January 2001 on. The
+default is the last 13 months, so the newest month sits beside the same month a year earlier.
+
+```bash
+python3 skills/companies-office-nz/scripts/cli.py stats
+python3 skills/companies-office-nz/scripts/cli.py stats --yearly --from 2024-01 --json
+```
+
+- Compare a part year using `same_period`, not the full-year totals. `complete_year` and `months` show which is which.
+- Removals include companies struck off for paperwork reasons, so they are not a measure of failure.
+- The figures are counts of companies, for the whole country only. There is no split by industry or region.
+- [CC BY 4.0](https://www.companiesoffice.govt.nz/about-us/copyright). robots.txt allows the file.
 
 ## Resources
 

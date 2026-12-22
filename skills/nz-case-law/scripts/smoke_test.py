@@ -58,6 +58,11 @@ except ValueError:pass
 blank_q=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"search","   ","--json"],capture_output=True,text=True,timeout=10)
 assert blank_q.returncode==2 and "invalid_input" in blank_q.stderr
 print("[PASS] fixture judgment access-denied prose, field/summary boundaries, PDF unescape, and blank query validation")
+run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"recent","--court","NZSC","--limit","2","--json"],capture_output=True,text=True,timeout=45)
+if run.returncode==0:
+ p=json.loads(run.stdout);assert p["data"] and all(r["case_name"]!="Case number" for r in p["data"]);print("[PASS] live Supreme Court case names")
+elif run.returncode in {4,5}:print(f"[SKIP] Courts source blocked/unavailable: {run.stderr.strip()}")
+else:print(run.stderr,file=sys.stderr);raise SystemExit(1)
 run=subprocess.run([sys.executable,str(S/"scripts/cli.py"),"recent","--court","NZHC","--limit","2","--json"],capture_output=True,text=True,timeout=45)
 if run.returncode==0:
  p=json.loads(run.stdout);assert p["data"] and all(r["court"]=="NZHC" for r in p["data"]);print("[PASS] live official High Court public-interest judgments")

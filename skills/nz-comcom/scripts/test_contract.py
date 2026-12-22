@@ -204,6 +204,120 @@ def test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host() -> None:
     assert not mocked_fetch.called
 
 
+def _run_cases(keyword: str, listing: str, *extra: str) -> tuple[int, dict]:
+    """Serve trimmed real pages: the listing for any search, the case page for any entry."""
+    pages = {name: (FIXTURES / name).read_text(encoding="utf-8") for name in (listing, "case_tower.html")}
+
+    def fake_fetch(url: str, timeout: int = 20) -> str:
+        return pages["case_tower.html"] if "/case-register-entries/" in url else pages[listing]
+
+    buf = io.StringIO()
+    with mock.patch.object(cli, "fetch", side_effect=fake_fetch), redirect_stdout(buf):
+        rc = cli.main(["cases", "-k", keyword, "--json", *extra])
+    return rc, json.loads(buf.getvalue())
+
+
+def test_cases_keyword_drops_unrelated_companies() -> None:
+    # The site answers "Downer" with Tower Insurance, Ink Power and Trans Power.
+    rc, payload = _run_cases("Downer", "cases_downer.html")
+    assert rc == 0 and payload["results"] == [], f"unrelated companies returned as Downer cases: {payload['results']}"
+    assert payload["site_total"] == 3 and payload["loose_hits_excluded"] == 3, payload
+    assert any("looser hit" in note for note in payload["notes"]), payload["notes"]
+    # Nothing matched, so the looser hits are shown for the reader to judge.
+    assert payload["complete"] is False and len(payload["loose_hits"]) == 3, payload
+    rc, payload = _run_cases("Downer", "cases_downer.html", "--include-loose")
+    assert [hit["match"] for hit in payload["loose_hits"]] == ["fuzzy"] * 3, payload
+
+
+def test_cases_keyword_keeps_real_matches() -> None:
+    rc, payload = _run_cases("fonterra", "cases_fonterra.html")
+    assert rc == 0 and payload["count"] == 5 and payload["complete"] is True, payload
+    assert all(row["match"] == "card_text" for row in payload["results"]), payload
+    assert "loose_hits" not in payload, payload
+    rc, payload = _run_cases("fonterra", "cases_fonterra.html", "--limit", "2")
+    assert payload["count"] == 2 and payload["matched"] == 5 and payload["complete"] is False, payload
+    # A term that is only in the case page, or only in its document titles, still counts.
+    for term in ("multi-policy discounts", "Settlement agreement"):
+        rc, payload = _run_cases(term, "cases_downer.html")
+        assert payload["results"] and payload["results"][0]["match"] == "case_page", (term, payload)
+
+
+def test_cases_words_apart_are_not_a_name() -> None:
+    page = (FIXTURES / "case_tower.html").read_text(encoding="utf-8").replace("</main>", "<p>Ask Citizens Advice about insurance. As a NZ insurer.</p></main>", 1)
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    with mock.patch.object(cli, "fetch", side_effect=lambda url, timeout=20: page if "/case-register-entries/" in url else listing):
+        found = cli.find_cases("Citizens Insurance Limited", 20)
+        assert found["results"] and {hit["match"] for hit in found["results"]} == {"words_apart"}, found
+        assert any("someone else" in note for note in found["notes"]), found["notes"]
+        assert cli.find_cases("ANZ", 20)["results"] == []
+
+
+def test_cases_keyword_reports_unread_and_drift() -> None:
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    with mock.patch.object(cli, "fetch", side_effect=lambda url, timeout=20: (
+        (FIXTURES / "case_tower.html").read_text(encoding="utf-8") if "/case-register-entries/" in url
+        else listing.replace(':total="3"', ':total="400"')
+    )):
+        found = cli.find_cases("Downer", 20)
+    assert found["complete"] is False and found["hits_not_checked"] > 0, found
+    for broken in (listing.replace(":total=", ":count="), '<filter-page :total="9"></filter-page>'):
+        with mock.patch.object(cli, "fetch", return_value=broken):
+            try:
+                cli.find_cases("Downer", 20)
+                raise AssertionError("a changed page must not read as an empty register")
+            except cli.SchemaError:
+                pass
+
+
+def test_cases_keyword_counts_distinct_urls_on_repeated_pages() -> None:
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    listing = (listing.replace(':total="3"', ':total="6"')
+               .replace("Tower Insurance Limited", "Trade Me case one")
+               .replace("Ink Power Limited", "Trade Me case two")
+               .replace("Trans Power New Zealand Limited", "Trade Me case three"))
+    buf = io.StringIO()
+    with mock.patch.object(cli, "fetch", side_effect=[listing, listing]), redirect_stdout(buf):
+        code = cli.main(["cases", "--keyword", "Trade Me", "--json"])
+    payload = json.loads(buf.getvalue())
+    assert code == 0 and payload["site_total"] == 6 and payload["count"] == 3, payload
+    assert payload["complete"] is False and payload["hits_not_checked"] == 3, payload
+
+
+def test_cases_keep_verified_cards_when_a_detail_has_no_timeline_or_fails() -> None:
+    listing = (FIXTURES / "cases_downer.html").read_text(encoding="utf-8")
+    fuzzy = next(card for card in cli.parse_cards(listing, 3) if card["title"].startswith("Ink Power"))
+    empty = '<main><project-block project="" section="" page-type="case-register"></project-block></main>'
+    broken = empty.replace('project=""', 'project="{"')
+
+    def fake_fetch(url):
+        if "/case-register-entries/" not in url:
+            return listing
+        if url == fuzzy["url"]:
+            if isinstance(detail, Exception):
+                raise detail
+            return detail
+        return empty
+
+    for detail in (empty, broken, cli.ApiError("HTTP 503")):
+        buf = io.StringIO()
+        with mock.patch.object(cli, "fetch", side_effect=fake_fetch), redirect_stdout(buf):
+            code = cli.main(["cases", "--keyword", "Tower Insurance", "--limit", "3", "--json"])
+        assert code == 0, code
+        payload = json.loads(buf.getvalue())
+        assert [(hit["title"], hit["match"]) for hit in payload["results"]] == [("Tower Insurance Limited", "card_text")], payload
+        assert payload["complete"] is (detail == empty), payload
+        assert payload["hits_not_checked"] == int(detail != empty), payload
+        if detail != empty:
+            assert any(fuzzy["title"] in note and fuzzy["url"] in note for note in payload["notes"]), payload
+
+
+def test_matches_keyword() -> None:
+    for text, keyword in (("Trade Me Limited", "TradeMe"), ("Māui Gas", "maui"), ("Foo Ltd", "Foo Limited"), ("Vector's lines", "vector"), ("Trade Me", "Trade Me Ltd")):
+        assert cli.matches_keyword(text, keyword), (text, keyword)
+    for text, keyword in (("Tower Insurance", "Downer"), ("Ink Power", "Downer"), ("CentralPower", "power"), ("x", "---"), ("As a NZ bank", "ANZ")):
+        assert not cli.matches_keyword(text, keyword), (text, keyword)
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -214,6 +328,13 @@ def main() -> int:
     test_limit_zero_and_negative_rejected_with_exit_2()
     test_empty_search_vs_html_drift_fail_closed()
     test_fetch_passes_allowed_hosts_and_page_rejects_disallowed_host()
+    test_cases_keyword_drops_unrelated_companies()
+    test_cases_keyword_keeps_real_matches()
+    test_cases_words_apart_are_not_a_name()
+    test_cases_keyword_reports_unread_and_drift()
+    test_cases_keyword_counts_distinct_urls_on_repeated_pages()
+    test_cases_keep_verified_cards_when_a_detail_has_no_timeline_or_fails()
+    test_matches_keyword()
     print("[PASS] nz-comcom parser, limit, drift, detail-fixture, and allowed_hosts contract tests")
     return 0
 
