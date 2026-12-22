@@ -92,10 +92,9 @@ python3 skills/deprivation-nz/scripts/cli.py stats --json
 ### An address or suburb
 
 Don't search by suburb for an address. 40 Gillies Avenue is in the suburb of Epsom, whose SA2 areas are deciles 3 to 5,
-but it sits in the Newmarket SA2 (average decile 7) and an SA1 that is decile 6. Get coordinates first, then use `point`:
+but it sits in the Newmarket SA2 (average decile 7) and an SA1 that is decile 6. Get the coordinates from the nz-place skill's `address` command first, then use `point`:
 
 ```bash
-python3 skills/nz-place/scripts/cli.py address "40 Gillies Avenue, Epsom" --no-areas --json
 python3 skills/deprivation-nz/scripts/cli.py point --lat -36.8716 --lon 174.7746 --json
 ```
 
