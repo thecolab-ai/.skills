@@ -184,8 +184,6 @@ def find_addresses(query: str) -> tuple[str, list[dict[str, Any]]]:
         if not road or words[: len(road)] != road:
             continue
         rest = [w for w in words[len(road):] if w not in WIDE_WORDS]
-        if rest and rest[0] in ROAD_SUFFIXES and not _place_has(record, rest[0]):
-            continue  # "King Street North" is not "King Street"
         in_place = all(_place_has(record, word) for word in rest)
         (exact if in_place and record["number"] == number else near).append(record)
     chosen = exact or near

@@ -20,7 +20,7 @@ metadata:
   thecolab.source_url: "https://www.immigration.govt.nz/about-us/research-and-statistics/visa-processing-times-by-month/"
   thecolab.allowed_domains: "www.immigration.govt.nz"
   thecolab.last_verified: "2026-12-22"
-  thecolab.health: "healthy"
+  thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -59,6 +59,7 @@ The pages do not state the day they were published, so `date_published` is null.
 
 ## Limits
 
+- The site sometimes refuses automated requests. The skill then returns a `blocked` error. Do not retry repeatedly or quote remembered figures. Give the user the `source_url` instead.
 - The page keeps 6 months only. Older figures are not available here.
 - Fees, eligibility and the status of a person's application are not covered. Do not turn these figures into advice about when to apply.
 
