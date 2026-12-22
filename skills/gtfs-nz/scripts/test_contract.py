@@ -471,7 +471,7 @@ def fixture_checks():
             cached = tmp / 'cache'; cached.mkdir()
             (cached / 'at.zip').write_bytes(current_bytes())
             retrieved = cli.utc_now()
-            (cached / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, **cli.fingerprint(io.BytesIO((cached / 'at.zip').read_bytes()))}))
+            (cached / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, 'checks': cli.CHECKS, **cli.fingerprint(io.BytesIO((cached / 'at.zip').read_bytes()))}))
             with mock.patch.object(cli.OPENER, 'open', side_effect=AssertionError('fresh cache must not request')):
                 test = cli.get_feed('at', cached)
                 try:
@@ -489,7 +489,7 @@ def fixture_checks():
                     check(code == 6 and 'Traceback' not in failed.getvalue() and 'error' in json.loads(shown.getvalue() or failed.getvalue()),
                           f'damaged {member} in a download is exit 6')
                     (folder / 'at.zip').write_bytes(broken)
-                    (folder / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, **cli.fingerprint(io.BytesIO(broken))}))
+                    (folder / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, 'checks': cli.CHECKS, **cli.fingerprint(io.BytesIO(broken))}))
                     if member == 'calendar.txt':
                         with mock.patch.object(cli.OPENER, 'open', return_value=io.BytesIO(current_bytes())):
                             test = cli.get_feed('at', folder)
@@ -631,9 +631,18 @@ def fixture_checks():
             # Regression: a stop with an unreadable latitude was cached and listed as available, and then stops failed.
             for table, field, value in [('stop_times.txt', 'departure_time', 'soon'), ('stop_times.txt', 'arrival_time', 'soon'), ('stop_times.txt', 'stop_sequence', 'x'),
                                         ('stops.txt', 'stop_lat', 'north'), ('stops.txt', 'stop_lon', '999'), ('routes.txt', 'route_type', 'bus'),
-                                        ('trips.txt', 'route_id', 'no-such-route'), ('shapes.txt', 'shape_pt_lat', 'nan'), ('shapes.txt', 'shape_pt_sequence', '')]:
+                                        ('trips.txt', 'route_id', 'no-such-route'), ('shapes.txt', 'shape_pt_lat', 'nan'), ('shapes.txt', 'shape_pt_sequence', ''),
+                                        # Regression: each of these dropped stops, departures or shapes without a word.
+                                        ('stop_times.txt', 'trip_id', 'other-export'), ('stop_times.txt', 'stop_id', 'other-export'), ('stop_times.txt', 'pickup_type', 'x'),
+                                        ('stops.txt', 'stop_lat', ''), ('stops.txt', 'parent_station', 'other-export'), ('trips.txt', 'service_id', 'other-export'),
+                                        ('trips.txt', 'shape_id', 'other-export'), ('trips.txt', 'trip_id', 'no-times'), ('calendar.txt', 'monday', ''),
+                                        ('calendar.txt', 'end_date', '20200101')]:
                 lines = list(csv.reader(io.StringIO(good_tables[table].decode('utf-8-sig'))))
-                lines.append(list(lines[-1]))
+                if field not in ('service_id', 'shape_id'):  # those change a trip that has stop times
+                    lines.append(list(lines[-1]))
+                key = table[:-5] + '_id'
+                if key in lines[0] and field not in ('service_id', 'shape_id'):
+                    lines[-1][lines[0].index(key)] = 'added'  # a row of its own, not a repeated id
                 lines[-1][lines[0].index(field)] = value
                 text = io.StringIO()
                 csv.writer(text).writerows(lines)
@@ -652,6 +661,33 @@ def fixture_checks():
                         check('cannot be read' in (feed.not_cached or '') and table in feed.not_cached, f'unreadable {table} is reported')
                         feed.close()
                 check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'unreadable {table} never replaces a good copy')
+            # Regression: a copy saved before these checks existed was trusted, so feeds called it available and stops failed.
+            def with_table(table, content):
+                body = io.BytesIO()
+                with zipfile.ZipFile(body, 'w') as z:
+                    for n, good_content in good_tables.items():
+                        z.writestr(n, content if n == table else good_content)
+                return body.getvalue()
+            lines = list(csv.reader(io.StringIO(good_tables['stops.txt'].decode('utf-8-sig'))))
+            lines[-1][lines[0].index('stop_lat')] = 'north'
+            text = io.StringIO()
+            csv.writer(text).writerows(lines)
+            damaged = with_table('stops.txt', text.getvalue().encode())
+            before = Path(tmp) / 'before'
+            before.mkdir()
+            for body in (damaged, current_bytes()):
+                (before / 'at.zip').write_bytes(body)
+                (before / 'at.json').write_text(json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': cli.utc_now(), **cli.fingerprint(io.BytesIO(body))}))
+                with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(current_bytes())) as asked:
+                    for expected in (1, 1):  # downloaded once, then the checked copy is used
+                        feed = cli.get_feed('at', before)
+                        check(asked.call_count == expected and feed.unreadable is None, 'a copy saved without the checks is downloaded again')
+                        feed.close()
+            # Regression: a feed that was both expired and damaged reported only that it had expired.
+            with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(damaged)), \
+                    mock.patch.object(cli, 'nz_today', return_value=cli.date(9999, 12, 31)):
+                code, out = run_main('feeds', '--feed', 'at', '--refresh', '--cache-dir', str(Path(tmp) / 'both'))
+            check(code == 5 and 'expired timetable' in out['error']['message'] and 'cannot be read: stops.txt' in out['error']['message'], 'expiry and damage are both reported')
             # The same through a real refresh, whichever file is replaced and however it is written.
             def put(path, body):
                 (pair / 'arriving').write_bytes(body)
@@ -752,7 +788,7 @@ def fixture_checks():
                 finally:
                     test.close()
             # --cache-dir can be any folder, so only files a sidecar proves this skill wrote are replaced.
-            sidecar = json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved,
+            sidecar = json.dumps({'source_url': cli.FEEDS['at']['source_url'], 'retrieved_at': retrieved, 'checks': cli.CHECKS,
                                   **cli.fingerprint(io.BytesIO(current_bytes()))})
             for number, files in enumerate(({'at.zip': b'my own zip'}, {'at.json': b'{"mine": 1}'},
                                             {'at.zip': b'my own zip', 'at.json': b'[]'},

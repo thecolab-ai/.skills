@@ -97,6 +97,9 @@ FEEDS = {
     },
 }
 # Fields consumed by this reader; all upstream columns are preserved on records.
+WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
+# Saved with each cached timetable. Raise it when Feed.problem() checks more, so older copies are downloaded again.
+CHECKS = 1
 FIELDS = {
     'agency.txt': ('agency_name', 'agency_timezone'),
     'stops.txt': ('stop_id', 'stop_name', 'stop_lat', 'stop_lon'),
@@ -258,36 +261,76 @@ class Feed:
 
     def problem(self):
         """Why some command could not read part of this feed, or None. Reads every row, so only for a new download."""
-        route_ids = set()
+        ids = {'stops.txt': set(), 'routes.txt': set(), 'trips.txt': set()}
+        parents, services, used_services, used_shapes, timed = set(), set(), set(), set(), set()
+        points = {}
+
+        def known(row, field, table):
+            if row[field] not in ids[table]:
+                raise ValueError(f'{field} {row[field]!r} is not in {table}')
 
         def read(name, row):
-            """Every conversion the commands make, and the link departures follows from a trip to its route."""
-            if name == 'stops.txt' and row['stop_lon'] and row['stop_lat']:  # blank is allowed
-                coords(row['stop_lon'], row['stop_lat'])
+            """Every conversion the commands make, and every link they follow. A broken link would drop rows without a word."""
+            if name in ids:
+                key = row[name[:-5] + '_id']
+                if not key or key in ids[name]:
+                    raise ValueError(f'{name[:-5]}_id {key!r} is blank or repeated')
+                ids[name].add(key)
+            if name == 'stops.txt':
+                # Only generic nodes (3) and boarding areas (4) may go without a position.
+                if row['stop_lon'] or row['stop_lat'] or row.get('location_type') not in ('3', '4'):
+                    coords(row['stop_lon'], row['stop_lat'])
+                parents.add(row.get('parent_station') or '')
             elif name == 'routes.txt':
                 mode(row['route_type'])
-                route_ids.add(row['route_id'])
-            elif name == 'trips.txt' and row['route_id'] not in route_ids:
-                raise ValueError(f"trip {row['trip_id']!r} has an unknown route_id")
+            elif name == 'trips.txt':
+                known(row, 'route_id', 'routes.txt')
+                used_services.add(row['service_id'])
+                used_shapes.add(row.get('shape_id') or '')
             elif name == 'stop_times.txt':
+                known(row, 'trip_id', 'trips.txt')
+                known(row, 'stop_id', 'stops.txt')
+                timed.add(row['trip_id'])
                 int(row['stop_sequence'])
                 for field in ('departure_time', 'arrival_time'):
                     if row.get(field):  # blank between timing points
                         seconds(row[field])
+                if (row.get('pickup_type') or '0') not in ('0', '1', '2', '3'):
+                    raise ValueError(f"invalid pickup_type {row['pickup_type']!r}")
+            elif name == 'calendar.txt':
+                services.add(row['service_id'])
+                if gtfs_date(row['start_date']) > gtfs_date(row['end_date']):
+                    raise ValueError(f"service {row['service_id']!r} ends before it starts")
+                if any(row[day] not in ('0', '1') for day in WEEKDAYS):
+                    raise ValueError(f"service {row['service_id']!r} has a weekday that is not 0 or 1")
+            elif name == 'calendar_dates.txt':
+                services.add(row['service_id'])
+                gtfs_date(row['date'])
+                if row['exception_type'] not in ('1', '2'):
+                    raise ValueError('invalid exception_type')
             elif name == 'shapes.txt':
                 int(row['shape_pt_sequence'])
                 coords(row['shape_pt_lon'], row['shape_pt_lat'])
-            elif name == 'calendar_dates.txt' and gtfs_date(row['date']) and row['exception_type'] not in ('1', '2'):
-                raise ValueError('invalid exception_type')
+                points[row['shape_id']] = points.get(row['shape_id'], 0) + 1
+            elif name == 'frequencies.txt':
+                known(row, 'trip_id', 'trips.txt')
 
         try:
-            self.validity()
-            for name in FIELDS:  # routes.txt comes before trips.txt
+            for name in FIELDS:  # each table comes after those its rows are checked against
                 for row in self.rows(name, optional=True):
                     try:
                         read(name, row)
-                    except ValueError as exc:
+                    except (GTFSFailure, ValueError) as exc:
                         raise GTFSFailure(f'{name}: {exc}') from exc
+            whole = [('stops.txt', 'parent_station not in the table', parents - {''} - ids['stops.txt']),
+                     ('trips.txt', 'service_id not in the calendars', used_services - services),
+                     ('trips.txt', 'no rows in stop_times.txt for trip', ids['trips.txt'] - timed)]
+            if 'shapes.txt' in self.z.namelist():
+                whole.append(('trips.txt', 'fewer than two points in shapes.txt for shape', {key for key in used_shapes - {''} if points.get(key, 0) < 2}))
+            for name, fault, found in whole:
+                if found:
+                    raise GTFSFailure(f"{name}: {fault}: {', '.join(map(repr, sorted(found)[:3]))}" + (f' and {len(found) - 3} more' if len(found) > 3 else ''))
+            self.validity()
         except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             return str(exc)
         return None
@@ -337,10 +380,13 @@ class Feed:
     def expired(self):
         return self.validity()[1] < nz_today()
 
+    def expiry(self):
+        return (f'expired timetable: {self.key} ended on {self.validity()[1].isoformat()} and '
+                'its publisher has not posted a newer one at this URL; no current schedule is available')
+
     def require_current(self):
         if self.expired():
-            raise ExpiredFeed(f'expired timetable: {self.key} ended on {self.validity()[1].isoformat()} and '
-                              'its publisher has not posted a newer one at this URL; no current schedule is available')
+            raise ExpiredFeed(self.expiry())
 
     def warnings(self):
         warnings = []
@@ -446,7 +492,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
         try:
             meta = json.loads(sidecar.read_text(encoding='utf-8'))
             fetched = datetime.fromisoformat(meta['retrieved_at'].replace('Z', '+00:00')).timestamp()
-            if meta['source_url'] == FEEDS[key]['source_url'] and 0 <= time.time() - fetched < max_age:
+            if meta['source_url'] == FEEDS[key]['source_url'] and meta.get('checks') == CHECKS and 0 <= time.time() - fetched < max_age:
                 cached = Feed(target, key, meta['retrieved_at'], cached=True,
                               last_modified=meta.get('last_modified'))
                 identity = fingerprint(cached.z.fp)
@@ -520,7 +566,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
         with tempfile.NamedTemporaryFile(dir=directory, mode='w', encoding='utf-8', delete=False) as f:
             metadata_temp = Path(f.name)
             json.dump({'source_url': FEEDS[key]['source_url'], 'retrieved_at': retrieved_at,
-                       'last_modified': modified, **identity}, f)
+                       'last_modified': modified, 'checks': CHECKS, **identity}, f)
         os.replace(metadata_temp, sidecar)
         metadata_temp = None
         result = candidate
@@ -539,7 +585,7 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
 
 def active_services(feed, day):
     value = day.strftime('%Y%m%d')
-    weekday = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')[day.weekday()]
+    weekday = WEEKDAYS[day.weekday()]
     active = set()
     for row in feed.rows('calendar.txt', optional=True):
         if gtfs_date(row['start_date']) <= day <= gtfs_date(row['end_date']) and row[weekday] == '1':
@@ -871,8 +917,8 @@ def feed_status(args):
             feed = get_feed(key, args.cache_dir, args.max_age, refresh=args.refresh)
             try:
                 meta.update(feed.provenance())
-                if feed.not_cached:  # kept for a feed that is refused below, e.g. expired and damaged
-                    meta['warnings'] = [feed.not_cached]
+                if feed.unreadable and feed.expired():
+                    raise ExpiredFeed(f'{feed.expiry()}. Part of it also cannot be read: {feed.unreadable}')
                 feed.require_current()
                 if feed.unreadable:
                     raise GTFSFailure(f'Part of this feed cannot be read: {feed.unreadable}. Commands that need that part fail; others may still answer')
