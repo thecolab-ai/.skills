@@ -97,6 +97,9 @@ ADDRESS_RE = re.compile(
     r"(?P<number>\d{1,6})(?P<suffix>[a-z])?(?:\s*-\s*(?P<high>\d{1,6})(?P<high_suffix>[a-z])?)?[\s,]+(?P<rest>\S.*)$",
     re.IGNORECASE,
 )
+# Everything before the first real word: numbers, dashes, slashes and letters standing alone.
+HEAD_RE = re.compile(rf"^(?:{UNIT_WORDS}(?![a-z]))?(?:[^a-z]|(?<![a-z])[a-z](?![a-z']))*", re.IGNORECASE)
+DASH_UNIT_RE = re.compile(rf"^(?P<word>{UNIT_WORDS}\s*)?(?P<unit>[a-z]?\d+[a-z]?|[a-z])(?P<dash>\s*-\s*)(?=(?P<number>\d+))", re.IGNORECASE)
 
 
 class CliError(Exception):
@@ -269,6 +272,38 @@ def parse_address(text: str) -> dict[str, Any]:
     }
 
 
+def readings(text: str) -> list[dict[str, Any]]:
+    """Every way to read the number. Councils write flat 2 at number 1 as "2 - 1 Green Street", and 30A as "30 A"."""
+    clean = re.sub(r"\s+", " ", fold(text)).strip(" ,")
+    head = HEAD_RE.match(clean)[0]
+    joined = re.sub(r"(?<=\d)\s([a-z])(?=\s)", r"\1", head, flags=re.IGNORECASE) + clean[len(head):]
+    spellings = [text, joined]
+    for spelling in (clean, joined):
+        dash = DASH_UNIT_RE.match(spelling)
+        # "12-16" is a range. With spaces round the dash, a unit word or the higher number first, it can be a flat.
+        if dash and (dash["word"] or dash["dash"] != "-" or dash["unit"].isalpha()
+                     or int(re.sub(r"\D", "", dash["unit"])) > int(dash["number"])):
+            spellings.append(f"{dash['unit']}/{spelling[dash.end():]}")
+    out: list[dict[str, Any]] = []
+    failure = None
+    for spelling in spellings:
+        try:
+            parsed = parse_address(spelling)
+        except CliError as exc:
+            failure = failure or exc
+            continue
+        if not any(all(parsed[key] == other[key] for key in parsed if key != "notes") for other in out):
+            out.append(parsed)
+    if not out:
+        raise failure
+    return out
+
+
+def describe_reading(parsed: dict[str, Any]) -> str:
+    number = f"{parsed['number']}{parsed['suffix']}" + (f"-{parsed['high']}{parsed['high_suffix']}" if parsed["high"] else "")
+    return f"unit or flat {parsed['unit']} at number {number}" if parsed["unit"] else f"number {number}"
+
+
 def road_prefixes(parsed: dict[str, Any]) -> list[str]:
     """Spellings the source may use for the first word of the road."""
     first = parsed["tokens"][0]
@@ -279,12 +314,27 @@ def road_prefixes(parsed: dict[str, Any]) -> list[str]:
     if first == "sh":
         return ["State Highway"]
     word = parsed["first_word"].replace("'", "")
+    if len(word) == 1 and word.isalpha():
+        # "D Urville" and "O' Connell" as well as "A Street"
+        return [f"{word} ", f"{word}''", *([word + parsed["tokens"][1]] if len(parsed["tokens"]) > 1 else [])]
+    # An apostrophe left out can belong anywhere: D'Urville, O'Neill, Nor'East, Bacon's.
     options = [parsed["first_word"].replace("'", "''"), word]
-    if re.match(r"^o[a-z]{3,}", word, re.IGNORECASE):
-        options.append("O''" + word[1:])
-    if len(word) > 3 and word.lower().endswith("s"):
-        options.append(word[:-1] + "''s")
+    if word.isalpha():
+        options += [f"{word[:at]}''{word[at:]}" for at in range(1, len(word))]
     return list(dict.fromkeys(options))
+
+
+def road_length(typed: list[str], row: dict[str, Any]) -> int:
+    """How many of the typed words are this row's road name; 0 when it is another road."""
+    for name in (row["full_road_name"], row["road_name"]):
+        road = tokens(name)
+        if road and typed[:len(road)] == road:
+            return len(road)
+        if "'" in fold(name or ""):  # "D Urville" and "O' Connell" are D'Urville and O'Connell
+            for count in range(1, len(typed) + 1):
+                if "".join(typed[:count]) == "".join(road):
+                    return count
+    return 0
 
 
 def uses_only(left: list[str], names: list[list[str]]) -> bool:
@@ -297,17 +347,12 @@ def road_and_locality(typed: list[str], row: dict[str, Any]) -> tuple[bool, bool
     names = [tokens(part) for field in ("suburb_locality", "town_city", "territorial_authority")
              for part in [row[field] or "", *(row[field] or "").split("/")]]
     names.append(tokens(re.sub(r"\s+(?:City|District|Territory)$", "", row["territorial_authority"] or "")))
-    full, short = tokens(row["full_road_name"]), tokens(row["road_name"])
-    if full and typed[:len(full)] == full:
-        return True, uses_only(typed[len(full):], names)
-    if short and typed[:len(short)] == short:
-        return True, uses_only(typed[len(short):], names)
-    return False, False
+    length = road_length(typed, row)
+    return (True, uses_only(typed[length:], names)) if length else (False, False)
 
 
 def typed_locality(typed: list[str], row: dict[str, Any]) -> bool:
-    full, short = tokens(row["full_road_name"]), tokens(row["road_name"])
-    return len(typed) > len(full if typed[:len(full)] == full else short)
+    return len(typed) > road_length(typed, row)
 
 
 def norm_unit(value: str | None) -> str:
@@ -353,15 +398,31 @@ def match_addresses(parsed: dict[str, Any], candidates: list[dict[str, Any]]) ->
 
 
 def cmd_address(args: argparse.Namespace) -> dict[str, Any]:
-    parsed = parse_address(args.text)
-    number = parsed["number"]
-    roads = " OR ".join(f"full_road_name_ascii LIKE '{p}%'" for p in road_prefixes(parsed))
+    asked = readings(args.text)
+    clauses = []
+    for parsed in asked:
+        number = parsed["number"]
+        roads = " OR ".join(f"full_road_name_ascii LIKE '{p}%'" for p in road_prefixes(parsed))
+        clauses.append(f"(address_number={number} OR (address_number<{number} AND address_number_high>={number})) AND ({roads})")
     candidates = rows(ADDRESS_LAYER, {
-        "where": f"(address_number={number} OR (address_number<{number} AND address_number_high>={number})) AND ({roads})",
+        "where": clauses[0] if len(clauses) == 1 else " OR ".join(f"({clause})" for clause in clauses),
         "returnGeometry": "true", "outSR": 4326,
     }, ADDRESS_FIELDS, LINZ_NAME)
-    matches, similar = match_addresses(parsed, candidates)
+    matches, similar, used = [], [], []
+    for reading in asked:
+        found, near = match_addresses(reading, candidates)
+        if found:
+            used.append(reading)
+        matches += [row for row in found if row["address_id"] not in {m["address_id"] for m in matches}]
+        similar += [row for row in near if row["address_id"] not in {s["address_id"] for s in similar}]
+    similar = [row for row in similar if row["address_id"] not in {m["address_id"] for m in matches}]
+    # Near misses in the suburb or town asked for come first: only the first few are shown.
+    similar.sort(key=lambda row: not any(road_and_locality(reading["tokens"], row)[1] for reading in asked))
+    parsed = used[0] if used else asked[0]
     notes = parsed["notes"]
+    if used and used != asked[:1]:
+        notes.insert(0, "The number can be read more than one way. Matched as " + " and as ".join(describe_reading(r) for r in used)
+                     + ". Confirm that is what was meant.")
     if not matches:
         notes.append("No LINZ address matches. This does not prove the address doesn't exist. LINZ suburb names can differ from "
                      "everyday ones: check 'similar', or leave the suburb out.")

@@ -177,6 +177,11 @@ class AddressTests(unittest.TestCase):
         data = json.loads(run([{**DUNEDIN, "Formatted_address": "2 - 1 Green Street Mosgiel      "}], found)[1])
         self.assertEqual((data["lookup_status"], data["results"][0]["address_check"]), ("found", "same"))
 
+    def test_a_council_can_leave_out_the_apostrophe(self):
+        address = place(number=4, road="D'Urville")["results"][0]
+        for shown, check in (("4 DURVILLE PLACE", "same"), ("4 Durham Place", "different")):
+            self.assertEqual(councils.compare_address(address, shown), check, shown)
+
     def test_letters_on_a_range_count(self):
         row = {"address_number": 1, "address_number_suffix": "A", "address_number_high": 7, "road_name": "Puka", "full_address": "1A-7A Puka Place, Inglewood"}
         for shown, answer in (("1A-7A Puka Place", "same"), ("1A-7B Puka Place", "different"), ("1A-7 Puka Place", "different"), ("1-7 Puka Place", "different")):

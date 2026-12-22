@@ -118,6 +118,47 @@ class AddressTests(unittest.TestCase):
             matches, similar = cli.match_addresses(cli.parse_address(text), [row])
             self.assertEqual((len(matches), len(similar)), (count, 1 - count), text)
 
+    def test_a_councils_spelling_of_a_flat_or_letter_is_found(self):
+        # Regression: Dunedin's own "2 - 1 Green Street" was read only as the range 2 to 1, and "Unit 2 - 38" was refused.
+        def found(text, *rows):
+            base = {"address_number_suffix": None, "address_number_high": None, "unit": None, "full_road_name": "Green Street", "road_name": "Green",
+                    "suburb_locality": "Mosgiel", "town_city": None, "territorial_authority": "Dunedin City", "address_lifecycle": "Current", "lat": -45.9, "lon": 170.3}
+            source = [{**base, "address_id": n, **row} for n, row in enumerate(rows)]
+            with patch.object(cli, "rows", return_value=source), patch.object(cli, "data_date", return_value=None):
+                return cli.cmd_address(cli.argparse.Namespace(text=text, no_areas=True, limit=20))
+
+        flat = {"full_address": "2/1 Green Street, Mosgiel", "unit": "2", "address_number": 1}
+        for text in ("2 - 1 Green Street Mosgiel", "2-1 Green Street, Mosgiel", "Unit 2 - 1 Green Street", "Flat 2-1 Green St"):
+            data = found(text, flat, {"full_address": "2 Green Street, Mosgiel", "address_number": 2})
+            self.assertEqual([r["full_address"] for r in data["results"]], ["2/1 Green Street, Mosgiel"], text)
+        self.assertIn("unit or flat 2 at number 1", found("2 - 1 Green Street", flat)["notes"][0])
+        lettered = {"full_address": "15/30A Green Street, Mosgiel", "unit": "15", "address_number": 30, "address_number_suffix": "A"}
+        self.assertEqual(found("15 - 30 A Green Street", lettered)["match_status"], "one_match")
+        self.assertEqual(found("30 A Green Street", {**lettered, "unit": None})["match_status"], "one_match")
+        # Without spaces "12-16" is a range only; with them, both readings are listed when both exist.
+        span = {"full_address": "12-16 Green Street, Mosgiel", "address_number": 12, "address_number_high": 16}
+        unit = {"full_address": "12/16 Green Street, Mosgiel", "unit": "12", "address_number": 16}
+        self.assertEqual(found("12-16 Green Street", unit)["match_status"], "no_match")
+        self.assertEqual(found("12-16 Green Street", span, unit)["total_matches"], 1)
+        self.assertEqual(found("12 - 16 Green Street", span, unit)["match_status"], "several_matches")
+
+        # The number itself, in the town asked for, is listed ahead of the same road elsewhere.
+        near = found("1 - 183 Green Street, Mosgiel", *({"full_address": f"1 Green Street, A{n}", "address_number": 1, "suburb_locality": f"A{n}", "territorial_authority": "Auckland"} for n in range(30)),
+                     {"full_address": "183 Green Street, Mosgiel", "address_number": 183})
+        self.assertEqual((near["match_status"], near["similar"][0]["full_address"]), ("no_match", "183 Green Street, Mosgiel"))
+
+    def test_an_apostrophe_can_be_left_out(self):
+        # Regression: only O'... and ...'s were tried, so "DUrville" found nothing.
+        for text, road in (("4 DUrville Place", "D'Urville Place"), ("4 D Urville Pl", "D'Urville Place"), ("4 d\u2019urville place", "D'Urville Place"),
+                           ("3 O Connell St", "O'Connell Street"), ("3 O' Connell St", "O'Connell Street"), ("3 Bacons Lane", "Bacon's Lane"),
+                           ("3 NorEast Drive", "Nor'East Drive"), ("3 Tonuu Court", "Tonu'u Court"), ("3 Peep O'Day Road", "Peep O' Day Road")):
+            parsed = cli.parse_address(text)
+            source = road.replace("'", "''").lower()
+            self.assertTrue(any(source.startswith(p.lower()) for p in cli.road_prefixes(parsed)), text)
+            row = {"full_road_name": road, "road_name": road.rsplit(" ", 1)[0], "suburb_locality": "Kelvin Grove", "town_city": None, "territorial_authority": "Palmerston North City"}
+            self.assertEqual(cli.road_and_locality(parsed["tokens"] + ["kelvin", "gr"], row), (True, True), text)
+            self.assertFalse(cli.road_and_locality(cli.tokens("Durham Street"), row)[0])
+
     def test_wrong_suburb_is_not_quietly_matched(self):
         _, data, _ = run("address", "40 Gillies Avenue, Newmarket", "--json")
         self.assertEqual((data["match_status"], data["results"]), ("no_match", []))

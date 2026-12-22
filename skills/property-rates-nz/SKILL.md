@@ -71,7 +71,8 @@ Waimate and part of Waitaki. Any other council is an error that lists the covere
 - `unconfirmed_address`: the council's row has no address, or one that can be read two ways ("12 - 16 Union Street" may be flat 12 at
   number 16, or numbers 12 to 16). Confirm it before giving the value.
 - A value listed in `zero_in_source` was 0 in the source. That can mean exempt or not loaded, so report it as unknown.
-- `found_without_values` and `no_rating_unit` mean unknown, not zero.
+- `found_without_values` and `no_rating_unit` mean unknown, not zero. The status is about valuations: a row can still give rates, so
+  check its `address_check` before using them.
 - Always give the valuation or record date. A council valuation is not a market price; use `homes-nz` for estimates.
 - An Auckland land area of 1 m² is a placeholder. Use `linz-data-service features primary-parcels` for the real area.
 - Owner names, ratepayer names, account balances and council legal descriptions are never requested for addresses.

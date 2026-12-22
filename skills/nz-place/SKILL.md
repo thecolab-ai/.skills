@@ -47,6 +47,8 @@ python3 skills/nz-place/scripts/cli.py point --lat -41.2907 --lon 174.7817 --jso
   its `lat` and `lon`. Don't choose for them. Area codes are only added when there is exactly one match.
 - **No match:** look at `similar`. LINZ suburb names often differ from everyday ones. No match doesn't prove an address
   doesn't exist.
+- **Two ways to read a number:** some councils write flat 2 at number 1 as "2 - 1 Green Street". When a spaced dash matches as a
+  flat, a note says so: confirm it. If the range exists too, both are listed. With no spaces, "12-16" is a range.
 - **Two sets of SA1 and SA2:** use the **2023** codes for 2023 Census and NZDep2023 data, and the **2026** codes for
   current boundaries. Always say which year.
 - **Boundary years:** meshblock, SA1, SA2, council, ward and boards are 2026; regional council is 2025; electorates are 2025.
