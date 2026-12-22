@@ -404,14 +404,26 @@ def _sites(db: sqlite3.Connection, dataset: str, args: Any) -> list[dict[str, An
     return sorted(chosen, key=lambda site: (site["region"], *(str(site[c] or "") for c in named), site["site_id"]))
 
 
-def _indicator(db: sqlite3.Connection, wanted: str | None) -> set[str] | None:
+def _indicators(db: sqlite3.Connection, table: str) -> list[str]:
+    return [row[0] for row in db.execute(f"SELECT DISTINCT indicator FROM {table} ORDER BY 1") if row[0]]
+
+
+def _indicator(db: sqlite3.Connection, dataset: str, wanted: str | None) -> set[str] | None:
+    """Names on the sample sheet, and on the state and trend sheets: groundwater ammonia is only on the state sheet."""
     if not wanted:
         return None
-    known = [row[0] for row in db.execute("SELECT DISTINCT indicator FROM samples ORDER BY 1") if row[0]]
-    exact = {name for name in known if fold(name).replace(" ", "") == fold(wanted).replace(" ", "")}
-    found = exact or {name for name in known if fold(wanted) in fold(name)}
+
+    def exact(names: list[str]) -> set[str]:
+        return {name for name in names if fold(name).replace(" ", "") == fold(wanted).replace(" ", "")}
+
+    def part(names: list[str]) -> set[str]:
+        return {name for name in names if fold(wanted) in fold(name)}
+
+    sampled = _indicators(db, "samples")
+    summaries = [name for table in ("state", "trends") if table in DATASETS[dataset]["sheets"] for name in _indicators(db, table)]
+    found = exact(sampled) or part(sampled) | (exact(summaries) or part(summaries))
     if not found:
-        raise WorkbookError(f"unknown indicator {wanted!r}; this file has: {', '.join(known)}", 2)
+        raise WorkbookError(f"unknown indicator {wanted!r}; this file has: {', '.join(sorted({*sampled, *summaries}))}", 2)
     return found
 
 
@@ -476,11 +488,12 @@ def _describe(db: sqlite3.Connection, dataset: str, site: dict[str, Any], rows: 
     record["samples_without_a_figure"] = sum(map(no_figure, in_range))
     record["first_sample"] = in_range[-1]["sampled"] if in_range else None
     record["last_sample"] = in_range[0]["sampled"] if in_range else None
-    # A site can have several results for its newest day, at one time or several: give them all, never just one.
+    # A site can have several results for its newest day. Give every row LAWA lists, even two that read the
+    # same, so this agrees with the samples and the counts.
     latest: dict[str, list[dict[str, Any]]] = {}
     for item in in_range:
         newest = latest.setdefault(item["indicator"], [item])
-        if item["sampled"][:10] == newest[0]["sampled"][:10] and item not in newest:
+        if item["sampled"][:10] == newest[0]["sampled"][:10] and item is not newest[0]:
             newest.append(item)
     record["latest"] = [item for name in sorted(latest) for item in latest[name]]
     if dataset == "air":
@@ -556,7 +569,8 @@ def answer(dataset: str, args: Any) -> dict[str, Any]:
 def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
     about = db.execute("SELECT * FROM about").fetchone()
     newest = when(db.execute("SELECT MAX(CAST(sampled AS REAL)) FROM samples").fetchone()[0])
-    indicators = _indicator(db, args.indicator)
+    indicators = _indicator(db, dataset, args.indicator)
+    sampled = set(_indicators(db, "samples"))
     sites = _sites(db, dataset, args)
     warnings = [DATASETS[dataset]["note"]]
     age = (dt.date.today() - dt.date.fromisoformat(newest)).days
@@ -587,16 +601,21 @@ def _report(db: sqlite3.Connection, dataset: str, args: Any) -> dict[str, Any]:
             warnings.append(f"INCOMPLETE: {site['site_id']}: LAWA's file has different readings for the same day: {', '.join(repeats[:10])}"
                             + (f" and {len(repeats) - 10} more" if len(repeats) > 10 else "")
                             + ". The yearly averages, highest days and day counts leave those days out")
-        elif dataset != "air":
+        else:
             days: dict[str, list[dict[str, Any]]] = {}
             for item in record["latest"]:
                 days.setdefault(item["indicator"], []).append(item)
             several = [f"{name} on {items[0]['sampled'][:10]} ({' and '.join(s['value'] for s in items)})" for name, items in days.items() if len(items) > 1]
             if several:
                 warnings.append(f"{site['site_id']}: LAWA's file has more than one result for the latest day: {', '.join(several)}. All are listed")
-        if not record["samples_in_range"]:
+        if indicators and not indicators & sampled:
+            warnings.append(f"{site['site_id']}: LAWA's file has no individual samples of {', '.join(sorted(indicators))} at any site, only its own summary figures")
+        elif not record["samples_in_range"]:
             warnings.append(f"{site['site_id']}: no samples match these dates and indicators")
         results.append(record)
+    if (args.from_date or args.to_date) and any(r.get(part) for r in results for part in ("state", "trends", "trophic_level_index")):
+        kinds = [name for part, name in (("state", "state"), ("trends", "trend"), ("trophic_level_index", "Trophic Level Index")) if any(r.get(part) for r in results)]
+        warnings.append(f"The {', '.join(kinds)} figures are LAWA's own, for its own periods. They are not worked out from the dates asked for")
     if len(sites) > len(results):
         warnings.append(f"Only {len(results)} of {len(sites)} matching sites are shown; raise --limit or narrow --site")
     meta = {
@@ -622,7 +641,8 @@ def show(dataset: str, data: dict[str, Any]) -> None:
         for item in r["latest"]:
             result = f" -> {item['result']}: {item['result_text']}" if item.get("result") else ""
             result += f" ({item['sample_type']} test)" if item.get("sample_type") not in (None, "Routine") else ""
-            print(f"  {item['sampled']}  {item['indicator']}: {item['value']} {item['units'] or ''}{result}")
+            zone = f" {item['time_zone']}" if item.get("time_zone") else ""  # LAWA mixes NZST and UTC
+            print(f"  {item['sampled']}{zone}  {item['indicator']}: {item['value']} {item['units'] or ''}{result}")
         for item in r.get("by_year", []):
             lost = f", {item['days_without_a_figure']} without a figure" if item["days_without_a_figure"] else ""
             lost += f", {item['days_with_conflicting_readings']} left out for conflicting readings" if item["days_with_conflicting_readings"] else ""
@@ -637,10 +657,11 @@ def show(dataset: str, data: dict[str, Any]) -> None:
         for item in r.get("state", []):
             grade = f"band {item['band'].strip()}, " if item.get("band") else ""
             median = item.get("median_text") if item["median"] is None else plain(item["median"])
-            print(f"  state {item['indicator']}: {grade}median {median or 'not stated'} {item['units'] if median else ''}".rstrip())
+            period = f", water year to June {item['to_year']}" if item.get("to_year") else ", period not given in the file"
+            print(f"  state {item['indicator']}{period}: {grade}median {median or 'not stated'} {item['units'] if median else ''}".rstrip())
         for item in r.get("trends", []):
             if item["trend"] != "Not assessed":
-                print(f"  trend {item['indicator']}, {item['period_years']} years: {item['trend']}")
+                print(f"  trend {item['indicator']}, {item['period_years']} years{' to ' + str(item['to_year']) if item.get('to_year') else ''}: {item['trend']}")
         unassessed = [f"{item['indicator']} ({item['period_years']} years)" for item in r.get("trends", []) if item["trend"] == "Not assessed"]
         if unassessed:
             print("  trends LAWA did not assess: " + ", ".join(unassessed))
@@ -648,7 +669,8 @@ def show(dataset: str, data: dict[str, Any]) -> None:
             print("  Trophic Level Index: " + ", ".join(f"{t['year']}: {'not calculated' if t['score'] is None else t['score']}" for t in r["trophic_level_index"]))
         for item in r.get("samples", []):
             result = f" {item['result']} ({item['sample_type']})" if item.get("result") else ""
-            print(f"  sample {item['sampled']} {item['indicator']} {item['value']} {item['units'] or ''}{result}")
+            zone = f" {item['time_zone']}" if item.get("time_zone") else ""
+            print(f"  sample {item['sampled']}{zone} {item['indicator']} {item['value']} {item['units'] or ''}{result}")
         if r.get("samples_truncated"):
             print(f"  only the newest {len(r['samples'])} samples are listed; raise --samples for older ones")
     print()

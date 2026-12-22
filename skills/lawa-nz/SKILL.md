@@ -66,7 +66,9 @@ From LAWA's website:
 - A sample LAWA lists without a number, such as `*` or `NA`, shows `no figure`, and `samples_without_a_figure` counts them. They are not zero, and yearly air averages leave them out.
 - `swim-history` is a record of past tests, never advice for today. Seasons run July to June. Only routine tests are counted; `non_routine_left_out` says how many follow-up tests were not.
 - LAWA's air file has a few days with two different readings. They are left out of the yearly averages, highest days and day counts, counted in `days_with_conflicting_readings`, and listed with both figures in `conflicting_readings` and a warning.
-- `latest` can hold several results for one indicator when LAWA lists more than one for that day, at the same time or at different times. Report all of them. Swimming `tests` count results, not days.
+- `latest` can hold several results for one indicator when LAWA lists more than one for that day, at the same time or at different times. Report all of them, including two that read the same: LAWA lists both and the counts include both. Swimming `tests` count results, not days.
+- Lake sample times are as LAWA lists them. `time_zone` says NZST or UTC and changes from row to row, so give it with the time; a UTC time can fall on the next day in New Zealand.
+- `state`, `trends` and `trophic_level_index` are LAWA's own figures for its own periods. `--from` and `--to` do not change them. Lake state has its year in `to_year`; the groundwater file gives none. Groundwater ammoniacal nitrogen has a state figure but no individual samples.
 - LAWA files a few site ids under two estuaries or towns. Each name is a separate result with only its own samples, and `also_listed_as` gives the other name.
 - **Auckland Council swimming data are not in LAWA's file.** Some Canterbury estuary results are missing too. The command says so rather than returning nothing.
 - Air averages and yearly highs are worked out here from the daily figures. LAWA chose many sites because air was expected to be poor, so do not call one site the average for a town.

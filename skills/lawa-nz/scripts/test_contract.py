@@ -324,6 +324,36 @@ def test_lake_text_keeps_every_result_of_the_latest_day_and_every_year() -> None
     assert "only the newest 1 samples are listed" in text, text
 
 
+def test_summary_figures_are_found_and_dated() -> None:
+    cli = _load_cli()
+    # Ammoniacal nitrogen is on the groundwater state sheet but is never on the sample sheet.
+    code, data, _ = _run(cli, ["groundwater", "--site", "LAWA-102083", "--indicator", "Ammoniacal nitrogen", "--json"])
+    assert code == 0 and [s["indicator"] for s in data["results"][0]["state"]] == ["Ammoniacal nitrogen"], data
+    assert any("no individual samples of Ammoniacal nitrogen" in w for w in data["meta"]["warnings"]), data["meta"]
+    code, data, _ = _run(cli, ["groundwater", "--site", "LAWA-102083", "--indicator", "nonsense", "--json"])
+    assert code == 2 and "Ammoniacal nitrogen" in data["error"]["message"], data
+    # An exact sample name must not pull in others that only contain it: pH is inside "phosphorus".
+    lake = ["lakes", "--site", "EBOP-00098"]
+    code, data, _ = _run(cli, [*lake, "--indicator", "chl-a", "--json"])
+    assert code == 0 and {s["indicator"] for s in data["results"][0]["latest"]} == {"Chl-a"}, data
+    # LAWA's state figure carries its own year, whatever dates were asked for.
+    _, _, text = _run(cli, [*lake, "--indicator", "Chl-a", "--to", "2018-12-31"])
+    assert re.search(r"T\d\d:\d\d (NZST|UTC)  Chl-a:", text), text
+    assert "state Chl-a, water year to June 2025:" in text and "not worked out from the dates asked for" in text, text
+
+
+def test_two_rows_that_read_the_same_are_both_given() -> None:
+    cli = _load_cli()
+    book = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "workbooks.json").read_text())["swim-history"]["MonitoringData 2020-26"]
+    column = book[0].index("SampleDate")
+    newest = max((row for row in book[1:] if row[3] == "EBOP-10040"), key=lambda row: float(row[column]))
+    code, data, _ = _run(cli, ["swim-history", "--site", "EBOP-10040", "--samples", "99", "--json"], lambda d: d["swim-history"]["MonitoringData 2020-26"].append(list(newest)))
+    site = data["results"][0]
+    day = site["last_sample"]
+    assert code == 0 and len(site["latest"]) == sum(s["sampled"] == day for s in site["samples"]) >= 2, site
+    assert any("more than one result for the latest day" in w for w in data["meta"]["warnings"]), data["meta"]
+
+
 def test_samples_stay_under_the_estuary_they_are_filed_under() -> None:
     cli = _load_cli()
 
@@ -554,7 +584,7 @@ def test_workbook_commands_fail_closed() -> None:
     assert code == 5 and "cannot use the cache folder" in data["error"]["message"], data
     # A date range with no samples must say so.
     code, data, _ = _run(cli, ["air", "--site", "timaru", "--from", "2030-01-01", "--json"])
-    assert code == 0 and data["results"][0]["samples_in_range"] == 0 and "no samples match" in data["meta"]["warnings"][-1], data
+    assert code == 0 and data["results"][0]["samples_in_range"] == 0 and any("no samples match" in w for w in data["meta"]["warnings"]), data
 
     with mock.patch.object(cli.workbooks.nzfetch, "fetch_bytes", side_effect=cli.workbooks.nzfetch.Blocked("HTTP 403")):
         try:
@@ -576,6 +606,8 @@ if __name__ == "__main__":
     test_every_result_on_the_latest_day_is_given()
     test_lake_text_keeps_every_result_of_the_latest_day_and_every_year()
     test_samples_stay_under_the_estuary_they_are_filed_under()
+    test_summary_figures_are_found_and_dated()
+    test_two_rows_that_read_the_same_are_both_given()
     test_workbook_cache_is_published_safely()
     test_overlapping_editions_do_not_remove_each_other()
     test_an_edition_kept_for_months_survives_another_run()
