@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import sys
+import unittest
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -110,9 +111,9 @@ def _run_cli_contracts() -> tuple[int, list[str]]:
         sample_quakes = {
             "type": "FeatureCollection",
             "features": [
-                {"properties": {"publicID": "q1", "magnitude": 3.1, "depth": 10.0, "mmi": 3, "locality": "A", "time": "t1"}, "geometry": {"coordinates": [174.0, -41.0]}},
-                {"properties": {"publicID": "q2", "magnitude": 4.2, "depth": 12.0, "mmi": 4, "locality": "B", "time": "t2"}, "geometry": {"coordinates": [175.0, -42.0]}},
-                {"properties": {"publicID": "q3", "magnitude": 5.3, "depth": 15.0, "mmi": 5, "locality": "C", "time": "t3"}, "geometry": {"coordinates": [176.0, -43.0]}},
+                {"properties": {"publicID": "q1", "quality": "best", "magnitude": 3.1, "depth": 10.0, "mmi": 3, "locality": "A", "time": "t1"}, "geometry": {"coordinates": [174.0, -41.0]}},
+                {"properties": {"publicID": "q2", "quality": "best", "magnitude": 4.2, "depth": 12.0, "mmi": 4, "locality": "B", "time": "t2"}, "geometry": {"coordinates": [175.0, -42.0]}},
+                {"properties": {"publicID": "q3", "quality": "best", "magnitude": 5.3, "depth": 15.0, "mmi": 5, "locality": "C", "time": "t3"}, "geometry": {"coordinates": [176.0, -43.0]}},
             ],
         }
         sample_news = {"total": 3, "feed": [{"title": "n1"}, {"title": "n2"}, {"title": "n3"}]}
@@ -319,7 +320,7 @@ def _run_cli_contracts() -> tuple[int, list[str]]:
         cli.nzfetch.fetch_json = lambda url, **kw: {
             "type": "FeatureCollection",
             "features": [
-                {"properties": {"publicID": "q1", "magnitude": float("nan"), "depth": 10.0, "mmi": 3, "locality": "A", "time": "t1"}, "geometry": {"coordinates": [174.0, -41.0]}}
+                {"properties": {"publicID": "q1", "quality": "best", "magnitude": float("nan"), "depth": 10.0, "mmi": 3, "locality": "A", "time": "t1"}, "geometry": {"coordinates": [174.0, -41.0]}}
             ],
         }
         code, _out, _err, exc = run_cli(["quakes", "--json"])
@@ -355,6 +356,14 @@ def main() -> int:
     result["fixture_assertions"] = int(result.get("fixture_assertions", 0)) + extra_assertions
     result["checks"].append("cli_contract")
     result["errors"].extend(extra_errors)
+    spec = importlib.util.spec_from_file_location("geonet_nz_withdrawn_tests", SKILL_DIR / "tests" / "test_withdrawn.py")
+    assert spec and spec.loader
+    withdrawn = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(withdrawn)
+    outcome = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromModule(withdrawn))
+    result["fixture_assertions"] += outcome.testsRun
+    result["checks"].append("withdrawn_quakes")
+    result["errors"].extend(f"{case.id()}: {trace.strip().splitlines()[-1]}" for case, trace in outcome.failures + outcome.errors)
     result["ok"] = not result["errors"]
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1
