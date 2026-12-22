@@ -823,7 +823,9 @@ def in_range(period: str, start: str | None, end: str | None) -> bool:
 
 def cmd_series(args: argparse.Namespace) -> None:
     matches = releases.get_series(args.id, release_documents(), args.release)
-    kept, gaps, cut = [], [], False
+    kept, gaps, cut, notes = [], [], False, []
+    low, high = (year * 12 + month if bound else None for bound in (period_arg(args.from_date), period_arg(args.to_date, end=True))
+                 for year, month in [bound or (0, 0)])
     for match in matches:
         chosen = [o for o in match["observations"] if in_range(o["period"], args.from_date, args.to_date)]
         in_dates = len(chosen)
@@ -831,8 +833,14 @@ def cmd_series(args: argparse.Namespace) -> None:
         if chosen:
             # Without dates the newest few are the whole answer. With dates, leaving some out is not.
             cut = cut or bool((args.from_date or args.to_date) and in_dates > len(chosen))
-            missing = releases.find_gaps([o["period"] for o in chosen])
+            # Look along the whole series, so a gap at the edge of the dates asked for is seen too.
+            periods = [o["period"] for o in match["observations"]]
+            oldest = releases.month_number(chosen[0]["period"])
+            missing = [p for p in releases.find_gaps(args.id, periods)
+                       if in_range(p, args.from_date, args.to_date) and (args.from_date or releases.month_number(p) > oldest)]
             gaps += missing
+            marks = [releases.month_number(p) for p in periods]
+            notes.append(releases.range_note(marks[0], marks[-1], releases.usual_step(args.id, marks), low, high, f"{periods[0]} to {periods[-1]}"))
             kept.append({**match, "latest_period": match["observations"][-1]["period"], "missing_periods": missing[: releases.MAX_GAPS],
                          "missing_period_count": len(missing), "observations_in_range": in_dates, "observations": chosen})
     if not kept:
@@ -840,7 +848,10 @@ def cmd_series(args: argparse.Namespace) -> None:
         raise SourceError(2, f"no observations in that date range; the series covers {spans}", matches[0]["url"])
     first = kept[0]
     meta = releases.series_meta(first["url"], first["retrieved_at"], first["latest_period"])
-    meta["complete"] = not gaps and not cut
+    note = next(filter(None, notes), None)
+    meta["complete"] = not gaps and not cut and not note
+    if note:
+        meta["range_note"] = note
     payload = {
         "source": "Stats NZ",
         "meta": meta,
@@ -862,6 +873,8 @@ def cmd_series(args: argparse.Namespace) -> None:
             if match["missing_period_count"]:
                 print(f"Missing periods ({match['missing_period_count']}): {', '.join(match['missing_periods'])}")
             print(match["url"])
+        if p["meta"].get("range_note"):
+            print(f"Incomplete: {p['meta']['range_note']}")
         print(f"Retrieved {p['meta']['retrieved_at']}. {p['meta']['licence']}")
 
     output(payload, args.json, render)
@@ -934,6 +947,8 @@ def cmd_emissions(args: argparse.Namespace) -> None:
             print(f"{row['period']}  {name}: {value} [{row['row_type']}{adjusted}] {row['gas']}")
         for gap in info["missing"]:
             print(f"Missing: {gap['series']}: {', '.join(gap['missing_periods'])}")
+        if info.get("range_note"):
+            print(f"Incomplete: {info['range_note']}")
         print(info["totals_note"])
         print(info["basis_note"])
         print(info["provisional_note"])
@@ -955,6 +970,8 @@ def render_infoshare(p: dict[str, Any]) -> None:
         print(f"Note: {note}")
     if info["missing_periods"]:
         print(f"Missing: this table has no {', '.join(info['missing_periods'])}")
+    if info.get("range_note"):
+        print(f"Incomplete: {info['range_note']}")
     print(info["note"])
     print(f"Table updated {info['last_updated']}, retrieved {info['retrieved_at']}. Source: Stats NZ Infoshare, {info['source_url']}")
 

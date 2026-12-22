@@ -293,7 +293,7 @@ def cmd_exports(args) -> Answer:
                 "value_fob": figures[n, when][1], "value_unit": "thousand NZ dollars, free on board"} for when, status in chosen for n in wanted]
     return Answer(results, url, retrieved, f"quarter ended {quarters[0][0]}", (
         "Stats NZ overseas trade data compiled by MPI. Free on board (FOB) value is at the New Zealand port, not what a grower is paid.",),
-        {"quarters_available": len(quarters), "quarters_returned": len(chosen), "complete": True})
+        {"quarters_available": len(quarters), "quarters_returned": len(chosen), "complete": len(chosen) == args.quarters})
 
 
 def parse_schedule(body: bytes) -> dict:

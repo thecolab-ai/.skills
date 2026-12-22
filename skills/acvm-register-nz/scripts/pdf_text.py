@@ -566,11 +566,13 @@ class PageReader:
         self.inks: list[Any] = []  # the colour of each glyph
         self.unseen: dict[int, str] = {}  # glyphs a reader may not see as text, and why
         self.nearby: dict[tuple, list[int]] = {}  # glyph numbers by page square
-        self.paint: list[tuple] = []  # shape, clips, colour, stroke radius or None, solid opaque paint
+        self.paint: list[tuple] = []  # shape, clips, colour, stroke radius or None, solid opaque paint, see-through test
         self.images = 0
         self.invisible = False
         self.layers = doc.hidden_layers()
-        self.markup = any(doc.get(doc.map(a).get("Subtype")) in MARKUP for a in doc.list(page.get("Annots")))
+        notes = [doc.map(a) for a in doc.list(page.get("Annots"))]
+        # A form field with its own appearance is drawn over the page too.
+        self.markup = any(doc.get(a.get("Subtype")) in MARKUP or (doc.get(a.get("Subtype")) == "Widget" and "AP" in a) for a in notes)
         self.fonts: dict[int, Font] = {}
         contents = [doc.get(x) for x in doc.list(page.get("Contents"))]
         body = b"\n".join(doc.decode(x) for x in contents if isinstance(x, Stream))
@@ -663,7 +665,7 @@ class PageReader:
             hit = self.touches(shape, box, margin) if outline else shape.holds(box) != OUTSIDE
             if hit and all(c.holds(box) != OUTSIDE for c in clips) and not (clear and clear(box)):
                 self.unseen[number] = "painted over"
-        self.paint.append((shape, clips, colour, margin if outline else None, opaque))
+        self.paint.append((shape, clips, colour, margin if outline else None, opaque, clear))
 
     @staticmethod
     def touches(shape: Shape, box: tuple, margin: float) -> bool:
@@ -691,29 +693,34 @@ class PageReader:
             if same and share(box, under) > limit:
                 self.unseen.setdefault(number, "overprinted")
 
-    def backdrop(self, box: tuple, colour: Any) -> bool:
-        """Could this ink blend into the background behind the box?"""
+    def backdrop(self, box: tuple, colour: Any) -> str | None:
+        """Why this ink may be lost in what is behind the box, or None when it stands out."""
         def near(shape: Shape, margin: float) -> bool:
             edge = shape.box
             return bool(edge) and not apart(box, (edge[0] - margin, edge[1] - margin, edge[2] + margin, edge[3] + margin))
 
         # Light ink needs a known contrasting backdrop. Use RGB luma to include pale colours.
         light = isinstance(colour, tuple) and sum(c * w for c, w in zip(colour, (0.2126, 0.7152, 0.0722))) >= 0.75
-        if not light and not any(alike(colour, c) and near(s, m or 0) for s, _, c, m, _ in self.paint):
-            return False
-        for shape, clips, behind, margin, opaque in reversed(self.paint):
+        if not light and not any((c is None or alike(colour, c)) and near(s, m or 0) for s, _, c, m, _, _ in self.paint):
+            return None
+        for shape, clips, behind, margin, opaque, clear in reversed(self.paint):
             if not near(shape, margin or 0) or any(c.holds(box) == OUTSIDE for c in clips):
                 continue
             if not self.touches(shape, box, margin) if margin is not None else shape.holds(box) == OUTSIDE:
                 continue
+            if clear and clear(box):
+                continue
+            # Any ink can vanish on a picture, shading or pattern, whose colours this reader does not know.
+            if behind is None:
+                return "over a picture"
             if alike(colour, behind) or (light and not isinstance(behind, tuple)):
-                return True
+                return "same colour"
             # Only opaque, known paint that fills the whole box hides what is further back.
-            if opaque and behind is not None and (
+            if opaque and (
                 ruled(shape, margin, box) if margin is not None else shape.holds(box) == INSIDE
             ) and all(c.holds(box) == INSIDE for c in clips):
-                return False
-        return light
+                return None
+        return "same colour" if light else None
 
     def judge(self, box: tuple, height: float, state: dict) -> str | None:
         """Why a glyph may not be visible, or None when it is."""
@@ -723,7 +730,8 @@ class PageReader:
         ink = [i for i in ink if (state["ca" if i == "fill" else "CA"] or 0) >= 0.3]
         if min(height, box[2] - box[0] + box[3] - box[1]) < 1 or state["mask"] or not ink:
             return "too faint"
-        return "same colour" if all(self.backdrop(box, state[i]) for i in ink) else None
+        lost = [self.backdrop(box, state[i]) for i in ink]
+        return lost[0] if all(lost) else None
 
     def font(self, resources: dict, name: str) -> Font | None:
         ref = self.doc.map(resources.get("Font")).get(name)
@@ -756,15 +764,17 @@ class PageReader:
         clipping: str | None = None  # W or W*, waiting for the operator that ends the path
         text_clip = False
 
-        def paint(shape: Shape, colour: Any, alpha: float | None, **options: Any) -> None:
+        def paint(shape: Shape, colour: Any, alpha: float | None, holes: bool = False, **options: Any) -> None:
             if not any(marked) and alpha != 0:
                 # This reader does not establish coverage within individual dashes.
                 solid = not options.get("outline") or state["solid stroke"]
-                self.cover(shape, state["clips"], colour, opaque=solid and alpha == 1 and not state["mask"], **options)
+                self.cover(shape, state["clips"], colour, opaque=solid and alpha == 1 and not state["mask"] and not holes, **options)
 
-        def picture(image: Any = None) -> None:
+        def picture(image: Any = None, stencil: bool = False) -> None:
             self.images += 1
-            paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), None, state["ca"], clear=self.see_through(image, state["ctm"]))
+            # A stencil, such as a watermark's dots, is painted in the current fill colour and may leave holes.
+            paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), state["fill"] if stencil else None, state["ca"],
+                  clear=self.see_through(image, state["ctm"]), holes=stencil)
 
         def show(raw: bytes) -> None:
             nonlocal tm, text_clip
@@ -934,9 +944,10 @@ class PageReader:
                             frame = Shape([quad(box, ctm)]) if len(box) == 4 else NOWHERE_SURE
                             self.run(self.doc.decode(form), inner, {**state, "ctm": ctm, "clips": self.clip(state["clips"], frame)}, depth + 1)
                         else:
-                            picture(form)
+                            picture(form, self.doc.get(form.meta.get("ImageMask")) is True)
                 elif token == "BI":
-                    picture()
+                    head = body[lexer.pos:body.find(b"ID", lexer.pos)]
+                    picture(stencil=bool(re.search(rb"/(IM|ImageMask)\s+true\b", head)))
                     end = re.compile(rb"\sEI(?=\s|$)").search(body, lexer.pos)
                     if not end:
                         raise PdfError("unterminated inline image")

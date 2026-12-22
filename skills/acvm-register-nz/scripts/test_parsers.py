@@ -233,6 +233,27 @@ class LabelTests(unittest.TestCase):
             with self.subTest(name):
                 self.refused(stream, change)
 
+    def test_text_over_a_picture_is_not_quoted(self):
+        """Regression: black text on a black picture was quoted, though nobody could read it on the label."""
+        seven, plain = self.SEVEN, "".join(at(50, 600 - 12 * n, "Shake well before use and keep out of reach of children.") for n in range(6))
+        dark = "q 360 0 0 30 40 690 cm BI /W 1 /H 1 /BPC 8 /CS /G ID \0 EI Q "
+        dots = "q {} 360 0 0 30 40 690 cm BI /W 8 /H 1 /IM true /BPC 1 ID U EI Q "
+        for name, stream, seen in (
+            ("picture behind", f"{dark}{seven}{plain}", False),
+            ("shading behind", f"q 40 690 360 30 re W n /Sh1 sh Q {seven}{plain}", False),
+            ("dots of the text's own colour", f"{dots.format('0 g')}{seven}{plain}", False),
+            ("picture behind, then a white box", f"{dark}1 g 40 690 360 30 re f 0 g {seven}{plain}", True),
+            ("picture elsewhere", f"q 1 0 0 1 0 -400 cm {dark} Q {seven}{plain}", True),
+            ("red watermark dots behind", f"{dots.format('1 0.5 0.5 rg')}{seven}{plain}", True),
+        ):
+            with self.subTest(name):
+                got = self.quote(pdf(stream))
+                if seen:
+                    self.assertEqual((got["result"], got["passages"][0]["quote"][0]), ("quoted from the label", "WITHHOLDING PERIOD: 7 days"))
+                else:
+                    self.assertEqual(got["passages"], [])
+                    self.assertIn("over a picture" if "dots" not in name else "same colour", got["unreadable_pages"][0]["why"])
+
     def test_visible_text_is_still_quoted(self):
         seven = self.SEVEN
         for name, stream in {

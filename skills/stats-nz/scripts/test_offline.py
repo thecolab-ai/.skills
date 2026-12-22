@@ -139,6 +139,36 @@ class SeriesTests(Offline):
         self.assertEqual(data["matches"][0]["missing_periods"], ["2025.12"])
         self.assertIs(data["meta"]["complete"], False)
 
+    def test_every_period_asked_for_must_be_there(self):
+        """Regression: gaps were looked for only between the rows left after the date filter."""
+        def ask(gone: str, *bounds: str, series: str = "ECTM.S1GA1"):
+            self.bodies[CARDS] = zipped("\n".join(line for line in fixture("cards.csv").splitlines() if not line.startswith(f"{series},{gone},")))
+            with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+                code, data = self.run_cli("series", series, *bounds)
+            self.assertEqual(code, 0, data)
+            return data["matches"][0]["missing_periods"], data["meta"]["complete"], "range_note" in data["meta"]
+
+        autumn = ("--from", "2026-09", "--to", "2026-11")
+        self.assertEqual(ask("none", *autumn), ([], True, False))
+        self.assertEqual(ask("2026.10", *autumn), (["2026.10"], False, False))
+        self.assertEqual(ask("2026.10", "--from", "2026-10", "--to", "2026-11"), (["2026.10"], False, False))
+        self.assertEqual(ask("2026.11", *autumn), ([], False, True))
+        self.assertEqual(ask("2026.09", *autumn), ([], False, True))
+        self.assertEqual(ask("2026.09", "--from", "2026-10"), ([], True, False))
+        self.assertEqual(ask("2026.10", "--limit", "1"), ([], True, False))
+        quarters = {"series": "ECTQ.S4AXP"}
+        self.assertEqual(ask("2025.12", "--from", "2025-12", "--to", "2026-09", **quarters), (["2025.12"], False, False))
+        self.assertEqual(ask("2025.12", "--from", "2025-06", "--to", "2025-12", **quarters), (["2025.12"], False, False))
+        self.assertEqual(ask("none", "--from", "2025-01", "--to", "2026-11", **quarters), ([], True, False))
+        self.assertEqual(ask("none", "--from", "2025", "--to", "2026", **quarters), ([], False, True))
+
+    def test_frequency_comes_from_the_id_unless_the_periods_disagree(self):
+        gaps = cli.releases.find_gaps
+        self.assertEqual(gaps("ECTM.X", ["2026.01", "2026.03"]), ["2026.02"])
+        self.assertEqual(gaps("SNCA.X", ["2023.03", "2025.03"]), ["2024.03"])
+        self.assertEqual(gaps("ABCQ.X", ["2026.01", "2026.02", "2026.04"]), ["2026.03"])
+        self.assertEqual(gaps("ECTM.X", ["2026.01"]), [])
+
     def test_unknown_ids_and_dates(self):
         self.assertEqual(self.run_cli("series", "ECTQ.NOPE")[1]["error"]["type"], "invalid_input")
         self.assertIn("prefix ZZZQ", self.run_cli("series", "ZZZQ.S1")[1]["error"]["message"])
@@ -265,6 +295,19 @@ class EmissionsTests(Offline):
         self.assertEqual((code, data["meta"]["complete"]), (0, False))
         self.assertEqual({p for gap in data["meta"]["missing"] for p in gap["missing_periods"]}, {"2026-03"})
 
+    def test_a_range_past_the_end_of_the_file_is_not_complete(self):
+        text = fixture("emissions-industry.csv")
+        ask = ("emissions", "--by", "industry", "--from", "2026-03", "--to", "2026-06")
+        before = self.run_cli(*ask)[1]["meta"]
+        self.assertNotIn("range_note", before)
+        self.bodies["/assets/industry.csv"] = "\n".join(line for line in text.splitlines() if "2026.06" not in line).encode()
+        with tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
+            code, data = self.run_cli(*ask)
+        self.assertEqual((code, data["meta"]["complete"]), (0, False))
+        self.assertIn("only 2026-03 to 2026-03", data["meta"]["range_note"])
+        self.assertNotIn("range_note", self.run_cli("emissions", "--by", "region", "--from", "2025", "--to", "2025-12")[1]["meta"])
+        self.assertIn("range_note", self.run_cli("emissions", "--by", "region", "--from", "2025", "--to", "2026")[1]["meta"])
+
     def test_renamed_column_and_new_units_fail(self):
         for old, new in (("data_val", "amount"), ("Kilotonnes", "Tonnes")):
             with self.subTest(old), tempfile.TemporaryDirectory() as cache, mock.patch.dict(os.environ, {"XDG_CACHE_HOME": cache}):
@@ -341,6 +384,12 @@ class InfoshareTests(Offline):
         for bounds, missing in ((("--from", "2024", "--to", "2025"), ["2024"]), (("--from", "2025"), []), (("--last", "1"), []), (("--from", "2024", "--last", "3"), ["2024"])):
             code, data = self.stock(*bounds)
             self.assertEqual((code, len(data["results"]), data["meta"]["missing_periods"], data["meta"]["complete"]), (0, 4, missing, not missing), bounds)
+
+    def test_a_range_past_the_end_of_the_table_is_not_complete(self):
+        self.table = "\n".join(line for line in self.table.splitlines() if not line.startswith(("2023", "2024")))
+        for bounds, note in ((("--from", "2025", "--to", "2025"), False), (("--from", "2025", "--to", "2026"), True), (("--from", "2025"), False)):
+            code, data = self.stock(*bounds)
+            self.assertEqual((code, "range_note" in data["meta"], data["meta"]["complete"]), (0, note, not note), bounds)
 
     def test_unpadded_period_is_not_a_false_gap(self):
         self.assertEqual(cli.infoshare.absent_periods(["2025M8", "2025M9", "2025M10", "2025M12"]), ["2025M11"])

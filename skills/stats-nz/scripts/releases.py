@@ -242,16 +242,31 @@ def month_number(period: str) -> int:
     return int(year) * 12 + int(month or 12)
 
 
-def find_gaps(periods: list[str]) -> list[str]:
-    """List periods absent between the first and last, using the series' own usual step."""
-    marks = [month_number(p) for p in periods]
+def usual_step(series_id: str, marks: list[int]) -> int:
+    """Months between periods. Stats NZ puts the frequency in the fourth letter of the id (ECTM, CPIQ, SNCA),
+    which still works when periods are missing. If the periods contradict it, use the smallest step seen."""
     steps = [b - a for a, b in zip(marks, marks[1:])]
-    if not steps:
-        return []
-    step = min(steps)
+    named = {"M": 1, "Q": 3, "A": 12}.get(series_id[3:4].upper())
+    if named and all(step % named == 0 for step in steps):
+        return named
+    return min(steps, default=1)
+
+
+def find_gaps(series_id: str, periods: list[str]) -> list[str]:
+    """List periods absent between the first and last of a whole series, oldest first."""
+    marks = [month_number(p) for p in periods]
     have = set(marks)
-    absent = [m for m in range(marks[0], marks[-1], step) if m not in have] if step > 0 else []
+    absent = [m for m in range(marks[0], marks[-1], usual_step(series_id, marks)) if m not in have]
     return [f"{(m - 1) // 12}.{(m - 1) % 12 + 1:02d}" for m in absent]
+
+
+def range_note(first: int, last: int, step: int, low: int | None, high: int | None, span: str) -> str | None:
+    """Say so when the dates asked for reach past what the source has. Periods are month numbers: year * 12 + month."""
+    early, late = low is not None and first - step >= low, high is not None and last + step <= high
+    if not early and not late:
+        return None
+    where = "before and after" if early and late else "before" if early else "after"
+    return f"The source has only {span}, so the part of the range {where} that is not in this answer."
 
 
 def read_series(item: Fetched, wanted: str, member_pattern: str = "") -> list[dict[str, Any]]:

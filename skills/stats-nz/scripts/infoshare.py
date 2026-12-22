@@ -19,6 +19,7 @@ from typing import Any
 
 from polite import SourceError, fetch
 from provenance import provenance, result_envelope
+from releases import range_note
 
 HOST = "infoshare.stats.govt.nz"
 SEARCH_URL = "https://infoshare.stats.govt.nz/SearchPage.aspx"
@@ -464,6 +465,16 @@ def get_table(
     absent = [label for label in absent_periods(offered) if in_range(label, start, end)]
     if last and len(periods) < sum(in_range(label, start, end) for label in offered):
         absent = [label for label in absent if period_key(label) > period_key(periods[0][1])]
+    oldest = min(offered, key=period_key)
+    kind = newest[4:5]
+
+    def month(key: tuple[int, int]) -> int:
+        return key[0] * 12 + (key[1] if kind else 0)
+
+    # With --last, the caller chose how far back to go, so only the end of the range can fall short.
+    note = range_note(month(period_key(oldest)), month(period_key(newest)), {"M": 1, "Q": 3}.get(kind, 12),
+                      month(bound_key(start, end=False)) if start and not last else None, month(bound_key(end, end=True)) if end else None,
+                      f"{oldest} to {newest}")
     meta: dict[str, Any] = provenance(
         SEARCH_URL, "Stats NZ", licence=LICENCE, latest_data=newest, retrieved_at=download.retrieved_at
     )
@@ -477,7 +488,8 @@ def get_table(
             "seasonal_adjustment": seasonal_note(ref.title, *(label for pick in labels for label in pick)),
             "footnotes": info["footnotes"],
             "periods_returned": len(periods),
-            "complete": not absent,
+            "complete": not absent and not note,
+            **({"range_note": note} if note else {}),
             "missing_periods": absent,
             "note": "Totals and their parts are separate rows. Do not add them together.",
         }

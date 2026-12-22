@@ -9,6 +9,7 @@ from typing import Any
 
 from polite import FILE_TTL, Fetched, SourceError, fetch
 from provenance import provenance, result_envelope
+from releases import range_note
 
 HOST = "www.stats.govt.nz"
 LICENCE = "CC BY 4.0 (https://www.stats.govt.nz/about-us/copyright/). Attribute Stats NZ."
@@ -191,6 +192,11 @@ def query(
     if not (start or end):
         periods = periods[-last:]
 
+    def month(text: str, default: int) -> int:
+        return int(text[:4]) * 12 + (int(text[5:7] or default) if width > 4 else 0)
+
+    note = range_note(month(every[0], 12), month(every[-1], 12), 3 if width > 4 else 12,
+                      month(start, 1) if start else None, month(end, 12) if end else None, f"{every[0]} to {every[-1]}")
     keys = ("region", "industry", "industry_part", "household_use") + (("seasonal_adjustment",) if by == "industry" else ())
     kept = [r for r in picked if r["period"] in periods]
     have: dict[tuple, set[str]] = {}
@@ -211,7 +217,7 @@ def query(
     meta.update(
         {
             "dataset": doc["title"], "units": UNITS, "period_type": rows[0]["period_type"],
-            "complete": not gaps, "missing": gaps,
+            "complete": not gaps and not note, "missing": gaps, **({"range_note": note} if note else {}),
             "provisional_note": "The file does not say which figures are provisional. Stats NZ revises earlier periods with each release.",
             "totals_note": TOTALS_NOTE, "basis_note": BASIS_NOTE,
         }

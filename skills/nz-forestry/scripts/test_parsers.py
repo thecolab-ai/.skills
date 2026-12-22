@@ -176,6 +176,8 @@ class CommandTests(unittest.TestCase):
             code, got = self.run_cli("exports", "--product", "sawn-timber", "--by", "port", "--name", "napier", "--quarters", "2")
             self.assertEqual((code, [r["quarter_ended"] for r in got["results"]]), (0, ["2026-09", "2026-06"]))
             self.assertEqual(self.run_cli("exports", "--product", "sawn-timber", "--by", "port", "--name", "Fiji")[0], 2)
+            self.assertIs(got["meta"]["complete"], True)
+            self.assertIs(self.run_cli("exports", "--product", "sawn-timber", "--by", "port", "--quarters", "99")[1]["meta"]["complete"], False)
         broken = edited("exports", {(6, 2): 1.0})
         with mock.patch.object(cli, "link", return_value="x"), mock.patch.object(cli, "sheet", return_value=(broken, NOW)):
             self.assertEqual(self.run_cli("exports", "--product", "sawn-timber", "--by", "port")[0], 6)
