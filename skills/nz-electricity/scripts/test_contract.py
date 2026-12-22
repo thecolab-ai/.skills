@@ -690,10 +690,40 @@ def test_prices_use_a_day_file_when_the_month_file_lacks_the_day() -> None:
     assert data["count"] == 68 and data["missing_dates"] == [] and "2025-12-31 has 20 of 48" in data["warnings"][0], data["warnings"]
     data = ask(day("2025-12-30"), None, "--from", "2025-12-31")
     assert data["warnings"] == ["No price file could be read for: 2025-12-31"], data["warnings"]
-    # A node the file does not list is not looked for again in a file for every day.
+    # A complete day for another node still counts as a file read for the date.
     asked.clear()
     data = ask(day("2025-12-30", "BEN2201"), None, "--from", "2025-12-30")
-    assert "no prices for OTA2201" in data["warnings"][0] and all("ByMonth" in url for url in asked), (data["warnings"], asked)
+    assert data["missing_dates"] == [] and "no prices for OTA2201" in data["warnings"][0], data["warnings"]
+    assert any("20251230" in url for url in asked), asked
+
+
+def test_prices_try_daily_when_month_covers_only_another_node() -> None:
+    date = "2025-12-31"
+    other_node = [(date, str(period), "BEN2201", "200") for period in range(1, 49)]
+    daily = [(date, str(period), "OTA2201", "100") for period in range(1, 49)]
+    for month in (other_node, [*other_node, (date, "1", "OTA2201", "90")]):
+        def route(url: str) -> bytes:
+            return _price_csv(*(month if "/ByMonth/" in url else daily))
+
+        rc, out, err, seen = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], route)
+        assert rc == 0, err
+        data = json.loads(out)
+        assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, 100), (data["warnings"], seen)
+
+
+def test_prices_keep_month_rows_when_daily_lacks_the_node() -> None:
+    date = "2025-12-31"
+    month = [(date, "1", "OTA2201", "90"), (date, "2", "OTA2201", "110")]
+    daily = [(date, str(period), "BEN2201", "200") for period in range(1, 49)]
+
+    def route(url: str) -> bytes:
+        return _price_csv(*(month if "/ByMonth/" in url else daily))
+
+    rc, out, err, seen = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], route)
+    assert rc == 0, err
+    data = json.loads(out)
+    assert data["count"] == 2 and data["summary"]["average"] == 100, (data["warnings"], seen)
+    assert data["missing_dates"] == [] and "2025-12-31 has 2 of 48" in data["warnings"][0], data["warnings"]
 
 
 def test_generation_counts_every_plant_of_a_fuel() -> None:
@@ -816,6 +846,8 @@ def main() -> int:
     test_prices_say_what_is_missing()
     test_clock_changes_without_a_time_zone_database()
     test_prices_use_a_day_file_when_the_month_file_lacks_the_day()
+    test_prices_try_daily_when_month_covers_only_another_node()
+    test_prices_keep_month_rows_when_daily_lacks_the_node()
     test_generation_counts_every_plant_of_a_fuel()
     test_outage_reply_without_a_list_is_not_zero_outages()
     test_an_error_page_that_stalls_is_still_an_error()

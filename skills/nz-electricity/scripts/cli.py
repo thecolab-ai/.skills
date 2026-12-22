@@ -1294,18 +1294,18 @@ def cmd_prices(args: argparse.Namespace) -> None:
         for day in dates_between(max(start, dt.date(year, month, 1)), end):
             if day.year != year or day.month != month:
                 continue
-            if day in whole_days:
-                rows.extend(by_day[day])
+            month_day_rows = by_day[day]
+            month_periods = {as_float(row.get("TradingPeriod")) for row in month_day_rows}
+            if month_periods.issuperset(range(1, trading_periods(day) + 1)):
+                rows.extend(month_day_rows)
                 continue
-            # EMI's month files can lack a day that has a file of its own.
+            # The daily file can have this node even when the month file covers other nodes.
             day_rows, day_source = price_rows_from_day(node, day)
             if day_source:
-                rows.extend(day_rows)
                 sources.append(day_source)
-            elif by_day[day]:
-                rows.extend(by_day[day])
-            else:
+            elif not month_day_rows and day not in whole_days:
                 missing_sources.append(day.isoformat())
+            rows.extend(day_rows or month_day_rows)
 
     if not sources:
         die(
