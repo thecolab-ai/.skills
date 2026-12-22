@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Deterministic contract and offline tests for nzqa-ncea-stats."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import csv
+import io
+import json
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+SKILL_DIR = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(SKILL_DIR / "scripts"), str(SKILL_DIR.parents[1] / "lib")]
+
+from contract_test import run_contract_test  # noqa: E402
+import cli  # noqa: E402
+
+FILES = json.loads((SKILL_DIR / "tests" / "fixtures" / "files.json").read_text(encoding="utf-8"))
+STATS = "/ncea/understanding-secondary-quals/secondary-school-stats/"
+FOLDER = "/assets/Qualifications-standards/Secondary-school-statistics/2025/any-folder/"
+
+
+def run(argv: list[str], change=None, encoding: str = "utf-8", years: str = "2024 2025") -> tuple[int, dict]:
+    files = copy.deepcopy(FILES)
+    if change:
+        change(files)
+
+    def fetch(url, **_kwargs):
+        if url == cli.INDEX:
+            body = f'<a href="{STATS}data-2018/">2018</a>' + "".join(f'<a href="{STATS}{y}/">{y}</a>' for y in years.split())
+        elif url.endswith("/"):
+            body = "".join(f'<a href="{FOLDER}{name}">CSV</a>' for name in files)
+        else:
+            out = io.StringIO()
+            csv.writer(out, quoting=csv.QUOTE_ALL).writerows(files[url.rsplit("/", 1)[-1]])
+            return out.getvalue().encode(encoding), "text/csv", url
+        return body.encode(), "text/html", url
+
+    out = io.StringIO()
+    with mock.patch.object(cli.nzfetch, "fetch_bytes", side_effect=fetch), contextlib.redirect_stdout(out):
+        code = cli.main([*argv, "--json"])
+    return code, json.loads(out.getvalue())
+
+
+class NceaTests(unittest.TestCase):
+    def fails(self, argv, expected, change=None, **kwargs):
+        code, data = run(argv, change, **kwargs)
+        self.assertEqual((code, data["error"]["code"], data["results"]), (expected, expected, []), argv)
+        return data["error"]["message"]
+
+    def test_attainment_uses_the_right_file_and_labels_it(self):
+        code, data = run(["attainment", "--level", "2", "--region", "northland"])
+        self.assertEqual(code, 0)
+        self.assertEqual([(r["academic_year"], r["current_year_rate_percent"], r["cumulative_rate_percent"]) for r in data["results"]], [(2016, 73.8, 77.4), (2025, 70.5, 73.8)])
+        self.assertEqual({r["year_level"] for r in data["results"]}, {12})
+        self.assertEqual((data["meta"]["latest_data"], data["meta"]["file_dated"]), ("2025", "2026-03-02"))
+        level_one = run(["attainment", "--level", "1"])[1]
+        self.assertEqual(level_one["results"][0]["students_counted"], "students entered for 80 or more credits")
+        self.assertTrue(any("Do not compare" in w for w in level_one["meta"]["warnings"]))
+
+    def test_similar_subjects_are_kept_apart_but_mentioned(self):
+        data = run(["subject", "physics"])[1]
+        self.assertEqual({r["subject"] for r in data["results"]}, {"Physics"})
+        self.assertTrue(any("Physics, Earth and Space Science (2025-2025)" in w for w in data["meta"]["warnings"]))
+
+    def test_withheld_figures_are_not_zero(self):
+        data = run(["scholarship", "latin", "--region", "all"])[1]
+        rows = {r["group"]: r for r in data["results"]}
+        self.assertIsNone(rows["Otago"]["scholarship_percent"])
+        self.assertTrue(rows["Otago"]["small_cohort"])
+        self.assertEqual(rows["Waikato"]["scholarship_percent"], 0.0)
+        self.assertTrue(any("They are not zero" in w for w in data["meta"]["warnings"]))
+        hangarau = run(["subject", "hangarau", "--year", "2019", "--level", "1"])[1]["results"][0]
+        self.assertIsNone(hangarau["achieved_percent"])
+
+    def test_standard(self):
+        data = run(["standard", "91164", "--year", "2025"])[1]
+        self.assertEqual((data["results"][0]["excellence_percent"], data["results"][0]["credits"]), (16.5, 5))
+        self.fails(["standard", "1"], 2)
+
+    def test_school_level_is_ruled_out(self):
+        for argv in (["attainment", "--level", "2", "--region", "all"], ["subject", "physics"], ["files"]):
+            self.assertIn("no results for individual schools", run(argv)[1]["meta"]["warnings"][0])
+
+    def test_bad_input(self):
+        self.assertIn("Auckland", self.fails(["attainment", "--level", "2", "--region", "atlantis"], 2))
+        self.fails(["subject", "wizardry"], 2)
+        self.fails(["attainment", "--level", "2", "--region", "all", "--gender", "all"], 2)
+        self.fails(["subject", "physics", "--year", "1990"], 2)
+        self.fails(["subject", "physics", "--year", "2025", "--from", "2019"], 2)
+        self.fails(["files", "--year", "1999"], 2)
+        self.fails(["attainment"], 2)
+
+    def test_older_windows_encoding_is_read(self):
+        def macron(files):
+            rows = files["Subject-Attainment-Statistics-National-2025-20260302.csv"]
+            rows[1][rows[0].index("Secondary Subject")] = "Gärten"
+        self.assertEqual(run(["subject", "garten"], macron, encoding="cp1252")[0], 0)
+
+    def test_fails_closed(self):
+        name = "Subject-Attainment-Statistics-National-2025-20260302.csv"
+        self.fails(["subject", "physics"], 6, lambda f: f[name][0].__setitem__(0, "Subject name"))
+        self.fails(["subject", "physics"], 6, lambda f: f[name][1].pop())
+        self.fails(["subject", "physics"], 6, lambda f: f.pop(name))
+        self.fails(["subject", "physics"], 6, lambda f: f.__setitem__(name, f[name][:1]))
+        self.fails(["subject", "physics"], 6, lambda f: [r.__setitem__(f[name][0].index("Merit Rate"), "n/a") for r in f[name][1:]])
+        # A new year page whose files are still last year's must not be passed off as new.
+        self.fails(["subject", "physics"], 6, years="2025 2026")
+        for error, code in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("HTTP 503"), 5)):
+            with mock.patch.object(cli.nzfetch, "fetch_bytes", side_effect=error), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(cli.main(["files", "--json"]), code)
+
+
+def main() -> int:
+    result = unittest.TextTestRunner(verbosity=1).run(unittest.defaultTestLoader.loadTestsFromTestCase(NceaTests))
+    audit = run_contract_test(SKILL_DIR)
+    return 0 if audit == 0 and result.wasSuccessful() else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
