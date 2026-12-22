@@ -391,6 +391,15 @@ def check_the_last_day_of_a_year():
     late = record["summary"]["rain_reports"]["reports_after_the_range"]
     assert code == 0 and [row["time_local"] for row in late] == ["2025-01-01T13:00+13:00"] and len(record["source_files"]) == 2, record
 
+    # Regression: the answer was dated by its last observation, or not at all, though it held a newer rain report.
+    quiet = {**files, "_2024.psv": year_file([datetime(2024, 12, 29, tzinfo=timezone.utc)])}
+    busy = {**files, "_2024.psv": year_file([datetime(2024, 12, 31, 3, tzinfo=timezone.utc)])}
+    for source, last in ((quiet, None), (busy, "2024-12-31T16:00+13:00")):
+        code, payload, _ = run(argv, lambda url: source[url[-9:]])
+        assert code == 0 and payload["results"][0]["coverage"]["last_observation_local"] == last, payload
+        assert payload["meta"]["latest_data"] == "2025-01-01T13:00+13:00", payload["meta"]
+        assert run(["hourly", "--station", DUNEDIN, "--from", "2023-12-31", "--to", "2024-12-31"], lambda url: source[url[-9:]])[0] == 2, "367 days"
+
     def none_yet(url):
         if "_2025" in url:
             raise support.nzfetch.FetchError(f"HTTP 404 from {url}")

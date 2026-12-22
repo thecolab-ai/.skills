@@ -145,7 +145,7 @@ def daily(args: argparse.Namespace) -> tuple[list[dict], dict]:
 
 def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
     check_range(args)
-    if (args.end - args.start).days > 366:
+    if (args.end - args.start).days + 1 > 366:
         raise SkillError(2, "hourly covers up to 366 days at a time; the source files are large")
     # NZ is ahead of UTC, so the first local day starts on the previous UTC date. The last day's rain can be in a
     # report timed up to 24 hours after it ends, which is on the next UTC date.
@@ -178,8 +178,10 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
         raise unusable(exc, *urls)
     if args.summary:
         del record["hours"]
-    meta = provenance(urls[0], PUBLISHER, licence=HOURLY_LICENCE,
-                      latest_data=record["coverage"]["last_observation_local"], retrieved_at=min(stamps))
+    # A rain report timed after the range is newer than its last observation.
+    after = record["summary"]["rain_reports"]["reports_after_the_range"]
+    latest = after[-1]["time_local"] if after else record["coverage"]["last_observation_local"]
+    meta = provenance(urls[0], PUBLISHER, licence=HOURLY_LICENCE, latest_data=latest, retrieved_at=min(stamps))
     return [{"kind": "hourly", "station": args.station, "from": args.start.isoformat(), "to": args.end.isoformat(),
              "source_files": urls, "years_without_a_file": absent, **record, "notes": HOURLY_NOTES}], meta
 
@@ -305,7 +307,7 @@ def main(argv: list[str] | None = None) -> int:
     {"stations": print_stations, "daily": print_daily, "hourly": print_hourly}[args.command](results[0])
     for note in results[0]["notes"]:
         print(f"Note: {note}")
-    print(f"Source: {meta['publisher']}, {meta['source_url']}")
+    print(f"Source: {meta['publisher']}, {', '.join(results[0].get('source_files') or [meta['source_url']])}")
     print(f"Data to {meta.get('latest_data', 'unknown')}, retrieved {meta['retrieved_at']}")
     return 0
 
