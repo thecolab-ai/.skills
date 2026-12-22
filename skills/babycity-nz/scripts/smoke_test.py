@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 CLI = Path(__file__).with_name("cli.py")
-NETWORK_MARKERS = ("network error", "timed out", "temporarily unavailable", "http 429", "http 5", "name or service not known")
+NETWORK_MARKERS = ("network error", "timed out", "temporarily unavailable", "http 403", "http 429", "http 5", "name or service not known")
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -169,6 +169,8 @@ def main() -> int:
         store_data = json.loads(stores.stdout)
         require(store_data.get("source_url", "").startswith("https://"), "store page missing source_url")
         require(store_data.get("retrieved_at", "").endswith("Z"), "store page missing retrieved_at")
+        require("babycity" in store_data.get("title", "").lower(), "store page title is not babycity's")
+        print("[PASS] live stores returns babycity's store page")
 
     search = run("search", "cot", "--limit", "3", "--json")
     if not live_or_skip(search):
@@ -185,6 +187,8 @@ def main() -> int:
     require(first.get("handle"), "product missing handle")
     require(str(first.get("url", "")).startswith("https://www.babycity.co.nz/shop/"), "search url must be canonical shop-based")
     require(first.get("availability_scope") == "online storefront, not store stock", "availability scope unclear")
+    require(isinstance(first.get("price_min"), float) and first["price_min"] > 0, "search price missing")
+    print("[PASS] live search returns priced products")
 
     detail = run("product", first["handle"], "--json")
     if live_or_skip(detail):
@@ -194,6 +198,8 @@ def main() -> int:
         require(item["product"]["handle"] == first["handle"], "detail handle mismatch")
         require(isinstance(item["product"].get("variants"), list), "variants missing")
         require(all(v.get("availability_scope") == "online storefront, not store stock" for v in item["product"]["variants"]), "variant scope unclear")
+        require(item["product"]["price"] > 0, "detail price missing")
+        print("[PASS] live product returns the item found by search with a price")
 
     print("All smoke tests passed.")
     return 0

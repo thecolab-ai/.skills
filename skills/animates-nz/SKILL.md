@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://www.animates.co.nz"
   thecolab.allowed_domains: "www.animates.co.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -41,6 +41,14 @@ Retrieve current public Animates NZ product search and detail data without login
 - Cart, checkout, account, Petpoints, payment, prescription, booking, grooming, hire, stock reservation, or any mutation
 - Medical or veterinary advice
 - Bulk scraping, historical-price claims, or redistribution as a dataset
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- From New Zealand and in CI: every command worked.
+- From the overseas server: Animates refused search with HTTP 405. That is a block, not "no results". Run it from a New Zealand connection.
+- robots.txt disallows automated access to `/catalog/product/view/`, which `search` uses to read each product. Check that your use is allowed.
 
 ## Workflow
 

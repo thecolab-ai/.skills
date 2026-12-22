@@ -8,6 +8,7 @@ dependencies.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import html
 import json
 import math
@@ -167,6 +168,10 @@ def die(message: str, code: int = 1) -> None:
     raise SystemExit(code)
 
 
+def utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
 def url_with_params(path: str, params: dict[str, Any] | None = None) -> str:
     url = urllib.parse.urljoin(BASE_WEB, path)
     if params:
@@ -246,7 +251,8 @@ def browser_request(
             die(f"browser HTTP {status} from {url}: {detail}")
         if looks_blocked(text):
             raise BrowserBlockedError(f"browser request reached blocked/challenge page at {final_url}")
-        return text, final_url
+        # Same contract as request(): an allowed error status has no usable body.
+        return ("" if status >= 400 else text), final_url
     except Exception as exc:
         if is_cloakbrowser_licence_error(exc):
             raise browser_start_error(exc) from exc
@@ -594,9 +600,32 @@ def product_contains_query_literal(product: dict[str, Any], query: str) -> bool:
     return bool(needle and needle in haystack)
 
 
+def query_words(value: Any) -> list[str]:
+    """Lower-case words with simple plurals removed, so "nappies" finds "nappy"."""
+    text = clean_text(str(value or "")).lower().replace("'", "").replace("\u2019", "")
+    words = []
+    for word in re.findall(r"\w+", text):
+        if len(word) > 3 and word.endswith("ies"):
+            word = word[:-3] + "y"
+        elif len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]
+        words.append(word)
+    return words
+
+
+def product_matches_query(product: dict[str, Any], query: str) -> bool:
+    """True when every word searched for appears in the product's own text."""
+    wanted = query_words(query)
+    text = set(query_words(" ".join(str(product.get(k) or "") for k in ("sku", "barcode", "brand", "name", "category"))))
+    return bool(wanted) and all(word in text for word in wanted)
+
+
 def product_query(*, query: str | None = None, specials: bool = False, limit: int = 10, page: int = 1, browser: bool = False) -> dict[str, Any]:
     if limit < 1:
         die("--limit must be at least 1")
+    warnings: list[str] = []
+    if limit > MAX_LIMIT:
+        warnings.append(f"--limit {limit} was reduced to {MAX_LIMIT}, the most this command returns.")
     limit = min(limit, MAX_LIMIT)
     page = max(1, page)
     start = (page - 1) * PAGE_SIZE
@@ -637,17 +666,35 @@ def product_query(*, query: str | None = None, specials: bool = False, limit: in
     if suppress_fuzzy_fallback and not products:
         count_info = {"start": None, "end": None, "total": 0}
 
+    products = products[:limit]
+    query_matches = None
+    if query:
+        for product in products:
+            product["matches_query"] = product_matches_query(product, query)
+        query_matches = sum(p["matches_query"] for p in products)
+        if products and query_matches < len(products):
+            # The site fills a search it cannot answer with unrelated products.
+            warnings.append(
+                f"{len(products) - query_matches} of {len(products)} products do not contain every word of {query!r}. "
+                "The Warehouse adds loosely related products to its results, and its total counts them too."
+            )
+    if browser_blocked:
+        warnings.append("CloakBrowser public page fetch was blocked/challenged; direct public HTTP fallback was used.")
+
     elapsed_ms = round((time.perf_counter() - started) * 1000)
     data = {
         "target": "specials" if specials else "search",
         "method": "direct public HTTP after blocked browser fallback" if browser_blocked else ("CloakBrowser public page fetch" if browser else "direct public HTTP"),
         "browser_blocked": browser_blocked or None,
-        "warnings": ["CloakBrowser public page fetch was blocked/challenged; direct public HTTP fallback was used."] if browser_blocked else [],
+        "warnings": warnings,
+        "source_url": url_with_params(SEARCH_PATH, {"q": query, "cgid": "specials" if specials else None}),
+        "retrieved_at": utc_now(),
         "query": query,
-        "count": min(len(products), limit),
+        "count": len(products),
+        "query_matches": query_matches,
         "elapsed_ms": elapsed_ms,
         "raw_total": count_info.get("total"),
-        "products": products[:limit],
+        "products": products,
     }
     return data
 
@@ -735,7 +782,7 @@ def parse_detail_product(markup: str, sku: str, final_url: str) -> dict[str, Any
 
 
 def normalize_region(region: str | None) -> str | None:
-    if not region:
+    if region is None:
         return None
     value = region.strip()
     upper = value.upper()
@@ -744,7 +791,8 @@ def normalize_region(region: str | None) -> str | None:
     key = re.sub(r"\s+", " ", value.lower())
     code = REGIONS.get(key)
     if not code:
-        return value
+        # The site answers an unknown region with zero stores, which reads as "no stores there".
+        die(f"unknown region {region!r}; use one of: " + ", ".join(f"{name} ({c})" for c, name in REGION_NAMES.items()), 2)
     return code
 
 
@@ -800,14 +848,23 @@ def cmd_product(args: argparse.Namespace) -> None:
     else:
         markup, final_url = request(PRODUCT_PATH, {"pid": args.sku}, allow_statuses=(404,))
     product = parse_detail_product(markup, args.sku, final_url)
+    if product is None and markup.strip():
+        die(f"schema error: no product data in the page for {args.sku} at {final_url}; the page format may have changed", 6)
     data = {
         "method": "direct public HTTP after blocked browser fallback" if browser_blocked else ("CloakBrowser public page fetch" if args.browser else "direct public HTTP"),
         "browser_blocked": browser_blocked or None,
         "warnings": ["CloakBrowser public page fetch was blocked/challenged; direct public HTTP fallback was used."] if browser_blocked else [],
+        "source_url": final_url,
+        "retrieved_at": utc_now(),
         "count": 1 if product else 0,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "products": [product] if product else [],
     }
+    if product is None:
+        message = f"The Warehouse has no product with SKU {args.sku!r} (HTTP 404)"
+        if args.json:
+            emit({"error": "not_found", "message": message, **data}, True)
+        die(message, 2)
     emit(data, args.json)
 
 
@@ -847,6 +904,8 @@ def cmd_stores(args: argparse.Namespace) -> None:
         "method": "direct public HTTP after blocked browser fallback" if browser_blocked else ("CloakBrowser public page fetch" if args.browser else "direct public HTTP"),
         "browser_blocked": browser_blocked or None,
         "warnings": ["CloakBrowser public page fetch was blocked/challenged; direct public HTTP fallback was used."] if browser_blocked else [],
+        "source_url": url_with_params(STORES_PATH, params),
+        "retrieved_at": utc_now(),
         "region": REGION_NAMES.get(region, region) if region else None,
         "region_code": region,
         "count": len(stores),
@@ -873,6 +932,8 @@ def print_products(data: dict[str, Any]) -> None:
     total = data.get("raw_total")
     if total is not None:
         print(f"Total available from source: {total}")
+    for warning in data.get("warnings") or []:
+        print(f"Note: {warning}")
     print()
     for p in data.get("products") or []:
         brand = str(p.get("brand") or "").title()

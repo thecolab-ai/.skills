@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://www.petstock.co.nz"
   thecolab.allowed_domains: "hx85npq0xp-dsn.algolia.net,www.petstock.co.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "healthy"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -43,6 +43,14 @@ Retrieve current public Petstock NZ catalogue, product, offer, price, and availa
 - Account, cart, checkout, payment, order, Autoship enrolment, rewards redemption, vet, booking, prescription, or other mutations
 - Veterinary advice or product-suitability decisions
 - Store-specific stock promises, historical-price claims, bulk scraping, or GTIN/barcode lookup
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- `search` worked from all three.
+- `product`, `price-snapshot` and `availability` worked from New Zealand. From the overseas server and in CI the shop answered HTTP 429 with a browser check, so they stop with `rate_limited`. Waiting does not help there; run them from a New Zealand connection.
+- The price in a search result is for one pack and does not name its size. Use `product` to see the sizes.
 
 ## Workflow
 

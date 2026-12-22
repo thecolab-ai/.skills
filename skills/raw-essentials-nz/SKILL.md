@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://rawessentials.co.nz"
   thecolab.allowed_domains: "rawessentials.co.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -27,6 +27,13 @@ metadata:
 # Raw Essentials NZ
 
 Use this skill for bounded live snapshots of Raw Essentials public HTML pages. It makes unauthenticated GET requests only.
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- Every command worked from all three.
+- The shop's [terms](https://www.rawessentials.co.nz/p/terms) prohibit using the service to "spider, crawl, or scrape". Get its permission before you automate this skill.
 
 ## Commands
 

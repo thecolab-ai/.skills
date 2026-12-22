@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://www.naturebaby.co.nz/"
   thecolab.allowed_domains: "www.naturebaby.co.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -27,6 +27,12 @@ metadata:
 # Nature Baby NZ
 
 Use this skill for narrow, live lookups against Nature Baby NZ's public storefront.
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- Every command worked from New Zealand and overseas. CI is often rate-limited (HTTP 429) on product pages.
 
 ## Workflow
 

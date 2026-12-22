@@ -21,12 +21,12 @@ metadata:
   thecolab.public_commands: "search,specials,categories,browse,product"
   thecolab.public_description: "Query Woolworths NZ public product search, specials, categories, browsing, and SKU details without an account."
   thecolab.public_access_mode: "public-api"
-  thecolab.public_health: "healthy"
+  thecolab.public_health: "gated"
   thecolab.public_risk: "medium"
   thecolab.public_allowed_domains: "www.woolworths.co.nz"
   thecolab.source_url: "https://www.woolworths.co.nz"
   thecolab.allowed_domains: "auth.woolworths.co.nz,iam.woolworths.co.nz,www.woolworths.co.nz"
-  thecolab.last_verified: "2026-09-02"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "gated"
   thecolab.maintainer: "@adam91holt"
   thecolab.mutations: "authenticated-api-post,authenticated-api-delete"
@@ -54,6 +54,14 @@ Query live Woolworths NZ product data, optionally retrieve the authenticated use
 - Reading another person's account or using credentials not supplied by the account holder
 - Redistributing Woolworths product or account data as a dataset
 - Historical pricing claims unless another source provides history
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- No public command worked. The shop answered HTTP 403 to the overseas server and HTTP 503 to the New Zealand address and CI. A plain headless browser in New Zealand was refused as well.
+- Report this as blocked, never as "no products". For Woolworths prices use `grocer-nz`, and check the price date it gives.
+- The account commands need a login and were not checked.
 
 ## Preferred workflow
 
