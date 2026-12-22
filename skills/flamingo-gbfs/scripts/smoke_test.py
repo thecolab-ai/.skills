@@ -107,6 +107,7 @@ def live_checks() -> int:
         ("discovery", ["discovery", "--json"]),
         ("system", ["system", "--json"]),
         ("vehicles", ["vehicles", "--limit", "1", "--json"]),
+        ("wellington", ["vehicles", "--city", "wellington", "--limit", "1", "--json"]),
     )
     outputs: dict[str, tuple[int, str, str]] = {}
     for name, arguments in calls:
@@ -159,6 +160,12 @@ def live_checks() -> int:
         require(vehicles["meta"]["latest_data"], "live vehicle file stated no last_updated")
         require("fixture" not in " ".join(vehicles.get("warnings", [])), "live vehicles were marked as a fixture")
         print("[PASS] live vehicle_status returned one current Auckland position")
+        code, stdout, stderr = outputs["wellington"]
+        payload = json.loads(stdout)
+        require(code == 0 and stderr == "" and payload["results"], f"wellington rc={code} {stdout[:200]}")
+        position = payload["results"][0]
+        require(-41.5 <= position["lat"] <= -41.0 and 174.5 <= position["lon"] <= 175.1, position)
+        print("[PASS] live --city wellington returned a Wellington position")
     except (AssertionError, json.JSONDecodeError, KeyError, IndexError, ValueError) as exc:
         print(f"[FAIL] live probe {exc}")
         return 1

@@ -285,6 +285,52 @@ def check_parser_contracts() -> None:
         raise AssertionError("boolean ttl was accepted")
 
 
+def check_cities() -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+    vehicles = json.loads((fixtures / "vehicles-ok.json").read_text(encoding="utf-8"))["body"]
+    system = json.loads((fixtures / "system-ok.json").read_text(encoding="utf-8"))["body"]
+    requested: list[str] = []
+    box = {"payload": vehicles}
+
+    def fake(url: str, **_kwargs: object) -> tuple[bytes, str, str]:
+        requested.append(url)
+        return json.dumps(box["payload"]).encode("utf-8"), "application/json", url
+
+    original, previous_cache = cli.nzfetch.fetch_bytes, cli.CACHE_DIR
+    temporary = tempfile.TemporaryDirectory()
+    cli.nzfetch.fetch_bytes, cli.CACHE_DIR = fake, Path(temporary.name)
+    try:
+        cities = ("auckland", "christchurch", "dunedin", "palmerston-north", "porirua", "tauranga", "waimakariri", "wellington")
+        for city in cities:
+            code, payload, stderr = invoke(["vehicles", "--city", city, "--json"])
+            require(code == 0 and stderr == "", f"{city}: {payload}")
+            expected = f"https://data.rideflamingo.com/gbfs/3/{city}/vehicle_status.json"
+            require(requested[-1] == payload["meta"]["source_url"] == expected, f"{city} read {requested[-1]}")
+            require(payload["meta"]["city"] == city, "city was not stated in meta")
+        require(len(requested) == 8, "one city answered from another city's cache")
+        # The captured snapshot is months old, so it must not be presented as current.
+        require(any(item.startswith("stale:") for item in payload["warnings"]), payload["warnings"])
+        fresh = {**vehicles, "last_updated": datetime.now().astimezone().isoformat(timespec="seconds")}
+        box["payload"] = fresh
+        code, payload, _stderr = invoke(["vehicles", "--city", "dunedin", "--json"])
+        cli.cache_path(cli.feed_url("vehicles", "dunedin")).unlink(missing_ok=True)
+        code, payload, _stderr = invoke(["vehicles", "--city", "dunedin", "--json"])
+        require(code == 0 and not any(item.startswith("stale:") for item in payload["warnings"]), "fresh data marked stale")
+        # A city path that serves another city's system is an error, not an answer.
+        box["payload"] = system
+        code, payload, _stderr = invoke(["system", "--city", "wellington", "--json"])
+        require(code == 6 and "does not match" in payload["error"]["message"], payload)
+        require(payload["meta"]["source_url"].endswith("/wellington/system_information.json"), "error lost its city")
+        before = len(requested)
+        for bad in ("hamilton", "../auckland", "Auckland", ""):
+            code, payload, _stderr = invoke(["vehicles", f"--city={bad}", "--json"])
+            require(code == 2 and payload["error"]["type"] == "invalid_input", f"city {bad!r} accepted")
+        require(len(requested) == before, "an unknown city reached the network")
+    finally:
+        cli.nzfetch.fetch_bytes, cli.CACHE_DIR = original, previous_cache
+        temporary.cleanup()
+
+
 def check_ttl_cache() -> None:
     fixture = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "discovery-ok.json").read_text(encoding="utf-8"))
     raw = json.dumps(fixture["body"]).encode("utf-8")
@@ -342,8 +388,9 @@ def main() -> int:
     if result["ok"]:
         check_provenance_contract()
         check_parser_contracts()
+        check_cities()
         check_ttl_cache()
-        result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "gbfs_fixtures", "ttl_cache"))
+        result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "gbfs_fixtures", "cities", "ttl_cache"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1
 
