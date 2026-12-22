@@ -1,0 +1,57 @@
+<form id="viewInstanceForm" action="https://app.businessregisters.govt.nz/sber-master/viewInstance/update.html?id=fixture"><div class="appRecord appRecordIndexRequestQueues appRecordNone"><div class="appRecordChildren"><a onclick="cb('W997','tabSelect',0,{containerNodeId:'W994'})">Search Business </a>
+  To search for a role click<a onclick="cb('W1000','invokeMenuCb')">here </a>
+. <div class="appAttribute SourceAppCode"><span class="appLabelText">Register</span>
+  <select name="SourceAppCode" value=""><option value="">All</option>
+<option value="sber-incorporatedSocieties" selected>Incorporated Societies</option>
+<option value="sber-businesses">Limited Partnerships</option>
+<option value="sber-pubsec">Public Sector</option>
+<option value="sber-unincorporated">Sole Traders, Partnerships and Trusts</option>
+</select>
+ </div>
+<div class="appAttribute QueryString"><span class="appLabelText">Name or Number or NZBN</span>
+  Name or Number or NZBN You can search by name, trading name or NZBN.    <input name="QueryString" value=""/></div>
+<div class="appAttribute ItemNameSearchOperator"><select name="nodeW1006-ItemNameSearchOperator" value=""><option value="Contains" selected>Contains</option>
+<option value="StartsWith">Starts With</option>
+<option value="Equals">Equals</option>
+</select>
+ </div>
+  <div class="appAttribute Advanced"><input name="nodeW1010-Advanced" value="Y"/><a>Advanced </a>
+ </div>
+<div class="appAttribute ScreenIndustryStatus"><span class="appLabelText">Current Screen Industry Organisations</span>
+  <select name="ScreenIndustryStatus" value=""><option value="">All</option>
+<option value="registered">Current Screen Industry Worker Organisations</option>
+</select>
+ </div>
+<div class="appAttribute RegisteredUnionStatus"><span class="appLabelText">Registered Unions</span>
+  <select name="RegisteredUnionStatus" value=""><option value="">All</option>
+<option value="registered">Current Registered Unions</option>
+</select>
+ </div>
+<div class="appAttribute Status"><span class="appLabelText">Business Status</span>
+  <select name="Status" value=""><option value="">-- Any Status --</option>
+<option value="registered">Registered</option>
+<option value="externalAdmin">External Administration</option>
+<option value="dissolved">Dissolved</option>
+<option value="removed">Removed</option>
+</select>
+ </div>
+Incorporation Date You can use this to search for registrations over a certain period. <span class="appOffScreenText">DD-MMM-YYYY</span>
+ DD-MMM-YYYY  <input name="RegistrationDate" value=""/> Search By  <select name="nodeW1029-searchOp" value=""><option value="DayEq" selected>Equal</option>
+<option value="Lt">Less Than</option>
+<option value="Gte">Greater Than or Equal</option>
+<option value="Between">Between</option>
+</select>
+   <div class="appAttribute AddressKeyword"><span class="appLabelText">Address Keyword</span>
+  <input name="nodeW1036-AddressKeyword" value=""/></div>
+    <a>Cancel </a>
+<button class="appSearchButton" id="nodeW1016" onclick="catHtmlFragmentCallback('W1016','buttonPush',{containerNodeId:'W994'})">Search </button>
+      </div>
+</div>
+ Changes will be lost. Are you sure you wish to cancel? <a>No </a>
+ <a>Yes </a>
+    ???label.pageChangesMsg??? <a>No </a>
+ <a>Yes </a>
+    ???label.checkSubmitMsg??? <a>Cancel </a>
+ <a>???label.submitOnly??? </a>
+      </form>
+<script>viewInstanceKey:'fixture-key'</script>
