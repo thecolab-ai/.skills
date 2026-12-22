@@ -26,7 +26,7 @@ PETITION_URL = f"{PETITIONS_BASE}/api/petition"
 GUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 FIRST_PARLIAMENT = {"questions": 47, "petitions": 44}  # earliest with records, checked 2026-12-22
 MAX_LIMIT = 50
-REUSE_NOTE = "Reuse terms are unconfirmed: Parliament's copyright page could not be read."
+REUSE_NOTE = "Reuse: CC BY 4.0, from an archived copy of Parliament's copyright page dated 28 October 2025. Check the live page before republishing."
 SORT_SIGNATURES, SORT_DATE = 3, 2
 
 Request = Callable[..., Any]

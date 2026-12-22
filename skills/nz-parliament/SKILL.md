@@ -102,8 +102,8 @@ the feed has no working portfolio filter, so put a title in the query (`'"Minist
 
 ## Reuse terms
 
-Unconfirmed. Parliament's copyright page is behind a bot wall and could not be read on
-22 December 2026. Check with Parliament before republishing or using the data commercially.
+CC BY 4.0, from an archived copy of Parliament's copyright page dated 28 October 2025. The live page is
+behind a bot wall, so check it before republishing or using the data commercially.
 
 ## Resources
 
