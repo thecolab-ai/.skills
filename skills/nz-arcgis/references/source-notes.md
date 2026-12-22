@@ -27,7 +27,7 @@ Outbound hosts and exact roots:
 - health: https://services2.arcgis.com/9V7Qc4NIcvZBm0io/arcgis/rest/services
 - mbie: https://services-ap1.arcgis.com/0380iqO8xVVhk66v/arcgis/rest/services
 
-Reviewed layers only (`reviewed_only` in `orgs.json`), added 22 December 2026:
+Added 22 December 2026. Every layer on these roots can be read; listed layers in `reviewed-layers.json` also carry licence, coverage and caveats:
 
 - ashburton: https://services9.arcgis.com/NytpEGq96Tbi1rIl/arcgis/rest/services, https://gis.adc.govt.nz/server/rest/services
 - boprc: https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services
@@ -48,6 +48,7 @@ Reviewed layers only (`reviewed_only` in `orgs.json`), added 22 December 2026:
 - ncc: https://services1.arcgis.com/Y4k7lyf2XTGeQC6V/arcgis/rest/services
 - nema: https://services5.arcgis.com/cJn6oR1QqErYBL5d/arcgis/rest/services
 - npdc: https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services
+- porirua: https://maps.poriruacity.govt.nz/server/rest/services, https://services1.arcgis.com/kIwRm3UCyRHYbM8a/arcgis/rest/services
 - nrc: https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services
 - orc: https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services
 - pncc: https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services
@@ -56,6 +57,7 @@ Reviewed layers only (`reviewed_only` in `orgs.json`), added 22 December 2026:
 - selwyn: https://gis.selwyn.govt.nz/arcgis/rest/services
 - southlanddc: https://services7.arcgis.com/XzQIGWOKjRuVk0Xy/arcgis/rest/services
 - tararua: https://services-ap1.arcgis.com/ry1jWJjaLhqVCFK6/arcgis/rest/services
+- tasman: https://gispublic.tasman.govt.nz/server/rest/services
 - taupo: https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services
 - tcdc: https://services5.arcgis.com/MYtLmLEStmKgdmln/arcgis/rest/services
 - trc: https://services.arcgis.com/MMPHUPU6MnEt0lEK/arcgis/rest/services
@@ -117,22 +119,21 @@ Files in `tests/fixtures/` were captured from public metadata, service directori
 
 Robots checks: Christchurch and Watercare returned 404 for robots.txt, tiles.arcgis.com returned 404, the ArcGIS Online services hosts returned 403, and Dunedin's apps host returned a generic unavailable-page HTML rather than robot rules. Only documented REST API requests were used on these sources; there was no HTML data scraping. The tiled image host returned a universal Disallow rule, so Auckland DEM/DSM is not read, including by `identify`. Flooded's public landing page embeds Survey123; its Council launch announcement describes submissions as private. No contact details or user submissions are stored in this skill's fixtures or reference files; all new parser fixture values are synthetic.
 
-## Names and field review
+## Names, reviews and exclusions
 
-Rule, enforced in `scripts/field_policy.py` and `layer_rule` in `scripts/cli.py`:
+Owner's decision, 22 December 2026: if a publisher shows names openly (consent holders, applicants, owners, officers), they are returned. Enforced in `scripts/field_policy.py` and `layer_rule` in `scripts/cli.py`:
 
-1. A layer in `reviewed-layers.json` returns only its `fields`. The same list limits `--fields`, `--where`, `--group-by`, `--sum`, `describe` and image attributes.
-2. An organisation with `reviewed_only` refuses every other layer before any request.
-3. For the older organisations, a layer is refused if its service, layer or field names look like a consent, permit, property, grave or person record and it has no review.
-4. Staff-name fields are dropped everywhere.
+1. Every field a publisher serves openly is returned and can be used in `--fields`, `--where`, `--group-by` and `--sum`, on every publisher. No layer is refused because it holds names.
+2. A layer in `reviewed-layers.json` (or the Auckland and additional catalogues) answers with `reviewed: true` and its licence, coverage and caveats. Any other layer answers normally with `reviewed: false` and `review_note`: "not reviewed: check the layer's own terms and coverage".
+3. Consent rows repeat. Reviewed consent layers record it in `repeated_rows`, with `sum_allowed: false` where one consent fills many rows (one Canterbury groundwater consent fills up to 624), and `stats --sum` exits 7 there. An unreviewed layer whose service, layer or published name looks like a consent or permit carries a warning that rows can repeat.
+4. Withheld on every layer: VIN, chassis and engine numbers (matched by field name or alias). They identify one vehicle and so its owner; asking for or filtering on them exits 2.
+5. Flooded NZ keeps its field allowlist (unchanged from before 22 December): its council describes the public's flood submissions as private, so contact fields stay out.
+6. Refused before any request, reason `excluded_source`: cemetery and burial records (service, folder or layer names, or fields about the dead), Whakatāne freedom camping (`excluded_services` in `orgs.json`), and Tasman services marked "View only, download not available". NEMA is limited by `service_allowlist` to its tsunami map, because its alert feed and CDEM views are marked for internal use. Discovery lists these under `excluded` and does not count them as truncation.
+7. No logins. Folders that answer "Token Required" are reported in `failed_directories` and not read. Nothing a publisher suppresses is recovered.
 
-Why layer names count, not just field names: names were found in ordinary fields. Examples are Queenstown-Lakes `DESCRIPTION`, Northland `AuthorisationName`, Horizons `ATH_NAME`, Auckland Transport `PrincipalOrganisation` and contaminated-site names. Taranaki, Bay of Plenty and Queenstown-Lakes consent layers have no field whose name gives it away.
+From 22 December until this change, a stricter rule refused unreviewed consent, permit and property layers and returned only approved fields from reviewed ones. That rule and its approved-field lists are gone.
 
-Before 22 December 2026 this skill returned names from three layers it already listed: Auckland stormwater consents (holder and officer), Auckland Transport roadworks (applicant) and Watercare Central Interceptor activities (contact). Those fields are now withheld.
-
-To add a layer: read its distinct values, not just its field names. Approve categories, dates, sizes and place names. Leave out free text, addresses, legal descriptions, and consent or application numbers, which lead to the holder through public registers. Record the licence as the item states it, or "Not stated". Check whether one consent fills several rows; if so set `repeated_rows` and `sum_allowed: false`. Add an entry to `reviewed-layers.json`, a row to `layers-reviewed.md`, and the root to `orgs.json` with `reviewed_only`.
-
-The review is of field meaning on one day. A publisher could later put a name in an approved category field.
+To add a reviewed layer: record the licence as the item states it, or "Not stated"; the coverage (council codes or a "not mapped" layer); and caveats. Check whether one consent fills several rows; if so set `repeated_rows` and `sum_allowed: false`. Add an entry to `reviewed-layers.json` and a row to `layers-reviewed.md`. A new root goes in `orgs.json` with a live check in `verification.json`.
 
 ## Added 22 December 2026
 
@@ -146,11 +147,20 @@ Left out:
 
 | Source | Reason |
 |---|---|
-| Tasman District (`gispublic.tasman.govt.nz`), Porirua's map server, Top of the South Maps | robots.txt disallows all automated access |
-| Whakatāne freedom camping | item says "For use by Whakatane District Council staff." |
+| Top of the South Maps | not added in this pass. Its robots.txt disallows automated access, which alone no longer blocks a source |
+| Tasman services named `_LimitedAccess` | marked "View only, download not available" |
+| NEMA alert feed and CDEM views | marked for internal CDEM or NEMA use |
+| Whakatāne freedom camping (`FreedomCamping_2023`, and `ApprovedCamping`, tagged Freedom Camping) | item says "For use by Whakatane District Council staff." |
 | Rangitīkei plan zones and rates | data terms require permission |
-| MPI erosion susceptibility | "Externally owned data, see Landcare Research NZ Ltd"; reuse terms unclear |
+| MPI erosion susceptibility (not reviewed; it opens with the review note) | "Externally owned data, see Landcare Research NZ Ltd"; reuse terms unclear |
 | Eagle Technology copies of land cover and school zones | terms tie use to ArcGIS software |
-| Cemetery and burial records | named individuals; no stated licence |
-| Property rating layers for Taranaki, New Plymouth and Lower Hutt | not reviewed here; belong with property rates |
+| Cemetery and burial records | owner's instruction; no stated licence. Refused by name before any request |
+| Property rating layers for Taranaki, New Plymouth and Lower Hutt (not reviewed; they open with the review note) | review belongs with property rates |
 | Nelson camping layer | holds seven campgrounds and dump stations, not bylaw areas |
+
+## Tasman and Porirua, 22 December 2026
+
+robots.txt on both map servers is `Disallow: /`. Owner's decision, 22 December 2026: checking robots.txt is the responsibility of the person running the skill, so it no longer blocks a source. Every answer from these hosts carries `robots_note`: "robots.txt disallows automated access to this server; check that your use is allowed." Keep to one bounded request set per question.
+
+- Tasman District Council: `https://gispublic.tasman.govt.nz/server/rest/services`. Answers only from New Zealand addresses; elsewhere it times out (`request_failed`). Checked from the NZ machine: `query .../OpenData/OpenData_Regulatory/MapServer/1 --limit 1` returned 1 of 79 dog control areas (a Waimea Inlet prohibited area). Services named `_LimitedAccess` are refused.
+- Porirua City Council: `https://maps.poriruacity.govt.nz/server/rest/services` and its ArcGIS Online tenant `kIwRm3UCyRHYbM8a` (the portal names Porirua City Council). `query .../Hazards/Flood_Hazards/MapServer/1 --limit 1` returned 1 of 214 overland flow polygons; `count .../Zone_PDP2025/FeatureServer/0` at Porirua's city centre found its zone. The CCTV, Cultural, LIM, Regulatory, Utilities and WaterNetwork folders answer "Token Required" and are not read. Neither server states a reuse licence.

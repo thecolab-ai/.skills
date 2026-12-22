@@ -1,37 +1,29 @@
-"""Which layer fields may be read, filtered or grouped, for every publisher.
+"""Field and layer rules that apply to every publisher.
 
-Consent, property and permit layers name holders, owners and applicants,
-sometimes inside ordinary-looking fields such as DESCRIPTION. Patterns alone
-cannot find those, so such a layer is readable only when a person has reviewed
-its fields and listed the safe ones in references/reviewed-layers.json.
+Names a publisher serves openly are returned: consent holders, owners,
+officers and applicants included. What stays out:
+
+- vehicle identifiers (VIN, chassis and engine numbers), which identify one
+  vehicle and so its owner through other registers;
+- cemetery and burial records.
+
+Consent layers are flagged so a caller is told that one consent can fill
+several rows.
 """
 from __future__ import annotations
 
 import re
 
-# Layers whose rows are about somebody's consent, permit, property or grave.
-SENSITIVE_LAYER = re.compile(
-    r'consent|authori[sz]ation|propert(?:y|ies)|valuation|rate_?payer|rateable|cemeter|burial|interment|cremat|grave(?!l)'
-    r'|occupier|applicant|licen[cs]ee|marine_?farm|aquaculture|water_?takes?|contaminated|selected_?land_?use|infringement|complaint'
-    r'|(?<![a-z])(?:permits?|rates|titles?|hail|slur)(?![a-z])'
-    r'|(?:land|property|consent|permit|licen[cs]e)_?(?:owner|holder)s?(?!hip)', re.I)
+# Fields that identify one vehicle. Dropped from output and refused in filters, groups and sums.
+VEHICLE_ID_FIELD = re.compile(r'(?<![a-z])vin_?\d*(?![a-z])|engine_?(?:no|num|number)s?(?![a-z])|chassis', re.I)
 
-# Fields that name or reach a person or business, or identify one vehicle.
-PERSON_FIELD = re.compile(
-    r'holder|owner|applicant|appl_?name|surname|(?:first|last|given|full|middle|maiden)_?names?(?![a-z])|occupier|tenant|lessee'
-    r'|licen[cs]ee|permittee|grantee|donor|rate_?payer|complainant|submitter|contact|client|customer|deceased'
-    r'|e_?mail|phone|mobile_?(?:no|num)|principal_?organisation|legal_?name|authori[sz]ation_?name|activity_?name|ath_?name'
-    r'|(?<![a-z])vin_?\d*(?![a-z])|engine_?number|chassis', re.I)
-# Not people: who maintains an asset, how many owners, roads and boundaries.
-NOT_PERSON = re.compile(
-    r'(?:asset|sign|light|pole)_?owner(?:_?organisation)?|owner_?(?:ship|type)|number_?(?:of_?)?owners|phone_?box(?:_?etc)?'
-    r'|(?:road|street|bylaw)_?full_?name|full_?(?:road|street)_?name|contactable|place_?holder', re.I)
+# Cemetery and burial records: left out on the owner's instruction. Service, folder or
+# layer names use the wider pattern; any layer with a field about the dead is also left out.
+BURIAL_RECORD = re.compile(r'cemeter|burial|interment|cremat|deceased|(?<![a-z])graves?(?![a-z])|headstone', re.I)
+BURIAL_FIELD = re.compile(r'burial|interment|cremat|deceased', re.I)
 
-# Staff and data-entry names. These are dropped from any layer.
-STAFF_FIELD = re.compile(
-    r'(?:^|_)(?:creator|editor|assessor|inspector|(?:processing_?)?officer)(?:$|_)'
-    r'|(?:creat|edit|modifi|updat|add|chg|chang|input|mod|enter|captur|inspect|assess|check|approv)(?:e?d|e)?_?(?:by|user)(?:_?name)?$'
-    r'|^(?:design|delivery|procurement|project|team)_?lead$', re.I)
+# Layers whose rows are consents or permits, where one consent often fills several rows.
+CONSENT_LAYER = re.compile(r'consent|authori[sz]ation|water_?takes?|(?<![a-z])permits?(?![a-z])', re.I)
 
 
 def normalise(value):
@@ -40,23 +32,27 @@ def normalise(value):
     return re.sub(r'[\s\-./]+', '_', value).strip('_').lower()
 
 
-def _matches(pattern, field, ignore=None):
+def _matches(pattern, field):
     for key in ('name', 'alias'):
         text = normalise(field.get(key))
         if key == 'alias' and len(text) > 60:
             continue  # a sentence (census tables), not a field label
-        if pattern.search(ignore.sub('', text) if ignore else text):
+        if pattern.search(text):
             return True
     return False
 
 
-def person_fields(fields):
-    return [f['name'] for f in fields if _matches(PERSON_FIELD, f, NOT_PERSON)]
+def vehicle_id_fields(fields):
+    return [f['name'] for f in fields if _matches(VEHICLE_ID_FIELD, f)]
 
 
-def staff_fields(fields):
-    return [f['name'] for f in fields if _matches(STAFF_FIELD, f)]
+def is_vehicle_id(name):
+    return bool(VEHICLE_ID_FIELD.search(normalise(name)))
 
 
-def sensitive_name(*names):
-    return any(SENSITIVE_LAYER.search(normalise(n)) for n in names)
+def burial_record(*names, fields=()):
+    return any(BURIAL_RECORD.search(normalise(n)) for n in names if n) or any(_matches(BURIAL_FIELD, f) for f in fields)
+
+
+def consent_like(*names):
+    return any(CONSENT_LAYER.search(normalise(n)) for n in names if n)

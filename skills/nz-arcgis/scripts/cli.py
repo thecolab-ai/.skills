@@ -70,6 +70,9 @@ def layer_key(url):
 
 
 REVIEWED_BY_URL = {layer_key(r['source_url']): r for r in REVIEWED}
+CATALOGUED = {layer_key(r['source_url']) for r in CURATED + NZ_CURATED} | set(REVIEWED_BY_URL)
+REVIEW_NOTE = "not reviewed: check the layer's own terms and coverage"
+LAYER_PATH = re.compile(r'/(?:FeatureServer|MapServer)/\d+$|/ImageServer$')
 
 
 def provenance(url, org, metadata=None):
@@ -91,6 +94,13 @@ def provenance(url, org, metadata=None):
     for key in ('caveat', 'licence_note', 'units', 'repeated_rows'):
         if record.get(key):
             result[key] = record[key]
+    if LAYER_PATH.search(url):
+        # Listed layers carry checked topic, licence, coverage and caveats; others still open.
+        result['reviewed'] = layer_key(url) in CATALOGUED
+        if not result['reviewed']:
+            result['review_note'] = REVIEW_NOTE
+    if info.get('robots_note') and urllib.parse.urlsplit(url).hostname in info.get('robots_hosts', []):
+        result['robots_note'] = info['robots_note']
     return result
 
 
@@ -133,8 +143,22 @@ def validate_url(url, kind='layer', *, allow_robots_disallowed=False):
                 canonical = base + ('/' + '/'.join(urllib.parse.quote(s, safe='-_.()') for s in tail) if tail else '')
                 if not allow_robots_disallowed:
                     check_robots_allowed(canonical)
+                    refuse_excluded(org, tail)
                 return org, canonical
     raise ClientError('URL is outside the verified organisation/service allowlist', 7, 'blocked_url')
+
+
+BURIAL_REFUSAL = 'request refused: cemetery and burial records are left out of this skill'
+
+
+def refuse_excluded(org, tail):
+    """Services a publisher marks for staff or internal use, view-only services, and burial records."""
+    names = [s for s in tail if s not in SERVER_TYPES and not s.isdigit()]
+    for rule in REGISTRY[org].get('excluded_services', []):
+        if any(re.search(rule['pattern'], name, re.I) for name in names):
+            raise ClientError(f"request refused: {rule['reason']}", 7, 'excluded_source')
+    if field_policy.burial_record(*names):
+        raise ClientError(BURIAL_REFUSAL, 7, 'excluded_source')
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -250,48 +274,46 @@ def fields(value):
 
 
 def layer_rule(org, url, metadata=None):
-    """Return (approved fields or None for all, hidden field names), or refuse the layer.
+    """Return (the organisation's field allowlist or None for every field, withheld field names), or refuse the layer.
 
-    Called before any request with metadata=None, then again with the metadata.
+    Names a publisher serves openly are returned. Only Flooded NZ has a field
+    allowlist: its council describes the public's submissions as private.
+    Vehicle identifiers are withheld everywhere. Called before any request
+    with metadata=None, then again with the metadata.
     """
-    review = REVIEWED_BY_URL.get(layer_key(url))
-    allowed = REGISTRY[org].get('field_allowlist') or (review and review['fields'])
-    if allowed:
-        if review and metadata and not REGISTRY[org].get('field_allowlist'):
-            # A republished layer may rename its row number. That is a number, never a name.
-            allowed = allowed + [f['name'] for f in metadata.get('fields') or [] if f.get('type') == 'esriFieldTypeOID' and f.get('name') not in allowed]
-        return allowed, set()
-    names = [urllib.parse.unquote(s) for s in url.split('/rest/services/', 1)[-1].split('/') if s not in SERVER_TYPES]
-    fields_seen = []
-    if metadata is not None:
-        names.append(metadata.get('name'))
-        fields_seen = [f for f in metadata.get('fields') or [] if isinstance(f, dict) and isinstance(f.get('name'), str)]
-    if REGISTRY[org].get('reviewed_only') or field_policy.sensitive_name(*names) or field_policy.person_fields(fields_seen):
-        raise ClientError("privacy restriction: this layer's fields have not been reviewed for people's names, so it cannot be read. "
-                          "List reviewed layers with: layers --curated reviewed", 7, 'unreviewed_fields')
-    return None, {f.lower() for f in field_policy.staff_fields(fields_seen)}
+    strict = REGISTRY[org].get('field_allowlist')
+    if metadata is None:
+        return strict, set()
+    fields_seen = [f for f in metadata.get('fields') or [] if isinstance(f, dict) and isinstance(f.get('name'), str)]
+    if field_policy.burial_record(metadata.get('name'), fields=fields_seen):
+        raise ClientError(BURIAL_REFUSAL, 7, 'excluded_source')
+    return strict, {f.lower() for f in field_policy.vehicle_id_fields(fields_seen)}
+
+
+def vehicle_refusal(names):
+    return ClientError(f"vehicle identifiers ({', '.join(names)}) are withheld: each identifies one vehicle and so its owner")
 
 
 def query_fields(org, value, allowed=None, hidden=()):
     strict = REGISTRY[org].get('field_allowlist')
-    allowed = strict or allowed
-    if not allowed:
+    if not strict:
         value = value if value is not None else '*'
-        if any(s.strip().lower() in hidden for s in value.split(',')):
-            raise ClientError(f"{org} privacy restriction: staff-name fields ({', '.join(sorted(hidden))}) are withheld")
+        withheld = [s.strip() for s in value.split(',') if s.strip().lower() in hidden or field_policy.is_vehicle_id(s.strip())]
+        if withheld:
+            raise vehicle_refusal(withheld)
         return value
-    if value is None or (value == '*' and not strict):
-        return ','.join(allowed)
-    canonical = {f.lower(): f for f in allowed}
+    if value is None:
+        return ','.join(strict)
+    canonical = {f.lower(): f for f in strict}
     selected = [s.strip().lower() for s in value.split(',')]
     if any(s not in canonical for s in selected):
-        raise ClientError(f"{org} privacy restriction: --fields must use only {','.join(allowed)}; {'* and ' if strict else ''}other fields are refused")
+        raise ClientError(f"{org} privacy restriction: --fields must use only {','.join(strict)}; * and other fields are refused")
     return ','.join(canonical[s] for s in selected)
 
 
-# Conservative tokenizer for --where on field-restricted organisations. Anything
-# not matched here (quoted identifiers, dots, arithmetic, comments, semicolons,
-# backslashes, control characters) makes the whole expression unparseable.
+# Tokenizer for --where. Anything not matched here (quoted or dotted identifiers,
+# comments, semicolons, backslashes, control characters, unclosed strings) makes
+# the whole expression unparseable, so it is refused before any request.
 WHERE_TOKEN = re.compile(r"""\s*(?:
     (?P<string>'(?:[^'\\\x00-\x1f\x7f]|'')*')
   | (?P<number>-?\d+(?:\.\d+)?(?![A-Za-z_\d.]))
@@ -299,42 +321,54 @@ WHERE_TOKEN = re.compile(r"""\s*(?:
   | (?P<op><>|!=|<=|>=|=|<|>|\(|\)|,)
 )""", re.X | re.A)
 WHERE_KEYWORDS = {'and', 'or', 'not', 'in', 'is', 'null', 'like', 'between', 'date', 'timestamp'}
-# Reviewed layers also take harmless functions and date arithmetic; never SELECT.
-REVIEWED_KEYWORDS = WHERE_KEYWORDS | {'upper', 'lower', 'current_timestamp', 'current_date', 'interval', 'day', 'month', 'year', 'hour'}
+# Outside the Flooded NZ allowlist any field or function may be named, with arithmetic; never a statement.
+WHERE_ARITHMETIC = re.compile(r'\s*(?:[-+](?!-)|\*|/(?!\*)|\|\|)')
+STATEMENT_WORDS = {'select', 'union', 'insert', 'update', 'delete', 'drop', 'exec', 'execute', 'into', 'create', 'alter',
+                   'truncate', 'merge', 'grant', 'revoke', 'declare', 'waitfor', 'shutdown'}
 
 
 def query_where(org, value, allowed=None, hidden=()):
-    """Refuse filters on fields outside a restricted organisation's allowlist.
+    """Accept one read-only filter expression; refuse subqueries, comments, statements and withheld fields.
 
-    Filters, like outputs, can disclose private values (e.g. email LIKE 'a%'
-    with count), so only allowlisted fields, literals, comparison operators
-    and a small keyword set are accepted. Function calls and subqueries are
-    refused because their names are not allowlisted identifiers.
+    Flooded NZ's filter may name only its allowlisted fields: filters, like
+    outputs, can disclose values (e.g. email LIKE 'a%' with count).
     """
     strict = REGISTRY[org].get('field_allowlist')
-    if not (strict or allowed):
-        bare = re.sub(r"'(?:[^']|'')*'", ' ', value)
-        if hidden and ("'" in bare or {w.lower() for w in re.findall(r'\w+', bare)} & set(hidden)):
-            raise ClientError(f"{org} privacy restriction: --where may not use staff-name fields ({', '.join(sorted(hidden))})")
-        return value
-    shown = strict or allowed
-    allowed = {f.lower() for f in shown}
-    keywords = WHERE_KEYWORDS if strict else REVIEWED_KEYWORDS
-    refusal = (f"{org} privacy restriction: --where may reference only {','.join(shown)} "
-               "with literals, comparison operators, parentheses and AND/OR/NOT/IN/IS/NULL/LIKE/BETWEEN/DATE/TIMESTAMP")
+    allowed = {f.lower() for f in strict or []}
+    refusal = (f"{org} privacy restriction: --where may reference only {','.join(strict)} "
+               "with literals, comparison operators, parentheses and AND/OR/NOT/IN/IS/NULL/LIKE/BETWEEN/DATE/TIMESTAMP") if strict else (
+               '--where must be one read-only filter of fields, literals, operators and functions; '
+               'subqueries, comments, semicolons, quoted or dotted names and unclosed strings are refused')
     position, tokens = 0, 0
     text = value.rstrip()
     while position < len(text):
-        match = WHERE_TOKEN.match(text, position) or (None if strict else re.compile(r'\s*[-+](?!-)').match(text, position))
+        match = WHERE_TOKEN.match(text, position) or (None if strict else WHERE_ARITHMETIC.match(text, position))
         if not match or match.end() == position:
             raise ClientError(refusal)
         ident = match.groupdict().get('ident')
-        if ident is not None and ident.lower() not in allowed and ident.lower() not in keywords:
-            raise ClientError(refusal)
+        if ident is not None:
+            word = ident.lower()
+            if (strict and word not in allowed and word not in WHERE_KEYWORDS) or word in STATEMENT_WORDS:
+                raise ClientError(refusal)
+            if not strict and (word in hidden or field_policy.is_vehicle_id(ident)):
+                raise vehicle_refusal([ident])
         position, tokens = match.end(), tokens + 1
     if not tokens:
         raise ClientError(refusal)
     return value
+
+
+REPEAT_NOTE = ('Not reviewed: on consent and permit layers one consent can fill several rows, '
+               'so counts are rows, not consents, and a sum can add one volume many times.')
+
+
+def row_warnings(url, metadata=None):
+    """A reviewed layer's own repeated-rows note, or a general one for an unreviewed consent layer."""
+    review = REVIEWED_BY_URL.get(layer_key(url))
+    if review:
+        return [review['repeated_rows']] if review.get('repeated_rows') else []
+    path = [urllib.parse.unquote(s) for s in url.split('/rest/services/', 1)[-1].split('/') if s not in SERVER_TYPES]
+    return [REPEAT_NOTE] if field_policy.consent_like(*path, (metadata or {}).get('name')) else []
 
 
 def circle(lat, lon, metres):
@@ -397,8 +431,8 @@ def service_layers(url):
                 raise ClientError('source schema failure: invalid layer id', 6, 'malformed_response')
             layer_url = url + '/' + str(row['id'])
             rows.append(dict(row, kind=kind, **provenance(layer_url, org)))
-            if REGISTRY[org].get('reviewed_only'):
-                rows[-1]['readable'] = layer_key(layer_url) in REVIEWED_BY_URL
+            if field_policy.burial_record(row.get('name')):
+                rows[-1]['excluded'] = BURIAL_REFUSAL
     if 'layers' not in data and 'tables' not in data:
         raise ClientError('source schema failure: service has no layers or tables', 6, 'malformed_response')
     return rows
@@ -421,7 +455,16 @@ def discover(org, budget, root_index=None):
             raise ClientError('root index is outside this organisation registry')
         roots = [roots[root_index]]
     pending = [(r, r, 0) for r in roots]
-    rows, seen, requests, failed, root_failures = [], set(), 0, [], []
+    rows, seen, requests, failed, root_failures, excluded = [], set(), 0, [], [], []
+
+    def allowed(url, kind):
+        try:
+            return validate_url(url, kind)
+        except ClientError as exc:
+            if exc.category != 'excluded_source':
+                raise
+            excluded.append(dict(source_url=url, reason=str(exc)))
+            return None
     while pending and requests < budget:
         url, root, depth = pending.pop(0)
         if url in seen:
@@ -442,7 +485,10 @@ def discover(org, budget, root_index=None):
                 if REGISTRY[org].get('service_allowlist') and path not in REGISTRY[org]['service_allowlist']:
                     continue
                 service_url = root + '/' + '/'.join(urllib.parse.quote(s, safe='-_.()') for s in path.split('/')) + '/' + row['type']
-                owner, service_url = validate_url(service_url, 'service')
+                checked = allowed(service_url, 'service')
+                if checked is None:
+                    continue
+                owner, service_url = checked
                 if owner != org:
                     raise ClientError('source schema failure: service changed organisation', 6)
                 collected.append(dict(name=name, type=row['type'], **provenance(service_url, org)))
@@ -452,7 +498,8 @@ def discover(org, budget, root_index=None):
             children = []
             for folder in folders:
                 child = root + '/' + '/'.join(urllib.parse.quote(s, safe='-_.()') for s in folder.split('/'))
-                validate_url(child, 'directory')
+                if allowed(child, 'directory') is None:
+                    continue
                 if depth < 2 and child not in seen:
                     children.append((child, root, depth+1))
             rows.extend(collected)
@@ -467,7 +514,10 @@ def discover(org, budget, root_index=None):
                 break
     if len(root_failures) == len(roots):
         raise root_failures[0]
-    return dict(services=rows, requests=requests, truncated=bool(pending or failed), pending_directories=[u for u, _, _ in pending], failed_directories=failed)
+    result = dict(services=rows, requests=requests, truncated=bool(pending or failed), pending_directories=[u for u, _, _ in pending], failed_directories=failed)
+    if excluded:
+        result['excluded'] = excluded  # left out on purpose, so not counted as truncation
+    return result
 
 
 def feature_oid(feature, attributes, oid):
@@ -490,7 +540,7 @@ def query_layer(args, url, metadata):
     if gone and defaulted:
         args.fields = ','.join(f for f in args.fields.split(',') if f not in gone)
         if not args.fields:
-            raise ClientError('source schema failure: none of the reviewed fields are published any more', 6, 'malformed_response')
+            raise ClientError('source schema failure: none of the allowlisted fields are published any more', 6, 'malformed_response')
     params = {**filter_params(args, org, allowed, hidden), 'outFields': args.fields, 'returnGeometry': 'false' if args.format == 'csv' else 'true', 'outSR': 4326}
     oid = metadata.get('objectIdField') or metadata.get('objectIdFieldName')
     if not oid:
@@ -607,7 +657,10 @@ def query_layer(args, url, metadata):
     if hidden:
         result['withheld_fields'] = sorted(hidden)
     if gone and defaulted:
-        result.setdefault('warnings', []).append('The publisher no longer offers these reviewed fields: ' + ', '.join(gone))
+        result.setdefault('warnings', []).append('The publisher no longer offers these allowlisted fields: ' + ', '.join(gone))
+    repeated = row_warnings(url, metadata)
+    if repeated:
+        result['warnings'] = result.get('warnings', []) + repeated
     return result
 
 
@@ -730,7 +783,7 @@ def layer_stats(args, org, url, metadata, allowed, hidden):
     review = REVIEWED_BY_URL.get(layer_key(url), {})
     if sums and review.get('sum_allowed') is False:
         raise ClientError(f"--sum refused: {review['repeated_rows']} The same volume or rate would be added many times.", 7, 'sum_would_double_count')
-    warnings = [review['repeated_rows']] if review.get('repeated_rows') else []
+    warnings = row_warnings(url, metadata)
     if sums and (args.bbox or has_point(args)):
         warnings.append('Sums use the whole of every feature that touches the search area, not just the part inside it.')
     wanted = [('row_count', 'count', oid)] + [(f'sum_{i}', 'sum', name) for i, name in enumerate(sums)]
@@ -930,7 +983,7 @@ def parser():
             q.add_argument('--root', type=int, choices=range(20), help='select a registry root by its zero-based index')
         if command == 'layers':
             q.add_argument('service', nargs='?', help='service name including FeatureServer/MapServer/ImageServer, or allowlisted service URL')
-            q.add_argument('--curated', choices=['akl', 'nz', 'reviewed'], help='akl, nz, or reviewed: every layer whose fields were checked for personal names, with licence')
+            q.add_argument('--curated', choices=['akl', 'nz', 'reviewed'], help='akl, nz, or reviewed: layers checked for topic, licence, coverage and caveats')
             q.add_argument('--publisher', choices=sorted(REGISTRY), help='filter a curated selection by organisation code')
             q.add_argument('--topic', help='filter the reviewed selection by topic or name text, such as "water takes"')
             q.add_argument('--problem', choices=list(TAGS), help='; '.join(k + ': ' + v for k, v in TAGS.items()))
@@ -960,7 +1013,7 @@ def parser():
             q.add_argument('name', help='all or part of a place name, with or without macrons')
             q.add_argument('--limit', type=bounded(200), default=20)
         if command == 'query':
-            q.add_argument('--fields', type=fields, help='comma-separated fields (default *; restricted organisations use their field allowlist)')
+            q.add_argument('--fields', type=fields, help='comma-separated fields (default *: every field the publisher serves, except vehicle identifiers; Flooded NZ uses its field allowlist)')
             q.add_argument('--limit', type=bounded(10000), default=100)
             q.add_argument('--format', choices=['json', 'geojson', 'csv'], default='json')
         if command == 'search':
@@ -991,7 +1044,8 @@ def execute(args):
         return dict(result_envelope(rows, provenance(url, org, metadata)), **extra)
     if command == 'orgs':
         verified = max(r['verified_at'] for r in VERIFICATION if r['org'] in REGISTRY and r.get('ok'))
-        records = [dict(org=k, roots=v['roots'], publisher=v['publisher'], reviewed_layers_only=bool(v.get('reviewed_only'))) for k, v in REGISTRY.items()]
+        records = [dict(org=k, roots=v['roots'], publisher=v['publisher'], **{key: v[key] for key in ('robots_note', 'robots_hosts', 'service_allowlist', 'excluded_services') if v.get(key)})
+                   for k, v in REGISTRY.items()]
         return result_envelope(records, cached_meta('orgs.json', verified))
     if command == 'layers' and args.curated:
         if args.org or args.service:
@@ -1088,15 +1142,19 @@ def execute(args):
         if withheld:
             row['withheld_fields'] = withheld
         result = result_envelope([row], source)
+        warnings = row_warnings(url, metadata)
         if not oid:
-            result.update(ordering='unordered', warnings=['No object ID field; ordering and duplicate detection are unavailable.'])
+            result['ordering'] = 'unordered'
+            warnings = ['No object ID field; ordering and duplicate detection are unavailable.'] + warnings
+        if warnings:
+            result['warnings'] = warnings
         return result
     if command == 'count':
         count = record_count(url, filter_params(args, org, allowed, hidden))
         extra = point_status(args, org, url, metadata, count) if has_point(args) else {}
-        repeated = REVIEWED_BY_URL.get(layer_key(url), {}).get('repeated_rows')
+        repeated = row_warnings(url, metadata)
         if repeated:
-            extra['warnings'] = [repeated]
+            extra['warnings'] = repeated
         return dict(result_envelope([dict(count=count)], source), **extra)
     if command == 'stats':
         rows, extra = layer_stats(args, org, url, metadata, allowed, hidden)
@@ -1139,6 +1197,10 @@ def print_terms(record):
         print(f"  Units: {record['units']}")
     if record.get('repeated_rows'):
         print(f"  Rows: {record['repeated_rows']}")
+    if record.get('review_note'):
+        print(f"  Review: {record['review_note']}")
+    if record.get('robots_note'):
+        print(f"  robots.txt: {record['robots_note']}")
 
 
 def human_output(command, result):
@@ -1164,6 +1226,8 @@ def human_output(command, result):
                 print('  ' + json.dumps({k: v for k, v in feature['attributes'].items() if v not in (None, '', ' ')}, ensure_ascii=False, allow_nan=False))
             print(f"  Source: {row['publisher']} — {row['source_url']}")
             print_terms(row)
+            for warning in row.get('warnings', []):
+                print(f"  Warning: {warning}")
         if result.get('note'):
             print(f"Note: {result['note']}")
         if not result['complete']:
@@ -1207,9 +1271,10 @@ def human_output(command, result):
         for field in row['fields']:
             print(f"  {field['name']}: {field['type']} ({field.get('alias', '')})")
         if row.get('withheld_fields'):
-            print(f"  Not returned (names, identifiers or unreviewed): {', '.join(row['withheld_fields'])}")
+            print(f"  Not returned (vehicle identifiers, or outside this publisher's field allowlist): {', '.join(row['withheld_fields'])}")
     elif command == 'count':
         print(f"Count: {rows[0]['count']}")
+        print_terms(meta)
     else:
         print(f"Returned {len(rows)} features; truncated={result['truncated']}; incomplete={result['incomplete']}")
         print_terms(meta)
@@ -1217,6 +1282,8 @@ def human_output(command, result):
             print('  ' + json.dumps(row['attributes'], ensure_ascii=False, allow_nan=False))
     if command != 'identify' and result.get('point_status'):
         print(f"At this point: {result['point_status']}")
+    for warning in result.get('warnings', []):
+        print(f"Warning: {warning}")
     print(f"Source: {meta['publisher']} — {meta['source_url']}")
 
 
@@ -1262,6 +1329,9 @@ def main(argv=None):
             else:
                 print(rendered, end='')
                 print(f"Returned {result['feature_count']} rows; truncated={result['truncated']}", file=sys.stderr)
+                for note in [result['meta'].get('review_note'), result['meta'].get('robots_note'), *result.get('warnings', [])]:
+                    if note:
+                        print(f"Note: {note}", file=sys.stderr)
         elif machine:
             print(json.dumps(result, ensure_ascii=False, allow_nan=False))
         else:

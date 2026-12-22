@@ -972,5 +972,52 @@
     "verified_at": "2026-12-22T01:50:08Z",
     "service_count": 35,
     "folders": []
+  },
+  {
+    "org": "tasman",
+    "source_url": "https://gispublic.tasman.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T02:58:21Z",
+    "service_count": 1,
+    "folders": [
+      "Apps",
+      "OpenData",
+      "TEST",
+      "Utilities"
+    ],
+    "note": "checked from a New Zealand address; no answer from overseas. robots.txt: Disallow: /"
+  },
+  {
+    "org": "porirua",
+    "source_url": "https://maps.poriruacity.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T02:57:42Z",
+    "service_count": 0,
+    "folders": [
+      "CCTV",
+      "Cultural",
+      "DistrictPlan",
+      "Environment",
+      "Hazards",
+      "Imagery",
+      "LIM",
+      "Parks",
+      "Policy",
+      "Property",
+      "PublicAssets",
+      "Regulatory",
+      "Transport",
+      "Utilities",
+      "WaterNetwork"
+    ],
+    "note": "robots.txt: Disallow: /. CCTV, Cultural, LIM, Regulatory, Utilities and WaterNetwork answer Token Required and are not read."
+  },
+  {
+    "org": "porirua",
+    "source_url": "https://services1.arcgis.com/kIwRm3UCyRHYbM8a/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T02:57:42Z",
+    "service_count": 198,
+    "folders": []
   }
 ]
