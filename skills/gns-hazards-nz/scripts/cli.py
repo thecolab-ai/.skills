@@ -214,7 +214,7 @@ def fetch_archive_json(url: str) -> tuple[Any, str]:
     except nzfetch.Blocked as exc:
         die(f"network error: {exc}", 4, retry_after=exc.retry_after)
     except nzfetch.FetchError as exc:
-        if _fetch_error_http_status(exc) == 404 and not exc.retry_after:  # a wait means an earlier try was limited
+        if _fetch_error_http_status(exc) == 404 and not exc.limited:
             label = _archive_resource_label(url)
             die(
                 f"GeoNet ShakingLayers {label} not found (HTTP 404): {url}",

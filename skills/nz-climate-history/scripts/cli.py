@@ -159,7 +159,7 @@ def hourly(args: argparse.Namespace) -> tuple[list[dict], dict]:
         try:
             body, stamp = fetch(url, HOST, max_age=DAY, timeout=60)
         except SkillError as exc:
-            if "HTTP 404" not in str(exc) or exc.retry_after:  # a wait means an earlier try was limited
+            if "HTTP 404" not in str(exc) or getattr(exc.__cause__, "limited", False):
                 raise
             absent.append(year)
             continue

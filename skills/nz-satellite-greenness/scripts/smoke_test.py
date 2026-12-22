@@ -192,6 +192,18 @@ def fixture_checks():
     blocked, down = unread("blocked.tif", 4), unread("down.tif", 5, "90")
     with patch.object(sentinel, "assess", side_effect=[blocked, ("outside_image", {})]):
         fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 4, "a neighbour that misses the paddock does not hide a block")
+    # Regression: cloud over the part of the paddock one tile shows hid that the other tile could not be read.
+    def cloud(off):
+        return "cloud_or_shadow", {"ground_shares": {"cloud_or_shadow": 1 - off, "outside_image": off}}
+    clear = (None, {"nz_date": "2026-11-18"})
+    for order, want in (([down, cloud(.3)], None), ([cloud(.3), down], None), ([down, cloud(0)], "no_clear_image"), ([cloud(0)], "no_clear_image"),
+                        ([cloud(.3), clear], "clear"), ([down, clear], "clear"), ([cloud(.6), cloud(.4)], "no_clear_image")):
+        with patch.object(sentinel, "assess", side_effect=order):
+            if want is None:
+                fails(lambda: sentinel.scan(groups[1:], circle, .8, 1, 40), 5, "a cloudy neighbour that shows part of the paddock does not hide an unreadable tile")
+            else:
+                got = sentinel.scan(groups[1:], circle, .8, 1, 40)
+                check(got["status"] == want and all(r["ground_shares"]["outside_image"] in (0, .4) for r in got["refused"]), f"two tiles of one pass: {want}")
     # Regression: the answer depended on which tile of the pass was asked first.
     for order in ([blocked, down], [down, blocked]):
         with patch.object(sentinel, "assess", side_effect=order):

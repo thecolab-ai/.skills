@@ -91,7 +91,7 @@ def _is_missing(err: nzfetch.FetchError) -> bool:
     """True when a fetch failed with an HTTP 403/404 — grocer treats a missing or
     forbidden per-store/per-product asset as 'no file' (returns None), matching the
     original urllib.error.HTTPError code check."""
-    if err.retry_after:  # a missing file asks for no wait; a limit does
+    if err.limited:  # a missing file asks for no wait; a limit does
         return False
     msg = str(err)
     return "HTTP 403" in msg or "HTTP 404" in msg

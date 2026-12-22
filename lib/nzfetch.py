@@ -135,11 +135,18 @@ class FetchError(Exception):
     ``retry_after`` its raw Retry-After header, which a 503 can carry too.
     Both are None for any other failure. ``no_answer`` is True only when the source
     could not be reached or timed out, not when its reply could not be used.
+    ``limited`` is True when any attempt was told to slow down, even if that wait is
+    over by now: a 404 on the retry is then no proof that the file is missing.
     """
 
     status: int | None = None
     retry_after: str | None = None
     no_answer: bool = False
+    asked_to_wait: bool = False
+
+    @property
+    def limited(self) -> bool:
+        return self.asked_to_wait or self.retry_after is not None
 
 
 def error_text(exc: FetchError) -> str:
@@ -173,11 +180,14 @@ class _Wait:
         self._header: str | None = None
         self._arrived = 0.0
         self._ends = float("-inf")
+        self.asked = False
 
-    def ask(self, headers) -> None:
+    def ask(self, headers, status: int | None = None) -> None:
+        self.asked = self.asked or status == 429
         header = headers.get("Retry-After") if headers is not None else None
         if header is None:
             return
+        self.asked = True
         now = time.monotonic()
         seconds = retry_seconds(header)
         ends = float("-inf") if seconds is None else now + seconds
@@ -194,6 +204,11 @@ class _Wait:
         if passed < 1:
             return self._header
         return str(seconds - passed) if seconds > passed else None
+
+    def on(self, failure: FetchError) -> FetchError:
+        """Put what the source asked for on a failure that is about to be raised."""
+        failure.retry_after, failure.asked_to_wait = self.left(), self.asked
+        return failure
 
 
 class ResponseTooLarge(FetchError):
@@ -641,6 +656,7 @@ def fetch_bytes(
     allowed_hosts: Iterable[str] | None = None,
     sensitive_headers: Iterable[str] | None = None,
     max_bytes: int | None = None,
+    _wait: _Wait | None = None,
 ) -> tuple[bytes, str, str]:
     """Fetch *url* → (body, content_type, final_url). GET by default; pass
     ``data`` (bytes) for a POST. A full drop-in for a skill's own
@@ -751,7 +767,7 @@ def fetch_bytes(
         direct_kw["context"] = context
     last = "no attempt made"
     last_status = None
-    wait = _Wait()
+    wait = _wait or _Wait()
     last_was_block = False
     # Once any attempt got a reply, a later one that can't connect (often the proxy itself)
     # must not replace that outcome: it is what the source said, with its retry time.
@@ -787,13 +803,12 @@ def fetch_bytes(
                 last_status = e.code
                 last_was_block = True
                 # A wait the source asked for still stands when a later attempt is blocked.
-                wait.ask(e.headers)
+                wait.ask(e.headers, e.code)
                 continue
             failure = FetchError(f"HTTP {e.code} from {url}")
             failure.status = e.code
             wait.ask(e.headers)
-            failure.retry_after = wait.left()
-            raise failure from e
+            raise wait.on(failure) from e
         except urllib.error.URLError as e:
             if answered:
                 continue
@@ -814,8 +829,7 @@ def fetch_bytes(
         except ValueError as e:
             # http.client may raise this itself for a Content-Length too long to parse.
             failure = FetchError(f"invalid URL or response header from {url}: {str(e)[:200]}")
-            failure.retry_after = wait.left()
-            raise failure from e
+            raise wait.on(failure) from e
         except http.client.HTTPException as e:
             # A truncated / malformed response body — most often
             # http.client.IncompleteRead when a chunked response is cut off
@@ -839,7 +853,7 @@ def fetch_bytes(
             continue
         except FetchError as e:
             # A reply that can't be used (corrupt, too large) doesn't cancel an earlier wait.
-            e.retry_after = wait.left()
+            wait.on(e)
             raise
         if _looks_like_challenge(
             body.decode("utf-8", "replace"), content_type, expected_json=expects_json
@@ -852,9 +866,8 @@ def fetch_bytes(
         return body, content_type, final_url
     retry_after = wait.left()
     if last_status == 429:
-        raise RateLimited(
-            f"{url} rate-limited after {len(openers)} attempt(s); retry later.",
-            retry_after=retry_after,
+        raise wait.on(
+            RateLimited(f"{url} rate-limited after {len(openers)} attempt(s); retry later.")
         )
     if last_was_block:
         blocked = Blocked(
@@ -864,11 +877,10 @@ def fetch_bytes(
             # Most callers print this message only, so it carries the wait itself.
             + (f" (retry after: {retry_after})" if retry_after else "")
         )
-        blocked.retry_after = retry_after
-        raise blocked
+        raise wait.on(blocked)
     failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
     failure.no_answer = not answered
-    raise failure
+    raise wait.on(failure)
 
 
 def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:
@@ -881,7 +893,8 @@ def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:
 def fetch_json(url: str, **kw):
     kw.setdefault("accept", "application/json,*/*")
     kw.setdefault("expect_json", True)  # an HTML answer here IS a challenge
-    body, content_type, _final = fetch_bytes(url, **kw)
+    wait = _Wait()  # still stands if the reply that ends the attempts is not JSON
+    body, content_type, _final = fetch_bytes(url, _wait=wait, **kw)
     raw = body.decode("utf-8", "replace")
     try:
         return json.loads(raw)
@@ -889,7 +902,7 @@ def fetch_json(url: str, **kw):
         # A challenge that returned HTTP 200 + real-looking length can slip past
         # fetch_bytes; catch it here so it reads as a block, not malformed JSON.
         if _looks_like_challenge(raw, content_type, expected_json=True):
-            raise Blocked(
-                f"{url} returned a non-JSON bot-challenge (blocked, not a dead source)."
+            raise wait.on(
+                Blocked(f"{url} returned a non-JSON bot-challenge (blocked, not a dead source).")
             ) from e
-        raise FetchError(f"invalid JSON from {url}: {e}") from e
+        raise wait.on(FetchError(f"invalid JSON from {url}: {e}")) from e

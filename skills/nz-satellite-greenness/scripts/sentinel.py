@@ -337,6 +337,11 @@ def assess(scene, project_area, min_clear):
                     round(scene["cloud"], 1) if isinstance(scene["cloud"], (int, float)) else None}
 
 
+def off_image(verdict):
+    """How much of the paddock this tile does not show, from 0 to 1."""
+    return 1 if verdict[0] == "outside_image" else verdict[1].get("ground_shares", {}).get("outside_image", 0)
+
+
 def scan(groups, project_area, min_clear, readings, max_images):
     """Check passes in order until enough clear readings are found or the image cap is reached.
 
@@ -347,37 +352,38 @@ def scan(groups, project_area, min_clear, readings, max_images):
         if len(found) >= readings or checked >= max_images or stopped:
             break
         left -= 1
-        verdict, unread = None, []
+        verdicts, unread = [], []
         for scene in group:
             if checked >= max_images:
                 left += 1  # this pass still has a tile that could have shown the paddock
                 break
             checked += 1
             try:
-                verdict = assess(scene, project_area, min_clear)
+                verdicts.append(assess(scene, project_area, min_clear))
             except Unreadable as exc:
                 unread.append(exc)
                 continue
             except SourceError as exc:
                 if not (exc.limited and found):
                     raise
-                stopped, verdict, unread = exc, None, []
+                stopped = exc
                 left += 1  # this pass was not judged
                 break
-            if verdict[0] != "outside_image":
-                break  # a neighbouring tile is only worth trying when this one could not show the paddock
+            if verdicts[-1][0] is None or not off_image(verdicts[-1]):
+                break  # a neighbouring tile is only worth trying when this one could not show the whole paddock
         if stopped:
             break
-        if verdict and verdict[0] is None:
-            found.append(verdict[1])
-        elif unread and (not verdict or verdict[0] == "outside_image"):
-            # A neighbour that misses the paddock excuses nothing: this pass could not be read.
+        if verdicts and verdicts[-1][0] is None:
+            found.append(verdicts[-1][1])
+        elif unread and all(map(off_image, verdicts)):
+            # A neighbour that misses any of the paddock excuses nothing: this pass could not be read.
             unread.sort(key=lambda u: u.record["image"])  # the same answer whichever tile was asked first
             lost += unread
             refused.append({"reason": UNREADABLE, **unread[0].record, "failures": [
                 {"image": u.record["image"], **u.cause.meta, **why(u.cause)} for u in unread]})
         else:
-            refused.append({"reason": verdict[0], **verdict[1]})
+            fullest = min(verdicts, key=off_image)
+            refused.append({"reason": fullest[0], **fullest[1]})
     unreadable = sum(r["reason"] == UNREADABLE for r in refused)
     if refused and not found and unreadable == len(refused):
         raise none_readable(lost)

@@ -304,7 +304,7 @@ def main() -> int:
             try:
                 data = [parse_detail(_fetch(source_url), source_url, retrieved_at)]
             except nzfetch.FetchError as exc:
-                if not str(exc).startswith("HTTP 404 ") or exc.retry_after:  # a wait means an earlier try was limited
+                if not str(exc).startswith("HTTP 404 ") or exc.limited:
                     raise
                 raise LookupError(f"Product Safety has no notice page with the identifier {ident!r}; use search to find it") from exc
         elif args.command == "latest":

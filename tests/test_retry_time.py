@@ -48,16 +48,23 @@ runpy.run_path(sys.argv[0], run_name="__main__")
 
 # The source asks for a wait, then the retry through the proxy fails some other way.
 MIXED = """
-import email.message, io, runpy, sys, urllib.error, urllib.request, urllib.response
+import email.message, io, runpy, sys, time, urllib.error, urllib.request, urllib.response
 seen = set()
+clock, late = time.monotonic, [0]
+time.monotonic = lambda: clock() + late[0]
 def reply(self, request, *args, **kwargs):
     url = getattr(request, "full_url", request)
     if url not in seen:
         seen.add(url)
         raise urllib.error.HTTPError(url, 429, "busy", {"Retry-After": "417"}, io.BytesIO(b""))
-    if "LATER" == "404":
+    if "LATER" == "expired":  # the retry answers after the wait is over
+        late[0] += 418
+    if "LATER" in ("404", "expired"):
         raise urllib.error.HTTPError(url, 404, "missing", {}, io.BytesIO(b""))
     headers = email.message.Message()
+    if "LATER" == "cut-json":
+        headers["Content-Type"] = "application/json"
+        return urllib.response.addinfourl(io.BytesIO(b'{"features":'), headers, url, 200)
     headers["Content-Encoding"] = "gzip"
     return urllib.response.addinfourl(io.BytesIO(bytes.fromhex("1f8b0800000000000003ab")), headers, url, 200)
 urllib.request.OpenerDirector.open = reply
@@ -85,6 +92,13 @@ def waits(value):
 
 
 class RetryTime(unittest.TestCase):
+    def mixed(self, skill, later):
+        with tempfile.TemporaryDirectory() as home:
+            return subprocess.run(
+                [sys.executable, "-c", MIXED.replace("LATER", later), clean_copy(skill, home), *MIXED_COMMANDS.get(skill, COMMANDS[skill]), "--json"],
+                capture_output=True, text=True, timeout=60, check=False, cwd=home,
+                env={**os.environ, "HOME": home, "XDG_CACHE_HOME": home, "FETCH_PROXY": "http://proxy.example:8080", "PROXY_RETRIES": "1"})
+
     def test_the_wait_is_shown_as_text_and_as_json(self):
         def ask(case):
             skill, status, extra = case
@@ -110,19 +124,27 @@ class RetryTime(unittest.TestCase):
     def test_a_different_failure_on_the_retry_keeps_the_wait(self):
         """Regression: 429 with a wait, then a 404 or a corrupt reply, was called missing or lost the wait."""
         def ask(case):
-            skill, later = case
-            with tempfile.TemporaryDirectory() as home:
-                done = subprocess.run(
-                    [sys.executable, "-c", MIXED.replace("LATER", later), clean_copy(skill, home), *MIXED_COMMANDS.get(skill, COMMANDS[skill]), "--json"],
-                    capture_output=True, text=True, timeout=60, check=False, cwd=home,
-                    env={**os.environ, "HOME": home, "XDG_CACHE_HOME": home, "FETCH_PROXY": "http://proxy.example:8080", "PROXY_RETRIES": "1"})
-            return case, done
+            return case, self.mixed(*case)
 
         with ThreadPoolExecutor(4) as pool:
             for case, done in pool.map(ask, [(skill, later) for skill in COMMANDS for later in ("404", "gzip")]):
                 with self.subTest(case=case):
                     self.assertIn(done.returncode, (4, 5, 6), done.stdout + done.stderr)
                     self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), done.stdout + done.stderr)
+
+    def test_a_wait_that_is_over_does_not_turn_a_404_into_a_missing_file(self):
+        """Regression: once the wait had run out, the 404 on the retry was read as "no such notice"."""
+        for skill in ("gns-hazards-nz", "nz-climate-history", "nz-product-recalls"):
+            with self.subTest(skill=skill):
+                done = self.mixed(skill, "expired")
+                said = done.stdout + done.stderr
+                self.assertEqual(done.returncode, 5, said)
+                self.assertNotRegex(said, "not found|not_found|has no hourly file|has no notice page")
+
+    def test_broken_json_on_the_retry_keeps_the_wait(self):
+        """Regression: the reply was read after the attempts were over, and the wait was gone by then."""
+        done = self.mixed("nz-land-layers", "cut-json")
+        self.assertIn("417", waits(json.loads(done.stdout or done.stderr)), done.stdout + done.stderr)
 
 
 if __name__ == "__main__":
