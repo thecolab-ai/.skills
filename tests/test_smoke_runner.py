@@ -220,6 +220,8 @@ metadata:
             "blocked failure and an unlabelled error": (
                 f"[FAIL] live list: {blocked}\nerror: response is missing coordinates", "", 4),
             "unlabelled blocked line and error": (f"{blocked}\nerror: response is missing coordinates", "", 4),
+            "outage repeated below the failure it explains": (
+                f"[FAIL] live rates: upstream unavailable\nnetwork error: rates timed out\n{missing}", "", 4),
             "error below the skip": ("[SKIP] other probe timed out\nparse error: missing coordinates", "", 4),
             "a fault with no error word": ("rows had no coordinates\n[SKIP] other probe timed out", "", 4),
             "one child error for two failed commands": (

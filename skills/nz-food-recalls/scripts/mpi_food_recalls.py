@@ -83,17 +83,19 @@ def _first(sections: dict[str, str], *names: str) -> str | None:
     return None
 
 
-# "7 June 2016: X is recalling ...", "Recalled on 9 June 2026 by X", "Update on 18 February 2020: This recall ..."
+# A notice says who recalled something: "7 June 2016: X is recalling ...",
+# "Recalled on 9 June 2026 by X", "18 February 2020: This recall has been extended ...".
 _RECALL_STATEMENT_RE = re.compile(
-    r"(?:recalled on |updated? (?:on )?)?\d{1,2} (?:January|February|March|April|May|June|July|August|September"
-    r"|October|November|December) 20\d{2}\b",
+    r"\b(?:is|are) recalling \w|^recalled on \d{1,2} \w+ 20\d{2} by \w"
+    r"|\bthis recall has been (?:updated|extended|expanded)\b",
     re.I,
 )
+_DATE_RE = re.compile(r"\b\d{1,2} ?[A-Z][a-z]{2,8} 20\d{2}\b")
 # Row labels in the "Product identification" table used until 2025.
 _PRODUCT_LABELS = (
     "product type", "name of product", "batch", "date marking", "package size", "packaging description", "distribution",
 )
-_PRODUCT_MARK_RE = re.compile(r"\bthis recall\b|\b(?:best before|use by|packed on|batch)\b[^.]{0,60}\d", re.I)
+_PRODUCT_MARK_RE = re.compile(r"\baffected by (?:this|the) recall\b", re.I)
 
 
 def _require_notice(text: str, scoped: str, sections: dict[str, str], source: str) -> None:
@@ -101,7 +103,7 @@ def _require_notice(text: str, scoped: str, sections: dict[str, str], source: st
 
     A maintenance, error or other page can arrive with HTTP 200 and any heading,
     so ask for what only a notice has, never for the absence of maintenance
-    words. All 88 live notices sampled in December 2026, from 2016 to 2026, have
+    words. All 89 live notices read in December 2026, from 2016 to 2026, have
     all four of these.
     """
     canonical = re.search(r'(?i)<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"', text)
@@ -112,13 +114,13 @@ def _require_notice(text: str, scoped: str, sections: dict[str, str], source: st
         raise ValueError(f"MPI page {named}, not the recall notice asked for ({wanted})")
     intro = re.search(r'(?is)<div\b[^>]*\bclass="[^"]*\bstrapline-intro\b[^"]*"[^>]*>(.*?)</div>', scoped)
     statement = clean(intro.group(1)) if intro else ""
-    if not (_RECALL_STATEMENT_RE.match(statement) and re.search(r"\brecall", statement, re.I)):
+    if not (_DATE_RE.search(statement) and _RECALL_STATEMENT_RE.search(statement)):
         raise ValueError("MPI page has no dated recall statement, so it is not a recall notice")
     first_cells = [
         clean(cell).casefold() for cell in re.findall(r"(?is)<tr\b[^>]*>\s*<t[dh]\b[^>]*>(.*?)</t[dh]>", scoped)
     ]
     labels = sum(any(cell.startswith(label) for cell in first_cells) for label in _PRODUCT_LABELS)
-    if labels < 3 and not _PRODUCT_MARK_RE.search(_first(sections, "product information") or ""):
+    if labels < 2 and not _PRODUCT_MARK_RE.search(_first(sections, "product information") or ""):
         raise ValueError("MPI page does not identify a recalled product, so it is not a recall notice")
     if not _first(sections, "consumer advice", "what to do if you bought"):
         raise ValueError("MPI page has no consumer advice, so it is not a recall notice")
@@ -152,7 +154,7 @@ def parse_detail(text: str, source: str, retrieved_at: str) -> dict[str, object]
         "package_and_batch": _first(sections, "batch", "date marking", "package size"),
         "allergen_or_hazard": hazard,
         "distribution": _first(sections, "where the products were sold", "where the product was sold", "distribution"),
-        "consumer_action": _first(sections, "what to do if you bought", "consumer action"),
+        "consumer_action": _first(sections, "what to do if you bought", "consumer action", "consumer advice"),
         "contact": _first(sections, "who to contact", "contact"),
         "source_url": source,
         "retrieved_at": retrieved_at,

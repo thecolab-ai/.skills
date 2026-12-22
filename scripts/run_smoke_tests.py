@@ -190,7 +190,9 @@ def unexplained_failures(streams: tuple[str, ...], exit_code: int, timed_out: bo
             else:
                 loose += outages
                 unlabelled.extend(line.strip() for line in detail if line.strip() and not shows_outage(line))
-            above = bool(outages)
+            # Detail below a failure that already named its outage may repeat it, so
+            # it never excuses the next failure.
+            above = bool(outages) and not (kind == "fail" and shows_outage(head))
         stream_failed = min(no_evidence_below, no_evidence_above, key=len)
         explained = explained or failures > len(stream_failed)
         failed.extend(stream_failed)

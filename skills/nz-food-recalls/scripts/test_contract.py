@@ -149,7 +149,14 @@ def test_generic_headings_do_not_make_a_recall() -> None:
     intro = '<div class="strapline-intro">{}</div>'
     dated = intro.format("22 December 2026: food recalls are being updated.")
     detail = (FIXTURES / "mpi-recall-detail.html").read_text(encoding="utf-8")
+    dated_page = (
+        f"{canonical}<h1>Food recall service maintenance</h1>"
+        + intro.format("<p>22 December 2026: Recall search is undergoing maintenance.</p>")
+        + "<h2>Product information</h2><p>Batch details for 2026 are temporarily unavailable.</p>"
+        "<h2>Consumer advice</h2><p>Please check back after service resumes.</p>"
+    )
     pages = {
+        "dated maintenance page": dated_page,
         "generic headings": f"<h1>Scheduled maintenance</h1>{sections}",
         "same address": f"{canonical}<h1>Food recalls</h1>{sections}",
         "undated intro": f"{canonical}<h1>Food recalls</h1>{intro.format('Food recalls are unavailable.')}{sections}",
@@ -162,6 +169,26 @@ def test_generic_headings_do_not_make_a_recall() -> None:
     for name, page in pages.items():
         code, out, err = recall("example-brand-product", page)
         assert code == 6 and not out and "source_schema_failure" in err, (name, code, out, err)
+
+
+def test_every_wording_of_a_real_notice_parses() -> None:
+    """Intro and product wording seen on live notices from 2016 to 2026."""
+    table = "<table><tr><th>Product type</th><td>Seeds</td></tr><tr><th>Name of product (size)</th><td>X</td></tr></table>"
+    affected = "<h2>Product information</h2><p>X with Best Before 26.04.2027 was affected by this recall.</p>"
+    for intro in (
+        "7 June 2016: X Ltd is recalling a specific batch of its X brand raisins.",
+        "7 June 2016 : Importers are recalling all batches of X.",
+        "Recalled on 9 June 2026 by X Limited.",
+        "Updated on 28 October 2020: This recall has been extended to include an additional product.",
+        "Update on 10 June 2025: This recall has been updated to include X.",
+    ):
+        for product in (table, affected):
+            page = (
+                f'<link rel="canonical" href="{cli.BASE}/x-brand"><h1>X brand</h1><div class="strapline-intro">{intro}</div>'
+                f"{product}<h2>Consumer advice</h2><p>Do not eat it.</p>"
+            )
+            code, out, err = recall("x-brand", page)
+            assert code == 0 and json.loads(out)["data"][0]["consumer_action"] == "Do not eat it.", (intro, err)
 
 
 def test_real_notices_from_2016_and_2026_still_parse() -> None:
@@ -186,6 +213,7 @@ def main() -> int:
     test_recall_rejects_dotdot_and_traversal()
     test_empty_and_blocked_never_read_as_no_recall()
     test_holding_page_is_not_a_recall()
+    test_every_wording_of_a_real_notice_parses()
     test_generic_headings_do_not_make_a_recall()
     test_real_notices_from_2016_and_2026_still_parse()
     print("[PASS] nz-food-recalls parser, scoping, search, traversal, and human output contract tests")

@@ -260,6 +260,9 @@ def _declared_body_length(response) -> int | None:
         if value is not None
         for part in str(value).split(",")
     }
+    longest = max((len(value) for value in declared if value.isdecimal()), default=0)
+    if longest > MAX_CONTENT_LENGTH_DIGITS:
+        raise FetchError(f"implausible Content-Length of {longest} digits")
     declared = {
         value.lstrip("0") or "0" if value and all("0" <= char <= "9" for char in value) else value
         for value in declared
@@ -269,8 +272,6 @@ def _declared_body_length(response) -> int | None:
     value = next(iter(declared), "")
     if not value or not all("0" <= char <= "9" for char in value):
         return None
-    if len(value) > MAX_CONTENT_LENGTH_DIGITS:
-        raise FetchError(f"implausible Content-Length of {len(value)} digits")
     return int(value)
 
 

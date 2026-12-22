@@ -272,7 +272,7 @@ class NzfetchTests(unittest.TestCase):
 
     def test_contradictory_or_implausible_lengths_are_a_typed_failure(self):
         rows = b"id,name\n1,aa\n2,bbb\n"
-        for lengths in (("15", "19"), ("19", "15"), ("15, 19",), ("19", "19", "15"), ("19", "19x"), ("9" * 4400,), ("9" * 19,)):
+        for lengths in (("15", "19"), ("19", "15"), ("15, 19",), ("19", "19", "15"), ("19", "19x"), ("9" * 4400,), ("0" * 4399 + "7",), ("9" * 19,)):
             with self.subTest(lengths=[value[:12] for value in lengths]), local_server(
                 [("Content-Length", value) for value in lengths], rows
             ) as url:
