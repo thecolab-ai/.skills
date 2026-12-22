@@ -615,13 +615,17 @@ def merge_surveys(parts):
 
 def tile_surveys(tile, east, north):
     """Surveys that may have supplied the cell at a point. Also stops the tile passing off a wider date as the cell's."""
+    records = (tile, *tile["cog_assets"])
+    for record in records:
+        del record["latest_data"]
+        record["sheet_latest_data"] = None
     item = fetch_json(tile["source_url"])
     props = item.get("properties", {})
     window = (capture_window(props.get("start_datetime"), props.get("end_datetime"))
               or capture_window(props.get("datetime"), props.get("datetime")))
     mosaic = tile["collection"] == NATIONAL_DEM or bool(links(item, "derived_from"))
-    for record in (tile, *tile["cog_assets"]):
-        del record["latest_data"]
+    for record in records:
+        del record["sheet_latest_data"]
         record["sheet_latest_data" if mosaic else "latest_data"] = window[2] if window else None
     if mosaic:
         return survey_dates(item, (east, north, east, north))
@@ -659,12 +663,17 @@ def point_result(value, lon, lat):
     national = summary["collection"] == NATIONAL_DEM
     east, north = nztm(lon, lat)
     status, elevation, note, parts = "no_tile", None, "No tile in this collection touches the point.", []
-    sampled_part = None
+    sampled_part = undated = None
     for tile in result["tiles"]:
         cog = tile["cog_assets"][0]["url"]
         tile["gdal_command"] = f"gdallocationinfo -valonly -wgs84 {shlex.quote('/vsicurl/' + cog)} {lon} {lat}"
-        part = tile_surveys(tile, east, north)
-        parts.append(part)
+        part = failure = None
+        try:
+            part = tile_surveys(tile, east, north)
+            parts.append(part)
+        except SourceError as exc:  # matters only if this tile holds the cell, or none does
+            failure = exc
+            undated = undated or exc
         if elevation is not None:
             continue
         try:
@@ -676,12 +685,16 @@ def point_result(value, lon, lat):
             note = f"{exc}. Run the supplied GDAL command with GDAL installed; check nodata and the vertical datum."
             continue
         if found is not None:
+            if failure is not None:
+                raise failure
             status, elevation = "sampled", round(found, 3)
             sampled_part = part
             note = "Value of the single source cell that contains the point; no interpolation."
         elif status == "no_tile":
             status = "nodata"
             note = "The tile has no elevation at this point. No coarser map was substituted."
+    if sampled_part is None and undated is not None:
+        raise undated
     surveys, complete = merge_surveys([sampled_part] if sampled_part is not None else parts)
     certain, newest, capture_note = local_capture(status, surveys, complete)
     # The collection's own date is its newest survey anywhere in the country, so it cannot date this cell.

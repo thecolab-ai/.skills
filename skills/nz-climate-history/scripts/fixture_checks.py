@@ -122,7 +122,9 @@ def check_hourly():
     assert coverage["hours_with_an_observation"] == 13  # 15 hours of file, two of them missing
     six = next(row for row in result["hours"] if row["time_utc"] == "2026-10-08T06:00:00Z")
     assert {"mm": 11.0, "period_hours": None, "source_field": "precipitation"} in six["rain_reports"]
-    assert "rain" not in " ".join(result["summary"]) and result["summary"]["wind_gust_ms"]["hours_with_data"] == 0
+    rain = result["summary"]["rain_reports"]
+    assert rain["reports"] and not any("mm" in key or "total" in key for key in rain) and "rain_reports" in coverage["fields_with_hours_missing"], rain
+    assert result["summary"]["wind_gust_ms"]["hours_with_data"] == 0
 
     lines = HOURLY.decode().splitlines()
     names = lines[0].split("|")
@@ -166,6 +168,34 @@ def every_hour(first, last):
     return [first + timedelta(hours=offset) for offset in range(int((last - first).total_seconds() // 3600))]
 
 
+def check_rain_coverage(place, day, times):
+    """Regression: a day with rain reports at only three times was "complete", and --summary said nothing about rain."""
+    def rained(reports):
+        lines = hourly_file(*place, times).decode().splitlines()
+        names = lines[0].split("|")
+        for number, column, code in reports:  # the row's place in the day, the rain field, its quality code
+            row = lines[number].split("|")
+            row[names.index(column)], row[names.index(f"{column}_Quality_Code")] = "1.5", code
+            lines[number] = "|".join(row)
+        result = climate.parse_hourly([("\n".join(lines) + "\n").encode()], place[0], day, day)
+        shown = io.StringIO()
+        with contextlib.redirect_stdout(shown):
+            cli.print_hourly({"station": place[0], "from": day, "to": day, "years_without_a_file": [], **result, "hours": []})
+        return result["coverage"], result["summary"]["rain_reports"], shown.getvalue()
+
+    # Rows fall at 00:00, 00:45, 01:45 and on, so row 8 is 06:45 and row 14 is 12:45.
+    coverage, rain, text = rained([(8, "precipitation_6_hour", "1"), (14, "precipitation_6_hour", "1"), (14, "precipitation_12_hour", "1")])
+    assert coverage["status"] == "partial" and coverage["fields_with_hours_missing"] == ["rain_reports"], coverage
+    assert (rain["reports"], rain["hours_covered"], rain["hours_not_covered"]) == (3, 12.0, 12.0) and "unknown, not zero" in rain["warning"], rain
+    assert "covering 12.0 of its 24.0 hours" in text, text
+    # A period reaching back before the range counts only from its start.
+    assert rained([(2, "precipitation_24_hour", "1")])[1]["hours_covered"] == 0.8
+    # The field with no stated period covers nothing for certain, and a suspect value is not used.
+    _, rain, _ = rained([(8, "precipitation", "1"), (14, "precipitation_6_hour", "3")])
+    assert (rain["reports"], rain["reports_without_a_stated_period"], rain["hours_covered"], rain["values_not_used"]) == (1, 1, 0.0, 1), rain
+    assert "not dry" in rained([])[1]["warning"]
+
+
 def check_hour_counts():
     """Regression: a Chatham day counted 25 observed hours of 24, and -1 hours without data."""
     chatham = ("NZM00093986", "-43.95", "-176.5667")
@@ -177,7 +207,10 @@ def check_hour_counts():
     assert result["time_zone"] == "Pacific/Chatham" and result["hours"][-1]["time_local"] == "2026-12-22T23:45+13:45"
     coverage, temperature = result["coverage"], result["summary"]["temperature_c"]
     assert (coverage["hours_in_range"], coverage["hours_with_an_observation"]) == (24, 24), coverage
-    assert (temperature["hours_with_data"], temperature["hours_without_data"], coverage["status"]) == (24, 0, "complete"), temperature
+    # Every weather value is there each hour, but no report says what rain fell.
+    assert (temperature["hours_with_data"], temperature["hours_without_data"], coverage["status"]) == (24, 0, "partial"), temperature
+    assert coverage["fields_with_hours_missing"] == ["rain_reports"], coverage
+    check_rain_coverage(chatham, day, times)
     # One missing report leaves one hour without data, wherever the clocks stand.
     gappy = climate.parse_hourly([hourly_file(*chatham, times[:5] + times[6:])], chatham[0], day, day)
     assert gappy["summary"]["temperature_c"]["hours_without_data"] == 1 and gappy["coverage"]["status"] == "partial"
@@ -189,11 +222,11 @@ def check_hour_counts():
         row[names.index("wind_speed")] = ""
         lines[number] = "|".join(row)
     windless = climate.parse_hourly([("\n".join(lines) + "\n").encode()], chatham[0], day, day)
-    assert windless["coverage"]["status"] == "partial" and windless["coverage"]["fields_with_hours_missing"] == ["wind_speed_ms"], windless["coverage"]
+    assert windless["coverage"]["status"] == "partial" and windless["coverage"]["fields_with_hours_missing"] == ["wind_speed_ms", "rain_reports"], windless["coverage"]
     shown = io.StringIO()
     with contextlib.redirect_stdout(shown):
         cli.print_hourly({"station": chatham[0], "from": day, "to": day, "years_without_a_file": [], **windless})
-    assert "Hours missing for: wind_speed_ms" in shown.getvalue() and "wind_speed_ms: 22 of 24 hours" in shown.getvalue(), shown.getvalue()
+    assert "Hours missing for: wind_speed_ms, rain_reports" in shown.getvalue() and "wind_speed_ms: 22 of 24 hours" in shown.getvalue(), shown.getvalue()
     # Daylight saving starts on 27 September 2026 (23 hours) and ends on 5 April 2026 (25 hours).
     for station, lat, lon, zone in ((DUNEDIN, "-45.9167", "170.1833", "Pacific/Auckland"), (*chatham, "Pacific/Chatham")):
         for change, length in ((date(2026, 9, 27), 23), (date(2026, 4, 5), 25)):
@@ -204,7 +237,8 @@ def check_hour_counts():
             result = climate.parse_hourly([hourly_file(station, lat, lon, every_hour(first, last))], station, change, change)
             coverage, temperature = result["coverage"], result["summary"]["temperature_c"]
             assert (coverage["hours_in_range"], coverage["hours_with_an_observation"]) == (length, length), (station, change, coverage)
-            assert (temperature["hours_without_data"], coverage["status"]) == (0, "complete"), (station, change, temperature)
+            assert (temperature["hours_without_data"], coverage["fields_with_hours_missing"]) == (0, ["rain_reports"]), (station, change, temperature)
+            assert result["summary"]["rain_reports"]["hours_not_covered"] == length, (station, change, result["summary"]["rain_reports"])
 
 
 def check_stations():

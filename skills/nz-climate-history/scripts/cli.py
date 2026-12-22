@@ -241,6 +241,12 @@ def print_hourly(record: dict) -> None:
     if record["years_without_a_file"]:
         print(f"  NOAA has no file for: {', '.join(map(str, record['years_without_a_file']))}")
     for name, entry in record["summary"].items():
+        if name == "rain_reports":
+            print(f"  rain: {entry['reports']} reports, {entry['reports_without_a_stated_period']} without a stated period"
+                  + (f", {entry['values_not_used']} suspect values not used" if entry["values_not_used"] else ""))
+            if entry.get("warning"):
+                print(f"    {entry['warning']}")
+            continue
         parts = [f"{entry['hours_with_data']} of {coverage['hours_in_range']} hours"]
         parts += [f"{label} {entry[label]['value']} at {entry[label]['time_local']}" for label in ("lowest", "highest") if label in entry]
         if entry["values_not_used"]:

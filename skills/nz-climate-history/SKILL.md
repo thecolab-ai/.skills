@@ -59,6 +59,10 @@ python3 skills/nz-climate-history/scripts/cli.py hourly --station NZM00093831 --
   day, about midday to midday NZ time. Use `hourly` for "overnight" or "that evening".
 - **Never add hourly rain reports together.** They cover overlapping periods, so the
   CLI gives no hourly rain total.
+- **Say how much of the time hourly rain covers.** `summary.rain_reports` counts the
+  reports and the hours their stated periods cover. Many stations report rain only
+  every six hours, so `status` is often `partial` for rain alone; see
+  `fields_with_hours_missing`. Hours not covered are unknown, not dry.
 - Units: mm, °C, metres per second, hPa. Hourly rows have UTC and local time.
 
 These records come from reports NZ stations share internationally. The official

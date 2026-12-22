@@ -278,6 +278,29 @@ def read_hourly(body: bytes, station: str, start: date, end: date) -> dict[str, 
     return {"name": name, "zone_name": zone_name, "first": first, "last": last, "observations": observations}
 
 
+def rain_coverage(observations: dict[datetime, dict[str, Any]], first: datetime, last: datetime) -> dict[str, Any]:
+    """How much of the range the rain reports speak for. Each covers the hours up to its own time, and they overlap."""
+    reports = [(time, report["period_hours"]) for time in sorted(observations) for report in observations[time]["rain_reports"]]
+    covered, reached = timedelta(0), first
+    for begin, end in sorted((time - timedelta(hours=hours), time) for time, hours in reports if hours):
+        covered += max(end - max(begin, reached), timedelta(0))
+        reached = max(reached, end)
+    missing = round((last - first - covered).total_seconds() / 3600, 1)
+    entry: dict[str, Any] = {
+        "reports": len(reports),
+        "reports_without_a_stated_period": sum(not hours for _, hours in reports),
+        "hours_covered": round(covered.total_seconds() / 3600, 1),
+        "hours_not_covered": missing,
+        "values_not_used": sum(item["field"] in RAIN_PERIODS for row in observations.values() for item in row.get("reported_but_not_used", [])),
+    }
+    if not reports:
+        entry["warning"] = "No usable rain report in this range. That means unknown, not dry"
+    elif missing:
+        entry["warning"] = (f"The rain reports timed in this range state periods covering {entry['hours_covered']} of its "
+                            f"{round((last - first).total_seconds() / 3600, 1)} hours. Rain in the other {missing} is unknown, not zero")
+    return entry
+
+
 def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: date) -> dict[str, Any]:
     """The years' files as one record."""
     observations = {time: row for file in files for time, row in file["observations"].items()}
@@ -306,6 +329,9 @@ def join_hourly(files: list[dict[str, Any]], station: str, start: date, end: dat
     # A calm hour has no direction and a quiet one no gust, so those two never make a record partial.
     short = [output for output, entry in summary.items()
              if entry["hours_without_data"] and output not in ("wind_from_direction_deg", "wind_gust_ms")]
+    summary["rain_reports"] = rain = rain_coverage(observations, first, last)
+    if rain["hours_not_covered"]:
+        short.append("rain_reports")
     days = [(start + timedelta(days=offset)).isoformat() for offset in range((end - start).days + 1)]
     return {
         "name": name,

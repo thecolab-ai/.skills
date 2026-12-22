@@ -12,7 +12,7 @@ import tempfile
 import tracemalloc
 import zlib
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import boundary
 import cli
@@ -297,6 +297,29 @@ def checks(auckland_dem, offline):
         if latest is None:
             check("dates are incomplete" in record["local_capture_note"] and record["local_capture_note"] in text,
                   "an undated sampled tile has an uncertainty reason")
+
+    # Regression: a neighbour tile whose dates could not be read stopped the answer, though another tile held the cell.
+    tiles = [{"id": name, "collection": region, "source_url": f"{base}a/own/{name}.json", "latest_data": newest,
+              "cog_assets": [{"url": f"{base}{name}.tiff", "latest_data": newest}]} for name in ("BA31", "BA32")]
+
+    def beside(down, heights):
+        def item(url):
+            if any(name in url for name in down):
+                raise cli.SourceError("network error: down", 5)
+            return {"properties": new, "links": []}
+        with patch.object(cli, "fetch_json", side_effect=item), patch.object(cli, "collection_url", return_value=base), \
+                patch.object(cli, "collection_summary", return_value={**summary, "collection": region}), \
+                patch.object(cli, "find_tiles", return_value={"tiles": copy.deepcopy(tiles), "latest_data": newest}), patch.object(dem, "Cog") as cog:
+            cog.side_effect = lambda url: Mock(value=lambda east, north: heights[url[-9:-5]])
+            return cli.point_result(region, 174.72, -36.9)
+
+    # The collection itself is read first, so only the tiles' own files are down here.
+    for down, heights, at in ((["BA32"], {"BA31": 5.0, "BA32": None}, 1), (["BA31"], {"BA31": None, "BA32": 6.0}, 0)):
+        record = beside(down, heights)
+        check(record["elevation"] in (5.0, 6.0) and record["latest_data"] == newest and record["local_capture_certain"], "a neighbour's unread dates do not stop the answer")
+        check("latest_data" not in record["tiles"][at] and record["tiles"][at]["sheet_latest_data"] is None, "the unread tile gives no date")
+    fails(lambda: beside(["BA31"], {"BA31": 5.0, "BA32": None}), 5, "the tile that holds the cell must be dated")
+    fails(lambda: beside(["BA32"], {"BA31": None, "BA32": None}), 5, "with no height anywhere every tile must be dated")
 
     # Point elevation: read, missing, unsupported and unreachable are four different answers.
     class Fake:
