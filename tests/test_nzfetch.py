@@ -270,6 +270,21 @@ class NzfetchTests(unittest.TestCase):
         # The other way round, the reply that came through the proxy counts.
         self.assertEqual(attempt(TimeoutError("timed out"), http_error(429, "60")).retry_after, "60")
 
+    @mock.patch("nzfetch.urllib.request.build_opener")
+    @mock.patch("nzfetch.urllib.request.urlopen")
+    def test_a_later_block_keeps_an_earlier_wait(self, urlopen, build_opener):
+        """Regression: 429 with a wait, then a 403 through the proxy, lost the wait."""
+        os.environ["FETCH_PROXY"] = "http://proxy.example:8080"
+        os.environ["PROXY_RETRIES"] = "1"
+        challenge = FakeResponse(b"<html>Checking your browser - Incapsula</html>", "text/html")
+        for later, kind in ((http_error(403), nzfetch.Blocked), (challenge, nzfetch.Blocked), (http_error(503), nzfetch.FetchError)):
+            urlopen.side_effect = [http_error(429, "417")]
+            build_opener.return_value.open.side_effect = [later]
+            with self.assertRaises(kind) as caught:
+                nzfetch.fetch_bytes("https://example.test/data")
+            self.assertEqual(caught.exception.retry_after, "417")
+            self.assertEqual(nzfetch.error_text(caught.exception).count("retry after: 417"), 1)
+
     def test_a_stalled_body_still_counts_as_an_answer(self):
         """Regression: headers arrived and the body stalled, but the source was called unreachable."""
         with local_server([("Content-Length", "20")], b"partial", stall=1.5) as url:

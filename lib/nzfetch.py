@@ -141,7 +141,8 @@ class FetchError(Exception):
 
 def error_text(exc: FetchError) -> str:
     """The message with any wait the source asked for, for errors shown as plain text."""
-    return f"{exc} (retry after: {exc.retry_after})" if exc.retry_after else str(exc)
+    wait = f"(retry after: {exc.retry_after})" if exc.retry_after else ""
+    return str(exc) if wait in str(exc) else f"{exc} {wait}"
 
 
 class ResponseTooLarge(FetchError):
@@ -734,19 +735,14 @@ def fetch_bytes(
                 last = f"HTTP {e.code}"
                 last_status = e.code
                 last_was_block = True
-                retry_after = (
-                    e.headers.get("Retry-After")
-                    if e.code == 429 and e.headers is not None
-                    else None
-                )
-                if e.code != 429:
-                    last_retry_after = None
-                elif retry_after is not None:
-                    last_retry_after = retry_after
+                # A wait the source asked for still stands when a later attempt is blocked.
+                asked = e.headers.get("Retry-After") if e.headers is not None else None
+                last_retry_after = asked if asked is not None else last_retry_after
                 continue
             failure = FetchError(f"HTTP {e.code} from {url}")
             failure.status = e.code
-            failure.retry_after = e.headers.get("Retry-After") if e.headers is not None else None
+            asked = e.headers.get("Retry-After") if e.headers is not None else None
+            failure.retry_after = asked if asked is not None else last_retry_after
             raise failure from e
         except urllib.error.URLError as e:
             if answered:
@@ -799,7 +795,6 @@ def fetch_bytes(
             answered = True
             last = "bot-challenge interstitial"
             last_status = None
-            last_retry_after = None
             last_was_block = True
             continue  # rotate and retry
         return body, content_type, final_url
@@ -809,11 +804,15 @@ def fetch_bytes(
             retry_after=last_retry_after,
         )
     if last_was_block:
-        raise Blocked(
+        blocked = Blocked(
             f"{url} blocked after {len(openers)} attempt(s) ({last}). The public source is "
             f"blocking this network; use an official fallback or configure FETCH_PROXY "
             f"for bounded proxy retries."
+            # Most callers print this message only, so it carries the wait itself.
+            + (f" (retry after: {last_retry_after})" if last_retry_after else "")
         )
+        blocked.retry_after = last_retry_after
+        raise blocked
     failure = FetchError(f"{url} unavailable after {len(openers)} attempt(s) ({last})")
     failure.no_answer = not answered
     raise failure

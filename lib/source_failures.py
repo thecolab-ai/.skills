@@ -40,7 +40,8 @@ def describe(exc: Any) -> dict[str, Any]:
 def with_wait(entry: dict[str, Any]) -> str:
     """One failed source for a text answer: its message and any retry time."""
     wait = entry.get("retry_after")
-    return entry["error"] + (f" (retry after: {wait})" if wait else "")
+    text = f" (retry after: {wait})" if wait else ""
+    return entry["error"] if text in entry["error"] else entry["error"] + text
 
 
 def ranked(failures: list[tuple[str, Any]]) -> list[tuple[str, Any]]:

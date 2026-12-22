@@ -1515,7 +1515,7 @@
     },
     {
       "name": "geonet-nz",
-      "description": "Query GeoNet New Zealand public earthquake, volcano alert, GeoNet news, and Tilde sensor endpoints through a lightweight no-login CLI. Use when the task involves recent NZ earthquakes (\"was that an earthquake?\", MMI-filtered quakes), earthquake detail by publicID, how many people reported feeling a quake and how strongly, volcanic alert levels, volcanic activity bulletins, GeoNet public geohazard updates, coastal tsunami gauge water heights, or DART deep-ocean buoy readings. Leaves out quakes GeoNet has withdrawn. Covers recent quakes only, not earthquake history by place or date. Read-only; no authentication required.",
+      "description": "Query GeoNet New Zealand public earthquake, volcano alert, GeoNet news, and Tilde sensor endpoints through a lightweight no-login CLI. Use when the task involves recent NZ earthquakes ('was that an earthquake?', MMI-filtered quakes), earthquake detail by publicID, how many people reported feeling a quake and how strongly, volcanic alert levels, volcanic activity bulletins, GeoNet public geohazard updates, coastal tsunami gauge water heights, or DART deep-ocean buoy readings. Leaves out quakes GeoNet has withdrawn. Covers recent quakes only, not earthquake history by place or date. Read-only; no authentication required.",
       "path": "skills/geonet-nz",
       "category": "environment",
       "source_owner": "GeoNet",

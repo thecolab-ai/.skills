@@ -105,6 +105,21 @@ def look(point, project, start, end, args, readings):
     return result
 
 
+def gaps(found, last=""):
+    """What stops these readings being every clear view, in words, or an empty list."""
+    waits = [with_wait(f) for r in found["refused"] for f in r.get("failures", []) if f.get("retry_after")]
+    out = []
+    if found["passes_unreadable"]:
+        out.append(f"{found['passes_unreadable']} satellite pass(es) could not be read" + (f": {waits[0]}" if waits else ""))
+    if found["passes_unusable"]:
+        out.append(f"{found['passes_unusable']} clear pass(es) had unusable pixel values")
+    if found.get("stopped_by"):
+        out.append(f"{found['passes_unchecked']} older pass(es) were not checked because the source asked us to stop: {with_wait(found['stopped_by'])}")
+    elif found["stopped_early"]:
+        out.append(f"{found['passes_unchecked']} older pass(es) were not checked: the --max-images cap was reached")
+    return out
+
+
 def finish(results, readings, described, args, extra):
     newest = max((r["acquired_at"] for r in readings), default=None)
     meta = {**source_meta(newest), "area": described, "min_clear_share": args.min_clear, "limits": LIMITS, **extra}
@@ -132,9 +147,11 @@ def latest(args):
     readings = result.pop("readings")
     for reading in readings:
         reading["days_before_end_date"] = (end - date.fromisoformat(reading["nz_date"])).days
-    result.pop("passes_unchecked") if readings else None  # older passes are irrelevant once one is found
-    if readings and result["passes_unreadable"]:
-        result["warning"] = "A newer image could not be read, so this may not be the latest clear view."
+    if readings and gaps(result):
+        result["warning"] = f"A newer image could not be used, so this may not be the latest clear view: {'; '.join(gaps(result))}."
+    if readings:  # older passes are irrelevant once one is found
+        result.pop("passes_unchecked")
+        result.pop("stopped_early")
     return finish(readings, readings, described, args, result)
 
 
@@ -148,8 +165,8 @@ def history(args):
     result["truncated"] = result["passes_unchecked"] > 0
     if result["truncated"]:
         result["warning"] = "Older images in this period were not checked. Shorten the period or raise --limit or --max-images."
-    if readings and result["passes_unreadable"]:
-        result["warning"] = " ".join(filter(None, [result.get("warning"), f"{result['passes_unreadable']} satellite pass(es) could not be read, so clear views may be missing."]))
+    if readings and gaps(result):
+        result["warning"] = " ".join(filter(None, [result.get("warning"), f"INCOMPLETE, clear views may be missing: {'; '.join(gaps(result))}."]))
     return finish(readings, readings, described, args, result)
 
 
@@ -187,6 +204,8 @@ def compare_years(args):
             rows.append({**window, "status": "could_not_check", "readings": [], "error": {**exc.meta, **describe(exc)}})
             continue
         answered = True
+        if "stopped_by" in found:  # do not ask again for the other years
+            limited = sentinel.SourceError(found["stopped_by"]["error"], found["stopped_by"]["code"], found["stopped_by"].get("retry_after"), limited=True)
         readings = found["readings"]
         everything += readings
         middle = round(sentinel.median(sorted(r["ndvi_median"] for r in readings)), 3) if readings else None
@@ -200,7 +219,7 @@ def compare_years(args):
         raise sentinel.SourceError(f"no year could be checked: {message}", code, retry_after, meta={
             **first.meta, "years_not_checked": [{"year": int(year), **exc.meta, **describe(exc)} for year, exc in ranked(failures)]})
     return finish(rows, everything, described, args, {
-        "partial": bool(failures) or any(row.get("passes_unreadable") for row in rows),
+        "partial": bool(failures) or any(gaps(row) for row in rows if "refused" in row),
         "comparison": "ndvi is the median of the clear readings in the same calendar window of each year; "
                       "change_from_latest_year is that year minus the latest year"})
 
@@ -246,8 +265,8 @@ def show(result, command):
                   + "".join(f"; {r['nz_date']} {r['reason'].replace('_', ' ')}" for r in row.get("refused", []))))
             for r in row["readings"]:
                 print("  " + line(r))
-            if row["readings"] and row["passes_unreadable"]:
-                print(f"  INCOMPLETE: {row['passes_unreadable']} satellite pass(es) could not be read, so this figure may miss clear views")
+            if "refused" in row and gaps(row):
+                print(f"  INCOMPLETE, so this year may miss clear views: {'; '.join(gaps(row))}")
     else:
         for r in result["results"]:
             print(line(r))
@@ -259,7 +278,7 @@ def show(result, command):
                        meta["passes_unreadable"] and f"{meta['passes_unreadable']} could not be read"]))}[meta["status"]]
                   + f" from {meta['from_date']} to {meta['to_date']}.")
         for r in meta["refused"]:
-            print(f"  not used: {r['nz_date']}  {r['reason'].replace('_', ' ')}  {r['image']}")
+            print(f"  not used: {r['nz_date']}  {r['reason'].replace('_', ' ')}  {r['image']}" + "".join(f"  {with_wait(f)}" for f in r.get("failures", [])[:1] if f.get("retry_after")))
         if meta.get("warning"):
             print(meta["warning"])
     print(f"{meta['limits']}\nSource: {meta['source_url']}  {meta.get('attribution', '')}  Retrieved {meta['retrieved_at']}")

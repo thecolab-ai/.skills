@@ -52,11 +52,11 @@ class RetryTime(unittest.TestCase):
                     env={**env, "HOME": home, "XDG_CACHE_HOME": home})
             return case, done
 
-        cases = [(skill, status, extra) for skill in COMMANDS for status in (429, 503) for extra in ((), ("--json",))]
+        cases = [(skill, status, extra) for skill in COMMANDS for status in (403, 429, 503) for extra in ((), ("--json",))]
         with ThreadPoolExecutor(4) as pool:
             for case, done in pool.map(ask, cases):
                 with self.subTest(case=case):
-                    self.assertEqual(done.returncode, 4 if case[1] == 429 else 5, done.stdout + done.stderr)
+                    self.assertEqual(done.returncode, 5 if case[1] == 503 else 4, done.stdout + done.stderr)
                     self.assertIn("417", done.stdout + done.stderr)
 
 

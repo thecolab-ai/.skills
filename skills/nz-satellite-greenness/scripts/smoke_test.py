@@ -303,7 +303,7 @@ def fixture_checks():
             raise sentinel.Unreadable({"image": scene["id"], "nz_date": "2026-12-14"}, sentinel.SourceError("network error: down", 5))
         return assessed(scene, *rest)
     for search, judge, wanted, words in ((changed, assessed, "could_not_check", "COULD NOT CHECK"),
-                                         (fake_search, missed, "no_images", "INCOMPLETE: 1 satellite pass(es)")):
+                                         (fake_search, missed, "no_images", "miss clear views: 1 satellite pass(es)")):
         texts = []
         for extra in (["--json"], []):
             out = io.StringIO()
@@ -316,6 +316,45 @@ def fixture_checks():
         check(part["meta"]["partial"] and part["results"][0]["ndvi"] is not None and part["results"][1]["status"] == wanted,
               "the comparison says it is partial")
         check(words in texts[1], "the text says so too")
+
+    # Regression: these answers looked complete, or lost the wait or the readings already made.
+    def ask(judge, *argv):
+        texts = []
+        for extra in (["--json"], []):
+            out, err = io.StringIO(), io.StringIO()
+            with images(), patch.object(sentinel, "search", side_effect=fake_search), patch.object(sentinel, "assess", side_effect=judge), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                check(cli.main([argv[0], "--lon", "171.75", "--lat", "-43.9", *argv[1:], *extra]) == 0, f"{argv[0]} still answers")
+            texts.append(out.getvalue())
+        return json.loads(texts[0]), texts[1]
+    until = ("--to", "2026-12-15")
+    data, text = ask(assessed, "latest", *until)
+    check("1 clear pass(es) had unusable pixel values" in text and "may not be the latest" in data["meta"]["warning"], "latest says a newer clear pass was unusable")
+    data, text = ask(assessed, "compare-years", *until, "--years", "1")
+    check(data["meta"]["partial"] and "INCOMPLETE" in text and "unusable pixel values" in text, "a year with an unusable clear pass is incomplete")
+
+    def waits(scene, *rest):
+        if scene["id"] == CLAMPED["item"]["id"]:
+            raise sentinel.Unreadable({"image": scene["id"], "nz_date": "2026-12-14"}, sentinel.SourceError("network error: down", 5, "417"))
+        return assessed(scene, *rest)
+    for argv in (("latest", *until), ("history", "--from", "2026-11-01", *until), ("compare-years", *until, "--years", "1")):
+        check("retry after: 417" in ask(waits, *argv)[1], f"{argv[0]} shows the wait beside a partial answer")
+
+    def limited_after_one(scene, *rest):
+        if scene["id"] == GOOD["item"]["id"]:
+            raise sentinel.SourceError("network error: rate limited", 4, "417", limited=True)
+        return None, {**assessed(sentinel.describe(GOOD["item"]), *rest)[1], "image": scene["id"]}
+    data, text = ask(limited_after_one, "history", "--from", "2026-11-01", *until)
+    check(len(data["results"]) == 1 and data["meta"]["passes_unchecked"] == 1 and data["meta"]["truncated"]
+          and "asked us to stop" in text and "retry after: 417" in text, "readings made before a 429 are kept")
+    data, text = ask(limited_after_one, "compare-years", *until, "--years", "1")
+    check(data["meta"]["partial"] and data["results"][0]["ndvi"] is not None and data["results"][1]["status"] == "could_not_check"
+          and data["results"][1]["error"]["retry_after"] == "417" and "retry after: 417" in text, "later years are not asked for after a 429")
+    one = lambda scene, *rest: (None, {**assessed(sentinel.describe(GOOD["item"]), *rest)[1], "image": scene["id"]})
+    data, text = ask(one, "compare-years", *until, "--years", "1", "--max-images", "1")
+    check(data["meta"]["partial"] and "--max-images cap was reached" in text, "a year cut short by the image cap says so")
+    data, text = ask(one, "compare-years", *until, "--years", "1", "--limit", "1")
+    check(not data["meta"]["partial"] and "INCOMPLETE" not in text, "stopping at the readings asked for is complete")
     text = json.dumps(result)
     check("2026" in result["meta"]["attribution"] and "kg" not in text, "attribution is given and nothing is converted to feed")
     return passed

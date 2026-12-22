@@ -55,7 +55,7 @@ def _fetch(call, url, **options):
     except nzfetch.RateLimited as exc:
         raise SourceError(f"network error: rate limited by {url}", 4, exc.retry_after, url=url, limited=True) from exc
     except nzfetch.Blocked as exc:
-        raise SourceError(f"network error: blocked by {url}", 4, url=url) from exc
+        raise SourceError(f"network error: blocked by {url}", 4, exc.retry_after, url=url) from exc
     except nzfetch.ResponseTooLarge as exc:
         raise SourceError(f"Source returned more data than asked for: {url}", url=url) from exc
     except nzfetch.FetchError as exc:
@@ -338,10 +338,13 @@ def assess(scene, project_area, min_clear):
 
 
 def scan(groups, project_area, min_clear, readings, max_images):
-    """Check passes in order until enough clear readings are found or the image cap is reached."""
-    found, refused, lost, checked, left = [], [], [], 0, len(groups)
+    """Check passes in order until enough clear readings are found or the image cap is reached.
+
+    If the source asks us to slow down part-way, the readings already checked are kept.
+    """
+    found, refused, lost, checked, left, stopped = [], [], [], 0, len(groups), None
     for group in groups:
-        if len(found) >= readings or checked >= max_images:
+        if len(found) >= readings or checked >= max_images or stopped:
             break
         left -= 1
         verdict, unread = None, []
@@ -355,8 +358,16 @@ def scan(groups, project_area, min_clear, readings, max_images):
             except Unreadable as exc:
                 unread.append(exc)
                 continue
+            except SourceError as exc:
+                if not (exc.limited and found):
+                    raise
+                stopped, verdict, unread = exc, None, []
+                left += 1  # this pass was not judged
+                break
             if verdict[0] != "outside_image":
                 break  # a neighbouring tile is only worth trying when this one could not show the paddock
+        if stopped:
+            break
         if verdict and verdict[0] is None:
             found.append(verdict[1])
         elif unread and (not verdict or verdict[0] == "outside_image"):
@@ -371,6 +382,8 @@ def scan(groups, project_area, min_clear, readings, max_images):
     if refused and not found and unreadable == len(refused):
         raise none_readable(lost)
     return {"readings": found, "refused": refused, "images_checked": checked, "passes_unchecked": left,
-            "passes_unreadable": unreadable, "status": "clear" if found else "no_images" if not groups
+            "passes_unreadable": unreadable, "passes_unusable": sum(r["reason"] in NOT_A_VIEW_PROBLEM for r in refused),
+            "stopped_early": bool(left) and len(found) < readings,
+            **({"stopped_by": {**stopped.meta, **why(stopped)}} if stopped else {}), "status": "clear" if found else "no_images" if not groups
             else "partial" if left or unreadable
             else "no_usable_image" if any(r["reason"] in NOT_A_VIEW_PROBLEM for r in refused) else "no_clear_image"}

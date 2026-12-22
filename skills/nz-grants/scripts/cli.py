@@ -145,8 +145,10 @@ def class4_csv_url(timeout: int = DEFAULT_TIMEOUT) -> tuple[str, list[dict[str, 
         if csv_resources:
             csv_resources.sort(key=lambda r: (r.get("last_modified") or r.get("created") or "", r.get("name") or ""), reverse=True)
             return str(csv_resources[0].get("url") or CLASS4_FALLBACK_CSV), resources, package_url
-    except UpstreamUnavailable:
-        pass
+    except UpstreamUnavailable as exc:
+        # The fallback file is on the same host, so a wait it asked for applies to that too.
+        if getattr(exc.__cause__, "retry_after", None):
+            raise
     return CLASS4_FALLBACK_CSV, resources, package_url
 
 

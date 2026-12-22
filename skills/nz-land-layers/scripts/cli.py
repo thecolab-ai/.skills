@@ -80,7 +80,7 @@ def fetch(call, url, **options):
     except nzfetch.RateLimited as exc:
         raise SourceError("network error: rate limited by the source", 4, exc.retry_after) from exc
     except nzfetch.Blocked as exc:
-        raise SourceError("network error: blocked by the source", 4) from exc
+        raise SourceError("network error: blocked by the source", 4, exc.retry_after) from exc
     except nzfetch.ResponseTooLarge as exc:
         raise SourceError("Source ignored the size limit or byte range") from exc
     except nzfetch.FetchError as exc:
