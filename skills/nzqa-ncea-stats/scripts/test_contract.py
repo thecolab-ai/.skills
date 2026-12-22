@@ -61,6 +61,29 @@ class NceaTests(unittest.TestCase):
         self.assertEqual(level_one["results"][0]["students_counted"], "students entered for 80 or more credits")
         self.assertTrue(any("Do not compare" in w for w in level_one["meta"]["warnings"]))
 
+    def test_missing_years_are_said(self):
+        # Regression: a year with no row was left out without a word. These files hold only some years.
+        for argv, words in (
+            (["attainment", "--level", "2", "--region", "northland"], "Northland, Year 12 (2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024)"),
+            (["attainment", "--level", "2", "--region", "northland", "--year", "2020"], None),
+            (["subject", "physics"], "was not offered, was renamed"),
+        ):
+            code, data = run(argv)
+            gaps = [w for w in data["meta"].get("warnings", []) if w.startswith("INCOMPLETE")]
+            if words:
+                self.assertEqual((code, data["meta"]["complete"]), (0, False), argv)
+                self.assertIn(words, gaps[0])
+        code, data = run(["attainment", "--level", "2", "--region", "northland", "--year", "2025"])
+        self.assertEqual((code, data["meta"]["complete"]), (0, True), data["meta"])
+
+        def drop(files):
+            for name, rows in files.items():
+                if name.startswith("Enrolment") and "Region" in "".join(rows[0]):
+                    rows[:] = [rows[0], *(r for r in rows[1:] if not ("Northland" in r and "2025" in r))]
+        data = run(["attainment", "--level", "2", "--region", "northland", "--year", "2025"], drop)[1]
+        self.assertEqual((data["results"], data["meta"]["complete"]), ([], False), data["meta"])
+        self.assertIn("Northland, Year 12 (2025)", " ".join(data["meta"]["warnings"]))
+
     def test_similar_subjects_are_kept_apart_but_mentioned(self):
         data = run(["subject", "physics"])[1]
         self.assertEqual({r["subject"] for r in data["results"]}, {"Physics"})

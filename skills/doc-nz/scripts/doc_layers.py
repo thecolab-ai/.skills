@@ -256,7 +256,12 @@ def leading_int(value: Any) -> int | None:
 
 def covering(service: str, features: list[dict[str, Any]], near: tuple[float, float] | None) -> set[Any]:
     """Which of these areas the point is in. DOC's server decides, because the outlines we fetch are simplified by about 10 metres."""
-    return {f["attributes"].get("OBJECTID") for f in query_layer(service, near=near)} if features and near is not None else set()
+    if not features or near is None:
+        return set()
+    found = [feature["attributes"] for feature in query_layer(service, near=near)]
+    for attributes in found:
+        need(attributes, "OBJECTID")
+    return {attributes["OBJECTID"] for attributes in found}
 
 
 def add_inside(record: dict[str, Any], key: str, inside: set[Any]) -> None:

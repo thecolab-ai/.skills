@@ -227,6 +227,17 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
     return products
 
 
+def switched_off(tag: str) -> bool:
+    """Is this button or link disabled? Odoo uses the attribute on buttons, and a class or aria-disabled on links."""
+    classes = re.search(r"""\sclass=(["'])(.*?)\1""", tag, re.DOTALL)
+    names = re.sub(r"""(["']).*?\1""", "", tag, flags=re.DOTALL)
+    return bool(
+        re.search(r"\sdisabled(?=[\s=/>])", names, re.I)
+        or re.search(r"""\saria-disabled=["']?true\b""", tag, re.I)
+        or (classes and "disabled" in classes.group(2).split())
+    )
+
+
 def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any]:
     title_match = re.search(r'<h1 class="h3[^"]*">([^<]+)</h1>', html, re.DOTALL)
     product_id_match = re.search(r'<input[^>]*name="product_id"[^>]*value="(\d+)"', html, re.DOTALL)
@@ -258,7 +269,9 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
     # The page footer always holds an "Add to Cart" bar, so only the main control counts.
     # It shows the item can be ordered; the page does not publish a stock level.
     # Without that control the page still does not say "sold out", so stock is unknown.
-    available = True if re.search(r'<(?:a|button)\b[^>]*\bid="add_to_cart"', html) else None
+    # A control that is switched off means it cannot be ordered now.
+    control = re.search(r'<(?:a|button)\b[^>]*\bid="add_to_cart"[^>]*>', html)
+    available = None if control is None else not switched_off(control.group(0))
     canonical_match = re.search(r'rel="canonical" href="([^"]+)"', html)
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()

@@ -34,7 +34,7 @@ Checked 22 December 2026 from a New Zealand address, an overseas server and the 
 
 - From New Zealand and in CI: every command worked.
 - From the overseas server: babycity refused every page with HTTP 403 (exit 4). Run it from a New Zealand connection.
-- babycity does not publish stock. Search results give `available_online: null`. On a product page, `true` means only that the page has a buy button, and `null` means it has none. Neither shows that an item is sold out.
+- babycity does not publish stock. Search results give `available_online: null`. On a product page, `true` means only that the page has a buy button, `false` that the button is switched off, and `null` that it has none. None of these is a stock level.
 - Its [terms](https://www.babycity.co.nz/terms-and-conditions) prohibit reproducing or using site content without written consent.
 
 ## Workflow

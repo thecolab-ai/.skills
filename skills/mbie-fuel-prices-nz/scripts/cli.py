@@ -128,7 +128,8 @@ def weeks_absent(dates, every) -> list[str]:
     days = [datetime.fromisoformat(text).date() for text in sorted(every)]
     usual = Counter(day.weekday() for day in days).most_common(1)[0][0]
     due, missing = held[0] + timedelta(days=(usual - held[0].weekday()) % 7), []
-    while due <= days[-1]:
+    # The newest week may itself be dated a day or two early in the file that has it.
+    while due <= days[-1] + timedelta(days=2):
         if not any(abs((day - due).days) <= 2 for day in held):
             missing.append(due.isoformat())
         due += timedelta(days=7)
@@ -196,13 +197,16 @@ def cmd_history(args):
     return kept[::-1], {**price_meta(extra), **counts}, columns
 
 
+def stock_file(fuel: str) -> list[dict[str, str]]:
+    return read_csv(decode(fetch(STOCK_BASE + STOCKS[fuel][0], HOSTS), f"{fuel} stock file"), f"{fuel} stock file", ("DATE", "STOCK CATEGORY"))
+
+
 def cmd_stocks(args):
     if args.start and args.start > today_nz().isoformat():
         raise SkillError(2, "--from is in the future")
     rows, held = [], {}
     for fuel in [args.fuel] if args.fuel else list(STOCKS):
-        path, value_names = STOCKS[fuel]
-        raw = read_csv(decode(fetch(STOCK_BASE + path, HOSTS), f"{fuel} stock file"), f"{fuel} stock file", ("DATE", "STOCK CATEGORY"))
+        value_names, raw = STOCKS[fuel][1], stock_file(fuel)
         value_column = next((name for name in raw[0] if name and fold(name).replace(" ", "") in [fold(v).replace(" ", "") for v in value_names]), None)
         if value_column is None:
             raise SkillError(6, f"schema failure: {fuel} stock file has no days-of-supply column")
@@ -225,12 +229,18 @@ def cmd_stocks(args):
         raise SkillError(2, f"no stock figures from {args.start}; the newest are for {max(max(dates) for dates in held.values())}")
     # Each fuel is its own file, so one can be behind the others or miss a week. The source also adds
     # midweek figures for some weeks; a fuel without one of those has not missed a week.
-    warnings = []
+    warnings, unread = [], []
     every = set().union(*held.values())
+    # A week missing at the end of one file only shows against the others, so they are read even for one fuel.
+    for fuel in [name for name in STOCKS if name not in held]:
+        try:
+            every |= {iso_date(row["DATE"], "DATE") for row in stock_file(fuel) if (row["DATE"] or "").strip()}
+        except SkillError:
+            unread.append(fuel)
     newest = max(every)
     for fuel, dates in held.items():
         first, last = min(dates), max(dates)
-        absent = [d for d in weeks_absent(dates, every) if d >= (args.start or last)]
+        absent = [d for d in weeks_absent(dates, every) if d >= (args.start or (datetime.fromisoformat(last) - timedelta(days=6)).date().isoformat())]
         if absent:
             use = "" if args.start else f" The {fuel} row here is for {last}."
             warnings.append(f"INCOMPLETE: the source has no {fuel} figures for {len(absent)} week(s), about {absent[0]}{f' to {absent[-1]}' if len(absent) > 1 else ''}.{use}")
@@ -241,7 +251,9 @@ def cmd_stocks(args):
         if args.start and args.start < first:
             warnings.append(f"INCOMPLETE: {fuel} stock figures start on {first}, so the time from {args.start} is not in the answer.")
     extra = aged(min(max(r["date"] for r in rows if r["fuel"] == fuel) for fuel in {r["fuel"] for r in rows}))
-    extra["complete"] = not any(text.startswith("INCOMPLETE") for text in warnings)
+    extra["complete"] = False if any(text.startswith("INCOMPLETE") for text in warnings) else None if unread else True
+    if unread:
+        warnings.append(f"The {' and '.join(unread)} stock file could not be read, so a newer week missing from the {args.fuel} file would not show here.")
     if warnings:
         extra["warnings"] = warnings
     extra.update(

@@ -318,10 +318,15 @@ SHARE = (
 
 def test_power_prices_and_market_share() -> None:
     prices = _blob(b"RegionalPowerPrices", b"AveragePowerUseAndCosts.csv", (PRICE_HEAD + PRICE_ROWS).encode())
-    rc, out, _, _ = _run(["power-prices", "--region", "manawatu", "--json"], prices)
+    rc, out, _, _ = _run(["power-prices", "--region", "manawatu", "--user", "low", "--json"], prices)
     payload = json.loads(out)
     assert rc == 0 and [r["average_monthly_bill_nzd"] for r in payload["results"]] == [208.09], out
     assert payload["meta"]["latest_data"] == "2026-05-31" and payload["meta"]["complete"], out
+    # Regression: a region with no rows for one kind of user was called complete.
+    for argv in (["--region", "manawatu"], ["--region", "manawatu", "--user", "all"], []):
+        rc, out, _, _ = _run(["power-prices", *argv, "--json"], prices)
+        meta = json.loads(out)["meta"]
+        assert rc == 0 and meta["complete"] is False and any("no figures at all" in w and "Manawat\u016b (Powerco), Standard user" in w for w in meta["warnings"]), out
     # Default month only; the January row needs --from.
     rc, out, _, _ = _run(["power-prices", "--json"], prices)
     assert {r["month_end"] for r in json.loads(out)["results"]} == {"2026-05-31"}, out

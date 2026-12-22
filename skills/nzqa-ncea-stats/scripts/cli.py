@@ -146,7 +146,8 @@ def group_of(args: argparse.Namespace) -> tuple[str | None, str | None]:
     return chosen[0] if chosen else (None, None)
 
 
-def keep_years(rows: list[dict[str, str]], args: argparse.Namespace) -> list[dict[str, str]]:
+def year_span(rows: list[dict[str, str]], args: argparse.Namespace) -> tuple[int, int]:
+    """The first and last year asked for, checked against every year in the file."""
     years = sorted({int(row["Academic Year"]) for row in rows})
     first = args.year or args.from_year or years[0]
     last = args.year or args.to_year or years[-1]
@@ -154,7 +155,36 @@ def keep_years(rows: list[dict[str, str]], args: argparse.Namespace) -> list[dic
         raise SkillError(2, "use --year, or --from and --to, not both")
     if first > last or first < years[0] or last > years[-1]:
         raise SkillError(2, f"this file covers {years[0]} to {years[-1]}")
-    return [row for row in rows if first <= int(row["Academic Year"]) <= last]
+    return first, last
+
+
+def keep_years(rows: list[dict[str, str]], span: tuple[int, int]) -> list[dict[str, str]]:
+    return [row for row in rows if span[0] <= int(row["Academic Year"]) <= span[1]]
+
+
+def missing_years(rows: list[dict[str, str]], span: tuple[int, int], args: argparse.Namespace, columns: tuple[str, ...], why: str = "") -> list[str]:
+    """A warning for each series (rows alike in these columns) that lacks a year asked for.
+
+    rows holds every year, so a series with nothing in the years asked for still shows. When no first year
+    was asked for, a series is only expected from the first year it has.
+    """
+    held: dict[tuple[str, ...], set[int]] = {}
+    for row in rows:
+        held.setdefault(tuple(row[column] for column in columns), set()).add(int(row["Academic Year"]))
+    asked_from = args.year or args.from_year
+    gaps = []
+    for name, years in sorted(held.items()):
+        absent = [year for year in range(span[0] if asked_from else max(span[0], min(years)), span[1] + 1) if year not in years]
+        if absent:
+            label = ", ".join(f"Year {part}" if column == "Year Level" else part for column, part in zip(columns, name))
+            gaps.append(f"{label or 'New Zealand'} ({', '.join(map(str, absent))})")
+    if not gaps:
+        return []
+    more = f"; and {len(gaps) - 8} more" if len(gaps) > 8 else ""
+    return [f"INCOMPLETE: NZQA's file has no rows for {'; '.join(gaps[:8])}{more}. A missing row is not a zero.{why}"]
+
+
+NOT_HELD = " It can mean the subject or standard was not offered, was renamed, or had no results from that group that year."
 
 
 def filter_group(rows: list[dict[str, str]], group: str | None, wanted: str | None) -> list[dict[str, str]]:
@@ -163,6 +193,10 @@ def filter_group(rows: list[dict[str, str]], group: str | None, wanted: str | No
     column = GROUPS[group][1]
     names = pick(rows, column, wanted or "all", group)
     return [row for row in rows if row[column] in names]
+
+
+def group_columns(group: str | None) -> tuple[str, ...]:
+    return (GROUPS[group][1],) if group else ()
 
 
 def base(row: dict[str, str], group: str | None) -> dict[str, Any]:
@@ -190,7 +224,8 @@ def envelope(records: list[dict[str, Any]], about: dict[str, Any], args: argpars
     meta = provenance(about["url"], PUBLISHER, licence=LICENCE, latest_data=str(about["year"]))
     meta |= {
         "index_page": about["page"], "file_dated": about["published"], "total_matches": len(records),
-        "returned": len(shown), "truncated": len(shown) < len(records), "warnings": warnings,
+        "returned": len(shown), "truncated": len(shown) < len(records),
+        "complete": len(shown) == len(records) and not any(text.startswith("INCOMPLETE") for text in warnings), "warnings": warnings,
     }
     return result_envelope(shown, meta)
 
@@ -207,7 +242,10 @@ def cmd_attainment(args: argparse.Namespace) -> dict[str, Any]:
     rows = [row for row in rows if row["Qualification"] == QUALIFICATIONS[args.level]]
     if not rows:
         raise SkillError(6, f"NZQA's file no longer has {QUALIFICATIONS[args.level]}")
-    rows = [row for row in filter_group(keep_years(rows, args), group, wanted) if (row["Year Level"] == str(args.year_level) if args.year_level else row["Typical Level Flag"] == "1")]
+    span = year_span(rows, args)
+    rows = [row for row in filter_group(rows, group, wanted) if (row["Year Level"] == str(args.year_level) if args.year_level else row["Typical Level Flag"] == "1")]
+    gaps = missing_years(rows, span, args, (*group_columns(group), "Year Level"))
+    rows = keep_years(rows, span)
     records = [
         {
             "qualification": row["Qualification"],
@@ -226,7 +264,7 @@ def cmd_attainment(args: argparse.Namespace) -> dict[str, Any]:
     notes = ["current_year_rate: gained it that year. cumulative_rate: gained it by the end of that year. Say which one you quote"]
     if level_one:
         notes.append("Level 1 rates count only students entered for a full NCEA Level 1 programme (80 or more credits). Do not compare them with Levels 2 and 3, which count everyone enrolled")
-    return envelope(records, about, args, group, notes)
+    return envelope(records, about, args, group, [*gaps, *notes])
 
 
 def cmd_subject(args: argparse.Namespace) -> dict[str, Any]:
@@ -241,7 +279,10 @@ def cmd_subject(args: argparse.Namespace) -> dict[str, Any]:
     for row in rows:
         if row["Secondary Subject"] not in names and fold(args.name) in fold(row["Secondary Subject"]):
             related.setdefault(row["Secondary Subject"], set()).add(int(row["Academic Year"]))
-    rows = [row for row in filter_group(keep_years(rows, args), group, wanted) if row["Secondary Subject"] in names and (not args.level or row["Level"] == f"Level {args.level}")]
+    span = year_span(rows, args)
+    rows = [row for row in filter_group(rows, group, wanted) if row["Secondary Subject"] in names and (not args.level or row["Level"] == f"Level {args.level}")]
+    gaps = missing_years(rows, span, args, ("Secondary Subject", *group_columns(group), "Level"), NOT_HELD)
+    rows = keep_years(rows, span)
     records = [
         {
             "subject": row["Secondary Subject"],
@@ -267,7 +308,7 @@ def cmd_subject(args: argparse.Namespace) -> dict[str, Any]:
     if related:
         listed = "; ".join(f"{name} ({min(span)}-{max(span)})" for name, span in sorted(related.items()))
         notes.append(f"Similar subject names in this file: {listed}. NZQA has renamed and merged subjects, so check these before calling a change a rise or fall")
-    return envelope(records, about, args, group, notes)
+    return envelope(records, about, args, group, [*gaps, *notes])
 
 
 def cmd_scholarship(args: argparse.Namespace) -> dict[str, Any]:
@@ -275,7 +316,10 @@ def cmd_scholarship(args: argparse.Namespace) -> dict[str, Any]:
     columns = ("Subject", "Outstanding Scholarship Rate", "Scholarship Rate", "No Award Rate", "Outstanding Scholarship Count", "Scholarship Count", "No Award Count", "Total Assessed Result Count", "Total Student Count")
     rows, about = load("Scholarship-Attainment-Statistics", group, columns)
     names = pick(rows, "Subject", args.name, "subject")
-    rows = [row for row in filter_group(keep_years(rows, args), group, wanted) if row["Subject"] in names]
+    span = year_span(rows, args)
+    rows = [row for row in filter_group(rows, group, wanted) if row["Subject"] in names]
+    gaps = missing_years(rows, span, args, ("Subject", *group_columns(group)), NOT_HELD)
+    rows = keep_years(rows, span)
     records = [
         {
             "subject": row["Subject"],
@@ -292,7 +336,7 @@ def cmd_scholarship(args: argparse.Namespace) -> dict[str, Any]:
         for row in rows
     ]
     records.sort(key=lambda r: (r["subject"], r["group"], r["academic_year"]))
-    return envelope(records, about, args, group, ["Percentages are of results assessed. More students enter than sit, so students_entered is larger"])
+    return envelope(records, about, args, group, [*gaps, "Percentages are of results assessed. More students enter than sit, so students_entered is larger"])
 
 
 def cmd_standard(args: argparse.Namespace) -> dict[str, Any]:
@@ -301,7 +345,10 @@ def cmd_standard(args: argparse.Namespace) -> dict[str, Any]:
         "Not Achieved Result Rate", "Achieved Result Rate", "Merit Result Rate", "Excellence Result Rate", "Total Assessed Result Count", "Total Student Count",
     )
     rows, about = load("Standard-Attainment-Statistics", None, columns)
-    rows = [row for row in keep_years(rows, args) if row["Standard Number"] == str(args.number)]
+    span = year_span(rows, args)
+    every = [row for row in rows if row["Standard Number"] == str(args.number)]
+    gaps = missing_years(every, span, args, ("Standard Number",), NOT_HELD)
+    rows = keep_years(every, span)
     if not rows:
         raise SkillError(2, f"no results for standard {args.number} in these years. Check the number with NZQA, or widen the years")
     records = [
@@ -325,7 +372,7 @@ def cmd_standard(args: argparse.Namespace) -> dict[str, Any]:
         for row in rows
     ]
     records.sort(key=lambda r: (r["academic_year"], r["version"]))
-    return envelope(records, about, args, None, ["A standard can have two versions in one year; add their counts, not their percentages"])
+    return envelope(records, about, args, None, [*gaps, "A standard can have two versions in one year; add their counts, not their percentages"])
 
 
 def cmd_files(args: argparse.Namespace) -> dict[str, Any]:

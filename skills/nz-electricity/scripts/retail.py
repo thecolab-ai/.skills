@@ -246,9 +246,15 @@ def bills(region: str | None, load: str, since: str | None, today: dt.date) -> t
     if not rows:
         raise RetailError(2, f"no figures for that choice from {since or latest[:7]}: the newest month published is {latest[:7]}")
     rows.sort(key=lambda r: (r["month_end"], r["region"], r["user_type"]))
+    gaps = coverage(held, since, latest, 1, keep is not None)
+    asked = [f"{place}, {kind}" for place in sorted(keep or {row["NetworkReportingRegion"] for row in raw}) for kind in (kinds.values() if load == "all" else [kinds[load]])]
+    absent = [name for name in asked if name not in held]
+    if absent:
+        more = f" and {len(absent) - 5} more" if len(absent) > 5 else ""
+        gaps["warnings"] = [*gaps.get("warnings", []), f"INCOMPLETE: the source has no figures at all for {'; '.join(absent[:5])}{more}."]
     meta = {
         **freshness(latest, today),
-        **coverage(held, since, latest, 1, keep is not None),
+        **gaps,
         "publisher": EA,
         "licence": EA_LICENCE,
         "units": "New Zealand dollars including GST; kilowatt hours a month",

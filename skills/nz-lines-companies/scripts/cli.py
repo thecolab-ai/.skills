@@ -350,7 +350,10 @@ def cmd_interruptions(args):
     # A disclosure year runs from 1 April to 31 March.
     first, last = f"{oldest - 1}-04-01", f"{newest}-03-31"
     warnings = []
-    if (args.start and args.start < first) or (args.end and args.end > last):
+    if (args.start and args.start > last) or (args.end and args.end < first):
+        warnings.append(f"INCOMPLETE: the disclosed interruptions cover {first} to {last}, so none of the time asked for "
+                        f"({f'from {args.start}' if args.start else ''}{' ' if args.start and args.end else ''}{f'to {args.end}' if args.end else ''}) is covered.")
+    elif (args.start and args.start < first) or (args.end and args.end > last):
         warnings.append(f"INCOMPLETE: the disclosed interruptions cover {first} to {last}, so part of the range asked for "
                         f"({args.start or first} to {args.end or last}) is not in these rows or counts.")
     absent = [str(year) for year in range(oldest, newest + 1) if year not in disclosed

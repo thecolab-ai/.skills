@@ -122,8 +122,28 @@ def run() -> None:
                                   ((sundays | extras) - {"2026-12-13"}, sundays | extras, ["2026-12-13"]),
                                   ((sundays | extras) - {"2026-12-20"}, sundays | extras, ["2026-12-20"]),
                                   (sundays - {"2026-12-13"}, sundays - {"2026-12-13"}, ["2026-12-13"]),
-                                  ((sundays - {"2026-12-20"}) | {"2026-12-21"}, sundays, []), ({"2026-12-13"}, sundays, ["2026-12-20"])):
+                                  ((sundays - {"2026-12-20"}) | {"2026-12-21"}, sundays, []), ({"2026-12-13"}, sundays, ["2026-12-20"]),
+                                  # The newest week is dated two days early in the files that have it.
+                                  ({"2026-12-06"}, {"2026-11-29", "2026-12-06", "2026-12-11"}, ["2026-12-13"]), ({"2026-12-06", "2026-12-11"}, {"2026-11-29", "2026-12-06", "2026-12-11"}, [])):
         assert cli.weeks_absent(dates, every) == missing, (sorted(dates), cli.weeks_absent(dates, every))
+    # Regression: asked for one fuel alone, a file that is a week behind looked up to date.
+    for extra in ((), ("--from", "2026-12-06")):
+        data = call(behind, "stocks", "--fuel", "jet", *extra)[1]
+        assert {r["fuel"] for r in data["results"]} == {"jet"} and data["meta"]["complete"] is False and "about 2026-12-13" in data["meta"]["warnings"][0], data
+
+    def alone(url: str) -> bytes:
+        if "jet" not in url:
+            raise support.nzfetch.FetchError("HTTP 503 from x")
+        return stock(url)
+
+    data = call(alone, "stocks", "--fuel", "jet")[1]
+    assert len(data["results"]) == 1 and data["meta"]["complete"] is None and "petrol and diesel stock file could not be read" in data["meta"]["warnings"][0], data
+    # Regression: a newer midweek row hid the missing week just before it.
+    def leap(url: str) -> bytes:
+        return newer(url) if "jet" not in url else stock(url).replace(b"2026-12-13", b"2026-12-16")
+
+    data = call(leap, "stocks")[1]
+    assert data["meta"]["complete"] is False and any("no jet figures" in w and "about 2026-12-13" in w for w in data["meta"]["warnings"]), data
     # Regression: a week the source skipped was left out without a word.
     def skipped(url: str) -> bytes:
         return stock(url).replace(b"2026-12-13", b"2026-12-20")
