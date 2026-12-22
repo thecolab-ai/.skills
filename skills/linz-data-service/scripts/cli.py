@@ -12,6 +12,23 @@ MIRROR = 'https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/'
 FEATURE_LAYERS = {
     'primary-parcels': 'LINZ_NZ_Primary_Parcels/FeatureServer/0',
     'building-outlines': 'LINZ_NZ_Building_Outlines/FeatureServer/0',
+    'addresses': 'LINZ_NZ_Addresses/FeatureServer/0',
+    'titles': 'LINZ_NZ_Property_Titles/FeatureServer/0',
+    'property-boundaries': 'LINZ_NZ_Property_Boundaries/FeatureServer/0',
+}
+# The only source fields requested or returned. None holds an owner's name.
+LAYER_FIELDS = {
+    'primary-parcels': ('OBJECTID', 'id', 'appellation', 'affected_surveys', 'parcel_intent', 'topology_type',
+        'statutory_actions', 'land_district', 'titles', 'survey_area', 'calc_area', 'Shape__Area', 'Shape__Length', 'GlobalID'),
+    'building-outlines': ('OBJECTID', 'building_id', 'name', 'use_', 'suburb_locality', 'town_city',
+        'territorial_authority', 'capture_method', 'capture_source_group', 'capture_source_id', 'capture_source_name',
+        'capture_source_from', 'capture_source_to', 'last_modified', 'GlobalID', 'Shape__Area', 'Shape__Length'),
+    'addresses': ('OBJECTID', 'address_id', 'full_address', 'full_address_number', 'unit', 'full_road_name',
+        'suburb_locality', 'town_city', 'territorial_authority', 'address_lifecycle'),
+    'titles': ('OBJECTID', 'id', 'title_no', 'status', 'type', 'land_district', 'issue_date', 'guarantee_status',
+        'estate_description', 'number_owners', 'spatial_extents_shared'),
+    'property-boundaries': ('OBJECTID', 'source', 'source_id', 'valuation_reference', 'legal_description', 'title_no',
+        'title_type', 'territorial_authority', 'area', 'parcel_id'),
 }
 MAX_LIMIT = 2000
 PAGE_SIZE = 1000
@@ -82,11 +99,18 @@ def feature_limit(raw):
 
 
 def arcgis_get(url,params=None):
-    if params: url+='?'+urllib.parse.urlencode(params)
+    params=params or {}
+    options={'max_bytes':8*1024*1024}
+    if 'objectIds' in params:  # up to 1000 IDs is too long for a URL
+        options.update(data=urllib.parse.urlencode(params).encode(),method='POST',
+                       headers={'Content-Type':'application/x-www-form-urlencoded'})
+    elif params:
+        url+='?'+urllib.parse.urlencode(params)
+        if 'returnIdsOnly' in params: options['max_bytes']=16*1024*1024
     try:
-        data=nzfetch.fetch_json(url,timeout=TIMEOUT,max_bytes=8*1024*1024,accept='application/json')
-    except nzfetch.Blocked as exc: die(f'network error calling LINZ mirror: {exc}')
-    except nzfetch.FetchError as exc: die(f'LINZ mirror fetch failed: {exc}')
+        data=nzfetch.fetch_json(url,timeout=TIMEOUT,accept='application/json',**options)
+    except nzfetch.Blocked as exc: die(f'network error calling LINZ mirror: {exc}',4)
+    except nzfetch.FetchError as exc: die(f'network error: LINZ mirror fetch failed: {exc}',5)
     if not isinstance(data,dict): die('invalid LINZ mirror response: expected an object',6)
     if data.get('error'):
         error=data['error']; die(f"LINZ mirror query failed: {error.get('message')} ({error.get('details')})",5)
@@ -104,35 +128,57 @@ def feature_provenance(layer_url,metadata):
 
 def cmd_features(a):
     if a.dataset=='parcels':
-        die('NZ Parcels is not published in the verified LINZ public ArcGIS mirror. Use primary-parcels for current primary parcels only; it excludes non-primary, historic and pending parcels. Catalogue metadata remains available via layer 51571.',7)
+        die('NZ Parcels is not published in the verified LINZ public ArcGIS mirror. Use primary-parcels for current primary parcels only; it excludes non-primary, historic and pending parcels. For the full layer, download 51571 from data.linz.govt.nz with your own free LINZ account or API key; this skill never uses a key.',7)
     layer_url=MIRROR+FEATURE_LAYERS[a.dataset]
+    fields=LAYER_FIELDS[a.dataset]
+    if a.dataset=='addresses' and a.point:
+        die('addresses are points, so nothing sits exactly at --lat/--lon. Use --bbox for a small box, or the nz-place skill to find an address by its text.',2)
     metadata=arcgis_get(layer_url,{'f':'json'})
-    if metadata.get('geometryType')!='esriGeometryPolygon' or not metadata.get('objectIdField'):
-        die('LINZ mirror schema changed: expected a polygon layer with an object ID field',6)
-    params={'where':'1=1','geometry':','.join(map(str,a.bbox)),
-            'geometryType':'esriGeometryEnvelope','inSR':4326,
-            'spatialRel':'esriSpatialRelIntersects'}
-    count=arcgis_get(layer_url+'/query',{**params,'f':'json','returnCountOnly':'true'})
-    total=count.get('count')
-    if not isinstance(total,int) or total<0: die('invalid LINZ mirror response: missing integer count',6)
+    expected='esriGeometryPoint' if a.dataset=='addresses' else 'esriGeometryPolygon'
+    if metadata.get('geometryType')!=expected or metadata.get('objectIdField')!='OBJECTID':
+        die(f'LINZ mirror schema changed: expected {expected} records with an OBJECTID field',6)
+    missing=sorted(set(fields)-{f.get('name') for f in metadata.get('fields') or []})
+    if missing: die(f"LINZ mirror schema changed: missing fields {', '.join(missing)}",6)
+    # Ask for matching IDs first. A spatial query with a small resultRecordCount takes this
+    # server 12-20 s in rural areas, because it walks the whole table looking for a few rows.
+    if a.point: shape={'geometry':f'{a.point[0]},{a.point[1]}','geometryType':'esriGeometryPoint'}
+    else: shape={'geometry':','.join(map(str,a.bbox)),'geometryType':'esriGeometryEnvelope'}
+    found=arcgis_get(layer_url+'/query',{'where':'1=1',**shape,'inSR':4326,
+        'spatialRel':'esriSpatialRelIntersects','f':'json','returnIdsOnly':'true'})
+    ids=found.get('objectIds',False)
+    if ids is None: ids=[]
+    if not isinstance(ids,list) or any(not isinstance(i,int) for i in ids) or found.get('exceededTransferLimit'):
+        die('invalid LINZ mirror response: missing or incomplete object ID list',6)
+    ids=sorted(ids); total=len(ids); wanted=ids[:a.limit]
     records=[]
     page_size=min(PAGE_SIZE,metadata.get('maxRecordCount') or PAGE_SIZE)
-    while len(records)<min(total,a.limit):
-        page=arcgis_get(layer_url+'/query',{**params,'f':'geojson','outFields':'*',
-            'returnGeometry':'true','outSR':4326,'orderByFields':metadata['objectIdField']+' ASC',
-            'resultOffset':len(records),'resultRecordCount':min(page_size,a.limit-len(records))})
+    for start in range(0,len(wanted),page_size):
+        batch=wanted[start:start+page_size]
+        page=arcgis_get(layer_url+'/query',{'objectIds':','.join(map(str,batch)),'f':'geojson',
+            'outFields':','.join(fields),'returnGeometry':'true','outSR':4326})
         features=page.get('features')
         if page.get('type')!='FeatureCollection' or not isinstance(features,list) or not features:
             die('invalid LINZ mirror response: expected a non-empty GeoJSON feature page',6)
         if any(not isinstance(f,dict) or f.get('type')!='Feature' or not isinstance(f.get('properties'),dict) for f in features):
             die('invalid LINZ mirror response: malformed GeoJSON feature',6)
-        records.extend(features[:a.limit-len(records)])
+        if any(set(fields)-set(f['properties']) for f in features):
+            die('invalid LINZ mirror response: expected fields are missing',6)
+        if sorted(f['properties']['OBJECTID'] for f in features)!=batch:
+            die('LINZ mirror returned a different set of features than it listed; try again',5)
+        records.extend(sorted(features,key=lambda f:f['properties']['OBJECTID']))
+    for feature in records:
+        feature['properties']={k:feature['properties'][k] for k in fields}
+        if isinstance(feature['properties'].get('issue_date'),(int,float)):
+            feature['properties']['issue_date']=(dt.datetime(1970,1,1)+dt.timedelta(milliseconds=feature['properties']['issue_date'])).date().isoformat()
     provenance=feature_provenance(layer_url,metadata)
     for feature in records: feature['properties'].update(provenance)
-    payload={'kind':'features','dataset':a.dataset,'bbox':a.bbox,'returned':len(records),
+    notes=['Features intersect the area asked for; polygon boundaries are not clipped.',
+           'latest_data is the mirror data edit time, not an imagery capture date.']
+    if a.dataset=='titles': notes.append('number_owners is a count. Owner names are not in this source and are never returned; order a title from LINZ for those.')
+    payload={'kind':'features','dataset':a.dataset,'bbox':a.bbox,
+             **({'point':{'lat':a.point[1],'lon':a.point[0]}} if a.point else {}),'returned':len(records),
              'total_matching':total,'limit':a.limit,'truncated':len(records)<total,**provenance,
-             'notes':['Features intersect the bbox; polygon boundaries are not clipped.',
-                      'latest_data is the mirror data edit time, not an imagery capture date.']}
+             'notes':notes}
     if a.format=='geojson':
         payload['query_bbox']=payload.pop('bbox')
         payload.update({'type':'FeatureCollection','features':records})
@@ -159,13 +205,23 @@ def main():
     s=sub.add_parser('search'); s.add_argument('query'); s.add_argument('--limit',type=int,default=10); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_search)
     s=sub.add_parser('layer'); s.add_argument('id'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_layer)
     s=sub.add_parser('services'); s.add_argument('id'); s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_services)
-    s=sub.add_parser('features',help='Query keyless LINZ mirror polygons intersecting a bbox')
+    s=sub.add_parser('features',help='Query keyless LINZ mirror features in a bbox or at a point')
     s.add_argument('dataset',choices=(*FEATURE_LAYERS,'parcels'))
-    s.add_argument('--bbox',type=bbox_value,required=True,help='minLon,minLat,maxLon,maxLat (WGS84), at most 1 degree wide/high')
+    s.add_argument('--bbox',type=bbox_value,help='minLon,minLat,maxLon,maxLat (WGS84), at most 1 degree wide/high')
+    s.add_argument('--lat',type=float,help='WGS84 latitude; with --lon, returns what covers that point')
+    s.add_argument('--lon',type=float,help='WGS84 longitude')
     s.add_argument('--limit',type=feature_limit,default=100,help=f'maximum features, 1-{MAX_LIMIT}')
     s.add_argument('--format',choices=('json','geojson'),default='json')
     s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_features)
     s=sub.add_parser('feature-layers',help='Inspect verified public mirror layer availability')
     s.add_argument('--json',action='store_true'); s.set_defaults(func=cmd_feature_layers)
-    a=p.parse_args(); a.func(a)
+    a=p.parse_args()
+    if a.cmd=='features':
+        a.point=None
+        if a.lat is not None or a.lon is not None:
+            if a.bbox or a.lat is None or a.lon is None: p.error('give either --bbox or both --lat and --lon')
+            if not (-90<=a.lat<=90 and -180<=a.lon<=180): p.error('--lat must be -90 to 90 and --lon -180 to 180')
+            a.point=(a.lon,a.lat)
+        elif not a.bbox: p.error('features needs --bbox, or --lat and --lon')
+    a.func(a)
 if __name__=='__main__': main()
