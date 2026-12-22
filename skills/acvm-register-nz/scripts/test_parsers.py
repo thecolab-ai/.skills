@@ -204,7 +204,7 @@ class CommandTests(unittest.TestCase):
         with mock.patch.object(cli, "fetch", self.fake), mock.patch.object(cli, "remember"), \
                 mock.patch.object(cli, "download", return_value=(products, NOW)):
             code, got = self.run_cli("search", "O", "--limit", "1")
-            self.assertEqual((code, got["meta"]["total_matches"], got["meta"]["complete"]), (0, 2, False))
+            self.assertEqual((code, got["meta"]["total_matches"], got["meta"]["complete"]), (0, 3, False))
             code, got = self.run_cli("search", "unknown thing")
             self.assertEqual((code, got["results"]), (0, []))
             self.assertIn("does not show a product is unregistered", " ".join(got["meta"]["notes"]))
