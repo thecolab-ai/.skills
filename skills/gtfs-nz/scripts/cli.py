@@ -99,7 +99,7 @@ FEEDS = {
 # Fields consumed by this reader; all upstream columns are preserved on records.
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 # Saved with each cached timetable. Raise it when Feed.problem() checks more, so older copies are downloaded again.
-CHECKS = 2
+CHECKS = 3
 FIELDS = {
     'agency.txt': ('agency_name', 'agency_timezone'),
     'stops.txt': ('stop_id', 'stop_name', 'stop_lat', 'stop_lon'),
@@ -259,8 +259,30 @@ class Feed:
                     raise GTFSFailure(f'Malformed CSV row in {name}, line {reader.line_num}')
                 yield row
 
-    def problem(self):
-        """Why some command could not read part of this feed, or None. Reads every row, so only for a new download."""
+    def serves_a_day(self):
+        """Whether any service runs on a day this feed says it covers."""
+        first, last = self.validity()
+        added, removed = set(), {}
+        for row in self.rows('calendar_dates.txt', optional=True):
+            day = gtfs_date(row['date'])
+            if row['exception_type'] == '1':
+                added.add(day)
+            else:
+                removed.setdefault(row['service_id'], set()).add(day)
+        if any(first <= day <= last for day in added):
+            return True
+        for row in self.rows('calendar.txt', optional=True):
+            day, end = max(first, gtfs_date(row['start_date'])), min(last, gtfs_date(row['end_date']))
+            weekdays = {n for n, name in enumerate(WEEKDAYS) if row[name] == '1'}
+            while weekdays and day <= end:  # a week and the days removed at most, unless the range is shorter
+                if day.weekday() in weekdays and day not in removed.get(row['service_id'], ()):
+                    return True
+                day += timedelta(days=1)
+        return False
+
+    def problem(self, tables=None):
+        """Why these tables, or any, cannot be trusted, or None. Reads every row, so only for a new download."""
+        tables = set(FIELDS) if tables is None else tables
         ids = {'stops.txt': set(), 'routes.txt': set(), 'trips.txt': set()}
         parents, services, used_services, used_shapes, calendars, overrides = set(), set(), set(), set(), set(), set()
         times, points, places = {}, {}, {}  # by trip, then by shape
@@ -330,7 +352,7 @@ class Feed:
                 known(row, 'trip_id', 'trips.txt')
 
         try:
-            for name in FIELDS:  # each table comes after those its rows are checked against
+            for name in (name for name in FIELDS if name in tables):  # each table comes after those its rows are checked against
                 for row in self.rows(name, optional=True):
                     try:
                         read(name, row)
@@ -347,10 +369,14 @@ class Feed:
                 if fault := trip_fault(stops):
                     faults.setdefault(fault, set()).add(trip)
             whole += [('stop_times.txt', fault, trips) for fault, trips in faults.items()]
+            needs = {'service_id not in the calendars': 'calendar.txt', 'no rows in stop_times.txt for trip': 'stop_times.txt',
+                     'fewer than two points in shapes.txt for shape': 'shapes.txt'}
             for name, fault, found in whole:
-                if found:
+                if found and needs.get(fault, name) in tables:
                     raise GTFSFailure(f"{name}: {fault}: {', '.join(map(repr, sorted(found)[:3]))}" + (f' and {len(found) - 3} more' if len(found) > 3 else ''))
-            self.validity()
+            if 'calendar.txt' in tables and not self.serves_a_day():
+                raise GTFSFailure('calendar.txt and calendar_dates.txt: no service runs on any day from {} to {}, the dates this feed covers'
+                                  .format(*(day.isoformat() for day in self.validity())))
         except (GTFSFailure, ValueError, csv.Error, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             return str(exc)
         return None
@@ -603,6 +629,23 @@ def get_feed(key, cache_dir=DEFAULT_CACHE, max_age=86400, refresh=False):
                     path.unlink(missing_ok=True)
                 except PermissionError:  # Windows cannot remove the ZIP while it is open.
                     pass
+
+
+# The tables each command's answer rests on. Each set holds every table its rows are checked against.
+RESTS_ON = {
+    'stops': {'stops.txt'},
+    'routes': {'routes.txt'},
+    'trips': {'routes.txt', 'trips.txt'},
+    'departures': set(FIELDS) - {'shapes.txt'},
+    'shapes': {'routes.txt', 'trips.txt', 'shapes.txt'},
+}
+
+
+def require_sound(feed, command):
+    """Refuse an answer from tables that failed the checks. A copy that was saved has passed them all."""
+    fault = feed.unreadable and feed.problem(RESTS_ON[command])
+    if fault:
+        raise GTFSFailure(f'The publisher\'s current download is damaged, so {command} cannot be trusted from it: {fault}')
 
 
 def active_services(feed, day):
@@ -943,7 +986,7 @@ def feed_status(args):
                     raise ExpiredFeed(f'{feed.expiry()}. Part of it also cannot be read: {feed.unreadable}')
                 feed.require_current()
                 if feed.unreadable:
-                    raise GTFSFailure(f'Part of this feed cannot be read: {feed.unreadable}. Commands that need that part fail; others may still answer')
+                    raise GTFSFailure(f'Part of this feed cannot be read: {feed.unreadable}. Commands that need that part refuse to answer; others still work')
                 meta.update(status='available', cached=feed.cached,
                             zip_bytes=os.fstat(feed.z.fp.fileno()).st_size,
                             tables=feed.z.namelist(), warnings=feed.warnings())
@@ -1066,6 +1109,7 @@ def main(argv=None):
         else:
             feed = get_feed(args.feed, args.cache_dir, args.max_age, args.refresh)
             feed.require_current()
+            require_sound(feed, args.command)
             out = {'stops': stops, 'routes': routes, 'trips': trips,
                    'departures': departures, 'shapes': shapes}[args.command](feed, args)
         if machine:

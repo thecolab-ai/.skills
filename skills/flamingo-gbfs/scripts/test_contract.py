@@ -7,9 +7,11 @@ import io
 import json
 import re
 import tempfile
+import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 import sys
@@ -408,6 +410,27 @@ def check_ttl_cache() -> None:
         temporary.cleanup()
 
 
+def check_live_http_errors() -> None:
+    """The status decides, so a reply that stalls after it changes nothing. Regression: 401 was called a changed address."""
+    class Stalled(io.BytesIO):
+        def read(self, *args: object) -> bytes:
+            raise TimeoutError("timed out")
+
+    previous_cache = cli.CACHE_DIR
+    with tempfile.TemporaryDirectory() as folder:
+        cli.CACHE_DIR = Path(folder)
+        try:
+            for status, expected in ((401, 4), (403, 4), (429, 4), (404, 6), (408, 5), (500, 5), (503, 5)):
+                error = urllib.error.HTTPError(cli.GBFS_URL, status, "x", {}, Stalled())
+                opener = mock.Mock()
+                opener.open.side_effect = error
+                with mock.patch.object(cli.nzfetch.urllib.request, "build_opener", return_value=opener):
+                    code, payload, _stderr = invoke(["discovery", "--json"])
+                require(code == expected and "error" in payload and opener.open.called, f"HTTP {status} with a stalled reply is exit {expected}, not {code}")
+        finally:
+            cli.CACHE_DIR = previous_cache
+
+
 def main() -> int:
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
@@ -415,6 +438,7 @@ def main() -> int:
         check_parser_contracts()
         check_cities()
         check_ttl_cache()
+        check_live_http_errors()
         result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "gbfs_fixtures", "cities", "ttl_cache"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1

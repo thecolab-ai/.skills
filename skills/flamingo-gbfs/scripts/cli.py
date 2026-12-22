@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import http.client
 import json
 import math
 import pathlib
@@ -302,16 +301,6 @@ def remember(url: str, body: str, retrieved_at: str, ttl: int, cached_at: str | 
     store_cache(url, body, retrieved_at, ttl)
 
 
-def _read_http_error(exc: Any) -> tuple[int, str]:
-    try:
-        raw = exc.read(MAX_RESPONSE_BYTES + 1)
-    except (OSError, http.client.HTTPException):
-        raw = b""
-    if len(raw) > MAX_RESPONSE_BYTES:
-        raise UpstreamError("upstream response exceeds the safety cap")
-    return exc.code, raw.decode("utf-8", "replace")
-
-
 def retrieve(url: str) -> tuple[int, str, str | None]:
     assert_allowed_url(url)
     cached = read_cache(url)
@@ -360,6 +349,8 @@ def retrieve(url: str) -> tuple[int, str, str | None]:
             ) from exc
         if http_error is not None and getattr(http_error, "code", None) in {500, 502, 503, 504}:
             raise UpstreamError(f"upstream unavailable (HTTP {http_error.code})") from exc
+        if http_error is not None and http_error.code == 401:
+            raise BlockedError("network error: upstream access blocked (HTTP 401)") from exc
         if isinstance(exc, nzfetch.UnexpectedReply):
             raise SchemaError("the feed's address or format has changed: " + (f"HTTP {http_error.code}" if http_error else "not JSON")) from exc
         raise UpstreamError("upstream unavailable: network error") from exc

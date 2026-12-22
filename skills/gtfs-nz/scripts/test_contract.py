@@ -695,6 +695,45 @@ def fixture_checks():
             def one_point(rows):
                 first = [r for r in rows if r['shape_id'] == rows[0]['shape_id']][0]
                 return [r for r in rows if r['shape_id'] != first['shape_id']] + [first, {**first, 'shape_pt_sequence': '9999'}]
+            route_with_shape = next(r['route_id'] for r in csv.DictReader(io.StringIO(good_tables['trips.txt'].decode('utf-8-sig'))) if r['shape_id'])
+            # Regression: dates on either side of the stated range passed, though no service runs inside it.
+            def around(rows):
+                service = rows[0]['service_id']
+                return [{'service_id': service, 'date': day, 'exception_type': '1'} for day in ('20990101', '20990301')]
+            def only_dates(body):
+                trips_ = list(csv.DictReader(io.StringIO(good_tables['trips.txt'].decode('utf-8-sig'))))
+                service = next(csv.DictReader(io.StringIO(good_tables['calendar_dates.txt'].decode('utf-8-sig'))))['service_id']
+                out, text = io.BytesIO(), io.StringIO()
+                writer = csv.DictWriter(text, list(trips_[0]))
+                writer.writeheader()
+                writer.writerows({**r, 'service_id': service} for r in trips_)
+                info = list(csv.DictReader(io.StringIO(good_tables['feed_info.txt'].decode('utf-8-sig'))))
+                stated = io.StringIO()
+                writer = csv.DictWriter(stated, list(info[0]))
+                writer.writeheader()
+                writer.writerows({**r, 'feed_start_date': '20990110', 'feed_end_date': '20990120'} for r in info)
+                with zipfile.ZipFile(io.BytesIO(body)) as source, zipfile.ZipFile(out, 'w') as z:
+                    for n in source.namelist():
+                        if n != 'calendar.txt':
+                            z.writestr(n, {'trips.txt': text.getvalue(), 'feed_info.txt': stated.getvalue()}.get(n) or source.read(n))
+                return out.getvalue()
+            # The same for calendar.txt: a gap between services, a weekday that never falls, and a day taken away.
+            def runs(calendar, dates, window):
+                feed = cli.Feed.__new__(cli.Feed)
+                feed._validity = tuple(map(cli.gtfs_date, window))
+                week = lambda days: {name: '1' if name in days else '0' for name in cli.WEEKDAYS}
+                tables = {'calendar.txt': [dict(service_id=s, start_date=a, end_date=b, **week(days)) for s, a, b, days in calendar],
+                          'calendar_dates.txt': [dict(service_id=s, date=d, exception_type=e) for s, d, e in dates]}
+                feed.rows = lambda name, optional=False: iter(tables[name])
+                return feed.serves_a_day()
+            daily, window = cli.WEEKDAYS, ('20261221', '20261225')  # Monday to Friday
+            for calendar, dates, wanted in (
+                    ([('a', '20261201', '20261220', daily), ('b', '20261226', '20270131', daily)], [], False),
+                    ([('a', '20261201', '20270131', ('sunday',))], [], False), ([('a', '20261201', '20270131', ('friday',))], [], True),
+                    ([('a', '20261201', '20270131', ('friday',))], [('a', '20261225', '2')], False),
+                    ([('a', '20261201', '20270131', ('friday',))], [('a', '20261225', '2'), ('b', '20261222', '1')], True),
+                    ([('a', '20261201', '20270131', ('friday',)), ('b', '20261225', '20261225', daily)], [('a', '20261225', '2')], True)):
+                check(runs(calendar, dates, window) is wanted, f'a service day inside the stated range: {wanted}')
             flip = lambda rows: rows.append({**rows[-1], 'exception_type': '2' if rows[-1]['exception_type'] == '1' else '1'})
             for body, words in [
                     (edited('stop_times.txt', again()), 'repeated stop_sequence in trip'),
@@ -705,10 +744,25 @@ def fixture_checks():
                     (edited('shapes.txt', again()), 'repeated shape_pt_sequence in shape'),
                     (edited('shapes.txt', one_point), 'fewer than two points in shapes.txt'),
                     (without_shapes(current_bytes()), 'fewer than two points in shapes.txt'),
+                    (only_dates(edited('calendar_dates.txt', around)), 'no service runs on any day from 2099-01-10 to 2099-01-20'),
                     (edited('feed_info.txt', lambda rows: rows[0].update(feed_start_date='21000101', feed_end_date='21010101')), 'share no service dates')]:
                 with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(body)):
                     code, out = run_main('feeds', '--feed', 'at', '--refresh', '--cache-dir', str(clean))
                 check(code == 6 and words in out['error']['message'], f'feeds refuses a timetable with: {words}')
+                # Regression: departures still answered from the damaged download, by whichever row came last.
+                stop = next(csv.DictReader(io.StringIO(good_tables['stop_times.txt'].decode('utf-8-sig'))))['stop_id']
+                with mock.patch.object(cli.OPENER, 'open', side_effect=lambda *a, **kw: Response(body)):
+                    code, out = run_main('departures', '--feed', 'at', '--stop', stop, '--refresh', '--cache-dir', str(clean))
+                    if 'shape' in words:  # departures do not use shapes
+                        check('cannot be trusted' not in json.dumps(out), f'departures do not need: {words}')
+                    else:
+                        check(code == 6 and words in out['error']['message'], f'departures refuses a timetable with: {words}')
+                    if 'share no' not in words:
+                        code, out = run_main('stops', '--feed', 'at', '--limit', '1', '--refresh', '--cache-dir', str(clean))
+                        check(code == 0 and any('cannot be read' in w for w in out['meta']['warnings']), f'stops answers, with a warning: {words}')
+                    if 'shape' in words:
+                        code, out = run_main('shapes', '--feed', 'at', '--route', route_with_shape, '--refresh', '--cache-dir', str(clean))
+                        check(code == 6 and words in out['error']['message'], f'shapes refuses: {words}')
                 check({p.name: p.read_bytes() for p in clean.iterdir()} == kept, f'{words}: the good copy is kept')
             # A publisher that supplies no shapes at all is fine.
             plain = without_shapes(edited('trips.txt', lambda rows: [r.update(shape_id='') for r in rows] and None))
