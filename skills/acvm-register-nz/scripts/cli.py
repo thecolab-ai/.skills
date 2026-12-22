@@ -304,13 +304,14 @@ def read_label(document: dict, pattern: str, count: int) -> dict:
         return {**record, "reason": f"the label text could not be read: {exc}"}
     record["pages"] = len(pages)
     record["unreadable_pages"] = [{"page": p["page"], "why": p["unreadable"]} for p in pages if p["unreadable"]]
+    record["unreadable_pages"] += [{"page": p["page"], "why": "the page has lines, boxes or comments drawn over it, which may change or cross out text"} for p in pages if p["markup"]]
     passages, refused = quote(pages, pattern, count)
     for number in refused:
         record["unreadable_pages"].append({"page": number, "why": "a matching passage has characters that could not be read"})
     if passages:
         partial = bool(record["unreadable_pages"])
         return {**record, "result": "quoted from part of the label" if partial else "quoted from the label", "passages": passages,
-                "reason": "some pages or passages could not be read, so other periods may be missing" if partial else None}
+                "reason": "some pages could not be fully read, so other periods may be missing or changed" if partial else None}
     if record["unreadable_pages"]:
         record["reason"] = "some or all of the label could not be read reliably"
     else:

@@ -1,6 +1,13 @@
 # Source notes
 
-Checked live on 22 December 2026. Every determination from 2012 to 2026 was read for both measures.
+- Primary owner: Inland Revenue
+- Primary source: https://www.taxtechnical.ird.govt.nz/determinations/livestock
+- Declared outbound hosts: www.taxtechnical.ird.govt.nz
+- Access mode: html-readonly
+- Authentication: none
+- Last verified: 2026-12-22
+
+Every determination from 2012 to 2026 was read for both measures.
 
 - **Owner:** Inland Revenue, Tax Technical site. robots.txt allows these pages.
 - **National average market values:** Income Tax Act 2007, section EC 15. Pages are `/determinations/livestock/average-market-value/namv-2026`, with a longer name before 2020.

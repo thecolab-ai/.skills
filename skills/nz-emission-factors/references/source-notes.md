@@ -1,6 +1,11 @@
 # Source notes
 
-Checked live on 22 December 2026.
+- Primary owner: Ministry for the Environment
+- Primary source: https://measuringemissionsguide.environment.govt.nz/files_download.html
+- Declared outbound hosts: measuringemissionsguide.environment.govt.nz
+- Access mode: public-download
+- Authentication: none
+- Last verified: 2026-12-22
 
 - **Source:** Measuring Emissions Catalogue, Ministry for the Environment, https://measuringemissionsguide.environment.govt.nz.
 - **File:** the "Emission factors CSV (long)" on the guide's files page, https://measuringemissionsguide.environment.govt.nz/files_download.html. That page gives the version and date: 2026.2, published 29 May 2026. The skill reads the page each day, so a new version is picked up and named. The file has 3,252 rows, one for each gas, making about 900 factors in 9 categories.
