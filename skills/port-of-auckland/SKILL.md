@@ -34,8 +34,8 @@ Run from the repository root:
 
 ```bash
 python3 skills/port-of-auckland/scripts/cli.py sources --json
-python3 skills/port-of-auckland/scripts/cli.py arrivals --from 2026-10-08 --to 2026-10-16 --vessel maersk --json
-python3 skills/port-of-auckland/scripts/cli.py truck-turns --from 2026-10-08 --to 2026-10-08 --json
+python3 skills/port-of-auckland/scripts/cli.py arrivals --from 2026-12-22 --to 2027-01-05 --vessel maersk --json
+python3 skills/port-of-auckland/scripts/cli.py truck-turns --json
 python3 skills/port-of-auckland/scripts/cli.py summary --json
 python3 skills/port-of-auckland/scripts/cli.py arrivals --port tauranga --json
 python3 skills/port-of-auckland/scripts/cli.py arrivals --port marlborough --from 2026-12-28 --to 2027-01-03 --json
