@@ -356,8 +356,20 @@ def test_the_council_saying_no_is_not_a_collection() -> None:
     assert none["collections"][1]["council_text"] == depot
     mixed = ask(rubbish, "NO KERBSIDE RECYCLING SERVICE.")
     assert mixed["status"] != "no_collection_listed" and mixed["collections"][0]["dates"] and mixed["collections"][1]["available"] is False, mixed
-    assert any("postcode you gave was not checked" in w for w in mixed["warnings"]), mixed
+    assert any("postcode you gave (4110) was not checked" in w for w in mixed["warnings"]), mixed
     assert "available" not in ask("No collection on Christmas Day. Every Monday", recycling)["collections"][0]
+
+
+def test_an_unchecked_postcode_is_always_mentioned() -> None:
+    """Regression: ", New Zealand" after the postcode hid the warning, and lists of candidates never had it."""
+    here, there = example("Marewa", "Napier", NAPIER), example("Taradale", "Napier", NAPIER, address_id=2)
+    search = [{"value": "1 Example Street (0001)", "valuation_id": "1", "sufi_id": "1", "ra_unique_id": "1"}]
+    web = Web([here], {"success": True, "html": SAMPLES["napier_html"]}, "<p></p>", do_search=search)
+    for typed, said in (("1 Example Street, Napier 6011, New Zealand", True), ("1 Example Street, Napier 6011", True), ("1 Example Street, 6011 Napier", True), ("1 Example Street, Napier", False)):
+        for command, linz_rows in (("next", [here]), ("next", [here, there]), ("lookup", [here, there])):
+            web.addresses = linz_rows
+            code, body = run_cli(web, command, typed)
+            assert code == 0 and all(("(6011) was not checked" in json.dumps(r)) == said for r in body["results"]), (typed, command, body)
 
 
 def test_western_bay_private_fields_stay_out() -> None:

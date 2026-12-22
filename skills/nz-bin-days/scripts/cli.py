@@ -154,6 +154,13 @@ def split_address(query: str) -> tuple[str, int, list[str]]:
     return re.sub(r"\s", "", match.group(1)), int(match.group(2)), words
 
 
+def postcode_note(query: str) -> str:
+    """LINZ addresses have no postcode, so one that was typed is dropped. Say so wherever it was written."""
+    text = fold(query).strip()
+    dropped = [w for w in tokens(text)[1:] if re.fullmatch(r"\d{4}", w)]
+    return f"The postcode you gave ({dropped[-1]}) was not checked." if dropped else ""
+
+
 def address_record(feature: dict[str, Any]) -> dict[str, Any]:
     a, g = feature["attributes"], feature.get("geometry") or {}
     try:
@@ -646,13 +653,15 @@ def cmd_lookup(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str
     if not found:
         raise InputError(no_match_message())
     status = "near_match" if kind == "near" else "match" if len(found) == 1 else "ambiguous_address"
-    return [{"status": status, **public_address(r)} for r in found], linz_meta(utc_now())
+    note = postcode_note(" ".join(args.address))
+    return [{"status": status, **public_address(r), **({"message": note} if note else {})} for r in found], linz_meta(utc_now())
 
 
 def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, str]]:
     if bool(args.address) == (args.address_id is not None):
         raise InputError("give either an address or --address-id")
     today = nz_today()
+    unchecked = postcode_note(" ".join(args.address or []))
     if args.address_id is not None:
         found, kind = [address_by_id(args.address_id)], "exact"
     else:
@@ -663,7 +672,7 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
     if kind == "near" or len(found) > 1:
         status = "near_match" if kind == "near" else "ambiguous_address"
         why = "no address matches everything you gave; these share the number and road" if kind == "near" else "several addresses match"
-        message = f"Not looked up: {why}. Choose the right one and run next --address-id with its address_id."
+        message = f"Not looked up: {why}. Choose the right one and run next --address-id with its address_id. {unchecked}".strip()
         return [{"status": status, **public_address(r), "message": message} for r in found], linz
     record = found[0]
     base = {"address": record["address"], "address_id": record["address_id"], "council": record["council"]}
@@ -682,8 +691,8 @@ def cmd_next(args: argparse.Namespace) -> tuple[list[dict[str, Any]], dict[str, 
         return [{"status": "address_not_confirmed", **base, "message": message}], linz
     retrieved = utc_now()
     warnings = [*([record["note"]] if "note" in record else []), *cfg.get("notes", [])]
-    if postcodes(" ".join(args.address or [])):
-        warnings.append(f"The postcode you gave was not checked. The address used is {record['address']}.")
+    if unchecked:
+        warnings.append(f"{unchecked} The address used is {record['address']}.")
     data_date = None
     if cfg["kind"] in ("area", "road"):
         data_date = layer_edit_date(cfg, name)
