@@ -1,6 +1,6 @@
 ---
 name: metservice-nz
-description: "Query New Zealand weather data from the MetOcean API (MetService's data arm). Use when the task involves NZ weather forecasts, current conditions, marine/wave data, wind, rain, or atmospheric conditions for New Zealand locations. Requires METOCEAN_API_KEY."
+description: "New Zealand weather: point forecasts (temperature, rain, wind, waves, pressure) from MetOcean, MetService's data arm; active MetService severe weather warnings; and current measured conditions at seven main airports. Warnings and airport observations need no key. Forecasts need METOCEAN_API_KEY. Not for past weather, or rainfall and river gauges (gwrc-hilltop-nz)."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -18,8 +18,8 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://forecast-v2.metoceanapi.com/point/time"
-  thecolab.allowed_domains: "alerts.metservice.com,forecast-v2.metoceanapi.com,www.metservice.com"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.allowed_domains: "alerts.metservice.com,aviationweather.gov,forecast-v2.metoceanapi.com,www.metservice.com"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "gated"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -53,14 +53,15 @@ Query point forecasts from the MetOcean API for New Zealand locations — weathe
 
 ## Setup
 
-Requires a MetOcean API key (free tier available).
+`observed`, `warnings` and `locations` need no key. Everything else needs a MetOcean
+API key (free tier available).
 
 1. Sign up at https://forecast-v2.metoceanapi.com
 2. Add to your `.env`:
    ```
    METOCEAN_API_KEY=your_key_here
    ```
-3. The Python CLI reads `os.environ["METOCEAN_API_KEY"]` lazily — no fallback, key is required.
+3. The CLI reads the key only when a forecast command runs, and never swaps in another source.
 
 ## CLI
 
@@ -72,9 +73,7 @@ python3 skills/metservice-nz/scripts/cli.py <command> [flags]
 
 ### `now [location] [--json] [--location lat,lon]`
 
-Current conditions snapshot: temperature, wind, rain, humidity, pressure, cloud cover, visibility.
-
-Examples:
+Forecast model values for the current hour: temperature, wind, rain, humidity, pressure, cloud cover, visibility.
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py now auckland
@@ -82,11 +81,24 @@ python3 skills/metservice-nz/scripts/cli.py now wellington --json
 python3 skills/metservice-nz/scripts/cli.py now --location -37.0,175.5
 ```
 
+### `observed [airport|location] [--json] [--location lat,lon]`
+
+Latest measured temperature, wind, gust and pressure at Auckland, Hamilton, Ohakea,
+Wellington, Christchurch, Queenstown and Dunedin airports. No key needed. With no
+argument it lists all seven. With a place it gives the nearest airport and its distance,
+which can be far away, so quote both. Reports come through the US Aviation Weather
+Center (aviationweather.gov) and are **not a MetService forecast**. Each has its time,
+`age_hours`, and `stale` when over 2 hours old.
+
+```bash
+python3 skills/metservice-nz/scripts/cli.py observed
+python3 skills/metservice-nz/scripts/cli.py observed NZWN --json
+python3 skills/metservice-nz/scripts/cli.py observed --location -37.0,175.5
+```
+
 ### `forecast [location] [--json] [--location lat,lon]`
 
 24-hour hourly forecast: time, temperature, rain, wind speed/direction, cloud cover.
-
-Examples:
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py forecast auckland
@@ -97,8 +109,6 @@ python3 skills/metservice-nz/scripts/cli.py forecast christchurch --json
 
 7-day daily summary: high/low temperature, total rain, average wind, dominant wind direction.
 
-Examples:
-
 ```bash
 python3 skills/metservice-nz/scripts/cli.py daily queenstown
 python3 skills/metservice-nz/scripts/cli.py daily wellington --json
@@ -107,8 +117,6 @@ python3 skills/metservice-nz/scripts/cli.py daily wellington --json
 ### `marine [location] [--json] [--location lat,lon]`
 
 Marine forecast: wave height, swell height, swell period, swell direction, sea temperature (where available).
-
-Examples:
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py marine auckland
@@ -119,8 +127,6 @@ python3 skills/metservice-nz/scripts/cli.py marine clevedon --json
 
 Detailed wind forecast: speed, gusts, direction — hourly for 24 hours.
 
-Examples:
-
 ```bash
 python3 skills/metservice-nz/scripts/cli.py wind wellington
 python3 skills/metservice-nz/scripts/cli.py wind auckland
@@ -129,8 +135,6 @@ python3 skills/metservice-nz/scripts/cli.py wind auckland
 ### `rain [location] [--json] [--location lat,lon]`
 
 Precipitation forecast: hourly rain rate for 24 hours.
-
-Examples:
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py rain christchurch
@@ -141,8 +145,6 @@ python3 skills/metservice-nz/scripts/cli.py rain queenstown --json
 
 Fetch active MetService severe weather warnings, watches, and advisories from MetService's official CC BY 4.0 CAP Atom feed (`alerts.metservice.com/cap/atom`). Does not require `METOCEAN_API_KEY`.
 
-Examples:
-
 ```bash
 python3 skills/metservice-nz/scripts/cli.py warnings
 python3 skills/metservice-nz/scripts/cli.py warnings --json
@@ -151,8 +153,6 @@ python3 skills/metservice-nz/scripts/cli.py warnings --json
 ### `cyclone [location] [--json] [--location lat,lon] [--hours n]`
 
 Cyclone-specific data: pressure trend, extreme wind, storm surge indicators. Fetches 48h by default. Shows current snapshot, pressure trend, peak conditions, and hourly table.
-
-Examples:
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py cyclone auckland
@@ -164,8 +164,6 @@ python3 skills/metservice-nz/scripts/cli.py cyclone clevedon --json
 
 Barometric pressure trend — the #1 cyclone indicator. Shows 12h history + 12h forecast with rate of change and severity classification.
 
-Examples:
-
 ```bash
 python3 skills/metservice-nz/scripts/cli.py pressure auckland
 python3 skills/metservice-nz/scripts/cli.py pressure wellington --json
@@ -174,8 +172,6 @@ python3 skills/metservice-nz/scripts/cli.py pressure wellington --json
 ### `watch [location] [--location lat,lon] [--interval minutes] [--json]`
 
 Continuous cyclone monitoring. Polls every 5 minutes (configurable) and alerts on significant changes. Shows pressure change between polls.
-
-Examples:
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py watch auckland
@@ -186,8 +182,6 @@ python3 skills/metservice-nz/scripts/cli.py watch clevedon --json
 ### `locations [--json]`
 
 List all named locations with coordinates.
-
-Examples:
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py locations
@@ -237,7 +231,7 @@ python3 skills/metservice-nz/scripts/cli.py locations --json
 
 ## Notes
 
-- API key required — set `METOCEAN_API_KEY` in your `.env`
+- Coordinates work as `--location -37.0,175.5` or as a bare `-37.0,175.5`
 - Temperature returned in Kelvin, converted to Celsius in display
 - Pressure returned in Pascals, converted to hPa in display
 - Wind speed returned in m/s, converted to km/h in display

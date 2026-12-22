@@ -6,13 +6,14 @@ public warnings page.
 
 BUG FIX vs the TS version: METOCEAN_API_KEY is NOT required at module import
 time. It is only checked inside functions that call the MetOcean API, so
-commands like `warnings` and `locations` work without the key set.
+commands like `observed`, `warnings` and `locations` work without the key set.
 """
 from __future__ import annotations
 
 import argparse
 import datetime as dt
 import json
+import math
 import os
 import re
 import sys
@@ -39,6 +40,21 @@ LOCATIONS: dict[str, dict] = {
     "christchurch": {"name": "Christchurch",    "lat": -43.5321, "lon": 172.6362},
     "queenstown":   {"name": "Queenstown",      "lat": -45.0312, "lon": 168.6626},
 }
+
+# The NZ airports whose hourly or half-hourly reports the US Aviation Weather Center
+# relays, checked over 72 hours on 2026-12-22. It lists nine more that never reported.
+OBSERVED_URL = "https://aviationweather.gov/api/data/metar"
+OBSERVED_LABEL = "Airport measurement relayed by the US Aviation Weather Center. Not a MetService forecast."
+AIRPORTS: dict[str, tuple[str, float, float]] = {
+    "NZAA": ("Auckland Airport", -37.008, 174.792),
+    "NZHN": ("Hamilton Airport", -37.867, 175.332),
+    "NZOH": ("Ohakea Air Base", -40.196, 175.381),
+    "NZWN": ("Wellington Airport", -41.331, 174.806),
+    "NZCH": ("Christchurch Airport", -43.489, 172.528),
+    "NZQN": ("Queenstown Airport", -45.021, 168.739),
+    "NZDN": ("Dunedin Airport", -45.928, 170.198),
+}
+STALE_AFTER_HOURS = 2
 
 WEATHER_VARS = [
     "air.temperature.at-2m",
@@ -103,7 +119,8 @@ def require_api_key() -> str:
     if not key:
         die(
             "METOCEAN_API_KEY env var not set. "
-            "Sign up at https://forecast-v2.metoceanapi.com and set the key in your environment."
+            "Sign up at https://forecast-v2.metoceanapi.com and set the key in your environment. "
+            "Without a key, `observed` gives current airport measurements and `warnings` gives MetService warnings."
         )
     return key
 
@@ -1081,6 +1098,125 @@ def cmd_watch(args: argparse.Namespace) -> None:
         poll()
 
 
+def fetch_observations() -> tuple[list[dict], str]:
+    """Every NZ airport report from the last three hours, in one request."""
+    url = f"{OBSERVED_URL}?ids={','.join(AIRPORTS)}&format=json&hours=3"
+    text = ""
+    for attempt in (1, 2):
+        try:
+            text = nzfetch.fetch_text(url, timeout=DEFAULT_TIMEOUT, accept="application/json", allowed_hosts={"aviationweather.gov"})
+            break
+        except nzfetch.Blocked as e:
+            die(f"network error: aviationweather.gov: {e}", 4)
+        except nzfetch.FetchError as e:
+            if attempt == 2:  # the first request of a session sometimes gets a 502
+                die(f"network error: aviationweather.gov: {e}", 5)
+    if not text.strip():
+        die("aviationweather.gov returned no NZ airport reports for the last 3 hours", 5)
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        die(f"source schema failure: airport reports were not JSON: {e}", 6)
+    if not isinstance(data, list):
+        die("source schema failure: expected a list of airport reports", 6)
+    return data, url
+
+
+def parse_observations(data: list[dict], now: dt.datetime) -> dict[str, dict]:
+    """The newest report per airport, in metric units."""
+    newest: dict[str, dict] = {}
+    for item in data:
+        if not isinstance(item, dict) or item.get("icaoId") not in AIRPORTS:
+            continue
+        if not isinstance(item.get("obsTime"), (int, float)) or not {"temp", "wspd", "wdir", "rawOb"} <= item.keys():
+            die("source schema failure: an airport report lacks its time, temperature, wind or raw text", 6)
+        if item["obsTime"] > newest.get(item["icaoId"], {}).get("obsTime", 0):
+            newest[item["icaoId"]] = item
+
+    def kmh(knots: Any) -> float | None:
+        return round(knots * 1.852, 1) if isinstance(knots, (int, float)) else None
+
+    rows = {}
+    for station, item in newest.items():
+        when = dt.datetime.fromtimestamp(item["obsTime"], dt.timezone.utc)
+        age = round((now - when).total_seconds() / 3600, 1)
+        name, lat, lon = AIRPORTS[station]
+        rows[station] = {
+            "station": station,
+            "name": name,
+            "lat": lat,
+            "lon": lon,
+            "observed_at": when.astimezone(NZ_TZ).isoformat(),
+            "age_hours": age,
+            "stale": age > STALE_AFTER_HOURS,
+            "temp_c": item["temp"],
+            "dewpoint_c": item.get("dewp"),
+            "wind_kmh": kmh(item["wspd"]),
+            "gust_kmh": kmh(item.get("wgst")),
+            "wind_from_deg": item["wdir"] if isinstance(item["wdir"], (int, float)) else None,
+            "wind_variable": item["wdir"] == "VRB",
+            "pressure_hpa": item.get("altim"),
+            "present_weather_code": item.get("wxString"),
+            "raw_report": item["rawOb"],
+        }
+    return rows
+
+
+def distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    a, b = math.radians(lat1), math.radians(lat2)
+    h = math.sin((b - a) / 2) ** 2 + math.cos(a) * math.cos(b) * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    return round(2 * 6371 * math.asin(math.sqrt(h)), 1)
+
+
+def cmd_observed(args: argparse.Namespace) -> None:
+    place, near = args.location_pos, {}
+    if place and place.upper() in AIRPORTS and not args.location:
+        wanted = [place.upper()]
+    elif place or args.location:
+        loc = get_location(args, place)
+        near = {s: distance_km(loc["lat"], loc["lon"], lat, lon) for s, (_, lat, lon) in AIRPORTS.items()}
+        wanted = sorted(near, key=near.get)[:1]
+    else:
+        wanted = list(AIRPORTS)
+    data, url = fetch_observations()
+    rows = parse_observations(data, dt.datetime.now(dt.timezone.utc))
+    results = [rows[s] for s in wanted if s in rows]
+    for row in results:
+        if near:
+            row["distance_km"] = near[row["station"]]
+    missing = [s for s in wanted if s not in rows]
+    if not results:
+        die(f"no report in the last 3 hours from {', '.join(missing)}", 5)
+    payload = {
+        "meta": {
+            "source_url": url,
+            "publisher": "NOAA Aviation Weather Center",
+            "licence": "US National Weather Service information is public domain unless noted otherwise; the reports originate in New Zealand",
+            "retrieved_at": now_utc_iso(),
+            "latest_data": max(r["observed_at"] for r in results),
+            "label": OBSERVED_LABEL,
+            "airports_without_a_report": missing,
+        },
+        "results": results,
+    }
+
+    def render() -> str:
+        lines = [OBSERVED_LABEL]
+        for r in results:
+            wind = "variable" if r["wind_variable"] else deg_to_compass(r["wind_from_deg"])
+            gust = f", gusting {num(r['gust_kmh'], 0)}" if r["gust_kmh"] else ""
+            far = f", {r['distance_km']} km away" if "distance_km" in r else ""
+            lines.append(
+                f"{r['name']} ({r['station']}{far}): {num(r['temp_c'], 0)}C, wind {num(r['wind_kmh'], 0)} km/h {wind}{gust}, "
+                f"{num(r['pressure_hpa'], 0)} hPa at {r['observed_at']}, {r['age_hours']} h old{' [STALE]' if r['stale'] else ''}"
+            )
+        if missing:
+            lines.append(f"No report in the last 3 hours: {', '.join(missing)}")
+        return "\n".join(lines)
+
+    emit(payload, args.json, render)
+
+
 def cmd_locations(args: argparse.Namespace) -> None:
     locs = [
         {"key": k, "name": v["name"], "lat": v["lat"], "lon": v["lon"]}
@@ -1120,6 +1256,13 @@ def build_parser() -> argparse.ArgumentParser:
     add_location_args(sp)
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_now)
+
+    sp = sub.add_parser("observed", help="current airport measurements (no API key needed; not a MetService forecast)")
+    sp.add_argument("location_pos", nargs="?", metavar="airport-or-location",
+                    help="airport code such as NZWN, a named location, or lat,lon for the nearest airport; default all")
+    sp.add_argument("--location", metavar="LAT,LON", help="custom coordinates as lat,lon")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_observed)
 
     sp = sub.add_parser("forecast", help="24-hour hourly forecast")
     add_location_args(sp)
@@ -1174,9 +1317,25 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
+def join_coordinates(argv: list[str]) -> list[str]:
+    """Let `--location -37.0,175.5` and a bare `-37.0,175.5` through argparse.
+
+    Every NZ latitude is negative, and argparse takes a value starting with "-" for
+    an option unless it is a plain number.
+    """
+    joined: list[str] = []
+    for token in argv:
+        if re.fullmatch(r"-\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?", token):
+            if joined and joined[-1] == "--location":
+                joined.pop()
+            token = f"--location={token}"
+        joined.append(token)
+    return joined
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(join_coordinates(sys.argv[1:] if argv is None else argv))
     args.func(args)
     return 0
 

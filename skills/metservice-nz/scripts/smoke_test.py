@@ -172,6 +172,21 @@ elif w_ok is False:
     results.append(False)
 
 
+def test_observed():
+    result = run(["observed", "--json"])
+    if result.returncode in (4, 5):
+        print(f"[SKIP] airport observations unavailable: {result.stderr.strip()[:200]}")
+        return None
+    data = json.loads(result.stdout)
+    return "Not a MetService forecast" in data["meta"]["label"] and any(r["temp_c"] is not None for r in data["results"])
+
+
+o_ok = test_observed()
+if o_ok is not None:
+    print(f"[{'PASS' if o_ok else 'FAIL'}] live observed returns airport measurements (no API key needed)")
+    results.append(o_ok)
+
+
 def test_locations():
     result = run(["locations", "--json"])
     if result.returncode != 0:
