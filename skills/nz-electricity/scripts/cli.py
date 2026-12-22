@@ -403,12 +403,21 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
     except nzfetch.FetchError as e:
         die(str(e), code=5)
     raw = body.decode("utf-8", "replace")
-    if not raw:
-        return None
     try:
         return loads_finite_json(raw)
     except (json.JSONDecodeError, ValueError) as e:
         die(f"invalid JSON from {url}: {e}", code=6)
+
+
+def em6_items(path: str) -> list[dict[str, Any]]:
+    """The readings EM6 publishes for now. There is always one, so none means a failure, not a quiet grid."""
+    payload = request_json(path)
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
+        die(f"unexpected JSON from {EM6_BASE + path}: no list of readings", code=6)
+    if not items:
+        die(f"{EM6_BASE + path} returned no readings", code=5)
+    return items
 
 
 def request_url_json(
@@ -613,8 +622,7 @@ def resolve_region(raw: str | None, items: list[dict[str, Any]]) -> int | None:
 
 def cmd_spot(args: argparse.Namespace) -> None:
     started = time.perf_counter()
-    payload = request_json("/region/price/")
-    items = list(payload.get("items") or []) if isinstance(payload, dict) else []
+    items = em6_items("/region/price/")
     region_id = resolve_region(args.region, items)
     if region_id is not None:
         items = [item for item in items if int(item.get("grid_zone_id", -1)) == region_id]
@@ -642,8 +650,7 @@ def cmd_spot(args: argparse.Namespace) -> None:
 
 def cmd_carbon(args: argparse.Namespace) -> None:
     started = time.perf_counter()
-    payload = request_json("/current_carbon_intensity/")
-    items = list(payload.get("items") or []) if isinstance(payload, dict) else []
+    items = em6_items("/current_carbon_intensity/")
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",
@@ -1906,7 +1913,7 @@ def cmd_outages(args: argparse.Namespace) -> None:
     emit(data, args.json, render_outages)
     if company_keys and len(errors) == len(company_keys):
         low_errors = [e.lower() for e in errors]
-        if all("blocked" in e or "rate_limited" in e or "http 429" in e or "http 403" in e for e in low_errors):
+        if all("blocked" in e or "ratelimited" in e or "rate_limited" in e or "http 429" in e or "http 403" in e for e in low_errors):
             raise SystemExit(4)
         if all("invalid json" in e or "non-finite" in e for e in low_errors):
             raise SystemExit(6)

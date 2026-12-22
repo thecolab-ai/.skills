@@ -434,6 +434,13 @@ def request_json(url, *, headers=None, data=None, method=None, timeout=35, opene
         raise
 
 
+def unreadable_page(url: str, text: str, wanted: str) -> SkillError:
+    """The error for a page that arrived without what was asked for. An empty or maintenance page must not read as "none"."""
+    if json_reply.is_wall(text):
+        return SkillError(f"{url} failed: network error (answered with a block or bot-check page)", code=EXIT_BLOCKED)
+    return SkillError(f"{url} answered with a page that has no {wanted}; it may be down for maintenance or have changed", code=EXIT_SCHEMA_FAILURE)
+
+
 def emit(payload, json_flag: bool, printer) -> None:
     if json_flag:
         print(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False))
@@ -585,12 +592,13 @@ def auckland_search(query: str, limit: int):
         data=payload,
         method="POST",
     )
-    if not isinstance(data, dict):
+    found, total = (data.get("data"), data.get("totalResults")) if isinstance(data, dict) else (None, None)
+    if not isinstance(found, list) or type(total) is not int or bool(total) != bool(found):
         raise SkillError("Auckland Vega search returned unexpected JSON shape", code=EXIT_SCHEMA_FAILURE)
     return {
         "network": "auckland",
-        "total_results": data.get("totalResults"),
-        "results": [normalize_auckland_format_group(fg) for fg in (data.get("data") or [])[:limit]],
+        "total_results": total,
+        "results": [normalize_auckland_format_group(fg) for fg in found[:limit]],
     }
 
 
@@ -718,6 +726,8 @@ def parse_auckland_branches():
                 "source": AUCKLAND_SITE,
             }
         )
+    if not branches:
+        raise unreadable_page(AUCKLAND_SITE, text, "library branches")
     return branches
 
 
@@ -921,6 +931,8 @@ def parse_wellington_hours():
         if len(cells) < 8 or cells[0].lower() == "location":
             continue
         hours_by_name[cells[0]] = dict(zip(DAYS, cells[1:8]))
+    if not hours_by_name:
+        raise unreadable_page(WCL_HOURS, text, "opening-hours table")
     return hours_by_name
 
 
@@ -979,9 +991,12 @@ def extract_wellington_tiles(text: str) -> list[tuple[str, str]]:
 
 def parse_wellington_branches():
     text = request_text(WCL_LOCATIONS, headers=wcl_headers())
+    tiles = extract_wellington_tiles(text)
+    if not tiles:
+        raise unreadable_page(WCL_LOCATIONS, text, "library branches")
     hours_by_name = parse_wellington_hours()
     branches = []
-    for href, title in extract_wellington_tiles(text):
+    for href, title in tiles:
         name = clean_text(title)
         url = urllib.parse.urljoin(WCL_BASE, html_lib.unescape(href))
         hours = match_wellington_hours(name, hours_by_name)
@@ -1108,7 +1123,13 @@ def wellington_search(query: str, limit: int):
         )
         if len(results) >= limit:
             break
-    return {"network": "wellington", "total_results": len(results), "results": results}
+    total = re.search(r'<main\b[^>]*\bdata-settotal="(\d+)"', text)
+    if not results:
+        if "please enter something in the search form" in text.lower():
+            raise SkillError("the Wellington catalogue found nothing to search for in that text", code=EXIT_INVALID_INPUT)
+        if total or not re.search(r"did not find any records", text, re.I):
+            raise unreadable_page(url, text, "search results")
+    return {"network": "wellington", "total_results": int(total.group(1)) if total else len(results), "results": results}
 
 
 def parse_spydus_id(raw_id: str):
@@ -1126,18 +1147,26 @@ def wellington_book(raw_id: str):
     url = f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/FULL/OPAC/BIBENQ/{set_id}/{record_id},1"
     text = request_text(url, headers=wcl_headers())
     data = {}
-    for script in re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', text, re.I | re.S):
+    scripts = re.findall(r'<script[^>]+type="application/ld\+json"[^>]*>(.*?)</script>', text, re.I | re.S)
+    if not scripts:  # every catalogue record carries one
+        if "session must be logged in" in text.lower():
+            raise SkillError("the Wellington catalogue no longer knows this id; run search again for a fresh one", code=EXIT_INVALID_INPUT)
+        raise unreadable_page(url, text, "catalogue record")
+    for script in scripts:
         try:
             parsed = json.loads(script.strip(), parse_constant=_reject_nonfinite_json)
         except (json.JSONDecodeError, ValueError):
             continue
-        if isinstance(parsed, dict) and (parsed.get("@type") or "").lower() in {"book", "creativework"}:
+        # A record can be a Book, a Movie or a list such as ["Product", "MusicAlbum"]; site-wide blocks are not records.
+        kinds = parsed.get("@type") if isinstance(parsed, dict) else None
+        kinds = {str(kind).lower() for kind in (kinds if isinstance(kinds, list) else [kinds])}
+        if isinstance(parsed, dict) and clean_text(parsed.get("name")) and not kinds & {"organization", "library", "website", "webpage", "breadcrumblist"}:
             data = parsed
             break
     title = clean_text(data.get("name") or data.get("title") or "")
     if not title:
         title_match = re.search(r"<title>(.*?)</title>", text, re.I | re.S)
-        title = clean_text(title_match.group(1)) if title_match else ""
+        title = clean_text(title_match.group(1)).removesuffix("| WCL Catalogue").strip() if title_match else ""
     author = data.get("author")
     if isinstance(author, dict):
         author = author.get("name")
@@ -1163,6 +1192,8 @@ def wellington_availability(raw_id: str):
     set_id, record_id = parse_spydus_id(raw_id)
     url = f"{WCL_CATALOGUE}/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/{set_id}/{record_id}?RECDISP=REC"
     text = request_text(url, headers=wcl_headers())
+    if not re.search(r"<table\b|>\s*None found\s*<", text, re.I):
+        raise unreadable_page(url, text, "copies table")
     rows = []
     for row in re.findall(r"<tr[^>]*>(.*?)</tr>", text, re.I | re.S):
         cells = [clean_text(c) for c in re.findall(r"<td[^>]*>(.*?)</td>", row, re.I | re.S)]
@@ -1271,6 +1302,8 @@ def sirsi_search(network: str, query: str, limit: int):
         )
         if len(results) >= limit:
             break
+    if not results and not re.search(r"\bno results\b", clean_text(text), re.I):
+        raise unreadable_page(url, text, "search results")
     return {"network": network, "total_results": len(results), "results": results}
 
 
@@ -1309,6 +1342,8 @@ def sirsi_detail_field(text: str, field: str) -> str:
 
 def sirsi_book(network: str, raw_id: str):
     url, text, _ = sirsi_detail_page(network, raw_id)
+    if not re.search(r"""\bid=["']detail\d+_""", text):
+        raise unreadable_page(url, text, "catalogue record")
     title = sirsi_detail_field(text, "TITLE")
     if not title:
         title_match = re.search(r"<title>(.*?)</title>", text, re.I | re.S)

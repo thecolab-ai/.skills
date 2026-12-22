@@ -417,6 +417,25 @@ def test_empty_outage_answer_names_networks_and_claims_nothing() -> None:
     assert rc == 7 and "nz-utility-outages" in json.loads(out)["errors"][0], (rc, out)
 
 
+def test_no_em6_readings_is_a_failure() -> None:
+    """Regression: an empty reply gave a count of 0 and exit 0."""
+    for command in ("spot", "carbon"):
+        for body, code in ((b"", 6), (b"<h1>Down for maintenance</h1>", 6), (b"null", 6), (b"{}", 6), (b'{"items":null}', 6), (b'{"items":["x"]}', 6), (b'{"items":[]}', 5)):
+            rc, out, err, _ = _run([command, "--json"], lambda u: body)
+            assert (rc, out) == (code, "") and err, (command, body, rc, out)
+
+
+def test_rate_limited_outage_feed_exits_4() -> None:
+    def limited(url):
+        raise cli.nzfetch.RateLimited(f"HTTP 429 from {url}", retry_after="30")
+
+    def busy(url):
+        raise cli.nzfetch.RateLimited(f"{url} asked for a pause")
+
+    for route in (limited, busy):
+        assert _run(["outages", "--company", "powerco", "--json"], route)[0] == 4
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -431,6 +450,8 @@ def main() -> int:
     test_advertised_price_survey()
     test_energy_margin_adds_rpca_margins()
     test_empty_outage_answer_names_networks_and_claims_nothing()
+    test_no_em6_readings_is_a_failure()
+    test_rate_limited_outage_feed_exits_4()
     print("[PASS] nz-electricity prices, market share, margins, demand, NZ date, Powerco/Unison filters, and fail-closed contract tests")
     return 0
 

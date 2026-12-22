@@ -883,6 +883,52 @@ def test_hawk_probe_rows_through_transport() -> None:
     assert whanga["hours"]["Monday"] == "9am - 5pm" and whanga["address"] == "9 Main Street, Stanmore Bay", whanga
 
 
+def test_blank_or_maintenance_pages_are_not_answers_of_none() -> None:
+    """Regression: a blank page read as "0 results, complete" and as a network with no branches."""
+    down = "<html><head><title>Down for maintenance</title></head><body><h1>Back soon</h1></body></html>"
+    wall = "<html><body><h1>Access denied</h1></body></html>"
+    calls = (["search", "kiwi", "--network", "wellington"], ["book", "wellington:1:2"], ["availability", "wellington:1:2"],
+             ["branches", "--network", "wellington"], ["branches", "--network", "auckland"], ["search", "kiwi", "--network", "hamilton"],
+             ["book", "hamilton:SD_ILS:1"], ["availability", "hamilton:SD_ILS:1"])
+    for argv in calls:
+        for page, code in (("", 6), (down, 6), (wall, 4)):
+            rc, payload, out, err = _run_transport([*argv, "--json"], lambda url, method: page.encode())
+            assert rc == code, (argv, page[:30], rc, out[:200], err[:200])
+            assert not (payload or {}).get("complete") and not (payload or {}).get("results"), payload
+    # The hours page can fail on its own.
+    rc, _, out, _ = _run_transport(["branches", "--network", "wellington", "--json"],
+                                   lambda url, method: _tile("karori", "Karori Library").encode() if url == cli.WCL_LOCATIONS else down.encode())
+    assert rc == 6, (rc, out)
+    for body in ({}, {"totalResults": 9, "data": []}, {"data": []}, {"totalResults": 0, "data": None}):
+        rc, _, out, _ = _run_transport(["search", "kiwi", "--network", "auckland", "--json"], lambda url, method: (json.dumps(body).encode(), "application/json"))
+        assert rc == 6, (body, rc, out)
+
+
+def test_a_real_answer_of_none_still_counts() -> None:
+    def search(page: str, network: str = "wellington"):
+        return _run_transport(["search", "zzz", "--network", network, "--json"], lambda url, method: page.encode())
+
+    rc, payload, _, _ = search('<main><div class="alert">Sorry, your search for Anywhere: zzz (Keywords) did not find any records.</div></main>')
+    assert (rc, payload["count"], payload["complete"]) == (0, 0, True), payload
+    assert search('<main><div class="alert">Please enter something in the search form.</div></main>')[0] == 2
+    # Hits the page counts but this tool can't read are not "none".
+    assert search('<main data-displaytype="LIST" data-settotal="12"><p>new layout</p></main>')[0] == 6
+    assert search("<div>This search returned no results.</div>", "hamilton")[0] == 0
+    rc, payload, _, _ = _run_transport(["search", "zzz", "--network", "auckland", "--json"], lambda url, method: (b'{"totalResults":0,"data":[]}', "application/json"))
+    assert (rc, payload["count"]) == (0, 0), payload
+    with mock.patch.object(cli, "request_text", return_value='<main data-settotal="1301"><fieldset class="card card-list"><a href="/cgi-bin/spydus.exe/FULL/OPAC/BIBENQ/5/7,1">x</a></fieldset></main>'):
+        found = cli.wellington_search("kiwi", 5)
+    assert (found["total_results"], len(found["results"])) == (1301, 1), found
+    # A music record's type is a list; this used to crash.
+    for kind, name in ((["Product", "MusicAlbum"], "Abbey Road"), ("Movie", "Frozen"), ("Book", "Kiwi")):
+        page = '<title>x | WCL Catalogue</title><script type="application/ld+json">' + json.dumps({"@type": kind, "name": name}) + "</script>"
+        with mock.patch.object(cli, "request_text", return_value=page):
+            assert cli.wellington_book("1:2")["title"] == name, kind
+    # An id from an old search is a bad id, not a book called "Result | WCL Catalogue".
+    old = "<title>Result | WCL Catalogue</title><div>Session must be logged in to display this page</div>"
+    assert _run_transport(["book", "wellington:1:2", "--json"], lambda url, method: old.encode())[0] == 2
+
+
 def main() -> int:
     rc = run_contract_test(SKILL_DIR)
     if rc != 0:
@@ -897,6 +943,8 @@ def main() -> int:
     test_sirsi_kotui_parsers_no_cross_row_leaks()
     test_wellington_tile_class_tokens_exact()
     test_hawk_probe_rows_through_transport()
+    test_blank_or_maintenance_pages_are_not_answers_of_none()
+    test_a_real_answer_of_none_still_counts()
     print("[PASS] nz-libraries fail-closed outage, allowlist/bounds, JSON challenge, and parser boundary tests")
     return 0
 
