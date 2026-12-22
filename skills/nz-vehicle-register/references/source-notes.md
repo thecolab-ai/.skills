@@ -1,6 +1,8 @@
 # Source notes
 
 - Primary owner: NZ Transport Agency Waka Kotahi (NZTA)
+- Primary source: https://opendata-nzta.opendata.arcgis.com/
+- Declared outbound hosts: opendata-nzta.opendata.arcgis.com (catalogue link only), www.arcgis.com, services.arcgis.com
 - Authentication: none
 - Last verified: 2026-12-22
 
