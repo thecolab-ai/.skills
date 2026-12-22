@@ -132,6 +132,13 @@ def run_observed_tests() -> None:
     assert rows["NZAA"]["stale"] and rows["NZAA"]["wind_variable"] and rows["NZAA"]["temp_c"] is None
     assert rows["NZWN"]["observed_at"][-6:] in ("+13:00", "+12:00")
     assert "Not a MetService forecast" in payload["meta"]["label"] and "NZCH" in payload["meta"]["airports_without_a_report"]
+    ahead = json.dumps([report("NZAA", 15, temp=17), report("NZAA", -60, temp=35), report("NZWN", -5), report("NZCH", -60)])
+    payload = json.loads(observed(["--json"], ahead)[1])
+    rows = {r["station"]: r for r in payload["results"]}
+    assert (rows["NZAA"]["temp_c"], rows["NZWN"]["age_hours"], set(rows)) == (17, 0, {"NZAA", "NZWN"}), "a future report must not win"
+    assert payload["meta"]["airports_with_future_reports_ignored"] == ["NZAA", "NZCH"], payload["meta"]
+    code, out, err = observed(["NZCH"], ahead)
+    assert code == 5 and "dated in the future" in err, err
     code, out, _ = observed(["--location", "-41.3,174.8"], feed)
     assert code == 0 and "Wellington Airport (NZWN, 3.5 km away)" in out and "Not a MetService forecast" in out, out
     code, out, err = observed(["NZCH"], feed)

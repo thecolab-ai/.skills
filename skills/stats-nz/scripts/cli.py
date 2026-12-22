@@ -303,9 +303,14 @@ def period_arg(raw: str | None, *, end: bool = False) -> tuple[int, int] | None:
     return int(match[1]), int(match[3] or (12 if end else 1))
 
 
-def check_dates(start: str | None, end: str | None) -> None:
+def check_dates(start: str | None, end: str | None, months_only: bool = False) -> None:
+    """Refuse a bad --from or --to before anything is fetched. Some commands take only YYYY or YYYY-MM."""
+    for raw in (start, end):
+        if months_only and raw is not None and not re.fullmatch(r"[0-9]{4}(-[0-9]{2})?", raw):
+            raise SourceError(2, f"date must be YYYY or YYYY-MM for this command, got {raw!r}", CSV_PAGE)
     low, high = period_arg(start), period_arg(end, end=True)
-    if low and high and low > high:
+    both_days = all(raw and len(raw) == 10 for raw in (start, end))
+    if low and high and (low > high or (both_days and start > end)):
         raise SourceError(2, f"--from {start} is after --to {end}", CSV_PAGE)
 
 
@@ -1478,7 +1483,7 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "last", None) is not None and args.last < 1:
         die("--last must be at least 1", 2)
     try:
-        check_dates(getattr(args, "from_date", None), getattr(args, "to_date", None))
+        check_dates(getattr(args, "from_date", None), getattr(args, "to_date", None), args.func in (cmd_emissions, cmd_farm, cmd_infoshare_get))
         args.func(args)
     except SourceError as exc:
         if args.json:

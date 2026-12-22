@@ -270,10 +270,10 @@ def takes(council: str, lat: float, lon: float, km: float, numbers: bool) -> tup
                 take["consent_number"] = consent
             found.append((consent, take))
     results = collapse(found)
-    info = {"points_read": points, "layers": states, "coverage": layers.COUNCILS[council]["takes"], "left_out_not_consented": excluded, "text_values_withheld": len(left_out),
+    info = {"points_read": points, "layers": states, "coverage": layers.COUNCILS[council]["takes"], "left_out_not_matched": excluded, "text_values_withheld": len(left_out),
             "warnings": layer_warnings(states)}
     if excluded:
-        info["warnings"].append(f"{excluded} points in range are applications or inactive consents, and are left out.")
+        info["warnings"].append(f"{excluded} points in range did not match the council's status for a current consent, and are left out. They may be applications, inactive consents, or points whose status is blank or new.")
     if left_out:
         info["warnings"].append(f"{len(left_out)} text values were not on the reviewed list and were left out, in case they held a name.")
     info["warnings"].append("Do not add these rates together. Consents can share a limit, and not all are used at once.")

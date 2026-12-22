@@ -284,28 +284,30 @@ def bound_key(raw: str, *, end: bool) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2)) if match.group(2) else (12 if end else 0)
 
 
-def choose_periods(time: Variable, start: str | None, end: str | None, last: int | None) -> list[tuple[str, str]]:
-    ordered = sorted(time.options, key=lambda option: period_key(option[1]))
+def in_range(label: str, start: str | None, end: str | None) -> bool:
     low = bound_key(start, end=False) if start else (0, 0)
     high = bound_key(end, end=True) if end else (9999, 12)
-    kept = []
-    for option in ordered:
-        key = period_key(option[1])
-        # An annual period has no month, so compare it on the year alone.
-        if (key[1] == 0 and low[0] <= key[0] <= high[0]) or (key[1] and low <= key <= high):
-            kept.append(option)
+    key = period_key(label)
+    # An annual period has no month, so compare it on the year alone.
+    return low <= key <= high if key[1] else low[0] <= key[0] <= high[0]
+
+
+def choose_periods(time: Variable, start: str | None, end: str | None, last: int | None) -> list[tuple[str, str]]:
+    ordered = sorted(time.options, key=lambda option: period_key(option[1]))
+    kept = [option for option in ordered if in_range(option[1], start, end)]
     if not kept:
         raise SourceError(2, f"table has no periods in that range; it covers {ordered[0][1]} to {ordered[-1][1]}", SEARCH_URL)
     return kept[-last:] if last else kept
 
 
 def absent_periods(labels: list[str]) -> list[str]:
-    """Periods the table does not offer between the first and last one read."""
+    """Periods missing between the first and last label."""
     first, last = min(labels, key=period_key), max(labels, key=period_key)
     kind = first[4:5]
     count = {"M": 12, "Q": 4}.get(kind, 1)
-    every = [f"{year}{kind}{part:0{len(first) - 5}d}" if kind else str(year) for year in range(int(first[:4]), int(last[:4]) + 1) for part in range(1, count + 1)]
-    return [label for label in every if period_key(first) < period_key(label) < period_key(last) and label not in labels]
+    have, digits = {period_key(label) for label in labels}, max(map(len, labels)) - 5
+    every = [f"{year}{kind}{part:0{digits}d}" if kind else str(year) for year in range(int(first[:4]), int(last[:4]) + 1) for part in range(1, count + 1)]
+    return [label for label in every if period_key(first) < period_key(label) < period_key(last) and period_key(label) not in have]
 
 
 def parse_table_csv(text: str, picks: list[list[str]], names: list[str], periods: list[str]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -457,7 +459,11 @@ def get_table(
     for row in rows:
         row["units"] = info["units"]
     newest = max((label for _, label in variables[-1].options), key=period_key)
-    absent = absent_periods([label for _, label in periods])
+    # Look for gaps along everything the table offers, so one at the edge of the range asked for is seen too.
+    offered = [label for _, label in variables[-1].options]
+    absent = [label for label in absent_periods(offered) if in_range(label, start, end)]
+    if last and len(periods) < sum(in_range(label, start, end) for label in offered):
+        absent = [label for label in absent if period_key(label) > period_key(periods[0][1])]
     meta: dict[str, Any] = provenance(
         SEARCH_URL, "Stats NZ", licence=LICENCE, latest_data=newest, retrieved_at=download.retrieved_at
     )

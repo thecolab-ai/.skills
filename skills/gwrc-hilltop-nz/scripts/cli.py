@@ -263,7 +263,7 @@ def parse_time_series(root: ET.Element) -> list[dict[str, Any]]:
     for measurement in root.findall("Measurement"):
         source = measurement.find("DataSource")
         item = source.find("ItemInfo") if source is not None else None
-        points = []
+        points, skipped = [], None  # skipped: the time of an unreadable value newer than every usable one
         data = measurement.find("Data")
         for entry in data.findall("E") if data is not None else []:
             when = entry.findtext("T")
@@ -273,9 +273,11 @@ def parse_time_series(root: ET.Element) -> list[dict[str, Any]]:
             try:
                 value = float(raw)
             except ValueError:
-                continue
+                value = math.nan
             if not math.isfinite(value):
+                skipped = when
                 continue
+            skipped = None
             points.append({"time": when, "value": value})
         blocks.append(
             {
@@ -284,6 +286,7 @@ def parse_time_series(root: ET.Element) -> list[dict[str, Any]]:
                 "item_name": item.findtext("ItemName") if item is not None else None,
                 "units": item.findtext("Units") if item is not None else None,
                 "points": points,
+                "skipped": skipped,
             }
         )
     return blocks
@@ -398,12 +401,17 @@ def collection_blocks(args: argparse.Namespace, kind: str, **params: str) -> tup
         urls.append(url)
         for site in sites:
             site_url = hilltop_url(args.base_url, "GetData", Site=site["name"], Measurement=measurement, **params)
+            found: list[dict[str, Any]] = []
             try:
-                blocks.extend(parse_time_series(request_root(site_url, args.base_url)))
+                root = request_root(site_url, args.base_url)
+                found = parse_time_series(root)
+                if not found and any(node.tag != "Agency" for node in root):
+                    die(f"source schema failure: the reply for {public_name(key, site['name']) or 'a site'} holds no measurement block", 6)
             except HilltopError as exc:
                 if exc.code != 2:  # one empty gauge is normal, a failing server is not
                     die(str(exc), exc.code)
-                blocks.append({"site": site["name"], "data_source": None, "item_name": None, "units": None, "points": []})
+            # Whatever shape an empty reply takes, the site stays in the count of those without a reading.
+            blocks.extend(found or [{"site": site["name"], "data_source": None, "item_name": None, "units": None, "points": []}])
         return blocks, urls
     for collection in [wanted] if isinstance(wanted, str) else wanted:
         if PRIVATE_COLLECTION.search(collection):
@@ -700,6 +708,7 @@ def cmd_rainfall(args: argparse.Namespace) -> None:
                 "to_time": when["time"],
                 "time_certain": when["certain"],
                 "age_hours": when["age_hours"],
+                **({"newer_total_unreadable": block["skipped"]} if block["skipped"] else {}),
             }
         )
     silent = no_reading(key, blocks, re.compile(f"^({re.escape(rain_name)}|Rainfall)$"), {r["site"] for r in rows}, now)
@@ -731,7 +740,8 @@ def cmd_rainfall(args: argparse.Namespace) -> None:
         f"wettest first; {stale} gauges with old data and {silent} with none left out):"
     ]
     for r in rows:
-        lines.append(f"- {r['site']}: {r['total_mm']} {r['units']} (to {r['to_time']}, {age_text(r['age_hours'])})")
+        newer = f"; a newer total at {r['newer_total_unreadable']} could not be read" if "newer_total_unreadable" in r else ""
+        lines.append(f"- {r['site']}: {r['total_mm']} {r['units']} (to {r['to_time']}, {age_text(r['age_hours'])}{newer})")
     emit(payload, args.json, lines)
 
 

@@ -151,6 +151,22 @@ class TradeTests(unittest.TestCase):
         self.assertEqual(self.run_cli("farm", "--month", "2026-10")[0], 6)
         self.assertEqual(self.run_cli("codes", "--product", "butter")[0], 6)
 
+    def test_months_split_between_the_port_and_monthly_files(self):
+        """The port file can lag a month behind. Each month is then read once, from whichever file has it."""
+        self.assertIn("January 2026 to November 2026", fixture("page-content.html"))
+        lagging = fixture("page-content.html").replace("January 2026 to November 2026", "January 2026 to October 2026")
+        self.bodies[cli.PAGE_URL] = page(lagging)
+        code, data = self.run_cli("trade", "--product", "butter", "--from", "2026-09", "--to", "2026-11", "--by", "month")
+        self.assertEqual((code, [r["period"] for r in data["results"]]), (0, ["2026-09", "2026-10", "2026-11"]), data)
+        listed = cli.parse_page(page(lagging).decode())["exports"]
+        months = [f"2026-{m:02d}" for m in range(1, 12)]
+        for confidential in (False, True):
+            planned = cli.plan(listed, months, confidential)
+            self.assertEqual(sorted(m for _, wanted in planned for m in wanted), months)
+            self.assertEqual({f.kind for f, wanted in planned if "2026-11" in wanted}, {"month"})
+        with self.assertRaisesRegex(cli.SourceError, "covering 2026-12"):
+            cli.plan(listed, [*months, "2026-12"], False)
+
     def test_whole_year_missing_from_the_download_page_fails(self):
         listed = cli.parse_page(page(fixture("page-content.html")).decode())
         listed["exports"].append(cli.TradeFile("x", 2023, [f"2023-{m:02d}" for m in range(1, 13)], "", "year"))

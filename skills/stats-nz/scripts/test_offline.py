@@ -161,8 +161,12 @@ class SeriesTests(Offline):
                     with self.subTest(bad=bad, flag=flag, command=command):
                         code, data = self.run_cli(*command, f"{flag}={bad}")
                         self.assertEqual((code, data.get("error", {}).get("type")), (2, "invalid_input"))
-        code, data = self.run_cli("series", "ECTQ.S4AXP", "--from", "2026-06", "--to", "2025-06")
-        self.assertEqual((code, data["error"]["type"]), (2, "invalid_input"))
+        for bad in ("2025.03", "2025-03-15"):
+            for command in (("emissions", "--by", "industry"), ("farm", "stock"), ("infoshare", "get", "Any table")):
+                self.assertEqual(self.run_cli(*command, f"--from={bad}")[1]["error"]["type"], "invalid_input", (command, bad))
+        for start, end in (("2026-06", "2025-06"), ("2025-03-29", "2025-03-01")):
+            code, data = self.run_cli("series", "ECTQ.S4AXP", "--from", start, "--to", end)
+            self.assertEqual((code, data["error"]["type"]), (2, "invalid_input"))
         self.assertEqual(self.requests, [])
         for good in ("2026", "2026-06", "2026.06", "2026-06-30"):
             code, data = self.run_cli("series", "ECTQ.S4AXP", "--from", "2026.03", "--to", good)
@@ -330,6 +334,17 @@ class InfoshareTests(Offline):
         self.select_page = re.sub(r"<option[^>]*>2024\s*</option>", "", self.select_page)
         code, data = self.stock("--from", "2023")
         self.assertEqual((code, data["meta"]["missing_periods"], data["meta"]["complete"]), (0, ["2024"], False))
+
+    def test_gap_at_the_edge_of_the_range_is_reported(self):
+        self.table = "\n".join(line for line in self.table.splitlines() if not line.startswith(("2023", "2024")))
+        self.select_page = re.sub(r"<option[^>]*>2024\s*</option>", "", self.select_page)
+        for bounds, missing in ((("--from", "2024", "--to", "2025"), ["2024"]), (("--from", "2025"), []), (("--last", "1"), []), (("--from", "2024", "--last", "3"), ["2024"])):
+            code, data = self.stock(*bounds)
+            self.assertEqual((code, len(data["results"]), data["meta"]["missing_periods"], data["meta"]["complete"]), (0, 4, missing, not missing), bounds)
+
+    def test_unpadded_period_is_not_a_false_gap(self):
+        self.assertEqual(cli.infoshare.absent_periods(["2025M8", "2025M9", "2025M10", "2025M12"]), ["2025M11"])
+        self.assertEqual(cli.infoshare.absent_periods(["2025M08", "2025M9", "2025M10"]), [])
 
     def test_changed_headings_fail(self):
         for old, new in (("Total Sheep", "Total Goats"), ('"Table information:"', '"Info"'), ("1378422", "about a million")):

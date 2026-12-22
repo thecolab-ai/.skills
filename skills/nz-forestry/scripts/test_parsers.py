@@ -190,6 +190,9 @@ class CommandTests(unittest.TestCase):
         self.assertEqual((code, [r["year_ended_31_march"] for r in got["results"]]), (0, [2024, 2025, 2026]))
         self.assertEqual(harvest(SHEETS["national"], "4")[0], 6)
         row = next(r for r, cells in SHEETS["national"].items() if cli.footnoted(cells.get(1)) == 2025)
+        last = next(r for r, cells in SHEETS["national"].items() if cli.footnoted(cells.get(1)) == 2026)
+        for label in ("2026 (provisional)", None):
+            self.assertEqual(harvest(edited("national", {(last, 1): label}), "2")[0], 6)
         code, got = harvest(edited("national", {(row, 1): "2025 (revised)"}), "3")
         self.assertEqual((code, got["results"]), (6, []))
         self.assertIn("2025", got["error"]["message"])

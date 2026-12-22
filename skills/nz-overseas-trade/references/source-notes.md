@@ -20,7 +20,7 @@ Links are read from the download page and never built, because folder names chan
 | A year with a yearly file (2015 onward) | `YYYY_Exports_HS10_by_Country.zip` or the imports file | One download, 5 to 12 MB |
 | One or two months of the current year | Monthly CSV by country | 5 to 11 MB each |
 | Three or more months of the current year | `YYYY_HS10_by_Country_by_Port.zip` | One download, about 28 MB |
-| Any selection that includes confidential items | Monthly CSVs | The port file leaves those values blank |
+| Any selection that includes confidential items | Monthly CSVs, and the port file for months without one | The port file leaves those values blank |
 
 On 22 December 2026, November 2026 exports came to $7,361,423,648 in the monthly file and $7,300,104,339 in the port file. The gap is exactly the $61,319,309 of confidential items. Values for every other code matched. Quantities can differ by a unit or two, because the port file rounds each port.
 

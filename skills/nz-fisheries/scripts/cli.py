@@ -87,7 +87,7 @@ def parse_species_list(page: str) -> tuple:
         if code and len(row) >= 6:
             out.append({"species_code": code[1], "name": row[1][0], **figures([t for t, _ in row[2:6]], "kg"),
                         "separate_fishing_year": row[0][0] != code[1]})
-    stated = re.search(r">\s*(\d+) items?\s*<", page)
+    stated = re.search(r">\s*(\d+)(?:\s|<[^>]*>)+items?\s*<", page)
     if not out or not stated or int(stated[1]) != len(out):
         raise SkillError(6, f"source format changed: read {len(out)} species, but the page says {stated[1] if stated else 'nothing'}")
     return end, latest, out

@@ -282,6 +282,30 @@ def test_gauges_that_send_nothing_are_counted() -> None:
     assert code == 0 and (payload["total_sites"], payload["sites_without_a_reading"]) == (1, 1), text
 
 
+def test_known_bore_with_an_empty_reply_is_counted() -> None:
+    now = server_time(FIXTURE_NOW, 5)
+
+    def bores(second):
+        def answer(q):
+            if q["Request"] == "SiteList":
+                return '<HilltopServer><Site Name="Bore One"/><Site Name="Bore Two"/></HilltopServer>'
+            return hilltop(series(q["Site"], "Groundwater", "m", [(now, 4.5)])) if q["Site"] == "Bore One" else second
+        return run(["groundwater", "--council", "southland", "--json"], answer, FIXTURE_NOW)
+
+    empty = ("<Hilltop/>", "<Hilltop><Agency>Example</Agency></Hilltop>", "<Hilltop><Error>No data for site</Error></Hilltop>", hilltop(series("Bore Two", "Groundwater", "m", [])))
+    for reply in empty:
+        code, payload, text, _ = bores(reply)
+        assert code == 0 and (payload["total_series"], payload["sites_without_a_reading"]) == (1, 1), (reply, text)
+    code, _, text, _ = bores("<Hilltop><Notice>New layout</Notice></Hilltop>")
+    assert code == 6 and "no measurement block" in text, text
+
+
+def test_unreadable_newest_rainfall_is_disclosed() -> None:
+    old, now = server_time(FIXTURE_NOW, 60), server_time(FIXTURE_NOW, 5)
+    _, payload, text, _ = run(["rainfall", "--json"], hilltop(series("Wet", "Rainfall", "mm", [(old, 5), (now, "gap")]), series("Fine", "Rainfall", "mm", [(old, "gap"), (now, 2)])), FIXTURE_NOW)
+    assert [(r["site"], r.get("newer_total_unreadable")) for r in payload["gauges"]] == [("Wet", now), ("Fine", None)], text
+
+
 def test_comparison_is_withheld_when_it_would_mislead() -> None:
     totals = {y: 2.0 for y in range(2010, 2027)}
     argv = ["season", "--site", "Gauge", "--from", "2026-12-01", "--to", "2026-12-20", "--json"]

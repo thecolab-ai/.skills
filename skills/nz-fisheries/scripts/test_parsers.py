@@ -75,6 +75,7 @@ class PageTests(unittest.TestCase):
         self.assertEqual([(s["species_code"], s["separate_fishing_year"]) for s in got], [("SNA", False), ("PDO", True)])
         with self.assertRaises(SkillError):
             cli.parse_species_list(SPECIES.replace("2 items", "170 items"))
+        self.assertEqual(len(cli.parse_species_list(SPECIES.replace("2 items", "2 <strong>items</strong>"))[2]), 2)
         with self.assertRaises(SkillError):  # without the page's own count, a row in a new format would vanish
             cli.parse_species_list(SPECIES.replace("2 items", "").replace("sc=", "code=", 1))
 

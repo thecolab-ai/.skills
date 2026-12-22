@@ -24,6 +24,7 @@ REGNO = re.compile(r"[A-Z]\d{6}")
 STALE_DAYS = 7
 MAX_LABELS = 6
 GAP = "[GAP: text here may be covered or hidden on the label, so it is not quoted. Open the label.]"
+COLUMN_GAP = "[GAP: covered or hidden text]"
 TOPICS = {
     # Words a label uses for each topic. Lines are quoted, never interpreted.
     "withholding": r"with-?\s?h?olding|withdrawal (?:period|time)|\bw\.?h\.?ps?\b|pre-?harvest interval|\bPHI\b",
@@ -253,17 +254,29 @@ def suspect(text: str) -> bool:
     return UNMAPPED in re.sub(rf"(?<=\d)\s?{UNMAPPED}(?=\s?C\b)|^{UNMAPPED}(?=\s)", "", text)
 
 
+def readable(row: dict) -> str:
+    """The columns of a row whose every letter can be shown to be visible."""
+    return " | ".join(text for text, why in row["cells"] if not why)
+
+
+def with_gaps(row: dict) -> str:
+    """The row as a reader sees it, with a gap in place of each column that may be hidden."""
+    if not readable(row):
+        return GAP
+    return " | ".join(COLUMN_GAP if why else text for text, why in row["cells"])
+
+
 def quote(pages: list, pattern: str, count: int) -> tuple:
     """Quote whole label rows around each match, in page order, with no interpretation.
 
-    A passage with unreadable characters is refused. A row that a reader may not see on the label is
-    replaced by GAP and its page is reported. If that row is the match itself, the passage is refused.
+    A passage with unreadable characters is refused. A row or column that a reader may not see on the label
+    is replaced by GAP and its page is reported. If the match itself is hidden, the passage is refused.
     """
     passages, refused = [], []
     wanted = re.compile(pattern, re.I)
     for position, page in enumerate(pages):
         rows = page["rows"]
-        hits = [i for i, r in enumerate(rows) if wanted.search(r["text"]) or wanted.search(r.get("visible", ""))]
+        hits = [i for i, r in enumerate(rows) if wanted.search(r["text"]) or any(map(wanted.search, r.get("layers", ())))]
         spans: list[list[int]] = []
         for hit in hits:
             # A second match inside a passage extends it, so its own rows are never cut off.
@@ -284,20 +297,20 @@ def quote(pages: list, pattern: str, count: int) -> tuple:
                 continue
             refused += dict.fromkeys(
                 (n, f"text in a matching passage may not be visible on the label ({r['hidden']}), so it is not quoted") for n, r in chunk if r["hidden"])
-            if row["hidden"]:
-                again = next((h for h in hits if first < h < last and not rows[h]["hidden"]), None)
+            if not wanted.search(readable(row)):
+                again = next((h for h in hits if first < h < last and wanted.search(readable(rows[h]))), None)
                 if again is not None:
                     spans.insert(spans.index([first, last]) + 1, [again, last])
                 continue
             quoted, columns = [], False
             for _, r in chunk:
-                if r["hidden"]:
+                if not readable(r):
                     if quoted[-1] != GAP:
                         quoted.append(GAP)
                     continue
                 away = r["way"] != row["way"] or abs(r["x"] - row["x"]) > 8 * max(row["size"], 1)
                 columns = columns or away or " | " in r["text"]
-                quoted.append(("| " if away else "") + r["text"])
+                quoted.append(("| " if away else "") + with_gaps(r))
             passages.append({"pages": sorted({n for n, _ in chunk}), "quote": quoted, "label_continues": more, "side_by_side_text": columns})
     return passages, refused
 
@@ -305,12 +318,12 @@ def quote(pages: list, pattern: str, count: int) -> tuple:
 def read_label(document: dict, pattern: str, count: int) -> dict:
     page = fetch(document["url"], hosts=HOSTS, timeout=90)
     record = {"document": document["document"], "label_url": document["url"], "retrieved_at": page.retrieved_at,
-              "result": "not found on the label", "reason": None, "passages": [], "pages": None, "unreadable_pages": []}
+              "result": "not found on the label", "reason": None, "passages": [], "pages": None, "pages_read": 0, "unreadable_pages": []}
     try:
         pages = read_pdf(page.body)
     except PdfError as exc:
         return {**record, "reason": f"the label text could not be read: {exc}"}
-    record["pages"] = len(pages)
+    record["pages"], record["pages_read"] = len(pages), sum(not p["unreadable"] for p in pages)
     record["unreadable_pages"] = [{"page": p["page"], "why": p["unreadable"]} for p in pages if p["unreadable"]]
     record["unreadable_pages"] += [{"page": p["page"], "why": "the page has lines, boxes or comments drawn over it, which may change or cross out text"} for p in pages if p["markup"]]
     passages, refused = quote(pages, pattern, count)
@@ -339,11 +352,18 @@ def cmd_label(args) -> Answer:
     base = {k: item[k] for k in ("registration_no", "trade_name", "status")}
     documents = item["labels"][:MAX_LABELS]
     results = [{**base, **read_label(doc, pattern, args.lines)} for doc in documents]
+    # A label counts as read when at least one of its pages could be.
+    read = [r for r in results if r["pages_read"] or r["passages"]]
+    if documents and not read:
+        reasons = "; ".join(dict.fromkeys(r["unreadable_pages"][0]["why"] if r["unreadable_pages"] else r["reason"] for r in results))
+        raise SkillError(6, f"none of the {len(documents)} label documents tried for {item['registration_no']} could be read ({reasons}). "
+                            f"This does not mean there is no withholding period. Open {documents[0]['url']}")
     if not results:
         results = [{**base, "document": None, "label_url": None, "result": "not found on the label", "reason": "MPI lists no label document for this product", "passages": []}]
     if len(item["labels"]) > 1:
         notes += (f"MPI lists {len(item['labels'])} label documents. Check which one matches your pack.",)
-    extra = {"labels_listed": len(item["labels"]), "labels_read": len(documents), "complete": len(documents) == len(item["labels"]), "searched_for": find}
+    extra = {"labels_listed": len(item["labels"]), "labels_attempted": len(documents), "labels_read": len(read),
+             "complete": len(read) == len(item["labels"]) and not any(r["unreadable_pages"] for r in read), "searched_for": find}
     return Answer(results, documents[0]["url"] if documents else REGISTER, retrieved, info["updated"], notes, extra)
 
 

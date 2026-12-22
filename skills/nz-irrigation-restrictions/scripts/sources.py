@@ -933,4 +933,3 @@ def list_sites_with_points(council: str) -> list[dict]:
         for site in sites:
             site["lat"], site["lon"] = points.get(site["name"], (None, None))
     return sites
-

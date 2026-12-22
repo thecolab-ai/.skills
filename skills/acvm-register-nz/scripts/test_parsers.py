@@ -252,6 +252,44 @@ class LabelTests(unittest.TestCase):
                 got = self.quote(pdf(stream))
                 self.assertEqual((got["result"], [p["quote"] for p in got["passages"]]), ("quoted from the label", [["WITHHOLDING PERIOD: 7 days"]]))
 
+    def test_overprinted_text_and_thick_rules(self):
+        """Ink laid over or under the letters counts, whether it is a box, a thick line or more text."""
+        zero, box = at(50, 500, "Withholding period: 0 days"), "40 495 260 20 re f "
+        banner = lambda colour: f"{colour} 30 w 40 501 m 300 501 l S\n"  # noqa: E731
+        for name, stream in {
+            "black on a black rule": banner("0 G") + zero,
+            "white over black": zero + "1 g\n" + zero,
+            "white over black, a little off": zero + "1 g\n" + at(51, 500.5, "Withholding period: 0 days"),
+            "other white words over it": zero + "1 g\n" + at(50, 500, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"),
+            "other words in the same ink": zero + at(50, 500, "Withholding period: 63 days"),
+            "white half off its banner": banner("0 G") + "1 g\n" + at(250, 500, "Withholding period: 0 days"),
+        }.items():
+            with self.subTest(name):
+                got = self.quote(pdf(stream + "0 g\n" + at(50, 100, "Keep out of reach of children")))
+                self.assertEqual(got["passages"], [])
+                self.assertIn("may not be visible", got["unreadable_pages"][0]["why"])
+        for name, stream in {
+            "white on a black rule": banner("0 G") + "1 g\n" + zero,
+            "black on a grey rule": banner(".7 G") + zero,
+            "white on a red box": "1 0 0 rg " + box + "1 g\n" + zero,
+            "bold by printing a little to the right": zero + at(50.3, 500, "Withholding period: 0 days"),
+            "white with a drop shadow": "0 0 1 rg " + box + "0 g\n" + at(50.5, 499.5, "Withholding period: 0 days") + "1 g\n" + zero,
+            "invisible words on top": zero + "q 0 0 1 1 re W n 1 g\n" + zero + "Q",
+            "ruled table": zero + "0 G 1 w 40 496 m 300 496 l 40 512 m 300 512 l S\n",
+        }.items():
+            with self.subTest(name):
+                got = self.quote(pdf(stream))
+                self.assertEqual((got["result"], [p["quote"] for p in got["passages"]]), ("quoted from the label", [["Withholding period: 0 days"]]))
+
+    def test_hidden_column_does_not_hide_its_neighbours(self):
+        got = self.quote(pdf(at(50, 500, "Withholding period: 21 days") + "1 g\n" + at(350, 500, "Hidden footer")))
+        self.assertEqual([p["quote"] for p in got["passages"]], [["Withholding period: 21 days | " + cli.COLUMN_GAP]])
+        self.assertEqual(got["result"], "quoted from part of the label")
+        # A match in the hidden column, or hidden letters inside the matching column, is still refused.
+        for stream in (at(50, 500, "Hidden footer") + "1 g\n" + at(350, 500, "Withholding period: 0 days"),
+                       at(50, 500, "Withholding period:") + "1 g\n" + at(140, 500, "0 days")):
+            self.assertEqual(self.quote(pdf(stream))["passages"], [])
+
     def test_hidden_letters_cannot_break_up_a_visible_match(self):
         noise = "1 g " + at(53, 700, "xxxxxxxxxxxxxxxxxxxx") + "0 g "
         got = self.quote(pdf(at(50, 720, "WITHHOLDING PERIOD: 63 days") + "".join(at(50, 600 - 12 * i, "filler") for i in range(3)) + noise + self.SEVEN), count=1)
@@ -320,6 +358,35 @@ class CommandTests(unittest.TestCase):
             code, got = self.run_cli("label", "p7250")
             self.assertEqual(got["results"][0]["passages"][0]["quote"], ["WITHHOLDING PERIOD: 56 days"])
             self.assertIn("never means there is no withholding period", " ".join(got["meta"]["notes"]))
+            self.assertEqual([got["meta"][k] for k in ("labels_listed", "labels_attempted", "labels_read", "complete")], [1, 1, 1, True])
+            code, got = self.run_cli("label", "p7250", "--find", "no such words")
+            self.assertEqual((code, got["meta"]["complete"]), (0, True))
+
+    def test_unread_labels_are_not_called_complete(self):
+        page = at(50, 700, "WITHHOLDING PERIOD: 56 days")
+
+        def label(*bodies: bytes) -> tuple:
+            """Give the product one label link for each body."""
+            link = next(a for a in cli.re.findall(r"<a\s[^>]*>.*?</a>", PRODUCT, cli.re.S) if "70069" in a)
+            product = PRODUCT.replace(link, "".join(link.replace("70069", f"70069{i}") for i in range(len(bodies))))
+
+            def fetch(url, **kwargs):
+                if kwargs.get("data"):
+                    return Page(product.encode(), NOW)
+                found = cli.re.search(r"70069(\d)", url)
+                return Page(bodies[int(found[1])], NOW) if found else self.fake(url)
+            with mock.patch.object(cli, "fetch", fetch), mock.patch.object(cli, "remember"):
+                return self.run_cli("label", "p7250")
+
+        error = b"<html>service temporarily unavailable</html>"
+        for body in (error, pdf("q Q")):
+            code, got = label(body)
+            self.assertEqual((code, got["error"]["type"]), (6, "schema_failure"))
+            self.assertIn("does not mean there is no withholding period", got["error"]["message"])
+        code, got = label(pdf(page), error)
+        self.assertEqual((code, got["meta"]["labels_attempted"], got["meta"]["labels_read"], got["meta"]["complete"]), (0, 2, 1, False))
+        code, got = label(pdf(page, "q Q"))
+        self.assertEqual((code, got["meta"]["labels_read"], got["meta"]["complete"]), (0, 1, False))
 
     def test_small_register_is_treated_as_incomplete(self):
         with mock.patch.object(cli, "fetch", self.fake), mock.patch.object(cli, "remember") as saved:

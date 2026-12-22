@@ -186,6 +186,8 @@ def parse_national(rows: dict) -> list:
     for r in sorted(k for k in rows if k > 7):
         year = footnoted(rows[r].get(1))
         if year is None:
+            if any(isinstance(rows[r].get(c), (int, float)) for c in HARVEST):
+                raise SkillError(6, f"source format changed: a harvest row has an unreadable year {rows[r].get(1)!r}")
             continue
         cells = {c: amount(rows[r].get(c)) for c in HARVEST}
         if None in cells.values() or abs(cells[9] + cells[17] - cells[19]) > 2:

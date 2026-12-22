@@ -197,26 +197,28 @@ def parse_page(page: str) -> dict[str, list[TradeFile]]:
 
 
 def plan(files: list[TradeFile], months: list[str], needs_confidential: bool) -> list[tuple[TradeFile, set[str]]]:
-    """Choose the fewest downloads that cover the months.
+    """Choose downloads that together cover the months, each month from one file only.
 
     The port file covers a whole part-year in one download, but leaves the value of confidential
-    items blank. When those items count, use the monthly files, which state it.
+    items blank. When those items count, use the monthly files, which state it, wherever there is one.
     """
     chosen = []
     for year in sorted({int(m[:4]) for m in months}):
         wanted = {m for m in months if m.startswith(f"{year}-")}
         whole = next((f for f in files if f.kind == "year" and f.year == year), None)
         monthly = {f.months[0]: f for f in files if f.kind == "month" and f.year == year}
-        port = next((f for f in files if f.kind == "port" and f.year == year and wanted <= set(f.months)), None)
-        port_months = [m for f in files if f.kind == "port" and f.year == year for m in f.months]
+        port = max((f for f in files if f.kind == "port" and f.year == year), key=lambda f: len(f.months), default=None)
         if whole:
             chosen.append((whole, wanted))
-        elif wanted <= set(monthly) and (needs_confidential or len(wanted) <= 2 or not port):
-            chosen += [(monthly[m], {m}) for m in sorted(wanted)]
-        elif port:
-            chosen.append((port, wanted))
-        else:
-            absent = sorted(wanted - set(monthly) - set(port_months)) or sorted(wanted - set(monthly))
+            continue
+        in_port = wanted & set(port.months) if port else set()
+        if needs_confidential or len(wanted) <= 2:
+            in_port -= set(monthly)
+        if in_port:
+            chosen.append((port, in_port))
+        chosen += [(monthly[m], {m}) for m in sorted(wanted - in_port) if m in monthly]
+        absent = sorted(wanted - in_port - set(monthly))
+        if absent:
             raise SourceError(6, f"Stats NZ lists no file covering {', '.join(absent)}, so a total for these months would be too low", PAGE_URL)
     return chosen
 

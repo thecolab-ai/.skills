@@ -75,8 +75,8 @@ class LeftOut(unittest.TestCase):
         service = FakeService({layer["url"]: [normal_row("waikato", layer)]}, in_range={"count": 4})
         code, text = run(service, "takes", "waikato")
         meta = json.loads(text)["meta"]
-        self.assertEqual((code, meta["total"], meta["left_out_not_consented"]), (0, 1, 3))
-        self.assertIn("3 points in range are", " ".join(meta["warnings"]))
+        self.assertEqual((code, meta["total"], meta["left_out_not_matched"]), (0, 1, 3))
+        self.assertIn("3 points in range did not match", " ".join(meta["warnings"]))
         for reply in ({}, {"count": None}, {"count": 0}):
             service = FakeService({layer["url"]: [normal_row("waikato", layer)]}, in_range=reply)
             self.assertEqual(run(service, "takes", "waikato")[0], 6, reply)

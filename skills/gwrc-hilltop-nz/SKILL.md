@@ -100,7 +100,7 @@ All take `--json`, and all but `councils` take `--council KEY`.
   and some on daylight time. When a time could be either, it has no offset,
   `time_certain` is false, and `age_hours` is the older possibility.
 - **Age.** Every reading has `age_hours`. Region lists leave out old gauges and count
-  them, and `gauges_without_a_reading` or `sites_without_a_reading` counts those that sent nothing. If every gauge is old, the command fails and says how old the newest is.
+  them, and `gauges_without_a_reading` or `sites_without_a_reading` counts those that sent nothing. `newer_total_unreadable` on a rain gauge means its latest total could not be read, so an older one is shown. If every gauge is old, the command fails and says how old the newest is.
 - **Modelled and future values.** Horizons mixes forecasts in with readings. Region
   lists drop and count them; `latest` marks one with `modelled: true`.
 - **Units differ by council.** `latest_value` and `units` are as published.

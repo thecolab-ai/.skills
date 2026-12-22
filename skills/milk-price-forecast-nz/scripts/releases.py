@@ -105,11 +105,18 @@ def unread(release: dict, season: int, nothing_read: bool) -> bool:
 
 def read_release(release: dict) -> dict:
     """Return {season start year: {kind, midpoint, low, high, quotes}} for the conventional milk price."""
+    return read_all(release)[0]
+
+
+def read_all(release: dict) -> tuple:
+    """The figures by season, and the new sentences whose figure could belong to either open season."""
     allowed = r"Milk Price|\bmid-?point\b|forecast range|\brange\b|(?:revised|new) forecast"
     everything = sentences(release["lines"])
     mentioned = set().union(*(seasons_in(s) for s in [release["title"], *everything] if re.search("Milk Price|forecast", s, re.I)))
     found: dict = {}
+    loose: list = []
     last = None
+    changeover = 6 <= int(release["published"][5:7]) <= 9  # last season's final price and this season's forecast overlap
     for sentence in everything:
         if "$" not in sentence or not re.search(allowed, sentence, re.I):
             named = seasons_in(sentence)
@@ -128,14 +135,15 @@ def read_release(release: dict) -> dict:
             season = current_season(release["published"])
         elif re.search(r"\bnext season\b", sentence, re.I):
             season = current_season(release["published"]) + 1
-        elif last is not None:
+        elif last is not None and not (changeover and (last, "final") in found and not re.search(r"\bfinal\b", sentence, re.I)):
             season = last
         elif len(mentioned) == 1 and (mentioned <= seasons_in(release["title"]) or mentioned == {current_season(release["published"])}):
             season = next(iter(mentioned))
-        elif not 6 <= int(release["published"][5:7]) <= 9:
+        elif not changeover:
             # From October to May only one season's forecast is open, apart from the opening forecast, which is always named.
             season, basis = current_season(release["published"]), "worked out from the release date"
         else:
+            loose.append(sentence)
             continue
         last = season
         text, removed = newest(re.sub(rf"advance (?:payment )?rate of {MONEY}", "", sentence))
@@ -162,4 +170,6 @@ def read_release(release: dict) -> dict:
         out.setdefault(season, []).append({"kind": kind, "midpoint": middle, "low": low, "high": high, "season_basis": entry["basis"], "quotes": entry["quotes"],
                                            "moved_from": sorted(entry["previous"], key=str),
                                            "settled": middle is not None and len(entry["ranges"]) < 2})
-    return out
+    # A sentence that only repeats figures already read adds nothing.
+    known = {v for entry in found.values() for v in entry["singles"] | entry["ranges"] | entry["previous"]}
+    return out, [s for s in loose if set().union(*figures(newest(s)[0])) - known]

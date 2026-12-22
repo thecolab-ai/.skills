@@ -118,6 +118,18 @@ class CommandTests(unittest.TestCase):
             got = self.run_cli("current", extra=beside, pages={"milk-price-lift": release("2026-11-20", "Update", line)})[1]
             self.assertIs(got["meta"]["complete"], True, line)
 
+    def test_unnamed_forecast_beside_another_season_is_flagged(self):
+        beside = (("milk-price-lift", "21 August 2026"),)
+        forecast, final = "The forecast Farmgate Milk Price midpoint is $9.90 per kgMS.", "The final 2025/26 Farmgate Milk Price is $10.00 per kgMS."
+        for lines in ((forecast, final), (final, forecast), (forecast,)):
+            got = self.run_cli("current", extra=beside, pages={"milk-price-lift": release("2026-08-21", "Farmgate Milk Price update", *lines)})[1]
+            self.assertEqual((got["results"][0]["midpoint"], got["meta"]["complete"]), (9.25, False), lines)
+            self.assertIn("PARTIAL: the 2026-08-21 release", " ".join(got["meta"]["notes"]))
+        named = forecast.replace("The forecast", "The 2026/27 forecast")
+        for lines in ((named, final), (final, named), (named, final, forecast)):
+            got = self.run_cli("current", extra=beside, pages={"milk-price-lift": release("2026-08-21", "Farmgate Milk Price update", *lines)})[1]
+            self.assertEqual((got["results"][0]["midpoint"], got["meta"]["complete"]), (9.9, True), lines)
+
     def test_failures(self):
         self.assertEqual(self.run_cli("current", listed=0)[0], 6)
         self.assertEqual(self.run_cli("current", pages={"cut": "<html>changed</html>"})[0], 6)

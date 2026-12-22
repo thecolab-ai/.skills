@@ -55,6 +55,7 @@ AIRPORTS: dict[str, tuple[str, float, float]] = {
     "NZDN": ("Dunedin Airport", -45.928, 170.198),
 }
 STALE_AFTER_HOURS = 2
+CLOCK_SLACK_MINUTES = 15
 
 WEATHER_VARS = [
     "air.temperature.at-2m",
@@ -1122,14 +1123,23 @@ def fetch_observations() -> tuple[list[dict], str]:
     return data, url
 
 
-def parse_observations(data: list[dict], now: dt.datetime) -> dict[str, dict]:
-    """The newest report per airport, in metric units."""
+def dated_ahead(item: dict, now: dt.datetime) -> bool:
+    """Is the report's time later than a slightly fast station clock could explain?"""
+    return item["obsTime"] > now.timestamp() + CLOCK_SLACK_MINUTES * 60
+
+
+def parse_observations(data: list[dict], now: dt.datetime, rejected: list[str] | None = None) -> dict[str, dict]:
+    """The newest report per airport, in metric units. Airports with a future-dated report go in `rejected`."""
     newest: dict[str, dict] = {}
     for item in data:
         if not isinstance(item, dict) or item.get("icaoId") not in AIRPORTS:
             continue
         if not isinstance(item.get("obsTime"), (int, float)) or not {"temp", "wspd", "wdir", "rawOb"} <= item.keys():
             die("source schema failure: an airport report lacks its time, temperature, wind or raw text", 6)
+        if dated_ahead(item, now):
+            if rejected is not None and item["icaoId"] not in rejected:
+                rejected.append(item["icaoId"])
+            continue
         if item["obsTime"] > newest.get(item["icaoId"], {}).get("obsTime", 0):
             newest[item["icaoId"]] = item
 
@@ -1139,7 +1149,7 @@ def parse_observations(data: list[dict], now: dt.datetime) -> dict[str, dict]:
     rows = {}
     for station, item in newest.items():
         when = dt.datetime.fromtimestamp(item["obsTime"], dt.timezone.utc)
-        age = round((now - when).total_seconds() / 3600, 1)
+        age = max(0.0, round((now - when).total_seconds() / 3600, 1))
         name, lat, lon = AIRPORTS[station]
         rows[station] = {
             "station": station,
@@ -1179,14 +1189,17 @@ def cmd_observed(args: argparse.Namespace) -> None:
     else:
         wanted = list(AIRPORTS)
     data, url = fetch_observations()
-    rows = parse_observations(data, dt.datetime.now(dt.timezone.utc))
+    ahead: list[str] = []
+    rows = parse_observations(data, dt.datetime.now(dt.timezone.utc), ahead)
+    ahead = [s for s in wanted if s in ahead]
+    ahead_note = f"Reports dated in the future were ignored: {', '.join(ahead)}" if ahead else ""
     results = [rows[s] for s in wanted if s in rows]
     for row in results:
         if near:
             row["distance_km"] = near[row["station"]]
     missing = [s for s in wanted if s not in rows]
     if not results:
-        die(f"no report in the last 3 hours from {', '.join(missing)}", 5)
+        die(f"no report in the last 3 hours from {', '.join(missing)}" + (f". {ahead_note}" if ahead else ""), 5)
     payload = {
         "meta": {
             "source_url": url,
@@ -1196,6 +1209,7 @@ def cmd_observed(args: argparse.Namespace) -> None:
             "latest_data": max(r["observed_at"] for r in results),
             "label": OBSERVED_LABEL,
             "airports_without_a_report": missing,
+            "airports_with_future_reports_ignored": ahead,
         },
         "results": results,
     }
@@ -1212,6 +1226,8 @@ def cmd_observed(args: argparse.Namespace) -> None:
             )
         if missing:
             lines.append(f"No report in the last 3 hours: {', '.join(missing)}")
+        if ahead_note:
+            lines.append(ahead_note)
         return "\n".join(lines)
 
     emit(payload, args.json, render)

@@ -64,8 +64,9 @@ latitude and longitude in decimal degrees (WGS84).
 - Allocation `state` is `unknown` when figures are missing or conflict, or when no
   unit covers the point. `reasons` says why.
 - "Remaining" is not a right to take water. Send the user to the council.
-- Applications and inactive consents are left out and counted in
-  `meta.left_out_not_consented`.
+- Only points the council marks as a current consent are returned. The rest are
+  counted in `meta.left_out_not_matched`: applications, inactive consents, and
+  points whose status is blank or new. Do not say they are not consented.
 
 ## Privacy
 

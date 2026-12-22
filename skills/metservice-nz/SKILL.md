@@ -88,7 +88,8 @@ Wellington, Christchurch, Queenstown and Dunedin airports. No key needed. With n
 argument it lists all seven. With a place it gives the nearest airport and its distance,
 which can be far away, so quote both. Reports come through the US Aviation Weather
 Center (aviationweather.gov) and are **not a MetService forecast**. Each has its time,
-`age_hours`, and `stale` when over 2 hours old.
+`age_hours`, and `stale` when over 2 hours old. Reports dated more than 15 minutes ahead
+are ignored, and `airports_with_future_reports_ignored` names their airports.
 
 ```bash
 python3 skills/metservice-nz/scripts/cli.py observed

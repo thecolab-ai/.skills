@@ -19,6 +19,8 @@ UNMAPPED = "�"
 # A gap this wide (in font sizes) means a separate column or table cell.
 CELL_GAP = 1.6
 CELL = " | "
+OVERPRINT = 0.1  # share of a letter that another letter in a different colour may cover
+CROWDED = 0.3  # the same for letters of one colour, which often touch when set tightly
 MOSTLY_CLEAR = 0.2  # share of a letter that a see-through picture may cover
 SQUARE = 50  # page squares used to find the text under a shape
 
@@ -531,6 +533,24 @@ def quad(box: Any, ctm: tuple) -> list[tuple]:
     return [(place(p, ctm),) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
 
 
+def share(box: tuple, other: tuple) -> float:
+    """How much of the box the other box covers, from 0 to 1."""
+    wide, high = min(box[2], other[2]) - max(box[0], other[0]), min(box[3], other[3]) - max(box[1], other[1])
+    return wide * high / ((box[2] - box[0]) * (box[3] - box[1])) if wide > 0 and high > 0 else 0.0
+
+
+def ruled(shape: Shape, margin: float, box: tuple) -> bool:
+    """Does one straight stroke of a thick line cover the whole box?"""
+    for a, b, _, curved in shape.edges:
+        long = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+        if curved or not long:
+            continue
+        x, y = (a[1] - b[1]) / long * margin, (b[0] - a[0]) / long * margin
+        if Shape([[((a[0] + x, a[1] + y),), ((b[0] + x, b[1] + y),), ((b[0] - x, b[1] - y),), ((a[0] - x, a[1] - y),)]]).holds(box) == INSIDE:
+            return True
+    return False
+
+
 def alike(one: Any, two: Any) -> bool:
     """Are two colours too close to tell apart? An unknown colour is never alike."""
     if isinstance(one, tuple) and isinstance(two, tuple):
@@ -543,9 +563,10 @@ class PageReader:
         self.doc = doc
         self.glyphs: list[tuple] = []  # direction, x, y, width, size, text
         self.boxes: list[tuple] = []  # the part of the page each glyph's strokes fill
+        self.inks: list[Any] = []  # the colour of each glyph
         self.unseen: dict[int, str] = {}  # glyphs a reader may not see as text, and why
         self.nearby: dict[tuple, list[int]] = {}  # glyph numbers by page square
-        self.paint: list[tuple] = []  # what has been painted so far: shape, clips, colour
+        self.paint: list[tuple] = []  # what has been painted so far: shape, clips, colour, half the line width or None
         self.images = 0
         self.invisible = False
         self.layers = doc.hidden_layers()
@@ -639,19 +660,54 @@ class PageReader:
             wide = (box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin)
             if apart(wide, area):
                 continue
-            hit = any(not apart(wide, e[2]) and (e[3] or crosses(e[0], e[1], wide)) for e in shape.edges) if outline else shape.holds(box) != OUTSIDE
+            hit = self.touches(shape, box, margin) if outline else shape.holds(box) != OUTSIDE
             if hit and all(c.holds(box) != OUTSIDE for c in clips) and not (clear and clear(box)):
                 self.unseen[number] = "painted over"
-        if not outline:
-            self.paint.append((shape, clips, colour))
+        self.paint.append((shape, clips, colour, margin if outline else None))
+
+    @staticmethod
+    def touches(shape: Shape, box: tuple, margin: float) -> bool:
+        """Does a line drawn along the shape's edges reach the box?"""
+        wide = (box[0] - margin, box[1] - margin, box[2] + margin, box[3] + margin)
+        return any(not apart(wide, e[2]) and (e[3] or crosses(e[0], e[1], wide)) for e in shape.edges)
+
+    def overprint(self, box: tuple, squares: set, state: dict) -> None:
+        """The newest glyph may cover older ones, or be lost among older letters of its own colour."""
+        number = len(self.glyphs) - 1
+        way, x, y, _, size, char = self.glyphs[number]
+        for other in {n for square in squares for n in self.nearby.get(square, ())}:
+            under = self.boxes[other]
+            if apart(box, under) or self.unseen.get(other, "overprinted") != "overprinted":
+                continue
+            old, same = self.glyphs[other], alike(self.inks[number], self.inks[other])
+            if same and (way, char) == (old[0], old[5]) and abs(x - old[1]) < 0.15 * size and abs(y - old[2]) < 0.15 * size:
+                continue  # the same letter drawn twice for bold
+            if state["ca" if state["Tr"] % 4 != 1 else "CA"] < 0.3 or any(c.holds(box) == OUTSIDE for c in state["clips"]):
+                return  # this glyph leaves next to nothing on the page
+            limit = CROWDED if same else OVERPRINT
+            if share(under, box) > limit:
+                self.unseen[other] = "overprinted"
+            if same and share(box, under) > limit:
+                self.unseen.setdefault(number, "overprinted")
 
     def backdrop(self, box: tuple, colour: Any) -> bool:
-        """Is this colour the same as what is already painted behind the box?"""
-        if not alike(colour, WHITE) and not any(alike(colour, c) and s.box and not apart(box, s.box) for s, _, c in self.paint):
+        """Is this colour the same as anything that shows behind the box?"""
+        def near(shape: Shape, margin: float) -> bool:
+            edge = shape.box
+            return bool(edge) and not apart(box, (edge[0] - margin, edge[1] - margin, edge[2] + margin, edge[3] + margin))
+
+        if not alike(colour, WHITE) and not any(alike(colour, c) and near(s, m or 0) for s, _, c, m in self.paint):
             return False
-        for shape, clips, behind in reversed(self.paint):
-            if shape.box and not apart(box, shape.box) and shape.holds(box) != OUTSIDE and all(c.holds(box) != OUTSIDE for c in clips):
-                return alike(colour, behind)
+        for shape, clips, behind, margin in reversed(self.paint):
+            if not near(shape, margin or 0) or any(c.holds(box) == OUTSIDE for c in clips):
+                continue
+            if not self.touches(shape, box, margin) if margin is not None else shape.holds(box) == OUTSIDE:
+                continue
+            if alike(colour, behind):
+                return True
+            # Only paint that surely fills the whole box hides what is further back.
+            if (ruled(shape, margin, box) if margin is not None else shape.holds(box) == INSIDE) and all(c.holds(box) == INSIDE for c in clips):
+                return False
         return alike(colour, WHITE)
 
     def judge(self, box: tuple, height: float, state: dict) -> str | None:
@@ -712,6 +768,7 @@ class PageReader:
             if font is None:
                 self.glyphs.append((0, 0.0, 0.0, 0.0, 1.0, UNMAPPED))
                 self.boxes.append((0.0, 0.0, 0.0, 0.0))
+                self.inks.append(None)
                 return
             for char, width, is_space in font.read(raw):
                 full = _times((size * state["Tz"], 0, 0, size, 0, state["Ts"]), _times(tm, state["ctm"]))
@@ -731,16 +788,19 @@ class PageReader:
                     corners = [place(p, full) for p in ((0.1 * width, 0.03), (0.9 * width, 0.03), (0.9 * width, 0.62), (0.1 * width, 0.62))]
                     xs, ys = [p[0] for p in corners], [p[1] for p in corners]
                     box = (min(xs), min(ys), max(xs), max(ys))
+                    x, y = ((x, y), (y, -x), (-x, -y), (-y, x))[way]
+                    number = len(self.glyphs)
+                    self.glyphs.append((way, x, y, (a * a + b * b) ** 0.5 * width, height, char))
+                    self.boxes.append(box)
+                    self.inks.append(state["stroke" if state["Tr"] % 4 == 1 else "fill"])
                     if char.strip():
-                        number = len(self.glyphs)
                         why = self.judge(box, height, state)
                         if why:
                             self.unseen[number] = why
-                        for square in {(int(px // SQUARE), int(py // SQUARE)) for px, py in corners}:
+                        squares = {(int(px // SQUARE), int(py // SQUARE)) for px, py in corners}
+                        self.overprint(box, squares, state)
+                        for square in squares:
                             self.nearby.setdefault(square, []).append(number)
-                    self.boxes.append(box)
-                    x, y = ((x, y), (y, -x), (-x, -y), (-y, x))[way]
-                    self.glyphs.append((way, x, y, (a * a + b * b) ** 0.5 * width, height, char))
                 tm = _times((1, 0, 0, 1, advance, 0), tm)
 
         while (token := lexer.next()) is not None:
@@ -886,33 +946,37 @@ class PageReader:
                 record = self.line(row)
                 if record:
                     if record["hidden"]:
-                        # Hidden letters can break up a visible word, so keep the visible letters on their own too.
-                        record["visible"] = (self.line([g for g in row if not g[6]]) or {"text": ""})["text"]
+                        # Layers of letters can break up each other's words, so keep each layer on its own too.
+                        layers = [self.line([g for g in row if g[6] == why]) for why in dict.fromkeys(g[6] for g in row)]
+                        record["layers"] = [layer["text"] for layer in layers if layer]
                     out.append({**record, "way": way})
         return out
 
     @staticmethod
     def line(row: list[tuple]) -> dict | None:
-        """Join one row of glyphs, sorted left to right."""
-        text, end, last, spaced, start = "", None, None, False, 0.0
-        hidden: list = []
+        """Join one row of glyphs, sorted left to right. `cells` pairs each column's text with why it may be hidden."""
+        cells: list[tuple[str, list]] = []
+        end, last, spaced, start = None, None, False, 0.0
         for glyph in row:
             _, x, y, width, size, char, why = glyph
             if not char.strip():
                 spaced = True
                 continue
             if last and char == last[5] and abs(x - last[1]) < 0.15 * size and abs(y - last[2]) < 0.15 * size:
-                hidden[-1] = hidden[-1] and why
+                cells[-1][1][-1] = cells[-1][1][-1] and why
                 continue  # the same glyph drawn twice for bold
-            if end is None:
-                start = x
-            else:
-                gap = (x - end) / max(size, 0.01)
-                text += CELL if gap > CELL_GAP else " " if spaced or gap > 0.13 else ""
-            text += char
-            hidden.append(why)
+            start = x if end is None else start
+            gap = 0.0 if end is None else (x - end) / max(size, 0.01)
+            if end is None or gap > CELL_GAP:
+                cells.append(("", []))
+            elif spaced or gap > 0.13:
+                char = " " + char
+            cells[-1] = (cells[-1][0] + char, [*cells[-1][1], why])
             end, last, spaced = x + width, glyph, False
-        return {"text": text, "x": start, "size": last[4], "hidden": next(filter(None, hidden), None)} if last else None
+        if not last:
+            return None
+        found = [(text, next(filter(None, whys), None)) for text, whys in cells]
+        return {"text": CELL.join(text for text, _ in found), "x": start, "size": last[4], "cells": found, "hidden": next((why for _, why in found if why), None)}
 
 
 def read_pdf(data: bytes) -> list[dict]:
