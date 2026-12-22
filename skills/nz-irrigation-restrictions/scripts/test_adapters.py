@@ -233,6 +233,12 @@ class Horizons(unittest.TestCase):
         self.assertEqual(self.one(0, flows(1500, end=NOW - timedelta(hours=7)))["status"], s.UNKNOWN)
         self.assertEqual(self.one(0, flows(1500, end=NOW + timedelta(hours=1)))["status"], s.UNKNOWN)
 
+    def test_a_page_that_matches_only_an_older_flow_is_not_current(self):
+        falling = flows(1500, end=NOW - timedelta(hours=8), hours=12) + flows(500, end=NOW, hours=7)
+        row = self.one(0, falling)
+        self.assertEqual((row["status"], row["reading"]["value"], row["council_published"]["label"]), (s.UNKNOWN, 500, "Sites not in restriction"))
+        self.assertIn("may be out of date", row["unknown_reasons"][0])
+
     def test_impossible_missing_and_conflicting(self):
         self.assertIn("not a believable flow", self.one(1, flows(1059125))["unknown_reasons"][0])
         self.assertEqual(self.one(4, flows(5))["status"], s.UNKNOWN)

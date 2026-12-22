@@ -146,6 +146,10 @@ def run_observed_tests() -> None:
     for answer, expected in (("", 5), ("[]", 5), ("<html>", 6), ("{}", 6), (json.dumps([{"icaoId": "NZWN"}]), 6)):
         code, out, _ = observed(["NZWN"], answer)
         assert code == expected and not out, (answer, code)
+    # When clocks go back, 02:15 NZST is later than 02:50 NZDT.
+    late = {s: {"station": s, "observed_at": t} for s, t in (("NZAA", "2026-04-05T02:50:00+13:00"), ("NZWN", "2026-04-05T02:15:00+12:00"))}
+    with patch.object(cli, "parse_observations", return_value=late):
+        assert json.loads(observed(["--json"], feed)[1])["meta"]["latest_data"] == "2026-04-05T02:15:00+12:00"
     code, _, err = observed(["atlantis"], feed)
     assert code != 0 and "Unknown location" in err
 

@@ -91,6 +91,8 @@ class SheetTests(unittest.TestCase):
         self.fails(cli.parse_area, edited("area", {(head, 3): "0-4"}), "cypress species")
         self.fails(cli.parse_area, edited("area", {(head + 2, 5): None}), "cypress species")
         self.fails(cli.parse_area, edited("area", {(94, 14): 12000.0}), "cypress species")
+        far = next(r for r, x in SHEETS["area"].items() if x.get(2) == "Far North District")
+        self.fails(cli.parse_area, edited("area", {(far, 2): None}), "cypress species")
         self.fails(cli.parse_area, {r: x for r, x in SHEETS["area"].items() if r < 80}, "cypress species")
 
     def test_a_row_with_no_figures_is_not_a_region(self):
@@ -145,6 +147,8 @@ class SheetTests(unittest.TestCase):
         self.fails(cli.parse_exports, edited("exports", {(3, 4): "March 2026"}), "Sawn Timber")
         self.fails(cli.parse_exports, edited("exports", {(3, 4): "Later 2026"}), "Sawn Timber")
         self.fails(cli.parse_exports, {r: x for r, x in SHEETS["exports"].items() if x.get(1) != "Grand Total"}, "Sawn Timber")
+        port = next(r for r, x in SHEETS["exports"].items() if x.get(1) == "Tauranga")
+        self.fails(cli.parse_exports, edited("exports", {(port, 1): None}), "Sawn Timber")
 
     def test_missing_is_not_zero(self):
         self.assertEqual([cli.amount(v) for v in (None, "..", "C", "-", 0.0, 2.5)], [None, None, None, 0, 0, 2.5])

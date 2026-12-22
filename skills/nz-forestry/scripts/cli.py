@@ -99,6 +99,8 @@ def parse_area(rows: dict, words: str) -> tuple:
     for r in sorted(k for k in rows if k > head):
         label, cells = rows[r].get(2), rows[r]
         if not label:
+            if any(cells.get(c) is not None for c in range(3, 15)):
+                raise SkillError(6, "source format changed: a row of forest area figures has no name")
             continue
         if len(cells) == 1:
             # A heading is a region, which runs to its own total. A district or total row with no figures looks the same.
@@ -301,6 +303,8 @@ def parse_exports(rows: dict, title: str) -> tuple:
     for r in sorted(k for k in rows if k > 5):
         name = rows[r].get(1)
         if not name:
+            if any(rows[r].get(c + step) is not None for c in quarters for step in (0, 1)):
+                raise SkillError(6, "source format changed: a row of export figures has no name")
             continue
         names.append(name)
         for c, (when, _) in quarters.items():

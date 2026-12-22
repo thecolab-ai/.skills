@@ -1206,7 +1206,7 @@ def cmd_observed(args: argparse.Namespace) -> None:
             "publisher": "NOAA Aviation Weather Center",
             "licence": "US National Weather Service information is public domain unless noted otherwise; the reports originate in New Zealand",
             "retrieved_at": now_utc_iso(),
-            "latest_data": max(r["observed_at"] for r in results),
+            "latest_data": max((r["observed_at"] for r in results), key=dt.datetime.fromisoformat),
             "label": OBSERVED_LABEL,
             "airports_without_a_report": missing,
             "airports_with_future_reports_ignored": ahead,
