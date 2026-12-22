@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.pharmac.govt.nz/pharmaceutical-schedule/about-the-schedule"
   thecolab.allowed_domains: "www.pharmac.govt.nz, schedule.pharmac.govt.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "degraded"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -50,6 +50,10 @@ Add `--limit N` (1–100) to bound any command. Human output is the default.
 
 ## Coverage and interpretation
 
+- This skill reports what Pharmac publishes. It is not medical advice.
+- The newest edition can be published before it takes effect. A warning gives the date; check `effective_date`.
+- No match does not mean something is unfunded. Warnings say when results are empty or cut short by `--limit`.
+- Editions checked in December 2026 have no device section, so `device` finds nothing. Use `search` for glucose meters and similar.
 - Funding retrieval is not prescribing, diagnosis, dosage or treatment advice.
 - Do not infer suitability, interchangeability or entitlement beyond published rules.
 - Clinical and eligibility decisions remain with authorised professionals.
