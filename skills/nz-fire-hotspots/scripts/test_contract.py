@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Offline contract and parser tests for nz-fire-hotspots."""
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import unittest
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from unittest import mock
+
+SKILL = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(SKILL.parents[1] / "lib"))
+import cli  # noqa: E402
+from contract_test import audit_skill  # noqa: E402
+
+VIIRS = (SKILL / "tests" / "fixtures" / "viirs.csv").read_text(encoding="utf-8")
+MODIS = (SKILL / "tests" / "fixtures" / "modis.csv").read_text(encoding="utf-8")
+HEADER = VIIRS.splitlines()[0] + "\n"
+NOW = datetime(2026, 12, 22, 2, 0, tzinfo=timezone.utc)
+
+
+class FireHotspots(unittest.TestCase):
+    def run_cli(self, *argv, now=NOW, **files):
+        """Run main() offline; `files` replaces a satellite's CSV or raises an exception."""
+        answers = {"noaa-20-viirs": VIIRS, "noaa-21-viirs": VIIRS, "modis": MODIS, **{k.replace("_", "-"): v for k, v in files.items()}}
+
+        def fetch(url, **_kwargs):
+            answer = next(value for key, value in answers.items() if key in url)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return now
+
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli.nzfetch, "fetch_text", side_effect=fetch), mock.patch.object(cli, "datetime", Clock), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["detections", *argv])
+        return code, out.getvalue(), err.getvalue()
+
+    def data(self, *argv, **kwargs):
+        code, out, _ = self.run_cli(*argv, "--json", **kwargs)
+        payload = json.loads(out)
+        self.assertEqual(code, payload.get("error", {}).get("code", 0))
+        return payload
+
+    def test_keeps_new_zealand_only_and_says_not_confirmed(self):
+        payload = self.data("--satellite", "noaa-20")
+        self.assertEqual((payload["meta"]["detections_total"], payload["meta"]["satellites_checked"][0]["rows_in_file"]), (4, 5))
+        self.assertTrue(all(166 < row["longitude"] < 179 for row in payload["results"]))
+        self.assertIn("not a confirmed fire", payload["meta"]["notice"])
+        _, out, _ = self.run_cli()
+        self.assertIn("not a confirmed fire", out)
+
+    def test_times_units_and_order(self):
+        rows = self.data("--satellite", "noaa-20")["results"]
+        self.assertEqual(rows, sorted(rows, key=lambda row: row["detected_at"], reverse=True))
+        self.assertTrue(all(row["detected_at"].endswith("Z") and "fire_radiative_power_mw" in row for row in rows))
+        self.assertIn("T02:00:00Z", {row["detected_at"][10:] for row in rows})  # source writes 0200
+
+    def test_near_a_point_and_limit_keep_the_total(self):
+        payload = self.data("--satellite", "noaa-20", "--lat", "-37.2", "--lon", "174.72", "--radius-km", "5", "--limit", "1")
+        self.assertEqual((payload["meta"]["detections_total"], len(payload["results"])), (2, 1))
+        self.assertLessEqual(payload["results"][0]["distance_km"], 5)
+
+    def test_nothing_nearby_is_a_stated_zero_with_the_warning(self):
+        payload = self.data("--lat", "-46.4", "--lon", "168.35")
+        self.assertEqual((payload["meta"]["detections_total"], payload["meta"]["partial"]), (0, False))
+        self.assertIn("does not mean no fire", payload["meta"]["notice"])
+
+    def test_empty_file_is_a_dead_feed_not_zero_fires(self):
+        """NASA's Suomi NPP files answer 200 with a header and no rows."""
+        payload = self.data("--satellite", "noaa-20", noaa_20_viirs=HEADER)
+        self.assertEqual((payload["error"]["code"], payload["results"]), (5, []))
+        payload = self.data(noaa_21_viirs=HEADER)
+        self.assertTrue(payload["meta"]["partial"])
+        self.assertEqual(payload["meta"]["satellites_not_checked"][0]["satellite"], "noaa-21")
+
+    def test_stale_file_is_refused(self):
+        self.assertEqual(self.data(now=NOW + timedelta(days=3))["error"]["code"], 5)
+
+    def test_changed_or_cut_off_files_fail(self):
+        cases = (VIIRS.replace("frp", "power", 1), VIIRS.rstrip("\n")[:-25], VIIRS.replace("2026-12-14", "14/12/2026"),
+                 VIIRS.replace("-37.", "-937."), "<html>maintenance</html>")
+        for text in cases:
+            self.assertEqual(self.data("--satellite", "noaa-20", noaa_20_viirs=text)["error"]["code"], 6, text[:60])
+
+    def test_blocked_and_down(self):
+        self.assertEqual(self.data(noaa_20_viirs=cli.nzfetch.Blocked("403"), noaa_21_viirs=cli.nzfetch.Blocked("403"))["error"]["code"], 4)
+        self.assertEqual(self.data("--satellite", "modis", modis=cli.nzfetch.FetchError("down"))["error"]["code"], 5)
+
+    def test_modis_columns(self):
+        row = self.data("--satellite", "modis")["results"][0]
+        self.assertTrue(row["confidence"].isdigit() and row["brightness_kelvin"] > 250)
+
+    def test_geojson(self):
+        code, out, _ = self.run_cli("--bbox", "166,-47,179,-40", "--format", "geojson", "--satellite", "noaa-20")
+        payload = json.loads(out)
+        self.assertEqual((code, payload["type"], len(payload["features"])), (0, "FeatureCollection", 2))
+        self.assertGreater(payload["features"][0]["geometry"]["coordinates"][0], 166)
+        self.assertIn("notice", payload["meta"])
+
+    def test_bad_input(self):
+        for argv in (("--lat", "-43"), ("--lat", "-33.8", "--lon", "151.2"), ("--lat", "nan", "--lon", "174"), ("--radius-km", "5"),
+                     ("--bbox", "150,-40,170,-30"), ("--lat", "-43", "--lon", "172", "--bbox", "171,-44,173,-42"), ("--window", "30d"),
+                     ("--satellite", "suomi"), ("--limit", "0"), ("--lat", "-43", "--lon", "172", "--radius-km", "nan")):
+            self.assertEqual(self.data(*argv)["error"]["code"], 2, argv)
+
+
+def main() -> int:
+    result = audit_skill(SKILL)
+    outcome = unittest.TextTestRunner(stream=io.StringIO()).run(unittest.defaultTestLoader.loadTestsFromTestCase(FireHotspots))
+    result["fixture_assertions"] = int(result.get("fixture_assertions", 0)) + outcome.testsRun
+    result["checks"].append("hotspot_fixtures")
+    result["errors"].extend(f"{case.id()}: {trace.strip().splitlines()[-1]}" for case, trace in outcome.failures + outcome.errors)
+    result["ok"] = not result["errors"]
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+    return 0 if result["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
