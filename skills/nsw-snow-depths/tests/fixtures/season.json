@@ -1,0 +1,10 @@
+{
+  "2020": {"snowyhydro": {"level": [
+    {"-date": "2020-06-08", "snow": {"-name": "Spencers Creek", "-dataTimestamp": "2020-06-08T12:00:00", "-quality": "G ", "#text": "37.7"}},
+    {"-date": "2020-06-09", "lake": []},
+    {"-date": "2020-06-16", "snow": [
+      {"-name": "Spencers Creek", "-dataTimestamp": "2020-06-16T10:15:00", "-quality": "G", "#text": "51.1"},
+      {"-name": "Deep Creek", "-dataTimestamp": "2020-06-16T10:05:00", "-quality": "G", "#text": "0"}
+    ]}
+  ]}}
+}

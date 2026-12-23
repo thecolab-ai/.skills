@@ -1,0 +1,12 @@
+{
+  "success": true,
+  "result": {
+    "id": "f0597b1f-459b-4aa9-8d08-591d3bc1eeae",
+    "format": "ZIP",
+    "name": "CRICOS Providers, Courses, Locations",
+    "url": "https://data.gov.au/data/dataset/e5ae7059-bfa8-4fa4-a5c0-c13cf3520193/resource/f0597b1f-459b-4aa9-8d08-591d3bc1eeae/download/cricos-providers-courses-locations.zip",
+    "size": 1465247,
+    "description": "CRICOS is the official list of all Australian education providers that offer courses to people studying in Australia on student visas and the courses offered. This export is a snapshot of the CRICOS as at 01 December 2026. For the latest version, you must visit the live website: https://cricos.education.gov.au/default.aspx",
+    "state": "active"
+  }
+}

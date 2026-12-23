@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0" xml:base="https://www.tga.gov.au/">
+  <channel>
+    <title>TGA - Market actions</title>
+    <link>https://www.tga.gov.au/</link>
+    <language>en</language>
+    <item>
+      <title>Sample device</title>
+      <link>https://www.tga.gov.au/safety/recalls-and-other-market-actions/market-actions/sample-device</link>
+      <description>Example correction</description>
+      <pubDate>Mon, 14 Dec 2026 00:00:00 +1100</pubDate>
+    </item>
+  </channel>
+</rss>

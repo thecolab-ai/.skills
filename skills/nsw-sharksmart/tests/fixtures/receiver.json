@@ -1,0 +1,11 @@
+{
+  "type": "Feature",
+  "geometry": {"type": "Point", "coordinates": [153.610383, -28.83348172, 0]},
+  "properties": {
+    "id": 198, "beachName": "Sharpes Beach", "suburb": "Sharpes", "notifications": 1,
+    "_notifications": [{
+      "title": "Tagged shark detection", "message": "Example tagged shark detection",
+      "detectionDate": "2026-12-23T05:27:21.112000Z"
+    }]
+  }
+}

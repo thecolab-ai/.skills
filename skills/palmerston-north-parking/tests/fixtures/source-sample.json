@@ -1,0 +1,29 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 32,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          175.6146697246287,
+          -40.35636471125873
+        ]
+      },
+      "properties": {
+        "OBJECTID": 32,
+        "PARKING_TYPE": "Disabled Park",
+        "UNDERGROUND": "No",
+        "METERED": "Yes",
+        "BAY_LOCATION": "On Street"
+      }
+    }
+  ]
+}

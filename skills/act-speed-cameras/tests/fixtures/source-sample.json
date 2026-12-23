@@ -1,0 +1,109 @@
+[
+  {
+    "id": "426s-vdu4",
+    "rowsUpdatedAt": 1797808133,
+    "columns": [
+      {
+        "fieldName": "camera_type",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "5"
+        }
+      },
+      {
+        "fieldName": "camera_location_code",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "5"
+        }
+      },
+      {
+        "fieldName": "location_code",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "4"
+        }
+      },
+      {
+        "fieldName": "latitude",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "3"
+        }
+      },
+      {
+        "fieldName": "longitude",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "3"
+        }
+      },
+      {
+        "fieldName": "location_description",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "5"
+        }
+      },
+      {
+        "fieldName": "decommissioned_camera_date",
+        "cachedContents": {
+          "count": "6",
+          "non_null": "2"
+        }
+      }
+    ]
+  },
+  [
+    {
+      "camera_type": "MOBILE SPEED CAMERA",
+      "camera_location_code": "0004",
+      "location_code": "0004F",
+      "location_description": "Belconnen Way,  Australian Capital Territory 2615, Australia"
+    },
+    {
+      "camera_type": "MOBILE SPEED CAMERA",
+      "camera_location_code": "0004",
+      "location_code": "0004F",
+      "location_description": "Belconnen Way,  Australian Capital Territory 2615, Australia",
+      "decommissioned_camera_date": "2001-04-24T00:00:00.000"
+    },
+    {
+      "camera_type": "MOBILE SPEED CAMERA",
+      "camera_location_code": "0312A",
+      "location_code": "0312A",
+      "latitude": "-35292233",
+      "longitude": "149.162066",
+      "location_description": "Northcott Drive, Campbell ACT",
+      "location": {
+        "latitude": "-35292233",
+        "longitude": "149.162066"
+      }
+    },
+    {
+      "camera_type": "POINT TO POINT CAMERA",
+      "camera_location_code": "2006/2007",
+      "location_code": "2006",
+      "latitude": "-35.395173",
+      "longitude": "149.074769",
+      "location_description": "ATHLLON DRIVE SOUTHBOUND BETWEEN BEASLEY STREET AND DRAKEFORD DRIVE",
+      "location": {
+        "latitude": "-35.395173",
+        "longitude": "149.074769"
+      },
+      "decommissioned_camera_date": "2016-11-01T00:00:00.000"
+    },
+    {
+      "camera_type": "FIXED ONLY SPEED CAMERA",
+      "camera_location_code": "1026S",
+      "latitude": "-35.19198",
+      "longitude": "149.08327",
+      "location_description": "BARTON HIGHWAY BETWEEN CURRAN DRIVE AND GOLD CREEK ROAD",
+      "location": {
+        "latitude": "-35.19198",
+        "longitude": "149.08327"
+      }
+    },
+    {}
+  ]
+]

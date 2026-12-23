@@ -1,0 +1,116 @@
+{
+  "status": 200,
+  "response": {
+    "total": {
+      "capacityAmount": {
+        "current": 400,
+        "lastWeek": 400,
+        "lastMonth": 400,
+        "lastYear": 400
+      },
+      "levelAmount": {
+        "current": 200,
+        "lastWeek": 204,
+        "lastMonth": 208,
+        "lastYear": 212
+      },
+      "levelPercent": {
+        "current": 50,
+        "lastWeek": 51,
+        "lastMonth": 52,
+        "lastYear": 53
+      }
+    },
+    "reservoirs": [
+      {
+        "label": "Grahamstown",
+        "type": "Dam",
+        "capacityAmount": {
+          "current": 100,
+          "lastWeek": 100,
+          "lastMonth": 100,
+          "lastYear": 100
+        },
+        "levelAmount": {
+          "current": 0,
+          "lastWeek": 1,
+          "lastMonth": 2,
+          "lastYear": 3
+        },
+        "levelPercent": {
+          "current": 0,
+          "lastWeek": 1,
+          "lastMonth": 2,
+          "lastYear": 3
+        }
+      },
+      {
+        "label": "Chichester",
+        "type": "Dam",
+        "capacityAmount": {
+          "current": 100,
+          "lastWeek": 100,
+          "lastMonth": 100,
+          "lastYear": 100
+        },
+        "levelAmount": {
+          "current": 50,
+          "lastWeek": 51,
+          "lastMonth": 52,
+          "lastYear": 53
+        },
+        "levelPercent": {
+          "current": 50,
+          "lastWeek": 51,
+          "lastMonth": 52,
+          "lastYear": 53
+        }
+      },
+      {
+        "label": "Tomago",
+        "type": "Sandbeds",
+        "capacityAmount": {
+          "current": 100,
+          "lastWeek": 100,
+          "lastMonth": 100,
+          "lastYear": 100
+        },
+        "levelAmount": {
+          "current": 65,
+          "lastWeek": 66,
+          "lastMonth": 67,
+          "lastYear": 68
+        },
+        "levelPercent": {
+          "current": 65,
+          "lastWeek": 66,
+          "lastMonth": 67,
+          "lastYear": 68
+        }
+      },
+      {
+        "label": "Anna Bay",
+        "type": "Sandbeds",
+        "capacityAmount": {
+          "current": 100,
+          "lastWeek": 100,
+          "lastMonth": 100,
+          "lastYear": 100
+        },
+        "levelAmount": {
+          "current": 85,
+          "lastWeek": 86,
+          "lastMonth": 87,
+          "lastYear": 88
+        },
+        "levelPercent": {
+          "current": 85,
+          "lastWeek": 86,
+          "lastMonth": 87,
+          "lastYear": 88
+        }
+      }
+    ],
+    "updated": "2026-06-05T08:00:00Z"
+  }
+}

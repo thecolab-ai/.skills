@@ -1,0 +1,183 @@
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetData>
+    <row r="1" />
+    <row r="2" />
+    <row r="3">
+      <c s="2" t="inlineStr" r="A3">
+        <is>
+          <t xml:space="preserve">Current Victorian Liquor Licences as of 30/11/2026</t>
+        </is>
+      </c>
+    </row>
+    <row r="4" />
+    <row r="5">
+      <c s="3" t="inlineStr" r="A5">
+        <is>
+          <t xml:space="preserve">Licence Number</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="C5">
+        <is>
+          <t xml:space="preserve">Trading As</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="D5">
+        <is>
+          <t xml:space="preserve">Licence Category</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="E5">
+        <is>
+          <t xml:space="preserve">Trading Hours</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="F5">
+        <is>
+          <t xml:space="preserve">Patron Capacity (if applicable)</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="J5">
+        <is>
+          <t xml:space="preserve">Suburb</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="K5">
+        <is>
+          <t xml:space="preserve">Postcode</t>
+        </is>
+      </c>
+      <c s="3" t="inlineStr" r="L5">
+        <is>
+          <t xml:space="preserve">Council</t>
+        </is>
+      </c>
+    </row>
+    <row r="6">
+      <c s="4" t="inlineStr" r="A6">
+        <is>
+          <t xml:space="preserve">32101276</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="C6">
+        <is>
+          <t xml:space="preserve">BALLARAT GOLF CLUB</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="D6">
+        <is>
+          <t xml:space="preserve">Full Club Licence</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="E6">
+        <is>
+          <t xml:space="preserve">Full Club Licence</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="F6">
+        <is>
+          <t xml:space="preserve">690</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="J6">
+        <is>
+          <t xml:space="preserve">BALLARAT</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="K6">
+        <is>
+          <t xml:space="preserve">3350</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="L6">
+        <is>
+          <t xml:space="preserve">BALLARAT CITY COUNCIL</t>
+        </is>
+      </c>
+    </row>
+    <row r="7">
+      <c s="4" t="inlineStr" r="A7">
+        <is>
+          <t xml:space="preserve">32288531</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="C7">
+        <is>
+          <t xml:space="preserve">MELBOURNE CRICKET GROUND</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="D7">
+        <is>
+          <t xml:space="preserve">On-Premises Licence</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="E7">
+        <is>
+          <t xml:space="preserve">Trading to 1am</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="F7">
+        <is>
+          <t xml:space="preserve">118000</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="J7">
+        <is>
+          <t xml:space="preserve">JOLIMONT</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="K7">
+        <is>
+          <t xml:space="preserve">3002</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="L7">
+        <is>
+          <t xml:space="preserve">MELBOURNE CITY COUNCIL</t>
+        </is>
+      </c>
+    </row>
+    <row r="8">
+      <c s="4" t="inlineStr" r="A8">
+        <is>
+          <t xml:space="preserve">36114328</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="C8">
+        <is>
+          <t xml:space="preserve">BALLARAT GOLF CLUB</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="D8">
+        <is>
+          <t xml:space="preserve">Limited Licence</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="E8">
+        <is>
+          <t xml:space="preserve">Limited Licence</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="F8">
+        <is>
+          <t xml:space="preserve" />
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="J8">
+        <is>
+          <t xml:space="preserve">BALLARAT</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="K8">
+        <is>
+          <t xml:space="preserve">3350</t>
+        </is>
+      </c>
+      <c s="4" t="inlineStr" r="L8">
+        <is>
+          <t xml:space="preserve">BALLARAT CITY COUNCIL</t>
+        </is>
+      </c>
+    </row>
+    <row r="9" />
+  </sheetData>
+</worksheet>

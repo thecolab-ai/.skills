@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title type="html">Queensland Legislation - What's New - In force</title>
+<subtitle type="html">New or updated in force legislation</subtitle>
+<author>
+<name>Queensland Parliamentary Counsel's Office</name>
+<uri>https://www.legislation.qld.gov.au:443</uri>
+</author>
+<link rel="related" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/feed?id=newinforce"/>
+<id>https://www.legislation.qld.gov.au:443/feed?id=newinforce</id>
+<logo>https://www.legislation.qld.gov.au:443/images/qld_coa_color.gif</logo>
+<updated>2026-12-20T00:00:00+10:00</updated>
+<entry>
+<title type="html">State Development and Public Works Organisation Act 1971</title>
+<link rel="alternate" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/view/html/inforce/2026-12-20/act-1971-055" />
+<id>act-1971-055</id>
+<updated>2026-12-20T00:00:00+10:00</updated>
+<content type="html">
+Published: 20 December 2026
+</content>
+</entry>
+<entry>
+<title type="html">Rural and Regional Adjustment Regulation 2011</title>
+<link rel="alternate" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/view/html/inforce/2026-12-18/sl-2011-0155" />
+<id>sl-2011-0155</id>
+<updated>2026-12-18T00:00:00+10:00</updated>
+<content type="html">
+Published: 18 December 2026
+</content>
+</entry>
+<entry>
+<title type="html">Workers’ Compensation and Rehabilitation Act 2003</title>
+<link rel="alternate" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/view/html/inforce/2026-12-15/act-2003-027" />
+<id>act-2003-027</id>
+<updated>2026-12-16T00:00:00+10:00</updated>
+<content type="html">
+Published: 16 December 2026
+</content>
+</entry>
+</feed>

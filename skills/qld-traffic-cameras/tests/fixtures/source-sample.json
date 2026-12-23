@@ -1,0 +1,71 @@
+[
+  {
+    "dataset_id": "live-traffic-cameras-gold-coast",
+    "metas": {
+      "default": {
+        "license": "CC BY 4.0",
+        "publisher": "QLD Traffic",
+        "data_processed": "2026-12-23T10:10:08+00:00",
+        "records_count": 4
+      }
+    }
+  },
+  [
+    {
+      "geo_point_2d": {
+        "lon": 153.0086975,
+        "lat": -27.5551796
+      },
+      "id": "1",
+      "view": "Archerfield - Ipswich Motorway & Granard Rd - North",
+      "direction": "NorthEast",
+      "region": "Metropolitan",
+      "title": "Archerfield",
+      "postcode": "4108",
+      "href": "https://cameras.qldtraffic.qld.gov.au/Metropolitan/Archerfield_Ipswich_Mwy_sth.jpg",
+      "dataset_published_date": "2026-12-23T10:10:08.349000+00:00"
+    },
+    {
+      "geo_point_2d": {
+        "lon": 153.4118042,
+        "lat": -28.0112896
+      },
+      "id": "3",
+      "view": "Bundall - Bundall Road & Ashmore Road - South",
+      "direction": "South",
+      "region": "South Coast",
+      "title": "Bundall",
+      "postcode": "4217",
+      "href": "https://cameras.qldtraffic.qld.gov.au/Gold_Coast/bundall-ashmore-south.jpg",
+      "dataset_published_date": "2026-12-23T10:10:08.350000+00:00"
+    },
+    {
+      "geo_point_2d": {
+        "lon": 152.6669006,
+        "lat": -26.19936943
+      },
+      "id": "8",
+      "view": "Gympie - Bruce Highway & Excelsior Road - North",
+      "direction": "NorthWest",
+      "region": "Wide Bay/Burnett",
+      "title": "Gympie",
+      "postcode": "4570",
+      "href": "https://cameras.qldtraffic.qld.gov.au/Wide_Bay/bruce_hwy-excelsior.jpg",
+      "dataset_published_date": "2026-12-23T10:10:08.352000+00:00"
+    },
+    {
+      "geo_point_2d": {
+        "lon": 147.3975983,
+        "lat": -19.64281082
+      },
+      "id": "11",
+      "view": "Burdekin - Bruce Highway & Burdekin Bridge - Northwest",
+      "direction": "NorthWest",
+      "region": "Northern",
+      "title": "Home Hill",
+      "postcode": "4806",
+      "href": "https://cameras.qldtraffic.qld.gov.au/Northern/bruce-burdekin-bridge-north.jpg",
+      "dataset_published_date": "2026-12-23T10:10:08.353000+00:00"
+    }
+  ]
+]

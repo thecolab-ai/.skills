@@ -1,0 +1,20 @@
+[
+  {
+    "assetid": "1075229",
+    "type": "Drinking Fountain",
+    "description": "Drinking Fountain - Stainless Steel Drinking Fountain - Leaf Type",
+    "locationdescription": "Bourke Street between Swanston Street and Elizabeth Street, approximately 7m NW of Mecca, Part 299 Bourke Street, MELBOURNE VIC 3000",
+    "propertyname": null,
+    "evaluationdate": "2026-02-28",
+    "geo_point_2d": {"lon": 144.9647509211, "lat": -37.8138655973}
+  },
+  {
+    "assetid": "1110857",
+    "type": "Barbeque",
+    "description": "Barbeque - Urban Design Double Hotplate",
+    "locationdescription": "Royal Park, approximately 58m North of Ross Straw Field Pavilion, Royal Park, 84 Manningham Street, PARKVILLE VIC 3052",
+    "propertyname": "Royal Park",
+    "evaluationdate": "2026-02-28",
+    "geo_point_2d": {"lon": 144.9443324502, "lat": -37.7830426373}
+  }
+]

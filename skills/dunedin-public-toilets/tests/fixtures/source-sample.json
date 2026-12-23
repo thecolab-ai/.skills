@@ -1,0 +1,55 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 4,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          170.50819309847859,
+          -45.875810631091234
+        ]
+      },
+      "properties": {
+        "OBJECTID": 4,
+        "LOCATION": "20 Anzac Avenue",
+        "LOCATION_DESCRIPTION": "PT-02 Anzac Square",
+        "HOURS": "24/7",
+        "FACILITY": "Toilets and Changing Places NZ Facility",
+        "TOILETS": "2x toilets, 2x hand basin, 2x drier, sanitary disposal",
+        "ACCESSIBLE_L": "Yes",
+        "ACCESSIBLE_R": "Yes",
+        "BABY": "Yes",
+        "PARKING": "Yes",
+        "UNISEX": "Yes",
+        "SANITARY_BIN": "Yes"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 95,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          170.50758470230448,
+          -45.876860630474084
+        ]
+      },
+      "properties": {
+        "OBJECTID": 95,
+        "LOCATION": "30 Thomas Burns Street",
+        "LOCATION_DESCRIPTION": "Thomas Burns carpark",
+        "HOURS": "24/7 - Installed from 24th October to 30th April",
+        "FACILITY": null,
+        "TOILETS": null,
+        "ACCESSIBLE_L": null,
+        "ACCESSIBLE_R": null,
+        "BABY": null,
+        "PARKING": null,
+        "UNISEX": null,
+        "SANITARY_BIN": null
+      }
+    }
+  ]
+}

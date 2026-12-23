@@ -1,0 +1,28 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {"wkid": 4326, "latestWkid": 4326},
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 38, "ROAD": "H007", "ROAD_NAME": "North West Coastal Hwy",
+        "COMMON_USAGE_NAME": "North West Coastal Hwy", "RA_NAME": "Pilbara", "LG_NAME": "Karratha (C)",
+        "REST_AREA_TYPE": "Roadhouse", "REST_AREA_NAME": "Private Karratha", "STAY_24_HOUR": "Yes",
+        "SURFACE": "Surfaced", "CONSTRUCTED_SHELTER": "Yes", "NATURAL_SHADE": "Yes",
+        "NUMBER_OF_BINS": 1, "NUMBER_OF_TOILETS": 1, "ACCESSIBLE_TOILETS": "Yes",
+        "EFFLUENT_DUMP_SITE": "No", "NUMBER_OF_TABLES": 1, "ACCESSIBLE_TABLES": "Yes"
+      },
+      "geometry": {"x": 116.77730675949991, "y": -20.795474373432597}
+    },
+    {
+      "attributes": {
+        "OBJECTID": 75, "ROAD": "H006", "ROAD_NAME": "Great Northern Hwy",
+        "COMMON_USAGE_NAME": "Great Northern Hwy", "RA_NAME": "Pilbara", "LG_NAME": "Broome",
+        "REST_AREA_TYPE": "Roadhouse", "REST_AREA_NAME": "Private Sandfire", "STAY_24_HOUR": "Yes",
+        "SURFACE": "Surfaced", "CONSTRUCTED_SHELTER": "Yes", "NATURAL_SHADE": "Yes",
+        "NUMBER_OF_BINS": 1, "NUMBER_OF_TOILETS": 1, "ACCESSIBLE_TOILETS": "Yes",
+        "EFFLUENT_DUMP_SITE": "No", "NUMBER_OF_TABLES": 1, "ACCESSIBLE_TABLES": "Yes"
+      },
+      "geometry": {"x": 121.09059701255072, "y": -19.768133474566906}
+    }
+  ]
+}

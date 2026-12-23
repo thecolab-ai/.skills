@@ -1,0 +1,13 @@
+{
+  "info": {
+    "dates": ["2026-12-21"],
+    "event": {"name": "ICC Women's Championship"},
+    "gender": "female",
+    "match_type": "ODI",
+    "outcome": {"winner": "New Zealand", "by": {"wickets": 7}, "method": "D/L"},
+    "season": "2026/27",
+    "team_type": "international",
+    "teams": ["Bangladesh", "New Zealand"],
+    "venue": "Bay Oval, Mount Maunganui"
+  }
+}

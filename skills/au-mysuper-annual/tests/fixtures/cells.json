@@ -1,0 +1,105 @@
+[
+  {
+    "A": "Comprehensive Product Performance Package - MySuper Products 30 June 2026"
+  },
+  {
+    "S": "Investment Returns (as at 30 June 2026)",
+    "AI": "Fees and Costs (as at 30 June 2026)"
+  },
+  {
+    "A": "Sort ID",
+    "B": "RSE licensee",
+    "C": "RSE name",
+    "D": "Public offer status",
+    "E": "MySuper product name",
+    "F": "MySuper product type",
+    "G": "Single strategy / Lifecycle indicator",
+    "H": "Lifecycle stage name",
+    "V": "10 year Net Return ($50,000 rep member) p.a.",
+    "Z": "7 year Net Return ($50,000 rep member) p.a.",
+    "AD": "5 year Net Return ($50,000 rep member) p.a.",
+    "AH": "3 year Net Return ($50,000 rep member) p.a.",
+    "AK": "Administration fees and costs charged ($50,000 account balance)",
+    "AP": "Total fees and costs charged ($50,000 account balance)"
+  },
+  {
+    "A": "1.001",
+    "B": "AustralianSuper Pty Ltd",
+    "C": "AustralianSuper",
+    "D": "Public offer",
+    "E": "AustralianSuper MySuper",
+    "F": "Generic",
+    "G": "Single strategy",
+    "H": "",
+    "V": "8.2699999999999996E-2",
+    "Z": "7.3099999999999998E-2",
+    "AD": "6.3399999999999998E-2",
+    "AH": "9.06E-2",
+    "AK": "1.6999999999999999E-3",
+    "AP": "6.8999999999999999E-3"
+  },
+  {
+    "A": "1.002",
+    "B": "Avanteos Investments Limited",
+    "C": "Colonial First State FirstChoice Superannuation Trust",
+    "D": "Public offer",
+    "E": "FirstChoice Employer Super - MySuper",
+    "F": "Generic",
+    "G": "Lifecycle",
+    "H": ""
+  },
+  {
+    "A": "1.003",
+    "B": "Avanteos Investments Limited",
+    "C": "Colonial First State FirstChoice Superannuation Trust",
+    "D": "Public offer",
+    "E": "FirstChoice Employer Super - MySuper",
+    "F": "Generic",
+    "G": "Lifecycle",
+    "H": "CFS Lifestage (2005-2009)",
+    "AH": "0.1426",
+    "AK": "1.4E-3",
+    "AP": "7.3000000000000001E-3"
+  },
+  {
+    "A": "1.004",
+    "B": "Avanteos Investments Limited",
+    "C": "Colonial First State FirstChoice Superannuation Trust",
+    "D": "Public offer",
+    "E": "FirstChoice Employer Super - MySuper",
+    "F": "Generic",
+    "G": "Lifecycle",
+    "H": "CFS Lifestage (2000-2004)",
+    "V": "9.2700000000000005E-2",
+    "Z": "8.8099999999999998E-2",
+    "AD": "8.9800000000000005E-2",
+    "AH": "0.14019999999999999",
+    "AK": "1.4E-3",
+    "AP": "7.4000000000000003E-3"
+  },
+  {
+    "A": "1.005",
+    "B": "I.O.O.F. Investment Management Limited",
+    "C": "IOOF Portfolio Service Superannuation Fund",
+    "D": "Public offer",
+    "E": "IOOF MySuper†",
+    "F": "Generic",
+    "G": "Single strategy",
+    "H": "",
+    "V": "7.3300000000000004E-2",
+    "Z": "7.0400000000000004E-2",
+    "AD": "6.8699999999999997E-2",
+    "AH": "0.1002",
+    "AK": "3.5999999999999999E-3",
+    "AP": "9.7999999999999997E-3"
+  },
+  {
+    "A": "* If a product has a performance history of less than seven years, the product has met the requirements of the performance test, unless APRA issues a determination under regulation 9AB.10(4) to calculate a performance test measure for the product."
+  },
+  {
+    "A": "# Assets and Member accounts include all accumulation members who access investment options underpinning a MySuper product"
+  },
+  {
+    "A": "† The net investment returns for this product are reported gross of tax and therefore are not comparable to other products"
+  }
+]

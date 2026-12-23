@@ -1,0 +1,33 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 22,
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            175.61482663733688,
+            -40.35899190216242
+          ],
+          [
+            175.6143623993963,
+            -40.35920770155434
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 22,
+        "Id": 0,
+        "Type": "P120"
+      }
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+[
+  {
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "features": [
+      {
+        "attributes": {
+          "objectid": 7,
+          "assetdesc": "Sealed Ramp",
+          "ci_id": "PT03167",
+          "boat_ramps": 2,
+          "trailer_car_parks": 50,
+          "carparks": 20,
+          "finger_jetties": 1,
+          "car_park_capacity": "Moderate car parking (11-30 spaces)",
+          "name_of_boat_ramp": "Deep Water Point",
+          "boat_ramp_type1": "Sealed Ramp",
+          "boat_ramp_type2": null
+        },
+        "geometry": {
+          "x": 115.85411534015027,
+          "y": -32.024342915610255
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 165,
+          "assetdesc": "Sealed",
+          "ci_id": null,
+          "boat_ramps": 4,
+          "trailer_car_parks": 100,
+          "carparks": 50,
+          "finger_jetties": 3,
+          "car_park_capacity": "Good car parking (31 or more spaces)",
+          "name_of_boat_ramp": "Jurien Bay boat ramp",
+          "boat_ramp_type1": "Sealed Ramp",
+          "boat_ramp_type2": "Pontoon nearby or Pontoon Ramp"
+        },
+        "geometry": {
+          "x": 115.04616804880447,
+          "y": -30.28989922993853
+        }
+      }
+    ]
+  },
+  {
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "features": [
+      {
+        "attributes": {
+          "objectid": 1,
+          "assetdesc": "Over-Beach Launching - Turkey Point",
+          "ci_id": "PT01286",
+          "boat_ramps": 1,
+          "trailer_car_parks": 30,
+          "carparks": 30,
+          "finger_jetties": 0,
+          "car_park_capacity": "Good car parking (31 or more spaces)",
+          "name_of_boat_ramp": "Turkey Point boat ramp",
+          "boat_ramp_type1": "Unsealed Ramp",
+          "boat_ramp_type2": null
+        },
+        "geometry": {
+          "x": 115.6746516213617,
+          "y": -33.30646398468377
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 2,
+          "assetdesc": "Over-Beach Launching - Halls Head Parade",
+          "ci_id": "PT01170",
+          "boat_ramps": null,
+          "trailer_car_parks": null,
+          "carparks": null,
+          "finger_jetties": null,
+          "car_park_capacity": null,
+          "name_of_boat_ramp": null,
+          "boat_ramp_type1": "Unsealed Ramp",
+          "boat_ramp_type2": null
+        },
+        "geometry": {
+          "x": 115.70613945366686,
+          "y": -32.5210281211383
+        }
+      }
+    ]
+  },
+  {
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "features": [
+      {
+        "attributes": {
+          "objectid": 69,
+          "assetdesc": "Paddle craft launching area",
+          "ci_id": "PT00210",
+          "boat_ramps": 0,
+          "trailer_car_parks": 0,
+          "carparks": 15,
+          "finger_jetties": 0,
+          "car_park_capacity": "Moderate car parking (11-30 spaces)",
+          "name_of_boat_ramp": "Hurford Place.",
+          "boat_ramp_type1": "Paddlecraft Launching",
+          "boat_ramp_type2": null
+        },
+        "geometry": {
+          "x": 115.16134011831032,
+          "y": -34.30056156125867
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 163,
+          "assetdesc": "South Cottesloe ",
+          "ci_id": null,
+          "boat_ramps": 1,
+          "trailer_car_parks": 10,
+          "carparks": 20,
+          "finger_jetties": 0,
+          "car_park_capacity": "Limited car parking (less than 10 spaces)",
+          "name_of_boat_ramp": "South Cottesloe boat ramp",
+          "boat_ramp_type1": "Paddlecraft Launching",
+          "boat_ramp_type2": "Unsealed Ramp"
+        },
+        "geometry": {
+          "x": 115.75150680195561,
+          "y": -32.00728501256993
+        }
+      }
+    ]
+  }
+]

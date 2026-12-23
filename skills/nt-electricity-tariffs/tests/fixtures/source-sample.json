@@ -1,0 +1,11 @@
+{
+  "headers": ["", "ex GST", "inc GST"],
+  "usage": ["Unit price (per kilowatt hour)", "10.0000 cents", "11.0000 cents"],
+  "daily": ["Fixed daily charge", "20.00 cents", "22.00 cents"],
+  "dash": ["Fixed daily charge", "", "-"],
+  "solar": [
+    ["", "FiT in c/kwh GST applied to this rate for ABN holders registered for GST."],
+    ["Anytime FiT rooftop solar", "2.00"],
+    ["Super FiT rooftop solar and electronic interval (smart) meters from 3pm to 9pm daily", "4.00"]
+  ]
+}
