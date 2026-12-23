@@ -437,6 +437,8 @@ def fake_layers(edited: int = NOW_MS, rows: dict | None = None, page_size: int =
             found = [f for f in found if f["attributes"]["OBJECTID"] in wanted]
         if params.get("returnCountOnly") == "true":
             return {"count": len(found)}
+        if params.get("returnIdsOnly") == "true":
+            return {"objectIds": [f["attributes"]["OBJECTID"] for f in found]}
         start = int(params["resultOffset"])
         return {"features": found[start : start + page_size]}
 
@@ -474,6 +476,22 @@ class DocLayerTests(unittest.TestCase):
         """Regression: a row sent twice made up the count for one that was left out, which then read as "no match"."""
         track = LAYERS["DOC_Tracks_Open_Data"][0]
         with fake_layers(rows={"DOC_Tracks_Open_Data": [track, track]}, page_size=1):
+            self.assertEqual(self.fail_code(["places", "--type", "track", "--query", "poulter"]), 5)
+        # One row retired and one added between pages: no repeat and the right count, but the second row is skipped.
+        rows = []
+        for number in (1, 2, 3, 4):
+            rows.append(json.loads(json.dumps(track)))
+            rows[-1]["attributes"]["OBJECTID"] = number
+        served = rows[:3]
+        with fake_layers(rows={"DOC_Tracks_Open_Data": served}, page_size=1) as fetch:
+            serve = fetch.side_effect
+
+            def refresh(url, **kwargs):
+                reply = serve(url, **kwargs)
+                if "resultOffset=0" in url:
+                    served[:] = rows[1:]
+                return reply
+            fetch.side_effect = refresh
             self.assertEqual(self.fail_code(["places", "--type", "track", "--query", "poulter"]), 5)
 
     def test_unclear_status_is_not_open(self):

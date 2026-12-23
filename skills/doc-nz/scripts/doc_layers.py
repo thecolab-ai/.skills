@@ -189,6 +189,12 @@ def layer_edited(service: str) -> dt.datetime:
     return dt.datetime.fromtimestamp(edited / 1000, dt.timezone.utc)
 
 
+def same_ids(endpoint: str, base: dict[str, Any], held: list[Any]) -> bool:
+    """Whether the rows read are the ones the layer has now."""
+    now = _get(endpoint + urllib.parse.urlencode({**base, "returnIdsOnly": "true"})).get("objectIds")
+    return isinstance(now, list) and sorted(now) == sorted(held)
+
+
 def query_layer(
     service: str,
     *,
@@ -209,6 +215,7 @@ def query_layer(
         if radius_km is not None:
             base |= {"distance": round(radius_km * 1000, 1), "units": "esriSRUnit_Meter"}
     endpoint = layer_url(service) + "/query?"
+    edited = layer_edited(service)
     count = _get(endpoint + urllib.parse.urlencode({**base, "returnCountOnly": "true"})).get("count")
     if not isinstance(count, int):
         raise LayerError(f"{service}: no row count in the reply", 6)
@@ -218,7 +225,7 @@ def query_layer(
     page_params: dict[str, Any] = {**base, "outFields": "*", "orderByFields": "OBJECTID", "returnGeometry": str(geometry).lower()}
     if geometry:
         page_params |= {"outSR": 4326, "geometryPrecision": 6, "maxAllowableOffset": offset_degrees}
-    for _ in range(MAX_PAGES):
+    for pages in range(MAX_PAGES):
         if len(features) >= count:
             break
         data = _get(endpoint + urllib.parse.urlencode({**page_params, "resultOffset": len(features)}))
@@ -234,8 +241,9 @@ def query_layer(
         if not isinstance(feature, dict) or not isinstance(feature.get("attributes"), dict):
             raise LayerError(f"{service}: malformed feature", 6)
         need(feature["attributes"], "OBJECTID")
-    # If the layer is refreshed between two pages, one row can come twice and another not at all, with the right count.
-    if len({feature["attributes"]["OBJECTID"] for feature in features}) != count:
+    # If the layer is refreshed between two pages, a row can come twice or not at all, and the count can still be right.
+    held = [feature["attributes"]["OBJECTID"] for feature in features]
+    if len(set(held)) != count or (pages > 1 and (not same_ids(endpoint, base, held) or layer_edited(service) != edited)):
         raise LayerError(f"{service}: the layer changed while it was being read, so the answer would be partial; try again", 5)
     return features
 

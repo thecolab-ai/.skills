@@ -198,7 +198,10 @@ def fetch_council(key: str) -> dict[str, Any]:
     missing = sorted(set(spec["fields"]) - names)
     if missing:
         raise CLIError(f"the council's data layout has changed; missing {', '.join(missing)}", 6)
-    edited = (info.get("editingInfo") or {}).get("dataLastEditDate")
+    def last_edit(layer: dict[str, Any]) -> Any:
+        return (layer.get("editingInfo") or {}).get("dataLastEditDate")
+
+    edited = last_edit(info)
     if not isinstance(edited, (int, float)):
         raise CLIError("the council's feed no longer states when it was last synced", 6)
     synced = datetime.fromtimestamp(edited / 1000, timezone.utc)
@@ -217,14 +220,20 @@ def fetch_council(key: str) -> dict[str, Any]:
             raise CLIError("the council's list stopped before its end", 6)
     else:
         raise CLIError("the council's list is longer than this tool reads", 6)
+    # A list refreshed between two pages can send one road twice, or leave one out with nothing to show for it.
+    changed = CLIError("the council's list changed while it was being read; try again", 5)
+    if _page:
+        now_held = get_json(spec["url"] + "/query", {"where": "1=1", "returnIdsOnly": "true"}).get("objectIds")
+        held = [(feature.get("attributes") or {}).get(spec["id"]) for feature in features if isinstance(feature, dict)]
+        if not isinstance(now_held, list) or set(now_held) != set(held) or last_edit(get_json(spec["url"], {})) != edited:
+            raise changed
     rows, reopened, seen = [], 0, set()
     for feature in features:
         raw = feature.get("attributes") if isinstance(feature, dict) else None
         if not isinstance(raw, dict) or set(spec["fields"]) - set(raw):
             raise CLIError("the council's data service returned a malformed row", 6)
-        # A list refreshed between two pages can send one road twice and leave another out.
         if raw[spec["id"]] in seen:
-            raise CLIError("the council's list changed while it was being read; try again", 5)
+            raise changed
         seen.add(raw[spec["id"]])
         try:
             row = parse_row(key, raw)

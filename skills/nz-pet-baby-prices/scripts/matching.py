@@ -20,7 +20,10 @@ MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)
 MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*{PIECES}")
 SINGLE = re.compile(rf"(?<![\d.,]){NUMBER}\s*{MEASURE}")
 COUNT = re.compile(rf"(?<![\d.,])(\d+)\s*-?\s*{PIECES}|\b(?:pack|box|case|bag) of (\d+)\b")
-DIMENSIONS = re.compile(rf"{NUMBER}\s*(?:cm|mm|m)?\s*x\s*{NUMBER}\s*(?:cm|mm|m)?\b")
+# "60 x 90cm" is how big a thing is. Without a unit only two large numbers, "60x90", are read that way.
+LENGTH = r"\d+(?:\.\d+)?\s*(?:cm|mm|m)\b"
+DIMENSIONS = re.compile(rf"{LENGTH}\s*x\s*{LENGTH}\s*x\s*{LENGTH}|(?<![\d.])\d+(?:\.\d+)?\s*(?:cm|mm|m)?\s*x\s*{LENGTH}|{LENGTH}\s*x\s*\d+(?:\.\d+)?\b")
+BARE_DIMENSIONS = re.compile(r"(?<!x )\b(?:[2-9]\d|\d{3})\s*x\s*(?:[2-9]\d|\d{3})\b(?!\s*x)")
 # Fancy Feast variety packs are sold as "1 x Pack (50g x 6)", "2 x Pack (50g x 12)" and so on: the brackets give the whole.
 WHOLE_IN_BRACKETS = re.compile(r"\b\d+\s*x\s*pack\s*(?=\()")
 LOOSE_MULTIPLIER = re.compile(r"\b\d+\s*x\b|\bx\s*\d+\b|\bbundle\b")
@@ -75,11 +78,14 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
     """
     text = _normal(" | ".join(clean(t) for t in texts if t))
     text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
+    text = re.sub(r"(?<=\d)\s*[x*]\s*(?=\d)|(?<=\d[gl])\s*[x*]\s*(?=\d)", " x ", text)  # one way to write "times": 12x85g, 12*85g, 85g*12
+    text = DIMENSIONS.sub(" ", text)
 
     multis = {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for c, a, u in MULTI.findall(text)}
     multis |= {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u, c in MULTI_REVERSED.findall(text)}
     multis |= {(int(c), float(a), "each") for c, a in MULTI_PIECES.findall(text)}
     rest = MULTI_PIECES.sub(" ", MULTI_REVERSED.sub(" ", MULTI.sub(" ", text)))
+    rest = BARE_DIMENSIONS.sub(" ", WHOLE_IN_BRACKETS.sub(" ", rest))
     singles = {(float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u in SINGLE.findall(rest)}
     counts = {int(a or b) for a, b in COUNT.findall(rest)}
 
@@ -88,7 +94,7 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
         explained = {(amount, unit), (count * amount, unit)}
         conflict = len(multis) > 1 or singles - explained or counts - {count}
         note = "more than one size is stated" if conflict else None
-        if not note and LOOSE_MULTIPLIER.search(DIMENSIONS.sub(" ", WHOLE_IN_BRACKETS.sub(" ", rest))):  # "2 x 12 x 85g": the first number is still there
+        if not note and LOOSE_MULTIPLIER.search(rest):  # "2 x 12 x 85g": the first number is still there
             note = "it is multiplied more than once, or sold as a bundle, so the number of items is not clear"
         return _size(count, amount, unit, clear=not note and count > 0 and amount > 0, note=note)
     if singles:

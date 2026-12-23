@@ -78,6 +78,10 @@ def test_sizes() -> None:
         "Jelly Box 12 x 85g": (12, 85, "g"),
         "Variety Pack | 2 x Pack (50g x 12)": (12, 50, "g"),
         "Puppy Pads 60 x 90cm 2 x 50 Pack": (2, 50, "each"),
+        "Puppy training pads 60 x 90cm 25 pack": (1, 25, "each"),
+        "Puppy Pads 60cm x 90cm x 2cm 25 Pack": (1, 25, "each"),
+        "Puppy Pads 60x90 25 Pack": (1, 25, "each"),
+        "Pouch 12*85g": (12, 85, "g"),
         "Shampoo 1.5 Litre": (1, 1500, "ml"),
         "Huggies Infant Nappies 4-8kg Size 2 24 Pack": (1, 24, "each"),
         "Huggies Ultra Dry Nappy Pants Size 6 15+kg 12 Pack": (1, 12, "each"),
@@ -89,7 +93,8 @@ def test_sizes() -> None:
         assert m.size_key(m.parse_size(text)) == key, (text, m.parse_size(text))
     for text in ("Mini Ageing 12+ 1.5kg Dry & 12x Wet Bundle", "Pouch 85g 12 Pack", "Mini 2kg Dry Bundle", "Food 2kg and 8kg",
                  # Regression: the first multiplier was dropped, so two cartons were priced as one.
-                 "Fancy Feast 2 x 12 x 85g", "Pouch 85g x 12 x 2", "Pouch 2 x (12 x 85g)", "Pouch 12 x 85g x2", "Wipes 2 x 4 x 20 Pack"):
+                 "Fancy Feast 2 x 12 x 85g", "Pouch 85g x 12 x 2", "Pouch 2 x (12 x 85g)", "Pouch 12 x 85g x2",
+                 "Fancy Feast 2*12*85g", "Pouch 85g*12*2", "Pouch 85g x12x2", "Pouch 2 x 3 x 12 x 85g", "Pouch 24 x 24 x 85g", "Wipes 2 x 4 x 20 Pack"):
         size = m.parse_size(text)
         assert size and not size["clear"] and size["note"] and m.unit_price(10, size, text) is None, (text, size)
     for text in ("Car Seat Group 1/2/3", "Noopii Infant Unisex Nappies - Size 2", "Cot 71cm x 131cm"):

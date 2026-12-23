@@ -30,6 +30,7 @@ class Server:
         self.data = copy.deepcopy(FIXTURE["councils"])
         self.page_size = page_size
         self.fail = fail or {}
+        self.reopened = ""
         self.queries: list[dict[str, str]] = []
 
     def __call__(self, url: str, **kwargs: object) -> tuple[bytes, str, str]:
@@ -44,8 +45,13 @@ class Server:
             if base == spec["url"]:
                 return json.dumps(self.data[key]["layer"]).encode(), "application/json", url
             self.queries.append(params)
-            offset = int(params["resultOffset"])
             features = self.data[key].get("raw") or self.data[key]["features"]
+            if params.get("returnIdsOnly"):
+                return json.dumps({"objectIds": [f["attributes"][spec["id"]] for f in features]}).encode(), "application/json", url
+            offset = int(params["resultOffset"])
+            if offset and self.reopened == key:  # the first road is taken off the list before the second page is read
+                self.reopened = ""
+                del features[0]
             page = features[offset:offset + self.page_size]
             body = {"features": page, "exceededTransferLimit": offset + len(page) < len(features)}
             return json.dumps(self.data[key].get("body", body)).encode(), "application/json", url
@@ -212,6 +218,10 @@ def check_failures() -> None:
     server.data["tararua"]["features"][1] = server.data["tararua"]["features"][0]
     code, payload = invoke("closures", "--council", "tararua", server=server)
     check(code == 5 and payload["results"] == [], f"one road sent twice and another left out: {payload}")
+    server = Server(page_size=1)
+    server.reopened = "gisborne"
+    code, payload = invoke("closures", "--council", "gisborne", server=server)
+    check(code == 5 and payload["results"] == [], f"a road left out without a repeat: {payload}")
     _code, payload = invoke("closures", now=datetime(2027, 1, 5, tzinfo=timezone.utc))
     check(payload["meta"]["partial"] and any(w.startswith("stale:") for w in payload["meta"]["warnings"]), "a stopped feed looked current")
 
