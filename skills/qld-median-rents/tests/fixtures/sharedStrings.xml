@@ -1,0 +1,28 @@
+<ns0:sst xmlns:ns0="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><ns0:si><ns0:t>Topic</ns0:t></ns0:si>
+<ns0:si><ns0:t>Description</ns0:t></ns0:si>
+<ns0:si><ns0:t>Earliest time period</ns0:t></ns0:si>
+<ns0:si><ns0:t>Latest time period</ns0:t></ns0:si>
+<ns0:si><ns0:t>Last update</ns0:t></ns0:si>
+<ns0:si><ns0:t>Postcode - Median rents</ns0:t></ns0:si>
+<ns0:si><ns0:t>Median value of weekly rent paid for new tenancies commencing in each quarter</ns0:t></ns0:si>
+<ns0:si><ns0:t>Mar Qtr 2012</ns0:t></ns0:si>
+<ns0:si><ns0:t>Sep Qtr 2026</ns0:t></ns0:si>
+<ns0:si><ns0:t>Postcode - Bonds lodged</ns0:t></ns0:si>
+<ns0:si><ns0:t>Number of new bonds lodged with the RTA during each quarter</ns0:t></ns0:si>
+<ns0:si><ns0:t>https://creativecommons.org/licenses/by/4.0/</ns0:t></ns0:si>
+<ns0:si><ns0:t>Median rents, by Postcode</ns0:t></ns0:si>
+<ns0:si><ns0:t>Postcode</ns0:t></ns0:si>
+<ns0:si><ns0:t>Dwelling</ns0:t></ns0:si>
+<ns0:si><ns0:t>Sep</ns0:t></ns0:si>
+<ns0:si><ns0:t>Flat 1</ns0:t></ns0:si>
+<ns0:si><ns0:t>Flat 2</ns0:t></ns0:si>
+<ns0:si><ns0:t>Flat 3</ns0:t></ns0:si>
+<ns0:si><ns0:t>House 2</ns0:t></ns0:si>
+<ns0:si><ns0:t>House 3</ns0:t></ns0:si>
+<ns0:si><ns0:t>House 4</ns0:t></ns0:si>
+<ns0:si><ns0:t>Townhouse 2</ns0:t></ns0:si>
+<ns0:si><ns0:t>Townhouse 3</ns0:t></ns0:si>
+<ns0:si><ns0:t>Bonds lodged, by Postcode</ns0:t></ns0:si>
+<ns0:si><ns0:t>Other</ns0:t></ns0:si>
+<ns0:si><ns0:t>All dwellings</ns0:t></ns0:si>
+</ns0:sst>

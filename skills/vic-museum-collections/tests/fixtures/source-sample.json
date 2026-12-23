@@ -1,0 +1,57 @@
+{
+  "headers": {
+    "link": "",
+    "totalResults": 3,
+    "totalPages": 1
+  },
+  "response": [
+    {
+      "recordType": "specimen",
+      "licence": {
+        "name": "Attribution 4.0 International",
+        "shortName": "CC BY",
+        "uri": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "dateModified": "2026-07-24T05:29:00Z",
+      "displayTitle": "Taxidermy Mount - Phar Lap, 1932, <em>Equus caballus</em>",
+      "category": "Natural Sciences",
+      "registrationNumber": "C 10726",
+      "museumLocation": {
+        "venue": "Melbourne Museum",
+        "gallery": "Melbourne Gallery",
+        "displayLocation": "Melbourne Museum"
+      },
+      "id": "specimens/139139"
+    },
+    {
+      "recordType": "item",
+      "licence": {
+        "name": "Attribution 4.0 International",
+        "shortName": "CC BY",
+        "uri": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "dateModified": "2026-02-12T05:49:00Z",
+      "displayTitle": "Horse Rug - Brown & White Check Wool, Phar Lap, Melbourne, Victoria, 1932",
+      "category": "History & Technology",
+      "registrationNumber": "SH 880720",
+      "museumLocation": {
+        "venue": "Melbourne Museum",
+        "gallery": "Melbourne Gallery",
+        "displayLocation": "Melbourne Museum"
+      },
+      "id": "items/269559"
+    },
+    {
+      "recordType": "article",
+      "licence": {
+        "name": "Attribution 4.0 International",
+        "shortName": "CC BY",
+        "uri": "https://creativecommons.org/licenses/by/4.0"
+      },
+      "dateModified": "2024-12-02T06:59:00Z",
+      "displayTitle": "The Sunrise School, 1988-1989",
+      "id": "articles/17816"
+    }
+  ],
+  "status": 200
+}

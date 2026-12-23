@@ -1,0 +1,83 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "ParkingOffStreetID": 1,
+        "Name": "Hospital grounds",
+        "Address": "Christchurch Hospital",
+        "Access": null,
+        "Type": "Uncovered",
+        "ManagedBy": "Christchurch City Council",
+        "ServiceStatus": "Active",
+        "Website": null,
+        "CasualSpaces": 0,
+        "CasualSpacesDetails": null,
+        "ReservedSpaces": 0,
+        "ReservedSpacesDetails": null,
+        "MobilitySpaces": 13,
+        "MobilitySpacesDetails": null,
+        "EVSpaces": 0,
+        "EVSpacesDetails": null,
+        "LoadingZones": 0,
+        "LoadingZonesDetails": null,
+        "MotorcycleSpaces": 0,
+        "MotorcycleSpacesDetails": null,
+        "TotalParkingSpaces": 13,
+        "CasualRate": null,
+        "AllDayRate": null,
+        "NightRate": null,
+        "HoursOfOperation": "24 hours",
+        "TimeLimit": "180 minutes",
+        "AdditionalInformation": null,
+        "CreateDate": 1749001631000,
+        "LastEditDate": 1749001631000
+      },
+      "geometry": {
+        "x": 172.62511299946834,
+        "y": -43.53449599902422
+      }
+    },
+    {
+      "attributes": {
+        "ParkingOffStreetID": 8,
+        "Name": "Lichfield Street car park building",
+        "Address": "33 Lichfield Street",
+        "Access": "Lichfield Street",
+        "Type": "Parking Building",
+        "ManagedBy": "Christchurch City Council",
+        "ServiceStatus": "Active",
+        "Website": "https://ccc.govt.nz/assets/Documents/Transport/Parking/Lichfield-St-Car-Park-Conditions-of-Use.pdf",
+        "CasualSpaces": 705,
+        "CasualSpacesDetails": null,
+        "ReservedSpaces": 0,
+        "ReservedSpacesDetails": null,
+        "MobilitySpaces": 26,
+        "MobilitySpacesDetails": "No Mobility concessions",
+        "EVSpaces": 10,
+        "EVSpacesDetails": "Level 2 and 3",
+        "LoadingZones": 0,
+        "LoadingZonesDetails": null,
+        "MotorcycleSpaces": 81,
+        "MotorcycleSpacesDetails": "Free parking. Do not need to take a ticket and parks are available on ground floor and decks.",
+        "TotalParkingSpaces": 741,
+        "CasualRate": "$4.80 per hour or part thereof (6am to 6pm Mon to Sun). Afternoon rate: $10-$12 for a minimum of 6 hours, valid until Midnight, starting at 1pm.",
+        "AllDayRate": "$17 (max 24hr period. Applies to a single stay)",
+        "NightRate": "$4.00 per hour or part thereof. Max $10.40 (6pm to10am Mon to Sun)",
+        "HoursOfOperation": "24 hours",
+        "TimeLimit": null,
+        "AdditionalInformation": "Lost ticket charge up to $17 (24hr period). Height restriction 2.4m. 96 free cycle spaces. 10 electric vehicle spaces.  There are no publicly available leased spaces.",
+        "CreateDate": 1749001631000,
+        "LastEditDate": 1787016158000
+      },
+      "geometry": {
+        "x": 172.63512120273262,
+        "y": -43.533898725371344
+      }
+    }
+  ]
+}

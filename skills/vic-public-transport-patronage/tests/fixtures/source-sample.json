@@ -1,0 +1,46 @@
+{
+  "success": true,
+  "result": {
+    "total": 3,
+    "total_was_estimated": false,
+    "records": [
+      {
+        "_id": 82,
+        "Year": "2024",
+        "Month": "10",
+        "Month name": "October",
+        "Metropolitan train": "16934209",
+        "Metropolitan tram": "14575255",
+        "Metropolitan bus": "10555383",
+        "V/Line train": "2277335",
+        "V/Line coach": "126770",
+        "Regional bus": "1193762"
+      },
+      {
+        "_id": 83,
+        "Year": "2024",
+        "Month": "11",
+        "Month name": "November",
+        "Metropolitan train": "14968410",
+        "Metropolitan tram": "13548253",
+        "Metropolitan bus": "9323924",
+        "V/Line train": "2001615",
+        "V/Line coach": "112359",
+        "Regional bus": "940930Jan-25"
+      },
+      {
+        "_id": 84,
+        "Year": "2024",
+        "Month": "12",
+        "Month name": "December",
+        "Metropolitan train": "13603360",
+        "Metropolitan tram": "13101396",
+        "Metropolitan bus": "8687979",
+        "V/Line train": "1977501",
+        "V/Line coach": "121320",
+        "Regional bus": "921439"
+      }
+    ],
+    "resource_id": "07141b34-08f7-430e-bf83-99e9462cc59f"
+  }
+}

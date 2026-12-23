@@ -1,0 +1,51 @@
+{
+  "attribution": "Crown Copyright: Department of Conservation Te Papa Atawhai 2026. CC BY 4.0, trimmed.",
+  "layer": {
+    "serviceItemId": "8c8b619c000f449dadb69d2103424bd1",
+    "geometryType": "esriGeometryPolygon",
+    "editingInfo": {
+      "lastEditDate": 1797960123136,
+      "schemaLastEditDate": 1797960123136,
+      "dataLastEditDate": 1797960123136
+    },
+    "fields": [
+      {
+        "name": "Recorded_Area",
+        "type": "esriFieldTypeDouble",
+        "alias": "Recorded Area (ha)",
+        "sqlType": "sqlTypeOther",
+        "nullable": true,
+        "editable": true,
+        "isViewOverride": true,
+        "domain": null,
+        "defaultValue": null
+      }
+    ]
+  },
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 17654,
+        "Name": "Cape Rodney-Okakari Point Extension Marine Reserve",
+        "NaPALIS_ID": 4703131,
+        "Start_Date": 1761303600000,
+        "End_Date": null,
+        "Legislation": "HAURAKI_GULF_TIKAPA_MOANA_MARINE_PROTECTION_ACT_2025",
+        "Section": "S13_MARINE_RESERVES_DECLARED",
+        "Recorded_Area": null
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 17890,
+        "Name": "Cape Rodney-Okakari Point Marine Reserve",
+        "NaPALIS_ID": 2797331,
+        "Start_Date": 184503600000,
+        "End_Date": null,
+        "Legislation": "MARINE_RESERVES_ACT",
+        "Section": "S3_MARINE_RESERVE",
+        "Recorded_Area": 547
+      }
+    }
+  ]
+}

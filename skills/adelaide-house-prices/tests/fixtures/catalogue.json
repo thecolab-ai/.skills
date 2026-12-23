@@ -1,0 +1,24 @@
+{
+  "success": true,
+  "result": {
+    "id": "0d447195-1158-4a3c-8cc7-0e333b87eb72",
+    "resources": [
+      {
+        "url": "https://data.sa.gov.au/data/dataset/0d447195-1158-4a3c-8cc7-0e333b87eb72/resource/4245a13e-a972-431c-b446-e1e11c951836/download/lsg_stats_2026_3q.xlsx",
+        "id": "4245a13e-a972-431c-b446-e1e11c951836",
+        "size": 37129,
+        "name": "Metropolitan Median House Sales Q3 2026",
+        "state": "active",
+        "format": "XLSX"
+      },
+      {
+        "url": "https://data.sa.gov.au/data/dataset/0d447195-1158-4a3c-8cc7-0e333b87eb72/resource/8428aa95-c9fd-4c56-946c-6aa316ba7bf7/download/lsg_stats_2026_2q.xlsx",
+        "id": "8428aa95-c9fd-4c56-946c-6aa316ba7bf7",
+        "size": 37459,
+        "name": "Metropolitan Median House Sales Q2 2026",
+        "state": "active",
+        "format": "XLSX"
+      }
+    ]
+  }
+}

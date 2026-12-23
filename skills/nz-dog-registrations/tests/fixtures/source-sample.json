@@ -1,0 +1,237 @@
+{
+  "header": [
+    "Council name",
+    "Dog control statistics category",
+    "Subcategory",
+    "Item",
+    "FY ending 30 June",
+    "Value"
+  ],
+  "note": "Annual snapshot: as at 31 May before 2025; 30 June from 2025 onwards. Registration year runs from 1 July to 30 June. ",
+  "rows": [
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1001_total",
+      2026,
+      561105
+    ],
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1002_female",
+      2026,
+      278279
+    ],
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1003_male",
+      2026,
+      282826
+    ],
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1004_de-sexed",
+      2026,
+      326370
+    ],
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1005_micro-chipped",
+      2026,
+      450471
+    ],
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1006_classified as menacing",
+      2026,
+      9426
+    ],
+    [
+      "New Zealand",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1007_classified as dangerous",
+      2026,
+      571
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1001_total",
+      2026,
+      38849
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1002_female",
+      2026,
+      19169
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1003_male",
+      2026,
+      19680
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1004_de-sexed",
+      2026,
+      22396
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1005_micro-chipped",
+      2026,
+      33892
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1006_classified as menacing",
+      2026,
+      91
+    ],
+    [
+      "New Zealand",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1007_classified as dangerous",
+      2026,
+      3
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1001_total",
+      2026,
+      12858
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1002_female",
+      2026,
+      6295
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1003_male",
+      2026,
+      6563
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1004_de-sexed",
+      2026,
+      11035
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1005_micro-chipped",
+      2026,
+      12239
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1006_classified as menacing",
+      2026,
+      100
+    ],
+    [
+      "Wellington City",
+      "A_Registered dogs (total)",
+      "all pure and cross breeds",
+      "1007_classified as dangerous",
+      2026,
+      13
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1001_total",
+      2026,
+      813
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1002_female",
+      2026,
+      429
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1003_male",
+      2026,
+      384
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1004_de-sexed",
+      2026,
+      696
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1005_micro-chipped",
+      2026,
+      784
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1006_classified as menacing",
+      2026,
+      1
+    ],
+    [
+      "Wellington City",
+      "B_Registered pure breed",
+      "Retriever, Labrador",
+      "1007_classified as dangerous",
+      2026,
+      0
+    ]
+  ]
+}

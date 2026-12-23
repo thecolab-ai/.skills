@@ -1,0 +1,15 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": null,
+      "properties": {
+        "LGA_CODE_2026": "17200",
+        "LGA_NAME_2026": "Sydney",
+        "STATE_NAME_2026": "New South Wales",
+        "AREA_ALBERS_SQKM": 26.6895
+      }
+    }
+  ]
+}

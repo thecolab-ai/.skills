@@ -1,0 +1,25 @@
+<product version="1.7">
+  <updated>2026-12-23T16:29:07+09:30</updated>
+  <ID>https://www.cfs.sa.gov.au</ID>
+  <Title>SA Country Fire Service Fire Danger and Total Fire Ban Information</Title>
+  <header>
+    <feedAvailable>true</feedAvailable>
+    <forecastActive>true</forecastActive>
+  </header>
+  <forecast>
+    <area description="Adelaide Metropolitan" type="fire-district" districtID="1">
+      <guid isPermaLink="false">districtID1</guid>
+      <forecast-period index="1" start-time-local="2026-12-23T00:00:00+10:30" end-time-local="2026-12-24T00:00:00+10:30" start-time-utc="2026-12-22T13:30:00Z" end-time-utc="2026-12-23T13:30:00Z">
+        <text type="fire_danger">Moderate</text>
+        <text type="fire_ban">false</text>
+        <text type="fbi">13</text>
+      </forecast-period>
+      <forecast-period index="2" start-time-local="2026-12-24T00:00:00+10:30" end-time-local="2026-12-25T00:00:00+10:30" start-time-utc="2026-12-23T13:30:00Z" end-time-utc="2026-12-24T13:30:00Z">
+        <text type="fire_danger">No Rating</text>
+        <text type="fire_ban">false</text>
+        <text type="fbi">11</text>
+      </forecast-period>
+      <link>https://www.cfs.sa.gov.au/firebans</link>
+    </area>
+  </forecast>
+</product>

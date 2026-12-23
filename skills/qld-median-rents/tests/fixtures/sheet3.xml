@@ -1,0 +1,16 @@
+<ns0:sheetData xmlns:ns0="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:ns1="http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac"><ns0:row r="2" spans="2:63" ht="15.75" ns1:dyDescent="0.2"><ns0:c r="B2" s="3" t="s"><ns0:v>24</ns0:v></ns0:c></ns0:row>
+<ns0:row r="3" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B3" s="1" t="s"><ns0:v>10</ns0:v></ns0:c></ns0:row>
+<ns0:row r="5" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B5" s="9" /><ns0:c r="C5" s="9" t="s"><ns0:v>13</ns0:v></ns0:c><ns0:c r="D5" s="9" t="s"><ns0:v>14</ns0:v></ns0:c><ns0:c r="BK5" s="10" /></ns0:row>
+<ns0:row r="6" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B6" s="7" /><ns0:c r="C6" s="7" /><ns0:c r="D6" s="7" /><ns0:c r="BK6" s="8" t="s"><ns0:v>15</ns0:v></ns0:c></ns0:row>
+<ns0:row r="7" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B7" s="7" /><ns0:c r="C7" s="7" /><ns0:c r="D7" s="7" /><ns0:c r="BK7" s="8"><ns0:v>2026</ns0:v></ns0:c></ns0:row>
+<ns0:row r="9" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B9" s="6" /><ns0:c r="C9" s="6"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D9" s="6" t="s"><ns0:v>16</ns0:v></ns0:c><ns0:c r="BK9" s="12"><ns0:v>548</ns0:v></ns0:c></ns0:row>
+<ns0:row r="10" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B10" s="11" /><ns0:c r="C10" s="11"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D10" s="11" t="s"><ns0:v>17</ns0:v></ns0:c><ns0:c r="BK10" s="13"><ns0:v>313</ns0:v></ns0:c></ns0:row>
+<ns0:row r="11" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B11" s="6" /><ns0:c r="C11" s="6"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D11" s="6" t="s"><ns0:v>18</ns0:v></ns0:c><ns0:c r="BK11" s="12"><ns0:v>51</ns0:v></ns0:c></ns0:row>
+<ns0:row r="12" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B12" s="11" /><ns0:c r="C12" s="11"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D12" s="11" t="s"><ns0:v>19</ns0:v></ns0:c><ns0:c r="BK12" s="13"><ns0:v>4</ns0:v></ns0:c></ns0:row>
+<ns0:row r="13" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B13" s="6" /><ns0:c r="C13" s="6"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D13" s="6" t="s"><ns0:v>20</ns0:v></ns0:c><ns0:c r="BK13" s="12"><ns0:v>18</ns0:v></ns0:c></ns0:row>
+<ns0:row r="14" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B14" s="11" /><ns0:c r="C14" s="11"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D14" s="11" t="s"><ns0:v>21</ns0:v></ns0:c><ns0:c r="BK14" s="13"><ns0:v>4</ns0:v></ns0:c></ns0:row>
+<ns0:row r="15" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B15" s="6" /><ns0:c r="C15" s="6"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D15" s="6" t="s"><ns0:v>22</ns0:v></ns0:c><ns0:c r="BK15" s="12"><ns0:v>4</ns0:v></ns0:c></ns0:row>
+<ns0:row r="16" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B16" s="11" /><ns0:c r="C16" s="11"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D16" s="11" t="s"><ns0:v>23</ns0:v></ns0:c><ns0:c r="BK16" s="13"><ns0:v>2</ns0:v></ns0:c></ns0:row>
+<ns0:row r="17" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B17" s="6" /><ns0:c r="C17" s="6"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D17" s="6" t="s"><ns0:v>25</ns0:v></ns0:c><ns0:c r="BK17" s="12"><ns0:v>1233</ns0:v></ns0:c></ns0:row>
+<ns0:row r="18" spans="2:63" ns1:dyDescent="0.2"><ns0:c r="B18" s="11" /><ns0:c r="C18" s="11"><ns0:v>4000</ns0:v></ns0:c><ns0:c r="D18" s="11" t="s"><ns0:v>26</ns0:v></ns0:c><ns0:c r="BK18" s="13"><ns0:v>2177</ns0:v></ns0:c></ns0:row>
+</ns0:sheetData>

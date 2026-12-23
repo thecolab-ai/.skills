@@ -1,0 +1,28 @@
+{
+  "type": "FeatureCollection",
+  "crs": {"type": "name", "properties": {"name": "EPSG:4326"}},
+  "features": [
+    {
+      "type": "Feature",
+      "id": 1,
+      "geometry": {"type": "LineString", "coordinates": [[172.9158,-41.3159],[172.9104,-41.3191]]},
+      "properties": {
+        "OBJECTID": 1, "Location": "EXAMPLE ROAD", "Type": "Flooding",
+        "Status": "4WD Access only", "Date": "02/06/2026",
+        "Description": "Sample description", "Notes": null,
+        "UpdatedDate_UTC": "20261223103507.9840538"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 2,
+      "geometry": {"type": "LineString", "coordinates": [[173.28,-41.27],[173.29,-41.28]]},
+      "properties": {
+        "OBJECTID": 2, "Location": "EXAMPLE ROAD (EAST)", "Type": "Event",
+        "Status": "Road Closed", "Date": "24/12/2026",
+        "Description": "Sample event", "Notes": "Sample update",
+        "UpdatedDate_UTC": "20261223103513.7307339"
+      }
+    }
+  ]
+}

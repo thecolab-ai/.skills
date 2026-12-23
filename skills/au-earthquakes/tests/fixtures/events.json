@@ -1,0 +1,71 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "earthquakes_seven_days_rounded_magnitudes.fid--6e85693a_1a2a27bfcb4_25be",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          123.95742798,
+          -16.90269661
+        ]
+      },
+      "geometry_name": "geometry",
+      "properties": {
+        "depth": 10.9921197891235,
+        "depth_uncertainty": 3.40162706375122,
+        "description": "Coastal, 56 km NE of Derby, WA",
+        "display_flag": "Y",
+        "evaluation_status": "reviewed",
+        "event_id": "ga2026zfrvmv",
+        "event_modification_time": "2026-12-22T00:35:05.447Z",
+        "latitude": -16.9026966094971,
+        "longitude": 123.957427978516,
+        "located_in_australia": "Y",
+        "origin_time": "2026-12-22T00:01:59.393Z",
+        "preferred_magnitude": 3.5,
+        "preferred_magnitude_type": "MLa075",
+        "source": "GA"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "earthquakes_seven_days_rounded_magnitudes.fid--6e85693a_1a2a27bfcb4_25c5",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          145.8894043,
+          -38.35872269
+        ]
+      },
+      "geometry_name": "geometry",
+      "properties": {
+        "depth": 3.27134609222412,
+        "depth_uncertainty": 2.12514662742615,
+        "description": "13 km N of Leongatha, VIC",
+        "display_flag": "Y",
+        "evaluation_status": "reviewed",
+        "event_id": "ga2026zhgzpr",
+        "event_modification_time": "2026-12-23T01:46:50.660Z",
+        "latitude": -38.3587226867676,
+        "longitude": 145.889404296875,
+        "located_in_australia": "Y",
+        "origin_time": "2026-12-22T20:36:11.473Z",
+        "preferred_magnitude": 2.6,
+        "preferred_magnitude_type": "MLa075",
+        "source": "GA"
+      }
+    }
+  ],
+  "totalFeatures": 2,
+  "numberMatched": 2,
+  "numberReturned": 2,
+  "timeStamp": "2026-12-23T10:44:38.297Z",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "urn:ogc:def:crs:EPSG::4326"
+    }
+  }
+}

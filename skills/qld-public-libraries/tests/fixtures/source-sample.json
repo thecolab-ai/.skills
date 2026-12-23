@@ -1,0 +1,48 @@
+{
+  "success": true,
+  "result": {
+    "total": 2,
+    "records": [
+      {
+        "_id": 1,
+        "Branch Name": "Agnes Water Library",
+        "Branch Type": "Branch",
+        "Name of Library Service": "Gladstone Regional Council",
+        "WiFi Availability": "Yes",
+        "Address Line 1": "71 Springs Road",
+        "Address Locality": "Agnes Water",
+        "Address Postcode": 4677,
+        "Phone": "61-7-4902-1501",
+        "Monday": "9:00am-1:00pm; 2:00-5:00pm",
+        "Tuesday": "9:00am-1:00pm; 2:00-5:00pm",
+        "Wednesday": "9:00am-1:00pm; 2:00-5:00pm",
+        "Thursday": "9:00am-1:00pm; 2:00-5:00pm",
+        "Friday": "9:00am-1:00pm; 2:00-5:00pm",
+        "Saturday": "9:00am-12:00 noon",
+        "Sunday": "Closed",
+        "Latitude (Decimal)": -24.212068,
+        "Longitude (Decimal)": 151.910282
+      },
+      {
+        "_id": 42,
+        "Branch Name": "Brisbane Square Library",
+        "Branch Type": "Branch",
+        "Name of Library Service": "Brisbane City Council",
+        "WiFi Availability": "Yes",
+        "Address Line 1": "Brisbane Square Library and Customer Centre",
+        "Address Locality": "Brisbane",
+        "Address Postcode": 4000,
+        "Phone": "61-7-3403-4166",
+        "Monday": "9:00am-6:00pm",
+        "Tuesday": "9:00am-6:00pm",
+        "Wednesday": "9:00am-6:00pm",
+        "Thursday": "9:00am-6:00pm",
+        "Friday": "9:00am-7.00pm",
+        "Saturday": "9:00am-4:00pm",
+        "Sunday": "10:00am-3:00pm",
+        "Latitude (Decimal)": -27.4708367,
+        "Longitude (Decimal)": 153.0224554
+      }
+    ]
+  }
+}

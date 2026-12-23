@@ -1,0 +1,22 @@
+{
+  "data": {
+    "tradingDay": "2026-12-22",
+    "referenceTradingPrices": [
+      {
+        "tradingInterval": "2026-12-22T08:00:00+08:00",
+        "referenceTradingPrice": 53.22,
+        "isPublished": true
+      },
+      {
+        "tradingInterval": "2026-12-22T08:30:00+08:00",
+        "referenceTradingPrice": 52.5,
+        "isPublished": true
+      },
+      {
+        "tradingInterval": "2026-12-23T07:30:00+08:00",
+        "referenceTradingPrice": 49.0,
+        "isPublished": true
+      }
+    ]
+  }
+}

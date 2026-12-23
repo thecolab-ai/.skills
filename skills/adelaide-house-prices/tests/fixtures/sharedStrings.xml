@@ -1,0 +1,47 @@
+<ns0:sst xmlns:ns0="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <ns0:si>
+    <ns0:t>City</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>Suburb</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>Sales 3Q 2025</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>Median 3Q 2025</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>Sales 3Q 2026</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>Median 3Q 2026</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>Median Change</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>ADELAIDE HILLS</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>ASHTON</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t />
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>CHARLES STURT</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>WEST BEACH</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>NORWOOD PAYNEHAM &amp; ST PETERS</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>NORWOOD</ns0:t>
+  </ns0:si>
+  <ns0:si>
+    <ns0:t>WEST TORRENS</ns0:t>
+  </ns0:si>
+</ns0:sst>

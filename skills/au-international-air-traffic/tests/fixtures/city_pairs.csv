@@ -1,0 +1,6 @@
+Month,AustralianPort,ForeignPort,Country,Passengers_In,Freight_In_(tonnes),Mail_In_(tonnes),Passengers_Out,Freight_Out_(tonnes),Mail_Out_(tonnes),Passengers_Total,Freight_Total_(tonnes),Mail_Total_(tonnes),Year,Month_num
+Jan-85,Adelaide,Auckland,New Zealand,1513,42.167,0.311,985,18.704,0.924,2498,60.871,1.235,1985,1
+46174,Brisbane,Auckland,New Zealand,28898,397.95,18.126,32215,677.715,93.786,61113,1075.665,111.912,2026,6
+46174,Brisbane,Wellington,New Zealand,6172,1.1,0,6719,1.27,0,12891,2.37,0,2026,6
+46174,Sydney,Auckland,New Zealand,41746,1365.088,39.248,42747,1452.2,172.807,84493,2817.288,212.055,2026,6
+46174,Sydney,Wellington,New Zealand,8374,3.844,0,7904,6.667,0,16278,10.511,0,2026,6

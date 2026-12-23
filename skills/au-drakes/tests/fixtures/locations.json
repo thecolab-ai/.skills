@@ -1,0 +1,9 @@
+[
+  {
+    "id": 677, "store": "Example Mini", "address": "1 Main Street",
+    "address2": "", "city": "Example", "state": "SA", "zip": "5000",
+    "lat": "-34.94", "lng": "138.59", "phone": "", "distance": "2.2",
+    "hours": "",
+    "store_opening_hours": "<p>Sunday Closed<br>\nMonday 07:30 - 20:00<br>\nTuesday 07:30 - 20:00<br>\nWednesday 07:30 - 20:00<br>\nThursday 07:30 - 20:00<br>\nFriday 07:30 - 20:00<br>\nSaturday N/A - N/A</p>\n"
+  }
+]

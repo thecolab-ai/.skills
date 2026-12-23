@@ -1,0 +1,22 @@
+{
+  "feed": [
+    {
+      "type": "sighting", "timestamp": 1767232800,
+      "location": "Example Beach", "latitude": -32.1, "longitude": 115.8,
+      "list": [
+        ["Public report  2.0m tiger shark sighted 09:30hrs 01/01, Example Beach. Reported 10:00hrs 01/01.",
+         {"timestamp": 1767232800, "location": "Example Beach", "species": "tiger"}]
+      ]
+    },
+    {
+      "type": "detection", "timestamp": 1767232860,
+      "location": "Sample Bay", "latitude": -33.0, "longitude": 115.0,
+      "list": [
+        ["Tagged white shark detected at Sample Bay receiver at 10:00hrs 1/01",
+         {"timestamp": 1767232860, "location": "Sample Bay", "species": "white"}],
+        ["Tagged white shark detected at Sample Bay receiver at 09:00hrs 31/12",
+         {"timestamp": 1767146400, "location": "Sample Bay", "species": "white"}]
+      ]
+    }
+  ]
+}

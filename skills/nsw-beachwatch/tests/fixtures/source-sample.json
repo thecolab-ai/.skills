@@ -1,0 +1,62 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          150.156328,
+          -35.90862
+        ]
+      },
+      "properties": {
+        "id": "e06a80ee-20aa-422b-94db-019695ed9003",
+        "siteName": "Shelley Beach (Moruya Heads)",
+        "pollutionForecast": "Forecast not available",
+        "pollutionForecastTimeStamp": "2026-12-23T10:36:59.3766667+00:00",
+        "latestResult": "Good",
+        "latestResultRating": 4,
+        "latestResultObservationDate": "2026-12-14T11:00:00+11:00"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          151.787118,
+          -32.929866
+        ]
+      },
+      "properties": {
+        "id": "43bbc43b-812e-464a-8fd7-57743e712279",
+        "siteName": "Newcastle Beach",
+        "pollutionForecast": "Unlikely",
+        "pollutionForecastTimeStamp": "2026-12-23T02:30:00.9833333+00:00",
+        "latestResult": "Good",
+        "latestResultRating": 4,
+        "latestResultObservationDate": "2026-12-17T11:00:00+11:00"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          151.4447,
+          -33.44603
+        ]
+      },
+      "properties": {
+        "id": "c8fc3c50-4d0f-48c8-939a-ee100892dee8",
+        "siteName": "Terrigal Beach",
+        "pollutionForecast": "Possible",
+        "pollutionForecastTimeStamp": "2026-12-23T02:30:00.9833333+00:00",
+        "latestResult": "Good",
+        "latestResultRating": 4,
+        "latestResultObservationDate": "2026-12-21T11:00:00+11:00"
+      }
+    }
+  ]
+}
