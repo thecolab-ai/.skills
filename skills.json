@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 503,
+  "skill_count": 501,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -626,31 +626,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "au-biosecurity-outbreaks",
-      "description": "Search Australian Outbreak government response notices for animal and plant pests, weeds and diseases by state, territory or name. Includes fire ant and varroa notices, listing update dates and official links. Excludes real-time detections, local restrictions and disease-free findings.",
-      "path": "skills/au-biosecurity-outbreaks",
-      "category": "agriculture",
-      "source_owner": "Department of Agriculture, Fisheries and Forestry",
-      "source_type": "official",
-      "source_url": "https://www.outbreak.gov.au/current-outbreaks",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.outbreak.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "au-booktopia",
       "description": "Check Australian Booktopia prices in AUD, book formats and availability for a specific ISBN-13 or print book page. Excludes delivery estimates, checkout and local store stock.",
       "path": "skills/au-booktopia",
@@ -673,31 +648,6 @@
       ],
       "last_verified": "2026-12-23",
       "health": "degraded",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-building-approvals",
-      "description": "Find Australian monthly dwelling approvals and private sector house approvals by state or territory, including seasonally adjusted and trend counts and monthly percentage changes. No individual permits, starts or completions.",
-      "path": "skills/au-building-approvals",
-      "category": "housing",
-      "source_owner": "Australian Bureau of Statistics",
-      "source_type": "official",
-      "source_url": "https://www.abs.gov.au/statistics/industry/building-and-construction/building-approvals-australia/latest-release",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.abs.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
