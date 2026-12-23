@@ -314,12 +314,9 @@ def cmd_areas(args) -> Answer:
                   {"point": {"lat": args.lat, "lon": args.lon}, "total_matches": len(results), "complete": True}, MAP_LICENCE)
 
 
-def may_apply(rule: dict, species: str) -> bool:
-    """Whether a rule could apply to a species. MPI's species code names either what a rule covers or what it exempts."""
-    if rule["AllProhibited"] or not (rule["SpeciesCode"] or "").strip() or species in rule["SpeciesCode"]:
-        return True
-    words = " ".join(str(rule[k] or "") for k in ("ShortDescription", "LegalDescription", "SpecialConditions"))
-    return bool(re.search(r"\b(except|excluding|exclude[sd]?|other than|exempt|any fish|all fish|all species)", words, re.I))
+def code_match(codes: str | None, species: str) -> str:
+    codes = (codes or "").strip()
+    return "no species code" if not codes else "names this species" if species in codes else "names other species"
 
 
 def cmd_rules(args) -> Answer:
@@ -332,22 +329,21 @@ def cmd_rules(args) -> Answer:
 
     flag = {0: False, 1: True}
     species = code_of(args.species, r"[A-Z]{3}", "SNA") if args.species else None
-    left_out = [r for r in rows if species and not may_apply(r, species)]
     results = [{"rule_id": r["Identifier"], "summary": r["ShortDescription"], "legal_description": r["LegalDescription"], "type": r["FeatureType"],
                 "location": r["Location"], "species_codes": r["SpeciesCode"], "all_fishing_prohibited": flag.get(r["AllProhibited"]),
                 "seasonal": flag.get(r["Seasonal"]), "season_start": r["SeasonStart"], "season_end": r["SeasonEnd"], "special_conditions": r["SpecialConditions"],
                 "instrument": r["Instrument"], "section": r["SectionRule"], "legislation_url": web(r["RegulationURL"]),
                 "status": {0: "inactive", 1: "active"}.get(r["Status"], "not stated"), "temporary": flag.get(r["Temporary_"]),
                 "effective_from": day(r["EffectiveStartDate"]), "expires": day(r["ExpiryDate"]), "map_record_updated": day(r["UpdatedDate"])}
-               for r in rows if r not in left_out]
+               for r in rows]
     results.sort(key=lambda r: (not r["all_fishing_prohibited"], str(r["rule_id"])))
     extra = {"point": {"lat": args.lat, "lon": args.lon}, "rules_at_point": len(rows), "returned": len(results), "complete": True}
     notes = RULE_NOTES
     if species:
-        notes += ("The species filter also keeps rules with no species code, full closures and rules with exceptions, because MPI's code can name what is exempt. Read the text of each.",)
-    if left_out:
-        named = "; ".join(sorted(f"{r['Identifier']} {' '.join((r['ShortDescription'] or 'no summary').split())[:90]} ({r['SpeciesCode'].strip()})" for r in left_out))
-        notes += (f"Left out {len(left_out)} rules here that MPI codes for other species. A group such as shellfish or flatfish can still include yours: {named}",)
+        order = ("names this species", "no species code", "names other species")
+        results = sorted(({"species_code_match": code_match(r["species_codes"], species)} | r for r in results),
+                         key=lambda r: (not r["all_fishing_prohibited"], order.index(r["species_code_match"])))
+        notes += (f"Every rule here is listed, with those coded {species} first. MPI's code can name what a rule covers, what it exempts or one member of a group, so a rule coded for another species can still apply. Read the text of each.",)
     return Answer(results, url, retrieved, None, notes, extra, MAP_LICENCE)
 
 
@@ -377,7 +373,7 @@ def build() -> Parser:
         command = add(name, handler, text)
         command.add_argument("--lat", type=float, required=True)
         command.add_argument("--lon", type=float, required=True)
-        command.add_argument("--species", help="three-letter species code")
+        command.add_argument("--species", help="three-letter species code: " + ("show only its stocks" if name == "areas" else "list rules coded for it first; no rule is left out"))
     return parser
 
 

@@ -48,6 +48,6 @@ Common codes: SNA snapper, HOK hoki, BCO blue cod, CRA rock lobster (crayfish), 
 - The limit is the one set at the start of the year. Later increases are missing, and unused entitlement carries forward. Catch above the limit does not prove overfishing.
 - The source has no stock-health verdict. Do not call a stock healthy, sustainable or overfished from these numbers.
 
-`rules` covers commercial rules only. An empty list never means fishing is allowed. For a recreational bag limit, send the user to MPI's fishing rules.
+`rules` covers commercial rules only. `--species` sorts, it never hides a rule: MPI's species code can name what a rule exempts, so read `legal_description` and `special_conditions` before saying a rule does not apply. An empty list never means fishing is allowed. For a recreational bag limit, send the user to MPI's fishing rules.
 
 Terms: MPI publishes under CC BY 4.0 unless stated otherwise. The map layers state no reuse licence of their own. See [source notes](references/source-notes.md). Tests: `scripts/test_contract.py` and `scripts/smoke_test.py`.

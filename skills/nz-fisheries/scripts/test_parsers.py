@@ -171,12 +171,13 @@ class CommandTests(unittest.TestCase):
         def rule(name, codes, closed=0, text="No person may take it"):
             return {"attributes": first | {"Identifier": name, "SpeciesCode": codes, "AllProhibited": closed, "ShortDescription": text, "LegalDescription": "", "SpecialConditions": None}}
         rules = json.dumps({"features": [rule("NRC1", "SUR", 1), rule("SHELL", "CRA, OYS", text="No shellfish (except rock lobsters)"), rule("ALL", " "), rule("MINE", "TRE, SNA"),
-                                         rule("SCALLOP", "SCA ", text="Taking of scallops prohibited")]}).encode()
-        code, got = self.run_cli(rules, "rules", "--lat", "-35.43", "--lon", "174.447178", "--species", "SNA")
-        self.assertEqual((code, {r["rule_id"] for r in got["results"]}), (0, {"NRC1", "SHELL", "ALL", "MINE"}))
-        self.assertIn("Left out 1 rules here that MPI codes for other species", got["meta"]["notes"][-1])
-        self.assertIn("SCALLOP Taking of scallops prohibited (SCA)", got["meta"]["notes"][-1])
-        self.assertNotIn("Left out", " ".join(self.run_cli(rules, "rules", "--lat", "-35.43", "--lon", "174.447178")[1]["meta"]["notes"]))
+                                         rule("CFR0122", "CRB", text="All methods prohibited"), rule("SCALLOP", "SCA ", text="Taking of scallops prohibited")]}).encode()
+        code, got = self.run_cli(rules, "rules", "--lat", "-41.115", "--lon", "174.855", "--species", "SNA")
+        self.assertEqual((code, [(r["rule_id"], r["species_code_match"]) for r in got["results"]]), (0, [
+            ("NRC1", "names other species"), ("MINE", "names this species"), ("ALL", "no species code"),
+            ("CFR0122", "names other species"), ("SCALLOP", "names other species"), ("SHELL", "names other species")]))
+        self.assertIn("can still apply", got["meta"]["notes"][-1])
+        self.assertNotIn("species_code_match", self.run_cli(rules, "rules", "--lat", "-41.115", "--lon", "174.855")[1]["results"][0])
 
     def test_map_failures(self):
         point = ("--lat", "-36.6", "--lon", "175.05")
