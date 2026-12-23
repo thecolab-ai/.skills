@@ -55,7 +55,7 @@ Tested 22 December 2026 from New Zealand and from overseas:
 |---|---|---|
 | Auckland | Works | Works from New Zealand; may refuse overseas networks |
 | Wellington | Works from New Zealand; refuses some overseas networks | Works |
-| Christchurch | Works, with copies by branch | Works, with holiday closures |
+| Christchurch | Works, with copies by branch | Works, with holiday closures. `special_hours_complete` is false when a change of hours could not be read |
 | Hamilton, Dunedin, Tauranga | **Blocked** everywhere tested | Not wired |
 
 A blocked library is never reported as "not held". `search` lists it under `networks_not_searched`, sets `complete: false` and gives a `search_link` to open in a browser. Tell the user which libraries were not searched.

@@ -433,6 +433,20 @@ def test_christchurch_parsers() -> None:
     assert akaroa["special_hours"][0]["name"] == "Christmas" and cli.special_hours_text(akaroa["special_hours"][0]).endswith("(closed)")
     assert cli.branch_score(turanga["name"], "turanga") == 100
     assert later[0]["special_hours"] == []  # past closures are dropped
+    # Regression: a change of hours whose details were not in the reply was left out without a word.
+    assert akaroa["special_hours_complete"] and turanga["special_hours_complete"] and "hours_warning" not in turanga
+    for damage in (lambda held, key: held.pop(key), lambda held, key: held[key].update(endDate=None)):
+        partial = json.loads(json.dumps(locations))
+        held = partial["entities"]["specialHours"]
+        damage(held, next(key for key, entry in held.items() if entry["startDate"] == "2026-12-24"))
+        with mock.patch.object(cli, "request_json", return_value=partial):
+            branch = next(b for b in cli.parse_christchurch_branches(today) if b["name"] == turanga["name"])
+        assert branch["special_hours_complete"] is False and all(day["from"] != "2026-12-24" for day in branch["special_hours"]), branch
+        for show in (lambda: cli.print_branch({"branch": branch}), lambda: cli.print_branches({"branches": [branch]})):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                show()
+            assert "INCOMPLETE: The library lists 1 more change(s)" in out.getvalue(), out.getvalue()
     # Regression: the list of branches printed only the first four, so New Year's Day looked like a usual Friday.
     many = [{"from": f"2027-01-0{n}", "to": f"2027-01-0{n}", "name": "Holiday", "opens": None, "closes": None} for n in range(1, 8)]
     out = io.StringIO()

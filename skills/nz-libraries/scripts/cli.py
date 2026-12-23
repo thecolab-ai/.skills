@@ -898,6 +898,8 @@ def parse_christchurch_branches(today: datetime.date | None = None):
         address = location.get("address") or {}
         contacts = {c.get("contactType"): c.get("value") for c in location.get("branchContacts") or []}
         street = " ".join(p for p in (address.get("number"), address.get("street")) if p)
+        declared = [special.get(i) or {} for i in location.get("specialHoursIds") or []]
+        unread = sum(not (entry.get("startDate") and entry.get("endDate")) for entry in declared)
         exceptions = [
             {
                 "name": clean_text(entry.get("name")),
@@ -906,8 +908,8 @@ def parse_christchurch_branches(today: datetime.date | None = None):
                 "opens": entry.get("openTime") and bibliocommons_clock(entry["openTime"]),
                 "closes": entry.get("closeTime") and bibliocommons_clock(entry["closeTime"]),
             }
-            for entry in (special.get(i) for i in location.get("specialHoursIds") or [])
-            if entry and str(entry.get("endDate") or "") >= today
+            for entry in declared
+            if entry.get("startDate") and str(entry.get("endDate") or "") >= today
         ]
         branches.append(
             {
@@ -915,7 +917,9 @@ def parse_christchurch_branches(today: datetime.date | None = None):
                 "name": clean_text(location["name"]),
                 "address": ", ".join(p for p in (street, address.get("city"), address.get("zip")) if p),
                 "hours": bibliocommons_hours(location),
-                "special_hours": sorted(exceptions, key=lambda e: e["from"] or ""),
+                "special_hours": sorted(exceptions, key=lambda e: e["from"]),
+                "special_hours_complete": not unread,
+                **({"hours_warning": f"The library lists {unread} more change(s) to these hours, such as holidays, without saying when. Check its website before going"} if unread else {}),
                 "status": clean_text(location.get("hoursNote")),
                 "phone": contacts.get("phone") or "",
                 "email": contacts.get("email") or "",
@@ -1702,6 +1706,8 @@ def print_branches(payload):
             print(f"  {hours}")
         for item in branch.get("special_hours") or []:  # all of them: a date left out would seem to have its usual hours
             print(f"  {special_hours_text(item)}")
+        if branch.get("hours_warning"):
+            print(f"  INCOMPLETE: {branch['hours_warning']}")
     for item in payload.get("errors") or []:
         print(f"NOT LISTED: {NETWORKS[item['network']]['name']}: {item['error']}")
 
@@ -1761,6 +1767,8 @@ def print_branch(payload):
                 print(f"  {day}: {branch['hours'][day]}")
     for item in branch.get("special_hours") or []:
         print(f"  {special_hours_text(item)}")
+    if branch.get("hours_warning"):
+        print(f"  INCOMPLETE: {branch['hours_warning']}")
     if branch.get("facilities"):
         print("Facilities: " + ", ".join(branch["facilities"]))
 

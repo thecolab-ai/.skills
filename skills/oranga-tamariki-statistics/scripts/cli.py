@@ -68,6 +68,19 @@ def cmd_get(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, An
     if layout == "years":
         block = args.by or ("region" if args.region else "ethnicity")
         cells = [cell for cell in cells if cell["block"] == block]
+        if not cells:
+            raise SkillError(6, f"Oranga Tamariki workbook changed: it has no figures for {args.measure} by {block}")
+        # Each split has its own rows, so one can stop before the others.
+        block_years = sorted({cell["year"] for cell in cells})
+        absent = [year for year in years if year not in block_years]
+        if absent:
+            meta.setdefault("warnings", []).append(
+                (f"STALE: the figures by {block} stop at {block_years[-1]}. " if block_years[-1] < years[-1] else "")
+                + f"The source has no figures by {block} for {', '.join(absent)}, but has other figures for {args.measure} then."
+            )
+        years = block_years
+        newest_regions = {cell["region"] for cell in cells if cell["year"] == years[-1]}
+        meta["latest_data"] = f"{int(years[-1][:4]) + 1}-06-30"
     if args.region:
         region = match_name(args.region, [cell["region"] for cell in cells], "region", REGION_ALIASES)
         cells = [cell for cell in cells if cell["region"] == region]

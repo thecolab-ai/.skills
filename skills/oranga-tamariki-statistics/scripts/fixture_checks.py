@@ -129,6 +129,32 @@ def stale_data_is_flagged() -> None:
     assert any("boundaries" in w for w in payload["meta"]["warnings"])
 
 
+def one_split_can_lag() -> None:
+    """Regression: a split that stopped a year before the others crashed, and a missing one did too."""
+    def without(first_column: str, gone: Any) -> dict[str, Any]:
+        book, inside = copy.deepcopy(BOOK), False
+        rows = []
+        for row in book["Distinct entries 0-12mth old"]:
+            if row and str(row[0]).lower() == "financial year":
+                inside = row[1] == first_column
+            if not (inside and row and gone(str(row[0]))):
+                rows.append(row)
+        return {**book, "Distinct entries 0-12mth old": rows}
+
+    newest = lambda text: text.endswith("2024/25")
+    for split, column in (("age", "Pre-birth"), ("ethnicity", "Māori"), ("region", "Te Tai Tokerau")):
+        code, payload = ask(["get", "baby-entries-to-care", "--by", split], without(column, newest))
+        warnings = payload["meta"]["warnings"]
+        assert code == 0 and {r["period"] for r in payload["results"]} == {"year to 30 June 2024"}, payload
+        assert payload["meta"]["latest_data"] == "2024-06-30" and warnings[0].startswith(f"STALE: the figures by {split} stop at 2023/24"), warnings
+        assert not any("different regions" in warning for warning in warnings), warnings
+    _, payload = ask(["get", "baby-entries-to-care", "--region", "northland", "--year", "latest"], without("Te Tai Tokerau", newest))
+    assert "stop at 2023/24" in payload["meta"]["warnings"][0] and not any("different regions" in w for w in payload["meta"]["warnings"]), payload["meta"]
+    fails(6, "no figures for baby-entries-to-care by age", ["get", "baby-entries-to-care", "--by", "age"], without("Pre-birth", lambda text: True))
+    _, payload = ask(["get", "baby-entries-to-care", "--by", "age"])
+    assert not any("by age" in w for w in payload["meta"].get("warnings", [])) and payload["meta"]["latest_data"] == "2025-06-30"
+
+
 def bad_input() -> None:
     fails(2, "unknown region", ["get", "in-care", "--region", "atlantis"])
     fails(2, "invalid choice", ["get", "adoptions"])
@@ -139,4 +165,4 @@ def bad_input() -> None:
     assert payload["meta"]["truncated"] and len(payload["results"]) == 2
 
 
-CHECKS = (published_figures, hidden_cells_stay_hidden, source_faults_are_told, changed_files_fail, stale_data_is_flagged, bad_input)
+CHECKS = (published_figures, hidden_cells_stay_hidden, source_faults_are_told, changed_files_fail, stale_data_is_flagged, one_split_can_lag, bad_input)
