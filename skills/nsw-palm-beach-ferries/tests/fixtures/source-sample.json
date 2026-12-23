@@ -1,0 +1,8 @@
+{
+  "note": "Trimmed operator table and card structure with invented prices, examples and passenger wording.",
+  "header": "<html><h3>Fares & Prices for Palm Beach Ferries</h3><ul><li>Tickets onboard. Credit/Debit Card Transactions Only</li><li>Selected passes online.</li></ul><button><title>Chevron down</title>2026 Fares & Prices</button>",
+  "ticket": "<tr><td>{label}</td><td><strong>{price}</strong></td></tr>",
+  "notes": "<p>Please note: Child age: example. Concession example. *Hop is a direct service between Wagstaffe and Ettalong Beach. Example price for Adult, Child &amp; Concession applies.</p>",
+  "freight": "<h3>Freight & Cartage</h3><p>This guide is subject to the discretion of our crew.</p><section>",
+  "card": "<div class=\"block card-single\"><li class=\"badge -bg--dark\">{price}</li><h3 id=\"card-title-\" class=\"card__title \">{name}</h3><div class=\"card__description prose\"><p>For Example:</p><ul><li>Example</li></ul></div></div>"
+}
