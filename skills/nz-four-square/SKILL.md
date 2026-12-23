@@ -39,6 +39,7 @@ ignoring case and macrons. Use the exact returned ID for `hours`. Both commands
 support `--json`. A missing match gives an error. The directory is a single
 page checked against its regional index. Counts cover only the listed branches.
 
+`hours` returns a null `phone` when the branch has no telephone link.
 Quote each label and time as shown, in Pacific/Auckland time. The branch table
 can replace weekdays with holiday names. It has no publication date or calendar
 dates (`update_date` is null). Keep the warning, especially if the weekday

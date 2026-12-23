@@ -37,6 +37,17 @@ def fixtures():
         assert result["meta"]["retrieved_at"].endswith("Z") and result["meta"]["complete"]
         print("[PASS] fixture current and historical names, dates, identifiers and provenance")
 
+        missing = deepcopy(data)
+        records = missing["result"]["records"]
+        records[0]["ABN"] = "0"
+        for blank in (None, ""):
+            records[1]["Date of Registration"] = blank
+            current, former = run(package, missing)["results"]
+            assert current["ABN"] is None and current["Date of Registration"] == "1924-09-22"
+            assert former["Date of Registration"] is None
+        records[0]["ABN"] = "123"
+        assert run(package, missing)["error"]["code"] == 6
+
         first, second = deepcopy(data), deepcopy(data)
         first["result"].update(limit=1, records=[data["result"]["records"][0]])
         second["result"].update(limit=1, offset=1, records=[data["result"]["records"][1]])

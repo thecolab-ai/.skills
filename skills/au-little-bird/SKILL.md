@@ -41,8 +41,10 @@ python3 skills/au-little-bird/scripts/cli.py product little-bird-45-in-1-sensor-
   single page covering the entire query has complete=true. Matches can be broad.
 - A product can have stock even if its first SKU is sold out. Use the product
   command for all returned variants and match the SKU before quoting a price
-  in AUD including GST. Check in_stock on that variant. available_quantity
-  can include supplier stock. Local availability and lead times are unknown.
+  in AUD including GST. Check in_stock on that variant. A zero price on a
+  sold-out variant becomes null in `price_aud`. Its price is unknown.
+  available_quantity can include supplier stock. Local availability and lead
+  times are unknown.
 - Both commands accept `--json`. Each result links to the product. published_at
   preserves the source's UTC offset and dates the listing, as does latest_data
   on detail. The API gives no price or stock update time. retrieved_at is UTC.

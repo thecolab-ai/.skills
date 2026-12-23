@@ -43,10 +43,8 @@ python3 scripts/cli.py product epiq-mns-hooded-down-jacket-v2-black-black --json
    quoting the NZD price. The product feed supplies decimal dollars and the Ajax feed
    supplies online availability. They must agree on variant IDs, options and prices.
    Availability is a storefront flag. Quantity and fulfilment are unknown.
-3. Cite the variant URL and retrieval time (UTC). `meta.latest_data` and row
-   `updated_at` are product and variant record updates with source offsets.
-   They don't date price or stock changes. The availability feed has its own retrieval
-   timestamp and no stock timestamp. Flag old updates, and treat freshness as unknown.
+3. Cite the variant URL and retrieval time (UTC). The availability feed has
+   its own retrieval time. Product, price and stock update times are unknown.
    Errors, including a failed cross-check or empty suggestions, give no stock evidence.
 
 See `references/source-notes.md` for feeds and truncation checks.

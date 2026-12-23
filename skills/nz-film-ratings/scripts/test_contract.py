@@ -36,6 +36,12 @@ def check_fixture():
     assert row["title"].endswith("Vice City") and row["label"] == "R18"
     assert row["content_note"] == "Violence" and row["details"]["Approved formats"] == "CD"
     assert row["issued_on"] == "2003-10-21"
+    undated, = invoke(SAMPLE.replace("21 October 2003", ""), 0)["results"]
+    assert undated["issued_on"] is None and undated["label"] == "R18"
+    no_format, = invoke(SAMPLE.replace(">CD<", ">  <"), 0)["results"]
+    assert no_format["details"]["Approved formats"] == "" and no_format["issued_on"] == "2003-10-21"
+    invoke(SAMPLE.replace("Approved formats:", "Formats:"), 6)
+    invoke(SAMPLE.replace("Labelling Body", ""), 6)
 
 
 def main():

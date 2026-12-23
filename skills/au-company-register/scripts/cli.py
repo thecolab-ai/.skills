@@ -79,12 +79,15 @@ def parse_row(record, filters):
     row = {field: record[field] for field in FIELDS}
     if any(v is not None and not isinstance(v, str) for v in row.values()):
         raise ValueError("unexpected company field type")
+    if row["ABN"] == "0":
+        row["ABN"] = None
+    if row["Date of Registration"] == "":
+        row["Date of Registration"] = None
     if (not all(row[k] == v for k, v in filters.items())
             or not re.fullmatch("[0-9]{9}", row["ACN"] or "")
             or (row["ABN"] is not None and not re.fullmatch("[0-9]{11}", row["ABN"]))
             or not (row["Company Name"] or "").strip() or not (row["Status"] or "").strip()
-            or row["Current Name Indicator"] not in (None, "Y")
-            or not row["Date of Registration"]):
+            or row["Current Name Indicator"] not in (None, "Y")):
         raise ValueError("invalid or unrelated company record")
     for field in DATES:
         if row[field] is not None:

@@ -55,7 +55,8 @@ python3 skills/au-company-register/scripts/cli.py --name "BHP Group Limited"
 
 See [source notes](references/source-notes.md) for resource selection and paging.
 
-`--json` returns `results` and `meta`. Dates are ISO calendar dates.
+`--json` returns `results` and `meta`. Dates are ISO calendar dates when supplied.
+Missing dates and the ABN placeholder `0` appear as null.
 `latest_data` is the extract's as-at minute (zone unspecified).
 `retrieved_at` is UTC. `total` counts matching name rows, which can include
 several for one ACN. `source_url` links to the first DataStore page.

@@ -33,7 +33,9 @@ def check_cli():
     product = ["product", "sample-shell"]
     assert run(search, [sample["search"]], 0)["meta"]["paging_complete"] is False
     result = run(product, [sample["detail"], sample["ajax"]], 0)
-    assert result["meta"]["latest_data"] == "2026-07-14T20:01:03+12:00"
+    assert "latest_data" not in result["meta"]
+    assert all("updated_at" not in row for row in result["results"])
+    assert result["meta"]["availability_source"]["retrieved_at"].endswith("Z")
     assert result["meta"]["total"] == 2
     run(["product", "../wrong"], [], 2)
     run(["search", " "], [], 2)
@@ -49,7 +51,7 @@ def check_cli():
         bad = deepcopy(sample["ajax"])
         bad["variants"][0][field] = value
         run(product, [sample["detail"], bad], 6)
-    for field, value in (("price_currency", "AUD"), ("price", "99"), ("updated_at", "today")):
+    for field, value in (("price_currency", "AUD"), ("price", "99")):
         bad = deepcopy(sample["detail"])
         bad["product"]["variants"][0][field] = value
         run(product, [bad, sample["ajax"]], 6)

@@ -109,11 +109,12 @@ def parse_product(data, handle):
         price = variant["price"]
         qty = variant["available_quantity"]
         require(variant["price_currency"] == "AUD" and type(price) in (float, int)
-                and math.isfinite(price) and price > 0, "Invalid AUD price")
+                and math.isfinite(price) and (price > 0 or (price == 0 and variant["in_stock"] is False)),
+                "Invalid AUD price")
         require(type(qty) is int and qty >= 0 and type(variant["in_stock"]) is bool,
                 "Invalid variant stock")
         results.append(dict(item, variant=label(variant, "title"), sku=label(variant, "sku"),
-                            price_aud=price, in_stock=variant["in_stock"], available_quantity=qty))
+                            price_aud=price or None, in_stock=variant["in_stock"], available_quantity=qty))
     require(len({v["sku"] for v in results}) == len(results), "Duplicate variant SKU")
     return results, dict(total=len(results), has_more=False, complete=True, latest_data=item["published_at"])
 
@@ -129,7 +130,8 @@ def render(doc):
     for row in doc["results"]:
         print(f"{row['title']} • {row['url']} • published {row['published_at']}")
         if "sku" in row:
-            print(f"  {row['variant']} {row['sku']} AUD {row['price_aud']:.2f} • "
+            price = "Price unknown" if row["price_aud"] is None else f"AUD {row['price_aud']:.2f}"
+            print(f"  {row['variant']} {row['sku']} {price} • "
                   f"in stock: {row['in_stock']} • available quantity: {row['available_quantity']}")
         else:
             print(f"  {row['handle']} • {row['variant_count']} variants • product in stock: {row['product_in_stock']}")

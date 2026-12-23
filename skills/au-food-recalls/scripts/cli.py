@@ -93,9 +93,16 @@ def parse_notice(page, slug):
     updated = plain(required(r'class="field-label recall-updated-date">(.*?)</div>', article))
     sections = re.findall(r'<section\s+class="recall-(?:summary|information)">(.*?)</section>',
                           article, re.S)
-    # Older notices put everything in the summary. Preserve paragraph and table boundaries.
-    blocks = re.split(r"</?(?:br|p|div|h[1-6]|li|tr|th|td)\b[^>]*>", "\n".join(sections))
-    lines = [text for block in blocks if (text := plain(block))]
+    # Keep each table row intact before splitting surrounding prose into lines.
+    lines = []
+    breaks = r"</?(?:br|p|div|h[1-6]|li)\b[^>]*>"
+    for part in re.split(r"(<tr\b[^>]*>.*?</tr>)", "\n".join(sections), flags=re.S | re.I):
+        if re.match(r"<tr\b", part, re.I):
+            cells = re.findall(r"<t[hd]\b[^>]*>(.*?)</t[hd]>", part, re.S | re.I)
+            values = [plain(re.sub(breaks, " ", cell)).replace("|", r"\|") for cell in cells]
+            lines.append("| " + " | ".join(values) + " |")
+        else:
+            lines.extend(text for block in re.split(breaks, part) if (text := plain(block)))
     body = "\n".join(lines)
     if not title or not all(word in body.casefold() for word in ("problem", "hazard", "what to do")):
         raise ValueError("Incomplete recall notice. Check the original page.")

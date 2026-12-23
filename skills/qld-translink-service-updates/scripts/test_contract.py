@@ -33,12 +33,16 @@ if __name__ == "__main__":
     result = run(0, "--text", "19")
     assert result["meta"]["feed_total"] == 2 and result["meta"]["matched"] == 1
     assert result["results"][0]["url"].endswith("/2")
+    for hour in (b"1", b"11"):
+        feed = run(0, xml=XML.replace(b" 8:25:", b" " + hour + b":25:"))
+        assert "latest_data" not in feed["meta"] and len(feed["results"]) == 2
+        assert feed["results"][0]["warning"] == "Published end time has passed"
     run(2, "--text", "Unknown")
     run(2, "--text", " ")
     run(2, "--bad")
     for broken in (XML[:-16], XML.replace(b"description", b"body"), b"<html/>",
                    XML.replace(b"</channel>", b'<link rel="next"/></channel>'),
-                   XML.replace(b"item>", b"entry>"), XML.replace(b"2026 8:25", b"2025 8:25")):
+                   XML.replace(b"item>", b"entry>")):
         run(6, xml=broken)
     run(4, failure=cli.nzfetch.Blocked("blocked"))
     run(5, failure=cli.nzfetch.FetchError("timeout"))

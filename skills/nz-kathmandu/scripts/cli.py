@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Read Kathmandu NZ predictive suggestions and storefront variants."""
 import argparse
-from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -66,14 +65,8 @@ def suggestions(data):
     return rows
 
 
-def timestamp(value):
-    if datetime.fromisoformat(required(value).replace("Z", "+00:00")).tzinfo is None:
-        raise ValueError("missing timestamp offset")
-    return value
-
-
 def variants(handle, product, ajax):
-    # The dated product feed gives dollars and currency. Ajax gives cents and availability.
+    # The product feed gives dollars and currency. Ajax gives cents and availability.
     if product["handle"] != handle or ajax["handle"] != handle or (
         required(product["id"], int) != required(ajax["id"], int)
     ):
@@ -96,7 +89,6 @@ def variants(handle, product, ajax):
             raise ValueError("storefront price or option disagrees with product feed")
         rows.append(dict(title=title, variant=label, sku=required(item["sku"]),
                          price_nzd=price, available_online=required(match["available"], bool),
-                         updated_at=timestamp(item["updated_at"]),
                          url=f"{BASE}/products/{handle}?variant={key}"))
     if index:
         raise ValueError("incomplete product feed")
@@ -135,11 +127,10 @@ def lookup(argv):
             root = BASE + "/products/" + args.handle
             url = root + ".json"
             product = fetch(url)["product"]
-            updated = timestamp(product["updated_at"])
             detail = meta()
             url = root + ".js"
             rows = variants(args.handle, product, fetch(url))
-            info = dict(detail, latest_data=updated, availability_source=meta(),
+            info = dict(detail, availability_source=meta(),
                         total=len(rows), paging_complete=True, scope="Listed online variants")
         info["returned"] = len(rows)
         return result_envelope(rows, info)
@@ -165,7 +156,7 @@ def main(argv):
         print(f"{info['returned']} returned. {info['scope']}")
         for row in result["results"]:
             if "sku" in row:
-                label = f"{row['variant']} ({row['sku']}) updated {row['updated_at']}"
+                label = f"{row['variant']} ({row['sku']})"
                 price = row["price_nzd"]
             else:
                 label = row["handle"]
@@ -175,7 +166,6 @@ def main(argv):
         print(f"{info['source_url']} retrieved {info['retrieved_at']}")
         if "availability_source" in info:
             source = info["availability_source"]
-            print(f"Product updated {info['latest_data']}")
             print(f"{source['source_url']} retrieved {source['retrieved_at']}")
     return result.get("error", {}).get("code", 0)
 

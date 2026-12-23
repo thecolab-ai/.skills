@@ -12,8 +12,8 @@ def main():
         assert "bluff" in index and len(index) > 100
         print(f"[PASS] live directory with {len(index)} stores")
         branch = cli.detail(cli.page(index["bluff"]["url"]), index["bluff"])
-        assert len(branch["hours"]) == 7 and branch["phone"]
-        print("[PASS] live Bluff seven-day schedule and phone")
+        assert len(branch["hours"]) == 7
+        print("[PASS] live Bluff seven-day schedule")
     except cli.nzfetch.FetchError as exc:
         print(f"[SKIP] network error: {exc}")
     except (ValueError, AssertionError) as exc:

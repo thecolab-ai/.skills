@@ -41,6 +41,17 @@ def fixture_checks():
         assert first["product_in_stock"] and not first["in_stock"] and first["available_quantity"] == 0
         assert second["sku"] == "RP-SC1642" and second["price_aud"] == 131.8
 
+        variants = sample["detail"]["product"]["variants"]
+        variants[0]["price"] = 0.0
+        code, doc = run(PRODUCT)
+        assert code == 0 and len(doc["results"]) == 5
+        assert doc["results"][0]["price_aud"] is None and doc["results"][1] == second
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            cli.render(doc)
+        assert "RP-SC2162 Price unknown" in out.getvalue() and "RP-SC1642 AUD 131.80" in out.getvalue()
+        variants[1]["price"] = 0
+        assert run(PRODUCT)[0] == 6
+
 
 def main():
     fixture_checks()
@@ -52,7 +63,13 @@ def main():
     if code:
         print("[FAIL] live:", doc["error"]["message"])
         return 1
-    assert doc["results"] and all(row["sku"] and row["price_aud"] > 0 for row in doc["results"])
+    assert doc["results"]
+    for row in doc["results"]:
+        assert row["sku"]
+        if row["price_aud"] is None:
+            assert not row["in_stock"]
+        else:
+            assert row["price_aud"] > 0
     print("[PASS] live: Raspberry Pi 5 variants", len(doc["results"]))
     return 0
 

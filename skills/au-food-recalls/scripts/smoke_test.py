@@ -18,6 +18,15 @@ def check_fixtures():
     detail = cli.parse_notice(notice, row["slug"])
     assert detail["product"] == row["product"] and detail["published"] == row["published"]
     assert "Batch Code: B2" in detail["notice_text"]
+    table = """<table><tbody>
+    <tr><th><h5>Product</h5></th><th>Allergen</th><th>Batch</th></tr>
+    <tr><td>Pie</td><td>&nbsp;</td><td>B2</td></tr>
+    <tr><td>Roll</td><td><span>Wheat</span><br />and Egg</td><td></td></tr>
+    </tbody></table>"""
+    with_table = notice.replace("Batch Code: B2", table)
+    lines = cli.parse_notice(with_table, row["slug"])["notice_text"].splitlines()
+    start = lines.index("| Product | Allergen | Batch |")
+    assert lines[start + 1:start + 4] == ["| Pie |  | B2 |", "| Roll | Wheat and Egg |  |", "Problem"]
     second = page.replace("1–1", "2–2").replace("coca-cola-zero", "second")
     with patch.object(cli, "fetch", side_effect=[page, second]):
         result = cli.run(["search", "labelling", "--pages", "2"])

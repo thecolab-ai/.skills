@@ -10,7 +10,7 @@ terms in SKILL.md before using the data. No update schedule is given.
   gives predictive matches under `resources.results.products`. Price ranges are
   decimal strings in the NZ storefront currency. Product availability here can
   include a mix of available and unavailable sizes.
-- `/products/{handle}.json` gives the dated product record. Check each variant's
+- `/products/{handle}.json` gives the product record. Check each variant's
   `price_currency` and compare against integer cents from `/products/{handle}.js`.
   Matching by array position can mix up sizes. There is no page parameter for
   these responses. A mismatch or a list of 250 or more variants is rejected as

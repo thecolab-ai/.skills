@@ -35,7 +35,7 @@ python3 scripts/cli.py --text Moorooka
 Search a whole word or phrase in titles and listed services with `--text` (case
 insensitive). A number can match a stop as well as a route. Omit the filter
 to read all published summaries in source order. No match returns code 2.
-Cite the notice URL, channel publication time and retrieval time.
+Cite the notice URL and retrieval time. Feed freshness is unknown.
 
 **Report partial coverage every time.** This is a notice search. The feed can
 lag by hours, omit routes or list expired notices as Current. A missing match

@@ -38,7 +38,7 @@ def main():
             assert len(rows) <= cli.LIMIT and rows[0]["handle"]
             command = ["product", rows[0]["handle"]]
         else:
-            assert rows[0]["sku"] and result["meta"]["latest_data"]
+            assert rows[0]["sku"] and result["meta"]["availability_source"]["retrieved_at"]
         print(f"[PASS] live {action} returned {len(rows)} rows")
     return 0
 

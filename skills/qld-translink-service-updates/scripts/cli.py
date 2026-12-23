@@ -6,7 +6,6 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 
 from provenance import error_envelope, provenance, result_envelope
@@ -48,12 +47,7 @@ def parse_feed(xml, now):
         raise ValueError("Unexpected RSS channel")
     if any(link.get("rel") == "next" for link in channel.findall("{*}link")):
         raise ValueError("Unexpected pagination in RSS feed")
-    published = parsedate_to_datetime(field(channel, "pubDate"))
-    if published.tzinfo is None:
-        raise ValueError("Feed date has no time zone")
-    age = now - published
-    if not -timedelta(minutes=5) <= age <= timedelta(hours=6):
-        raise ValueError(f"Stale or future RSS publication time: {published.isoformat()}")
+    # Channel pubDate looks like UTC but lacks a reliable hour and offset.
     notices = []
     seen = set()
     for item in channel.findall("item"):
@@ -77,7 +71,7 @@ def parse_feed(xml, now):
         notices.append(row)
     if not notices:
         raise ValueError("Empty feed. Service notices unknown")
-    return published.isoformat(), notices
+    return notices
 
 
 def lookup(args, meta):
@@ -87,8 +81,8 @@ def lookup(args, meta):
     if final != SOURCE_URL:
         raise ValueError("Unexpected redirect from service notices RSS")
     now = datetime.now(timezone.utc)
-    latest, records = parse_feed(body, now)
-    meta.update(latest_data=latest, retrieved_at=now.isoformat().replace("+00:00", "Z"),
+    records = parse_feed(body, now)
+    meta.update(retrieved_at=now.isoformat().replace("+00:00", "Z"),
                 notice_timezone="AEST (UTC+10)", feed_total=len(records),
                 paging_complete=True, partial=True, warning=WARNING)
     if args.text:
@@ -122,7 +116,7 @@ def main(argv=None):
     elif "error" in data:
         print(data["error"]["message"], file=sys.stderr)
     else:
-        print(f"{PUBLISHER} {SOURCE_URL}\nPublished {meta['latest_data']} · retrieved {meta['retrieved_at']}")
+        print(f"{PUBLISHER} {SOURCE_URL}\nRetrieved {meta['retrieved_at']}")
         print(f"{meta['matched']} of {meta['feed_total']} notices · AEST (UTC+10)\n{WARNING}")
         for row in data["results"]:
             print(f"\n{row['title']} ({row['source_category']}, {row['impact']})")

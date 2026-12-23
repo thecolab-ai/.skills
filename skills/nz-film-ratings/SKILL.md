@@ -46,7 +46,8 @@ unknown. Featured reviews are outside this search.
 Start at page 1 and follow `meta.next_page` until null for all matches.
 `meta.total` counts listings, including multiple editions. `complete` means the
 response alone contains every match. `issued_on` is the NZ calendar date of the
-label, even for historical records. No catalogue refresh date is published.
+label or null when blank. A blank Approved formats entry stays empty.
+No catalogue refresh date is published.
 Running time includes the source units. Retrieval time is UTC.
 
 `scripts/provenance.py` supplies JSON metadata and errors. Exit 2 means invalid

@@ -74,8 +74,10 @@ def stores(data):
 
 
 def detail(data, store):
-    def one(pattern):
+    def one(pattern, optional=False):
         values = re.findall(pattern, data, re.S)
+        if optional and not values:
+            return None
         if len(values) != 1 or not clean(values[0]):
             raise ValueError("Missing or ambiguous branch details")
         return clean(values[0])
@@ -83,8 +85,8 @@ def detail(data, store):
     if (one(r"<h1\b[^>]*>(.*?)</h1>") != store["name"]
             or one(r"<address\b[^>]*>(.*?)</address>") != store["address"]):
         raise ValueError("Branch page does not match store finder")
-    phone = one(r'<a\b[^>]*href="tel:[^"]+"[^>]*>(.*?)</a>')
-    if not re.fullmatch(r"[+()0-9 -]{7,24}", phone):
+    phone = one(r'<a\b[^>]*href="tel:[^"]+"[^>]*>(.*?)</a>', optional=True)
+    if phone is not None and not re.fullmatch(r"[+()0-9 -]{7,24}", phone):
         raise ValueError("Unrecognised phone format")
     tables = re.findall(r'<table\b[^>]*aria-labelledby="fsq-open-hours-title"[^>]*>(.*?)</table>', data, re.S)
     if len(tables) != 1 or tables[0].count("</tr>") != 7:
@@ -161,7 +163,7 @@ def main(argv=None):
         for row in rows:
             print(f"{row['name']} [{row['id']}] — {row['address']} — {row['url']}")
             if "hours" in row:
-                print(row["phone"], row["time_zone"])
+                print(row["phone"] or "Phone not listed", row["time_zone"])
                 for item in row["hours"]:
                     print(item["label"], item["hours"])
                 print(row["warning"])

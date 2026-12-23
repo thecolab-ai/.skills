@@ -60,11 +60,12 @@ def parse_record(block):
         if len(cells) != 2 or not cells[0].endswith(":") or cells[0][:-1] in details:
             raise ValueError("Unexpected label table row")
         details[cells[0][:-1]] = cells[1]
-    if not all(details.get(k) for k in ("Label issued on", "Label issued by", "Approved formats")):
+    if not {"Label issued on", "Approved formats"} <= details.keys() or not details.get("Label issued by"):
         raise ValueError("Missing issue date, issuer or approved formats")
-    issued = datetime.strptime(details["Label issued on"], "%d %B %Y").date()
+    date = details["Label issued on"]
+    issued = datetime.strptime(date, "%d %B %Y").date().isoformat() if date else None
     return dict(title=title, label=label, wording=meaning, content_note=note,
-                production=production, issued_on=issued.isoformat(), details=details)
+                production=production, issued_on=issued, details=details)
 
 
 def parse_page(document, query, page):
@@ -141,7 +142,7 @@ def main(argv):
             print(f"{row['label'] or 'No label shown'}  {row['wording'] or ''}")
             print(f"Content note: {row['content_note'] or 'not shown'}")
             for key, value in row["details"].items():
-                print(f"  {key}: {value}")
+                print(f"  {key}: {value or 'not shown'}")
     return payload.get("error", {}).get("code", 0)
 
 

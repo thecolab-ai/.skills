@@ -40,6 +40,11 @@ def check_fixtures():
     assert store["phone"] == "00 000 0000"
     assert store["hours"][0]["hours"] == "7:00am - 8:00pm"
     assert store["hours"][2] == {"label": "Christmas Day", "hours": "Closed"}
+    link = '<a href="tel:000000000">00 000 0000</a>'
+    unlisted = run("hours", "test", [finder, branch.replace(link, "")])
+    assert unlisted["phone"] is None and unlisted["hours"] == store["hours"]
+    run("hours", "test", [finder, branch.replace(link, link * 2)], 6)
+    run("hours", "test", [finder, branch.replace("00 000 0000", "invalid")], 6)
     run("search", "", [], 2)
     run("search", "absent", [finder], 2)
     run("hours", "missing", [finder], 2)
