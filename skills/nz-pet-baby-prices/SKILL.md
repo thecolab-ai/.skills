@@ -44,7 +44,7 @@ python3 skills/nz-pet-baby-prices/scripts/cli.py shops
 
 ## Reading the answer
 
-- **Same product:** `matched_by` is `barcode`, or `brand_size_name` when brand, pack size and every identifying word agree. Anything in doubt is `null`: a different or unstated size, flavour, colour, life stage, or dog against cat. Never present those offers as one product.
+- **Same product:** `matched_by` is `barcode`, or `brand_size_name` when brand, pack size and every identifying word agree. Anything in doubt is `null`: a different, unclear or unstated size, flavour, colour, life stage, or dog against cat. Never present those offers as one product.
 - **Pack size:** `pack_size` is null when the shop does not state it or it could mean two things; `pack_size_note` says which. A 2 x 2 kg pack is not a 4 kg bag.
 - **Unit price:** per kg, litre or item, from the stated size. There is none for an unclear size, or for things like bottles, where the volume is capacity.
 - **Price:** `price_type: member` needs that shop's membership; tell the user. `list_price_nzd` is the shop's own usual or recommended price. Delivery is not included.

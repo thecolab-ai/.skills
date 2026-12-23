@@ -73,10 +73,11 @@ def run_spatial_tests():
                 reply = fetch(url, params)
                 if "editingInfo" in reply:
                     seen.append(url)
-                    reply["editingInfo"]["dataLastEditDate"] += len(seen) * 1000
+                    reply["editingInfo"] = {mark: 1_790_000_000_000 + len(seen) * 1000} if mark else {}
                 return reply
-            with patch.object(module, "arcgis_get", refreshed):
-                assert "try again" in run(common, 5)
+            for mark, code, text in (("dataLastEditDate", 5, "try again"), ("lastEditDate", 5, "try again"), (None, 6, "last edited")):
+                with patch.object(module, "arcgis_get", refreshed):
+                    assert text in run(common, code), mark
             print(f"[PASS] fixture LINZ {dataset} server bbox, paging, GeoJSON and provenance")
     with patch.object(module, "arcgis_get", lambda url, params=None: {"name": url.split("/")[-3]}):
         layers = run(["feature-layers", "--json"])

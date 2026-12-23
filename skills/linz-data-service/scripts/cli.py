@@ -122,6 +122,14 @@ def arcgis_get(url,params=None):
     return data
 
 
+def last_edit(metadata):
+    """What the layer says about its last edit. Without it a refresh cannot be noticed, so rows looked up by ID cannot be trusted."""
+    info=metadata.get('editingInfo') or {}
+    marks=(info.get('dataLastEditDate'),info.get('lastEditDate'))
+    if marks==(None,None): die('LINZ mirror schema changed: the layer no longer says when it was last edited',6)
+    return marks
+
+
 def feature_provenance(layer_url,metadata):
     result={'source_url':layer_url,'publisher':'Toitū Te Whenua LINZ','licence':'CC BY 4.0',
             'retrieved_at':dt.datetime.now(dt.timezone.utc).isoformat().replace('+00:00','Z')}
@@ -144,6 +152,7 @@ def cmd_features(a):
         die(f'LINZ mirror schema changed: expected {expected} records with an OBJECTID field',6)
     missing=sorted(set(fields)-{f.get('name') for f in metadata.get('fields') or []})
     if missing: die(f"LINZ mirror schema changed: missing fields {', '.join(missing)}",6)
+    edited=last_edit(metadata)
     # Ask for matching IDs first. A spatial query with a small resultRecordCount takes this
     # server 12-20 s in rural areas, because it walks the whole table looking for a few rows.
     if a.point: shape={'geometry':f'{a.point[0]},{a.point[1]}','geometryType':'esriGeometryPoint'}
@@ -172,7 +181,7 @@ def cmd_features(a):
             die('LINZ mirror returned a different set of features than it listed; try again',5)
         records.extend(sorted(features,key=lambda f:f['properties']['OBJECTID']))
     # The rows are looked up by ID, and a refresh can give an ID to another parcel or address.
-    if records and (arcgis_get(layer_url,{'f':'json'}).get('editingInfo') or {}).get('dataLastEditDate')!=(metadata.get('editingInfo') or {}).get('dataLastEditDate'):
+    if records and last_edit(arcgis_get(layer_url,{'f':'json'}))!=edited:
         die('LINZ mirror was refreshed while it was being read; try again',5)
     for feature in records:
         feature['properties']={k:feature['properties'][k] for k in fields}

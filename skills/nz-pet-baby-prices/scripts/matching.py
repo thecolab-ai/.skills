@@ -62,6 +62,7 @@ def _times(text: str) -> str:
     """One way to write "times": 12x85g, 12*85g, 85g*12, 2*(12 x 85g)."""
     text = re.sub(r"(?<=\d)\s*\*|(?<=[)\]])\s*\*(?=\s*\d)", " x ", text)
     text = re.sub(r"(?<=\d)(\s*(?:kg|g|ml|l|mm|cm|m))?\s*[x*]\s*(?=\d)", r"\1 x ", text)
+    text = re.sub(r"(?<=\d)x(?=[a-z]{3})(?!large|small)", " x ", text)  # "2xPack", but not the size "2XLarge"
     return re.sub(r"\s+", " ", text)
 
 
@@ -265,6 +266,8 @@ def match_basis(a: dict[str, Any], b: dict[str, Any]) -> str | None:
     size_a, size_b = size_key(a["pack_size"]), size_key(b["pack_size"])
     if size_a and size_b and size_a != size_b:
         return None
+    if any(o["pack_size"] and not o["pack_size"]["clear"] for o in (a, b)):
+        return None  # a bundle can carry the barcode of the single pack inside it
     if a.get("gtin") and b.get("gtin"):
         return "barcode" if a["gtin"] == b["gtin"] else None
     brand_a, brand_b = _brand(a), _brand(b)
