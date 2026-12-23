@@ -32,9 +32,13 @@ def hostile_checks():
         assert run(ITEM)[0] == 6
         fetch.return_value = PAGE.replace("<dt>Fuel</dt><dd>LPG</dd>", "")
         assert run(ITEM)[0] == 0
-        fetch.return_value = PAGE.replace("DIMENSIONS", "DIMENSIONS &amp; COOKING AREA")
-        code, doc = run(ITEM)
-        assert not code and doc["results"][2]["group"] == "DIMENSIONS & COOKING AREA"
+        for heading in ("Dimensions", "DIMENSIONS & COOKING AREA", "Dimensions & Cooking Area"):
+            fetch.return_value = PAGE.replace("DIMENSIONS", heading.replace("&", "&amp;"))
+            code, doc = run(ITEM)
+            assert not code and doc["results"][0]["label"] == "Size (mm)"
+            assert [r["value"] for r in doc["results"] if r["group"] == heading] == ["462 mm", "813 mm"]
+        fetch.return_value = PAGE.replace("<h3>MODEL</h3>", "<h3>Dimensions</h3>")
+        assert run(ITEM)[0] == 6
         fetch.return_value = PAGE.replace("$599.00", "").replace("data-variant-compare>", "data-variant-compare hidden>")
         code, doc = run(cli.ROOT + ITEM)
         assert not code and doc["meta"]["compare_at_aud"] is None

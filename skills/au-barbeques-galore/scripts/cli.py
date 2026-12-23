@@ -85,12 +85,12 @@ def parse(page, url):
     dimensions = {"DIMENSIONS", "DIMENSIONS & COOKING AREA"}
     groups = re.findall(r'<div class="bbq-pdp-spec-group">\s*<h3>([^<]+)</h3>\s*<dl>(.*?)</dl>', page, re.S)
     require(len(groups) == page.count('class="bbq-pdp-spec-group"') and
-            sum(plain(g) in dimensions for g, _ in groups) == 1, "Missing or changed specification groups")
+            sum(plain(g).upper() in dimensions for g, _ in groups) == 1, "Missing or changed specification groups")
     for group, table in groups:
         for row in specs(plain(group), table):
             if row["label"] == "SKU":
                 require(row["value"] == sku, "Conflicting model spec")
-            if row["group"] in dimensions or row["label"] in EXTRA:
+            if row["group"].upper() in dimensions or row["label"] in EXTRA:
                 rows.append(row)
     return rows, dict(name=title, sku=sku, price_aud=price(amount), compare_at_aud=price(compare) if compare else None,
                       latest_data=None, total_selected_specs=len(rows), paging_complete=True, note=NOTE)
