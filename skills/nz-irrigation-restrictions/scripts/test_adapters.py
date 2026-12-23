@@ -368,6 +368,13 @@ class Gisborne(unittest.TestCase):
         self.assertEqual((day["unreadable_readings"], day["complete"], day["mean_l_s"]), (5, False, 1000))
         self.assertIn("incomplete", row["unknown_reasons"][0])
         self.assertTrue(self.one(readings)[0]["previous_day_flow"]["complete"])
+        # Regression: today's reading at midnight was counted in yesterday's figures.
+        midnight = NOW.astimezone(s.NZST).replace(hour=0, minute=0, second=0, microsecond=0)
+        yesterday = [(midnight - timedelta(hours=n), 100) for n in range(24, 0, -1)]
+        for value in (2500, None):
+            day = s.previous_day([*yesterday, (midnight, value)], NOW)
+            self.assertEqual((day["mean_l_s"], day["readings"], day["unreadable_readings"], day["complete"]), (100, 24, 0, True))
+        self.assertFalse(s.previous_day([*yesterday[:-3], (midnight, 100)], NOW)["complete"])
         self.assertIn("none could be read", s.judge_flow([(NOW, None)], NOW)[1][0])
 
     def test_conflicting_or_changed_page(self):

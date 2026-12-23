@@ -13,7 +13,7 @@ import json
 import math
 from pathlib import Path
 import re
-from statistics import median
+from statistics import median_low
 import sys
 import urllib.parse
 
@@ -240,19 +240,26 @@ def approved_to(row):
     return (released[-1] if released else None), url
 
 
+FEW = 6  # fewer spaces between raw records than this do not show how often a gauge reports
+
+
 def window_gaps(records, start, end, interval):
     """Say where values are missing from the window that was asked for."""
     held = [timestamp(r['time']) for r in records if r['value'] is not None]
     if not held:
         return ['the source gives no values in this window; that is missing data, not zero']
+    warnings = []
     if interval:
         step = timedelta(days=1) if interval == 'day' else timedelta(hours=1)
         lead = 2 * step  # a total is stamped at the end of its hour or day
     else:
         # As recorded: gauges report every two minutes to every hour, so take the usual spacing from the records.
         times = [timestamp(r['time']) for r in records]
-        step = lead = max(median([b - a for a, b in zip(times, times[1:])] or [timedelta(0)]), timedelta(minutes=1))
-    warnings = []
+        between = [b - a for a, b in zip(times, times[1:])]
+        step = lead = max(median_low(between or [timedelta(0)]), timedelta(minutes=1))
+        if len(between) < FEW:
+            warnings += [f'only {len(times)} record(s) in this window, too few to be sure how often the gauge reports, so some records may be missing without a warning; '
+                         'ask for a longer window to check']
     if held[0] - start >= lead:
         warnings.append(f'the values start at {held[0].isoformat()}, not at the start of the window; earlier values are missing, not zero')
     if end - held[-1] >= step:

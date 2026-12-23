@@ -345,15 +345,15 @@ def judge_flow(readings: list[tuple[datetime, float | None]], now: datetime) -> 
 
 
 def previous_day(readings: list[tuple[datetime, float | None]], now: datetime) -> dict:
-    """Yesterday's mean and median. The flow servers' day runs midnight to midnight NZST."""
+    """Yesterday's mean and median. The flow servers' day runs midnight to midnight NZST; a reading at the last midnight is today's."""
     end = now.astimezone(NZST).replace(hour=0, minute=0, second=0, microsecond=0)
     start = end - timedelta(days=1)
-    day = [(t, v) for t, v in readings if v is not None and start <= t <= end]
+    day = [(t, v) for t, v in readings if v is not None and start <= t < end]
     marks = [start] + [t for t, _ in day] + [end]
     gap = max((b - a).total_seconds() / 3600 for a, b in zip(marks, marks[1:]))
     possible = all(0 <= v <= MAX_FLOW_L_S for _, v in day)
     values = [v for _, v in day]
-    unreadable = sum(v is None and start <= t <= end for t, v in readings)
+    unreadable = sum(v is None and start <= t < end for t, v in readings)
     return {
         "date": start.date().isoformat(), "day_runs": "midnight to midnight NZST (+12:00)",
         "readings": len(values), "unreadable_readings": unreadable, "longest_gap_hours": round(gap, 1),

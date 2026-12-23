@@ -318,7 +318,7 @@ def quote(pages: list, pattern: str, count: int) -> tuple:
 def read_label(document: dict, pattern: str, count: int) -> dict:
     page = fetch(document["url"], hosts=HOSTS, timeout=90)
     record = {"document": document["document"], "label_url": document["url"], "retrieved_at": page.retrieved_at,
-              "result": "not found on the label", "reason": None, "passages": [], "pages": None, "pages_read": 0, "unreadable_pages": []}
+              "result": "not found on the label", "reason": None, "passages": [], "pages": None, "pages_read": 0, "unreadable_pages": [], "pages_with_pictures": []}
     try:
         pages = read_pdf(page.body)
     except PdfError as exc:
@@ -326,16 +326,22 @@ def read_label(document: dict, pattern: str, count: int) -> dict:
     record["pages"], record["pages_read"] = len(pages), sum(not p["unreadable"] for p in pages)
     record["unreadable_pages"] = [{"page": p["page"], "why": p["unreadable"]} for p in pages if p["unreadable"]]
     record["unreadable_pages"] += [{"page": p["page"], "why": "the page has lines, boxes or comments drawn over it, which may change or cross out text"} for p in pages if p["markup"]]
+    record["pages_with_pictures"] = [p["page"] for p in pages if p["pictures"] and not p["unreadable"]]
+    unseen = ""
+    if record["pages_with_pictures"]:
+        unseen = f"page(s) {', '.join(map(str, record['pages_with_pictures']))} also have pictures, which this tool cannot read and which may hold more label text"
     passages, refused = quote(pages, pattern, count)
     record["unreadable_pages"] += [{"page": number, "why": why} for number, why in refused]
     if passages:
         partial = bool(record["unreadable_pages"])
         return {**record, "result": "quoted from part of the label" if partial else "quoted from the label", "passages": passages,
-                "reason": "some pages could not be fully read, so other periods may be missing or changed" if partial else None}
+                "reason": "; ".join(filter(None, ["some pages could not be fully read, so other periods may be missing or changed" if partial else "", unseen])) or None}
     if record["unreadable_pages"]:
         record["reason"] = "some or all of the label could not be read reliably"
     else:
         record["reason"] = "the readable text has no matching words; they may be in a picture or worded differently. Try --find related"
+    if unseen:
+        record["reason"] += f". Note that {unseen}"
     return record
 
 
@@ -363,7 +369,7 @@ def cmd_label(args) -> Answer:
     if len(item["labels"]) > 1:
         notes += (f"MPI lists {len(item['labels'])} label documents. Check which one matches your pack.",)
     extra = {"labels_listed": len(item["labels"]), "labels_attempted": len(documents), "labels_read": len(read),
-             "complete": bool(read) and len(read) == len(item["labels"]) and not any(r["unreadable_pages"] for r in read), "searched_for": find}
+             "complete": bool(read) and len(read) == len(item["labels"]) and not any(r["unreadable_pages"] or r["pages_with_pictures"] for r in read), "searched_for": find}
     return Answer(results, documents[0]["url"] if documents else REGISTER, retrieved, info["updated"], notes, extra)
 
 

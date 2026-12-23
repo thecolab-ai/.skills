@@ -158,6 +158,20 @@ class LabelTests(unittest.TestCase):
         data = pdf(at(50, 700, "PANTONE 375") + "BI /W 1 /H 1 ID x EI ")
         self.assertEqual(self.quote(data)["unreadable_pages"], [{"page": 1, "why": "most of the page is a picture"}])
 
+    def test_a_picture_on_a_page_of_text_is_named(self):
+        """Regression: a withholding table pasted in as a picture was not mentioned, and the label was called complete."""
+        words = "".join(at(50, 700 - 12 * i, "Keep out of reach of children and animals") for i in range(8))
+        image = b"\n9 0 obj <</Subtype/Image/Width 1/Height 1%s/Length 1>>\nstream\nx\nendstream endobj"
+        def label(draw: str, mask: bytes = b"", text: str = words) -> dict:
+            return self.quote(pdf(text + draw).replace(b"/Resources<<", b"/Resources<</XObject<</X 9 0 R>>") + image % mask)
+        table, tile, logo = "q 300 0 0 100 50 300 cm /X Do Q ", "q 40 0 0 40 50 300 cm /X Do Q ", "q 50 0 0 50 50 300 cm /X Do Q "
+        for draw, mask, found in ((table, b"", [1]), (tile * 4, b"", [1]), (logo, b"", []), (table, b"/SMask 8 0 R", []), (table * 2, b"/SMask 8 0 R", [1])):
+            got = label(draw, mask)
+            self.assertEqual((got["pages_with_pictures"], "page(s) 1 also have pictures" in got["reason"]), (found, bool(found)), draw)
+        got = label(table, text=words + at(50, 500, "WITHHOLDING PERIOD: 7 days"))
+        self.assertEqual((got["result"], got["pages_with_pictures"]), ("quoted from the label", [1]))
+        self.assertIn("may hold more label text", got["reason"])
+
     def test_no_matching_words(self):
         got = self.quote(pdf(at(50, 700, "Keep out of reach of children")))
         self.assertEqual(got["result"], "not found on the label")
@@ -466,6 +480,10 @@ class CommandTests(unittest.TestCase):
             self.assertIn("does not mean there is no withholding period", got["error"]["message"])
         code, got = label(pdf(page), error)
         self.assertEqual((code, got["meta"]["labels_attempted"], got["meta"]["labels_read"], got["meta"]["complete"]), (0, 2, 1, False))
+        full = page + "".join(at(50, 600 - 12 * i, "Keep out of reach of children and animals") for i in range(8))
+        code, got = label(pdf(full + "q 300 0 0 100 50 300 cm BI /W 1 /H 1 ID x EI Q "))
+        self.assertEqual((code, got["results"][0]["unreadable_pages"], got["meta"]["complete"]), (0, [], False))
+        self.assertTrue(label(pdf(full))[1]["meta"]["complete"])
         code, got = label(pdf(page, "q Q"))
         self.assertEqual((code, got["meta"]["labels_read"], got["meta"]["complete"]), (0, 1, False))
 

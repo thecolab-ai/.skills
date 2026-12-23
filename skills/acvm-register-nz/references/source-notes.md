@@ -27,6 +27,6 @@ A PDF can hold text that a reader never sees, such as the next panel of the artw
 
 Light lettering requires a confirmed, contrasting background over the whole letter. The reader can confirm coverage from opaque fills and solid strokes. Dashed strokes, translucent or masked paint, pictures and shadings cannot establish that coverage. A see-through picture, such as MPI's approval stamp, can still obscure earlier lettering if it covers more than a fifth of it.
 
-Text on layers that a viewer hides by default is left out. A page with lines, boxes or comments drawn over it is marked as only partly read, because the mark-up may cross out text. It cannot see words inside pictures on a page that also has normal text. It trusts a font's own character map, and does not allow for blend modes or letters drawn wider than the font states.
+Text on layers that a viewer hides by default is left out. A page with lines, boxes or comments drawn over it is marked as only partly read, because the mark-up may cross out text. It cannot see words inside pictures. A page whose pictures cover about 6 square centimetres or more, leaving out MPI's approval stamp, is listed in `pages_with_pictures` and makes the answer incomplete. It trusts a font's own character map, and does not allow for blend modes or letters drawn wider than the font states.
 
 On 22 December 2026 the reader was compared with Poppler's `pdftotext` on 64 labels, nearly all picked at random. It never produced a number of days, weeks or milkings that the other tool did not find.

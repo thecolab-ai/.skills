@@ -162,13 +162,16 @@ def load(code: str, year: int | None) -> tuple:
     return data, url, page.retrieved_at
 
 
-def year_notes(data: dict) -> tuple:
+def year_notes(data: dict, stocks: list) -> tuple:
+    """What to know about the year of the stocks shown."""
     notes = NOTES
-    if data["end"] >= nz_today():
+    if data["end"] >= nz_today() and not all(stock["own_fishing_year_starts"] for stock in stocks):
         notes = (f"PART YEAR: the fishing year runs to {data['end'].isoformat()}, so catch is only what is reported so far.",) + notes
-    for stock in data["stocks"]:
+    # A year that starts in another month can still be running for up to a year after the page's own has ended.
+    running = " The site does not say when that year ends, so the catch may be only what is reported so far." if data["end"] >= nz_today() - timedelta(days=366) else ""
+    for stock in stocks:
         if stock["own_fishing_year_starts"]:
-            notes += (f"{stock['stock_code']} has its own fishing year starting in {stock['own_fishing_year_starts']}, so the page's period does not apply to it.",)
+            notes += (f"{stock['stock_code']} has its own fishing year starting in {stock['own_fishing_year_starts']}, so the page's period does not apply to it.{running}",)
     if data["site_note"]:
         notes += (f"The site says: {data['site_note']}",)
     if data["code"] == "OYU":
@@ -221,7 +224,7 @@ def cmd_catch(args) -> Answer:
               "stocks_without_a_catch_figure": [s["stock_code"] for s in data["stocks"] if s["reported_commercial_catch"] is None],
               "stocks_with_incomplete_catch_records": [s["stock_code"] for s in data["stocks"] if high_seas(s)],
               "stocks": [{**s, **when(data["end"], s)} for s in data["stocks"]]}
-    notes, latest = catch_notes(data["stocks"]) + year_notes(data), covers(data["end"])
+    notes, latest = catch_notes(data["stocks"]) + year_notes(data, data["stocks"]), covers(data["end"])
     if period_of_total["fishing_year_ends"] is None:
         notes = ("The total adds stocks whose fishing years start in different months, so it has no single end date. Use each stock's own figures.",) + notes
         latest = f"year labelled {data['end'].year} on the site"
@@ -240,7 +243,7 @@ def cmd_stock(args) -> Answer:
     data, url, retrieved = load(stock[:3], args.year)
     found = pick(data, stock)
     latest = period_of_stock(data["end"], found)
-    return Answer([{**found, **when(data["end"], found)}], url, retrieved, latest, catch_notes([found]) + year_notes(data))
+    return Answer([{**found, **when(data["end"], found)}], url, retrieved, latest, catch_notes([found]) + year_notes(data, [found]))
 
 
 def cmd_history(args) -> Answer:
@@ -253,10 +256,9 @@ def cmd_history(args) -> Answer:
     for year in range(args.start, args.end + 1):
         data, url, got = load(stock[:3], year)
         retrieved = retrieved or got
-        notes = year_notes(data)
         row = [s for s in data["stocks"] if s["stock_code"] == stock]
         if row:
-            latest = period_of_stock(data["end"], row[0])
+            latest, notes = period_of_stock(data["end"], row[0]), year_notes(data, row)
             results.append({"fishing_year": year, **row[0], **when(data["end"], row[0]), "source_url": url, "retrieved_at": got})
         else:
             missing.append(year)

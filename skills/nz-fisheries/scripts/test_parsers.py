@@ -50,7 +50,7 @@ class PageTests(unittest.TestCase):
         stock = cli.pick(got, "LFE13")
         self.assertEqual(stock["own_fishing_year_starts"], "February")
         self.assertEqual(cli.when(got["end"], stock), {"fishing_year_ends": None, "year_complete": None})
-        self.assertIn("LFE13 has its own fishing year", " ".join(cli.year_notes(got)))
+        self.assertIn("LFE13 has its own fishing year", " ".join(cli.year_notes(got, [stock])))
 
     def test_changed_pages_fail(self):
         for broken in (SNAPPER.replace("TACC (kg)", "Limit"), SNAPPER.replace(">4,534,009<", ">4,534,00<"), SNAPPER.replace(">4,534,009<", ">4.5m<"),
@@ -142,6 +142,13 @@ class CommandTests(unittest.TestCase):
         for stock, latest in (("LFE13", "year labelled 2025 on the site"), ("LFE11", "fishing year ending 2025-09-30")):
             got = self.run_cli(EEL, "history", stock, "--from", "2025", "--to", "2025")[1]
             self.assertEqual(got["meta"]["latest_data"], latest)
+        # Regression: the notes still gave the page's end date for such a stock.
+        for today, running in ((date(2025, 6, 1), True), (date(2025, 12, 1), True), (date(2026, 12, 1), False)):
+            for command in (("history", "LFE13", "--from", "2025", "--to", "2025"), ("stock", "LFE13")):
+                notes = " ".join(self.run_cli(EEL, *command, today=today)[1]["meta"]["notes"])
+                self.assertEqual(("2025-09-30" in notes, "LFE13 has its own fishing year" in notes, "does not say when that year ends" in notes), (False, True, running), (today, command))
+            notes = " ".join(self.run_cli(EEL, "stock", "LFE11", today=today)[1]["meta"]["notes"])
+            self.assertEqual(("PART YEAR" in notes, "own fishing year" in notes), (today < date(2025, 9, 30), False))
 
     def test_history_reports_missing_years(self):
         code, got = self.run_cli(SNAPPER, "history", "SNA1", "--from", "2025", "--to", "2025")

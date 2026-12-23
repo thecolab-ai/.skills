@@ -582,6 +582,10 @@ def inline_image(body: bytes, lexer: Lexer) -> tuple[Stream, int]:
     return Stream(meta, body[start:end.start()]), end.end()
 
 
+PICTURE = 5000  # square points, about 1% of an A4 page
+STAMP = 50000  # square points, about 10% of an A4 page
+
+
 class PageReader:
     def __init__(self, doc: Document, page: dict):
         self.doc = doc
@@ -592,6 +596,7 @@ class PageReader:
         self.nearby: dict[tuple, list[int]] = {}  # glyph numbers by page square
         self.paint: list[tuple] = []  # shape, clips, colour, stroke radius or None, solid opaque paint, see-through test
         self.images = 0
+        self.pictures: list[tuple] = []  # the area of each picture that shows, in square points, and whether it is see-through
         self.invisible = False
         self.layers = doc.hidden_layers()
         notes = [doc.map(a) for a in doc.list(page.get("Annots"))]
@@ -614,6 +619,12 @@ class PageReader:
             "ca": 1.0, "CA": 1.0, "mask": False, "blend": False, "group": (1.0, False, False), "solid stroke": True}, 0)
         for note in notes:
             self.annotate(note)
+
+    def has_pictures(self) -> bool:
+        """Do pictures, other than MPI's approval stamp, cover enough of the page to hold a table or a few lines of text?"""
+        # The stamp is a small see-through picture, added to the page last.
+        stamp = bool(self.pictures) and self.pictures[-1][1] and self.pictures[-1][0] < STAMP
+        return sum(area for area, _ in (self.pictures[:-1] if stamp else self.pictures)) >= PICTURE
 
     def annotate(self, note: dict) -> None:
         """A comment may cross out, cover or replace the words under it, so none of those are trusted."""
@@ -836,6 +847,9 @@ class PageReader:
 
         def picture(image: Any = None, stencil: bool = False) -> None:
             self.images += 1
+            if not any(marked):
+                ctm = state["ctm"]
+                self.pictures.append((abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]), isinstance(image, Stream) and "SMask" in image.meta))
             # A stencil, such as a watermark's dots, is painted in the current fill colour and may leave holes.
             paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), state["fill"] if stencil else None, "ca",
                   clear=self.see_through(image, state["ctm"], stencil), holes=stencil)
@@ -1090,10 +1104,10 @@ def read_pdf(data: bytes) -> list[dict]:
         raise PdfError(str(exc) if isinstance(exc, PdfError) else "the PDF structure is damaged") from exc
     out = []
     for number, page in enumerate(pages, 1):
-        record: dict[str, Any] = {"page": number, "rows": [], "unreadable": None, "markup": False}
+        record: dict[str, Any] = {"page": number, "rows": [], "unreadable": None, "markup": False, "pictures": False}
         try:
             reader = PageReader(doc, page)
-            record["rows"], record["markup"] = reader.rows(), reader.markup
+            record["rows"], record["markup"], record["pictures"] = reader.rows(), reader.markup, reader.has_pictures()
             letters = sum(len(g[5]) for i, g in enumerate(reader.glyphs) if g[5].strip() and i not in reader.unseen)
             if reader.invisible:
                 record["rows"] = []
