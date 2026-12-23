@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 454,
+  "skill_count": 452,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -9216,31 +9216,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-passports",
-      "description": "Check New Zealand passport processing times, recent weekly issuance, urgent service targets, adult and child fees online or on paper, after-hours costs and courier charges by zone. No status checks, personal applications, cost calculations or delivery predictions.",
-      "path": "skills/nz-passports",
-      "category": "travel",
-      "source_owner": "Department of Internal Affairs",
-      "source_type": "official",
-      "source_url": "https://www.passports.govt.nz/passport-costs",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.passports.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-pay-rules",
       "description": "Look up New Zealand's official pay and tax rates with their start and end dates: minimum wage (now and back to 1997), income tax brackets, secondary tax codes, ACC earners' levy, KiwiSaver contribution rates, student loan threshold and interest, and IRD mileage rates per kilometre. Also public holidays and regional anniversary days, 2010 to next year. Use for \"what is the minimum wage\", \"tax brackets this year\", \"when is Auckland Anniversary\" or \"is 27 April a public holiday\". Gives rates and dates only: no take-home pay or holiday pay sums, and no advice. Not for benefit rates or Working for Families.",
       "path": "skills/nz-pay-rules",
@@ -12552,31 +12527,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.transport.tas.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "tas-road-closures",
-      "description": "Look up Tasmania Police road closures and restrictions in Tasmania, Australia, by road or locality. Reads affected locations, access conditions, reasons, opening notes and review dates. No route planning, all-clear or travel advice.",
-      "path": "skills/tas-road-closures",
-      "category": "transport",
-      "source_owner": "Tasmania Police",
-      "source_type": "official",
-      "source_url": "https://www.police.tas.gov.au/community-alerts/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.police.tas.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
