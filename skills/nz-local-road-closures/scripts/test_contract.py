@@ -32,9 +32,11 @@ class Server:
         self.fail = fail or {}
         self.reopened = ""
         self.queries: list[dict[str, str]] = []
+        self.urls: list[str] = []
 
     def __call__(self, url: str, **kwargs: object) -> tuple[bytes, str, str]:
         assert kwargs["allowed_hosts"] == cli.ALLOWED_HOSTS and kwargs["timeout"] == 10
+        self.urls.append(url)
         parts = urllib.parse.urlsplit(url)
         base, params = parts._replace(query="").geturl(), dict(urllib.parse.parse_qsl(parts.query))
         for key, spec in cli.COUNCILS.items():
@@ -222,6 +224,10 @@ def check_failures() -> None:
     server.reopened = "gisborne"
     code, payload = invoke("closures", "--council", "gisborne", server=server)
     check(code == 5 and payload["results"] == [], f"a road left out without a repeat: {payload}")
+    server = Server(page_size=1)
+    code, payload = invoke("closures", "--council", "gisborne", server=server)
+    check(code == 0, payload)
+    check(len(set(server.urls)) == len(server.urls) > 3, f"a repeated address can be answered from a saved copy: {server.urls}")
     _code, payload = invoke("closures", now=datetime(2027, 1, 5, tzinfo=timezone.utc))
     check(payload["meta"]["partial"] and any(w.startswith("stale:") for w in payload["meta"]["warnings"]), "a stopped feed looked current")
 

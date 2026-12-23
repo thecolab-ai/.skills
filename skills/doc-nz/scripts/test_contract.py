@@ -527,6 +527,14 @@ class DocLayerTests(unittest.TestCase):
             fetch.side_effect = shrink
             self.assertEqual(self.fail_code(["places", "--type", "track"]), 5)
 
+    def test_no_request_can_be_answered_from_a_saved_copy(self):
+        """Regression: ArcGIS answered the second edit-time check with its copy of the first, which hid a refresh."""
+        with fake_layers() as fetch:
+            run_cli_json(["places", "--type", "track", "--json"])
+            urls = [call.args[0] for call in fetch.call_args_list]
+            self.assertGreater(len(urls), 4)
+            self.assertEqual(len(urls), len(set(urls)))
+
     def test_unclear_status_is_not_open(self):
         track = json.loads(json.dumps(LAYERS["DOC_Tracks_Open_Data"][0]))
         for raw in ("INIT", "REMD TSI", None):

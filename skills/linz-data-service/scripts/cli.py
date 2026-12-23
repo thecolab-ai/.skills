@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse,json,sys,pathlib,urllib.parse
 import datetime as dt
 import math
+import time
 from typing import Any
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
@@ -105,7 +106,8 @@ def arcgis_get(url,params=None):
         options.update(data=urllib.parse.urlencode(params).encode(),method='POST',
                        headers={'Content-Type':'application/x-www-form-urlencoded'})
     elif params:
-        url+='?'+urllib.parse.urlencode(params)
+        # ArcGIS keeps copies of replies by address for up to an hour, and an old copy would hide a refresh.
+        url+='?'+urllib.parse.urlencode({**params,'_':time.time_ns()})
         if 'returnIdsOnly' in params: options['max_bytes']=16*1024*1024
     try:
         data=nzfetch.fetch_json(url,timeout=TIMEOUT,accept='application/json',**options)

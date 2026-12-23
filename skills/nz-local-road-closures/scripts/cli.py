@@ -8,6 +8,7 @@ import math
 import pathlib
 import re
 import sys
+import time
 import unicodedata
 import urllib.parse
 from datetime import datetime, timezone
@@ -86,9 +87,11 @@ def now() -> datetime:
 
 
 def get_json(url: str, params: dict[str, Any]) -> dict[str, Any]:
+    # ArcGIS keeps copies of replies by address, and an old copy would hide a list that has just changed.
+    query = urllib.parse.urlencode({**params, "f": "json", "_": time.time_ns()})
     try:
         body, _content_type, _final = nzfetch.fetch_bytes(
-            f"{url}?{urllib.parse.urlencode({**params, 'f': 'json'})}", timeout=TIMEOUT_SECONDS,
+            f"{url}?{query}", timeout=TIMEOUT_SECONDS,
             accept="application/json", expect_json=True, allowed_hosts=ALLOWED_HOSTS, max_bytes=MAX_RESPONSE_BYTES)
     except nzfetch.RateLimited as exc:
         raise CLIError("network error: rate limited", 4, retry_after=exc.retry_after) from exc

@@ -97,6 +97,11 @@ def run_spatial_tests():
                 raise AssertionError("ArcGIS error was accepted")
             except SystemExit as exc:
                 assert exc.code == expected, (error, exc.code)
+    # Regression: the same address twice can be answered from a saved copy, so the check for a refresh saw nothing.
+    with patch.object(module.nzfetch, "fetch_json", return_value={}) as asked:
+        for _ in range(2):
+            module.arcgis_get(module.MIRROR, {"f": "json"})
+        assert asked.call_args_list[0].args[0] != asked.call_args_list[1].args[0], asked.call_args_list
     with patch.object(module, "arcgis_get", side_effect=[fetch(module.MIRROR + module.FEATURE_LAYERS["primary-parcels"]), {"objectIds": [1]}, {"type": "FeatureCollection", "features": []}]):
         run(["features", "primary-parcels", "--bbox", fixture["bbox"], "--json"], 6)
     print("[PASS] contract LINZ ArcGIS errors and missing feature pages fail explicitly")

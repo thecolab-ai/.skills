@@ -25,6 +25,7 @@ LENGTH = r"\d+(?:\.\d+)?\s*(?:cm|mm|m)\b"
 DIMENSIONS = re.compile(rf"{LENGTH}\s*x\s*{LENGTH}\s*x\s*{LENGTH}|(?<![\d.])\d+(?:\.\d+)?\s*(?:cm|mm|m)?\s*x\s*{LENGTH}|{LENGTH}\s*x\s*\d+(?:\.\d+)?\b")
 BARE_DIMENSIONS = re.compile(r"(?<!x )\b(?:[2-9]\d|\d{3})\s*x\s*(?:[2-9]\d|\d{3})\b(?!\s*x)")
 # Fancy Feast variety packs are sold as "1 x Pack (50g x 6)", "2 x Pack (50g x 12)" and so on: the brackets give the whole.
+# Only that brand is read this way; "2 x Pack (12 x 85g)" of anything else could be two packs.
 WHOLE_IN_BRACKETS = re.compile(r"\b\d+\s*x\s*pack\s*(?=\()")
 LOOSE_MULTIPLIER = re.compile(r"\b\d+\s*x\b|\bx\s*\d+\b|\bbundle\b")
 
@@ -60,7 +61,7 @@ def _normal(value: Any) -> str:
 def _times(text: str) -> str:
     """One way to write "times": 12x85g, 12*85g, 85g*12, 2*(12 x 85g)."""
     text = re.sub(r"(?<=\d)\s*\*|(?<=[)\]])\s*\*(?=\s*\d)", " x ", text)
-    text = re.sub(r"(?<=\d)\s*[x*]\s*(?=\d)|(?<=\d[gl])\s*[x*]\s*(?=\d)", " x ", text)
+    text = re.sub(r"(?<=\d)(\s*(?:kg|g|ml|l|mm|cm|m))?\s*[x*]\s*(?=\d)", r"\1 x ", text)
     return re.sub(r"\s+", " ", text)
 
 
@@ -93,13 +94,14 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
     """
     text = _normal(" | ".join(clean(t) for t in texts if t))
     text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
+    whole_in_brackets = "fancy feast" in text and "*" not in text
     text = DIMENSIONS.sub(" ", _times(text))
 
     multis = {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for c, a, u in MULTI.findall(text)}
     multis |= {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u, c in MULTI_REVERSED.findall(text)}
     multis |= {(int(c), float(a), "each") for c, a in MULTI_PIECES.findall(text)}
     rest = MULTI_PIECES.sub(" ", MULTI_REVERSED.sub(" ", MULTI.sub(" ", text)))
-    rest = BARE_DIMENSIONS.sub(" ", WHOLE_IN_BRACKETS.sub(" ", rest))
+    rest = BARE_DIMENSIONS.sub(" ", WHOLE_IN_BRACKETS.sub(" ", rest) if whole_in_brackets else rest)
     singles = {(float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u in SINGLE.findall(rest)}
     counts = {int(a or b) for a, b in COUNT.findall(rest)}
 

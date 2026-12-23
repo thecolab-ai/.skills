@@ -9,6 +9,7 @@ from __future__ import annotations
 import datetime as dt
 import math
 import re
+import time
 import unicodedata
 import urllib.parse
 from typing import Any, Callable
@@ -162,6 +163,7 @@ def reference_point(geometry: dict[str, Any] | None) -> tuple[float, float] | No
 # --- fetching -------------------------------------------------------------
 
 def _get(url: str) -> dict[str, Any]:
+    url += f"&_={time.time_ns()}"  # ArcGIS keeps copies of replies by address, and an old copy would hide a refresh
     try:
         data = json_reply.fetch_json(url, timeout=25)
     except nzfetch.Blocked as exc:
