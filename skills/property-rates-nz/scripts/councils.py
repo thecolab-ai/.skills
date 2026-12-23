@@ -71,7 +71,7 @@ COUNCILS: tuple[dict[str, Any], ...] = (
         "name": "Canterbury councils (published by Environment Canterbury)", "areas": CANTERBURY,
         "url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/Property_Details/MapServer/2",
         "terms": "No licence on this layer. A related Environment Canterbury item is CC BY 4.0.",
-        "note": "No rates totals. record_date shows how old each row is. Kaikōura rows have no values, and Waitaki is only partly covered.",
+        "note": "No rates totals. record_date shows how old each row is. Kaikōura rows give land value only, and Waitaki is only partly covered.",
         "fields": {
             "council": ("LocalCouncil", text), "council_address": ("StreetAddress", text), "council_locality": ("LocalityName", text),
             "valuation_reference": ("ValuationNo", text), "capital_value": ("CapitalValue", number),

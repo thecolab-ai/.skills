@@ -878,6 +878,7 @@ def cmd_demand(args: argparse.Namespace) -> None:
     listed: dict[str, int] = {}
     seen: dict[tuple[str | None, str], dict[str, str]] = {}
     repeated = 0
+    outside: set[str] = set()
     for row in rows:
         if region_id and row.get("Region ID") != region_id:
             continue
@@ -891,6 +892,9 @@ def cmd_demand(args: argparse.Namespace) -> None:
             continue
         seen[period] = row
         day = period[1][:10]
+        if not start.isoformat() <= day <= end.isoformat():
+            outside.add(day)
+            continue
         listed[day] = listed.get(day, 0) + 1
         value = as_float(row.get("Demand (GWh)"))
         cost = as_float(row.get("Demand ($)"))
@@ -911,6 +915,8 @@ def cmd_demand(args: argparse.Namespace) -> None:
             }
         )
 
+    if outside and not listed:
+        die(f"schema failure: EMI's report for {start} to {end} has only other dates in it: {', '.join(sorted(outside)[:5])}", 6)
     warnings = []
     if repeated:
         warnings.append(f"EMI's report repeats {repeated} trading period(s); each is counted once")
@@ -929,6 +935,8 @@ def cmd_demand(args: argparse.Namespace) -> None:
     if end > today:
         warnings.append(f"The dates asked for run past today, {today}")
     complete = not warnings
+    if outside:
+        warnings.append(f"EMI's report also has rows for dates outside those asked for, left out here: {', '.join(sorted(outside)[:5])}")
     # On the day the clocks go back, EMI names the repeated half hours 02:40 and 02:50.
     labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
     ends = sorted({f"{row['period_end']} (for the period from {row['period_start'][11:16]})" for row in demand if "end_is_label" in row})
@@ -1548,12 +1556,16 @@ def cmd_generation(args: argparse.Namespace) -> None:
     input_rows = 0
     matched_rows = 0
     days: set[dt.date] = set()
+    outside: set[str] = set()
     kinds: set[str] = set()
     gaps: dict[str, int] = defaultdict(int)
     listed: dict[tuple[str, str, str, str], set[dt.date]] = defaultdict(set)
     for row in rows:
         input_rows += 1
         day = emi_date(row.get("Trading_Date"), "trading date")
+        if day.strftime("%Y%m") != yyyymm:
+            outside.add(day.isoformat())
+            continue
         days.add(day)
         fuel, tech = generation_code(row.get("Fuel_Code")), generation_code(row.get("Tech_Code"))
         kinds.add(fuel)
@@ -1575,6 +1587,8 @@ def cmd_generation(args: argparse.Namespace) -> None:
         plant_totals[key] += kwh
         listed[key].add(day)  # a plant can have a row for each network it feeds
 
+    if not days:
+        die(f"schema failure: EMI's generation file for {month_label(yyyymm)} has only other dates in it: {', '.join(sorted(outside)[:5])}", 6)
     total_kwh = sum(fuel_totals.values())
     fuel_items = [
         {
@@ -1622,6 +1636,9 @@ def cmd_generation(args: argparse.Namespace) -> None:
     if not matched_rows:
         warnings.append(f"EMI's file lists no {fuel_filter or 'plant'} output for this month, which does not show there was none. It lists: "
                         + (", ".join(sorted(kinds)) or "nothing"))
+    complete = not warnings
+    if outside:
+        warnings.append(f"EMI's file also has rows for dates outside the month, left out here: {', '.join(sorted(outside)[:5])}")
     data = {
         "source": "EMI Generation output by plant CSV dataset",
         "source_url": source_url,
@@ -1631,7 +1648,7 @@ def cmd_generation(args: argparse.Namespace) -> None:
         "matched_rows": matched_rows,
         "total_gwh": round(total_kwh / 1_000_000, 3) if matched_rows else None,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
-        "complete": not warnings,
+        "complete": complete,
         "warnings": warnings,
         "fuel_totals": fuel_items,
         "technology_totals": tech_items,

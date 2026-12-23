@@ -235,7 +235,7 @@ def test_review_probe_rows_still_pass() -> None:
     rc, out, _, seen = _run(["demand", "--from", "2026-11-03", "--json"], lambda u: _demand_csv(("1.5", "100"), ("1.25", "90")))
     assert rc == 0 and "_rsdr" not in seen[0] and json.loads(out)["count"] == 2, (rc, out, seen)
     # Row 2: no dates at 07:30 NZDT -> NZ date, not UTC date.
-    rc, out, _, seen = _run(["demand", "--json"], lambda u: _demand_csv(("1.5", "100")))
+    rc, out, _, seen = _run(["demand", "--json"], lambda u: _demand_csv(("1.5", "100")).replace(b"03/11/2026", b"15/12/2026"))
     assert rc == 0 and json.loads(out)["from"] == "2026-12-15" and "DateFrom=20261215" in seen[0], (out, seen)
     # Row 3 / 8: Powerco current-only by default, both with --all.
     rc, out, _, _ = _run(["outages", "--company", "powerco", "--json"], lambda u: POWERCO_JSON)
@@ -594,6 +594,11 @@ def test_demand_says_which_periods_are_missing() -> None:
     assert data["complete"] is False and data["count"] == 47 and data["summary"]["total_gwh"] == 70.5, data["warnings"]
     assert "repeats 1" in data["warnings"][0] and "47 of 48" in data["warnings"][1], data["warnings"]
     assert ask((head + "Demand ($)\n" + whole + lines[17].replace("1.5", "1.6")).encode(), "--json")[0] == 6
+    # Regression: a period from the day before was added to the total and called complete.
+    stray = lines[47].replace("03/11/2026", "02/11/2026")
+    data = json.loads(ask((head + "Demand ($)\n" + stray + whole).encode(), "--json")[1])
+    assert data["complete"] is True and data["count"] == 48 and data["summary"]["total_gwh"] == 72 and "left out here: 2026-11-02" in data["warnings"][0], data["warnings"]
+    assert ask((head + "Demand ($)\n" + stray).encode(), "--json") == (6, "")
     # A line that was cut off is not a period without a figure.
     assert ask((head + "Demand ($)\n" + whole + "04/11/2026 00:00:00,x,NZ").encode(), "--json")[0] == 6
     assert [cli.trading_periods(dt.date(2026, *d)) for d in ((4, 5), (9, 27), (12, 22))] == [50, 46, 48]
@@ -912,6 +917,11 @@ def test_generation_counts_every_plant_of_a_fuel() -> None:
     data = json.loads(ask(body, "--type", "coal", "--json")[1])
     assert data["total_gwh"] is None and data["complete"] is False and "no Coal" in data["warnings"][0], data["warnings"]
     assert "Total: not known" in ask(body, "--type", "coal")[1]
+    # Regression: another month's rows were added to the total, or served as the month asked for.
+    data = json.loads(ask(month("2026-10-31", 31), "--json")[1])
+    assert data["complete"] is True and data["total_gwh"] == round(9 * each, 3) and "left out here: 2026-10-31" in data["warnings"][0], data["warnings"]
+    code, out, err = ask(month("2026-10-01", 31), "--json")
+    assert (code, out) == (6, "") and "only other dates" in err, (code, out, err)
     # Regression: coal listed on 7 of 30 days was given as complete, since other plants were there every day.
     part = b"\n".join(line for line in body.splitlines() if b",huntly," not in line or b"2026-11-0" in line) + b"\n"
     data = json.loads(ask(part, "--type", "gas", "--json")[1])

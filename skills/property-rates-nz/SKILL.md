@@ -55,7 +55,7 @@ For live Auckland rates, run `--address` first and pass the `property_id` it ret
 | Lower Hutt | current and past capital and land | current and past | public rates register; no reuse licence stated |
 
 Where no terms are stated, check with the council before republishing or using the data commercially.
-Canterbury covers Ashburton, Christchurch, Hurunui, Kaikōura (no values), Mackenzie, Selwyn, Timaru, Waimakariri,
+Canterbury covers Ashburton, Christchurch, Hurunui, Kaikōura (land value only), Mackenzie, Selwyn, Timaru, Waimakariri,
 Waimate and part of Waitaki. Any other council is an error that lists the covered ones, not an empty answer.
 
 ## Reading the answer
