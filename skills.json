@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 359,
+  "skill_count": 357,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -394,31 +394,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.abs.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-accc-acquisitions",
-      "description": "Search Australia's ACCC Acquisitions Register for merger notifications and waiver applications by title or case number. Get published assessment status, stage, dates and case links. Excludes historical informal reviews and does not infer approval.",
-      "path": "skills/au-accc-acquisitions",
-      "category": "public-data",
-      "source_owner": "Australian Competition and Consumer Commission",
-      "source_type": "official",
-      "source_url": "https://www.accc.gov.au/public-registers/acquisitions-and-mergers-registers/acquisitions-register",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.accc.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -7873,31 +7848,6 @@
       ],
       "last_verified": "2026-10-08",
       "health": "degraded",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-on-air-funding",
-      "description": "Search NZ On Air funding decisions in New Zealand by title, producer or artist keyword. Returns amounts, months and platform when listed. Excludes platform searches, applications, eligibility and payment records.",
-      "path": "skills/nz-on-air-funding",
-      "category": "culture",
-      "source_owner": "NZ On Air",
-      "source_type": "official",
-      "source_url": "https://www.nzonair.govt.nz/search/?search_type=decisions",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.nzonair.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
