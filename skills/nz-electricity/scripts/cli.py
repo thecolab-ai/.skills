@@ -591,6 +591,7 @@ def fetch_report_csv_rows(url: str, timeout: int = 60) -> tuple[list[dict[str, s
         if line.startswith("Period start,"):
             try:
                 rows = list(csv.DictReader(lines[idx:], strict=True))
+                # On purpose for any row, whichever day it is for: a report with a broken row did not arrive as it was written.
                 if any(None in row or None in row.values() for row in rows):
                     die(f"report CSV from {url} has a broken row, so part of it may be missing", 6)
                 return rows, final_url
