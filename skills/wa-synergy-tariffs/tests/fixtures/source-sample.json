@@ -1,0 +1,11 @@
+{
+  "note": "Trimmed EV table structure. Prices and hours are synthetic.",
+  "periods": ["Overnight (10pm to 5am)", "Peak (4pm to 8pm)", "Super Off Peak (9am to 4pm)", "Off Peak (5am to 9am / 8pm to 10pm)"],
+  "rows": [
+    ["Supply charge", "100.0100 cents per day"],
+    ["Standard home electricity charge", "50.0200 cents per unit"],
+    ["Super Off Peak electricity charge", "10.0300 cents per unit"],
+    ["Overnight electricity charge", "20.0400 cents per unit"],
+    ["Everyday EV off peak electricity charge", "30.0500 cents per unit"]
+  ]
+}

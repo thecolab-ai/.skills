@@ -1,0 +1,131 @@
+{
+  "stop_times": [
+    {
+      "trip_id": "01-GEL--4-T0-8702",
+      "arrival_time": "04:45:00",
+      "departure_time": "04:47:00",
+      "stop_id": "20314",
+      "stop_sequence": "4",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "12122.14"
+    },
+    {
+      "trip_id": "01-GEL--4-T0-8702",
+      "arrival_time": "05:54:00",
+      "departure_time": "05:54:00",
+      "stop_id": "20043",
+      "stop_sequence": "15",
+      "stop_headsign": "",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "92870.48"
+    },
+    {
+      "trip_id": "01-GEL--4-T0-8704",
+      "arrival_time": "05:00:00",
+      "departure_time": "05:02:00",
+      "stop_id": "20314",
+      "stop_sequence": "4",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "12122.14"
+    },
+    {
+      "trip_id": "01-GEL--4-T0-8704",
+      "arrival_time": "06:09:00",
+      "departure_time": "06:09:00",
+      "stop_id": "20043",
+      "stop_sequence": "15",
+      "stop_headsign": "",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "92870.48"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "aus:vic:vic-01-GEL:",
+      "service_id": "T0_1",
+      "trip_id": "01-GEL--4-T0-8702",
+      "shape_id": "1-GEL-mjp-4.28.R",
+      "trip_headsign": "Southern Cross",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "bikes_allowed": "1"
+    },
+    {
+      "route_id": "aus:vic:vic-01-GEL:",
+      "service_id": "T0_1",
+      "trip_id": "01-GEL--4-T0-8704",
+      "shape_id": "1-GEL-mjp-4.28.R",
+      "trip_headsign": "Southern Cross",
+      "direction_id": "1",
+      "block_id": "",
+      "wheelchair_accessible": "1",
+      "bikes_allowed": "1"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "aus:vic:vic-01-GEL:",
+      "agency_id": "",
+      "route_short_name": "Geelong",
+      "route_long_name": "Geelong - Melbourne",
+      "route_type": "2",
+      "route_color": "8F1A95",
+      "route_text_color": "FFFFFF"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "T0_1",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261220",
+      "end_date": "20261225"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "20043",
+      "stop_name": "Southern Cross Station",
+      "stop_lat": "-37.81815683",
+      "stop_lon": "144.95216625",
+      "location_type": "",
+      "parent_station": "vic:rail:SSS",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0"
+    },
+    {
+      "stop_id": "20314",
+      "stop_name": "Geelong Station",
+      "stop_lat": "-38.14424211",
+      "stop_lon": "144.35498911",
+      "location_type": "",
+      "parent_station": "vic:rail:GEL",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "T0_11",
+      "date": "20270126",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "T0_12",
+      "date": "20270308",
+      "exception_type": "2"
+    }
+  ]
+}

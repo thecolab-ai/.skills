@@ -1,0 +1,104 @@
+[
+  {
+    "dataset_id": "bikeway-counts",
+    "fields": [
+      {
+        "name": "date",
+        "type": "date"
+      },
+      {
+        "name": "a003_cyclist",
+        "type": "int"
+      },
+      {
+        "name": "a003_pedestrian",
+        "type": "int"
+      },
+      {
+        "name": "a005e_pedestrian",
+        "type": "int"
+      },
+      {
+        "name": "a005w_cyclist",
+        "type": "int"
+      },
+      {
+        "name": "a032_cyclist",
+        "type": "int"
+      },
+      {
+        "name": "a032_pedestrian",
+        "type": "int"
+      },
+      {
+        "name": "a032_scooter",
+        "type": "int"
+      }
+    ]
+  },
+  {
+    "total_count": 5,
+    "results": [
+      {
+        "site_id": "A015",
+        "site_name": "Stanley St, Woolloongabba",
+        "type": "Automatic",
+        "latitude": -27.48605,
+        "longitude": 153.032223
+      },
+      {
+        "site_id": "A005W",
+        "site_name": "Go Between Br Cyclists, South Brisbane",
+        "type": "Automatic",
+        "latitude": -27.471478,
+        "longitude": 153.013503
+      },
+      {
+        "site_id": "A005E",
+        "site_name": "Go Between Br Pedestrians, South Brisbane",
+        "type": "Automatic",
+        "latitude": -27.470671,
+        "longitude": 153.013175
+      },
+      {
+        "site_id": "A003",
+        "site_name": "Ekibin Park, Greenslopes",
+        "type": "Automatic",
+        "latitude": -27.50723217,
+        "longitude": 153.0419253
+      },
+      {
+        "site_id": "A032",
+        "site_name": "Kangaroo Point Green Bridge, Brisbane City",
+        "type": "Automatic",
+        "latitude": -27.47237722,
+        "longitude": 153.0318479
+      }
+    ]
+  },
+  {
+    "total_count": 2,
+    "results": [
+      {
+        "date": "2025-12-31",
+        "a003_cyclist": null,
+        "a003_pedestrian": null,
+        "a005e_pedestrian": null,
+        "a005w_cyclist": 478,
+        "a032_cyclist": 966,
+        "a032_pedestrian": 6856,
+        "a032_scooter": 727
+      },
+      {
+        "date": "2024-02-29",
+        "a003_cyclist": null,
+        "a003_pedestrian": null,
+        "a005e_pedestrian": 710,
+        "a005w_cyclist": 968,
+        "a032_cyclist": null,
+        "a032_pedestrian": null,
+        "a032_scooter": null
+      }
+    ]
+  }
+]

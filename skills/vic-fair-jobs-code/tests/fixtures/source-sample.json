@@ -1,0 +1,32 @@
+{
+  "certificates": [
+    {
+      "CertificateNumber": "FJC-221013-255",
+      "EntityName": "UNIVERSITY OF MELBOURNE",
+      "TradeName": "University of Melbourne",
+      "ABN": "84002705224",
+      "Status": "Issued",
+      "IssueDate": "12/10/2026",
+      "ExpiryDate": "11/10/2028"
+    },
+    {
+      "CertificateNumber": "FJC-230623-2271",
+      "EntityName": "MONASH UNIVERSITY",
+      "TradeName": "Monash University",
+      "ABN": "12377614012",
+      "Status": "Issued",
+      "IssueDate": "22/06/2025",
+      "ExpiryDate": "21/06/2027"
+    }
+  ],
+  "applications": [
+    {
+      "BusinessName": "QUEENSLAND UNIVERSITY OF TECHNOLOGY",
+      "TradeName": "Queensland University of Technology",
+      "ABN": "83791724622",
+      "ApplicationType": "Pre-Assessment Certificate Renewal",
+      "DateReceived": "17/09/2026",
+      "DateReceivedSort": "2026/09/17"
+    }
+  ]
+}

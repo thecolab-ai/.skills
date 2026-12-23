@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Read Port Otago cruise ship arrivals, berth shifts and departures."""
+import argparse
+import csv
+from datetime import date, datetime, timedelta, timezone
+from html import unescape
+import io
+import json
+from pathlib import Path
+import re
+import sys
+
+from provenance import error_envelope, provenance, result_envelope
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+from nztime import NZ  # noqa: E402
+
+HOST = "www.portotago.co.nz"
+URL = "https://www.portotago.co.nz/marine-and-shipping/shipping-schedule/cruise-ships"
+PREFIX = "https://www.portotago.co.nz/assets/Schedule/Cruise-Ships/CSV/WebsiteShipping-CruiseShipSchedule-"
+COLUMNS = ["Date", "Vessel", "IMO_No", "Agent1", "Move", "Berth", "Time", "FromPort", "ToPort", "Trade"]
+MOVES = ("arrival", "shift", "departure")
+NOTICE = ("Scheduled movements only. Times assumed local to Port Otago. Changes may lag. "
+          "No confirmed update time, actual movements or passenger times.")
+
+
+class InputError(ValueError):
+    pass
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise InputError(message)
+
+
+def source(page, now):
+    if (page.count("</html>") != 1 or page.count('id="schedule-table"') != 1
+            or "\ufffd" in page or re.search(r"""rel=['"]next['"]""", page, re.I)):
+        raise ValueError("Incomplete or paged cruise schedule")
+    stamp, = re.findall(r'href="' + re.escape(PREFIX) + r'(\d{10})\.csv"', page)
+    # The filename rotates with the export. Use its apparent Unix time only as a guard.
+    age = now - datetime.fromtimestamp(int(stamp), timezone.utc)
+    if not -timedelta(minutes=5) <= age <= timedelta(hours=3):
+        raise ValueError("CSV filename suggests a stale or future export")
+    table, = re.findall(r'<table [^>]*id="schedule-table"[^>]*>(.*?)</table>', page, re.S)
+    blocks = re.findall(r"<tr>(.*?)</tr>", table, re.S)
+    if not blocks or len(blocks) != table.count("<tr") or len(blocks) != table.count("</tr>"):
+        raise ValueError("Missing or broken schedule rows")
+    visible = []
+    for block in blocks:
+        cells = re.findall(r"<t[dh]>([^<]*)</t[dh]>", block)
+        if len(cells) != len(COLUMNS) or block.count("<t") != len(COLUMNS):
+            raise ValueError("Changed schedule columns")
+        visible.append([unescape(c).strip().lstrip("\ufeff") for c in cells])
+    return PREFIX + stamp + ".csv", visible
+
+
+def movements(payload, visible, today):
+    reader = csv.reader(io.StringIO(payload.decode("utf-8-sig")), strict=True)
+    data = [[v.strip() for v in row] for row in reader if row]
+    if len(data) < 2 or data[0] != COLUMNS or data != visible:
+        raise ValueError("Empty, changed or conflicting CSV and web schedule")
+    rows = []
+    seen = set()
+    for day, vessel, imo, agent, move, berth, time, origin, destination, trade in data[1:]:
+        stamp = datetime.strptime(day + " " + time, "%d %b %y %H:%M")
+        key = (stamp, imo, move)
+        if (not all((vessel, berth)) or not re.fullmatch(r"[0-9]{7}", imo)
+                or time != stamp.strftime("%H:%M") or move.lower() not in MOVES
+                or trade != "CRUISE" or key in seen):
+            raise ValueError("Incomplete, unexpected or duplicate movement")
+        seen.add(key)
+        rows.append(dict(date=stamp.date().isoformat(), time=time, vessel=vessel, imo=imo,
+                         move=move, berth=berth, from_port=origin or None, to_port=destination or None,
+                         agent=agent or None))
+    rows.sort(key=lambda r: (r["date"], r["time"]))
+    if rows[-1]["date"] < today.isoformat():
+        raise ValueError("No current or future schedule dates")
+    return rows
+
+
+def lookup(args):
+    vessel = args.vessel.strip().casefold() if args.vessel is not None else ""
+    if args.vessel is not None and not vessel:
+        raise InputError("Supply part of a vessel name")
+    if args.date is not None:
+        try:
+            if date.fromisoformat(args.date).isoformat() != args.date:
+                raise ValueError
+        except ValueError:
+            raise InputError("Use a valid local date YYYY-MM-DD") from None
+    page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000)
+    url, visible = source(page, datetime.now(timezone.utc))
+    body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=12, max_bytes=500_000)
+    if final != url:
+        raise ValueError("Unexpected export redirect")
+    rows = movements(body, visible, datetime.now(NZ).date())
+    matches = [r for r in rows if (not args.date or r["date"] == args.date)
+               and (not args.move or r["move"].lower() == args.move) and vessel in r["vessel"].casefold()]
+    if not matches:
+        raise InputError(f"No matching movement in the published schedule "
+                         f"({rows[0]['date']} to {rows[-1]['date']}). Other movements unknown.")
+    meta = provenance(URL, "Port Otago Limited", licence="All rights reserved", latest_data=rows[-1]["date"])
+    meta.update(csv_url=url, timezone="Pacific/Auckland", total=len(rows), returned=len(matches),
+                first_date=rows[0]["date"], paging_complete=True, note=NOTICE)
+    return result_envelope(matches, meta)
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    parser = Parser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--date", help="Port date YYYY-MM-DD")
+    parser.add_argument("--vessel", help="part of a ship name")
+    parser.add_argument("--move", choices=MOVES)
+    parser.add_argument("--json", action="store_true")
+    try:
+        result = lookup(parser.parse_args(argv))
+    except (ValueError, csv.Error, nzfetch.FetchError) as exc:
+        code = 6
+        if isinstance(exc, InputError):
+            code = 2
+        elif isinstance(exc, nzfetch.FetchError):
+            code = 4 if isinstance(exc, nzfetch.Blocked) else 5
+        result = error_envelope(code, f"Cruise schedule unknown: {exc}", provenance(URL, "Port Otago Limited"),
+                                retry_after=getattr(exc, "retry_after", None))
+    if "--json" in argv:
+        print(json.dumps(result, ensure_ascii=False))
+    elif "error" in result:
+        print(URL, result["error"]["message"], file=sys.stderr)
+    else:
+        m = result["meta"]
+        print(f"Port Otago | {m['returned']} of {m['total']} movements | Pacific/Auckland")
+        print(f"Schedule {m['first_date']} to {m['latest_data']} | {NOTICE}")
+        for r in result["results"]:
+            print(f"{r['date']} {r['time']} | {r['vessel']} IMO {r['imo']} | {r['move']} | {r['berth']} | "
+                  f"From {r['from_port'] or 'unknown'} | To {r['to_port'] or 'unknown'}")
+        print(f"{URL} | Retrieved {m['retrieved_at']}")
+    return result.get("error", {}).get("code", 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

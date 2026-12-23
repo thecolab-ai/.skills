@@ -1,0 +1,14 @@
+{
+  "fixture": "Synthetic rates using observed HTML layout, 2026-12-23",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "entry": [
+    "<table><tr><td rowspan=\"2\">Test Region</td><td>First Park</td></tr>",
+    "<tr><td style=\"display:none\">Test Region</td><td>Second Park</td></tr></table>",
+    "<table><tr><td></td><th>Standard</th><th>Concession</th></tr>",
+    "<tr><th>Standard vehicle (example)</th><td>$2.00 per vehicle</td><td>$1.00 per vehicle</td></tr>",
+    "<tr><th>Large vehicle (example)</th><td>$1.00 per person</td><td>$0.50 per person</td></tr>",
+    "<tr><th>Motorcycle</th><td>$1.50</td><td>N/A</td></tr></table>"
+  ],
+  "camping": "<tr><td>Test campsite</td><td>$4.00</td><td>$3.00</td><td>$2.00</td></tr>"
+}

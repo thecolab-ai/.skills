@@ -1,0 +1,54 @@
+---
+name: nz-bestsellers
+description: "Check New Zealand weekly book bestseller rankings from Booksellers NZ and NielsenIQ BookData. Find the published top five for NZ or international fiction, non-fiction and children’s books by title, author or ISBN. No stock, unit sales or current shop prices."
+license: MIT
+compatibility: "Requires Python 3.10+ and network access for live data"
+metadata:
+  thecolab.category: "books"
+  thecolab.source_owner: "Booksellers Aotearoa New Zealand"
+  thecolab.source_type: "commercial"
+  thecolab.auth: "none"
+  thecolab.access_mode: "html-readonly"
+  thecolab.data_class: "public"
+  thecolab.writes: "false"
+  thecolab.browser: "false"
+  thecolab.risk: "medium"
+  thecolab.cache_ttl: "none"
+  thecolab.schema_version: "1"
+  thecolab.skill_type: "html-readonly"
+  thecolab.pack: "nz-commercial-web"
+  thecolab.source_url: "https://www.booksellers.co.nz/news/nielsen-bookscan"
+  thecolab.allowed_domains: "www.booksellers.co.nz"
+  thecolab.last_verified: "2026-12-23"
+  thecolab.health: "healthy"
+  thecolab.maintainer: "@adam91holt"
+---
+
+# NZ weekly book bestsellers
+
+Read the single public Booksellers NZ page with Python 3.10+ and no key.
+
+```bash
+python3 skills/nz-bestsellers/scripts/cli.py --json
+python3 skills/nz-bestsellers/scripts/cli.py --category nz-fiction
+python3 skills/nz-bestsellers/scripts/cli.py --query "Footrot Flats" --json
+```
+
+- Select `nz-fiction`, `nz-nonfiction`, `nz-children`, `international-fiction`,
+  `international-nonfiction` or `international-children`. International charts
+  exclude NZ books. Ranks 1–5 apply within each chart. Children's charts
+  include teens. The source covers participating New Zealand booksellers.
+- Search a title, author or unhyphenated ISBN substring, ignoring case and
+  macrons. Give chart name, rank, title, author, publisher, ISBN and the chart's
+  NZD price. No sales volumes or current retail offers are supplied.
+- JSON uses `meta` and `results` from `scripts/provenance.py`. Include the
+  reported week ending Saturday in Pacific/Auckland (`latest_data`), source,
+  UTC retrieval time, matched and overall counts and any warning. Report the
+  chart as dated. A week or more of lag triggers a warning. A chart older
+  than 28 days fails. See [source notes](references/source-notes.md).
+
+[Booksellers NZ terms](https://www.booksellers.co.nz/terms-and-conditions)
+apply. The [chart page](https://www.booksellers.co.nz/news/nielsen-bookscan)
+credits copyright to NielsenIQ BookData. Attribute NielsenIQ BookData NZ
+via Booksellers NZ. No reuse licence was identified. Check permission for
+republication or commercial use.

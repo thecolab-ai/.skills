@@ -1,0 +1,40 @@
+{
+  "ROWSET": {
+    "createDateTime": "2026-12-23T22:00:00",
+    "ROW": [
+      {
+        "ORDER_ID": "Test-1",
+        "BUSINESS": "Powercor",
+        "TOWN": "EXAMPLE EAST",
+        "POSTCODE": "3100",
+        "CUSTOMERS": "9",
+        "ETR": "20:00 23-12-2026",
+        "CREW_STATUS": "Partially Restored",
+        "CAUSE": "Under investigation",
+        "START_TIME": "15:00 23-12-2026"
+      },
+      {
+        "ORDER_ID": "Test-1",
+        "BUSINESS": "Powercor",
+        "TOWN": "EXAMPLE WEST",
+        "POSTCODE": "3111",
+        "CUSTOMERS": "4",
+        "ETR": "00:30 24-12-2026",
+        "CREW_STATUS": "Partially Restored",
+        "CAUSE": "Under investigation",
+        "START_TIME": "15:00 23-12-2026"
+      },
+      {
+        "ORDER_ID": "Test-2",
+        "BUSINESS": "CitiPower",
+        "TOWN": "EXAMPLE NORTH",
+        "POSTCODE": "3000",
+        "CUSTOMERS": "9",
+        "ETR": "Unknown",
+        "CREW_STATUS": "Partially Restored",
+        "CAUSE": "Under investigation",
+        "START_TIME": "15:00 23-12-2026"
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "years": [2009],
+  "allEventGroups": [
+    {
+      "_id": "awardEvent-legacy-14319",
+      "category": {"code": "1"},
+      "title": "MONTANA NEW ZEALAND BOOK AWARDS",
+      "year": 2009,
+      "entries": [
+        {
+          "_id": "pastWinner-1-2009-14319-443",
+          "bookTitle": "The Listener",
+          "credits": "",
+          "event": {
+            "_id": "awardEvent-legacy-14319",
+            "title": "MONTANA NEW ZEALAND BOOK AWARDS",
+            "year": 2009
+          },
+          "prizeTitle": "BPANZ Best Review Page or Programme Award",
+          "publishYear": "",
+          "publisher": "",
+          "year": 2009
+        }
+      ]
+    }
+  ],
+  "slugCurrent": "new-zealand-book-awards/past-winners",
+  "pageHeading": "Past Winners",
+  "viewMode": "byYear"
+}

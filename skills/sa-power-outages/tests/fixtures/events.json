@@ -1,0 +1,38 @@
+{
+  "currentOutages": [
+    {
+      "jobID": "test1",
+      "isPaw": false,
+      "startDateTime": "2026-12-23T09:00:00",
+      "estimatedRestoration": "2026-12-23T20:00:00",
+      "affectedCustomers": 22,
+      "affectedSuburbs": [
+        {
+          "name": "Example",
+          "postcode": "5123"
+        },
+        {
+          "name": "Example East",
+          "postcode": "5124"
+        }
+      ]
+    },
+    {
+      "jobID": "test2",
+      "isPaw": true,
+      "startDateTime": "2026-12-23T09:00:00",
+      "estimatedRestoration": "0001-01-01T00:00:00",
+      "affectedCustomers": null,
+      "affectedSuburbs": [
+        {
+          "name": "Test street",
+          "postcode": "5000"
+        }
+      ]
+    }
+  ],
+  "lastUpdated": "2026-12-23T21:40:00",
+  "searchCriteria": {
+    "isEmpty": true
+  }
+}

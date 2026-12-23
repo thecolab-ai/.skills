@@ -1,0 +1,3 @@
+Year,Month,Line,% public punctuality (MR5),% public reliability (MR5),# punctuality monitoring point (delivered|Ontime),# punctuality monitoring points (delivered),# reliability monitoring points (delivered),# reliability monitoring points (scheduled)
+2026,October,16,78.21,98.59,27628,35324,101125,102575
+2026,October,96,88.88,98.7,43587,49040,133419,135174

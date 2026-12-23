@@ -1,0 +1,16 @@
+{
+  "search": {"resources":{"results":{"products":[
+    {"handle":"sample-shoe","title":"Sample shoe","price_min":"80.00","price_max":"99.95","available":true}
+  ]}}},
+  "detail": {"product":{
+    "id":101,"title":"Sample shoe","handle":"sample-shoe","updated_at":"2026-07-14T20:01:03+12:00",
+    "variants":[
+      {"id":22,"title":"8USM","option1":"8USM","sku":"TEST/M","price":"99.95","price_currency":"NZD","updated_at":"2026-07-14T20:01:03+12:00"},
+      {"id":23,"title":"8.5USM","option1":"8.5USM","sku":"TEST/L","price":"80.00","price_currency":"NZD","updated_at":"2026-07-14T20:01:03+12:00"}
+    ]
+  }},
+  "ajax": {"tags":["Width: Standard (D)"],"options":[{"name":"Size","values":["8USM","8.5USM"]}],"id":101,"handle":"sample-shoe","variants":[
+    {"id":23,"title":"8.5USM","option1":"8.5USM","price":8000,"available":false},
+    {"id":22,"title":"8USM","option1":"8USM","price":9995,"available":true}
+  ]}
+}

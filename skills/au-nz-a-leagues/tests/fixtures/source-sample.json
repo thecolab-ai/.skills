@@ -1,0 +1,7 @@
+{
+  "meta": {"competitionId": "test", "seasonId": "example", "isCurrentSeason": true},
+  "data": [
+    {"team": {"code": "AAA", "officialName": "Example North FC"}, "position": 1, "played": 2, "won": 1, "drawn": 1, "lost": 0, "goalsFor": 3, "goalsAgainst": 1, "goalDifference": 2, "points": 4},
+    {"team": {"code": "BBB", "officialName": "Example South FC"}, "position": 2, "played": 2, "won": 0, "drawn": 1, "lost": 1, "goalsFor": 1, "goalsAgainst": 3, "goalDifference": -2, "points": 1}
+  ]
+}

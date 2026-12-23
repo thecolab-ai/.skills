@@ -1,0 +1,14 @@
+{
+  "headers": ["Tariff", "Description", "Daily supply charge (cents per day)", "Usage (cents per kWh)", "First 500kWh usage per quarter (cents per kWh)", "Usage in excess of 500kWh per quarter (cents per kWh)"],
+  "rows": [
+    ["Residential", "31", "Residential light & power Note 2", "10.1234", "11.1234", "", ""],
+    ["32", "Residential flat rate", "12.1234", "13.1234", "", ""],
+    ["41", "Heating Note 3", "14.1234", "15.1234", "", ""],
+    ["61", "Off-peak Note 3", "16.1234", "17.1234", "", ""],
+    ["93", "Residential ToU Note 4", "18.1234", "Peak: 19.1234 Off Peak: 20.1234", ""],
+    ["Non-residential", "22", "General (Business) Note 5", "21.1234", "", "22.1234", "23.1234"],
+    ["23", "Business flat rate", "24.1234", "25.1234", "", ""],
+    ["94", "Business ToU Note 6", "26.1234", "Peak: 27.1234 Shoulder: 28.1234 Off Peak: 29.1234", "", ""]
+  ],
+  "credit": [["Regulated FiT Rate"], ["Cents per kWh (excluding GST) for energy exported to the grid"], ["30.1234"]]
+}

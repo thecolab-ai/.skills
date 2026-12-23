@@ -1,0 +1,12 @@
+{
+  "index": "<h3>Approved products lists for Warmer Kiwi Homes</h3><p><a class=\"link-download\" title=\"Download\" href=\"/assets/EECA-Resources/Product-regulations/List-of-accepted-insulation-products-14-December-2026.xlsx\">Approved insulation products<span class=\"fileExt\">&nbsp;[XLSX 76 KB]</span></a></p><h3>Approved products lists for Council Funding Programmes&nbsp;</h3></html>",
+  "title": "EECA's List of Accepted Insulation Products from November 2026",
+  "rows": {
+    "1": ["List of accepted insulation products: CEILING INSULATION"],
+    "3": ["Manufacturer / Importer", "Brand name", "Prod. type", "Material type", "R-value", "GMS name", "Climate Zones 1 & 2\nOVER and BETWEEN\n joists/trusses\n(minimum R3.6)", "Climate Zones 3, 4, 5 & 6\nOVER and BETWEEN\n joists/trusses\n(minimum R4.0)", "Comments"],
+    "4": ["Autex Industries Ltd", "GreenStuf", "Blanket", "Polyester", 2.9, "Greenstuf Ceiling Blkt R2.9", "Lower Spec", "Lower Spec"],
+    "5": ["Autex Industries Ltd", "GreenStuf", "Blanket", "Polyester", 3.6, "Greenstuf Ceiling Blkt R3.6 Roll Form 240mm", "Yes", "Lower Spec"],
+    "6": ["Notes:"],
+    "7": ["'Lower Spec'", "Example note for testing only."]
+  }
+}

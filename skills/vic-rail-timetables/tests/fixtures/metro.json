@@ -1,0 +1,133 @@
+{
+  "stop_times": [
+    {
+      "trip_id": "02-GWY--80-T5-2000",
+      "arrival_time": "05:04:00",
+      "departure_time": "05:04:00",
+      "stop_id": "10117",
+      "stop_sequence": "4",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "4568.59"
+    },
+    {
+      "trip_id": "02-GWY--80-T5-2000",
+      "arrival_time": "05:32:00",
+      "departure_time": "05:32:00",
+      "stop_id": "11214",
+      "stop_sequence": "16",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "20789.08"
+    },
+    {
+      "trip_id": "02-GWY--80-T5-2002",
+      "arrival_time": "05:34:00",
+      "departure_time": "05:34:00",
+      "stop_id": "10117",
+      "stop_sequence": "4",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "4569.12"
+    },
+    {
+      "trip_id": "02-GWY--80-T5-2002",
+      "arrival_time": "06:02:00",
+      "departure_time": "06:02:00",
+      "stop_id": "11214",
+      "stop_sequence": "16",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "20789.61"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "aus:vic:vic-02-GWY:",
+      "service_id": "T5",
+      "trip_id": "02-GWY--80-T5-2000",
+      "shape_id": "2-GWY-vpt-80.1.R",
+      "trip_headsign": "Flinders Street",
+      "direction_id": "1",
+      "block_id": "10895",
+      "wheelchair_accessible": "1",
+      "bikes_allowed": "1"
+    },
+    {
+      "route_id": "aus:vic:vic-02-GWY:",
+      "service_id": "T5",
+      "trip_id": "02-GWY--80-T5-2002",
+      "shape_id": "2-GWY-vpt-80.4.R",
+      "trip_headsign": "Flinders Street",
+      "direction_id": "1",
+      "block_id": "4034",
+      "wheelchair_accessible": "1",
+      "bikes_allowed": "1"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "aus:vic:vic-02-GWY:",
+      "agency_id": "",
+      "route_short_name": "Glen Waverley",
+      "route_long_name": "Glen Waverley Line",
+      "route_type": "400",
+      "route_color": "152C6B",
+      "route_text_color": "FFFFFF"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "T5",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261218",
+      "end_date": "20261224"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "10117",
+      "stop_name": "Jordanville Station",
+      "stop_lat": "-37.87360157",
+      "stop_lon": "145.11197651",
+      "location_type": "",
+      "parent_station": "vic:rail:JOR",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 1",
+      "platform_code": "1"
+    },
+    {
+      "stop_id": "11214",
+      "stop_name": "Flinders Street Station",
+      "stop_lat": "-37.81819840",
+      "stop_lon": "144.96652423",
+      "location_type": "",
+      "parent_station": "vic:rail:FSS",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0",
+      "platform_code": "3"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "T5_2",
+      "date": "20270126",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "T5_2",
+      "date": "20270308",
+      "exception_type": "2"
+    }
+  ]
+}

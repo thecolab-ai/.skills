@@ -1,0 +1,13 @@
+{
+  "dataset_id": "railway-station-facilities",
+  "metas": {
+    "custom": {
+      "last-updated-custom": "2026-12-21",
+      "update-due-custom": "2026-12-28"
+    },
+    "default": {
+      "records_count": 4,
+      "license": "CC BY 4.0"
+    }
+  }
+}

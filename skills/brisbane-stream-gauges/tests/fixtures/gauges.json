@@ -1,0 +1,136 @@
+{
+  "metadata": {
+    "total_count": 4,
+    "results": [
+      {
+        "sensor_id": "E2114",
+        "location_id": "40784",
+        "location_name": "Beaudesert Rd (Telstra Exchange),Calamvale",
+        "sensor_type": "Rainfall",
+        "unit_of_measure": "mm",
+        "latitude": -27.610187,
+        "longitude": 153.050145,
+        "geopoint": {
+          "lon": 153.050145,
+          "lat": -27.610187
+        }
+      },
+      {
+        "sensor_id": "E1764",
+        "location_id": "540201",
+        "location_name": "Moggill (BCC) AL",
+        "sensor_type": "Stream Height AHD",
+        "unit_of_measure": "m",
+        "latitude": -27.587144,
+        "longitude": 152.864111,
+        "geopoint": {
+          "lon": 152.864111,
+          "lat": -27.587144
+        }
+      },
+      {
+        "sensor_id": "E1588",
+        "location_id": "540274",
+        "location_name": "Mouth of Oxley Ck, Graceville",
+        "sensor_type": "Stream Height AHD",
+        "unit_of_measure": "m",
+        "latitude": -27.524684,
+        "longitude": 152.994663,
+        "geopoint": {
+          "lon": 152.994663,
+          "lat": -27.524684
+        }
+      },
+      {
+        "sensor_id": "E1607",
+        "location_id": "540685",
+        "location_name": "Hawthorne AL",
+        "sensor_type": "Rainfall",
+        "unit_of_measure": "mm",
+        "latitude": -27.46025,
+        "longitude": 153.053569,
+        "geopoint": {
+          "lon": 153.053569,
+          "lat": -27.46025
+        }
+      }
+    ]
+  },
+  "observations": {
+    "total_count": 863,
+    "results": [
+      {
+        "measured": "2026-12-23T10:50:00+00:00",
+        "e2114": "0",
+        "e1764": "0.48",
+        "e1588": "0.98"
+      },
+      {
+        "measured": "2026-12-23T10:45:00+00:00",
+        "e2114": "0",
+        "e1764": "0.43",
+        "e1588": "0.93"
+      },
+      {
+        "measured": "2026-12-23T10:40:00+00:00",
+        "e2114": "0",
+        "e1764": "-",
+        "e1588": "-"
+      },
+      {
+        "measured": "2026-12-23T10:35:00+00:00",
+        "e2114": "0",
+        "e1764": "0.38",
+        "e1588": "0.88"
+      },
+      {
+        "measured": "2026-12-23T10:30:00+00:00",
+        "e2114": "0",
+        "e1764": "0.33",
+        "e1588": "-"
+      },
+      {
+        "measured": "2026-12-23T10:25:00+00:00",
+        "e2114": "0",
+        "e1764": "0.28",
+        "e1588": "0.83"
+      },
+      {
+        "measured": "2026-12-23T10:20:00+00:00",
+        "e2114": "0",
+        "e1764": "-",
+        "e1588": "0.78"
+      },
+      {
+        "measured": "2026-12-23T10:15:00+00:00",
+        "e2114": "0",
+        "e1764": "0.23",
+        "e1588": "-"
+      },
+      {
+        "measured": "2026-12-23T10:10:00+00:00",
+        "e2114": "0",
+        "e1764": "0.18",
+        "e1588": "0.73"
+      },
+      {
+        "measured": "2026-12-23T10:05:00+00:00",
+        "e2114": "0",
+        "e1764": "0.13",
+        "e1588": "-"
+      },
+      {
+        "measured": "2026-12-23T10:00:00+00:00",
+        "e2114": "0",
+        "e1764": "-",
+        "e1588": "0.68"
+      },
+      {
+        "measured": "2026-12-23T09:55:00+00:00",
+        "e2114": "0",
+        "e1764": "0.08",
+        "e1588": "-"
+      }
+    ]
+  }
+}

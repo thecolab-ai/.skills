@@ -1,0 +1,44 @@
+{
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "ASSET_ID": "PLGR413",
+        "ASSET_SUB_TYPE": "LOCAL NEIGHBOURHOOD",
+        "ASSET_NAME": "POCKETT AVENUE LOCAL NEIGHBOURHOOD PLAYGROUND",
+        "SUBURB": "BANKS",
+        "OPERATIONAL_STATE": "ACTIVE",
+        "PARKING": null,
+        "SHADE_LEVEL": "FAIR",
+        "SHADE_DESCRIPTION": "MEDIUM TREES",
+        "LOCATION": "POCKETT AVENUE NEIGHBOURHOOD PARK",
+        "LAST_EDITED_DATE": 1616666714000
+      },
+      "geometry": {
+        "x": 149.0966302688843,
+        "y": -35.47055688089725
+      }
+    },
+    {
+      "attributes": {
+        "ASSET_ID": "PLGR546",
+        "ASSET_SUB_TYPE": "DISTRICT",
+        "ASSET_NAME": "YERRABI DISTRICT PARK DISTRICT PLAYGROUND",
+        "SUBURB": "GUNGAHLIN",
+        "OPERATIONAL_STATE": "ACTIVE",
+        "PARKING": "DISABLED PARKING",
+        "SHADE_LEVEL": "GOOD",
+        "SHADE_DESCRIPTION": "LARGE PICNIC SHELTER AND 4 SHADE SAILS",
+        "LOCATION": "YERRABI DISTRICT PARK",
+        "LAST_EDITED_DATE": 1786668730000
+      },
+      "geometry": {
+        "x": 149.1305115909194,
+        "y": -35.17906445158928
+      }
+    }
+  ]
+}

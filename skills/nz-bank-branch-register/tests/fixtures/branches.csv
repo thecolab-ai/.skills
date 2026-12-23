@@ -1,0 +1,4 @@
+Bank_Number,Branch_Number,National_Clearing_Code,BIC,Bank_Name,Branch_Information,City,Physical_Address1,Physical_Address2,Physical_Address3,Physical_Address4,Post_Code,Location,Country_Name,POB_Number,POB_Location1,POB_Location2,POB_Location3,POB_Post_Code,POB_Country,STD,Phone,Fax,Retail,BIC_Plus_Indicator,Latest_Status
+09,0001,090001,,Test Bank,Office 0001,Testville,"Level 1, Example Road",,,,,,,,,,,,,,,,R,,A
+09,0012,090012,,Test Bank,Office 0012,,,,,,,,,,,,,,,,,,R,,A
+09,0013,090013,,Test Bank,Office 0013,,,,,,,,,,,,,,,,,,R,,A

@@ -1,0 +1,118 @@
+{
+  "stop_times": [
+    {
+      "trip_id": "03-5--9-T5-146659557",
+      "arrival_time": "05:36:00",
+      "departure_time": "05:36:00",
+      "stop_id": "10311",
+      "stop_sequence": "8",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "1915.35"
+    },
+    {
+      "trip_id": "03-5--9-T5-146659557",
+      "arrival_time": "06:12:00",
+      "departure_time": "06:12:00",
+      "stop_id": "19696",
+      "stop_sequence": "40",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "12718.61"
+    },
+    {
+      "trip_id": "03-5--9-T5-146659558",
+      "arrival_time": "05:53:00",
+      "departure_time": "05:53:00",
+      "stop_id": "10311",
+      "stop_sequence": "8",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "1915.35"
+    },
+    {
+      "trip_id": "03-5--9-T5-146659558",
+      "arrival_time": "06:30:00",
+      "departure_time": "06:30:00",
+      "stop_id": "19696",
+      "stop_sequence": "40",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "12718.61"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "aus:vic:vic-03-5:",
+      "service_id": "T5_3",
+      "trip_id": "03-5--9-T5-146659557",
+      "shape_id": "3-5-vpt-9.1.H",
+      "trip_headsign": "Melbourne University",
+      "direction_id": "0",
+      "block_id": "",
+      "wheelchair_accessible": "1"
+    },
+    {
+      "route_id": "aus:vic:vic-03-5:",
+      "service_id": "T5_3",
+      "trip_id": "03-5--9-T5-146659558",
+      "shape_id": "3-5-vpt-9.1.H",
+      "trip_headsign": "Melbourne University",
+      "direction_id": "0",
+      "block_id": "",
+      "wheelchair_accessible": "1"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "aus:vic:vic-03-5:",
+      "agency_id": "",
+      "route_short_name": "5",
+      "route_long_name": "Melbourne University - Malvern",
+      "route_type": "0",
+      "route_color": "D50032",
+      "route_text_color": "FFFFFF"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "T5_3",
+      "monday": "0",
+      "tuesday": "0",
+      "wednesday": "1",
+      "thursday": "0",
+      "friday": "0",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261223",
+      "end_date": "20261223"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "10311",
+      "stop_name": "Glenferrie Rd/Wattletree Rd #45",
+      "stop_lat": "-37.86245520",
+      "stop_lon": "145.02850849",
+      "location_type": "",
+      "parent_station": "",
+      "wheelchair_boarding": "2",
+      "level_id": ""
+    },
+    {
+      "stop_id": "19696",
+      "stop_name": "Melbourne University/Swanston St #1",
+      "stop_lat": "-37.79881947",
+      "stop_lon": "144.96422789",
+      "location_type": "",
+      "parent_station": "302214",
+      "wheelchair_boarding": "1",
+      "level_id": "Level 0"
+    }
+  ],
+  "calendar_dates": []
+}

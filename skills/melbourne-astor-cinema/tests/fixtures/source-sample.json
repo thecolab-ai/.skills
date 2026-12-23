@@ -1,0 +1,29 @@
+{
+  "lines": [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//NONSGML Events //EN",
+    "METHOD:REQUEST",
+    "X-WR-CALNAME:The Astor Calendar",
+    "X-ORIGINAL-URL:https://www.astortheatre.net.au/?feed=astor-calendar",
+    "X-WR-CALDESC:The Astor Calendar",
+    "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    "UID:23725@astortheatre.net.au",
+    "DTSTAMP;TZID=Australia/Melbourne:20261224T190000",
+    "DTSTART;TZID=Australia/Melbourne:20261224T190000",
+    "DURATION:PT138M",
+    "SUMMARY:It’s a Wonderful Life",
+    "URL:https://www.astortheatre.net.au/sessions/2026-12-24-000",
+    "END:VEVENT",
+    "BEGIN:VEVENT",
+    "UID:23739@astortheatre.net.au",
+    "DTSTAMP;TZID=Australia/Melbourne:20261229T190000",
+    "DTSTART;TZID=Australia/Melbourne:20261229T190000",
+    "DURATION:PT252M",
+    "SUMMARY:AKIRA & Ninja Scroll",
+    "URL:https://www.astortheatre.net.au/sessions/2026-12-29-1900",
+    "END:VEVENT",
+    "END:VCALENDAR"
+  ]
+}

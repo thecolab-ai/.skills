@@ -1,0 +1,8 @@
+{
+  "name": "Federal Electoral Divisions (March 2025)",
+  "id": 0,
+  "geometryType": "esriGeometryPolygon",
+  "maxRecordCount": 1000,
+  "objectIdField": "objectid",
+  "serviceItemId": "6b76debb96fa456a8d237a09de680e9e"
+}
