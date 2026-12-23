@@ -884,6 +884,11 @@ def cmd_demand(args: argparse.Namespace) -> None:
             continue
         # EMI gives every period its own start, also in the hour repeated when the clocks go back.
         period = (row.get("Region ID"), nz_datetime(row.get("Period start"), "period start"))
+        # Before anything else is read: a mistake in a row for another day says nothing about the days asked for.
+        day = period[1][:10]
+        if not start.isoformat() <= day <= end.isoformat():
+            outside.add(day)
+            continue
         until = nz_datetime(row.get("Period end"), "period end")
         if period in seen:
             if seen[period] != row:
@@ -891,10 +896,6 @@ def cmd_demand(args: argparse.Namespace) -> None:
             repeated += 1
             continue
         seen[period] = row
-        day = period[1][:10]
-        if not start.isoformat() <= day <= end.isoformat():
-            outside.add(day)
-            continue
         listed[day] = listed.get(day, 0) + 1
         value = as_float(row.get("Demand (GWh)"))
         cost = as_float(row.get("Demand ($)"))
@@ -936,7 +937,8 @@ def cmd_demand(args: argparse.Namespace) -> None:
         warnings.append(f"The dates asked for run past today, {today}")
     complete = not warnings
     if outside:
-        warnings.append(f"EMI's report also has rows for dates outside those asked for, left out here: {', '.join(sorted(outside)[:5])}")
+        warnings.append(f"EMI's report also has rows for dates outside those asked for, left out here: {', '.join(sorted(outside)[:5])}"
+                        + (f" and {len(outside) - 5} more" if len(outside) > 5 else ""))
     # On the day the clocks go back, EMI names the repeated half hours 02:40 and 02:50.
     labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
     ends = sorted({f"{row['period_end']} (for the period from {row['period_start'][11:16]})" for row in demand if "end_is_label" in row})
@@ -1638,7 +1640,8 @@ def cmd_generation(args: argparse.Namespace) -> None:
                         + (", ".join(sorted(kinds)) or "nothing"))
     complete = not warnings
     if outside:
-        warnings.append(f"EMI's file also has rows for dates outside the month, left out here: {', '.join(sorted(outside)[:5])}")
+        warnings.append(f"EMI's file also has rows for dates outside the month, left out here: {', '.join(sorted(outside)[:5])}"
+                        + (f" and {len(outside) - 5} more" if len(outside) > 5 else ""))
     data = {
         "source": "EMI Generation output by plant CSV dataset",
         "source_url": source_url,

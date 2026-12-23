@@ -599,6 +599,11 @@ def test_demand_says_which_periods_are_missing() -> None:
     data = json.loads(ask((head + "Demand ($)\n" + stray + whole).encode(), "--json")[1])
     assert data["complete"] is True and data["count"] == 48 and data["summary"]["total_gwh"] == 72 and "left out here: 2026-11-02" in data["warnings"][0], data["warnings"]
     assert ask((head + "Demand ($)\n" + stray).encode(), "--json") == (6, "")
+    # Regression: a mistake in a row for another day made this day incomplete, or refused it.
+    for other in (stray, stray.replace("1.5", "1.6"), stray.replace(END, "x")):
+        code, text = ask((head + "Demand ($)\n" + stray + other + whole).encode(), "--json")
+        data = json.loads(text or "{}")
+        assert code == 0 and data["complete"] is True and data["summary"]["total_gwh"] == 72 and len(data["warnings"]) == 1, (code, data.get("warnings"))
     # A line that was cut off is not a period without a figure.
     assert ask((head + "Demand ($)\n" + whole + "04/11/2026 00:00:00,x,NZ").encode(), "--json")[0] == 6
     assert [cli.trading_periods(dt.date(2026, *d)) for d in ((4, 5), (9, 27), (12, 22))] == [50, 46, 48]
