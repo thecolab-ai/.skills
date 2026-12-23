@@ -282,9 +282,8 @@ def parse_cap(utility, payload, meta, now):
         cancels = alert.findtext(f'{CAP}msgType') == 'Cancel'
         if replaced_by == 'Update' or (cancels and matched and not gone):
             continue  # The newer notice, or the notice now marked cancelled, is listed instead.
-        if cancels and (info is None or matched):
-            # A cancellation need not repeat the details. These are the notices it cancels that have left the feed.
-            about = ', '.join(gone)
+        about = ', '.join(gone)  # the notices it cancels that have left the feed
+        if cancels and info is None:  # a cancellation need not repeat the details
             rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), 'cancelled', source_status='Cancel',
                              description=f'Cancels notice {about or "(not named)"}. The feed gives no other details.',
                              planned=None, updated=alert.findtext(f'{CAP}sent'), cancels=gone))
@@ -314,6 +313,7 @@ def parse_cap(utility, payload, meta, now):
             notes['status_note'] = ' '.join(filter(None, [notes.get('status_note'), f'A later {"cancellation" if reissued == "Cancel" else "update"} names another issue of this notice, not this one.']))
         if cancels:
             notes['cancels'] = gone
+            text = ' '.join(filter(None, [text, about and f'Cancels notice {about}.']))
         if date_only:
             notes['start_note'] = 'The operator gives midnight as the start of planned work, which may mean only the date. Work may start later that day.'
         rows.append(make(utility, meta, link.rsplit('/', 1)[-1].removesuffix('.xml'), status, start=start, end=end,

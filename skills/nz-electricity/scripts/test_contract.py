@@ -783,7 +783,11 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
         assert ask(*files)["warnings"] == [], files
     # Regression: a damaged file ended the command, though another file had every price.
     good = _price_csv(*rows())
-    broken = (good[:good.rindex(b",")], good[:-2], good.replace(b"PointOfConnection", b"Node"), good.replace(b"OTA2201", b'"OTA2201', 1))
+    broken = (good[:good.rindex(b",")], good[:-2], good.replace(b"PointOfConnection", b"Node"), good.replace(b"OTA2201", b'"OTA2201', 1),
+              # Regression: a bad date or period ended the command, and a bad price was filled from another file without a word.
+              good.replace(b"2025-12-31,7,", b"2025-12-3X,7,"), good.replace(b",7,OTA", b",X,OTA"), good.replace(b",7,OTA", b",49,OTA"),
+              good.replace(b",7,OTA2201,100", b",7,OTA2201,1X0"), good.replace(b",7,OTA2201,100", b",7,OTA2201,NaN"), good.replace(b",7,OTA", b",6,OTA").replace(b",6,OTA2201,100", b",6,OTA2201,90", 1))
+    assert len({*broken, good}) == len(broken) + 1
     for body in broken:
         cut = lambda url: body
         for files in ((cut, rows(), None), (None, cut, rows()), (rows(periods=(1,)), cut, rows())):

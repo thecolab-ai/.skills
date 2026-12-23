@@ -154,9 +154,10 @@ def run():
         rows = parsed('waipa', feed)
         told[:] = [row['description'] for row in rows if row['source_status'] == 'Cancel']
         named[:] = [row.get('cancels') for row in rows if row['id'] == '2']
+        words[:] = [row['description'] or '' for row in rows if row['id'] == '2']
         noted[:] = [row['id'] for row in rows if 'another issue' in row.get('status_note', '')]
         return {row['id']: row['status'] for row in rows}
-    told, named, noted = [], [], []
+    told, named, noted, words = [], [], [], []
     job = 'op,job-0,2026-12-20T10:00:00+13:00'
     assert alerts('Cancel', job) == {'0': 'cancelled', '1': 'unknown'}
     assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00') == {'0': 'unknown', '1': 'unknown', '2': 'cancelled'}
@@ -182,6 +183,10 @@ def run():
     whole = whole[whole.index('<info>'):whole.index('</alert>')]
     assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00 op,lost,2026-12-01T10:00:00+13:00', info=whole)['2'] == 'cancelled'
     assert named == [[f'{name} (the issue sent 2026-12-01T10:00:00+13:00)' for name in ('gone', 'lost')]], named
+    # Regression: the description of a cancellation with details did not say which notices it cancels, or left out its details.
+    for refers, about in (('op,gone,2026-12-01T10:00:00+13:00 op,lost,2026-12-01T10:00:00+13:00', ', '.join(named[0])), (f'{job} op,gone,2026-12-01T10:00:00+13:00', named[0][0])):
+        assert alerts('Cancel', refers, info=whole)['2'] == 'cancelled'
+        assert any(text.startswith('Planned') and text.endswith(f'Cancels notice {about}.') for text in words), words
     assert alerts('Cancel', f'{job} op,job-1,2026-12-20T10:00:00+13:00') == {'0': 'cancelled', '1': 'cancelled'}
     assert alerts('Ack', job) == {'0': 'unknown', '1': 'unknown'}
     block = next(iter(cap_payload()['details'].values()))
