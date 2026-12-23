@@ -20,6 +20,9 @@ MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)
 MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*{PIECES}")
 SINGLE = re.compile(rf"(?<![\d.,]){NUMBER}\s*{MEASURE}")
 COUNT = re.compile(rf"(?<![\d.,])(\d+)\s*-?\s*{PIECES}|\b(?:pack|box|case|bag) of (\d+)\b")
+DIMENSIONS = re.compile(rf"{NUMBER}\s*(?:cm|mm|m)?\s*x\s*{NUMBER}\s*(?:cm|mm|m)?\b")
+# Fancy Feast variety packs are sold as "1 x Pack (50g x 6)", "2 x Pack (50g x 12)" and so on: the brackets give the whole.
+WHOLE_IN_BRACKETS = re.compile(r"\b\d+\s*x\s*pack\s*(?=\()")
 LOOSE_MULTIPLIER = re.compile(r"\b\d+\s*x\b|\bx\s*\d+\b|\bbundle\b")
 
 FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
@@ -84,7 +87,10 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
         count, amount, unit = sorted(multis)[0]
         explained = {(amount, unit), (count * amount, unit)}
         conflict = len(multis) > 1 or singles - explained or counts - {count}
-        return _size(count, amount, unit, clear=not conflict and count > 0 and amount > 0, note="more than one size is stated" if conflict else None)
+        note = "more than one size is stated" if conflict else None
+        if not note and LOOSE_MULTIPLIER.search(DIMENSIONS.sub(" ", WHOLE_IN_BRACKETS.sub(" ", rest))):  # "2 x 12 x 85g": the first number is still there
+            note = "it is multiplied more than once, or sold as a bundle, so the number of items is not clear"
+        return _size(count, amount, unit, clear=not note and count > 0 and amount > 0, note=note)
     if singles:
         amount, unit = sorted(singles)[0]
         if len(singles) > 1:

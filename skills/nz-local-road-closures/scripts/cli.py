@@ -217,11 +217,15 @@ def fetch_council(key: str) -> dict[str, Any]:
             raise CLIError("the council's list stopped before its end", 6)
     else:
         raise CLIError("the council's list is longer than this tool reads", 6)
-    rows, reopened = [], 0
+    rows, reopened, seen = [], 0, set()
     for feature in features:
         raw = feature.get("attributes") if isinstance(feature, dict) else None
         if not isinstance(raw, dict) or set(spec["fields"]) - set(raw):
             raise CLIError("the council's data service returned a malformed row", 6)
+        # A list refreshed between two pages can send one road twice and leave another out.
+        if raw[spec["id"]] in seen:
+            raise CLIError("the council's list changed while it was being read; try again", 5)
+        seen.add(raw[spec["id"]])
         try:
             row = parse_row(key, raw)
         except (ValueError, TypeError) as exc:

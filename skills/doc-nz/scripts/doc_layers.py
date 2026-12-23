@@ -233,6 +233,10 @@ def query_layer(
     for feature in features:
         if not isinstance(feature, dict) or not isinstance(feature.get("attributes"), dict):
             raise LayerError(f"{service}: malformed feature", 6)
+        need(feature["attributes"], "OBJECTID")
+    # If the layer is refreshed between two pages, one row can come twice and another not at all, with the right count.
+    if len({feature["attributes"]["OBJECTID"] for feature in features}) != count:
+        raise LayerError(f"{service}: the layer changed while it was being read, so the answer would be partial; try again", 5)
     return features
 
 

@@ -470,6 +470,12 @@ class DocLayerTests(unittest.TestCase):
             self.assertEqual(self.fail_code(["places", "--radius-km", "5"]), 2)
             self.assertEqual(self.fail_code(["places", "--near", "-37.0,175.7", "--radius-km", "500"]), 2)
 
+    def test_pages_that_overlap_are_refused(self):
+        """Regression: a row sent twice made up the count for one that was left out, which then read as "no match"."""
+        track = LAYERS["DOC_Tracks_Open_Data"][0]
+        with fake_layers(rows={"DOC_Tracks_Open_Data": [track, track]}, page_size=1):
+            self.assertEqual(self.fail_code(["places", "--type", "track", "--query", "poulter"]), 5)
+
     def test_unclear_status_is_not_open(self):
         track = json.loads(json.dumps(LAYERS["DOC_Tracks_Open_Data"][0]))
         for raw in ("INIT", "REMD TSI", None):

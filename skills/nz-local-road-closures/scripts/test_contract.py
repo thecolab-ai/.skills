@@ -208,6 +208,10 @@ def check_failures() -> None:
             tararua["layer"]["editingInfo"] = {}
         code, payload = invoke("closures", "--council", "tararua", server=server)
         check(code == 6 and payload["results"] == [], f"{change}: {payload}")
+    server = Server(page_size=1)
+    server.data["tararua"]["features"][1] = server.data["tararua"]["features"][0]
+    code, payload = invoke("closures", "--council", "tararua", server=server)
+    check(code == 5 and payload["results"] == [], f"one road sent twice and another left out: {payload}")
     _code, payload = invoke("closures", now=datetime(2027, 1, 5, tzinfo=timezone.utc))
     check(payload["meta"]["partial"] and any(w.startswith("stale:") for w in payload["meta"]["warnings"]), "a stopped feed looked current")
 
