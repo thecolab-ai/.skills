@@ -9,10 +9,12 @@ Use only the table labelled by `fsq-open-hours-title` on a page whose heading
 and address match the directory. Times are local to the branch. A separate
 holiday calendar, where linked, is outside this lookup.
 
-On Christmas Eve 2026 in New Zealand, Bluff's table omitted Christmas Eve and
-marked Christmas Day as Today. It placed New Year's Eve at either end of the
-table. Both versions are rejected, and the live probe reports the branch hours
-as unavailable for this specific source fault.
+The first row is marked Today. Each row must match its consecutive calendar date
+in Pacific/Auckland. The lookup recognises weekdays, relative day labels and
+the fixed dates for Christmas Eve, Christmas Day, Boxing Day, New Year's Eve,
+New Year's Day and the day after New Year's Day. An unknown label or calendar
+mismatch makes the schedule unavailable. The live probe reports this as
+degraded source health. Malformed markup still fails the probe.
 
 - Authentication: none
 - Last verified: 2026-12-23

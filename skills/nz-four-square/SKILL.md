@@ -42,11 +42,10 @@ page checked against its regional index. Counts cover only the listed branches.
 `hours` returns a null `phone` when the branch has no telephone link.
 Quote each label and time as shown, in Pacific/Auckland time. The branch table
 can replace weekdays with holiday names. It has no publication date or calendar
-dates (`update_date` is null). Keep the warning, especially if the weekday
-sequence disagrees with NZ time. Never infer live opening status, holiday
+dates (`update_date` is null). Keep the warning. Never infer live opening status, holiday
 trading from a normal weekday, or a recurring schedule. Retrieval time is UTC.
-If the source reports the known inconsistent Christmas table, `hours` returns
-exit code 6 with the branch page link and no hours. Check with the store.
+If any label cannot be matched to its expected NZ date, `hours` returns exit
+code 6 with the branch page link and no hours. Check with the store.
 
 [Foodstuffs website terms](https://www.foursquare.co.nz/about/terms-and-conditions)
 describe services intended for people in New Zealand. Foodstuffs owns or is

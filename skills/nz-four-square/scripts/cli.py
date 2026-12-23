@@ -7,7 +7,7 @@ import re
 import sys
 import unicodedata
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from provenance import error_envelope, provenance, result_envelope
@@ -21,8 +21,21 @@ FINDER = BASE + "/store-finder"
 OWNER = "Foodstuffs (N.Z.) Limited"
 TERMS = BASE + "/about/terms-and-conditions"
 DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
+HOLIDAYS = {
+    "Christmas Eve": (12, 24),
+    "Christmas": (12, 25),
+    "Christmas Day": (12, 25),
+    "Boxing Day": (12, 26),
+    "New Year's Eve": (12, 31),
+    "New Year's Day": (1, 1),
+    "Day after New Year's Day": (1, 2),
+}
 PATH = r"/(?:upper-north|lower-north|south)-island/[a-z0-9-]+/([a-z0-9-]+)"
 TIME = r"(?:[1-9]|1[0-2]):[0-5][0-9](?:am|pm)"
+HOURS_ROW = re.compile(
+    r"<tr\b[^>]*>\s*<th\b[^>]*>((?:[^<]|<span\b[^>]*>[^<]*</span>)*)</th>"
+    r"\s*<td\b[^>]*>([^<]*)</td>\s*</tr>"
+)
 
 
 class InputError(ValueError):
@@ -30,7 +43,7 @@ class InputError(ValueError):
 
 
 class HolidayHoursError(ValueError):
-    """Four Square published a known inconsistent holiday table."""
+    """A published hours label cannot be reconciled with the NZ calendar."""
 
 
 class Parser(argparse.ArgumentParser):
@@ -93,38 +106,41 @@ def detail(data, store):
     if phone is not None and not re.fullmatch(r"[+()0-9 -]{7,24}", phone):
         raise ValueError("Unrecognised phone format")
     tables = re.findall(r'<table\b[^>]*aria-labelledby="fsq-open-hours-title"[^>]*>(.*?)</table>', data, re.S)
-    if len(tables) != 1 or tables[0].count("</tr>") != 7:
+    if len(tables) != 1:
         raise ValueError("Expected one seven-day opening hours table")
+    body = re.fullmatch(r"\s*<tbody\b[^>]*>(.*?)</tbody>\s*", tables[0], re.S)
+    if not body:
+        raise ValueError("Missing opening hours table body")
+    rows = HOURS_ROW.findall(body[1])
+    if len(rows) != 7 or HOURS_ROW.sub("", body[1]).strip():
+        raise ValueError("Incomplete or malformed opening hours rows")
+
     labels = []
     hours = []
-    start_days = set()
-    for label, value in re.findall(r"<tr\b[^>]*>\s*<th\b[^>]*>(.*?)</th>\s*<td\b[^>]*>(.*?)</td>\s*</tr>", tables[0], re.S):
+    for label, value in rows:
         label = clean(label)
-        day = label.removesuffix(" Today")
-        if day in DAYS:
-            start_days.add((DAYS.index(day) - len(hours)) % 7)
         value = clean(value)
-        if not day or len(day) > 80 or not re.fullmatch(f"{TIME} - {TIME}|Closed", value):
+        if not label or not re.fullmatch(f"{TIME} - {TIME}|Closed", value):
             raise ValueError("Unrecognised opening hours")
         labels.append(label)
-        hours.append(dict(label=day, hours=value))
-    if len(hours) != 7 or len(start_days) != 1:
-        raise ValueError("Incomplete or inconsistent opening hours")
-    # Bluff omitted Christmas Eve and marked Christmas Day as Today on 24 December.
-    # This weekday sequence can be valid in a year when Christmas falls on Thursday.
-    christmas = ["Christmas Day Today", "Boxing Day", "Saturday", "Sunday", "Monday", "Tuesday"]
-    new_year = ["New Year's Eve"]
+        hours.append(dict(label=label.removesuffix(" Today").removesuffix(" Tomorrow"), hours=value))
+
     today = datetime.now(NZ).date()
-    if labels == new_year + christmas or (
-        labels == christmas + new_year
-        and ((today.month, today.day) != (12, 25) or today.weekday() not in start_days)
-    ):
-        raise HolidayHoursError("Four Square's holiday hours table is inconsistent. Check with the store.")
-    if [i for i, label in enumerate(labels) if label.endswith(" Today")] != [0]:
-        raise ValueError("Missing or misplaced Today marker")
+    for offset, label in enumerate(labels):
+        date = today + timedelta(days=offset)
+        expected = {DAYS[date.weekday()]}
+        expected.update(name for name, month_day in HOLIDAYS.items()
+                        if month_day == (date.month, date.day))
+        if offset < 2:
+            relative = ("Today", "Tomorrow")[offset]
+            expected |= {f"{name} {relative}" for name in expected} | {relative}
+        if label.replace("’", "'") not in expected:
+            raise HolidayHoursError(
+                f"Four Square's holiday hours table is inconsistent for {date.isoformat()}. Check with the store."
+            )
+    if labels[0].split()[-1] != "Today":
+        raise ValueError("Missing Today marker")
     warning = "Undated schedule. Holiday exceptions may be missing. Live opening status unknown."
-    if today.weekday() not in start_days:
-        warning += " The table differs from NZ time. Hours may be stale."
     return dict(store, phone=phone, hours=hours, time_zone="Pacific/Auckland", warning=warning)
 
 
