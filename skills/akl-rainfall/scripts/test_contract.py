@@ -301,7 +301,7 @@ def approved_history_checks():
         assert raw(*full) == [] and raw(*full, end='10:33') == []
         assert [w.split(' at ')[0] for w in raw(*full[2:5])][1:] == ['the values start', 'the values stop']
         assert ['1 place(s)' in w for w in raw(*full[:3], *full[5:])] == [False, True]
-        assert len(raw('10:10')) == 3 and 'no values' in raw()[0]
+        assert ['only one record' in w for w in raw('10:10')] == [True] and 'no values' in raw()[0]
         # Regression: in a short window, the gap itself stretched the usual spacing and so hid.
         short = raw('10:00', '10:05', '10:15', end='10:15')
         assert len(short) == 2 and 'too few to be sure' in short[0] and '1 place(s)' in short[1], short

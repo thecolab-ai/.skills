@@ -256,7 +256,9 @@ def window_gaps(records, start, end, interval):
         # As recorded: gauges report every two minutes to every hour, so take the usual spacing from the records.
         times = [timestamp(r['time']) for r in records]
         between = [b - a for a, b in zip(times, times[1:])]
-        step = lead = max(median_low(between or [timedelta(0)]), timedelta(minutes=1))
+        if not between:  # nothing shows whether an hourly gauge is working or a five-minute one has stopped
+            return [f'only one record in this window, at {held[0].isoformat()}, so it is not known if other records are missing; ask for a longer window to check']
+        step = lead = max(median_low(between), timedelta(minutes=1))
         if len(between) < FEW:
             warnings += [f'only {len(times)} record(s) in this window, too few to be sure how often the gauge reports, so some records may be missing without a warning; '
                          'ask for a longer window to check']
