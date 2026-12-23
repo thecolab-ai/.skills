@@ -132,7 +132,7 @@ def fixture_checks():
     def green(code="A2026289", product=AQUA, **change):
         return modis.greenness(product, code, {**GOOD, "composite_day_of_the_year": int(code[5:]) + 3, **change}, 171.75)[0]
     for change, reason in (({"NDVI": -3000}, "no_data"), ({"pixel_reliability": -1}, "no_data"), ({"pixel_reliability": 2}, "snow_or_ice"),
-                           ({"VI_Quality": 2116 | 1 << 14}, "snow_or_ice"), ({"VI_Quality": 2116 | 1 << 10}, "cloud"), ({"VI_Quality": 2116 | 2}, "cloud"),
+                           ({"VI_Quality": 2116 | 1 << 14}, "snow_or_ice"), ({"VI_Quality": 2116 | 1 << 10}, "cloud"), ({"pixel_reliability": 3}, "cloud"), ({"VI_Quality": 2116 | 2}, "cloud"),
                            ({"VI_Quality": 2116 | 3}, "quality_too_low"), ({"VI_Quality": 2048 | 13 << 2}, "quality_too_low"),
                            ({"VI_Quality": 5 << 11}, "water"), ({"NDVI": 10001}, "out_of_range")):
         check(green(**change).get("reason") == reason, f"{change} is refused as {reason}")
@@ -142,6 +142,7 @@ def fixture_checks():
     check(green("A2020353", TERRA, composite_day_of_the_year=366)["nz_date"] == "2021-01-01", "31 December UTC is New Year's Day here")
     odd = green("A2016361", composite_day_of_the_year=12)
     check(odd["nz_date"] is None and odd["flags"] == ["date_unknown"] and odd["ndvi"] == .5, "a day outside the period is not trusted as a date")
+    check(green(composite_day_of_the_year=280)["flags"] == ["date_unknown"], "a day before the period is not trusted as a date")
     check(REPLIES["paddock_new_year_aqua"]["reply"]["subset"][-1]["data"] == [3] and captured("paddock_new_year_aqua")["A2002361"][0]["reason"] == "cloud",
           "captured New Year period is cloudy")
     warm = lambda **change: modis.temperature(AQUA_LST, "A2026337", {**WARM, **change}, 171.75)[0]
@@ -224,6 +225,11 @@ def fixture_checks():
     years = json.loads(out)["results"][0]["years"]
     check([(y["from_date"], y["to_date"]) for y in years][1] == ("2024-12-05", "2025-01-05") and years[1]["readings"], "a window can cross New Year")
     check(cli.same_day(date(2024, 2, 29), 2023) == date(2023, 2, 28) and cli.median([3, 1, 2, 10]) == 2.5, "leap day and median")
+    drifted = lambda product, code: dict(WARM, Day_view_time=80 if code > "A2026000" else 100)
+    argv = ("same-weeks", "--to", "2026-10-31", "--from-year", "2023", "--measure", "temperature", "--satellite", "terra")
+    row = json.loads(ask(Service(drifted), *argv, "--json")[1])["results"][0]
+    check(row["latest_year"]["average_pass_solar_hour"] == 8 and row["earlier_years"]["average_pass_solar_hour"]["lowest"] == 10
+          and "pass, solar hour 2026: 8.0; earlier years: lowest 10.0" in ask(Service(drifted), *argv)[1], "a drifted pass time stands beside the temperature range")
     text = ask(Service(), "same-weeks", "--to", "2026-10-31", "--from-year", "2024")[1]
     check("earlier years: lowest" in text and "Series ended" in text and "usually covers more than one paddock" in text, "text answer carries the range and the limits")
     text = ask(Service(), "latest", "--to", "2026-12-20", "--measure", "temperature")[1]

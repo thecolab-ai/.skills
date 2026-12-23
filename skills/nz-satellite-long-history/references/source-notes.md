@@ -8,6 +8,8 @@ Last verified: 2026-12-23
   `{product}/dates` lists the periods; `{product}/subset` returns all layers of
   the pixel. The limit is ten periods a request.
 - Products: MODIS Collection 6.1 MOD13Q1, MYD13Q1, MOD11A2 and MYD11A2.
+- Terms: https://earthdata.nasa.gov/earth-observation-data/data-use-policy (linked in
+  the output, never fetched).
 - Rules come from the MOD13 and MOD11 Version 6.1 user guides at
   modis-land.gsfc.nasa.gov/pdf/.
 
@@ -21,7 +23,8 @@ Last verified: 2026-12-23
 
 The second kind names one period but fails the whole request, so the others are
 asked for again without it. On 23 December 2026 the newest Aqua greenness period
-(25 November) was listed but failed at every point tried.
+(25 November) was listed but failed at every point tried, and the one before it
+failed at Lake Taupo. Repeats failed too, so the skill does not retry.
 
 ## Greenness rules
 

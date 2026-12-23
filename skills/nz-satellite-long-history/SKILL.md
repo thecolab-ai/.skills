@@ -52,7 +52,7 @@ python3 skills/nz-satellite-long-history/scripts/cli.py same-weeks --lon 171.761
 Change it with `--to`, `--days` and `--from-year`.
 
 **The source is slow**: one to four seconds for each period. `latest` takes up to
-a minute, `same-weeks` two to four minutes for both satellites, and one
+a minute, `same-weeks` one to four minutes for both satellites, and one
 satellite's full greenness history about ten. `--satellite` halves the wait.
 `scripts/run_skill.py` stops after 60 seconds, so run long requests through
 `scripts/cli.py` directly.
@@ -88,7 +88,9 @@ usable view) or `not_held`. `not_in_archive` lists satellite outages.
   ground, roofs and leaves, on clear days only. Over a lake it is the water.
 - **Do not read a temperature trend across the drift.** Terra has passed earlier
   each year since 2020 and Aqua later since 2021. NASA says this affects how the
-  daily cycle is sampled. Compare `average_pass_solar_hour` between years.
+  daily cycle is sampled. `same-weeks` ranges `average_pass_solar_hour` beside the
+  temperature: if this year's is outside the earlier range, say so and do not call
+  the year hot or cold. In November to December 2026 both satellites' daytime passes were.
 - Never convert greenness to kilograms of feed, cover or growth.
 - The newest period can be listed before the service can read it.
 - NASA's similar VIIRS products stop in 2024 on this service, so they are left out.

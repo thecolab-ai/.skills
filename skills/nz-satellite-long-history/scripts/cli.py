@@ -42,7 +42,7 @@ DRIFT = {
                     "Compare average_pass_solar_hour before reading a trend."),
 }
 EDGE_M = 50
-UNIT = {"ndvi": "NDVI", "evi": "EVI", "surface_temperature_c": "C"}
+UNIT = {"ndvi": "NDVI", "evi": "EVI", "surface_temperature_c": "C", "average_pass_solar_hour": "pass, solar hour"}
 WHY = {"no_data": "no value from the source (water, or no usable view)", "not_held": "the service holds nothing for this period",
        "water": "the pixel is mapped as water", "cloud": "cloud", "snow_or_ice": "snow or ice", "quality_too_low": "quality too low",
        "out_of_range": "value outside the valid range"}
@@ -277,7 +277,8 @@ def same_weeks(args):
         raise InputError("--from-year is after the last year")
     frames = {year: (same_day(end, year) - timedelta(days=args.days - 1), same_day(end, year)) for year in range(end.year, args.from_year - 1, -1)}
     results, windows = [], []
-    keys = ("ndvi", "evi") if args.measure == "greenness" else ("surface_temperature_c",)
+    # The pass time is ranged like a reading, because the drift alone can move a temperature outside the earlier range.
+    keys = ("ndvi", "evi") if args.measure == "greenness" else ("surface_temperature_c", "average_pass_solar_hour")
     digits = 4 if args.measure == "greenness" else 2
     for s in series:
         s.read({c for start, stop in frames.values() for c in wanted(s.product, s.listed, start, stop)})
@@ -366,9 +367,8 @@ def show(result, command):
                     f"lowest {r['lowest']} ({r['lowest_year']}), median {r['median']}, highest {r['highest']} ({r['highest_year']}), {r['years']} years" if r else "no readings"))
             for y in row["years"]:
                 figures = "  ".join(f"{UNIT[k]} {y[k]}" for k in keys) if y["status"] == "reading" else y["status"].replace("_", " ")
-                hours = [r["average_pass_solar_hour"] for r in y["readings"] if r.get("average_pass_solar_hour") is not None]
                 print(f"  {y['year']}  {figures}  ({len(y['readings'])} readings, {len(y['refused'])} refused)"
-                      + (f"  pass {median(hours):.1f} h solar" if hours else "") + ("  INCOMPLETE" if y["incomplete"] else ""))
+                      + ("  INCOMPLETE" if y["incomplete"] else ""))
     else:
         for w in meta["checked"]:
             print(f"\n{w['satellite']} {w['product']}")
