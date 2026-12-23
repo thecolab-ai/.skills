@@ -65,13 +65,14 @@ def nz_today():
 
 
 def area_of(args):
-    """Returns (search box, project function, description). The box is MARGIN wider all round, because the
+    """Returns ((search box, centre, corners), project function, description). The box is MARGIN wider all round, because the
     catalogue's footprints do not match the pixels, and is rounded so that it does not give the area away."""
     if args.boundary:
         if args.lon is not None or args.lat is not None or args.radius is not None:
             raise InputError("use either --boundary, or --lon and --lat with an optional --radius")
         shape = boundary.load(args.boundary)
         described = {"type": "boundary"}
+        corners = [p for rings in shape for p in rings[0]]
         west, south, east, north = boundary.bounds(shape)
         if west < 0 < east:
             raise InputError("the boundary crosses the 180 degree line; split it there")
@@ -88,6 +89,7 @@ def area_of(args):
         reach = radius / 111000
         wide = reach / math.cos(math.radians(lat))
         west, south, east, north = lon - wide, lat - reach, lon + wide, lat + reach
+        corners = [(lon, lat), (west, lat), (east, lat), (lon, south), (lon, north)]
 
         def project(zone):
             return boundary.circle(*radar.utm(lon, lat, zone), radius)
@@ -103,11 +105,13 @@ def area_of(args):
     if (east - west) * (north - south) > 4 * MAX_HA * 10000:
         raise InputError("the parts of this boundary are too far apart; check them separately")
     described["area_ha"] = round(hectares, 2)
-    return (box, centre), project, described
+    return (box, centre, corners), project, described
 
 
-def find(place, start, end, orbit):
-    """The satellite passes over New Zealand days start to end inclusive, newest first, and the search facts."""
+def find(place, start, end, args):
+    """The satellite passes over New Zealand days start to end inclusive, newest first, the search facts, and
+    what ASF's index lists for the same days, to check them against."""
+    orbit = args.orbit
     utc = lambda day: datetime.combine(day, time(), radar.NZ).astimezone(timezone.utc)
     stop = utc(end + timedelta(days=1)) - timedelta(seconds=1)
     stamp = "%Y-%m-%dT%H:%M:%SZ"
@@ -115,7 +119,39 @@ def find(place, start, end, orbit):
     groups = radar.passes(items, place[1])
     facts = {"from_date": start.isoformat(), "to_date": end.isoformat(), "images_in_catalogue": len(items), "passes_in_catalogue": len(groups),
              "orbits_in_catalogue": [{"relative_orbit": o, "orbit_direction": d, "passes": len(g)} for (o, d), g in radar.by_orbit(groups).items()]}
-    return [g for g in groups if orbit in (None, g[0]["orbit"][0])], facts
+    return [g for g in groups if orbit in (None, g[0]["orbit"][0])], facts, look_up(place, utc(start).strftime(stamp), stop.strftime(stamp), args)
+
+
+def look_up(place, start, end, args):
+    """ASF's list of the passes over the area: {"images": [...], "facts": how the check went}."""
+    refusal = getattr(args, "index_refusal", None)
+    if refusal:  # the index asked us to stop, so do not ask again for the other years
+        return {"images": [], "facts": {**radar.INDEX, "status": "could_not_check", **describe(refusal), "requested": False}}
+    try:
+        images = [i for i in radar.listed(place[0], place[2], start, end) if args.orbit in (None, i["orbit"][0])]
+    except radar.SourceError as exc:
+        args.index_refusal = exc if exc.limited else None
+        return {"images": [], "facts": {**radar.INDEX, "status": "could_not_check", **describe(exc)}}
+    return {"images": images, "facts": {**radar.INDEX, "status": "checked", "passes_listed": len({(i["satellite"], i["pass"]) for i in images})}}
+
+
+def check_index(found, groups, index, orbit=None, only_newer=False):
+    """Name the passes that Microsoft's copy lacks; they count as not checked. only_newer: passes missing from
+    before the reading that was found do not matter."""
+    facts = found["pass_index"] = dict(index["facts"])
+    if facts["status"] == "checked":
+        missing = radar.not_held([i for i in index["images"] if orbit in (None, i["orbit"])], groups, found["refused"])
+        if only_newer and found["readings"]:
+            # The index gives the start of an image and the catalogue its middle, seconds apart.
+            newest = datetime.fromisoformat(found["readings"][0]["acquired_at"].replace("Z", "+00:00"))
+            missing = [m for m in missing if datetime.fromisoformat(m["acquired_at"].replace("Z", "+00:00")) > newest]
+        facts["status"] = "passes_missing" if missing else "none_missing"
+        found["passes_not_held"] = missing
+    if facts["status"] != "none_missing":
+        found["partial"] = True
+    if facts["status"] != "none_missing" or found["passes_unreadable"] or found["stopped_early"]:
+        found["status"] = "partial"
+    return found
 
 
 def gaps(found):
@@ -130,12 +166,22 @@ def gaps(found):
         out.append(f"{found['passes_unchecked']} older pass(es) were not checked because the source asked us to stop: {with_wait(found['stopped_by'])}")
     elif found["stopped_early"]:
         out.append(f"{found['passes_unchecked']} older pass(es) were not checked: at most {radar.MAX_PASSES} are read for one question")
+    missing = found.get("passes_not_held", [])
+    for reasons, words in (((radar.NOT_HELD, radar.SLICE_NOT_HELD), "that ASF lists are missing from Microsoft's copy, so they were not read"),
+                           ((radar.NOT_YET,), "are too recent and not available from Microsoft yet"),
+                           ((radar.OTHER_MODE,), "were recorded in a radar mode that Microsoft's collection does not hold")):
+        some = [m for m in missing if m["reason"] in reasons]
+        if some:
+            out.append(f"{len(some)} pass(es) {words} (newest {some[0]['nz_date']})")
+    if found.get("pass_index", {}).get("status") == "could_not_check":
+        out.append(f"completeness could not be confirmed, because ASF's list of passes could not be read: {with_wait(found['pass_index'])}")
     return out
 
 
 def finish(results, readings, described, args, extra):
     newest = max((r["acquired_at"] for r in readings), default=None)
-    meta = {**source_meta(newest), "area": described, "min_valid_share": args.min_valid, "units": UNITS, "limits": LIMITS, **extra}
+    meta = {**source_meta(newest), "area": described, "min_valid_share": args.min_valid, "units": UNITS, "limits": LIMITS,
+            "checked_against": radar.INDEX, **extra}
     years = sorted({r["acquired_at"][:4] for r in readings})
     if years:
         meta["attribution"] = f"Contains modified Copernicus Sentinel data {', '.join(years)}, processed by Microsoft and Catalyst"
@@ -156,13 +202,16 @@ def latest(args):
     end = args.to or nz_today()
     start = end - timedelta(days=args.days - 1)
     check_period(start, end)
-    groups, facts = find(place, start, end, args.orbit)
-    result = {**facts, **radar.scan(groups, project, args.min_valid, 1)}
+    groups, facts, index = find(place, start, end, args)
+    result = {**facts, **check_index(radar.scan(groups, project, args.min_valid, 1), groups, index, only_newer=True)}
     readings = result.pop("readings")
     for reading in readings:
         reading["days_before_end_date"] = (end - date.fromisoformat(reading["nz_date"])).days
     if readings and gaps(result):
-        result["warning"] = f"A newer pass could not be used, so this may not be the latest view: {'; '.join(gaps(result))}."
+        # When only the index failed, whether a newer pass exists is not known.
+        unread = [g for g in gaps(result) if not g.startswith("completeness")]
+        lead = "A newer pass exists that could not be read, so this" if result.get("passes_not_held") else "A newer pass could not be used, so this" if unread else "This"
+        result["warning"] = f"{lead} may not be the latest view: {'; '.join(gaps(result))}."
     if readings:  # older passes are irrelevant once one is found
         result.pop("passes_unchecked")
         result.pop("stopped_early")
@@ -174,8 +223,8 @@ def history(args):
     check_period(args.start, args.to)
     if (args.to - args.start).days > 400:
         raise InputError("history covers up to 400 days at a time")
-    groups, facts = find(place, args.start, args.to, args.orbit)
-    result = {**facts, **radar.scan(groups, project, args.min_valid, args.limit)}
+    groups, facts, index = find(place, args.start, args.to, args)
+    result = {**facts, **check_index(radar.scan(groups, project, args.min_valid, args.limit), groups, index)}
     readings = result.pop("readings")
     result["truncated"] = result["passes_unchecked"] > 0
     if result["truncated"]:
@@ -215,26 +264,30 @@ def compare_years(args):
         start = stop - timedelta(days=args.days - 1)
         window = {"year": stop.year, "from_date": start.isoformat(), "to_date": stop.isoformat()}
         if start < FIRST_DAY:
-            windows.append((window, {"status": "before_first_date", "readings": []}, {}))
+            windows.append((window, {"status": "before_first_date", "readings": []}, {}, None))
         elif limited:
-            windows.append((window, unasked(), {}))
+            windows.append((window, unasked(), {}, None))
         else:
             try:
-                groups, _ = find(place, start, stop, args.orbit)
-                windows.append((window, None, radar.by_orbit(groups)))
+                groups, _, index = find(place, start, stop, args)
+                windows.append((window, None, radar.by_orbit(groups), index))
             except radar.SourceError as exc:
                 failures.append((str(stop.year), exc))
                 limited = exc if exc.limited else None
-                windows.append((window, refuse(exc), {}))
+                windows.append((window, refuse(exc), {}, None))
     rows, everything = [], []
-    for orbit in sorted({o for _, _, groups in windows for o in groups}):
+    seen = {o for _, _, groups, _ in windows for o in groups}
+    for _, _, groups, index in windows:  # an orbit the copy lacks altogether still gets its row
+        seen |= {(m["relative_orbit"], m["orbit_direction"]) for m in radar.not_held(index["images"], [g for some in groups.values() for g in some])} if index else set()
+    for orbit in sorted(seen):
         years = []
-        for window, trouble, groups in windows:
+        for window, trouble, groups, index in windows:
             if trouble or limited:
                 years.append({**window, **(trouble or unasked())})
                 continue
             try:
-                found = radar.scan(groups.get(orbit, []), project, args.min_valid, args.limit)
+                mine = groups.get(orbit, [])
+                found = check_index(radar.scan(mine, project, args.min_valid, args.limit), mine, index, orbit)
             except radar.SourceError as exc:
                 if exc.code == 2:
                     raise
@@ -262,8 +315,9 @@ def compare_years(args):
         raise radar.SourceError(f"no year could be checked: {message}", code, retry_after, meta={
             **ranked(failures)[0][1].meta, "not_checked": [{"what": name, **exc.meta, **describe(exc)} for name, exc in ranked(failures)]})
     return finish(rows, everything, described, args, {
-        "windows": [{**window, "status": trouble["status"] if trouble else "searched"} for window, trouble, _ in windows],
-        "partial": bool(failures or limited) or any(y.get("partial") for row in rows for y in row["years"]),
+        "windows": [{**window, "status": trouble["status"] if trouble else "searched", **({"pass_index": index["facts"]} if index else {})}
+                    for window, trouble, _, index in windows],
+        "partial": bool(failures or limited) or any(index and index["facts"]["status"] == "could_not_check" for _, _, _, index in windows) or any(y.get("partial") for row in rows for y in row["years"]),
         "comparison": "Each year averages, in linear power, up to --limit of its newest readings from one relative orbit in the same calendar window. "
                       "change_db_from_latest_year is that year minus the latest year. Never compare across orbits."})
 
@@ -311,12 +365,22 @@ def not_used(r):
             + (f"  {with_wait(r['failure'])}" if "failure" in r else ""))
 
 
+def missing(m):
+    words = {radar.NOT_HELD: "ASF lists it, but Microsoft's copy does not hold it", radar.NOT_YET: "too recent, not available from Microsoft yet",
+             radar.SLICE_NOT_HELD: "ASF lists an image of this pass over the area, but Microsoft's copy only holds a neighbouring one",
+             radar.OTHER_MODE: f"recorded in radar mode {m['mode']}, which Microsoft's collection does not hold"}
+    return f"not checked: {m['nz_date']}  {m['satellite']} orbit {m['relative_orbit']} {m['orbit_direction']}  {words[m['reason']]}"
+
+
 def show(result, command):
     meta = result["meta"]
     print(f"Area {meta['area']['area_ha']} ha, Sentinel-1 terrain-corrected gamma nought, 10 m pixels")
     if command == "compare-years":
         if not result["results"]:
             print("No radar images: " + "; ".join(f"{w['from_date']} to {w['to_date']} {w['status'].replace('_', ' ')}" for w in meta["windows"]))
+            for w in meta["windows"]:
+                if w.get("pass_index", {}).get("status") == "could_not_check":
+                    print(f"INCOMPLETE, {w['from_date']} to {w['to_date']}: completeness could not be confirmed, because ASF's list of passes could not be read: {with_wait(w['pass_index'])}")
         for row in result["results"]:
             print(f"Orbit {row['relative_orbit']} {row['orbit_direction']}")
             for y in row["years"]:
@@ -332,6 +396,8 @@ def show(result, command):
                     print("    " + line(r))
                 for r in y.get("refused", []):
                     print("    " + not_used(r))
+                for m in y.get("passes_not_held", []):
+                    print("    " + missing(m))
                 if "refused" in y and gaps(y):
                     print(f"    INCOMPLETE, so this year may miss readings: {'; '.join(gaps(y))}")
     else:
@@ -347,8 +413,13 @@ def show(result, command):
                 print("Orbits seen here: " + ", ".join(f"{o['relative_orbit']} {o['orbit_direction']} ({o['passes']})" for o in meta["orbits_in_catalogue"]))
         for r in meta["refused"]:
             print("  " + not_used(r))
+        for m in meta.get("passes_not_held", []):
+            print("  " + missing(m))
+        if not result["results"] and gaps(meta):
+            print(f"INCOMPLETE: {'; '.join(gaps(meta))}.")
         for words in filter(None, [meta.get("grouping"), meta.get("warning")]):
             print(words)
+    print(f"Passes are checked against {meta['checked_against']['publisher']}: {meta['checked_against']['source_url']}")
     print(f"{meta['limits']}\nSource: {meta['source_url']}  {meta['licence']}  {meta.get('attribution', '')}  Retrieved {meta['retrieved_at']}")
 
 

@@ -13,6 +13,7 @@ import sys
 import tempfile
 import tracemalloc
 import urllib.error
+import urllib.parse
 import zlib
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -72,6 +73,13 @@ def item(day="2026-12-13", platform="sentinel-1d", orbit=73, state="descending",
             "properties": {"datetime": f"{day}T17:31:07.728283Z", "platform": platform, "sat:relative_orbit": orbit,
                            "sat:orbit_state": state, "sat:absolute_orbit": absolute},
             "assets": {b: {"href": f"https://{radar.IMAGE_HOST}/{day}-{orbit}-{name}-{b}.tif"} for b in bands}}
+
+
+def entry(day="2026-12-13", platform="Sentinel-1D", orbit=73, state="DESCENDING", absolute=1, mode="IW", start="17:30:55", stop="17:31:20", ring=None):
+    """A record in the form of ASF's index."""
+    return {"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [ring or [[171, -45], [173, -45], [173, -43], [171, -43], [171, -45]]]},
+            "properties": {"platform": platform, "pathNumber": orbit, "orbit": absolute, "flightDirection": state, "beamModeType": mode,
+                           "sceneName": f"S1{platform[-1]}_{mode}_{day}T{start}", "startTime": f"{day}T{start}Z", "stopTime": f"{day}T{stop}Z"}}
 
 
 def fixture_checks():
@@ -331,8 +339,20 @@ def fixture_checks():
 
     asked = []
 
-    def ask(rule, records, *argv):
-        """Run a command against made-up images. Returns the JSON answer and the text answer."""
+    held = lambda i: entry(i["properties"]["datetime"][:10], "Sentinel-1" + i["properties"]["platform"][-1].upper(), i["properties"]["sat:relative_orbit"],
+                           i["properties"]["sat:orbit_state"].upper(), i["properties"]["sat:absolute_orbit"])
+    index_calls = []
+
+    def ask(rule, records, *argv, listing=()):
+        """Run a command against made-up images. Returns the JSON answer and the text answer.
+        ASF's index lists every image held, and listing besides. An exception in its place is what the index request raises."""
+        def index(url, *, data, **_):
+            index_calls.append(url)
+            query = dict(urllib.parse.parse_qsl(data.decode()))
+            if url != radar.INDEX_URL or isinstance(listing, Exception):
+                raise listing
+            known = [] if callable(records) else [held(i) for i in records]
+            return {"features": [f for f in [*known, *listing] if query["start"] <= f["properties"]["startTime"] <= query["end"]]}
         def search(box, start, end):
             asked.append((start, end))
             found = records(start) if callable(records) else [i for i in records if start <= i["properties"]["datetime"] <= end]
@@ -342,7 +362,8 @@ def fixture_checks():
         texts = []
         for extra in (["--json"], []):
             out, err = io.StringIO(), io.StringIO()
-            with images(rule), patch.object(radar, "search", side_effect=search), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            with images(rule), patch.object(radar, "search", side_effect=search), patch.object(radar.nzfetch, "fetch_json", side_effect=index), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 code = cli.main([argv[0], *place, *argv[1:], *extra])
             texts.append(out.getvalue() + err.getvalue())
         return code, json.loads(texts[0]), texts[1]
@@ -390,6 +411,81 @@ def fixture_checks():
     check(code == 5 and len(data["meta"]["not_checked"]) == 2 and data["error"]["type"] == "upstream_unavailable", "no year readable is an error, not empty years")
     code, data, text = ask(level, season, "compare-years", "--to", "2019-03-20", "--years", "1")
     check([w["status"] for w in data["meta"]["windows"]] == ["searched", "before_first_date"] and "before first date" in text, "years before the first usable image are named")
+
+    # Microsoft's copy has holes. Regression: a pass it lacks was never mentioned and the answer looked complete.
+    complete = lambda meta: (meta["status"], meta["partial"], meta["passes_not_held"], meta["pass_index"]["status"]) == ("ok", False, [], "none_missing")
+    code, data, text = ask(level, season, *autumn)
+    check(complete(data["meta"]) and data["meta"]["pass_index"]["passes_listed"] == 3 and "warning" not in data["meta"] and "INCOMPLETE" not in text and "not checked" not in text
+          and "alaska.edu" in data["meta"]["checked_against"]["source_url"] and "Alaska Satellite Facility" in text, "a period with no pass missing stays complete, and names the index")
+    lost = [entry("2026-12-05", "Sentinel-1C", 146, absolute=77), entry("2026-11-27", absolute=78)]
+    with patch.object(radar, "DELIVERY", timedelta(days=-9999)):  # as if long ago
+        code, data, text = ask(level, season, *autumn, listing=lost)
+        check([(m["nz_date"], m["satellite"], m["relative_orbit"], m["orbit_direction"], m["reason"]) for m in data["meta"]["passes_not_held"]]
+              == [("2026-12-06", "Sentinel-1C", 146, "descending", "not_in_microsoft_copy"), ("2026-11-28", "Sentinel-1D", 73, "descending", "not_in_microsoft_copy")]
+              and (data["meta"]["status"], data["meta"]["partial"], len(data["results"])) == ("partial", True, 2), "history names each pass the copy lacks, and is partial")
+        check("not checked: 2026-12-06  Sentinel-1C orbit 146 descending  ASF lists it" in text and "INCOMPLETE" in text and "2 pass(es) that ASF lists are missing" in data["meta"]["warning"],
+              "the text names them too")
+        code, data, text = ask(level, season, *autumn, "--orbit", "125", listing=lost)
+        check(complete(data["meta"]), "a pass on an orbit that was not asked for is not missing")
+        code, data, text = ask(level, season[1:], "latest", *until, listing=[*lost, entry(absolute=4)])
+        check([m["nz_date"] for m in data["meta"]["passes_not_held"]] == ["2026-12-14"] and data["meta"]["status"] == "partial" and data["results"][0]["nz_date"] == "2026-12-12"
+              and "A newer pass exists that could not be read" in data["meta"]["warning"] and data["meta"]["warning"] in text, "latest names only the newer pass it lacks, and says it exists")
+        code, data, text = ask(level, season, "latest", *until, listing=lost)
+        check(complete(data["meta"]) and "warning" not in data["meta"], "passes missing from before the latest reading do not matter to it")
+        code, data, text = ask(level, [], "latest", *until, listing=lost)
+        check(data["results"] == [] and data["meta"]["status"] == "partial" and "INCOMPLETE" in text and "holds no matching images" not in text, "a catalogue without images is not called empty when passes are missing")
+        code, data, text = ask(level, season + [item("2025-12-12", "sentinel-1a", 73, absolute=1)], "compare-years", *until, "--years", "1",
+                               listing=[entry("2025-12-05", "Sentinel-1A", 146, absolute=79), entry("2025-11-30", "Sentinel-1A", 73, absolute=80)])
+        rows = {row["relative_orbit"]: row["years"] for row in data["results"]}
+        check(data["meta"]["partial"] and [y["status"] for y in rows[73]] == ["ok", "partial"] and rows[73][1]["passes_not_held"][0]["nz_date"] == "2025-12-01"
+              and [y["status"] for y in rows[146]] == ["no_images", "partial"] and [y["status"] for y in rows[125]] == ["ok", "no_images"]
+              and "INCOMPLETE" in text and "not checked: 2025-12-06  Sentinel-1A orbit 146" in text, "compare-years names a missing pass in its own year and orbit, also when the copy lacks the whole orbit")
+        # The copy holds a pass, but only the slice beside the one over the paddock.
+        beside = [entry(absolute=4, start="17:31:20", stop="17:31:45")]
+        groups = radar.passes(season[:1], SPOT)
+        corners = cli.area_of(cli.parser().parse_args(["latest", *place]))[0][2]
+        refused = [{"reason": "outside_image", "images": [groups[0][0]["id"]]}]
+
+        def lacking(refused, *features):
+            with replies({"features": list(features)}):
+                return [m["reason"] for m in radar.not_held(radar.listed([171.69, -43.96, 171.81, -43.84], corners, "a", "b"), groups, refused)]
+        check(lacking(refused, *beside) == ["image_over_area_not_in_microsoft_copy"], "a pass held only as a neighbouring image is named")
+        check(lacking([], *beside) == lacking(refused, entry(absolute=4)) == lacking([{**refused[0], "reason": "unusable_values"}], *beside) == [], "a pass that was read, or whose image over the area is held, is not")
+        far = [[171, -43.85], [173, -43.85], [173, -42], [171, -42], [171, -43.85]]
+        check(lacking([], entry(absolute=9, ring=far)) == [] and lacking([], entry(absolute=9, ring=[[a, b - .051] for a, b in far])) == ["not_in_microsoft_copy"],
+              "only a footprint that reaches the area counts, although the search goes 5 km wider")
+        check(lacking([], entry(absolute=9, mode="S6")) == ["other_radar_mode"], "a pass in another radar mode is named as that")
+        across = [[177, -45], [-179, -45], [-179, -43], [177, -43], [177, -45]]
+        with replies({"features": [entry(absolute=9, ring=across)]}, {"features": [entry(absolute=9, ring=across)]}):
+            check([len(radar.listed([0, 0, 1, 1], [(lon, -44)], "a", "b")) for lon in (179.5, 171.75)] == [1, 0], "a footprint across the 180 degree line is placed rightly")
+    day = lambda back: (datetime.now(timezone.utc) - timedelta(days=back)).date().isoformat()
+    with replies({"features": [entry(day(3), absolute=91), entry(day(20), absolute=90)]}):
+        fresh = radar.not_held(radar.listed([0, 0, 1, 1], [SPOT], "a", "b"), [])
+    check([m["reason"] for m in fresh] == ["not_available_yet", "not_in_microsoft_copy"], "a recent pass is not available yet, an older one is missing")
+    check("not available from Microsoft yet" in cli.missing(fresh[0]) and "does not hold" not in cli.missing(fresh[0]), "normal delivery time is not worded as a hole")
+
+    # The index cannot be read: the readings stay, but nothing claims to be complete.
+    radar.nzfetch.forget_wait()  # left by the made-up replies above
+    for refusal, wait in ((radar.nzfetch.FetchError("HTTP 503 from asf"), "417"), (radar.nzfetch.RateLimited("HTTP 429"), "417"), (radar.nzfetch.FetchError("invalid JSON from asf"), None)):
+        refusal.retry_after = wait
+        for argv in (autumn, ("latest", *until), ("compare-years", *until, "--years", "1")):
+            index_calls.clear()
+            code, data, text = ask(level, season, *argv, listing=refusal)
+            meta = data["meta"]
+            state = meta["windows"][0] if argv[0] == "compare-years" else meta
+            check(code == 0 and data["results"] and meta["partial"] and state["pass_index"]["status"] == "could_not_check" and "passes_not_held" not in meta
+                  and "completeness could not be confirmed" in text and (argv[0] == "compare-years" or meta["status"] == "partial" and "could not be confirmed" in meta["warning"]
+                  and "pass exists" not in meta["warning"]), f"{argv[0]} still answers when the index cannot be read, and does not claim to be complete")
+            check(state["pass_index"].get("retry_after") == wait and (not wait or f"retry after: {wait}" in text), "the wait the index asks for is passed on")
+            if argv[0] == "compare-years":  # asked twice: for the JSON and the text answer
+                check(len(index_calls) == (2 if isinstance(refusal, radar.nzfetch.RateLimited) or wait else 4), "after a request to wait the index is not asked again")
+    code, data, text = ask(level, [], "compare-years", *until, "--years", "1", listing=refusal)
+    check(data["results"] == [] and data["meta"]["partial"] and text.count("completeness could not be confirmed") == 2, "no images and no index is not an empty answer")
+    spoilt = entry()
+    del spoilt["properties"]["orbit"]
+    for reply in ({"error": "x"}, {"features": [spoilt]}, {"features": [entry(platform="Sentinel-1")]}, {"features": [entry()] * radar.INDEX_LIMIT}):
+        with replies(reply):
+            fails(lambda: radar.listed([0, 0, 1, 1], [SPOT], "a", "b"), 6, "a changed or cut index reply is an error, not a list with nothing missing")
     return passed
 
 

@@ -1,11 +1,15 @@
 """Read Landsat 8 and 9 surface reflectance for one paddock from NASA's harmonised HLS files. Stdlib only.
 
 The files sit in a public store that asks for an anonymous read token. The token is free to
-anyone and is not a secret, but it is kept out of every answer and error message."""
+anyone and is not a secret, but it is kept out of every answer and error message.
+
+The store is Microsoft's copy of NASA's set, and it has holes. NASA's own public index says
+which passes there should be, so that a hole is reported and not taken for "no image"."""
 from __future__ import annotations
 
 import json
 import re
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 import boundary
@@ -18,6 +22,13 @@ TOKEN_URL = f"{API}/sas/v1/token/hls2-l30"
 ITEM_URL = f"{API}/stac/v1/collections/hls2-l30/items/"
 SEARCH_HOST = "planetarycomputer.microsoft.com"
 IMAGE_HOST = "hls2euwest.blob.core.windows.net"
+INDEX_URL = "https://cmr.earthdata.nasa.gov/search/granules.umm_json"
+INDEX_HOST = "cmr.earthdata.nasa.gov"
+INDEX = {"publisher": "NASA Common Metadata Repository (CMR), collection HLSL30 v2.0", "source_url": INDEX_URL}
+INDEX_PAGE = 2000  # the most the index gives at once; 400 days over one point is under 200
+SAME_PASS = timedelta(minutes=5)  # map tiles of one pass are seconds apart, and the next orbit is 99 minutes later
+DELIVERY = timedelta(days=14)  # files normally arrive in 1 to 3 days, and stragglers within 9
+NOT_HELD, NOT_YET, TILE_NOT_HELD = "not_in_microsoft_copy", "not_available_yet", "map_tile_not_in_microsoft_copy"
 PIXEL = 30
 PAGE = 100
 MAX_PAGES = 5
@@ -80,6 +91,51 @@ def search(lon, lat, start, end):
         if not body:
             return items
     raise SourceError(f"Image search returned more than {len(items)} images; use a shorter period", 6, url=SEARCH_URL)
+
+
+def listed(lon, lat, start, end):
+    """Every Landsat image NASA's own index lists over a point between two UTC times."""
+    query = {"short_name": "HLSL30", "version": "2.0", "point": f"{lon},{lat}", "temporal": f"{start},{end}", "page_size": INDEX_PAGE}
+    page = sentinel._fetch(nzfetch.fetch_json, INDEX_URL, data=urllib.parse.urlencode(query).encode(), allowed_hosts={INDEX_HOST})
+    try:
+        images = []
+        for entry in page["items"]:
+            facts = entry["umm"]
+            acquired_at = facts["TemporalExtent"]["RangeDateTime"]["BeginningDateTime"]
+            taken = datetime.fromisoformat(acquired_at.replace("Z", "+00:00"))
+            platform = facts["Platforms"][0]["ShortName"].lower()
+            if taken.tzinfo is None or platform not in ("landsat-8", "landsat-9"):
+                raise ValueError("time zone or satellite")
+            cloud = next((a["Values"][0] for a in facts.get("AdditionalAttributes", []) if a["Name"] == "CLOUD_COVERAGE"), None)
+            images.append({"id": facts["GranuleUR"], "tile": ".".join(facts["GranuleUR"].split(".")[2:4]), "taken": taken,
+                           "acquired_at": acquired_at, "platform": platform, "cloud": cloud and float(cloud)})
+        if page["hits"] != len(images):
+            raise ValueError("count")
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        raise SourceError("Source schema error: unexpected reply from NASA's image index", url=INDEX_URL) from None
+    return images
+
+
+def not_held(images, groups, refused):
+    """The listed passes that Microsoft's copy lacks, newest first.
+
+    Passes are matched by the moment they were taken. One pass has several map tiles, and the copy names the
+    wrong satellite for some, so neither image names nor satellites settle it. A pass that was held but turned
+    down for showing only part of the area is also named when a further map tile of it is lacking."""
+    same = lambda a, b: abs(a - b) <= SAME_PASS
+    held = [scene for group in groups for scene in group]
+    cut = [datetime.fromisoformat(r["acquired_at"].replace("Z", "+00:00")) for r in refused if r.get("pixels_outside_image")]
+    recent, out = datetime.now(timezone.utc) - DELIVERY, []
+    for image in sorted(images, key=lambda i: (i["taken"], i["id"]), reverse=True):
+        beside = [scene for scene in held if same(scene["taken"], image["taken"])]
+        if out and same(out[-1]["taken"], image["taken"]):
+            continue
+        if beside and (image["tile"] in {scene["tile"] for scene in beside} or not any(same(image["taken"], t) for t in cut)):
+            continue
+        out.append({"nz_date": image["taken"].astimezone(sentinel.NZ).date().isoformat(), "acquired_at": image["acquired_at"],
+                    "satellite": image["platform"], "image": image["id"], "whole_image_cloud_percent": image["cloud"], "taken": image["taken"],
+                    "reason": NOT_YET if image["taken"] > recent else TILE_NOT_HELD if beside else NOT_HELD})
+    return out
 
 
 def describe(item):

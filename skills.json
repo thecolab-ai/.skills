@@ -6149,6 +6149,7 @@
         "sentinel-cogs.s3.us-west-2.amazonaws.com",
         "planetarycomputer.microsoft.com",
         "hls2euwest.blob.core.windows.net",
+        "cmr.earthdata.nasa.gov",
         "sentinels.copernicus.eu",
         "www.earthdata.nasa.gov",
         "doi.org"
@@ -6203,7 +6204,8 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "planetarycomputer.microsoft.com",
-        "sentinel1euwestrtc.blob.core.windows.net"
+        "sentinel1euwestrtc.blob.core.windows.net",
+        "api.daac.asf.alaska.edu"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

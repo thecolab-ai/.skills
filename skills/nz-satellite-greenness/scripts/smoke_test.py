@@ -13,8 +13,9 @@ import sys
 import tempfile
 import tracemalloc
 import urllib.error
+import urllib.parse
 import zlib
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -534,17 +535,35 @@ def landsat_checks(check, fails, circle, images):
     with patch.object(landsat.nzfetch, "fetch_json", return_value=page([1], True)):
         fails(lambda: landsat.search(171, -43, "a", "b"), 6, "a search that never ends is an error, not a short answer")
 
+    def entry(acquired_at, platform="landsat-8", name=None, cloud="3"):
+        """A record in the form of NASA's index."""
+        moment = datetime.fromisoformat(acquired_at.replace("Z", "+00:00"))
+        return {"umm": {"GranuleUR": name or f"HLS.L30.T59GNM.{moment:%Y%jT%H%M%S}.v2.0", "Platforms": [{"ShortName": platform.upper()}],
+                        "TemporalExtent": {"RangeDateTime": {"BeginningDateTime": acquired_at}}, "AdditionalAttributes": [{"Name": "CLOUD_COVERAGE", "Values": [cloud]}]}}
+    listed = lambda *entries: {"hits": len(entries), "items": list(entries)}
+
     # Both sources together.
-    def ask(*argv, first=None, second=None, code=0, judge=landsat.assess):
+    index_calls = []
+
+    def ask(*argv, first=None, second=None, code=0, judge=landsat.assess, listing=(), scenes=(CLEAR_L30["item"], CLOUDY_L30["item"])):
+        """NASA's index lists every image held, and listing besides. An exception in its place is what the index request raises."""
+        def index(url, *, data, **_):
+            index_calls.append(url)
+            start, end = dict(urllib.parse.parse_qsl(data.decode()))["temporal"].split(",")
+            if url != landsat.INDEX_URL or isinstance(listing, Exception):
+                raise listing
+            known = [entry(i["properties"]["datetime"], i["properties"]["platform"], i["id"]) for i in scenes]
+            return listed(*[e for e in [*known, *listing] if start <= e["umm"]["TemporalExtent"]["RangeDateTime"]["BeginningDateTime"] <= end])
+
         def searched(items, error):
             return Mock(side_effect=error) if error else Mock(side_effect=lambda lon, lat, start, end: items if start.startswith("2026") else [])
         one = searched([GOOD["item"], CLAMPED["item"]], first)
-        two = searched([CLEAR_L30["item"], CLOUDY_L30["item"]], second)
+        two = searched(list(scenes), second)
         texts = []
         for extra in (["--json"], []):
             out, err = io.StringIO(), io.StringIO()
             with files(), patch.object(sentinel, "search", one), patch.object(landsat, "search", two), patch.object(landsat, "assess", judge), \
-                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                    patch.object(landsat.nzfetch, "fetch_json", side_effect=index), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
                 got = cli.main([argv[0], "--lon", "171.75", "--lat", "-43.9", *argv[1:], *extra])
             check(got == code, f"exit {code} for {argv} {extra}")
             texts.append(out.getvalue() + err.getvalue())
@@ -592,6 +611,79 @@ def landsat_checks(check, fails, circle, images):
     ask("history", "--from", "2019-12-01", "--to", "2020-02-01", "--source", "landsat", code=2)
     data, _, calls = ask("history", "--from", "2019-01-01", "--to", "2019-02-01", *both)
     check(calls == 0 and data["meta"]["sources_skipped"][0]["reason"] == "before_catalogue", "years before the Landsat catalogue are named, not silently empty")
+
+    # Microsoft's copy has holes. Regression: a pass it lacks was never mentioned and the answer looked complete.
+    only, season = ("--source", "landsat"), ("history", "--from", "2026-11-10", *until)
+    for argv in (season, ("latest", *until)):
+        data, text, _ = ask(*argv, *only)
+        meta = data["meta"]
+        check((meta["status"], meta["partial"], meta["passes_not_held"], meta["pass_index"]["status"]) == ("clear", False, [], "none_missing")
+              and "INCOMPLETE" not in text and "not checked" not in text and "NASA Common Metadata Repository" in text and "cmr.earthdata" in meta["checked_against"]["source_url"],
+              "a period with no Landsat pass missing stays complete, and names the index")
+    index_calls.clear()
+    data, text, _ = ask(*season)
+    check(not index_calls and not {"partial", "pass_index", "passes_not_held", "checked_against"} & data["meta"].keys() and "NASA" not in text, "Sentinel-2 alone does not ask NASA's index, and its answer is unchanged")
+    lost = [entry("2026-12-14T22:01:00Z", "landsat-9", cloud="0"), entry("2026-11-20T22:14:00Z")]
+    with patch.object(landsat, "DELIVERY", timedelta(days=-9999)):  # as if long ago
+        data, text, _ = ask(*season, *only, listing=lost)
+        meta = data["meta"]
+        check([(m["nz_date"], m["satellite"], m["reason"], m["whole_image_cloud_percent"]) for m in meta["passes_not_held"]]
+              == [("2026-12-15", "landsat-9", "not_in_microsoft_copy", 0), ("2026-11-21", "landsat-8", "not_in_microsoft_copy", 3)]
+              and (meta["status"], meta["partial"], len(data["results"])) == ("partial", True, 1) and "2 Landsat pass(es) that NASA lists are missing" in meta["warning"], "history names each pass the copy lacks, and is partial")
+        check("not checked: 2026-12-15  landsat-9  NASA lists it" in text and "INCOMPLETE" in text, "the text names them too")
+        for chosen in (only, both):
+            data, text, _ = ask("latest", *until, *chosen, listing=lost)
+            check([m["nz_date"] for m in data["meta"]["passes_not_held"]] == ["2026-12-15"] and data["meta"]["status"] == "partial" and data["results"][0]["nz_date"] == "2026-12-11"
+                  and "A newer pass exists that could not be read" in data["meta"]["warning"] and data["meta"]["warning"] in text, "latest names only the newer pass it lacks, and says it exists")
+        data, text, _ = ask("latest", *until, *only, listing=lost[1:])
+        check(data["meta"]["status"] == "clear" and not data["meta"]["partial"] and "warning" not in data["meta"], "passes missing from before the latest view do not matter to it")
+        cloudy = lambda *_: ("cloud_or_shadow", {"pixels": 21, "nz_date": "2026-12-19", "acquired_at": "2026-12-18T22:13:58Z", "image": "x"})
+        data, text, _ = ask(*season, *only, listing=lost, judge=cloudy)
+        check(data["meta"]["status"] == "partial" and "No clear image among those checked; 2 Landsat pass(es)" in text, "cloud on every image that could be read is not cloud on every pass")
+        data, text, _ = ask("compare-years", *until, "--days", "40", "--years", "1", *both, listing=[*lost, entry("2025-12-01T22:14:00Z")])
+        rows = {(r["source"], r["year"]): r for r in data["results"]}
+        check(data["meta"]["partial"] and [rows["landsat", y]["status"] for y in (2026, 2025)] == ["partial"] * 2 and rows["landsat", 2025]["passes_not_held"][0]["nz_date"] == "2025-12-02"
+              and "pass_index" not in rows["sentinel-2", 2025] and "not checked: 2025-12-02  landsat-8" in text and "INCOMPLETE" in text, "compare-years names a missing pass in its own year")
+
+        def lacking(refused, *entries):
+            with patch.object(landsat.nzfetch, "fetch_json", return_value=listed(*entries)):
+                return [m["reason"] for m in landsat.not_held(landsat.listed(171, -43, "a", "b"), landsat.passes(scenes), refused)]
+        scenes = [CLEAR_L30["item"]]
+        taken = CLEAR_L30["item"]["properties"]["datetime"]
+        other_tile = entry(taken[:17] + "20Z", "landsat-9", "HLS.L30.T59GMM.2026344T221420.v2.0")
+        check(lacking([], entry(taken, name=CLEAR_L30["item"]["id"].removesuffix(".v2.0"))) == lacking([], other_tile) == lacking([], entry(taken, "landsat-8")) == [],
+              "a pass held under another name, tile or satellite label is not missing")
+        cut = [{"acquired_at": taken, "pixels_outside_image": 9}]
+        check(lacking(cut, other_tile) == ["map_tile_not_in_microsoft_copy"] and lacking(cut, entry(taken, name=CLEAR_L30["item"]["id"])) == [], "a further tile of a pass whose image was cut off is named")
+        check(lacking([], *[entry(f"2026-12-14T22:01:{s}Z", name=f"HLS.L30.{t}.x.v2.0") for s, t in ((10, "T59GNM"), (34, "T59GMM"))]) == ["not_in_microsoft_copy"], "two tiles of one missing pass are one pass")
+    ago = lambda days: entry((datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ"))
+    with patch.object(landsat.nzfetch, "fetch_json", return_value=listed(ago(20), ago(3))):
+        fresh = landsat.not_held(landsat.listed(171, -43, "a", "b"), [], [])
+    check([m["reason"] for m in fresh] == ["not_available_yet", "not_in_microsoft_copy"], "a recent pass is not available yet, an older one is missing")
+    check("not available from Microsoft yet" in cli.missing_lines({"passes_not_held": fresh[:1]})[0], "normal delivery time is not worded as a hole")
+    index_calls.clear()
+    asked = Mock(return_value=listed())
+    with patch.object(landsat, "search", return_value=[]), patch.object(sentinel, "search", return_value=[]), patch.object(landsat.nzfetch, "fetch_json", asked), contextlib.redirect_stdout(io.StringIO()):
+        cli.main(["history", "--lon", "171.75", "--lat", "-43.9", "--from", "2019-12-01", "--to", "2020-02-01", *both])
+    check("temporal=2019-12-31T11" in asked.call_args.kwargs["data"].decode(), "passes from before the Landsat catalogue are not listed as missing")
+
+    # The index cannot be read: the readings stay, but nothing claims to be complete.
+    landsat.nzfetch.forget_wait()  # left by the made-up replies above
+    for refusal, wait in ((landsat.nzfetch.FetchError("HTTP 503 from cmr"), "417"), (landsat.nzfetch.RateLimited("HTTP 429"), "417"), (landsat.nzfetch.FetchError("invalid JSON from cmr"), None)):
+        refusal.retry_after = wait
+        for argv in (season, ("latest", *until), ("compare-years", *until, "--days", "40", "--years", "1")):
+            index_calls.clear()
+            data, text, _ = ask(*argv, *only, listing=refusal)
+            state = data["results"][0] if argv[0] == "compare-years" else data["meta"]
+            check(data["results"] and data["meta"]["partial"] and state["status"] == "partial" and state["pass_index"]["status"] == "could_not_check" and "passes_not_held" not in state
+                  and "completeness could not be confirmed" in text and "pass exists" not in state.get("warning", ""), f"{argv[0]} still answers when the index cannot be read, and does not claim to be complete")
+            check(state["pass_index"].get("retry_after") == wait and (not wait or f"retry after: {wait}" in text), "the wait the index asks for is passed on")
+            if argv[0] == "compare-years":  # asked twice: for the JSON and the text answer
+                check(len(index_calls) == (2 if wait else 4), "after a request to wait the index is not asked again")
+    unknown, short = entry("2026-12-14T22:01:00Z", "landsat-7"), {**listed(entry("2026-12-14T22:01:00Z")), "hits": 2}
+    for reply in ({"errors": ["x"]}, listed({"umm": {}}), listed(unknown), short):
+        with patch.object(landsat.nzfetch, "fetch_json", return_value=reply):
+            fails(lambda: landsat.listed(171, -43, "a", "b"), 6, "a changed or cut index reply is an error, not a list with nothing missing")
 
 
 def main():

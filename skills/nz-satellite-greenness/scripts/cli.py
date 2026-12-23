@@ -127,18 +127,22 @@ def sources_for(args, point, project, start, end):
     return wanted, skipped
 
 
-def look(point, project, start, end, args, readings, sources):
-    """Search New Zealand days start to end inclusive and check the images."""
+def look(point, project, start, end, args, readings, sources, only_newer=False):
+    """Search New Zealand days start to end inclusive and check the images. only_newer: passes missing from
+    before the reading that was found do not matter."""
     utc = lambda day: datetime.combine(day, time(), sentinel.NZ).astimezone(timezone.utc)
     stop = utc(end + timedelta(days=1)) - timedelta(seconds=1)
     stamp = "%Y-%m-%dT%H:%M:%SZ"
-    images, groups, failures = 0, [], []
+    images, groups, failures, landsat_groups = 0, [], [], None
     for name in sources:
         reader = landsat if name == LANDSAT else sentinel
         try:
             items = reader.search(*point, utc(start).strftime(stamp), stop.strftime(stamp))
-            groups += reader.passes(items)
+            passes = reader.passes(items)
+            groups += passes
             images += len(items)
+            if name == LANDSAT:
+                landsat_groups = passes
         except sentinel.SourceError as exc:
             if len(sources) == 1:
                 raise
@@ -154,7 +158,35 @@ def look(point, project, start, end, args, readings, sources):
         result["sources_not_searched"] = [{"source": name, **exc.meta, **describe(exc)} for name, exc in failures]
         if not result["readings"]:
             result["status"] = "partial"
+    if landsat_groups is not None:
+        first = max(start, date(LANDSAT_FIRST_YEAR, 1, 1))  # earlier years are named in sources_skipped
+        check_index(result, point, utc(first).strftime(stamp), stop.strftime(stamp), landsat_groups, args, only_newer)
+    if LANDSAT in sources:
+        result["partial"] = bool(gaps(result))
+        if result["partial"] and (failures or result.get("passes_not_held") or result.get("pass_index", {}).get("status") == "could_not_check"
+                                  or result["passes_unreadable"] or result["stopped_early"]):
+            result["status"] = "partial"
     return result
+
+
+def check_index(result, point, start, end, groups, args, only_newer):
+    """Compare Microsoft's list of Landsat images with NASA's index, and name what is missing."""
+    refusal = getattr(args, "index_refusal", None)
+    if refusal:  # the index asked us to stop, so do not ask again for the other years
+        result["pass_index"] = {**landsat.INDEX, "status": "could_not_check", **describe(refusal), "requested": False}
+        return
+    try:
+        images = landsat.listed(*point, start, end)
+    except sentinel.SourceError as exc:
+        args.index_refusal = exc if exc.limited else None
+        result["pass_index"] = {**landsat.INDEX, "status": "could_not_check", **describe(exc)}
+        return
+    missing = landsat.not_held(images, groups, result["refused"])
+    if only_newer and result["readings"]:
+        newest = datetime.fromisoformat(result["readings"][0]["acquired_at"].replace("Z", "+00:00"))
+        missing = [m for m in missing if m["taken"] > newest]
+    result["pass_index"] = {**landsat.INDEX, "status": "passes_missing" if missing else "none_missing", "images_listed": len(images)}
+    result["passes_not_held"] = [{k: v for k, v in m.items() if k != "taken"} for m in missing]
 
 
 def all_failed(failures):
@@ -176,6 +208,15 @@ def gaps(found, last=""):
             out.append(f"some {LABEL[stop['source']]} pass(es) were not checked because the source asked us to stop: {with_wait(stop)}")
     elif found["stopped_early"]:
         out.append(f"{found['passes_unchecked']} older pass(es) were not checked: the --max-images cap was reached")
+    missing = found.get("passes_not_held", [])
+    late = [m for m in missing if m["reason"] == landsat.NOT_YET]
+    if len(missing) > len(late):
+        newest = next(m["nz_date"] for m in missing if m not in late)
+        out.append(f"{len(missing) - len(late)} Landsat pass(es) that NASA lists are missing from Microsoft's copy, so they were not checked (newest {newest})")
+    if late:
+        out.append(f"{len(late)} recent Landsat pass(es) are not available from Microsoft yet (newest {late[0]['nz_date']})")
+    if found.get("pass_index", {}).get("status") == "could_not_check":
+        out.append(f"completeness could not be confirmed, because NASA's list of Landsat passes could not be read: {with_wait(found['pass_index'])}")
     return out
 
 
@@ -187,6 +228,8 @@ def finish(results, readings, described, args, extra, skipped=()):
         meta["other_source"] = {"source": LANDSAT, **source_meta(source=LANDSAT)}
     if skipped:
         meta["sources_skipped"] = skipped
+    if args.source != SENTINEL:
+        meta["checked_against"] = landsat.INDEX
     credit, used = [], [r for r in readings if r["satellite"].startswith("landsat")]
     years = sorted({r["acquired_at"][:4] for r in readings if r not in used})
     if years:
@@ -221,12 +264,16 @@ def latest(args):
     start = end - timedelta(days=args.days - 1)
     check_period(start, end, args.source)
     sources, skipped = sources_for(args, point, project, start, end)
-    result = look(point, project, start, end, args, 1, sources)
+    result = look(point, project, start, end, args, 1, sources, only_newer=True)
     readings = result.pop("readings")
     for reading in readings:
         reading["days_before_end_date"] = (end - date.fromisoformat(reading["nz_date"])).days
     if readings and gaps(result):
-        result["warning"] = f"A newer image could not be used, so this may not be the latest clear view: {'; '.join(gaps(result))}."
+        # When only the index failed, whether a newer pass exists is not known.
+        unread = [g for g in gaps(result) if not g.startswith("completeness")]
+        lead = ("A newer pass exists that could not be read, so this" if result.get("passes_not_held")
+                else "A newer image could not be used, so this" if unread else "This")
+        result["warning"] = f"{lead} may not be the latest clear view: {'; '.join(gaps(result))}."
     if readings:  # older passes are irrelevant once one is found
         result.pop("passes_unchecked")
         result.pop("stopped_early")
@@ -355,6 +402,15 @@ def line(r):
             + (f"  (haze flag on {r['high_aerosol_share']:.0%} of pixels)" if r.get("high_aerosol_share", 0) >= .5 else ""))
 
 
+def missing_lines(found):
+    """One line for each pass that Microsoft's copy lacks."""
+    words = {landsat.NOT_HELD: "NASA lists it, but Microsoft's copy does not hold it", landsat.NOT_YET: "too recent, not available from Microsoft yet",
+             landsat.TILE_NOT_HELD: "NASA lists a further map tile that may show the rest of the area, but Microsoft's copy does not hold it"}
+    return [f"  not checked: {m['nz_date']}  {m['satellite']}  {words[m['reason']]}"
+            + (f"  (whole image {m['whole_image_cloud_percent']:.0f}% cloud)" if m["whole_image_cloud_percent"] is not None else "")
+            for m in found.get("passes_not_held", [])]
+
+
 def show(result, command):
     meta = result["meta"]
     print(f"Area {meta['area']['area_ha']} ha")
@@ -365,6 +421,8 @@ def show(result, command):
                   + "".join(f"; {r['nz_date']} {r['reason'].replace('_', ' ')}" for r in row.get("refused", []))))
             for r in row["readings"]:
                 print("  " + line(r))
+            for text in missing_lines(row):
+                print(text)
             if "refused" in row and gaps(row):
                 print(f"  INCOMPLETE, so this year may miss clear views: {'; '.join(gaps(row))}")
     else:
@@ -380,10 +438,14 @@ def show(result, command):
                   + f" from {meta['from_date']} to {meta['to_date']}.")
         for r in meta["refused"]:
             print(f"  not used: {r['nz_date']}  {r['reason'].replace('_', ' ')}  {r['image']}" + "".join(f"  {with_wait(f)}" for f in r.get("failures", [])[:1] if f.get("retry_after")))
+        for text in missing_lines(meta):
+            print(text)
         for note in filter(None, (meta.get("warning"), meta.get("hint"))):
             print(note)
     for s in meta.get("sources_skipped", []):
         print(f"{LABEL[s['source']]} not used: {s['message']}.")
+    if "checked_against" in meta:
+        print(f"Landsat passes are checked against {meta['checked_against']['publisher']}: {meta['checked_against']['source_url']}")
     print(f"{meta['limits']}\nSource: {' and '.join(m['source_url'] for m in (meta, meta.get('other_source')) if m)}  {meta.get('attribution', '')}  Retrieved {meta['retrieved_at']}")
 
 

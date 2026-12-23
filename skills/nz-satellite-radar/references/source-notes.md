@@ -14,6 +14,10 @@ Last verified: 2026-12-23
   account, kept in memory, renewed when it runs out or is refused once, and kept
   out of all output.
 - Images: `https://sentinel1euwestrtc.blob.core.windows.net/`, read by HTTP range.
+- Pass list to check against: `POST https://api.daac.asf.alaska.edu/services/search/param`,
+  the public search of the Alaska Satellite Facility (ASF), no login. It is asked for
+  ground-range images (GRD), which the corrected ones are made from. The image files
+  need an Earthdata login and are not used.
 - The collection's description says "A Planetary Computer account is required to
   retrieve SAS tokens to read the RTC data." Anonymous requests worked on
   2026-12-23. That can change without notice.
@@ -35,6 +39,26 @@ the same pixels. dB is 10 log10 of the mean.
 | Wrong grid for many images from 21 September to 30 December 2024 | 244 of the 459 New Zealand images from 15 September 2024 to 31 January 2025 had an upside-down grid, with corners up to 1.3 km from the file header. Matching a 3 km square against neighbouring dates at one place showed the file headers were right to the pixel | Position comes from the file header only |
 | Footprints up to 1.4 km from the real pixels | Measured at 18 slice edges from 2018 to 2026 | The search reaches 0.05 degrees past the area |
 | Satellite names in two spellings | `SENTINEL-1A` and `sentinel-1a` | Treated as the same |
+
+## Holes in Microsoft's copy
+
+Compared with ASF on 2026-12-23, by a separate script, at eight places from 2019 to
+2026: 4,691 passes listed, 203 not held. Holes are in every year, with most in 2024
+and in April and May 2026.
+
+- A pass is one satellite and absolute orbit number. The names differ at the end
+  (ASF's four-character code, Microsoft's `rtc`), so they are not compared.
+- Sometimes the pass is held but the slice over the area is not: four cases at eight
+  places, one at 175.6, -37.9 on 17 January 2026. This is checked when the images held
+  show too little of the area, by whether one falls within the times of the listed slice.
+- A listed slice counts only if its outline reaches the centre or an edge point of the
+  circle, or a corner of the boundary. The search box is wider, and rounded.
+- Files from the latest 75 days arrived within a day of the pass, but for a few that
+  took 6 to 12 days. Absent passes under 14 days old are `not_available_yet`.
+- Over the Chatham Islands ASF lists stripmap passes (mode S6), about 29 a year in 2026.
+  Microsoft's collection only has the wide mode (IW).
+- ASF is not perfect either: two Sentinel-1D passes held by Microsoft in 2026 (orbits
+  2893 and 2922) were not in its list. Such passes are read as usual.
 
 ## Slices
 

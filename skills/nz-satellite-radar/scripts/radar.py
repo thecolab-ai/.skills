@@ -6,6 +6,7 @@ import math
 import pathlib
 import struct
 import sys
+import urllib.parse
 import zlib
 from datetime import datetime, timedelta, timezone
 from itertools import accumulate
@@ -24,6 +25,15 @@ ITEM_URL = "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sent
 SIGN_URL = "https://planetarycomputer.microsoft.com/api/sas/v1/token/sentinel-1-rtc"
 API_HOST = "planetarycomputer.microsoft.com"
 IMAGE_HOST = "sentinel1euwestrtc.blob.core.windows.net"
+# Microsoft's copy has holes. The Alaska Satellite Facility (ASF), NASA's archive of Sentinel-1, lists what was recorded.
+INDEX_URL = "https://api.daac.asf.alaska.edu/services/search/param"
+INDEX_HOST = "api.daac.asf.alaska.edu"
+INDEX = {"publisher": "Alaska Satellite Facility (ASF), NASA's Sentinel-1 archive", "source_url": INDEX_URL}
+INDEX_LIMIT = 2000  # 400 days over one place is under 400 images
+INDEX_LEVELS = "GRD_HD,GRD_HS,GRD_MD,GRD_MS,GRD_FD"  # the ground-range images that the corrected ones are made from
+MODE = "IW"  # the only recording mode in Microsoft's collection
+DELIVERY = timedelta(days=14)  # files normally arrive within a day, and stragglers within 12
+NOT_HELD, NOT_YET, SLICE_NOT_HELD, OTHER_MODE = "not_in_microsoft_copy", "not_available_yet", "image_over_area_not_in_microsoft_copy", "other_radar_mode"
 HEADER_BYTES = 65536
 PIXEL = 10
 TILE_SIDE = 512
@@ -117,6 +127,58 @@ def search(box, start, end):
             return items
         body = step
     raise SourceError(f"Image search found more than {PAGE * MAX_PAGES} images; use a shorter period", 6, url=SEARCH_URL)
+
+
+def listed(box, corners, start, end):
+    """Every radar image ASF lists between two UTC times whose footprint reaches one of the area's corners.
+    Only the wider, rounded box is sent; the area itself is compared here."""
+    west, south, east, north = box
+    query = {"platform": "SENTINEL-1", "processingLevel": INDEX_LEVELS, "start": start, "end": end, "output": "geojson", "maxResults": INDEX_LIMIT,
+             "intersectsWith": f"POLYGON(({west} {south},{east} {south},{east} {north},{west} {north},{west} {south}))"}
+    page = _fetch(nzfetch.fetch_json, INDEX_URL, data=urllib.parse.urlencode(query).encode(), allowed_hosts={INDEX_HOST})
+    # Footprints may cross 180 degrees, so longitudes are taken relative to the area.
+    beside = lambda lon: corners[0][0] + (lon - corners[0][0] + 180) % 360 - 180
+    try:
+        images = []
+        for feature in page["features"]:
+            props, shape = feature["properties"], feature["geometry"]["coordinates"]
+            polygons = [[[(beside(p[0]), p[1]) for p in ring] for ring in rings]
+                        for rings in ([shape] if feature["geometry"]["type"] == "Polygon" else shape)]
+            letter, orbit, absolute = props["platform"].removeprefix("Sentinel-1"), props["pathNumber"], props["orbit"]
+            first, last = (datetime.fromisoformat(props[key].replace("Z", "+00:00")) for key in ("startTime", "stopTime"))
+            direction = props["flightDirection"].lower()
+            if len(letter) != 1 or type(orbit) is not int or type(absolute) is not int or direction not in ("ascending", "descending") \
+                    or first.tzinfo is None or last.tzinfo is None:
+                raise ValueError
+            if any(a <= lon <= b for lon, lat in corners for a, b in boundary.spans(polygons, lat)):
+                images.append({"satellite": f"Sentinel-1{letter}", "pass": absolute, "orbit": (orbit, direction), "mode": props["beamModeType"],
+                               "id": props["sceneName"], "acquired_at": props["startTime"], "taken": first, "ended": last})
+        if len(page["features"]) >= INDEX_LIMIT:
+            raise ValueError
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        raise SourceError("Source schema error: unexpected reply from ASF's image index", url=INDEX_URL) from None
+    return images
+
+
+def not_held(images, groups, refused=()):
+    """The listed passes that Microsoft's copy lacks, newest first.
+
+    A pass is one satellite on one numbered orbit. When the copy holds a pass but its image showed too little of
+    the area, the pass is also named if ASF lists another image of it, over the area, that the copy lacks."""
+    held = {(group[0]["satellite"], group[0]["pass"]): group for group in groups}
+    short = {name for r in refused if r["reason"] in ("outside_image", "no_data_pixels") for name in r["images"]}
+    recent, out = datetime.now(timezone.utc) - DELIVERY, {}
+    for image in sorted(images, key=lambda i: (i["taken"], i["id"]), reverse=True):
+        key = image["satellite"], image["pass"]
+        group = held.get(key)
+        if key in out or group and (not short & {s["id"] for s in group} or any(image["taken"] <= s["taken"] <= image["ended"] for s in group)):
+            continue
+        nz = image["taken"].astimezone(NZ)
+        out[key] = {"nz_date": nz.date().isoformat(), "nz_time": nz.strftime("%H:%M"), "acquired_at": image["acquired_at"],
+                    "satellite": image["satellite"], "relative_orbit": image["orbit"][0], "orbit_direction": image["orbit"][1],
+                    "mode": image["mode"], "image": image["id"],
+                    "reason": OTHER_MODE if image["mode"] != MODE else NOT_YET if image["taken"] > recent else SLICE_NOT_HELD if group else NOT_HELD}
+    return list(out.values())
 
 
 def describe(item, centre):

@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a"
-  thecolab.allowed_domains: "earth-search.aws.element84.com,sentinel-cogs.s3.us-west-2.amazonaws.com,planetarycomputer.microsoft.com,hls2euwest.blob.core.windows.net,sentinels.copernicus.eu,www.earthdata.nasa.gov,doi.org"
+  thecolab.allowed_domains: "earth-search.aws.element84.com,sentinel-cogs.s3.us-west-2.amazonaws.com,planetarycomputer.microsoft.com,hls2euwest.blob.core.windows.net,cmr.earthdata.nasa.gov,sentinels.copernicus.eu,www.earthdata.nasa.gov,doi.org"
   thecolab.last_verified: "2026-12-23"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
@@ -64,6 +64,32 @@ python3 skills/nz-satellite-greenness/scripts/cli.py compare-years --lon 175.6 -
 - With `all`, if one source is down the other still answers. `meta.warning` and
   `meta.sources_not_searched` (`meta.partial` in `compare-years`) say so.
 
+## Missing Landsat passes
+
+Landsat images are read from Microsoft's copy of NASA's set, and that copy has
+holes: over some places it lacks most passes of March 2026. So with `landsat` or
+`all`, every search is compared with NASA's own public index (CMR), which lists
+images but does not hand them out without a login.
+
+- `meta.passes_not_held` (per year in `compare-years`) names each pass that NASA
+  lists and Microsoft lacks: `nz_date`, `satellite`, `reason`. **They were not
+  checked.** Tell the user the dates. A cloud figure beside one is for the whole
+  image, not the paddock.
+- `latest` names only those newer than its reading. If there are any, say that
+  a newer pass exists that could not be read; do not call the reading the last view.
+
+| `reason` | Meaning |
+|---|---|
+| `not_in_microsoft_copy` | NASA lists the pass, Microsoft does not hold it |
+| `not_available_yet` | The same, but the pass is under 14 days old: normal delivery can explain it |
+| `map_tile_not_in_microsoft_copy` | The tile that was held shows only part of the area, and a further one is absent |
+
+- `meta.pass_index.status` is `none_missing`, `passes_missing` or
+  `could_not_check`. With the last, the readings are good but nobody knows whether
+  passes are missing: say so. Any `retry_after` is given.
+- A pass from the last few days may not be in NASA's index yet either.
+- Sentinel-2 comes from another host, and its list is not compared with an index.
+
 `scripts/run_skill.py` stops a command after 60 seconds, so run long histories and
 `compare-years` through `scripts/cli.py` directly. `--max-images` counts the
 images of both satellites together, except in `compare-years`.
@@ -82,12 +108,13 @@ allow for that in any timeout.
 
 | Status | Meaning |
 |---|---|
-| `clear` | At least one good reading |
-| `no_clear_image` | Every image was checked and none showed enough of the paddock |
+| `clear` | At least one good reading. With Landsat, also that no listed pass was left out |
+| `no_clear_image` | Every image found was checked and none showed enough of the paddock. With Landsat, also that NASA lists no other pass |
 | `no_usable_image` | A view was clear, but its pixel values could not be trusted |
-| `no_images` | The catalogue holds none for the period |
-| `partial` | None found, but some images were not checked or could not be read |
+| `no_images` | The catalogue holds none for the period. With Landsat, NASA lists none either |
+| `partial` | Some passes were missing, not checked or could not be read. With Landsat there may still be readings, and they are good |
 
+- With `landsat` or `all`, `meta.partial` is true whenever a pass may be missing.
 - `meta.refused` lists every image turned down and why.
 - `history` returns the newest readings first. If `truncated` is true, older
   images in the period were not checked.
@@ -126,7 +153,7 @@ allow for that in any timeout.
 - The class map can miss thin haze. Treat one odd reading with care.
 - Sentinel-2 images begin in 2017 and are thinner before 2019. Landsat begins in
   2020, with fewer images until Landsat 9 joined in 2022.
-- Only the centre of the area is sent to the image catalogues. The boundary file
+- Only the centre of the area is sent to the image catalogues and NASA's index. The boundary file
   stays on this machine.
 
 ## Terms

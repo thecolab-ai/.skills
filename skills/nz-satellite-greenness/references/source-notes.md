@@ -71,6 +71,9 @@ NASA's Harmonized Landsat and Sentinel-2 set, read from Microsoft Planetary Comp
 - Files: `https://hls2euwest.blob.core.windows.net/`, read by HTTP range with an
   anonymous read token from `/api/sas/v1/token/hls2-l30`. Anyone can get one and it
   lasts under an hour. It is renewed when old or refused, and left out of output.
+- Pass list to check against: `POST https://cmr.earthdata.nasa.gov/search/granules.umm_json`,
+  `short_name=HLSL30`, `version=2.0`. NASA's Common Metadata Repository, no login. The
+  image files it points to need an Earthdata login and are not used.
 - Bands: B04 (red), B05 (near-infrared), Fmask (quality bits). Signed 16-bit
   values, scale 0.0001, no offset, -9999 for no data; Fmask uses 255. The file's own
   metadata is checked, and a file laid out differently is refused.
@@ -103,6 +106,21 @@ NDVI 0.38, against 0.64 where aerosol was low). Masking it would refuse browned-
 paddocks and leave only the green part of mixed ones, a false high reading. The same
 pixels in NASA's Sentinel-2 image three days later agreed about as well with the flag as
 without it: correlation 0.93 and 0.95, median difference -0.035 and -0.014.
+
+### Holes in Microsoft's copy
+
+Compared with NASA's index on 2026-12-23, by a separate script, at eight places from
+2020 to 2026: 2,430 passes listed, 78 not held. 27 of those are from March 2026 and 13 from April 2023.
+At 171.75, -43.9 the 0% cloud pass of 6 March 2026 (New Zealand date) is one.
+
+| Trap | Evidence | Handling |
+|---|---|---|
+| Two forms of image name in NASA's index, with and without `.v2.0` | `producer_granule_id` and `GranuleUR` of one image differ | Passes are matched by the moment they were taken |
+| Wrong satellite in Microsoft's record | `HLS.L30.T60HUD.2022159T215947` says Landsat 8; NASA and the USGS product name say 9 | The same |
+| One pass on several map tiles | Times differ by up to about 30 seconds | Images within 5 minutes are one pass |
+| Delivery time | Files from the latest 75 days arrived 1 to 9 days after the pass, usually 1 to 4. A few came after 30 or more | Absent passes under 14 days old are `not_available_yet` |
+
+Passes from before 2020 are not compared: this skill does not claim to cover them.
 
 ### NASA's Sentinel-2 half
 
