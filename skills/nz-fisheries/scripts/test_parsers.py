@@ -164,6 +164,20 @@ class CommandTests(unittest.TestCase):
         code, got = self.run_cli(b'{"features": []}', "rules", "--lat", "-36.6", "--lon", "175.05")
         self.assertIn("never means fishing is allowed", got["meta"]["notes"][1])
 
+    def test_species_filter_never_hides_a_closure(self):
+        """Regression: MPI's code can name what is exempt, so --species SNA hid a rāhui that closed all fishing but kina."""
+        first = json.loads(RULES)["features"][0]["attributes"]
+
+        def rule(name, codes, closed=0, text="No person may take it"):
+            return {"attributes": first | {"Identifier": name, "SpeciesCode": codes, "AllProhibited": closed, "ShortDescription": text, "LegalDescription": "", "SpecialConditions": None}}
+        rules = json.dumps({"features": [rule("NRC1", "SUR", 1), rule("SHELL", "CRA, OYS", text="No shellfish (except rock lobsters)"), rule("ALL", " "), rule("MINE", "TRE, SNA"),
+                                         rule("SCALLOP", "SCA ", text="Taking of scallops prohibited")]}).encode()
+        code, got = self.run_cli(rules, "rules", "--lat", "-35.43", "--lon", "174.447178", "--species", "SNA")
+        self.assertEqual((code, {r["rule_id"] for r in got["results"]}), (0, {"NRC1", "SHELL", "ALL", "MINE"}))
+        self.assertIn("Left out 1 rules here that MPI codes for other species", got["meta"]["notes"][-1])
+        self.assertIn("SCALLOP Taking of scallops prohibited (SCA)", got["meta"]["notes"][-1])
+        self.assertNotIn("Left out", " ".join(self.run_cli(rules, "rules", "--lat", "-35.43", "--lon", "174.447178")[1]["meta"]["notes"]))
+
     def test_map_failures(self):
         point = ("--lat", "-36.6", "--lon", "175.05")
         self.assertEqual(self.run_cli(b'{"error": {"code": 400}}', "rules", *point)[0], 6)

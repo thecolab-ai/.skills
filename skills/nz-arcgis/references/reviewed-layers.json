@@ -9,7 +9,8 @@
    "area": "Northland Region",
    "regions": [
     "01"
-   ]
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
   },
   "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
   "geometry_type": "esriGeometryPolygon",
@@ -100,7 +101,8 @@
    "area": "Waikato Region",
    "regions": [
     "03"
-   ]
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
   },
   "licence": "CC BY-ND 4.0 (no derivatives)",
   "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
@@ -146,7 +148,8 @@
    "area": "Waikato Region",
    "regions": [
     "03"
-   ]
+   ],
+   "partial": "This layer shows only land that has been assessed."
   },
   "licence": "CC BY-ND 4.0 (no derivatives)",
   "caveat": "Regional-scale screening, not a site assessment.",
@@ -213,7 +216,8 @@
    "area": "Bay of Plenty Region",
    "regions": [
     "04"
-   ]
+   ],
+   "partial": "This layer shows only land that has been assessed."
   },
   "licence": "CC BY-ND (no derivatives)",
   "caveat": "Regional-scale screening, not a site assessment.",
@@ -278,7 +282,8 @@
    "area": "Gisborne Region",
    "regions": [
     "05"
-   ]
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
   },
   "licence": "CC BY 4.0",
   "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
@@ -410,7 +415,8 @@
    "area": "Hawke's Bay Region",
    "regions": [
     "06"
-   ]
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
   },
   "licence": "CC BY 4.0",
   "caveat": "Modelled or known extents only. No row does not mean no flood risk. Newest models cover only some rivers.",
@@ -503,7 +509,8 @@
    "area": "Manawatū-Whanganui Region",
    "regions": [
     "08"
-   ]
+   ],
+   "partial": "This layer shows only land that has been assessed."
   },
   "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
   "caveat": "Regional-scale screening, not a site assessment.",
@@ -724,7 +731,8 @@
    "area": "eastern Canterbury (whole region used for the coverage check)",
    "regions": [
     "13"
-   ]
+   ],
+   "partial": "This layer maps eastern Canterbury only."
   },
   "licence_note": "Not stated",
   "caveat": "Eastern Canterbury only. Rows flagged Superseded = Y have been replaced.",
@@ -745,7 +753,8 @@
    "area": "Otago Region",
    "regions": [
     "14"
-   ]
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
   },
   "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
   "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
@@ -768,7 +777,8 @@
    "area": "Otago Region",
    "regions": [
     "14"
-   ]
+   ],
+   "partial": "This layer shows only land that has been assessed."
   },
   "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
   "caveat": "Regional-scale screening, not a site assessment.",
@@ -831,7 +841,8 @@
    "area": "Southland Region",
    "regions": [
     "15"
-   ]
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
   },
   "licence_note": "Not stated",
   "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
@@ -854,7 +865,8 @@
    "area": "Southland Region",
    "regions": [
     "15"
-   ]
+   ],
+   "partial": "This layer shows only land that has been assessed."
   },
   "licence_note": "Not stated",
   "caveat": "Regional-scale screening, not a site assessment.",

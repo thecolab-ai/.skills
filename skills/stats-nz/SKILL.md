@@ -83,7 +83,7 @@ python3 skills/stats-nz/scripts/cli.py <command> [flags]
 - `farm stock [--region R] [--item LABEL] ...` - dairy cattle, beef cattle, sheep and other farm counts by region, at 30 June
 - `farm costs [--farm-type T] [--item LABEL] ...` - farm expense price index by quarter
 - `infoshare search WORDS [--discontinued] [--limit N] [--json]` - find tables
-- `infoshare options TABLE [--path P] [--json]` - a table's variables and choices
+- `infoshare options TABLE [--path P] [--json]` - a table's variables and choices. `options` and `get` also open discontinued tables
 - `infoshare get TABLE --select "VARIABLE=CHOICE;CHOICE" [--path P] [--from D] [--to D] [--last N] [--json]` - read cells
 - `search QUERY [--limit N] [--json]` - search the Stats NZ large-datasets CSV catalogue
 

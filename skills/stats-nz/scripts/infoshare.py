@@ -190,15 +190,17 @@ def parse_variables(text: str) -> tuple[str, str, list[Variable]]:
     return clean(group.group(1)), clean(title.group(1)), variables
 
 
-def open_table(title: str, path: str | None = None) -> tuple[TableRef, Page, list[Variable]]:
+def open_table(title: str, path: str | None = None, discontinued: bool = False, *, current_only: bool = False) -> tuple[TableRef, Page, list[Variable]]:
     """Open one table by its exact title, or its path when several share a title."""
     # Some titles hold double spaces that an exact phrase must repeat, so search on the part
     # before the bracketed base and frequency, then require the whole title to match.
     phrase = clean(title).split(" (")[0].rstrip(" -")
     if len(phrase) > 80:
         phrase = phrase[:81].rsplit(" ", 1)[0]
-    total, tables, page = search(phrase, limit=1000, exact=True, max_pages=1)
+    total, tables, page = search(phrase, limit=1000, exact=True, max_pages=1, discontinued=discontinued)
     matches = [t for t in tables if fold(t.title) == fold(title) and (not path or fold(path) in fold(t.path))]
+    if not matches and not discontinued and not current_only:  # `search --discontinued` lists more tables, and each must open too
+        return open_table(title, path, True)
     if not matches and total > len(tables):
         raise SourceError(
             2, f"{total} Infoshare tables match {phrase!r} and none of the first {len(tables)} is that table; use its full name", SEARCH_URL
@@ -422,11 +424,12 @@ def get_table(
     end: str | None = None,
     last: int | None = None,
     usual: int | None = None,
+    current_only: bool = False,
 ) -> dict[str, Any]:
     """Read one table. `usual` is how many periods to show when the caller gives neither dates nor `last`."""
     asked = last
     last = last or (None if start or end else usual)
-    ref, page, variables = open_table(title, path)
+    ref, page, variables = open_table(title, path, current_only=current_only)
     picks = choose(variables, selects)
     periods = choose_periods(variables[-1], start, end, last)
     cells = len(periods)
@@ -552,4 +555,4 @@ def farm_table(
             ]
         }
     selects = {fold(name): labels for name, labels in chosen.items()}
-    return get_table(title, selects, path=path, start=start, end=end, last=last, usual=periods)
+    return get_table(title, selects, path=path, start=start, end=end, last=last, usual=periods, current_only=True)

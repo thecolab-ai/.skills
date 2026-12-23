@@ -56,10 +56,10 @@ Every point answer carries `point_status`. Never merge these in a reply:
 | `feature_found` / `value_found` | Something is mapped here |
 | `no_feature_at_point` / `no_value_at_point` | The layer covers this place and has nothing here. Not proof of no hazard, rule or restriction |
 | `outside_coverage` | This publisher does not map this place. Say nobody was checked, not that nothing was found |
-| `coverage_unknown` | The layer returned nothing, and it may not map this place, or not all of the search circle. Any unreviewed layer says this inside its own rectangle, because a rectangle does not show gaps. Say it is not known, never that nothing is there. `at` sets `complete: false` |
+| `coverage_unknown` | The layer returned nothing, and it may not map this place, or not all of the search circle. Flood and liquefaction maps answer this way, because they show only what was modelled or assessed. Any unreviewed layer says this inside its own rectangle, because a rectangle does not show gaps. Say it is not known, never that nothing is there. `at` sets `complete: false` |
 | `request_failed` | No answer. Also used when a layer returned nothing and its coverage could not be checked |
 
-With `--distance`, `circle_fully_covered: false` means part of the circle belongs to another council or is marked not mapped, even when something was found; `null` means that check failed. `note` says why. Pass it on.
+With `--distance`, `circle_fully_covered: false` means part of the circle belongs to another council or is marked not mapped, even when something was found; `null` means that check failed, or the layer is known to map only part of its area. `note` says why. Pass it on.
 
 `coverage_basis` says how coverage was checked: council boundary, the publisher's own "not mapped" area, or only the layer's rectangle. In a preset, one failed layer sets `complete: false` and the others still answer; if all fail, the command fails.
 

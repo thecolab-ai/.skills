@@ -777,6 +777,9 @@ def point_status(args, org, url, metadata, count, areas=None):
             result.update(coverage_basis='council boundary', point_is_in=here)
             if not count and not covers(coverage, areas):
                 return dict(result, point_status='outside_coverage', **({'note': notes[0]} if notes else {}))
+            if coverage.get('partial'):
+                result['coverage_basis'] = 'council boundary, but the layer maps only part of it'
+                unknown = coverage['partial']
             missed = other_councils(coverage, areas) if args.distance else []
             if missed:
                 gaps.append(f"it does not cover {', '.join(missed)}")
@@ -799,12 +802,15 @@ def point_status(args, org, url, metadata, count, areas=None):
             return dict(result, point_status='feature_found', circle_fully_covered=None,
                         note=f'Whether this layer covers the whole search circle could not be checked ({exc}), so there may be more here than it shows.')
         raise ClientError(f'the layer returned nothing here, but the coverage check failed, so this is not proof of absence: {exc}', exc.code, exc.category, **exc.details) from None
+    if unknown and count and isinstance(unknown, str) and not gaps:
+        result['circle_fully_covered'] = None
+        notes.append(f'{unknown} Parts of the search circle may not be mapped, so there may be more here than it shows.')
     if gaps:
         result['circle_fully_covered'] = False
         notes.append(f"This layer does not map all of the search circle: {'; '.join(gaps)}."
                      + ('' if count else ' Nothing was returned for the rest. Do not read this as nothing being there.'))
     elif unknown and not count:
-        notes.append(UNKNOWN_COVERAGE)
+        notes.append(f'{unknown} Nothing was returned here. Do not read this as nothing being there.' if isinstance(unknown, str) else UNKNOWN_COVERAGE)
     if notes:
         result['note'] = ' '.join(notes)
     return dict(result, point_status='feature_found' if count else 'coverage_unknown' if gaps or unknown else 'no_feature_at_point')

@@ -383,6 +383,17 @@ def check_point_states():
     circle = ['--lat', '-39.4', '--lon', '175.6', '--distance', '1000']
     data = json.loads(run_cli(['at', flood['source_url'], *circle, '--json'], masked)[1])
     assert data['complete'] is False and data['results'][0]['point_status'] == 'coverage_unknown' and 'some or all of the circle' in data['results'][0]['note'], data
+    # Regression: a map of part of a council's area was taken to cover all of it, so Aoraki had 'nothing here'.
+    east = next(r['source_url'] for r in cli.REVIEWED if r['name'].startswith('Eastern Canterbury liquefaction'))
+    aoraki = ['--lat', '-43.735', '--lon', '170.097']
+    for extra, found, state in (([], False, 'coverage_unknown'), (['--distance', '1000'], False, 'coverage_unknown'), (['--distance', '1000'], True, 'feature_found')):
+        data = json.loads(run_cli(['at', east, *aoraki, *extra, '--json'], zone_server('13', found=found))[1])
+        assert data['complete'] is False and data['results'][0]['point_status'] == state and 'eastern Canterbury' in data['results'][0]['note'], data
+    assert json.loads(run_cli(['at', east, *aoraki, '--json'], zone_server('13', found=True))[1])['complete'] is True
+    assert json.loads(run_cli(['at', east, *aoraki, '--json'], zone_server('14'))[1])['results'][0]['point_status'] == 'outside_coverage'
+    for r in cli.REVIEWED:  # a flood map shows only what was modelled, so it needs a gap layer or the flag
+        if 'Modelled or known extents only' in (r.get('caveat') or '') or r['topic'] == 'liquefaction':
+            assert r['coverage'].get('partial') or r['coverage'].get('not_covered_url'), r['name']
     # A circle over a council boundary: the other council's side is never searched, whether or not something is found.
     def border(found, *codes, error=None):
         inner = zone_server('13', found=found, area_error=error)

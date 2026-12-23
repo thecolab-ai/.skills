@@ -479,7 +479,7 @@ class InfoshareTests(Offline):
                                (["2025", "2026"], {"2025": False, "2024": True})):
             time = mock.Mock(options=[(label, label) for label in labels], field="lbVariableOptions")
             for start, note in starts.items():
-                with mock.patch.multiple(cli.infoshare, open_table=lambda *_: (mock.Mock(title="t", path="p"), page, [time]), hidden_fields=lambda _page: [],
+                with mock.patch.multiple(cli.infoshare, open_table=lambda *_, **__: (mock.Mock(title="t", path="p"), page, [time]), hidden_fields=lambda _page: [],
                                          request=lambda *_: page, parse_table_csv=lambda *_: ([], info), choose=lambda *_: []):
                     meta = cli.infoshare.get_table("t", {}, start=start)["meta"]
                 self.assertEqual(("range_note" in meta, meta["complete"]), (note, not note), (labels, start))
@@ -509,6 +509,20 @@ class InfoshareTests(Offline):
         self.assertEqual(self.run_cli("infoshare", "search", "zzz")[1]["meta"]["tables_found"], 0)
         self.search_page = '<input type="hidden" name="__VIEWSTATE" value="s" />New design'
         self.assertEqual(self.run_cli("infoshare", "search", "zzz")[0], 6)
+
+    def test_a_discontinued_table_that_search_lists_can_be_opened(self):
+        """Regression: `search --discontinued` gave names that `options` and `get` said did not exist."""
+        listed, empty = self.search_page, '<input type="hidden" name="__VIEWSTATE" value="s" />Your search did not return any results.'
+
+        def serve(url, **options):
+            form = (options.get("data") or b"").decode()
+            if "btnSearch.x" in form:
+                self.search_page = listed if "cbIncludeDiscontinued" in form else empty
+            return self.serve(url, **options)
+        with mock.patch.object(nzfetch, "fetch_bytes", serve):
+            code, data = self.run_cli("infoshare", "options", "Variable by Regional Council (Annual-Jun)")
+            self.assertEqual(code, 0, data)
+            self.assertEqual(self.stock()[0], 2)  # `farm` means today's figures, never an old table
 
     def test_ended_session_is_an_outage(self):
         with mock.patch.object(nzfetch, "fetch_bytes", lambda url, **_: (b"", "text/html", url + "?RedirectReason=fatal_error")):
