@@ -582,7 +582,7 @@ def inline_image(body: bytes, lexer: Lexer) -> tuple[Stream, int]:
     return Stream(meta, body[start:end.start()]), end.end()
 
 
-PICTURE = 5000  # square points, about 1% of an A4 page
+PICTURE = 250  # square points: two or three small words, such as "MILK: 35 DAYS"
 STAMP = 50000  # square points, about 10% of an A4 page
 # How MPI's approval stamp is stored: the kind of picture and its width in pixels. It is always a little taller than wide.
 STAMP_FILES = {("DCTDecode", 1000), ("JPXDecode", 600), ("JPXDecode", 434)}
@@ -623,7 +623,7 @@ class PageReader:
             self.annotate(note)
 
     def has_pictures(self) -> bool:
-        """Do pictures, other than MPI's approval stamp, cover enough of the page to hold a table or a few lines of text?"""
+        """Do pictures, other than MPI's approval stamp, cover enough of the page to hold a few words?"""
         # The stamp is small and added to the page last. Any other picture there may hold label text.
         stamp = bool(self.pictures) and self.pictures[-1][1] and self.pictures[-1][0] < STAMP
         return sum(area for area, _ in (self.pictures[:-1] if stamp else self.pictures)) >= PICTURE

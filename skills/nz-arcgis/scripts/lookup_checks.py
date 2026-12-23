@@ -354,6 +354,12 @@ def check_point_states():
     for command in ('at', 'count', 'query'):
         out = run_cli([command, PLAIN, *spot], old_grid)[1]
         assert 'coverage_unknown' in out and 'INCOMPLETE: Nothing was returned here, but' in out, out
+    # Regression: CSV printed only its headings, with nothing to say whether the layer covers the place.
+    code, out, err = run_cli(['query', PLAIN, *spot, '--format', 'csv'], old_grid)
+    assert code == 0 and len(out.splitlines()) == 1 and 'coverage_unknown' not in out, out
+    assert 'At this point: coverage_unknown' in err and 'INCOMPLETE: Nothing was returned here, but' in err, err
+    err = run_cli(['query', PLAIN, *spot, '--format', 'csv'], zone_server('02', extent=box))[2]
+    assert 'At this point: outside_coverage' in err, err
     found = json.loads(run_cli(['at', PLAIN, *spot, '--json'], zone_server('02', found=True, extent=dict(box, spatialReference={'wkid': 27200})))[1])
     assert found['complete'] is True and found['results'][0]['point_status'] == 'feature_found', found
     # MPI's marine layers use WGS 84 / Mercator 41. The pair is one corner of a live MPI fishing area, in both systems.

@@ -4,7 +4,8 @@
 - Authentication: none
 - Last verified: 2026-12-22
 - Hosts: `gis.ecan.govt.nz` (Canterbury), `services.arcgis.com` (Waikato),
-  `services1.arcgis.com` (Bay of Plenty), `services2.arcgis.com` (Northland)
+  `services1.arcgis.com` (Bay of Plenty), `services2.arcgis.com` (Northland, and
+  Stats NZ's `Regional_Council_2025/0`, CC BY 4.0, for which region a place is in)
 
 ## Layers
 

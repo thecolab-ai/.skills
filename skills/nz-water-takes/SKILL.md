@@ -42,6 +42,11 @@ latitude and longitude in decimal degrees (WGS84).
 - `takes` lists consented takes within `--km` (default 5, up to 25), nearest
   first. Every page is read before answering. If the full list cannot be read,
   the command fails instead of returning part of it.
+- The place is checked against Stats NZ's council boundaries. A place outside the
+  council's region is refused (exit 2) with the right council named. If the search
+  circle crosses a boundary, an `INCOMPLETE` warning names the other regions: run
+  the same command with each covered `--council` too, and tell the user which
+  parts are missing. `meta.regions_in_range` is null if the check itself failed.
 - `allocation` gives the published limit, allocated and remaining water for the
   unit the point sits in. For Northland rivers it lists reaches within `--km`.
 

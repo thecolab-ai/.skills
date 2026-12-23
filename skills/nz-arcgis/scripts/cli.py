@@ -1381,6 +1381,10 @@ def main(argv=None):
             else:
                 print(rendered, end='')
                 print(f"Returned {result['feature_count']} rows; truncated={result['truncated']}", file=sys.stderr)
+                if result.get('point_status'):
+                    print(f"At this point: {result['point_status']}", file=sys.stderr)
+                if result.get('note'):
+                    print(f"{'INCOMPLETE' if result['point_status'] == 'coverage_unknown' else 'Note'}: {result['note']}", file=sys.stderr)
                 for note in [result['meta'].get('review_note'), result['meta'].get('robots_note'), *result.get('warnings', [])]:
                     if note:
                         print(f"Note: {note}", file=sys.stderr)

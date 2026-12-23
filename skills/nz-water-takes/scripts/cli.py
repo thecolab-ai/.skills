@@ -110,6 +110,46 @@ def read_rows(layer: dict, oid: str, fields: list[str], query: dict, geometry: b
     return rows
 
 
+# --- which council a place belongs to -------------------------------------
+
+def regions_in_range(lat: float, lon: float, km: float | None) -> dict[str, str]:
+    """Code and name of every council region the point or circle touches."""
+    code, name = "REGC2025_V1_00", "REGC2025_V1_00_NAME"
+    reply = fetch(f"{layers.REGIONS}/query", near_query("1=1", lat, lon, km) | {"outFields": f"{code},{name}", "returnGeometry": "false"})
+    if not isinstance(reply.get("features"), list) or reply.get("exceededTransferLimit"):
+        raise SourceChanged("the region boundary reply is incomplete")
+    found = {}
+    for feature in reply["features"]:
+        row = feature.get("attributes") if isinstance(feature, dict) else None
+        if not isinstance(row, dict) or not all(isinstance(row.get(k), str) and row[k] for k in (code, name)):
+            raise SourceChanged("the region boundary reply has no region names")
+        if not row[name].startswith("Area Outside"):
+            found[row[code]] = row[name]
+    return found
+
+
+def check_region(council: str, lat: float, lon: float, km: float | None) -> tuple[list[str] | None, list[str]]:
+    """Refuse a place outside the council's region, and name the other regions a search circle reaches.
+
+    A council's map is empty outside its region, which would read as 'no takes here'.
+    """
+    publisher = layers.COUNCILS[council]["publisher"]
+    try:
+        found = regions_in_range(lat, lon, km)
+    except (nzfetch.FetchError, SourceChanged):
+        return None, [f"INCOMPLETE: could not check which council region this place is in. {publisher}'s map only covers its own region, so an empty answer may mean the place is outside it."]
+    names = sorted(found.values())
+    ours = layers.REGION_CODES[council]
+    keys = {code: key for key, code in layers.REGION_CODES.items()}
+    others = [f"{name} (--council {keys[code]})" if code in keys else f"{name} (not covered by this skill)" for code, name in sorted(found.items()) if code != ours]
+    if ours not in found:
+        where = f"It is in: {', '.join(others)}" if others else "It is not in any council's region"
+        raise BadRequest(f"that {'place' if km is None else 'search area'} is outside the {council} region, so {publisher}'s map says nothing about it. {where}. Check --lat, --lon and --council.")
+    if others:
+        return names, [f"INCOMPLETE: the search area also reaches {', '.join(others)}. Only {publisher}'s part is shown."]
+    return names, []
+
+
 # --- cleaning values ------------------------------------------------------
 
 def number(value) -> float | None:
@@ -273,7 +313,7 @@ def takes(council: str, lat: float, lon: float, km: float, numbers: bool) -> tup
     info = {"points_read": points, "layers": states, "coverage": layers.COUNCILS[council]["takes"], "left_out_not_matched": excluded, "text_values_withheld": len(left_out),
             "warnings": layer_warnings(states)}
     if excluded:
-        info["warnings"].append(f"{excluded} points in range did not match the council's status for a current consent, and are left out. They may be applications, inactive consents, or points whose status is blank or new.")
+        info["warnings"].append(f"{excluded} points in range are not marked by the council as a granted consent, and are left out. They may be applications, inactive consents, or points whose status is blank or new.")
     if left_out:
         info["warnings"].append(f"{len(left_out)} text values were not on the reviewed list and were left out, in case they held a name.")
     info["warnings"].append("Do not add these rates together. Consents can share a limit, and not all are used at once.")
@@ -388,12 +428,17 @@ def run(args) -> dict:
     south, west, north, east = layers.COUNCILS[args.council]["box"]
     if not (south <= args.lat <= north and west <= args.lon <= east):
         raise BadRequest(f"that point is not in the {args.council} region. Check --lat (negative), --lon and --council.")
+    # Only takes and river reaches are searched by distance. Other allocation units are looked up at the point.
+    circle = args.command == "takes" or any(layer["kind"] == "river reach" for layer in layers.ALLOCATION[args.council])
+    regions, region_warnings = check_region(args.council, args.lat, args.lon, args.km if circle else None)
     if args.command == "takes":
         rows, info = takes(args.council, args.lat, args.lon, args.km, args.consent_numbers)
     else:
         rows, info = allocation(args.council, args.lat, args.lon, args.km)
     meta = meta_for(args.council) | info
     meta["source_url"] = info["layers"][0]["source_url"]
+    meta["regions_in_range"] = regions
+    meta["warnings"] = meta["warnings"] + region_warnings
     dates = [s["data_updated"] for s in info["layers"] if s["data_updated"]]
     if dates:
         meta["latest_data"] = min(dates)
@@ -423,7 +468,7 @@ def print_text(command: str, envelope: dict) -> None:
             print(f"{row['publisher']} ({row['council']})\n  Takes: {row['takes']}\n  Allocation: {row['allocation']}\n  Licence: {row['licence']}")
         return
     if command == "takes" and not rows:
-        print("No consented takes are published in range.")
+        print(f"{meta['publisher']} publishes no consented takes in range.")
     for row in rows:
         if command == "takes":
             head = [f"{row['distance_km']} km" if row["distance_km"] is not None else "distance unknown", row["take_type"] or "type not shown", row["water_body"], ", ".join(row["uses"]), row.get("consent_number")]

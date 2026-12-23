@@ -19,6 +19,8 @@ WORDS = {"ACTIVITYSUBTYPE": "Ground water take", "CURRENTSTATUS": "Current", "WA
          "ConsentStatus": "Issued - Active", "ActivityText": "Take Groundwater", "IrrigationOf": "Pasture", "IrrigationType": "Spray", "IrrigationTypeText": "Spray", "ReturnPeriodDays": "10", "consecDays": "10",
          "Type": "Ground Water Take", "CatgoryPurpose": "Irrigation - Pasture", "AllocationAnnualTakeperYear": "78400"}
 
+REGION_NAMES = {"01": "Northland Region", "02": "Auckland Region", "03": "Waikato Region", "04": "Bay of Plenty Region", "13": "Canterbury Region", "99": "Area Outside Region"}
+
 
 def normal_row(council, layer):
     row = {f: WORDS.get(f, 12.5) for f in cli.layers.take_fields(layer)}
@@ -32,7 +34,8 @@ def normal_row(council, layer):
 class FakeService:
     """A map service holding rows per layer. It returns every field it has, even those not asked for."""
 
-    def __init__(self, rows, *, geometry=None, edited=None, drop_field=None, count=None, page=1000, repeat=False, in_range=None):
+    def __init__(self, rows, *, geometry=None, edited=None, drop_field=None, count=None, page=1000, repeat=False, in_range=None, regions=None):
+        self.regions, self.region_queries = regions, []  # region codes the place touches; by default its own council's
         self.in_range = in_range  # the reply when every point in range is counted
         self.rows, self.geometry, self.page, self.repeat = rows, geometry, page, repeat
         self.edited = time.time() * 1000 if edited is None else edited
@@ -42,6 +45,11 @@ class FakeService:
         parsed = urllib.parse.urlparse(url)
         query = dict(urllib.parse.parse_qsl(parsed.query))
         base = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+        if base == f"{layers.REGIONS}/query":
+            at = tuple(map(float, reversed(query["geometry"].split(","))))
+            codes = [layers.REGION_CODES[k] for k, v in POINTS.items() if v == at] if self.regions is None else self.regions
+            self.region_queries.append(query)
+            return {"features": [{"attributes": {"REGC2025_V1_00": c, "REGC2025_V1_00_NAME": REGION_NAMES[c]}} for c in codes]}
         rows = self.rows.get(base.removesuffix("/query"), [])
         if not base.endswith("/query"):
             spec = [x for group in (layers.TAKES, layers.ALLOCATION) for items in group.values() for x in items if x["url"] == base][0]
@@ -76,10 +84,51 @@ class LeftOut(unittest.TestCase):
         code, text = run(service, "takes", "waikato")
         meta = json.loads(text)["meta"]
         self.assertEqual((code, meta["total"], meta["left_out_not_matched"]), (0, 1, 3))
-        self.assertIn("3 points in range did not match", " ".join(meta["warnings"]))
+        self.assertIn("3 points in range are not marked", " ".join(meta["warnings"]))
         for reply in ({}, {"count": None}, {"count": 0}):
             service = FakeService({layer["url"]: [normal_row("waikato", layer)]}, in_range=reply)
             self.assertEqual(run(service, "takes", "waikato")[0], 6, reply)
+
+
+class Region(unittest.TestCase):
+    def test_a_place_in_another_region_is_refused(self):
+        """Regression: Tauranga with --council waikato is inside the rough box, and was told no takes are published."""
+        for command in ("takes", "allocation"):
+            for regions, words in ((["04"], "It is in: Bay of Plenty Region (--council bay-of-plenty)"), (["02"], "Auckland Region (not covered by this skill)"), ([], "not in any council"), (["99"], "not in any council")):
+                code, text = run(FakeService({}, regions=regions), command, "waikato")
+                self.assertEqual((code, json.loads(text)["results"]), (2, []))
+                self.assertIn(words, json.loads(text)["error"]["message"])
+
+    def test_a_circle_over_a_boundary_says_only_one_part_is_shown(self):
+        for as_json in (True, False):
+            code, text = run(FakeService({}, regions=["04", "03", "02"]), "takes", "waikato", as_json=as_json)
+            self.assertEqual(code, 0)
+            self.assertIn("INCOMPLETE: the search area also reaches Auckland Region (not covered by this skill), Bay of Plenty Region (--council bay-of-plenty). Only Waikato Regional Council's part is shown.", text)
+        inside = json.loads(run(FakeService({}), "takes", "waikato")[1])["meta"]
+        self.assertEqual(inside["regions_in_range"], ["Waikato Region"])
+        self.assertNotIn("INCOMPLETE", " ".join(inside["warnings"]))
+
+    def test_the_area_checked_is_the_area_searched(self):
+        for command, council, metres in (("takes", "waikato", "5000.0"), ("allocation", "waikato", None), ("allocation", "northland", "1000.0")):
+            service = FakeService({})
+            run(service, command, council)
+            self.assertEqual([q.get("distance") for q in service.region_queries], [metres])
+
+    def test_a_failed_boundary_check_is_said(self):
+        """The takes are still worth having, but an empty list can no longer be called an answer."""
+        for reply in (cli.nzfetch.FetchError("down"), cli.nzfetch.Blocked("wall"), {"error": {"code": 500}}, {}, {"features": [{"attributes": {}}]}, {"features": [], "exceededTransferLimit": True}):
+            service = FakeService({})
+
+            def answer(url, **options):
+                if not url.startswith(layers.REGIONS):
+                    return service(url, **options)
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+            code, text = run(answer, "takes", "waikato")
+            meta = json.loads(text)["meta"]
+            self.assertEqual((code, meta["regions_in_range"]), (0, None))
+            self.assertIn("could not check which council region", " ".join(meta["warnings"]))
 
 
 class NoHolderNames(unittest.TestCase):
@@ -199,7 +248,7 @@ class Takes(unittest.TestCase):
     def test_no_takes_is_said_plainly(self):
         code, text = run(FakeService({}), "takes", "waikato", as_json=False)
         self.assertEqual(code, 0)
-        self.assertIn("No consented takes are published in range", text)
+        self.assertIn("Waikato Regional Council publishes no consented takes in range", text)
 
 
 class Allocation(unittest.TestCase):

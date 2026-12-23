@@ -18,6 +18,10 @@ BOP = "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services"
 NORTHLAND = "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services"
 CANTERBURY = "https://gis.ecan.govt.nz/arcgis/rest/services/Public"
 
+# Stats NZ's regional council boundaries, used only to say which council a place belongs to.
+REGIONS = "https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Regional_Council_2025/FeatureServer/0"
+REGION_CODES = {"northland": "01", "waikato": "03", "bay-of-plenty": "04", "canterbury": "13"}
+
 COUNCILS = {
     "waikato": {
         "publisher": "Waikato Regional Council", "box": (-39.4, 174.4, -36.2, 176.8),

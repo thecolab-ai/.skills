@@ -164,12 +164,13 @@ class LabelTests(unittest.TestCase):
         image = b"\n9 0 obj <</Subtype/Image%s/Length 1>>\nstream\nx\nendstream endobj"
         def label(draw: str, mask: bytes = b"/Width 1/Height 1", text: str = words) -> dict:
             return self.quote(pdf(text + draw).replace(b"/Resources<<", b"/Resources<</XObject<</X 9 0 R>>") + image % mask)
-        table, tile, logo = "q 300 0 0 100 50 300 cm /X Do Q ", "q 40 0 0 40 50 300 cm /X Do Q ", "q 50 0 0 50 50 300 cm /X Do Q "
+        strip = "q 125 0 0 36 50 300 cm /X Do Q "  # Regression: a strip this size can hold a direction, but was not mentioned.
+        table, tile, bullet = "q 300 0 0 100 50 300 cm /X Do Q ", "q 40 0 0 40 50 300 cm /X Do Q ", "q 12 0 0 12 50 300 cm /X Do Q "
         plain = b"/Width 1/Height 1"
         stamp = b"/SMask 8 0 R/Filter/DCTDecode/Width 1000/Height 1264"
         # Regression: any see-through picture drawn last was taken for MPI's stamp, so directions saved that way were not mentioned.
         others = [plain + b"/SMask 8 0 R", b"/SMask 8 0 R/Filter/FlateDecode/Width 1000/Height 1264", stamp.replace(b"1264", b"400"), stamp.replace(b"/SMask 8 0 R", b"")]
-        for draw, mask, found in ((table, plain, [1]), (tile * 4, plain, [1]), (logo, plain, []), (table, stamp, []), (table * 2, stamp, [1]),
+        for draw, mask, found in ((table, plain, [1]), (tile * 4, plain, [1]), (strip, plain, [1]), (bullet, plain, []), (table, stamp, []), (table * 2, stamp, [1]),
                                   *((table, other, [1]) for other in others)):
             got = label(draw, mask)
             self.assertEqual((got["pages_with_pictures"], "page(s) 1 also have pictures" in got["reason"]), (found, bool(found)), draw)
