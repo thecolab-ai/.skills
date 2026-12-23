@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.recyclemap.co.nz/"
-  thecolab.allowed_domains: "www.recyclemap.co.nz,www.google.com,www.opengis.net,www.sitemaps.org,www.aucklandcouncil.govt.nz,www.repairnetworkaotearoa.org.nz,www.tyrewise.co.nz,www.e-cycle.co.nz,services7.arcgis.com,agrecovery.co.nz,api.mapme.com,techcollect.nz,trowrestore.com,gis.ccc.govt.nz,zerowaste.co.nz,www.habitat.org.nz,www.makingzerowastework.org.nz"
+  thecolab.allowed_domains: "www.recyclemap.co.nz,www.google.com,www.opengis.net,www.sitemaps.org,www.aucklandcouncil.govt.nz,www.repairnetworkaotearoa.org.nz,www.tyrewise.co.nz,www.e-cycle.co.nz,www.branz.co.nz,agrecovery.co.nz,api.mapme.com,techcollect.nz,trowrestore.com,gis.ccc.govt.nz,zerowaste.co.nz,www.habitat.org.nz,www.makingzerowastework.org.nz"
   thecolab.last_verified: "2026-10-12"
   thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"
@@ -36,7 +36,7 @@ upstream schemas and the unimplemented Council command.
 python3 scripts/cli.py sources --json
 python3 scripts/cli.py materials --source recyclemap --json
 python3 scripts/cli.py find --material battery --near=174.7633,-36.8485 --radius 10 --json
-python3 scripts/cli.py find --material concrete --near=174.7633,-36.8485 --source branz --radius 30 --format geojson
+python3 scripts/cli.py find --material concrete --near=174.7633,-36.8485 --radius 30 --format geojson
 python3 scripts/cli.py search "Manurewa" --bbox=174.5,-37.2,175.2,-36.5 --json
 python3 scripts/cli.py search "repair" --source repair --json
 python3 scripts/cli.py search "EcoDrop" --source christchurch --bbox=172.4,-43.7,172.8,-43.3 --format geojson
@@ -46,8 +46,8 @@ python3 scripts/cli.py item "battery" --json
 ```
 
 1. Check `sources` for **live** status. It reports blocked or skipped sources
-   without pretending they are empty directories. `trow` and `zerowaste` are
-   skipped without a request. Repair status counts sitemap URLs; search fetches
+   without pretending they are empty directories. `branz`, `trow` and
+   `zerowaste` are skipped without a request. Repair status counts sitemap URLs; search fetches
    the linked café detail pages.
 2. Use `materials` to inspect publisher labels. `find` accepts common aliases
    such as `battery`, `car battery`, `ewaste`, `paper` and `metal`; other
@@ -74,7 +74,7 @@ python3 scripts/cli.py item "battery" --json
 Repeat `--source` to combine selected feeds: `recyclemap`, `wasteminz`, `repair`,
 `tyrewise`, `ecycle`, `branz`, `agrecovery`, `beautification`, `council`,
 `techcollect`, `trow`, `christchurch`, `zerowaste`, `habitat`, `crc`. Defaults include
-the eleven directories that have a verified public feed. `trow`, `zerowaste`,
+the ten directories that have a verified public feed. `branz`, `trow`, `zerowaste`,
 `council` and `techcollect` are unsupported. A data command that selects only
 those sources returns exit 7 and does not fetch them. `sources` lists them as
 skipped. A public landing link is included: TROW
@@ -107,9 +107,10 @@ refuse/recycling/green-waste flags. Habitat provides reuse-store addresses and
 coordinates. It does not label every store as an op shop or as accepting clothing.
 `find --material salvage` does not invent TROW stock locations.
 
-BRANZ planned facilities are excluded. Human output shows facility type and
-status; warnings identify service contractors or entries not marked Existing.
-Confirm that these operators accept public drop-offs before recommending them.
+BRANZ now requires an access token for its construction and demolition waste
+facility feed, so `branz` is unsupported and is not requested. Searches of the
+default sources say so in `warnings`. Point people to its Recycling Map:
+https://www.branz.co.nz/design-build/tools-and-calculators/maps-apps-data/recycling-map
 
 Data commands cache normalised public records in `$XDG_CACHE_HOME/nz-recycling-locator`
 (or `~/.cache/nz-recycling-locator`) for 24 hours; `--refresh` bypasses it.

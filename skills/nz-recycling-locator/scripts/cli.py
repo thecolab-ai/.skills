@@ -32,6 +32,7 @@ RM = 'https://www.recyclemap.co.nz/wp-json/wpgmza/v1/'
 COUNCIL = 'https://www.aucklandcouncil.govt.nz/en/rubbish-recycling/get-rid-unwanted-items.html'
 TROW_PUBLIC = 'https://trowrestore.com/'
 ZEROWASTE_PUBLIC = 'https://zerowaste.co.nz/'
+BRANZ_PUBLIC = 'https://www.branz.co.nz/design-build/tools-and-calculators/maps-apps-data/recycling-map'
 # Identity keys observed on the refused stock feed. A cache containing them is
 # never served and is left on disk for the operator to remove.
 PERSONAL_CACHE_KEYS = frozenset({'seller_email', 'seller_name', 'created_by'})
@@ -42,7 +43,8 @@ SOURCES = {
     'repair': {'url': 'https://www.repairnetworkaotearoa.org.nz/dynamic-localrepaircafes_p_8500816c_6fb3_4424_8161_90ad1ae5b8b2_0_5000-sitemap.xml', 'publisher': 'Repair Network Aotearoa', 'kind': 'sitemap + HTML', 'licence': None},
     'tyrewise': {'url': 'https://www.tyrewise.co.nz/participant_cat/collection-site/', 'publisher': 'Tyrewise', 'kind': 'HTML', 'licence': None},
     'ecycle': {'url': 'https://www.e-cycle.co.nz/wp-admin/admin-ajax.php?action=store_search&lat=-36.8485&lng=174.7633&max_results=1000&search_radius=5000&autoload=1', 'publisher': 'E-Cycle', 'kind': 'JSON', 'licence': None},
-    'branz': {'url': 'https://services7.arcgis.com/vkPf8weODt71Prmb/arcgis/rest/services/Waste_Map_Facility_Locations/FeatureServer/0', 'publisher': 'BRANZ', 'kind': 'ArcGIS JSON', 'licence': None},
+    'branz': {'url': BRANZ_PUBLIC, 'publisher': 'BRANZ', 'kind': 'unsupported', 'licence': None,
+              'unsupported': 'BRANZ construction waste facilities are unsupported. BRANZ now requires an access token for its facility feed, so it is not requested. Consult ' + BRANZ_PUBLIC},
     'agrecovery': {'url': 'https://agrecovery.co.nz/wp-json/wp/v2/ag_site?per_page=100&page=1&acf_format=standard&_fields=id,title,acf&orderby=title&order=asc', 'publisher': 'Agrecovery', 'kind': 'JSON', 'licence': None},
     'beautification': {'url': 'https://api.mapme.com/api/stories/aggregated/af29690b-4cd0-484f-a211-8f3e12fa51b4', 'publisher': 'Beautification Trust', 'kind': 'JSON', 'licence': None},
     'trow': {'url': TROW_PUBLIC, 'publisher': 'TROW Group', 'kind': 'unsupported', 'licence': None,
@@ -54,7 +56,7 @@ SOURCES = {
     'crc': {'url': 'https://www.makingzerowastework.org.nz/find-your-local-crc', 'publisher': 'Zero Waste Tāmaki Makaurau Trust', 'kind': 'HTML directory', 'licence': None},
     'techcollect': {'url': 'https://techcollect.nz/', 'publisher': 'TechCollect NZ', 'kind': 'unsupported', 'licence': None},
 }
-NOT_FETCHED = frozenset({'council', 'techcollect', 'trow', 'zerowaste'})
+NOT_FETCHED = frozenset({'branz', 'council', 'techcollect', 'trow', 'zerowaste'})
 DEFAULT_SOURCES = [s for s in SOURCES if s not in NOT_FETCHED]
 FETCH_HOSTS = {urlparse(spec['url']).hostname for source, spec in SOURCES.items()
                if source not in NOT_FETCHED}
@@ -620,13 +622,6 @@ def load_uncached(source, probe=False):
         rows = parse_recyclemap(data, get(RM + 'maps', True), get(RM + 'categories', True), retrieved)
     elif source == 'wasteminz':
         rows = parse_kml(get(url), retrieved)
-    elif source == 'branz':
-        meta = get(url + '?f=json', True)
-        latest = branz_latest(meta)
-        query = url + '/query?where=1%3D1&outFields=*&returnGeometry=true&outSR=4326&f=json'
-        rows = parse_branz(get(query, True), retrieved, latest)
-        for row in rows:
-            row['source_url'] = row['provenance']['source_url'] = query
     elif source == 'ecycle':
         rows = parse_ecycle(get(url, True), retrieved)
     elif source == 'agrecovery':
@@ -882,13 +877,15 @@ def fail_if_empty(rows, health):
 
 
 def command_data(args):
-    skipped = []
+    skipped, all_defaults = [], not args.source
     if not args.source and (args.command == 'find' or getattr(args, 'bbox', None)):
         skipped = ['repair', 'tyrewise', 'crc']
         args.source = [s for s in DEFAULT_SOURCES if s not in skipped]
     rows, health = combined(args)
     warnings = ['Listings may be stale; confirm material restrictions, charges and opening times with the operator.',
                 'Records remain separate across sources; counts are directory entries, not unique physical sites.']
+    if all_defaults:
+        warnings.append('BRANZ construction and demolition waste facilities are not included; see ' + BRANZ_PUBLIC)
     if skipped:
         warnings.append('repair, tyrewise and crc listings have no verified coordinates; use search <town> for them.')
     for source in health:
