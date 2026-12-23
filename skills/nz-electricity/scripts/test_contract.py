@@ -796,6 +796,16 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
             assert "takes priority could not be read" in data["warnings"][0], data["warnings"]
         rc, out, err, _ = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], cut)
         assert rc == 6 and not out and "no EMI energy price file could be read" in err, (rc, out, err)
+    # Regression: the dates were picked before the file was checked, so a mistake on another day was not noticed.
+    for bad in (("2025-12-30", "49", "OTA2201", "100"), ("2025-12-30", "7", "OTA2201", "1X0")):
+        for files in ((rows() + [bad], rows(), None), (None, rows() + [bad], rows())):
+            data = ask(*files)
+            assert (data["count"], data["complete"], data["unchecked_dates"]) == (48, False, [date]), data["warnings"]
+    # Regression: a row repeated without its price was called a second, different price, and the file was refused.
+    for repeated in (rows() + rows(periods=(1,), blank=(1,)), rows(periods=(1,), blank=(1,)) + rows()):
+        for files in ((repeated, None, None), (None, repeated, None)):
+            data = ask(*files)
+            assert (data["count"], data["summary"]["average"], data["complete"]) == (48, 100, True), data["warnings"]
     # Regression: a month file with the first hours of a day was reported as no file for the day.
     data = ask(rows("BEN2201", periods=(1,)), None, None)
     assert data["missing_dates"] == [] and data["warnings"] == [f"EMI's file covers only part of these days so far, with no prices for OTA2201: {date}"], data["warnings"]

@@ -88,7 +88,7 @@ or street in the notices. Name one company to go faster: `wellington`,
 - Watercare unplanned faults are `current` as listed by the operator. Planned
   windows are `planned` before they start, `current` during the published window,
   and `unknown` after the estimated end; an estimate does not prove restoration.
-- `cancels` on a cancelled Waipā or Alpine record names the notices it cancels that are no longer listed, each with the time that issue was sent if the operator gives it
+- `cancels` on a cancelled Waipā or Alpine record names the notices it cancels that are no longer listed, each with the time that issue was sent if the operator gives it. A listed notice that was cancelled starts its description with the operator's reason, if there is one
 - Wellington recognises cancellation and restoration separately. Dates use
   `Pacific/Auckland` daylight saving, then become UTC. Alternate dates are used
   only when the source's `useAlternateDate` flag is set.

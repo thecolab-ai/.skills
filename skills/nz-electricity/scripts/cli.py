@@ -1268,7 +1268,7 @@ def price_date(raw: str | None) -> dt.date:
 
 def check_price_rows(rows: list[dict[str, str]], url: str) -> None:
     """Refuse a file whose rows for the node have a period or price that cannot be right, so that another file is tried."""
-    seen: dict[tuple[dt.date, float], float | None] = {}
+    seen: dict[tuple[dt.date, float], float] = {}
     for row in rows:
         day, raw = price_date(row["TradingDate"]), row["DollarsPerMegawattHour"]
         try:
@@ -1283,7 +1283,8 @@ def check_price_rows(rows: list[dict[str, str]], url: str) -> None:
             price = math.nan
         if price is not None and not math.isfinite(price):
             raise DamagedFile(f"schema failure: the price on {day}, trading period {period:.0f}, is not a number: {raw!r} in {url}")
-        if seen.setdefault((day, period), price) != price:
+        # A row repeated without its price says nothing against the other.
+        if price is not None and seen.setdefault((day, period), price) != price:
             raise DamagedFile(f"schema failure: EMI gives two different prices on {day}, trading period {period:.0f}, in {url}")
 
 
@@ -1312,9 +1313,11 @@ def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str, 
     def keep(row: dict[str, str]) -> bool:
         day = price_date(row["TradingDate"])
         held[day].add(row["TradingPeriod"])
-        return row.get("PointOfConnection", "").upper() == node and start <= day <= end
+        return row["PointOfConnection"].upper() == node
 
+    # Every row for the node is checked before the dates are picked: a mistake on another day means the file is damaged.
     rows, source, unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS, damaged)
+    rows = [row for row in rows if start <= price_date(row["TradingDate"]) <= end]
     return rows, source, {day: len(periods) >= trading_periods(day) for day, periods in held.items()}, unsure
 
 
@@ -1345,12 +1348,13 @@ def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]
     the interim one only while a trading period still lacks a price.
     """
     def keep(row: dict[str, str]) -> bool:
-        return price_date(row["TradingDate"]) == day and row["PointOfConnection"].upper() == node
+        return row["PointOfConnection"].upper() == node
 
     rows, sources, unsure, interim = month_rows, [], False, False
     final_url, interim_url = price_source_urls(day)
     for url in (final_url, interim_url):
         found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS, damaged)
+        found = [row for row in found if price_date(row["TradingDate"]) == day]
         unsure = unsure or doubt
         if source:
             interim = url == interim_url and bool(priced_periods(found) - priced_periods(rows))
@@ -1429,7 +1433,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
         value = as_float(row.get("DollarsPerMegawattHour"))
         period = int(float(row["TradingPeriod"]))
         key = (price_date(row["TradingDate"]).isoformat(), period)
-        if key in found:  # the same row twice: check_price_rows refuses a file with two different prices
+        if found.get(key) is not None:  # the same row twice: check_price_rows refuses a file with two different prices
             continue
         found[key] = value
         if value is None:

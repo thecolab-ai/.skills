@@ -155,9 +155,10 @@ def run():
         told[:] = [row['description'] for row in rows if row['source_status'] == 'Cancel']
         named[:] = [row.get('cancels') for row in rows if row['id'] == '2']
         words[:] = [row['description'] or '' for row in rows if row['id'] == '2']
+        first_words[:] = [row['description'] or '' for row in rows if row['id'] == '0']
         noted[:] = [row['id'] for row in rows if 'another issue' in row.get('status_note', '')]
         return {row['id']: row['status'] for row in rows}
-    told, named, noted, words = [], [], [], []
+    told, named, noted, words, first_words = [], [], [], [], []
     job = 'op,job-0,2026-12-20T10:00:00+13:00'
     assert alerts('Cancel', job) == {'0': 'cancelled', '1': 'unknown'}
     assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00') == {'0': 'unknown', '1': 'unknown', '2': 'cancelled'}
@@ -188,6 +189,14 @@ def run():
         assert alerts('Cancel', refers, info=whole)['2'] == 'cancelled'
         assert any(text.startswith('Planned') and text.endswith(f'Cancels notice {about}.') for text in words), words
     assert alerts('Cancel', f'{job} op,job-1,2026-12-20T10:00:00+13:00') == {'0': 'cancelled', '1': 'cancelled'}
+    # Regression: the operator's reason was lost when every notice a cancellation names was still listed.
+    assert alerts('Cancel', job) == {'0': 'cancelled', '1': 'unknown'} and first_words[0].startswith('Planned'), first_words
+    reason = 'Work cancelled; no interruption today.'
+    for given in (f'<info><description>{reason}</description></info>', f'<note>{reason}</note>'):
+        assert alerts('Cancel', job, info=given) == {'0': 'cancelled', '1': 'unknown'}
+        assert first_words[0].startswith(f'The operator cancelled this notice: "{reason}" The original notice said: Planned'), first_words
+    assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00', info=f'<note>{reason}</note>')['2'] == 'cancelled'
+    assert told == [f'{reason} Cancels notice gone (the issue sent 2026-12-01T10:00:00+13:00).'], told
     assert alerts('Ack', job) == {'0': 'unknown', '1': 'unknown'}
     block = next(iter(cap_payload()['details'].values()))
     assert alerts('Update', job, info=block[block.index('<info>'):block.index('</alert>')]) == {'1': 'unknown', '2': 'unknown'}, 'an update replaces the old notice'
