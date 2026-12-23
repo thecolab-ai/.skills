@@ -31,7 +31,7 @@ WHOLE_IN_BRACKETS = re.compile(r"\b\d+\s*x\s*pack\s*(?=\()")
 # "2XL" and "2XSmall" are clothing sizes.
 OUTER_PACK = r"(?:box(?:es)?|cartons?|cases?|bags?|trays?|sets?|packets?|multi-?packs?|pks|tubs?|jars?|bottles?|lots?)\b"
 LOOSE_MULTIPLIER = re.compile(rf"\b\d+\s*x(?!(?:l|s|large|small)\b)|\bx\s*\d+\b|\bbundle\b|(?<![\d.])(?!1\b)\d+\s*-?\s*{OUTER_PACK}"
-                              rf"|\b(?:two|three|four|six|twin|double|dual|triple)\s*-?\s*(?:packs?\b|{OUTER_PACK})")
+                              rf"|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen|twin|double|dual|triple|quad)\s*-?\s*(?:pks?\b|packs?\b|{OUTER_PACK})")
 
 FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
 SAME_WORD = {"canine": "dog", "feline": "cat", "kibble": "dry", "nappie": "nappy", "diaper": "nappy"}
@@ -91,6 +91,12 @@ def _size(count: int, amount: float, unit: str, *, clear: bool = True, note: str
     return {"text": text, "count": count, "amount": amount, "unit": unit, "total": round(count * amount, 3) if clear else None, "clear": clear, "note": note}
 
 
+def _plain(*texts: Any) -> str:
+    """The words with body weights, "Size 2" and dimensions taken out."""
+    text = _normal(" | ".join(clean(t) for t in texts if t))
+    return DIMENSIONS.sub(" ", _times(LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))))
+
+
 def parse_size(*texts: Any) -> dict[str, Any] | None:
     """Read the pack size stated in a title and variant name.
 
@@ -98,9 +104,8 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
     more than one thing; an unclear size is never matched and has no unit price.
     """
     text = _normal(" | ".join(clean(t) for t in texts if t))
-    text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
     whole_in_brackets = "fancy feast" in text and "*" not in text
-    text = DIMENSIONS.sub(" ", _times(text))
+    text = _plain(*texts)
 
     multis = {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for c, a, u in MULTI.findall(text)}
     multis |= {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u, c in MULTI_REVERSED.findall(text)}
@@ -113,7 +118,7 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
     if multis:
         count, amount, unit = sorted(multis)[0]
         explained = {(amount, unit), (count * amount, unit)}
-        conflict = len(multis) > 1 or singles - explained or counts - {count}
+        conflict = len(multis) > 1 or singles - explained or counts  # "2 pk (2 x 85g)" can be two packs of two
         note = "more than one size is stated" if conflict else None
         if not note and LOOSE_MULTIPLIER.search(rest):  # "2 x 12 x 85g": the first number is still there
             note = "it is multiplied more than once, or sold as a bundle, so the number of items is not clear"
@@ -270,8 +275,8 @@ def match_basis(a: dict[str, Any], b: dict[str, Any]) -> str | None:
     size_a, size_b = size_key(a["pack_size"]), size_key(b["pack_size"])
     if size_a and size_b and size_a != size_b:
         return None
-    if any(o["pack_size"] and not o["pack_size"]["clear"] for o in (a, b)):
-        return None  # a bundle can carry the barcode of the single pack inside it
+    if any(not o["pack_size"]["clear"] if o["pack_size"] else LOOSE_MULTIPLIER.search(BARE_DIMENSIONS.sub(" ", _plain(o["title"], o.get("variant")))) for o in (a, b)):
+        return None  # a bundle, "Twin Pack" with no size included, can carry the barcode of the single pack inside it
     if a.get("gtin") and b.get("gtin"):
         return "barcode" if a["gtin"] == b["gtin"] else None
     brand_a, brand_b = _brand(a), _brand(b)

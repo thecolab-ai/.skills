@@ -103,7 +103,8 @@ def test_sizes() -> None:
                  "Fancy Feast 2 x 12 x 85g", "Pouch 85g x 12 x 2", "Pouch 2 x (12 x 85g)", "Pouch 12 x 85g x2",
                  "Fancy Feast 2*12*85g", "Fancy Feast 2 * (12 * 85g)", "Fancy Feast 2*(12*85g)", "Pouch (12*85g)*2", "Whiskas Pouch 2 x Pack (12 x 85g)", "Whiskas 2xPack (12x85g)", "Whiskas 2xBox 12x85g",
                  "Whiskas 2xPK (12x85g)", "Whiskas 2 xPack (12x85g)", "Whiskas 2 xPk 12x85g", "Whiskas 2 boxes 12x85g", "Whiskas 12x85g 2 Cartons",
-                 "Whiskas Twin Pack 12x85g", "Whiskas (12x85g) xPack x 2", "Dry Food 3kg Two Bags", "Fancy Feast 2 * Pack (12 * 85g)", "Kibble 2kgx2x3", "Pouch 2 * box 12 x 85g", "Pouch 85g*12*2", "Pouch 85g x12x2", "Pouch 2 x 3 x 12 x 85g", "Pouch 24 x 24 x 85g", "Wipes 2 x 4 x 20 Pack"):
+                 "Whiskas Twin Pack 12x85g", "Whiskas (12x85g) xPack x 2", "Dry Food 3kg Two Bags",
+                 "Whiskas 2 PK (2 x 85g)", "Whiskas (2 x 85g) 2 Pack", "Whiskas 2-pack (2 x 85g)", "Cat Litter Five Pack 85g", "Fancy Feast 2 * Pack (12 * 85g)", "Kibble 2kgx2x3", "Pouch 2 * box 12 x 85g", "Pouch 85g*12*2", "Pouch 85g x12x2", "Pouch 2 x 3 x 12 x 85g", "Pouch 24 x 24 x 85g", "Wipes 2 x 4 x 20 Pack"):
         size = m.parse_size(text)
         assert size and not size["clear"] and size["note"] and m.unit_price(10, size, text) is None, (text, size)
     for text in ("Car Seat Group 1/2/3", "Noopii Infant Unisex Nappies - Size 2", "Cot 71cm x 131cm"):
@@ -134,6 +135,10 @@ def test_mismatches() -> None:
     assert same(single, offer("B", "Acme Pouch 12 x 85g", gtin="3182550716888")) == "barcode"
     assert same(single, offer("B", "Acme Pouch", gtin="3182550716888")) == "barcode"
     assert same(single, offer("B", "Acme Pouch 2 x Pack (12 x 85g)", gtin="3182550716888")) is None
+    for text in ("Acme Pouch Twin Pack", "Acme Pouch 2 x Tub", "Acme Pouch 2 Boxes"):
+        assert same(single, offer("B", text, gtin="3182550716888")) is None, text
+        assert same(offer("A", "Acme Pouch", gtin="3182550716888"), offer("B", text, gtin="3182550716888")) is None, text
+    assert same(offer("A", "Acme Pad 60x90", gtin="3182550716888"), offer("B", "Acme Pad", gtin="3182550716888")) == "barcode"
     # Regression: a search for "60x90cm" said "no match" for the same pads listed as "60 x 90cm".
     pads = offer("A", "Acme Puppy Training Pads 60x90cm 25 Pack")
     for text in ("60 x 90cm", "60cm x 90cm", "60cmx90cm", "600mmx900mm", "60 x 90 cm", "600 x 900mm", "600mm x 900mm", "0.6m x 0.9m", "60x90", "60*90cm", "90 x 60cm"):
