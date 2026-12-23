@@ -114,3 +114,17 @@ def cells(polygons, size):
             first, end = math.ceil(a / size - .5), math.ceil(b / size - .5)
             if end > first:
                 yield row, first, end
+
+
+def whole_cells(polygons, size):
+    """The (column, row) of grid cells that lie entirely inside: no edge passes through them."""
+    cut = set()
+    for a, b in (e for rings in polygons for ring in rings for e in zip(ring, ring[1:])):
+        (x0, y0), (x1, y1) = sorted((a, b), key=lambda p: p[1])
+        for row in range(math.floor(y0 / size), math.ceil(y1 / size)):
+            left, right = x0, x1
+            if y1 > y0:  # the part of the edge inside this row
+                left, right = (x0 + (min(max(y, y0), y1) - y0) * (x1 - x0) / (y1 - y0) for y in (row * size, (row + 1) * size))
+            left, right = sorted((left, right))
+            cut.update((col, row) for col in range(math.floor(left / size), math.ceil(right / size)))
+    return [(col, row) for row, first, end in cells(polygons, size) for col in range(first, end) if (col, row) not in cut]

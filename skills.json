@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 263,
+  "skill_count": 265,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -6731,10 +6731,10 @@
     },
     {
       "name": "nz-satellite-greenness",
-      "description": "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos.",
+      "description": "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 or Landsat 8/9 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos.",
       "path": "skills/nz-satellite-greenness",
       "category": "geospatial",
-      "source_owner": "European Union Copernicus programme",
+      "source_owner": "European Union Copernicus programme; NASA",
       "source_type": "mixed",
       "source_url": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a",
       "auth": "none",
@@ -6750,9 +6750,67 @@
       "allowed_domains": [
         "earth-search.aws.element84.com",
         "sentinel-cogs.s3.us-west-2.amazonaws.com",
-        "sentinels.copernicus.eu"
+        "planetarycomputer.microsoft.com",
+        "hls2euwest.blob.core.windows.net",
+        "cmr.earthdata.nasa.gov",
+        "sentinels.copernicus.eu",
+        "www.earthdata.nasa.gov",
+        "doi.org"
       ],
-      "last_verified": "2026-12-22",
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-satellite-long-history",
+      "description": "Give up to 26 years of coarse satellite greenness (NDVI, EVI) or land surface temperature at a New Zealand point, from NASA MODIS, 2000 to now. Gives the latest reading, a history between dates, and the same weeks in every year with the range of earlier years. Use for is this unusual for the time of year, long-term greenness, was 2008 or 2013 browner, surface temperature history. Not for single paddocks, air temperature, pasture cover or growth.",
+      "path": "skills/nz-satellite-long-history",
+      "category": "geospatial",
+      "source_owner": "NASA",
+      "source_type": "official",
+      "source_url": "https://modis.ornl.gov/rst/api/v1/",
+      "auth": "none",
+      "access_mode": "public-REST-JSON",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "modis.ornl.gov",
+        "earthdata.nasa.gov"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-satellite-radar",
+      "description": "Read Sentinel-1 satellite radar over a New Zealand paddock, farm block or point, through cloud and in the dark. Gives VV and VH backscatter (gamma nought, linear and dB), the VH/VV ratio, the date and the orbit, between dates and for the same weeks in earlier years. Use for radar, SAR, backscatter, or satellite readings when it has been cloudy. Not for soil moisture, pasture cover, feed, flood maps, rain radar or greenness (use nz-satellite-greenness). No Chatham Islands images.",
+      "path": "skills/nz-satellite-radar",
+      "category": "geospatial",
+      "source_owner": "European Union Copernicus programme",
+      "source_type": "mixed",
+      "source_url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc",
+      "auth": "none",
+      "access_mode": "public-STAC-and-COG-HTTPS",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "planetarycomputer.microsoft.com",
+        "sentinel1euwestrtc.blob.core.windows.net",
+        "api.daac.asf.alaska.edu"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
