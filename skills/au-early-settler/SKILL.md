@@ -42,7 +42,8 @@ Keep the source units and carton axis order. Distinguish product weight
 from weight limit. Assembly details are source estimates. No store availability,
 shipping, variant selection, fit or assembly advice.
 
-JSON results give the table labels and values. Meta gives the source URL,
+JSON results give the table labels and values. Identical label and value
+pairs appear once. Meta gives the source URL,
 UTC retrieval time, heading, SKU, displayed AUD price, row count, carton
 rows and any declared number of cartons or assembly details. Null means
 unknown. Only numbered carton rows count towards `carton_rows`. Preserve

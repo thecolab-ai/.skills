@@ -29,6 +29,16 @@ def hostile_checks():
             assert run(ITEM)[0] == 6
         weight = ('<div class="pdp-tabs__row"><dt class="pdp-tabs__key">Carton weight</dt>'
                   '<dd class="pdp-tabs__value">23.2kg</dd></div>')
+        distance = weight.replace("Carton weight", "Distance between legs").replace("23.2kg", "110cm")
+        carton = next(line for line in PAGE.splitlines() if "Carton 1" in line)
+        fetch.return_value = PAGE.replace("</dl>", distance * 2 + carton + "</dl>")
+        code, doc = run(ITEM)
+        assert not code and doc["meta"]["carton_rows"] == 1
+        assert doc["results"].count(dict(label="Distance between legs", value="110cm")) == 1
+        fetch.return_value = fetch.return_value.replace("110cm", "125cm", 1)
+        assert run(ITEM)[0] == 6
+        fetch.return_value = PAGE.replace("</dl>", carton.replace("W x D x L", "W x D x H") + "</dl>")
+        assert run(ITEM)[0] == 6
         weighted = PAGE.replace("</dl>", weight + "</dl>")
         lamp = "\n".join(line for line in PAGE.splitlines() if "Carton 1" not in line)
         cases = (weighted, lamp, PAGE.replace(">1</dd>", ">2</dd>"))

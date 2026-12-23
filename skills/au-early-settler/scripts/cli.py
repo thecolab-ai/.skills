@@ -55,7 +55,10 @@ def specifications(page):
     cartons = set()
     for key, raw in entries:
         label, value = plain(key), plain(raw)
-        require(label and value and label not in fields, "Ambiguous dimension")
+        require(label and value, "Empty dimension")
+        if label in fields:
+            require(fields[label] == value, "Conflicting dimension")
+            continue
         fields[label] = value
         number = re.match(r"Carton ([0-9]+) ", label)
         if number:
