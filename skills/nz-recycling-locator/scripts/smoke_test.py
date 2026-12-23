@@ -39,13 +39,11 @@ def source_check(source):
         assert row['publisher']
         assert row['retrieved_at'].endswith('Z')
         assert row.get('licence') is None
-    if source in ('recyclemap', 'wasteminz', 'branz', 'ecycle', 'agrecovery', 'beautification',
+    if source in ('recyclemap', 'wasteminz', 'ecycle', 'agrecovery', 'beautification',
                   'christchurch', 'habitat'):
         assert any(r['lon'] is not None and r['lat'] is not None for r in rows)
     if source == 'recyclemap':
         assert any(cli.material_matches(r, 'battery') for r in rows)
-    if source == 'branz':
-        assert any('Concrete' in r['materials'] for r in rows)
     if source == 'christchurch':
         assert any('Recycling' in r['materials'] for r in rows)
         assert all('outSR=4326' in r['source_url'] for r in rows)
@@ -141,6 +139,7 @@ def unsupported_feed_check(source):
         assert payload['meta']['source_url'] == cli.SOURCES[source]['url']
         assert 'base44.app' not in result.stdout
         assert 'wp-json/wpgmza' not in result.stdout
+        assert 'arcgis' not in result.stdout
         for key in ('seller_email', 'seller_name', 'created_by'):
             assert key not in result.stdout
         assert not (Path(cache) / 'nz-recycling-locator' / (source + '.json')).exists()
@@ -170,13 +169,13 @@ def main():
     assert len(centres) == 3 and centres[2]['address_forms_differ']
     assert centres[0]['address'] != centres[2]['display_address']
     print('[PASS] fixture synthetic CRC addresses kept as distinct publisher forms')
-    sources = ('recyclemap', 'wasteminz', 'branz', 'ecycle', 'agrecovery', 'beautification',
+    sources = ('recyclemap', 'wasteminz', 'ecycle', 'agrecovery', 'beautification',
                'tyrewise', 'christchurch', 'habitat', 'crc')
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda s: probe(s, lambda: source_check(s)), sources))
     results.append(probe('repair café sitemap and Auckland detail', repair_check))
     results.append(probe('find Auckland batteries with GeoJSON', cli_find_check))
-    for source in ('trow', 'zerowaste'):
+    for source in ('branz', 'trow', 'zerowaste'):
         try:
             unsupported_feed_check(source)
             print(f'[PASS] contract {source} feed is explicitly unsupported')

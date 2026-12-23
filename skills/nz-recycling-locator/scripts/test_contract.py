@@ -248,6 +248,31 @@ class Parsers(unittest.TestCase):
             self.assertNotIn('seller_email', loaded[0])
             fetch.assert_called_once_with('ecycle')
 
+    def test_branz_needs_a_token_so_it_is_not_requested(self):
+        self.assertNotIn('branz', cli.DEFAULT_SOURCES)
+        self.assertNotIn('services7.arcgis.com', cli.FETCH_HOSTS)
+        rows = cli.parse_ecycle(fixture('ecycle'), STAMP)
+        with tempfile.TemporaryDirectory() as temp, patch.object(cli, 'CACHE', Path(temp)), \
+                patch.object(cli, 'get') as fetch:
+            (Path(temp) / 'branz.json').write_text(json.dumps({
+                'version': cli.PARSER_VERSION, 'saved_at': time.time(),
+                'records': cli.parse_branz(fixture('branz'), STAMP)}))
+            with redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(cli.main(['search', 'Example', '--source', 'branz', '--json']), 7)
+            payload = json.loads(out.getvalue())
+            self.assertEqual(payload['error']['type'], 'unsupported_operation')
+            self.assertIn('access token', payload['error']['message'])
+            self.assertEqual(payload['meta']['source_url'], cli.BRANZ_PUBLIC)
+            fetch.assert_not_called()
+        for argv, told in ((['search', 'Example', '--json'], True),
+                           (['find', '--material', 'concrete', '--near=174.76,-36.85', '--json'], True),
+                           (['search', 'Example', '--source', 'ecycle', '--json'], False)):
+            with patch.object(cli, 'load', return_value=(rows, True)) as load, \
+                    redirect_stdout(io.StringIO()) as out:
+                cli.main(argv)
+            self.assertNotIn('branz', [c.args[0] for c in load.call_args_list])
+            self.assertEqual(any('BRANZ' in w for w in json.loads(out.getvalue())['warnings']), told, argv)
+
     def test_personal_feeds_stay_out_of_default_queries(self):
         rows = cli.parse_ecycle(fixture('ecycle'), STAMP)
         for argv in (['materials', '--json'], ['search', 'Example', '--json'],

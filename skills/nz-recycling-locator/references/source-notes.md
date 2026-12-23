@@ -12,7 +12,7 @@ an open reuse licence. `SKILL.md`'s MIT licence covers the skill code only.
 |---|---|---|---|
 | `recyclemap` | RecycleMap NZ: `https://www.recyclemap.co.nz/wp-json/wpgmza/v1/markers`, `/maps`, `/categories` | 4,001 markers; 22 maps | Volunteer listings, no per-record date or verified dataset licence |
 | `wasteminz` | WasteMINZ: `https://www.google.com/maps/d/kml?mid=1ncyWOEWbXMSiycgz48swYqMj4aHJnSE&forcekml=1` | 249 point placemarks | Names, WGS84 coordinates and acceptance descriptions; no street-address/hours fields in the tested placemarks |
-| `branz` | BRANZ: `https://services7.arcgis.com/vkPf8weODt71Prmb/arcgis/rest/services/Waste_Map_Facility_Locations/FeatureServer/0` | 503 facilities after excluding five Planned entries (508 upstream) | C&D/material flags, address, region, facility type; last data edit 2025-11-24T00:48:12.874Z |
+| `branz` | BRANZ public page: `https://www.branz.co.nz/design-build/tools-and-calculators/maps-apps-data/recycling-map` | Not requested | Unsupported (exit 7). The facility layer that this skill used has required an access token since December 2026; it had 503 facilities when last read on 2026-10-08 |
 | `ecycle` | E-Cycle: `https://www.e-cycle.co.nz/wp-admin/admin-ajax.php?action=store_search&lat=-36.8485&lng=174.7633&max_results=1000&search_radius=5000&autoload=1` | 17 nationwide partners | Without `autoload=1`, the same request returned only one site; acceptance varies and charges may apply |
 | `agrecovery` | Agrecovery: `https://agrecovery.co.nz/wp-json/wp/v2/ag_site?per_page=100&page=1&acf_format=standard&_fields=id,title,acf&orderby=title&order=asc` | 241 active sites across three pages | Programme-specific agricultural packaging; raw scheme labels retained rather than general plastic acceptance |
 | `beautification` | Beautification Trust: `https://api.mapme.com/api/stories/aggregated/af29690b-4cd0-484f-a211-8f3e12fa51b4` | 144 sections, 140 named entries; 43 categories | South and East Auckland focus; four unlabelled sections skipped; no source-stated dataset date |
@@ -41,6 +41,10 @@ those links. This avoids guessing a street address from a territory or presentin
 - WasteMINZ uses the KML namespace, point `coordinates` in lon,lat order,
   `name` and `description`. Battery chemistry, quantity and damage conditions
   stay in `details`; the generic `Batteries` label never overrides those rules.
+- BRANZ is unsupported since its ArcGIS layer began answering `499 Token
+  Required` (checked 2026-12-23). The CLI returns exit 7 with the public map
+  page and makes no request. The parser stays for its offline tests, in case the
+  layer is opened again. When it was public, it was read as follows.
 - BRANZ requests `outSR=4326`, all attributes and geometry. Materials are
   accepted only from affirmative material flags. `Description` and
   `Accepted_Waste_Streams` stay in details. `editingInfo.dataLastEditDate` is
@@ -125,13 +129,13 @@ disallowing the former filter route. Its participant taxonomy sitemap lists
 the archive. No disallowed filter pages are fetched. RecycleMap, E-Cycle and
 Agrecovery robots also allow the API routes used here; Agrecovery declares the
 10-second delay above. Google permits the published My Maps KML export.
-Mapme robots returns 404 and ArcGIS robots returns 403; these are public data
-API calls rather than website scraping. Council and TechCollect are not fetched.
+Mapme robots returns 404; it is a public data API call rather than website
+scraping. Council and TechCollect are not fetched.
 Council remains in the metadata host list because the repository static audit requires hosts of returned URLs;
 the runtime fetch allowlist excludes both unsupported sources.
 
 Habitat, Christchurch and the Auckland CRC page remain the added feeds that are
-fetched. `trowrestore.com` and `zerowaste.co.nz` stay in metadata because
+fetched. `www.branz.co.nz`, `trowrestore.com` and `zerowaste.co.nz` stay in metadata because
 unsupported results return those public pages; the runtime fetch allowlist
 excludes them, `base44.app`, Council and TechCollect. The shared HTTP helper
 sends its normal browser-shaped User-Agent. This skill does not send a separate
@@ -161,7 +165,7 @@ single-business service descriptions were excluded from this location connector.
 
 Council item guidance is not implemented. `item` deterministically returns
 `unsupported_operation` (exit 7), without a request, and includes the public
-Council URL for manual consultation. Council-only, TechCollect-only, TROW-only
+Council URL for manual consultation. Council-only, TechCollect-only, BRANZ-only, TROW-only
 and Zero Waste-only data selections also exit 7 without a request. Combined
 selection reports each unsupported source in `source_status` and warnings as
 partial when working sources return records. Earlier network-blocked
@@ -182,14 +186,14 @@ Unsupported sources are rejected before the cache is read, including with
 `--refresh`. Cache data contains public site information and retains source
 retrieval timestamps. `--refresh` never substitutes stale cache after failure.
 `sources` always fetches live supported directories and distinguishes record
-counts from repair sitemap URL counts. TROW and Zero Waste are reported as
+counts from repair sitemap URL counts. BRANZ, TROW and Zero Waste are reported as
 skipped without a request.
 
 A combined query continues with working sources and returns `result_status: partial`
 plus per-source errors. If every selected source fails, or filtering leaves no
 matches while a selected source failed, the command returns an error. HTTP
 blocks/rate limits exit 4 (`retry_after` preserved), network failures exit 5 and
-parser/schema changes exit 6. Council, TechCollect, TROW or Zero Waste data
+parser/schema changes exit 6. Council, TechCollect, BRANZ, TROW or Zero Waste data
 selections exit 7 when they are the only selected sources; otherwise they appear in `source_status`
 and warnings as partial (exit 0 when records remain). `sources` reports these as
 skipped; skipped sources alone do not make the status listing partial. Spatial
