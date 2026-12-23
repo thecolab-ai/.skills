@@ -144,10 +144,13 @@ def parse_trucks(text):
         if classes == 'truck-turnaround--request-time':
             requested = local_time(value, '%d/%m/%Y %H:%M:%S')
         elif classes == 'truck-turnaround--item--detail':
-            match = re.fullmatch(r'At (\d{2}:\d{2}) Truck Turnaround for (.+) for the last (\d+) min is (\d+) min (\d+) sec', value)
+            match = re.fullmatch(r'At (\d{2}:\d{2}) Truck Turnaround for (.+) for the last (\d+) min is (?:(\d+) min)?(?: ?(\d+) sec)?', value)
             if not match or not requested:
                 raise SkillError('Source schema error: unrecognised Auckland truck turnaround block')
             clock, location, window, minutes, seconds = match.groups()
+            if match.group(4) is None and match.group(5) is None:
+                raise SkillError('Source schema error: unrecognised Auckland truck turnaround block')
+            minutes, seconds = minutes or '0', seconds or '0'
             if int(seconds) >= 60 or int(window) <= 0:
                 raise SkillError('Source schema error: invalid turnaround duration')
             request_dt = datetime.fromisoformat(requested)

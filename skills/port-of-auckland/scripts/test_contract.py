@@ -38,6 +38,13 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(rows[0]['observed_at'], '2026-10-07T23:58+13:00')
         self.assertEqual(latest, '2026-10-08T00:01+13:00')
 
+    def test_auckland_whole_minutes_have_no_seconds(self):
+        # Live page on 23 Dec 2026 said "is 19 min" with no seconds part.
+        text = fixture('trucks.html').replace('is 11 min 7 sec', 'is 19 min')
+        self.assertEqual(cli.parse_trucks(text)[0][0]['turn_seconds'], 1140)
+        with self.assertRaises(cli.SkillError):
+            cli.parse_trucks(fixture('trucks.html').replace('is 11 min 7 sec', 'is '))
+
     def test_tauranga_expected_table_only(self):
         rows, latest = cli.parse_tauranga_arrivals(fixture('tauranga.html'))
         self.assertEqual(len(rows), 1)
