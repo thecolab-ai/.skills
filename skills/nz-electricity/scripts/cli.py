@@ -507,6 +507,10 @@ def read_url_text(url: str, timeout: int = 30) -> str:
     return body.decode("utf-8", "replace")
 
 
+class DamagedFile(nzfetch.FetchError):
+    """A data file that arrived, but is cut short or not laid out as expected."""
+
+
 def fetch_csv_rows(
     url: str,
     keep: Callable[[dict[str, str]], bool],
@@ -524,27 +528,35 @@ def fetch_csv_rows(
         reader = csv.DictReader(io.StringIO(text), strict=True)
         absent = sorted(columns - set(reader.fieldnames or []))
         if absent:
-            die(f"schema failure: CSV from {url} has no column(s) {', '.join(absent)}", 6)
+            raise DamagedFile(f"schema failure: CSV from {url} has no column(s) {', '.join(absent)}")
+        if not text.endswith("\n"):  # EMI ends every line, so the last value may be cut short
+            raise DamagedFile(f"CSV from {url} stops partway through a line, so part of it is missing")
         rows, empty = [], True
         for row in reader:
             empty = False
             if None in row or None in row.values():
-                die(f"CSV from {url} has a broken row, so part of it may be missing", 6)
+                raise DamagedFile(f"CSV from {url} has a broken row, so part of it may be missing")
             if keep(row):
                 rows.append(row)
     except csv.Error as e:
-        die(f"invalid CSV from {url}: {e}", 6)
+        raise DamagedFile(f"invalid CSV from {url}: {e}") from e
     if empty:  # not the same as a file that lacks the node asked for
         raise nzfetch.FetchError(f"a data file with headings but no rows from {url}")
     return rows, final_url
 
 
-def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool], columns: set[str]) -> tuple[list[dict[str, str]], str | None, bool]:
-    """The first file that can be read, its address, and whether an earlier or only failure was more than "no such file"."""
+def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool], columns: set[str], damaged: list[str]) -> tuple[list[dict[str, str]], str | None, bool]:
+    """The first file that can be read, its address, and whether an earlier or only failure was more than "no such file".
+
+    What is wrong with each damaged file is added to `damaged`.
+    """
     unsure = False
     for url in urls:
         try:
             return *fetch_csv_rows(url, keep, columns), unsure
+        except DamagedFile as exc:
+            damaged.append(str(exc))
+            unsure = True
         except nzfetch.FetchError as exc:
             unsure = unsure or exc.status != 404 or exc.limited
         except nzfetch.Blocked:
@@ -1260,7 +1272,7 @@ def monthly_price_source_urls(yyyymm: str) -> list[str]:
 PRICE_COLUMNS = {"TradingDate", "TradingPeriod", "PointOfConnection", "DollarsPerMegawattHour"}
 
 
-def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) -> tuple[list[dict[str, str]], str | None, dict[dt.date, bool], bool]:
+def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str, damaged: list[str]) -> tuple[list[dict[str, str]], str | None, dict[dt.date, bool], bool]:
     """The node's rows, their source, each day the file has for any node (True if in full), and whether a month file could not be read."""
     held: dict[str | None, set[str | None]] = defaultdict(set)
 
@@ -1268,7 +1280,7 @@ def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) 
         held[row.get("TradingDate")].add(row.get("TradingPeriod"))
         return row.get("PointOfConnection", "").upper() == node and start <= emi_date(row.get("TradingDate"), "trading date") <= end
 
-    rows, source, unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS)
+    rows, source, unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS, damaged)
     days = {emi_date(raw, "trading date"): periods for raw, periods in held.items()}
     return rows, source, {day: len(periods) >= trading_periods(day) for day, periods in days.items()}, unsure
 
@@ -1293,7 +1305,7 @@ def combine_prices(better: list[dict[str, str]], other: list[dict[str, str]]) ->
             + [row for row in other if period_of(row) not in ours and (period_of(row) in theirs or period_of(row) not in listed)])
 
 
-def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]]) -> tuple[list[dict[str, str]], list[str], bool, bool]:
+def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]], damaged: list[str]) -> tuple[list[dict[str, str]], list[str], bool, bool]:
     """The day's rows with the month file's, the day files read, whether another that may have better or missing prices could not be read, and whether an interim price was used.
 
     The day files only fill gaps in the month file, which EMI publishes after them. The final one is read first, and
@@ -1305,7 +1317,7 @@ def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]
     rows, sources, unsure, interim = month_rows, [], False, False
     final_url, interim_url = price_source_urls(day)
     for url in (final_url, interim_url):
-        found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS)
+        found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS, damaged)
         unsure = unsure or doubt
         if source:
             interim = url == interim_url and bool(priced_periods(found) - priced_periods(rows))
@@ -1336,9 +1348,10 @@ def cmd_prices(args: argparse.Namespace) -> None:
     unconfirmed: list[str] = []  # days with every price, but not from the file that EMI publishes last
     part_days: list[str] = []
     interim_dates: list[str] = []
+    damaged: list[str] = []  # what is wrong with each file that arrived but could not be used
 
     for yyyymm in months_between(start, end):
-        month_rows, source_url, month_days, month_unsure = price_rows_from_month(node, start, end, yyyymm)
+        month_rows, source_url, month_days, month_unsure = price_rows_from_month(node, start, end, yyyymm, damaged)
         by_day: dict[dt.date, list[dict[str, str]]] = defaultdict(list)
         for row in month_rows:
             by_day[emi_date(row["TradingDate"], "trading date")].append(row)
@@ -1357,7 +1370,7 @@ def cmd_prices(args: argparse.Namespace) -> None:
                     unconfirmed.append(day.isoformat())
                 continue
             # The daily file can have this node even when the month file covers other nodes.
-            day_rows, day_sources, unsure, interim = price_rows_from_day(node, day, month_day_rows)
+            day_rows, day_sources, unsure, interim = price_rows_from_day(node, day, month_day_rows, damaged)
             sources.extend(day_sources)
             if unsure or month_unsure:
                 (unconfirmed if all_priced(day_rows, day) else unchecked).append(day.isoformat())
@@ -1371,6 +1384,8 @@ def cmd_prices(args: argparse.Namespace) -> None:
 
     if not sources:
         dates = f"{start.isoformat()} to {end.isoformat()}"
+        if damaged:
+            die(f"no EMI energy price file could be read for {dates}: {damaged[0]}", 6)
         if unchecked:
             die(f"no EMI energy price file could be read for {dates}; the source did not answer properly for {len(unchecked)} of the days, so try again later", code=5)
         die(f"EMI has no energy price file yet for {dates}", code=5)
@@ -1481,6 +1496,8 @@ def cmd_generation(args: argparse.Namespace) -> None:
         rows, source_url = fetch_csv_rows(generation_url(yyyymm), lambda row: True, {"Trading_Date", "Gen_Code", "Fuel_Code", "Tech_Code", "TP1"})
     except nzfetch.Blocked as e:
         die(f"network error fetching EMI generation file for {month_label(yyyymm)}: {e}")
+    except DamagedFile as e:
+        die(str(e), 6)
     except nzfetch.FetchError as e:
         die(f"error fetching EMI generation file for {month_label(yyyymm)}: {e}")
 

@@ -164,7 +164,7 @@ def run():
     # Regression: one matching reference hid the other notices that a cancellation names.
     for refers in (f'{job} op,gone,2026-12-01T10:00:00+13:00', f'op,gone,2026-12-01T10:00:00+13:00 {job}'):
         assert alerts('Cancel', refers) == {'0': 'cancelled', '1': 'unknown', '2': 'cancelled'}
-        assert told == ['Cancels notice gone. The feed gives no other details.'], told
+        assert told == ['Cancels notice gone (the issue sent 2026-12-01T10:00:00+13:00). The feed gives no other details.'], told
     # Regression: a notice sent again under the same name was hidden by a cancellation of its earlier issue.
     first = 'op,job-0,2026-12-20T09:00:00+13:00'
     assert alerts('Cancel', f'{first} op,job-1,2026-12-20T10:00:00+13:00') == {'0': 'unknown', '1': 'cancelled', '2': 'cancelled'}
@@ -181,7 +181,7 @@ def run():
     whole = next(iter(cap_payload()['details'].values()))
     whole = whole[whole.index('<info>'):whole.index('</alert>')]
     assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00 op,lost,2026-12-01T10:00:00+13:00', info=whole)['2'] == 'cancelled'
-    assert named == [['gone', 'lost']], named
+    assert named == [[f'{name} (the issue sent 2026-12-01T10:00:00+13:00)' for name in ('gone', 'lost')]], named
     assert alerts('Cancel', f'{job} op,job-1,2026-12-20T10:00:00+13:00') == {'0': 'cancelled', '1': 'cancelled'}
     assert alerts('Ack', job) == {'0': 'unknown', '1': 'unknown'}
     block = next(iter(cap_payload()['details'].values()))

@@ -253,11 +253,10 @@ def read_alerts(details):
         # Each reference is "sender,identifier,time sent".
         for sender, name, *issued in dict.fromkeys(tuple(item.split(',')) for item in (alert.findtext(f'{CAP}references') or '').split() if ',' in item):
             issue = when(issued[0]) if issued else None
-            here = same_name = False
+            here = False
             for other, older in alerts:
                 if other == link or named(older) != (sender, name):
                     continue
-                same_name = True
                 # A reference names one issue. Without a time, it can only mean those sent before it.
                 if sent(older) <= sent(alert) and issue in (None, sent(older)):
                     here = True
@@ -268,7 +267,7 @@ def read_alerts(details):
             if here:
                 matched.add(link)
             else:
-                gone[link].append(f'{name} (the issue sent {issued[0]})' if same_name and issued else name)
+                gone[link].append(f'{name} (the issue sent {issued[0]})' if issued else name)
     return [(link, alert, found.get(link), reissued.get(link), link in matched, gone.get(link, [])) for link, alert in alerts]
 
 

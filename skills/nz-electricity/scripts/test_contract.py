@@ -781,6 +781,17 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
         assert (data["count"], data["complete"], data["unchecked_dates"]) == (48, False, [date]) and "takes priority could not be read" in data["warnings"][0], data["warnings"]
     for files in ((rows(), _fail_503, _fail_503), (None, rows(), _fail_503), (None, None, rows())):
         assert ask(*files)["warnings"] == [], files
+    # Regression: a damaged file ended the command, though another file had every price.
+    good = _price_csv(*rows())
+    broken = (good[:good.rindex(b",")], good[:-2], good.replace(b"PointOfConnection", b"Node"), good.replace(b"OTA2201", b'"OTA2201', 1))
+    for body in broken:
+        cut = lambda url: body
+        for files in ((cut, rows(), None), (None, cut, rows()), (rows(periods=(1,)), cut, rows())):
+            data = ask(*files)
+            assert (data["count"], data["summary"]["average"], data["complete"], data["unchecked_dates"]) == (48, 100, False, [date]), data["warnings"]
+            assert "takes priority could not be read" in data["warnings"][0], data["warnings"]
+        rc, out, err, _ = _run(["prices", "--node", "OTA2201", "--from", date, "--json"], cut)
+        assert rc == 6 and not out and "no EMI energy price file could be read" in err, (rc, out, err)
     # Regression: a month file with the first hours of a day was reported as no file for the day.
     data = ask(rows("BEN2201", periods=(1,)), None, None)
     assert data["missing_dates"] == [] and data["warnings"] == [f"EMI's file covers only part of these days so far, with no prices for OTA2201: {date}"], data["warnings"]
