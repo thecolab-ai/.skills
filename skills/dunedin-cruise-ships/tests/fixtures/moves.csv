@@ -1,4 +1,0 @@
-Date,Vessel,IMO_No,Agent1,Move,Berth,Time,FromPort,ToPort,Trade
-31 Dec 26,Example One,1234567,ABC,Arrival,First,08:15,Sea,Sea,CRUISE
-1 Jan 27,Example One,1234567,ABC,Shift,Second,06:00,Sea,Sea,CRUISE
-1 Jan 27,Example One,1234567,ABC,Departure,Second,18:30,Sea,Sea,CRUISE
