@@ -1,0 +1,141 @@
+[
+  {
+    "success": true,
+    "result": {
+      "id": "7b8656f9-606d-4337-af29-66b89b2eeefb",
+      "license_title": "Creative Commons Attribution 3.0 Australia",
+      "license_url": "http://creativecommons.org/licenses/by/3.0/au/",
+      "resources": [
+        {
+          "id": "5c3914e6-413e-4a2c-b890-bf8efe3eabf2",
+          "description": "Company Dataset extract as at 22/12/2026 00:51",
+          "format": "CSV",
+          "name": "Company Dataset - Current",
+          "datastore_active": true,
+          "datastore_contains_all_records_of_source_file": true
+        }
+      ]
+    }
+  },
+  {
+    "success": true,
+    "result": {
+      "filters": {
+        "ACN": "000014675"
+      },
+      "include_total": true,
+      "limit": 100,
+      "offset": 0,
+      "records_format": "objects",
+      "resource_id": "5c3914e6-413e-4a2c-b890-bf8efe3eabf2",
+      "sort": "_id asc",
+      "total_estimation_threshold": null,
+      "records": [
+        {
+          "_id": 652,
+          "Company Name": "WOOLWORTHS GROUP LIMITED",
+          "ACN": "000014675",
+          "Type": "APUB",
+          "Class": "LMSH",
+          "Sub Class": "LIST",
+          "Status": "REGD",
+          "Date of Registration": "22/09/1924",
+          "Date of Deregistration": null,
+          "Previous State of Registration": "NSW",
+          "State Registration number": "00921434",
+          "Modified since last report": null,
+          "Current Name Indicator": "Y",
+          "ABN": "88000014675",
+          "Current Name": null,
+          "Current Name Start Date": null
+        },
+        {
+          "_id": 653,
+          "Company Name": "WOOLWORTHS LTD",
+          "ACN": "000014675",
+          "Type": "APUB",
+          "Class": "LMSH",
+          "Sub Class": "LIST",
+          "Status": "REGD",
+          "Date of Registration": "22/09/1924",
+          "Date of Deregistration": null,
+          "Previous State of Registration": "NSW",
+          "State Registration number": "00921434",
+          "Modified since last report": null,
+          "Current Name Indicator": null,
+          "ABN": "88000014675",
+          "Current Name": "WOOLWORTHS GROUP LIMITED",
+          "Current Name Start Date": "07/12/2017"
+        }
+      ],
+      "fields": [
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Company Name",
+          "type": "text"
+        },
+        {
+          "id": "ACN",
+          "type": "text"
+        },
+        {
+          "id": "Type",
+          "type": "text"
+        },
+        {
+          "id": "Class",
+          "type": "text"
+        },
+        {
+          "id": "Sub Class",
+          "type": "text"
+        },
+        {
+          "id": "Status",
+          "type": "text"
+        },
+        {
+          "id": "Date of Registration",
+          "type": "text"
+        },
+        {
+          "id": "Date of Deregistration",
+          "type": "text"
+        },
+        {
+          "id": "Previous State of Registration",
+          "type": "text"
+        },
+        {
+          "id": "State Registration number",
+          "type": "text"
+        },
+        {
+          "id": "Modified since last report",
+          "type": "text"
+        },
+        {
+          "id": "Current Name Indicator",
+          "type": "text"
+        },
+        {
+          "id": "ABN",
+          "type": "text"
+        },
+        {
+          "id": "Current Name",
+          "type": "text"
+        },
+        {
+          "id": "Current Name Start Date",
+          "type": "text"
+        }
+      ],
+      "total": 2,
+      "total_was_estimated": false
+    }
+  }
+]

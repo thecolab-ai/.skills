@@ -1,0 +1,9 @@
+Route,Departing_Port,Arriving_Port,Airline,Month,Sectors_Scheduled,Sectors_Flown,Cancellations,Departures_On_Time,Arrivals_On_Time,Departures_Delayed,Arrivals_Delayed,Year,Month_Num
+All Ports-All Ports,All Ports,All Ports,All Airlines,Apr-05,35709,35479,230,31324,31165,4155,4314,2005,4
+Melbourne-Hobart,Melbourne,Hobart,Jetstar,Apr-05,150,150,0,150,126,,24,2005,4
+Sydney-Melbourne,Sydney,Melbourne,Jetstar,Oct-26,495,471,24,294,296,177,175,2026,10
+Sydney-Melbourne,Sydney,Melbourne,Qantas,Oct-26,833,811,22,629,588,182,223,2026,10
+Sydney-Melbourne,Sydney,Melbourne,QantasLink,Oct-26,55,46,9,15,16,31,30,2026,10
+Sydney-Melbourne,Sydney,Melbourne,Virgin Australia,Oct-26,727,700,27,491,477,209,223,2026,10
+Sydney-Melbourne,Sydney,Melbourne,All Airlines,Oct-26,2110,2028,82,1429,1377,599,651,2026,10
+All Ports-All Ports,All Ports,All Ports,All Airlines,Oct-26,46314,45554,760,33839,33744,11715,11810,2026,10

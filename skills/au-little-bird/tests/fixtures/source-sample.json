@@ -1,0 +1,79 @@
+{
+  "search": {
+    "products": [
+      {
+        "handle": "raspberry-pi-500-plus",
+        "title": "Raspberry Pi 500+",
+        "url": "/products/raspberry-pi-500-plus",
+        "published_at": "2026-08-05T18:54:24+10:00",
+        "in_stock": true,
+        "variant_count": 2
+      },
+      {
+        "handle": "raspberry-pi-5-cool-kit",
+        "title": "Raspberry Pi 5 Cool Kit",
+        "url": "/products/raspberry-pi-5-cool-kit",
+        "published_at": "2023-10-31T23:26:15+11:00",
+        "in_stock": true,
+        "variant_count": 3
+      }
+    ],
+    "meta": {
+      "total": 797,
+      "page": 2,
+      "per_page": 2,
+      "total_pages": 399
+    }
+  },
+  "detail": {
+    "product": {
+      "handle": "raspberry-pi-5",
+      "title": "Raspberry Pi 5",
+      "url": "/products/raspberry-pi-5",
+      "published_at": "2026-02-23T23:50:00+11:00",
+      "in_stock": true,
+      "variants": [
+        {
+          "title": "1GB",
+          "sku": "RP-SC2162",
+          "price": 93.45,
+          "price_currency": "AUD",
+          "in_stock": false,
+          "available_quantity": 0
+        },
+        {
+          "title": "2GB",
+          "sku": "RP-SC1642",
+          "price": 131.8,
+          "price_currency": "AUD",
+          "in_stock": true,
+          "available_quantity": 20
+        },
+        {
+          "title": "4GB",
+          "sku": "RP-SC1111",
+          "price": 187.35,
+          "price_currency": "AUD",
+          "in_stock": true,
+          "available_quantity": 200
+        },
+        {
+          "title": "8GB",
+          "sku": "RP-SC1432",
+          "price": 302.4,
+          "price_currency": "AUD",
+          "in_stock": true,
+          "available_quantity": 38
+        },
+        {
+          "title": "16GB",
+          "sku": "RP-SC1113",
+          "price": 621.6,
+          "price_currency": "AUD",
+          "in_stock": true,
+          "available_quantity": 26
+        }
+      ]
+    }
+  }
+}

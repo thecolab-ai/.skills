@@ -1,0 +1,91 @@
+<rss version="2.0">
+  <channel>
+    <title>NSW Rural Fire Service - Fire Danger Ratings and Total Fire Ban Feed</title>
+    <pubDate>Tue, 22 Dec 2026 19:42:53 GMT</pubDate>
+    <copyright>State of New South Wales (NSW Rural Fire Service) 2026</copyright>
+    <item>
+      <title>Far North Coast</title>
+      <description>"NAME: Far North Coast &lt;br /&gt;REGIONNUMBER: 1 &lt;br /&gt;COUNCILS: Ballina; Byron; Clarence Valley; Kyogle; Lismore; Richmond Valley; Tweed &lt;br /&gt;DANGERLEVELTODAY: NONE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>North Coast</title>
+      <description>"NAME: North Coast &lt;br /&gt;REGIONNUMBER: 2 &lt;br /&gt;COUNCILS: Bellingen; Coffs Harbour; Port Macquarie-Hastings; Kempsey; Nambucca; Mid-Coast &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Greater Hunter</title>
+      <description>"NAME: Greater Hunter &lt;br /&gt;REGIONNUMBER: 3 &lt;br /&gt;COUNCILS: Cessnock; Dungog; Lake Macquarie; Maitland; Muswellbrook; Newcastle; Port Stephens; Singleton; Upper Hunter &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Greater Sydney Region</title>
+      <description>"NAME: Greater Sydney Region &lt;br /&gt;REGIONNUMBER: 4 &lt;br /&gt;COUNCILS: The Hills; Blacktown; Blue Mountains; Burwood; Camden; Campbelltown; Canada Bay; Fairfield; Hawkesbury; Hornsby; Hunters Hill; Kogarah; Ku-ring-gai; Lane Cove; Liverpool; Mosman; North Sydney; Parramatta; Penrith; Randwick; Ryde; Strathfield; Sutherland; Sydney; Waverley; Willoughby; Woollahra; Bayside; Canterbury-Bankstown; Central Coast; Cumberland; Georges River; Inner West; Northern Beaches &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Illawarra/Shoalhaven</title>
+      <description>"NAME: Illawarra/Shoalhaven &lt;br /&gt;REGIONNUMBER: 5 &lt;br /&gt;COUNCILS: Kiama; Shellharbour; Shoalhaven; Wingecarribee; Wollondilly; Wollongong &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Far South Coast</title>
+      <description>"NAME: Far South Coast &lt;br /&gt;REGIONNUMBER: 6 &lt;br /&gt;COUNCILS: Bega Valley; Eurobodalla &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Monaro Alpine</title>
+      <description>"NAME: Monaro Alpine &lt;br /&gt;REGIONNUMBER: 7 &lt;br /&gt;COUNCILS: Snowy Monaro &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>ACT</title>
+      <description>"NAME: ACT &lt;br /&gt;REGIONNUMBER: 8 &lt;br /&gt;COUNCILS:  &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Southern Ranges</title>
+      <description>"NAME: Southern Ranges &lt;br /&gt;REGIONNUMBER: 9 &lt;br /&gt;COUNCILS: Goulburn Mulwaree; Upper Lachlan; Yass Valley; Queanbeyan-Palerang &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Central Ranges</title>
+      <description>"NAME: Central Ranges &lt;br /&gt;REGIONNUMBER: 10 &lt;br /&gt;COUNCILS: Bathurst; Blayney; Cabonne; Cowra; Lithgow; Mid-Western; Oberon; Orange &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>New England</title>
+      <description>"NAME: New England &lt;br /&gt;REGIONNUMBER: 11 &lt;br /&gt;COUNCILS: Glen Innes Severn; Tenterfield; Uralla; Walcha; Armidale &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Northern Slopes</title>
+      <description>"NAME: Northern Slopes &lt;br /&gt;REGIONNUMBER: 12 &lt;br /&gt;COUNCILS: Gunnedah; Gwydir; Inverell; Liverpool Plains; Tamworth &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>North Western</title>
+      <description>"NAME: North Western &lt;br /&gt;REGIONNUMBER: 13 &lt;br /&gt;COUNCILS: Moree Plains; Narrabri; Walgett; Warrumbungle &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Upper Central West Plains</title>
+      <description>"NAME: Upper Central West Plains &lt;br /&gt;REGIONNUMBER: 14 &lt;br /&gt;COUNCILS: Bogan; Coonamble; Gilgandra; Warren &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: HIGH &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Lower Central West Plains</title>
+      <description>"NAME: Lower Central West Plains &lt;br /&gt;REGIONNUMBER: 15 &lt;br /&gt;COUNCILS: Bland; Forbes; Lachlan; Narromine; Parkes; Temora; Weddin; Dubbo &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: HIGH &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Southern Slopes</title>
+      <description>"NAME: Southern Slopes &lt;br /&gt;REGIONNUMBER: 16 &lt;br /&gt;COUNCILS: Cootamundra-Gundagai; Hilltops; Snowy Valleys &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Eastern Riverina</title>
+      <description>"NAME: Eastern Riverina &lt;br /&gt;REGIONNUMBER: 17 &lt;br /&gt;COUNCILS: Albury; Coolamon; Greater Hume; Junee; Lockhart; Wagga Wagga &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Southern Riverina</title>
+      <description>"NAME: Southern Riverina &lt;br /&gt;REGIONNUMBER: 18 &lt;br /&gt;COUNCILS: Berrigan; Edward River; Federation; Murray River; Southern parts of Murrumbidgee &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: HIGH &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Northern Riverina</title>
+      <description>"NAME: Northern Riverina &lt;br /&gt;REGIONNUMBER: 19 &lt;br /&gt;COUNCILS: Carrathool; Griffith; Hay; Leeton; Narrandera; Northern parts of Murrumbidgee &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: HIGH &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>South Western</title>
+      <description>"NAME: South Western &lt;br /&gt;REGIONNUMBER: 20 &lt;br /&gt;COUNCILS: Balranald; Wentworth &lt;br /&gt;DANGERLEVELTODAY: HIGH &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+    <item>
+      <title>Far Western</title>
+      <description>"NAME: Far Western &lt;br /&gt;REGIONNUMBER: 21 &lt;br /&gt;COUNCILS: Bourke; Brewarrina; Broken Hill; Central Darling; Cobar &lt;br /&gt;DANGERLEVELTODAY: MODERATE &lt;br /&gt;DANGERLEVELTOMORROW: MODERATE &lt;br /&gt;FIREBANTODAY: No &lt;br /&gt;FIREBANTOMORROW: No"</description>
+    </item>
+  </channel>
+</rss>
