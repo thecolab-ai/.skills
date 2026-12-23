@@ -7,6 +7,7 @@ import re
 import sys
 from datetime import date, datetime, timezone
 from decimal import Decimal, InvalidOperation
+from html.parser import HTMLParser
 from pathlib import Path
 
 from provenance import error_envelope, provenance, result_envelope
@@ -46,6 +47,24 @@ def one(pattern, text):
 PRODUCT = r"[a-z0-9-]{1,110}/[1-9]\d{0,7}-[a-z0-9-]{1,180}\.html"
 
 
+class PageMarkers(HTMLParser):
+    """Count sheets independently of row parsing and collect all declared next links."""
+
+    def __init__(self, page):
+        super().__init__()
+        self.next_links = set()
+        self.sheets = 0
+        self.feed(page)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if tag in ("link", "a") and "next" in (fields.get("rel") or "").lower().split():
+            self.next_links.add(fields.get("href"))
+        if "data-sheet" in (fields.get("class") or "").split():
+            self.sheets += 1
+
+
 def listing(card):
     path, name = one(r'<h2 class="h3 product-title"><a href="([^"]+)"[^>]*>(.*?)</a></h2>', card)
     sku = plain(one(r'<div class="v2-sku">SKU: ([^<]+)</div>', card))
@@ -63,9 +82,9 @@ def category(page, url, number, name):
     cards = re.findall(r'<article class="product-miniature [^>]+>(.*?)</article>', page, re.S)
     require(first == (number - 1) * 12 + 1 and first <= last == min(total, number * 12) and
             len(cards) == last - first + 1 == page.count("<article"), "Incomplete or repeated results")
-    links = re.findall(r'<a\s+rel="next"\s+href="([^"]+)"', page)
+    links = PageMarkers(page).next_links
     expected = url.split("?")[0] + f"?page={number + 1}"
-    require(links == ([expected] if last < total else []), "Paging link mismatch")
+    require(links == ({expected} if last < total else set()), "Paging link mismatch")
     rows = [listing(card) for card in cards]
     require(len({r["sku"] for r in rows}) == len(rows), "Repeated SKU")
     return rows, dict(category=name, first=first, last=last, total=total, page=number, returned=len(rows),
@@ -95,8 +114,8 @@ def detail(page, url, name):
         raw, visible = counts[0]
         require(raw == visible and int(raw) > 0 and stock == "InStock", "Conflicting stock")
         count = int(visible)
-    sheets = re.findall(r'<dl class="data-sheet">(.*?)</dl>', page, re.S)
-    require(len(sheets) == page.count('class="data-sheet"'), "Incomplete data sheet")
+    sheets = re.findall(r'''<dl class=(?:"data-sheet"|'data-sheet')>(.*?)</dl>''', page, re.S)
+    require(len(sheets) == PageMarkers(page).sheets, "Incomplete data sheet")
     features = []
     for table in sheets:
         pairs = re.findall(r'<dt class="name">([^<]+)</dt>\s*<dd class="value">([^<]+)</dd>', table)

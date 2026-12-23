@@ -29,6 +29,10 @@ def hostile_checks():
         assert not code and doc["results"][0]["data_sheet"] == [
             {"label": "Length", "value": "0.25 m"}, {"label": "Colour", "value": "Grey"},
             {"label": "MPN", "value": "CB-C6-0.25GRY"}]
+        fetch.return_value = fetch.return_value.replace('class="data-sheet"', "class='data-sheet'", 1)
+        assert run(ITEM)[1]["results"] == doc["results"]
+        fetch.return_value = fetch.return_value.replace("class='data-sheet'", "class='extra data-sheet'")
+        assert run(ITEM)[0] == 6
         for key in ("</dl>", "</dd>", "CB-C6-0.25GRY"):
             fetch.return_value = PAGE.replace("</html>", references.replace(key, " ") + "</html>")
             assert run(ITEM)[0] == 6, key
@@ -42,6 +46,20 @@ def hostile_checks():
         for key in ("13-13", "inc GST", "SKU:", "</article>", "product-title"):
             fetch.return_value = cards.replace(key, "changed", 1)
             assert run(*args)[0] == 6, key
+        next_url = cli.ROOT + args[0] + "?page=3"
+        head = f'<link rel="next" href="{next_url}">'
+        anchor = f"<a href='{next_url}' rel='nofollow NEXT'>Next</a>"
+        for link in (head, anchor):
+            fetch.return_value = cards.replace("</html>", link + "</html>")
+            assert run(*args)[0] == 6
+        card = cards[cards.index("<article"):cards.index("</article>") + len("</article>")]
+        full = cards.replace(card, "".join(card.replace("GRY", f"GRY{i}") for i in range(12)))
+        full = full.replace("13-13 of 13", "13-24 of 25").replace("</html>", head + anchor + "</html>")
+        fetch.return_value = full
+        code, doc = run(*args)
+        assert not code and doc["meta"]["next_page"] == 3
+        fetch.return_value = full.replace("?page=3", "?page=4", 1)
+        assert run(*args)[0] == 6
         fetch.return_value = ""
         assert run(ITEM)[0] == 6
         fetch.side_effect = cli.nzfetch.FetchError("not found")
