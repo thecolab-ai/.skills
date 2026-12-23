@@ -340,7 +340,7 @@ def check_point_states():
             assert exc.code == 5 and 'IncompleteRead' in str(exc), exc
     # Without declared councils the layer's own rectangle decides.
     box = {'xmin': 1700000, 'ymin': 5880000, 'xmax': 1800000, 'ymax': 5980000, 'spatialReference': {'wkid': 2193}}
-    for place, extent, expected in ((['-36.85', '174.76'], box, 'no_feature_at_point'), (['-43.5', '172.6'], box, 'outside_coverage'),
+    for place, extent, expected in ((['-36.85', '174.76'], box, 'coverage_unknown'), (['-43.5', '172.6'], box, 'outside_coverage'),
                                     (['-43.5', '172.6'], {'xmin': 'NaN', 'ymin': 'NaN', 'xmax': 'NaN', 'ymax': 'NaN'}, 'coverage_unknown')):
         code, out, _ = run_cli(['count', PLAIN, '--lat', place[0], '--lon', place[1], '--json'], zone_server('02', extent=extent))
         data = json.loads(out)
@@ -362,6 +362,12 @@ def check_point_states():
     assert 'At this point: outside_coverage' in err, err
     found = json.loads(run_cli(['at', PLAIN, *spot, '--json'], zone_server('02', found=True, extent=dict(box, spatialReference={'wkid': 27200})))[1])
     assert found['complete'] is True and found['results'][0]['point_status'] == 'feature_found', found
+    # Regression: a layer's rectangle was taken as proof of coverage, so a known gap in a flood model read as 'nothing here'.
+    within = ['--lat', '-36.85', '--lon', '174.76']
+    err = run_cli(['query', PLAIN, *within, '--format', 'csv'], zone_server('02', extent=box))[2]
+    assert 'At this point: coverage_unknown' in err and 'INCOMPLETE: Nothing was returned here, but' in err, err
+    with patch.dict(cli.REVIEWED_BY_URL, {cli.layer_key(PLAIN): {'coverage': {'area': 'New Zealand'}}}):
+        assert json.loads(run_cli(['count', PLAIN, *within, '--json'], zone_server('02', extent=box))[1])['point_status'] == 'no_feature_at_point'
     # MPI's marine layers use WGS 84 / Mercator 41. The pair is one corner of a live MPI fishing area, in both systems.
     x, y = cli.project(-37.600719029743836, 176.3617564992491, 3994)
     assert abs(x - 6424710.5187) < 0.01 and abs(y + 3398904.3022) < 0.01, (x, y)
@@ -373,6 +379,30 @@ def check_point_states():
         return zone_server('08')(url, params, **kwargs)
     data = json.loads(run_cli(['count', flood['source_url'], '--lat', '-39.4', '--lon', '175.6', '--json'], masked)[1])
     assert data['point_status'] == 'outside_coverage' and 'not mapped' in data['coverage_basis']
+    # Regression: a circle that only touches an unmapped area was called wholly outside coverage.
+    circle = ['--lat', '-39.4', '--lon', '175.6', '--distance', '1000']
+    data = json.loads(run_cli(['at', flood['source_url'], *circle, '--json'], masked)[1])
+    assert data['complete'] is False and data['results'][0]['point_status'] == 'coverage_unknown' and 'some or all of the circle' in data['results'][0]['note'], data
+    # A circle over a council boundary: the other council's side is never searched, whether or not something is found.
+    def border(found, *codes, error=None):
+        inner = zone_server('13', found=found, area_error=error)
+        def fetch(url, params=None, **kwargs):
+            if url == cli.AREAS_URL and not error:
+                return {'features': [{'attributes': {'REGC2025_V1_00': c, 'REGC2025_V1_00_NAME': f'Region {c}', 'TA2026_V1_00': '060', 'TA2026_V1_00_NAME': 'T'}} for c in codes]}
+            return inner(url, params, **kwargs)
+        return fetch
+    wide = ['--lat', '-43.9', '--lon', '171.75', '--distance', '5000']
+    for found, state in ((False, 'coverage_unknown'), (True, 'feature_found')):
+        data = json.loads(run_cli(['at', NUTRIENT, *wide, '--json'], border(found, '13', '14'))[1])
+        row = data['results'][0]
+        assert data['complete'] is False and row['point_status'] == state and row['circle_fully_covered'] is False and 'does not cover Region 14' in row['note'], data
+        for command in ('at', 'count', 'query'):
+            assert 'INCOMPLETE: This layer does not map all of the search circle' in run_cli([command, NUTRIENT, *wide], border(found, '13', '14'))[1], command
+        assert 'INCOMPLETE: This layer does not map all' in run_cli(['query', NUTRIENT, *wide, '--format', 'csv'], border(found, '13', '14'))[2]
+        data = json.loads(run_cli(['at', NUTRIENT, *wide, '--json'], border(found, '13', '99'))[1])  # open sea is no council's
+        assert data['complete'] is True and 'circle_fully_covered' not in data['results'][0], data
+    data = json.loads(run_cli(['at', NUTRIENT, *wide, '--json'], border(True, error=cli.ClientError('down', 5, 'upstream_http_failure')))[1])
+    assert data['complete'] is False and data['results'][0]['circle_fully_covered'] is None and data['results'][0]['features'], data
     for bad in (['--lat', '-43'], ['--distance', '10'], ['--lat', '172', '--lon', '-43'], ['--lat', 'nan', '--lon', '172'], ['--lat', '-43', '--lon', '172', '--bbox', '172,-44,173,-43'],
                 ['--lat', '-43', '--lon', '172', '--distance', '0'], ['--lat', '-43', '--lon', '172', '--distance', '60000']):
         assert run_cli(['count', NUTRIENT, *bad], no_network)[0] == 2, bad

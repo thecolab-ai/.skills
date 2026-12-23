@@ -425,9 +425,8 @@ def run(args) -> dict:
     if args.command == "coverage":
         rows = [{"council": k, "publisher": v["publisher"], "takes": v["takes"], "allocation": v["allocation"], "licence": v["licence"], "source_url": layers.TAKES[k][0]["url"]} for k, v in layers.COUNCILS.items()]
         return result_envelope(rows, meta_for(None))
-    south, west, north, east = layers.COUNCILS[args.council]["box"]
-    if not (south <= args.lat <= north and west <= args.lon <= east):
-        raise BadRequest(f"that point is not in the {args.council} region. Check --lat (negative), --lon and --council.")
+    if not (-48 <= args.lat <= -34 and 166 <= args.lon <= 179):  # the mainland; no council here covers the Chathams
+        raise BadRequest("that point is not in mainland New Zealand. Check --lat (negative, -48 to -34) and --lon (166 to 179).")
     # Only takes and river reaches are searched by distance. Other allocation units are looked up at the point.
     circle = args.command == "takes" or any(layer["kind"] == "river reach" for layer in layers.ALLOCATION[args.council])
     regions, region_warnings = check_region(args.council, args.lat, args.lon, args.km if circle else None)

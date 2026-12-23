@@ -700,6 +700,17 @@ def covers(coverage, areas):
     return any(a['region'] in coverage.get('regions', []) or a['district'] in coverage.get('districts', []) for a in areas)
 
 
+def other_councils(coverage, areas):
+    """Names of the councils a search circle reaches that the layer does not cover; open sea belongs to none."""
+    missed = set()
+    for a in areas:
+        if not covers(coverage, [a]):
+            code, name = ('region', 'region_name') if coverage.get('regions') else ('district', 'district_name')
+            if a[code] not in {None, '99', '999'}:
+                missed.add(a[name] or a[code])
+    return sorted(missed)
+
+
 def project(lat, lon, wkid):
     """WGS84 to the grids NZ layers declare extents in; None when the grid is not handled."""
     if wkid in {4326, 4167}:
@@ -753,33 +764,55 @@ def point_status(args, org, url, metadata, count, areas=None):
     result = {'point': {'lat': args.lat, 'lon': args.lon, 'distance_m': args.distance or 0}}
     if coverage.get('area'):
         result['coverage'] = coverage['area']
-    if count:
+    by_council = bool(coverage.get('regions') or coverage.get('districts'))
+    if count and not (args.distance and (by_council or coverage.get('not_covered_url'))):
         return dict(result, point_status='feature_found')
-    unknown = False
-    if getattr(args, 'where', None) not in {None, '1=1'}:
-        result['note'] = 'The --where filter also applied, so this place may hold features that did not match it.'
+    notes, gaps, unknown = [], [], False
+    if not count and getattr(args, 'where', None) not in {None, '1=1'}:
+        notes.append('The --where filter also applied, so this place may hold features that did not match it.')
     try:
-        if coverage.get('regions') or coverage.get('districts'):
+        if by_council:
             areas = council_areas(args) if areas is None else areas
             here = sorted({a['district_name'] or '' for a in areas} | {a['region_name'] or '' for a in areas} - {''})
             result.update(coverage_basis='council boundary', point_is_in=here)
-            if not covers(coverage, areas):
-                return dict(result, point_status='outside_coverage')
+            if not count and not covers(coverage, areas):
+                return dict(result, point_status='outside_coverage', **({'note': notes[0]} if notes else {}))
+            missed = other_councils(coverage, areas) if args.distance else []
+            if missed:
+                gaps.append(f"it does not cover {', '.join(missed)}")
         else:
             inside = inside_extent(metadata, args)
             result['coverage_basis'] = 'not checked: the layer publishes no usable extent' if inside is None else 'layer extent (a rectangle, so a gap inside it can still be unmapped)'
-            unknown = inside is None
-            if inside is False:
-                return dict(result, point_status='outside_coverage')
+            # A rectangle can rule a place out, but only a reviewed layer is known to cover what is inside it.
+            unknown = inside is None or not coverage.get('area')
+            if inside is False and not count:
+                return dict(result, point_status='outside_coverage', **({'note': notes[0]} if notes else {}))
         if coverage.get('not_covered_url'):
             plain = argparse.Namespace(where='1=1', bbox=None, lat=args.lat, lon=args.lon, distance=args.distance)
             if record_count(coverage['not_covered_url'], filter_params(plain, org)):
-                return dict(result, point_status='outside_coverage', coverage_basis='the publisher marks this place as not mapped')
+                result['coverage_basis'] = 'the publisher marks this place as not mapped'
+                if not args.distance:
+                    return dict(result, point_status='outside_coverage', **({'note': notes[0]} if notes else {}))
+                gaps.append('the publisher marks some or all of the circle as not mapped')
     except ClientError as exc:
+        if count:
+            return dict(result, point_status='feature_found', circle_fully_covered=None,
+                        note=f'Whether this layer covers the whole search circle could not be checked ({exc}), so there may be more here than it shows.')
         raise ClientError(f'the layer returned nothing here, but the coverage check failed, so this is not proof of absence: {exc}', exc.code, exc.category, **exc.details) from None
-    if unknown:
-        return dict(result, point_status='coverage_unknown', note=' '.join(filter(None, [result.get('note'), UNKNOWN_COVERAGE])))
-    return dict(result, point_status='no_feature_at_point')
+    if gaps:
+        result['circle_fully_covered'] = False
+        notes.append(f"This layer does not map all of the search circle: {'; '.join(gaps)}."
+                     + ('' if count else ' Nothing was returned for the rest. Do not read this as nothing being there.'))
+    elif unknown and not count:
+        notes.append(UNKNOWN_COVERAGE)
+    if notes:
+        result['note'] = ' '.join(notes)
+    return dict(result, point_status='feature_found' if count else 'coverage_unknown' if gaps or unknown else 'no_feature_at_point')
+
+
+def coverage_in_doubt(row):
+    """True when a layer may not map all of the place asked about."""
+    return row['point_status'] == 'coverage_unknown' or row.get('circle_fully_covered', True) is not True
 
 
 def check_geometry(args, metadata):
@@ -921,7 +954,7 @@ def cut_short(row):
 
 def unsure(row):
     """True when a layer's answer is not the whole answer, or an empty one may only mean it does not map this place."""
-    return cut_short(row) or row['point_status'] == 'coverage_unknown'
+    return cut_short(row) or coverage_in_doubt(row)
 
 
 def at_point(args):
@@ -1274,7 +1307,7 @@ def human_output(command, result):
                 print(f"  Warning: {warning}")
             for reason in row.get('truncation_reasons', []):
                 print(f"  INCOMPLETE: {reason}")
-            if row['point_status'] == 'coverage_unknown':
+            if row['point_status'] != 'request_failed' and coverage_in_doubt(row):
                 print(f"  INCOMPLETE: {row['note']}")
         if result.get('note'):
             print(f"Note: {result['note']}")
@@ -1332,7 +1365,7 @@ def human_output(command, result):
             print('  ' + json.dumps(row['attributes'], ensure_ascii=False, allow_nan=False))
     if command != 'identify' and result.get('point_status'):
         print(f"At this point: {result['point_status']}")
-    if result.get('point_status') == 'coverage_unknown':
+    if result.get('point_status') and coverage_in_doubt(result):
         print(f"INCOMPLETE: {result['note']}")
     for warning in result.get('warnings', []):
         print(f"Warning: {warning}")
@@ -1384,7 +1417,7 @@ def main(argv=None):
                 if result.get('point_status'):
                     print(f"At this point: {result['point_status']}", file=sys.stderr)
                 if result.get('note'):
-                    print(f"{'INCOMPLETE' if result['point_status'] == 'coverage_unknown' else 'Note'}: {result['note']}", file=sys.stderr)
+                    print(f"{'INCOMPLETE' if coverage_in_doubt(result) else 'Note'}: {result['note']}", file=sys.stderr)
                 for note in [result['meta'].get('review_note'), result['meta'].get('robots_note'), *result.get('warnings', [])]:
                     if note:
                         print(f"Note: {note}", file=sys.stderr)

@@ -19,7 +19,7 @@ WORDS = {"ACTIVITYSUBTYPE": "Ground water take", "CURRENTSTATUS": "Current", "WA
          "ConsentStatus": "Issued - Active", "ActivityText": "Take Groundwater", "IrrigationOf": "Pasture", "IrrigationType": "Spray", "IrrigationTypeText": "Spray", "ReturnPeriodDays": "10", "consecDays": "10",
          "Type": "Ground Water Take", "CatgoryPurpose": "Irrigation - Pasture", "AllocationAnnualTakeperYear": "78400"}
 
-REGION_NAMES = {"01": "Northland Region", "02": "Auckland Region", "03": "Waikato Region", "04": "Bay of Plenty Region", "13": "Canterbury Region", "99": "Area Outside Region"}
+REGION_NAMES = {"14": "Otago Region", "01": "Northland Region", "02": "Auckland Region", "03": "Waikato Region", "04": "Bay of Plenty Region", "13": "Canterbury Region", "99": "Area Outside Region"}
 
 
 def normal_row(council, layer):
@@ -98,6 +98,16 @@ class Region(unittest.TestCase):
                 code, text = run(FakeService({}, regions=regions), command, "waikato")
                 self.assertEqual((code, json.loads(text)["results"]), (2, []))
                 self.assertIn(words, json.loads(text)["error"]["message"])
+
+    def test_a_far_point_is_told_its_council(self):
+        """Regression: a rough box refused Oamaru, whose circle reaches Canterbury, and named no council for Christchurch."""
+        with mock.patch.dict(POINTS, {"canterbury": (-45.101, 170.967), "waikato": (-43.532, 172.63)}):
+            code, text = run(FakeService({}, regions=["14", "13"]), "takes", "canterbury", "--km", "25")
+            self.assertEqual(code, 0, text)
+            self.assertIn("INCOMPLETE: the search area also reaches Otago Region", text)
+            code, text = run(FakeService({}, regions=["13"]), "takes", "waikato")
+            self.assertEqual(code, 2)
+            self.assertIn("It is in: Canterbury Region (--council canterbury)", text)
 
     def test_a_circle_over_a_boundary_says_only_one_part_is_shown(self):
         for as_json in (True, False):
@@ -291,7 +301,7 @@ class Allocation(unittest.TestCase):
 
 class CommandLine(unittest.TestCase):
     def test_bad_requests_send_nothing(self):
-        for argv in (["takes", "--council", "otago", "--lat", "-45", "--lon", "170"], ["takes", "--council", "waikato", "--lat", "-43.7", "--lon", "171.7"], ["takes", "--council", "waikato", "--lat", "nan", "--lon", "175"],
+        for argv in (["takes", "--council", "otago", "--lat", "-45", "--lon", "170"], ["takes", "--council", "waikato", "--lat", "37.9", "--lon", "175.6"], ["takes", "--council", "waikato", "--lat", "-33.8", "--lon", "151.2"], ["takes", "--council", "waikato", "--lat", "nan", "--lon", "175"],
                      ["takes", "--council", "waikato", "--lat", "-37.9", "--lon", "175.6", "--km", "500"], ["takes", "--council", "waikato"]):
             with mock.patch.object(cli.nzfetch, "fetch_json", side_effect=AssertionError("no request expected")), contextlib.redirect_stdout(io.StringIO()) as out:
                 self.assertEqual(cli.main([*argv, "--json"]), 2, argv)

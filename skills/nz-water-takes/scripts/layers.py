@@ -24,22 +24,22 @@ REGION_CODES = {"northland": "01", "waikato": "03", "bay-of-plenty": "04", "cant
 
 COUNCILS = {
     "waikato": {
-        "publisher": "Waikato Regional Council", "box": (-39.4, 174.4, -36.2, 176.8),
+        "publisher": "Waikato Regional Council",
         "licence": "CC BY 4.0",
         "takes": "surface water and groundwater takes", "allocation": "groundwater, for the aquifers in the regional plan table; no river allocation",
     },
     "bay-of-plenty": {
-        "publisher": "Bay of Plenty Regional Council", "box": (-39.1, 175.7, -37.0, 178.3),
+        "publisher": "Bay of Plenty Regional Council",
         "licence": "CC BY-ND 4.0: do not distribute changed or derived versions",
         "takes": "takes counted against surface water only; most groundwater takes are not in this layer", "allocation": "groundwater units; no river allocation",
     },
     "canterbury": {
-        "publisher": "Environment Canterbury", "box": (-45.1, 169.4, -41.8, 174.3),
+        "publisher": "Environment Canterbury",
         "licence": "CC BY 3.0 NZ on the council's open-data listing; the council's website terms allow non-commercial use only",
         "takes": "surface water and groundwater takes", "allocation": "zone names only; limits are in the regional plan, not in the map layer",
     },
     "northland": {
-        "publisher": "Northland Regional Council", "box": (-36.6, 172.5, -34.3, 175.1),
+        "publisher": "Northland Regional Council",
         "licence": "No reuse licence is stated on the map layers",
         "takes": "surface water, groundwater, dam and geothermal takes, without expiry dates", "allocation": "indicative river and groundwater figures from the council's 2026 run",
     },
