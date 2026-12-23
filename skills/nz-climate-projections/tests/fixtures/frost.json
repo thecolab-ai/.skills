@@ -1,0 +1,61 @@
+{
+ "objectId": 0,
+ "name": "Pixel",
+ "value": "-4.42741",
+ "properties": {
+  "Values": [
+   "-4.42741",
+   "-13.4331",
+   "0.258585",
+   "41.1734"
+  ]
+ },
+ "catalogItems": {
+  "features": [
+   {
+    "attributes": {
+     "variable_name": "TNn",
+     "variable_units": "°C",
+     "base_period": "bp1995-2014",
+     "future_period": null,
+     "scenario": null,
+     "annual_or_season": "ANN",
+     "data_type": "base_data"
+    }
+   },
+   {
+    "attributes": {
+     "variable_name": "FD",
+     "variable_units": "days",
+     "base_period": "bp1995-2014",
+     "future_period": "fp2041-2060",
+     "scenario": "ssp245",
+     "annual_or_season": "ANN",
+     "data_type": "change_data"
+    }
+   },
+   {
+    "attributes": {
+     "variable_name": "TNn",
+     "variable_units": "°C",
+     "base_period": "bp1995-2014",
+     "future_period": "fp2041-2060",
+     "scenario": "ssp245",
+     "annual_or_season": "ANN",
+     "data_type": "change_data"
+    }
+   },
+   {
+    "attributes": {
+     "variable_name": "FD",
+     "variable_units": "days",
+     "base_period": "bp1995-2014",
+     "future_period": null,
+     "scenario": null,
+     "annual_or_season": "ANN",
+     "data_type": "base_data"
+    }
+   }
+  ]
+ }
+}

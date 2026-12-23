@@ -1,0 +1,72 @@
+<?xml version="1.0" ?>
+<Hilltop>
+<Agency>HBRC</Agency>
+<Measurement SiteName="Tukituki River at Red Bridge">
+<DataSource Name="Water Level" NumItems="1">
+<TSType>StdSeries</TSType>
+<DataType>SimpleTimeSeries</DataType>
+<Interpolation>Instant</Interpolation>
+<ItemInfo ItemNumber="1">
+<ItemName>Flow</ItemName><ItemFormat>I</ItemFormat><Units>l/s</Units><Format>#</Format>
+</ItemInfo>
+</DataSource>
+<Data DateFormat="Calendar" NumItems="1">
+<E><T>2026-12-22T09:10:00</T><I1>4712.585</I1></E>
+<E><T>2026-12-22T10:10:00</T><I1>4712.585</I1></E>
+<E><T>2026-12-22T11:10:00</T><I1>4720.023</I1></E>
+<E><T>2026-12-22T12:10:00</T><I1>4733.8035</I1></E>
+<E><T>2026-12-22T13:10:00</T><I1>4721.078</I1></E>
+</Data>
+</Measurement>
+<Measurement SiteName="Tutaekuri River at Puketapu HBRC Site">
+<DataSource Name="Water Level" NumItems="1">
+<TSType>StdSeries</TSType>
+<DataType>SimpleTimeSeries</DataType>
+<Interpolation>Instant</Interpolation>
+<ItemInfo ItemNumber="1">
+<ItemName>Flow</ItemName><ItemFormat>I</ItemFormat><Units>l/s</Units><Format>#</Format>
+</ItemInfo>
+</DataSource>
+<Data DateFormat="Calendar" NumItems="1">
+<E><T>2026-12-22T09:10:00</T><I1>2219.3074</I1></E>
+<E><T>2026-12-22T10:10:00</T><I1>2194.467</I1></E>
+<E><T>2026-12-22T11:10:00</T><I1>2268.6727</I1></E>
+<E><T>2026-12-22T12:10:00</T><I1>2276.2777</I1></E>
+<E><T>2026-12-22T13:10:00</T><I1>2228.2082</I1></E>
+</Data>
+</Measurement>
+<Measurement SiteName="Tutaekuri River at Puketapu OLD">
+<DataSource Name="Water Level" NumItems="1">
+<TSType>StdSeries</TSType>
+<DataType>SimpleTimeSeries</DataType>
+<Interpolation>Instant</Interpolation>
+<ItemInfo ItemNumber="1">
+<ItemName>Flow</ItemName><ItemFormat>I</ItemFormat><Units>l/s</Units><Format>#</Format>
+</ItemInfo>
+</DataSource>
+<Data DateFormat="Calendar" NumItems="1">
+<E><T>1988-01-26T10:25:00</T><I1>18380</I1></E>
+<E><T>1988-01-26T11:25:00</T><I1>18380</I1></E>
+<E><T>1988-01-26T12:25:00</T><I1>18380</I1></E>
+<E><T>1988-01-26T13:25:00</T><I1>18380</I1></E>
+<E><T>1988-01-26T14:25:00</T><I1>18380</I1></E>
+</Data>
+</Measurement>
+<Measurement SiteName="Waipawa River at RDS/SH2">
+<DataSource Name="Water Level" NumItems="1">
+<TSType>StdSeries</TSType>
+<DataType>SimpleTimeSeries</DataType>
+<Interpolation>Instant</Interpolation>
+<ItemInfo ItemNumber="1">
+<ItemName>Flow</ItemName><ItemFormat>I</ItemFormat><Units>l/s</Units><Format>#</Format>
+</ItemInfo>
+</DataSource>
+<Data DateFormat="Calendar" NumItems="1">
+<E><T>2026-12-22T09:10:00</T><I1>2226.4095</I1></E>
+<E><T>2026-12-22T10:10:00</T><I1>2221.322</I1></E>
+<E><T>2026-12-22T11:10:00</T><I1>2215.5075</I1></E>
+<E><T>2026-12-22T12:10:00</T><I1>2209.693</I1></E>
+<E><T>2026-12-22T13:10:00</T><I1>2203.179</I1></E>
+</Data>
+</Measurement>
+</Hilltop>

@@ -115,7 +115,8 @@
     "publisher": "Ministry for the Environment",
     "licence": null,
     "roots": [
-      "https://arcgis.mfe.govt.nz/server1/rest/services"
+      "https://arcgis.mfe.govt.nz/server1/rest/services",
+      "https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted"
     ]
   },
   "moe": {
@@ -171,6 +172,322 @@
       "obs_depth_v2",
       "historic",
       "status"
+    ]
+  },
+  "ashburton": {
+    "publisher": "Ashburton District Council",
+    "licence": null,
+    "roots": [
+      "https://services9.arcgis.com/NytpEGq96Tbi1rIl/arcgis/rest/services",
+      "https://gis.adc.govt.nz/server/rest/services"
+    ]
+  },
+  "boprc": {
+    "publisher": "Bay of Plenty Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services"
+    ]
+  },
+  "clutha": {
+    "publisher": "Clutha District Council",
+    "licence": null,
+    "roots": [
+      "https://gis.cluthadc.govt.nz/arcgis/rest/services"
+    ]
+  },
+  "ecan": {
+    "publisher": "Environment Canterbury (Canterbury Maps)",
+    "licence": null,
+    "roots": [
+      "https://gis.ecan.govt.nz/arcgis/rest/services",
+      "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services",
+      "https://gis1.ecan.govt.nz/arcgis/rest/services"
+    ]
+  },
+  "es": {
+    "publisher": "Environment Southland",
+    "licence": null,
+    "roots": [
+      "https://maps.es.govt.nz/server/rest/services"
+    ]
+  },
+  "fenz": {
+    "publisher": "Fire and Emergency New Zealand",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/dcVyucRsXCQAi3GL/arcgis/rest/services",
+      "https://utility.arcgis.com/usrsvcs/servers/b381ba9bdd4046c2b71a6b1a1e39da78/rest/services"
+    ]
+  },
+  "gdc": {
+    "publisher": "Gisborne District Council",
+    "licence": null,
+    "roots": [
+      "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services"
+    ]
+  },
+  "geonet": {
+    "publisher": "GNS Science (GeoNet programme)",
+    "licence": null,
+    "roots": [
+      "https://services2.arcgis.com/X3qSy0bYVFfbfwMe/arcgis/rest/services"
+    ]
+  },
+  "hbrc": {
+    "publisher": "Hawke's Bay Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/hWByVnSkh6ElzHkf/arcgis/rest/services",
+      "https://gis.hbrc.govt.nz/server/rest/services"
+    ]
+  },
+  "horizons": {
+    "publisher": "Horizons Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services"
+    ]
+  },
+  "hurunui": {
+    "publisher": "Hurunui District Council",
+    "licence": null,
+    "roots": [
+      "https://services.arcgis.com/yz3Bly07x1dczMks/arcgis/rest/services"
+    ]
+  },
+  "hutt": {
+    "publisher": "Hutt City Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/DlsnLEhGfXazS5Er/arcgis/rest/services"
+    ]
+  },
+  "kaipara": {
+    "publisher": "Kaipara District Council",
+    "licence": null,
+    "roots": [
+      "https://services9.arcgis.com/DUYVFPAJ5YcaFDs0/arcgis/rest/services"
+    ]
+  },
+  "manawatu": {
+    "publisher": "Manawatū District Council",
+    "licence": null,
+    "roots": [
+      "https://services9.arcgis.com/CzWZ8m5FuciqBibe/arcgis/rest/services"
+    ]
+  },
+  "marlborough": {
+    "publisher": "Marlborough District Council",
+    "licence": null,
+    "roots": [
+      "https://gis.marlborough.govt.nz/server/rest/services"
+    ]
+  },
+  "mpi": {
+    "publisher": "Ministry for Primary Industries",
+    "licence": null,
+    "roots": [
+      "https://services2.arcgis.com/28amRQMPTiEvaF1p/arcgis/rest/services",
+      "https://geospatial.mpi.govt.nz/portal/rest/services"
+    ]
+  },
+  "ncc": {
+    "publisher": "Nelson City Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/Y4k7lyf2XTGeQC6V/arcgis/rest/services"
+    ]
+  },
+  "nema": {
+    "publisher": "National Emergency Management Agency",
+    "licence": null,
+    "roots": [
+      "https://services5.arcgis.com/cJn6oR1QqErYBL5d/arcgis/rest/services"
+    ],
+    "service_allowlist": [
+      "Aotearoa_Tsunami_Evac_Zones"
+    ],
+    "service_allowlist_reason": "NEMA marks its alert feed and CDEM views for internal use; only the public tsunami evacuation map is read."
+  },
+  "npdc": {
+    "publisher": "New Plymouth District Council",
+    "licence": null,
+    "roots": [
+      "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services"
+    ]
+  },
+  "nrc": {
+    "publisher": "Northland Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services"
+    ]
+  },
+  "orc": {
+    "publisher": "Otago Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services"
+    ]
+  },
+  "pncc": {
+    "publisher": "Palmerston North City Council",
+    "licence": null,
+    "roots": [
+      "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services"
+    ]
+  },
+  "qldc": {
+    "publisher": "Queenstown Lakes District Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services"
+    ]
+  },
+  "rotorua": {
+    "publisher": "Rotorua Lakes Council",
+    "licence": null,
+    "roots": [
+      "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services",
+      "https://gis.rdc.govt.nz/server/rest/services"
+    ]
+  },
+  "selwyn": {
+    "publisher": "Selwyn District Council",
+    "licence": null,
+    "roots": [
+      "https://gis.selwyn.govt.nz/arcgis/rest/services"
+    ]
+  },
+  "southlanddc": {
+    "publisher": "Southland District Council",
+    "licence": null,
+    "roots": [
+      "https://services7.arcgis.com/XzQIGWOKjRuVk0Xy/arcgis/rest/services"
+    ]
+  },
+  "tararua": {
+    "publisher": "Tararua District Council",
+    "licence": null,
+    "roots": [
+      "https://services-ap1.arcgis.com/ry1jWJjaLhqVCFK6/arcgis/rest/services"
+    ]
+  },
+  "taupo": {
+    "publisher": "Taupō District Council",
+    "licence": null,
+    "roots": [
+      "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services"
+    ]
+  },
+  "tcdc": {
+    "publisher": "Thames-Coromandel District Council",
+    "licence": null,
+    "roots": [
+      "https://services5.arcgis.com/MYtLmLEStmKgdmln/arcgis/rest/services"
+    ]
+  },
+  "trc": {
+    "publisher": "Taranaki Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services.arcgis.com/MMPHUPU6MnEt0lEK/arcgis/rest/services"
+    ]
+  },
+  "waimakariri": {
+    "publisher": "Waimakariri District Council",
+    "licence": null,
+    "roots": [
+      "https://gisservices.waimakariri.govt.nz/arcgis/rest/services"
+    ]
+  },
+  "waipa": {
+    "publisher": "Waipā District Council",
+    "licence": null,
+    "roots": [
+      "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services"
+    ]
+  },
+  "wairarapa": {
+    "publisher": "Wairarapa councils (Masterton, Carterton, South Wairarapa)",
+    "licence": null,
+    "roots": [
+      "https://services.arcgis.com/A7cbKwgfOOpgi0u0/arcgis/rest/services"
+    ]
+  },
+  "waitaki": {
+    "publisher": "Waitaki District Council",
+    "licence": null,
+    "roots": [
+      "https://services6.arcgis.com/18uRagbQ26OU6noY/arcgis/rest/services"
+    ]
+  },
+  "wastenet": {
+    "publisher": "WasteNet Southland (Invercargill, Southland and Gore councils)",
+    "licence": null,
+    "roots": [
+      "https://services3.arcgis.com/v5RzLI7nHYeFImL4/arcgis/rest/services"
+    ]
+  },
+  "wdc": {
+    "publisher": "Whangārei District Council",
+    "licence": null,
+    "roots": [
+      "https://services1.arcgis.com/RfTgcgHraFPg7Fq4/arcgis/rest/services"
+    ]
+  },
+  "whakatane": {
+    "publisher": "Whakatāne District Council",
+    "licence": null,
+    "roots": [
+      "https://services7.arcgis.com/j6iZKHlCHnF3lABj/arcgis/rest/services"
+    ],
+    "excluded_services": [
+      {
+        "pattern": "^FreedomCamping",
+        "reason": "Whakatāne's freedom camping item says \"For use by Whakatane District Council staff.\""
+      },
+      {
+        "pattern": "^ApprovedCamping$",
+        "reason": "Whakatāne's approved camping service is tagged Freedom Camping, and the council's freedom camping item says \"For use by Whakatane District Council staff.\""
+      }
+    ]
+  },
+  "wrc": {
+    "publisher": "Waikato Regional Council",
+    "licence": null,
+    "roots": [
+      "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services"
+    ]
+  },
+  "tasman": {
+    "publisher": "Tasman District Council",
+    "licence": null,
+    "roots": [
+      "https://gispublic.tasman.govt.nz/server/rest/services"
+    ],
+    "robots_note": "robots.txt disallows automated access to this server; check that your use is allowed.",
+    "excluded_services": [
+      {
+        "pattern": "_LimitedAccess$",
+        "reason": "Tasman marks this service \"View only, download not available.\""
+      }
+    ],
+    "robots_hosts": [
+      "gispublic.tasman.govt.nz"
+    ]
+  },
+  "porirua": {
+    "publisher": "Porirua City Council",
+    "licence": null,
+    "roots": [
+      "https://maps.poriruacity.govt.nz/server/rest/services",
+      "https://services1.arcgis.com/kIwRm3UCyRHYbM8a/arcgis/rest/services"
+    ],
+    "robots_note": "robots.txt disallows automated access to this server; check that your use is allowed.",
+    "robots_hosts": [
+      "maps.poriruacity.govt.nz"
     ]
   }
 }

@@ -14,7 +14,7 @@ def run(args: list) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         cwd=str(SKILL_DIR),
-        timeout=30,
+        timeout=75,  # includes the 10-second crawl delay before each request
     )
 
 
@@ -31,6 +31,11 @@ def test(name: str, fn):
 
 
 results = []
+# Infoshare is another host, so its own 10-second waits can run beside the rest.
+INFOSHARE = subprocess.Popen(
+    [sys.executable, str(CLI), "infoshare", "search", "livestock slaughter", "--limit", "5", "--json"],
+    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=str(SKILL_DIR),
+)
 
 
 def test_series_row_fixture():
@@ -409,6 +414,32 @@ def test_place_travel_live():
 
 
 results.append(test("live place-travel Auckland usual residence returns mode, percent and count", test_place_travel_live))
+
+
+
+def test_series_live():
+    result = run(["series", "ECTQ.S4AXP", "--limit", "4", "--json"])
+    if result.returncode != 0:
+        print(result.stdout[-300:])
+        return False
+    match = json.loads(result.stdout)["matches"][0]
+    assert all(o["period"] and o["units"] and o["status_label"] for o in match["observations"])
+    return match["observations"][-1]["value"] is not None and match["latest_period"] >= "2026.09"
+
+
+results.append(test("live series reads a card-spending series", test_series_live))
+
+
+def test_infoshare_live():
+    out, _ = INFOSHARE.communicate(timeout=60)
+    data = json.loads(out)
+    if INFOSHARE.returncode != 0:
+        print(f"  {data['error']['message'][:300]}")
+        return False
+    return data["meta"]["tables_found"] > 0 and bool(data["results"][0]["table"])
+
+
+results.append(test("live infoshare search finds livestock slaughter tables", test_infoshare_live))
 
 if all(results):
     sys.exit(0)

@@ -479,5 +479,545 @@
     "ok": true,
     "service_count": 80,
     "folders": null
+  },
+  {
+    "org": "nrc",
+    "source_url": "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 197,
+    "folders": []
+  },
+  {
+    "org": "wrc",
+    "source_url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 135,
+    "folders": []
+  },
+  {
+    "org": "boprc",
+    "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 178,
+    "folders": []
+  },
+  {
+    "org": "gdc",
+    "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 171,
+    "folders": []
+  },
+  {
+    "org": "hbrc",
+    "source_url": "https://services1.arcgis.com/hWByVnSkh6ElzHkf/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 70,
+    "folders": []
+  },
+  {
+    "org": "hbrc",
+    "source_url": "https://gis.hbrc.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "note": "checked from a New Zealand address; no answer from overseas"
+  },
+  {
+    "org": "trc",
+    "source_url": "https://services.arcgis.com/MMPHUPU6MnEt0lEK/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 53,
+    "folders": []
+  },
+  {
+    "org": "horizons",
+    "source_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 151,
+    "folders": []
+  },
+  {
+    "org": "ncc",
+    "source_url": "https://services1.arcgis.com/Y4k7lyf2XTGeQC6V/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 97,
+    "folders": []
+  },
+  {
+    "org": "ecan",
+    "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 3,
+    "folders": [
+      "Ashburton_DC",
+      "Beta",
+      "CCC",
+      "Community",
+      "Data",
+      "GP",
+      "LGGA",
+      "Locators",
+      "Mackenzie_DC",
+      "Ngai_Tahu",
+      "Public",
+      "Selwyn_DC",
+      "Story_Maps",
+      "Utilities",
+      "WaimakaririDC"
+    ]
+  },
+  {
+    "org": "ecan",
+    "source_url": "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 191,
+    "folders": []
+  },
+  {
+    "org": "ecan",
+    "source_url": "https://gis1.ecan.govt.nz/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 3,
+    "folders": [
+      "Ashburton_DC",
+      "Beta",
+      "CCC",
+      "Community",
+      "Data",
+      "GP",
+      "LGGA",
+      "Locators",
+      "Mackenzie_DC",
+      "Ngai_Tahu",
+      "Public",
+      "Selwyn_DC",
+      "Story_Maps",
+      "Utilities",
+      "WaimakaririDC"
+    ]
+  },
+  {
+    "org": "orc",
+    "source_url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 178,
+    "folders": []
+  },
+  {
+    "org": "es",
+    "source_url": "https://maps.es.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 0,
+    "folders": [
+      "Biodiversity",
+      "Biosecurity",
+      "Catchment",
+      "Compliance",
+      "Corporate",
+      "Datascape",
+      "emar",
+      "Finance",
+      "FIRST",
+      "HealthSafety",
+      "Hosted",
+      "IntegratedCatchment",
+      "Internal",
+      "LAWS",
+      "LiDAR",
+      "Locators",
+      "Marine",
+      "Planning",
+      "PrintServices",
+      "Public",
+      "Science",
+      "Utilities"
+    ]
+  },
+  {
+    "org": "mpi",
+    "source_url": "https://services2.arcgis.com/28amRQMPTiEvaF1p/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 24,
+    "folders": []
+  },
+  {
+    "org": "mpi",
+    "source_url": "https://geospatial.mpi.govt.nz/portal/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 10,
+    "folders": [
+      "TERRESTRIAL",
+      "Imagery",
+      "Utilities",
+      "Hosted",
+      "MARINE",
+      "Printing"
+    ]
+  },
+  {
+    "org": "nema",
+    "source_url": "https://services5.arcgis.com/cJn6oR1QqErYBL5d/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 7,
+    "folders": []
+  },
+  {
+    "org": "fenz",
+    "source_url": "https://services1.arcgis.com/dcVyucRsXCQAi3GL/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 37,
+    "folders": []
+  },
+  {
+    "org": "fenz",
+    "source_url": "https://utility.arcgis.com/usrsvcs/servers/b381ba9bdd4046c2b71a6b1a1e39da78/rest/services",
+    "ok": false,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "error": "Expecting value: line 1 column 1 (char 0)",
+    "note": "The proxy offers no directory listing. FENZ/MapServer/27 itself answered on 2026-12-22."
+  },
+  {
+    "org": "geonet",
+    "source_url": "https://services2.arcgis.com/X3qSy0bYVFfbfwMe/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 61,
+    "folders": []
+  },
+  {
+    "org": "taupo",
+    "source_url": "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 168,
+    "folders": []
+  },
+  {
+    "org": "pncc",
+    "source_url": "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 339,
+    "folders": []
+  },
+  {
+    "org": "npdc",
+    "source_url": "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 40,
+    "folders": []
+  },
+  {
+    "org": "hutt",
+    "source_url": "https://services1.arcgis.com/DlsnLEhGfXazS5Er/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 170,
+    "folders": []
+  },
+  {
+    "org": "rotorua",
+    "source_url": "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 89,
+    "folders": []
+  },
+  {
+    "org": "rotorua",
+    "source_url": "https://gis.rdc.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 3,
+    "folders": [
+      "Apps",
+      "Asset",
+      "Core",
+      "Hosted",
+      "Utilities"
+    ]
+  },
+  {
+    "org": "waipa",
+    "source_url": "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 87,
+    "folders": []
+  },
+  {
+    "org": "qldc",
+    "source_url": "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 225,
+    "folders": []
+  },
+  {
+    "org": "tcdc",
+    "source_url": "https://services5.arcgis.com/MYtLmLEStmKgdmln/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 140,
+    "folders": []
+  },
+  {
+    "org": "wdc",
+    "source_url": "https://services1.arcgis.com/RfTgcgHraFPg7Fq4/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 35,
+    "folders": []
+  },
+  {
+    "org": "kaipara",
+    "source_url": "https://services9.arcgis.com/DUYVFPAJ5YcaFDs0/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 196,
+    "folders": []
+  },
+  {
+    "org": "wairarapa",
+    "source_url": "https://services.arcgis.com/A7cbKwgfOOpgi0u0/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 151,
+    "folders": []
+  },
+  {
+    "org": "wastenet",
+    "source_url": "https://services3.arcgis.com/v5RzLI7nHYeFImL4/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 54,
+    "folders": []
+  },
+  {
+    "org": "southlanddc",
+    "source_url": "https://services7.arcgis.com/XzQIGWOKjRuVk0Xy/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 30,
+    "folders": []
+  },
+  {
+    "org": "manawatu",
+    "source_url": "https://services9.arcgis.com/CzWZ8m5FuciqBibe/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 596,
+    "folders": []
+  },
+  {
+    "org": "tararua",
+    "source_url": "https://services-ap1.arcgis.com/ry1jWJjaLhqVCFK6/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 92,
+    "folders": []
+  },
+  {
+    "org": "whakatane",
+    "source_url": "https://services7.arcgis.com/j6iZKHlCHnF3lABj/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 165,
+    "folders": []
+  },
+  {
+    "org": "hurunui",
+    "source_url": "https://services.arcgis.com/yz3Bly07x1dczMks/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 56,
+    "folders": []
+  },
+  {
+    "org": "ashburton",
+    "source_url": "https://services9.arcgis.com/NytpEGq96Tbi1rIl/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 44,
+    "folders": []
+  },
+  {
+    "org": "ashburton",
+    "source_url": "https://gis.adc.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 4,
+    "folders": [
+      "Imagery",
+      "IPS_ACL",
+      "IPS_DB",
+      "IPSTestDB",
+      "LocalMapsInternal",
+      "LocalMapsPublic",
+      "Tech1",
+      "Utilities"
+    ]
+  },
+  {
+    "org": "waitaki",
+    "source_url": "https://services6.arcgis.com/18uRagbQ26OU6noY/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 37,
+    "folders": []
+  },
+  {
+    "org": "waimakariri",
+    "source_url": "https://gisservices.waimakariri.govt.nz/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 0,
+    "folders": [
+      "3Waters",
+      "Cemeteries",
+      "Community_Facilities",
+      "District_Plan_2005",
+      "District_Plan_2021",
+      "District_Plan_2025",
+      "District_Plan_Partially_Operative_Appeals_V_2025",
+      "Drainage_Areas_Water_Races",
+      "GCSP",
+      "GP",
+      "GreenspacesContracts",
+      "KerbsideCollection",
+      "Natural_Hazards",
+      "Parking",
+      "Pegasus_Bay_Bylaws",
+      "Planting_Zones",
+      "Property",
+      "Stock_Movement_Bylaw",
+      "Targeted_Rating_Areas",
+      "Three_Waters_AMP",
+      "Three_Waters_AMP_2026",
+      "Transport",
+      "Utilities"
+    ]
+  },
+  {
+    "org": "selwyn",
+    "source_url": "https://gis.selwyn.govt.nz/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 4,
+    "folders": [
+      "Cemeteries",
+      "DistrictPlan",
+      "DRAFT_PDP",
+      "FutureSelwyn",
+      "LIM_Report",
+      "OfficerRecommendations",
+      "SDC_Public",
+      "SnapSendSolve",
+      "Utilities"
+    ]
+  },
+  {
+    "org": "marlborough",
+    "source_url": "https://gis.marlborough.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 0,
+    "folders": [
+      "AMIS",
+      "Cache",
+      "CacheWGS84",
+      "DataEdit",
+      "DataInternal",
+      "DataPublic",
+      "DataSecured",
+      "Geoprocessing",
+      "ImageServices",
+      "LIMS",
+      "OpenData",
+      "Services",
+      "TemporaryServices",
+      "Test",
+      "Utilities"
+    ]
+  },
+  {
+    "org": "clutha",
+    "source_url": "https://gis.cluthadc.govt.nz/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "note": "checked from a New Zealand address; no answer from overseas"
+  },
+  {
+    "org": "mfe",
+    "source_url": "https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted",
+    "ok": true,
+    "verified_at": "2026-12-22T01:50:08Z",
+    "service_count": 35,
+    "folders": []
+  },
+  {
+    "org": "tasman",
+    "source_url": "https://gispublic.tasman.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T02:58:21Z",
+    "service_count": 1,
+    "folders": [
+      "Apps",
+      "OpenData",
+      "TEST",
+      "Utilities"
+    ],
+    "note": "checked from a New Zealand address; no answer from overseas. robots.txt: Disallow: /"
+  },
+  {
+    "org": "porirua",
+    "source_url": "https://maps.poriruacity.govt.nz/server/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T02:57:42Z",
+    "service_count": 0,
+    "folders": [
+      "CCTV",
+      "Cultural",
+      "DistrictPlan",
+      "Environment",
+      "Hazards",
+      "Imagery",
+      "LIM",
+      "Parks",
+      "Policy",
+      "Property",
+      "PublicAssets",
+      "Regulatory",
+      "Transport",
+      "Utilities",
+      "WaterNetwork"
+    ],
+    "note": "robots.txt: Disallow: /. CCTV, Cultural, LIM, Regulatory, Utilities and WaterNetwork answer Token Required and are not read."
+  },
+  {
+    "org": "porirua",
+    "source_url": "https://services1.arcgis.com/kIwRm3UCyRHYbM8a/arcgis/rest/services",
+    "ok": true,
+    "verified_at": "2026-12-22T02:57:42Z",
+    "service_count": 198,
+    "folders": []
   }
 ]
