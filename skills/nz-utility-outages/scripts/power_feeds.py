@@ -252,21 +252,23 @@ def read_alerts(details):
         gone[link] = []
         # Each reference is "sender,identifier,time sent".
         for sender, name, *issued in dict.fromkeys(tuple(item.split(',')) for item in (alert.findtext(f'{CAP}references') or '').split() if ',' in item):
-            issue = min(when(issued[0]) or sent(alert), sent(alert)) if issued else sent(alert)
-            here = False
+            issue = when(issued[0]) if issued else None
+            here = same_name = False
             for other, older in alerts:
                 if other == link or named(older) != (sender, name):
                     continue
-                if sent(older) <= issue:
+                same_name = True
+                # A reference names one issue. Without a time, it can only mean those sent before it.
+                if sent(older) <= sent(alert) and issue in (None, sent(older)):
                     here = True
                     if found.get(other) != 'Cancel':
                         found[other] = kind
-                else:  # An operator can send a notice again under the same name. That newer issue still stands.
+                else:  # An operator can send a notice again under the same name. An issue that is not named still stands.
                     reissued[other] = kind
             if here:
                 matched.add(link)
             else:
-                gone[link].append(name)
+                gone[link].append(f'{name} (the issue sent {issued[0]})' if same_name and issued else name)
     return [(link, alert, found.get(link), reissued.get(link), link in matched, gone.get(link, [])) for link, alert in alerts]
 
 
@@ -310,7 +312,7 @@ def parse_cap(utility, payload, meta, now):
             notes['status_note'] = ('Still in the operator\'s feed, but its estimated restoration time has passed. The feed does not say if power is back.' if end
                                     else 'Its start time has passed and the notice gives no restoration time this tool can read.')
         if reissued and not cancels and not replaced_by:
-            notes['status_note'] = ' '.join(filter(None, [notes.get('status_note'), f'A later {"cancellation" if reissued == "Cancel" else "update"} names an earlier issue of this notice, not this one.']))
+            notes['status_note'] = ' '.join(filter(None, [notes.get('status_note'), f'A later {"cancellation" if reissued == "Cancel" else "update"} names another issue of this notice, not this one.']))
         if cancels:
             notes['cancels'] = gone
         if date_only:

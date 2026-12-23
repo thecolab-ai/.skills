@@ -253,7 +253,7 @@ def test_review_probe_rows_still_pass() -> None:
     assert rc == 5 and payload["count"] == 0 and len(payload["errors"]) == 9, (rc, payload)
     # Row 6: every price CSV 404 -> exit 5.
     rc, _, err, _ = _run(["prices", "--node", "OTA2201", "--from", "2026-10-02", "--json"], _fail_503)
-    assert rc == 5 and "failed to retrieve any EMI energy price files" in err, (rc, err)
+    assert rc == 5 and "no EMI energy price file could be read" in err, (rc, err)
     # Row 7: lowercase node, month file.
     prices_csv = _price_csv(("2026-11-03", "1", "OTA2201", "120.5"), ("2026-11-03", "2", "OTA2201", "99.25"),
                             ("2026-11-03", "1", "BEN2201", "50"))
@@ -659,7 +659,7 @@ def test_prices_say_what_is_missing() -> None:
             _fail_503(url)
         return _price_csv(*whole)
     data = json.loads(_run(["prices", "--node", "OTA2201", "--from", "2026-11-03", "--to", "2026-11-04", "--json"], daily)[1])
-    assert data["complete"] is False and (data["missing_dates"], data["unchecked_dates"]) == ([], ["2026-11-04"]) and "Try again later: 2026-11-04" in data["warnings"][0], data["warnings"]
+    assert data["complete"] is False and (data["missing_dates"], data["unchecked_dates"]) == ([], ["2026-11-03", "2026-11-04"]) and "Try again later: 2026-11-04" in data["warnings"][0], data["warnings"]
 
 
 def test_clock_changes_without_a_time_zone_database() -> None:
@@ -734,9 +734,11 @@ def test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read() -> None
             assert ("1 of 48" in " ".join(data["warnings"])) is short, data["warnings"]
     # A page for one address must not stop the other one being tried.
     data = json.loads(_run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: _price_csv(*whole) if "_incomplete" in url else page)[1])
-    assert data["complete"] is True and data["count"] == 48, data["warnings"]
+    assert data["complete"] is False and data["count"] == 48 and "takes priority could not be read" in data["warnings"][0], data["warnings"]
     rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: page)
-    assert (rc, out) == (5, ""), (rc, err)
+    assert (rc, out) == (5, "") and "try again later" in err, (rc, err)
+    rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", date, "--json"], _fail_404)
+    assert (rc, out) == (5, "") and "no energy price file yet" in err, (rc, err)
     rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: _price_csv(*whole).replace(b"PointOfConnection", b"Node"))
     assert (rc, out) == (6, "") and "PointOfConnection" in err, (rc, err)
 
@@ -757,7 +759,8 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
     for files in ((others, [], rows()), (rows(blank=(5,)), rows(), None), (rows(periods=(1, 2)), rows(blank=(1,)), None),
                   (others, rows(blank=(7,)), rows()), (others, others, rows()), ([], [], rows())):
         data = ask(*files)
-        assert (data["complete"], data["count"], data["summary"]["average"]) == (True, 48, 100), (data["warnings"], data["sources"])
+        # An empty file is not one that was read: EMI may still fill it in.
+        assert (data["complete"], data["count"], data["summary"]["average"]) == ([] not in files, 48, 100), (data["warnings"], data["sources"])
     # The month's price wins, then the final daily one, then the interim one: EMI publishes the month file last.
     data = ask(rows(periods=(1,), price="50"), rows(periods=(1, 2), price="70"), rows(price="90"))
     assert [row["dollars_per_mwh"] for row in data["prices"]] == [50, 70] + [90] * 46 and data["complete"] is True, data["warnings"]
@@ -772,13 +775,21 @@ def test_prices_keep_looking_until_every_period_has_a_price() -> None:
     data = ask(_fail_503, others, None)
     assert data["unchecked_dates"] == [date] and "Check the point of connection" not in " ".join(data["warnings"]), data["warnings"]
     assert "Check the point of connection" in " ".join(ask(None, others, None)["warnings"])
-    assert ask(_fail_503, rows(), None)["complete"] is True
+    # Regression: prices from a lower file were called complete although the file that takes priority had timed out.
+    for files in ((_fail_503, rows(), None), (None, _fail_503, rows()), (rows(periods=(1,)), _fail_503, rows())):
+        data = ask(*files)
+        assert (data["count"], data["complete"], data["unchecked_dates"]) == (48, False, [date]) and "takes priority could not be read" in data["warnings"][0], data["warnings"]
+    for files in ((rows(), _fail_503, _fail_503), (None, rows(), _fail_503), (None, None, rows())):
+        assert ask(*files)["warnings"] == [], files
+    # Regression: a month file with the first hours of a day was reported as no file for the day.
+    data = ask(rows("BEN2201", periods=(1,)), None, None)
+    assert data["missing_dates"] == [] and data["warnings"] == [f"EMI's file covers only part of these days so far, with no prices for OTA2201: {date}"], data["warnings"]
     # Regression: a day whose files timed out was listed with the days EMI has no file for.
     def two_days(url: str, down=_fail_503) -> bytes:
         if url.endswith("_incomplete.csv"):
             return _price_csv(*[("2026-01-01", str(n), "OTA2201", "100") for n in range(1, 49)])
         return down(url) if "/ByMonth/" in url or url.endswith("20260102_FinalEnergyPrices.csv") else _fail_404(url)
-    for down, dates in ((_fail_503, ([], ["2026-01-02"])), (_fail_404, (["2026-01-02"], []))):
+    for down, dates in ((_fail_503, ([], ["2026-01-01", "2026-01-02"])), (_fail_404, (["2026-01-02"], []))):
         rc, out, err, _ = _run(["prices", "--node", "OTA2201", "--from", "2026-01-01", "--to", "2026-01-02", "--json"], lambda url: two_days(url, down))
         data = json.loads(out)
         assert (rc, data["missing_dates"], data["unchecked_dates"], data["complete"]) == (0, *dates, False), (err, data["warnings"])
