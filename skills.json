@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 361,
+  "skill_count": 359,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -1320,31 +1320,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "aip.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-treasury-consultations",
-      "description": "List recent Australian Treasury public consultations, including exposure drafts and budget submissions, with opening dates, closing dates, published status and proposal links. Use for title searches and open or closed notices on selected pages. Excludes other agencies and cannot lodge submissions.",
-      "path": "skills/au-treasury-consultations",
-      "category": "government",
-      "source_owner": "Australian Government Treasury",
-      "source_type": "official",
-      "source_url": "https://treasury.gov.au/consultation",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "treasury.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -8744,31 +8719,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.stats.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nz-taic-inquiries",
-      "description": "Search New Zealand TAIC aviation, maritime and rail accident inquiries by keyword, mode or status. Look up an inquiry number for jurisdiction, incident and publication dates and report links. Includes overseas investigations TAIC assists with. Excludes road crashes, fault findings and legal advice.",
-      "path": "skills/nz-taic-inquiries",
-      "category": "government",
-      "source_owner": "Transport Accident Investigation Commission",
-      "source_type": "official",
-      "source_url": "https://taic.org.nz/inquiries-recommendations",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "taic.org.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
