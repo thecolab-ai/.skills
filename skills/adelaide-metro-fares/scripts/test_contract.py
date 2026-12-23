@@ -36,7 +36,22 @@ if __name__ == "__main__":
     check(2, "--group", "child")
     check(2, "--product", "unknown")
     check(2, "--group", "student", "--product", "Tap and Pay")
-    for old in ("$4.75", "Peak travel time", "card fee", "Tap and Pay", "All day Saturday.",
+    assert not data["meta"]["partial"] and data["meta"]["skipped_count"] == 0
+    missing = SAMPLE.replace("$10.30", "TBC", 1)
+    partial = check(0, page=missing)
+    assert partial["results"] == data["results"][:-1]
+    m = partial["meta"]
+    assert m["partial"] and m["returned"] == 22 and m["total"] == 23
+    assert m["skipped_count"] == 1 and m["skipped"] == ["Student 28-Day Pass"]
+    assert check(0, "--group", "student", page=missing)["meta"]["returned"] == 5
+    visitor = check(0, "--group", "regular", "--product", "visitor", page=missing)
+    assert visitor["results"][0]["both_periods"] == "$29.90" and visitor["meta"]["partial"]
+    unknown = check(6, "--group", "student", "--product", "28-day", page=missing)
+    assert "unknown" in unknown["error"]["message"] and unknown["meta"]["skipped"] == m["skipped"]
+    check(2, "--product", "unknown", page=missing)
+    blank = check(0, page=missing.replace("$4.75", "", 1))
+    assert blank["results"] == data["results"][1:-1] and blank["meta"]["skipped_count"] == 2
+    for old in ("Peak travel time", "card fee", "Tap and Pay", "All day Saturday.",
                 'colspan="2"', "Off-peak travel time", "Seniors Card", 'headers="table39060r1c3"'):
         check(6, page=SAMPLE.replace(old, "", 1))
     for bad in ("", SAMPLE[:-15], SAMPLE.replace("2026-10", "2099-10"),

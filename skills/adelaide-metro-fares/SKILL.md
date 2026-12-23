@@ -39,6 +39,9 @@ python3 scripts/cli.py --group concession --product Seniors --json
 - Omit both filters to read all regular, concession and student fares.
   The optional product filter matches part of the printed name, ignoring
   case. Include every match with its product and passenger group.
+- Report partial tables with `skipped_count` and the product names in
+  `skipped`. The total includes unreadable prices across all groups.
+  When only skipped fares match, the price is unknown (exit 6).
 - Report AUD, source, UTC retrieval time and page modification date.
   `latest_data` is the page timestamp. The price effective date is
   unknown. Flag old pages and leave current validity unconfirmed.

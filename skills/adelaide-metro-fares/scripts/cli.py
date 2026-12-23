@@ -50,7 +50,7 @@ def clean(text):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", text)).split())
 
 
-def table(group, section):
+def table(group, section, skipped):
     head, body, footnote = one(r'<thead>(.*?)</thead>\s*<tbody>(.*?)</tbody>\s*</table>\s*<p>(.*?)</p>', section)
     headers = re.findall(r'<th\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</th>', head, re.S)
     if [clean(h) for _, h in headers] != ["Fare type", "Peak travel time", "Off-peak travel time"]:
@@ -69,8 +69,8 @@ def table(group, section):
             raise ValueError("Malformed fare row")
         links = [one(r'headers="([^"]+)"', attrs) for attrs, _ in cells]
         labels = [clean(body) for _, body in cells]
-        if not labels or labels[0] != expected or not all(re.fullmatch(r"\$[0-9]+\.[0-9]{2}|FREE", p) for p in labels[1:]):
-            raise ValueError("Changed product or price format")
+        if not labels or labels[0] != expected:
+            raise ValueError("Changed product name")
         peak = off_peak = flat = None
         if links == ids and "colspan" not in block:
             peak, off_peak = labels[1:]
@@ -79,6 +79,9 @@ def table(group, section):
             flat = labels[1]
         else:
             raise ValueError("Unrecognised fare columns")
+        if not all(re.fullmatch(r"\$[0-9]+\.[0-9]{2}|FREE", p) for p in labels[1:]):
+            skipped.append((group, expected))
+            continue
         rows.append(dict(group=group, product=expected, peak=peak, off_peak=off_peak, both_periods=flat,
                          fee_note=note if expected.endswith("*") else None))
     return rows
@@ -111,16 +114,27 @@ def parse(page, args, meta):
     sections = re.split(r'<h2[^>]*>(Regular|Concession|Student|Regional) fares</h2>', page)
     if sections[1::2] != ["Regular", "Concession", "Student", "Regional"] or page.count("Peak travel time") != 3:
         raise ValueError("Missing or repeated fare headings")
-    rows = []
+    rows, skipped = [], []
     for group, section in zip(PRODUCTS, sections[2:7:2]):
-        rows.extend(table(group, section))
-    selected = [r for r in rows if (not args.group or r["group"] == args.group)
-                and (not args.product or args.product.casefold() in r["product"].casefold())]
-    if not selected:
-        raise InputError("No matching fare in the published tables. Price unknown")
+        rows.extend(table(group, section, skipped))
+
+    def matches(group, product):
+        return ((not args.group or group == args.group)
+                and (not args.product or args.product.casefold() in product.casefold()))
+
+    selected = [r for r in rows if matches(r["group"], r["product"])]
+    names = [name for _, name in skipped]
+    warning = NOTE
+    if names:
+        warning += f" Partial tables. Skipped {len(names)} fares with unknown prices: {', '.join(names)}."
     meta.update(latest_data=raw, page_modified=raw, effective_date=None, currency="AUD", timezone=ZONE,
-                total=len(rows), returned=len(selected), paging_complete=True, travel_periods=periods(page),
-                page_over_year_old=(now.date() - stamp.date()).days > 365, warning=NOTE)
+                total=len(rows) + len(skipped), returned=len(selected), paging_complete=True,
+                partial=bool(skipped), skipped_count=len(names), skipped=names, travel_periods=periods(page),
+                page_over_year_old=(now.date() - stamp.date()).days > 365, warning=warning)
+    if not selected:
+        if not rows or any(matches(group, name) for group, name in skipped):
+            return error_envelope(6, "Matching price unknown. " + warning, meta)
+        return error_envelope(2, "No matching fare in the published tables. Price unknown", meta)
     return result_envelope(selected, meta)
 
 
@@ -163,7 +177,7 @@ def main(argv):
         print(f"Page modified {meta['page_modified']} | {meta['returned']} of {meta['total']} fares | AUD | {ZONE}")
         if meta["page_over_year_old"]:
             print("Page modification date is over a year old")
-        print(NOTE)
+        print(meta["warning"])
         for label, rules in meta["travel_periods"].items():
             print(label.replace("_", "-"), *rules, sep=" | ")
         for row in data["results"]:

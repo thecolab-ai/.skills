@@ -28,5 +28,7 @@ if __name__ == "__main__":
             raise SystemExit(0)
         print("[FAIL]", error["message"])
         raise SystemExit(error["code"])
-    assert result["meta"]["total"] == len(result["results"]) > 0
+    meta = result["meta"]
+    assert meta["total"] == len(result["results"]) + meta["skipped_count"] == 23
+    assert result["results"] and meta["skipped_count"] == len(meta["skipped"])
     print("[PASS] live Adelaide fares", result["meta"]["page_modified"], result["meta"]["total"])
