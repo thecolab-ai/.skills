@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import re
 import sys
-from urllib.parse import parse_qs, urlencode, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 
 from provenance import error_envelope, provenance, result_envelope
 
@@ -20,7 +20,7 @@ FILMS = SITE + "/films/"
 OWNER = "New Zealand Film Commission"
 RIGHTS = "Copyright New Zealand Film Commission. No open licence identified."
 FETCH = dict(allowed_hosts={"www.nzfilm.co.nz"}, timeout=14, max_bytes=2_000_000)
-SLUG = r"[a-z0-9][a-z0-9_-]{0,239}"
+SLUG = r"[^\W_][\w-]{0,239}"
 NOTE = ("Keyword results can match other fields besides titles. Search refresh unknown. "
         "Production years may be prospective. Watch flags do not verify availability.")
 
@@ -60,7 +60,9 @@ def search(payload, query, page):
     total, last = info["total"], info["total_pages"]
     if not isinstance(items, list) or type(total) is not int or total < 0 or last != (total + 19) // 20:
         raise ValueError("Invalid film count")
-    if (total == 0 and not items) or (last and page > last):
+    if total == 0 and not items:
+        raise Invalid("No matching films")
+    if last and page > last:
         raise Invalid(f"No such filmography page ({total} results, {last} pages)")
     if (info["current_page"] != page or info["per_page"] != 20 or info["count"] != len(items)
             or len(items) != min(20, total - (page - 1) * 20)):
@@ -78,11 +80,29 @@ def search(payload, query, page):
                 raise ValueError("Wrong pagination link")
         elif field in links:
             raise ValueError("Unexpected pagination link")
-    rows = [result(item) for item in items]
-    if len({r["slug"] for r in rows}) != len(rows):
-        raise ValueError("Repeated film")
+    rows, skipped, seen = [], [], set()
+    for index, item in enumerate(items, 1):
+        try:
+            row = result(item)
+            if row["slug"] in seen:
+                raise ValueError("Repeated film")
+        except (ValueError, KeyError, TypeError) as exc:
+            title = item.get("title") if isinstance(item, dict) else None
+            label = f"row {index}"
+            if isinstance(title, str) and title.strip():
+                label += " " + " ".join(title.split())
+            skipped.append(f"{label} ({exc})")
+            continue
+        seen.add(row["slug"])
+        rows.append(row)
+    if not rows:
+        raise ValueError(f"No readable films: {skipped[0]}")
+    warning = NOTE
+    if skipped:
+        warning += f" Skipped {len(skipped)}: " + ", ".join(skipped)
     return rows, dict(total=total, page=page, pages=last, next_page=page + 1 if page < last else None,
-                      paging_complete=page == last, partial=page > 1 or last > 1, warning=NOTE)
+                      paging_complete=page == last, partial=last > 1 or bool(skipped),
+                      skipped=len(skipped), warning=warning)
 
 
 def detail(source, url):
@@ -108,11 +128,13 @@ def detail(source, url):
         heading = text(raw)
         group, = re.findall(r'^\s*</div>\s*<div class="sm:col-span-8">\s*<div class="flex flex-wrap gap-2">(.*?)</div>\s*</div>\s*</div>', section, re.S)
         names = re.findall(r'<div class="tag[^"]*">\s*<span>([^<]+)</span>'
-                           r'(?:\s*(?:<br\s*/?>\s*)?<span class="sub-text">([^<]+)</span>)?\s*(?=</div>|$)', group.strip(), re.S)
+                           r'(?:\s*(?:<br\s*/?>\s*)?<span class="sub-text">([^<]*)</span>)?\s*(?=</div>|$)', group.strip(), re.S)
         if not names or len(names) != group.count('<div class="tag') or heading in credits:
             raise ValueError("Incomplete credit group")
-        credits[heading] = [dict(name=text(name), role=text(role).lstrip("| ") if role else None)
-                            for name, role in names]
+        credits[heading] = []
+        for name, role in names:
+            role = " ".join(html.unescape(role).split()).lstrip("| ")
+            credits[heading].append(dict(name=text(name), role=role or None))
     if sum(map(len, credits.values())) != len(re.findall(r'<div class="tag (?:compact)?">\s*<span>', source)):
         raise ValueError("Unrecognised credits")
     row = dict(title=text(title), url=url, production_details=facts,
@@ -148,8 +170,8 @@ def lookup(argv):
         else:
             if not re.fullmatch(SLUG, args.slug):
                 raise Invalid("Use a slug from search")
-            url = FILMS + args.slug
-            rows, info = detail(nzfetch.fetch_text(url, **FETCH), url)
+            url = FILMS + quote(args.slug)
+            rows, info = detail(nzfetch.fetch_text(url, **FETCH), FILMS + args.slug)
         meta = provenance(url, OWNER, licence=RIGHTS)
         meta.update(info, returned=len(rows))
         return result_envelope(rows, meta)
@@ -158,6 +180,8 @@ def lookup(argv):
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5
         message, retry = str(exc), exc.retry_after
+        if args.action == "show" and exc.status == 404 and not exc.limited:
+            code, message = 2, "Film not found (HTTP 404). Use a slug from search."
     except (ValueError, KeyError, TypeError) as exc:
         code, message = 6, f"Could not verify filmography records: {exc}"
     return error_envelope(code, message, provenance(url, OWNER), retry_after=retry)

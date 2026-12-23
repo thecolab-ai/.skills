@@ -35,8 +35,8 @@ python3 skills/nz-film-catalogue/scripts/cli.py show whale-rider
 ```
 
 - `search` takes an optional keyword. Omit it to browse. A match can come from other fields, so check the title before choosing a result. The genre on a search card can be narrower than the detail page. The production year may be prospective. Search has no published update time.
-- Each search returns one page of up to 20 results. Keep the same keyword and follow `next_page` until null. `paging_complete` indicates the last page. `partial` means this page alone omits matches. Totals can change.
-- `show` returns the page's production details, runtime label in minutes if listed, and published credit groups with roles where present. Missing fields are unknown. Do not infer the scope of a series runtime or assume a complete cast list.
+- Each search returns one page of up to 20 results. Keep the same keyword and follow `next_page` until null. `paging_complete` indicates the last page. `partial` means there are other pages or some records were skipped. Check `skipped` and `warning` on each page for unreadable or duplicate entries. The source total includes skipped entries and can change.
+- Pass the exact slug from search to `show`, including macrons. It returns the page's production details, runtime label in minutes if listed, and published credit groups with roles where present. Missing fields are unknown. Do not infer the scope of a series runtime or assume a complete cast list.
 - Both accept `--json`. Retrieval time is UTC. Detail `latest_data` is the page modification timestamp with the source offset. The watch tag does not establish current availability, a platform or a release date.
 
 The [NZFC footer](https://www.nzfilm.co.nz/filmography) states New Zealand Film Commission copyright. No open licence or commercial reuse grant was identified. Credit the Commission and link to the production. The site's [robots.txt](https://www.nzfilm.co.nz/robots.txt) disallows automated access to this path for GPTBot and other named crawlers. Check that your use is allowed. See [source notes](references/source-notes.md).

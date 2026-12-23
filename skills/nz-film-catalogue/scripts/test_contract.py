@@ -43,6 +43,24 @@ def check_fixture():
     assert record["runtime"] == "101.00 minutes"
     assert record["credits"]["Cast"][0]["role"] == "Sample role"
     assert record["credits"]["Crew"][0]["role"] == "Editor"
+    blank, = invoke(0, PAGE.replace("Sample role", ""), *SHOW)["results"]
+    assert blank["credits"]["Cast"] == [{"name": "Example", "role": None}]
+    slug = "mārama-2"
+    card, = invoke(0, SEARCH.replace("fine-weekend", slug), *LAST)["results"]
+    assert card["slug"] == slug
+    with patch.object(cli.nzfetch, "fetch_text", return_value=PAGE.replace("whale-rider", slug)) as fetch:
+        film = cli.lookup(["show", card["slug"]])
+    fetch.assert_called_once_with(cli.FILMS + "m%C4%81rama-2", **cli.FETCH)
+    assert film["results"][0]["url"] == card["url"]
+
+    mixed = json.loads(SEARCH)
+    good, = mixed["data"]
+    mixed["data"].extend([dict(good, title="Bad link", url=cli.FILMS + "../bad"), good, None])
+    mixed["meta"]["pagination"].update(total=4, count=4, current_page=1, total_pages=1, links={})
+    page = invoke(0, json.dumps(mixed), "search")
+    assert page["meta"]["partial"] and page["meta"]["paging_complete"]
+    assert page["meta"]["skipped"] == 3 and page["meta"]["returned"] == 1
+    assert "Bad link" in page["meta"]["warning"] and page["results"][0]["title"] == good["title"]
 
 
 def main():
@@ -65,6 +83,12 @@ def main():
                      ("sub-text", "missing"), ("body-big", "changed"), ("datum", "value")):
         invoke(6, PAGE.replace(old, new, 1), *SHOW)
     invoke(4, cli.nzfetch.Blocked("403"), *SHOW)
+    missing = cli.nzfetch.FetchError("HTTP 404")
+    missing.status = 404
+    invoke(2, missing, *SHOW)
+    invoke(5, missing, *LAST)
+    missing.retry_after = "30"
+    assert invoke(5, missing, *SHOW)["error"]["retry_after"] == "30"
     invoke(5, cli.nzfetch.FetchError("unavailable"), *LAST)
     limited = invoke(4, cli.nzfetch.RateLimited("HTTP 429", retry_after="120"), *LAST)
     assert limited["error"]["retry_after"] == "120"

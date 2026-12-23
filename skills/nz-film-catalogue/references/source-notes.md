@@ -19,5 +19,5 @@ ordered production labels and optional credit groups. Read only the
 published credit tags. The fixtures retain the API and page structure
 with sample credits and no synopsis, images or identifying names.
 
-Bad inputs and empty searches exit 2, access refusals 4, network failures
+Bad inputs, unknown film slugs (HTTP 404) and empty searches exit 2, access refusals 4, network failures
 5 and unverified responses 6. Site footer at https://www.nzfilm.co.nz/filmography.
