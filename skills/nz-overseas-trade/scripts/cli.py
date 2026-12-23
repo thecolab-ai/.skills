@@ -96,7 +96,7 @@ PRODUCTS = {
     "whole-milk-powder": Product("Whole milk powder and other milk powder over 1.5% fat", "exports", ("040221", "040229")),
     "skim-milk-powder": Product("Skim milk powder and other milk powder up to 1.5% fat", "exports", ("040210",)),
     "butter": Product("Butter", "exports", ("040510",)),
-    "milk-fat": Product("Anhydrous milk fat and ghee", "exports", ("040590",)),
+    "milk-fat": Product("Anhydrous milk fat and ghee", "exports", ("040590",), exclude=r"other than anhydrous"),
     "cheese": Product("Cheese and curd", "exports", ("0406",)),
     "wool": Product("Wool, greasy, scoured and carbonised", "exports", ("5101",)),
     "wool-greasy": Product("Greasy wool", "exports", ("510111", "510119")),

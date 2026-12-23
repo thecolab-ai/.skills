@@ -343,7 +343,7 @@ def cmd_rules(args) -> Answer:
         order = ("names this species", "no species code", "names other species")
         results = sorted(({"species_code_match": code_match(r["species_codes"], species)} | r for r in results),
                          key=lambda r: (not r["all_fishing_prohibited"], order.index(r["species_code_match"])))
-        notes += (f"Every rule here is listed, with those coded {species} first. MPI's code can name what a rule covers, what it exempts or one member of a group, so a rule coded for another species can still apply. Read the text of each.",)
+        notes += (f"Every rule here is listed, sorted: full closures, then rules coded {species}, then rules with no code, then the others. MPI's code can name what a rule covers, what it exempts or one member of a group, so a rule coded for another species can still apply. Read the text of each.",)
     return Answer(results, url, retrieved, None, notes, extra, MAP_LICENCE)
 
 

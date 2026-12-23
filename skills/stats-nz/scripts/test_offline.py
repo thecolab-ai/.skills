@@ -524,6 +524,26 @@ class InfoshareTests(Offline):
             self.assertEqual(code, 0, data)
             self.assertEqual(self.stock()[0], 2)  # `farm` means today's figures, never an old table
 
+    def test_a_table_is_found_despite_an_ampersand_or_a_long_list(self):
+        """Regression: Infoshare finds nothing for words with "&", and only the first page of results was read."""
+        title = "Price Index by P,M&E Item (Base Dec.79) (Discontinued) (Qrtly-Mar/Jun/Sep/Dec)"
+        table = lambda name, page: cli.infoshare.TableRef(name, "path", "date", f"{page}-{name}")
+        lists = {1: [table("Price Index by Port", 1)], 2: [table(title, 2)], 3: [table("Price Index by Post", 3)]}
+        asked, opened = [], []
+
+        def form(_page, words, _mode, _discontinued):
+            asked.append(words)
+            return mock.Mock(text=1)
+
+        def post(_page, target):
+            opened.append(target)
+            return mock.Mock(text=int(target) if target.isdigit() else target)
+        with mock.patch.multiple(cli.infoshare, request=mock.Mock(), _search_form=form, postback=post,
+                                 parse_search=lambda number: (3, lists[number], {n: str(n) for n in lists}),
+                                 parse_variables=lambda _text: ("group", title, [])):
+            self.assertEqual(cli.infoshare.open_table(title)[0].title, title)
+        self.assertEqual((asked, opened), (["Price Index by P,M"], ["2", "2-" + title]))
+
     def test_ended_session_is_an_outage(self):
         with mock.patch.object(nzfetch, "fetch_bytes", lambda url, **_: (b"", "text/html", url + "?RedirectReason=fatal_error")):
             code, data = self.run_cli("infoshare", "search", "sheep")

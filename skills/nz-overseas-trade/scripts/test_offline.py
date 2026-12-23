@@ -109,6 +109,12 @@ class TradeTests(unittest.TestCase):
         self.assertEqual(data["meta"]["seasonal_adjustment"], "Not seasonally adjusted")
         self.assertEqual(self.requests, [cli.PAGE_URL, MONTHLY])
 
+    def test_milk_fat_leaves_out_other_milk_fats(self):
+        """Regression: the preset is named for two products but also added up a third."""
+        kinds = {"0405900001": "anhydrous milk fat", "0405900005": "ghee", "0405900009": "other than anhydrous milk fat or ghee"}
+        text = "Dairy produce; fats and oils derived from milk (other than butter or dairy spreads), "
+        self.assertEqual([c for c, d in kinds.items() if cli.PRODUCTS["milk-fat"].matches(c, text + d)], ["0405900001", "0405900005"])
+
     def test_same_month_a_year_earlier(self):
         code, data = self.run_cli("farm", "--product", "lamb", "--product", "mutton", "--product", "venison")
         lamb, mutton, venison = data["results"]

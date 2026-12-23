@@ -15,7 +15,7 @@ import itertools
 import re
 import urllib.parse
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 from polite import SourceError, fetch
 from provenance import provenance, result_envelope
@@ -149,9 +149,10 @@ def _search_form(page: Page, words: str, mode: str, discontinued: bool) -> Page:
 
 
 def search(
-    words: str, *, limit: int = 20, discontinued: bool = False, exact: bool = False, max_pages: int = MAX_SEARCH_PAGES
+    words: str, *, limit: int = 20, discontinued: bool = False, exact: bool = False, max_pages: int = MAX_SEARCH_PAGES,
+    wanted: Callable[[TableRef], bool] | None = None,
 ) -> tuple[int, list[TableRef], Page]:
-    """Search table names, groups and choices. Reads result pages until *limit* or the page bound."""
+    """Search table names, groups and choices. Reads result pages until *limit*, a *wanted* table or the page bound."""
     words = " ".join(words.split())
     if not words:
         raise SourceError(2, "search words cannot be empty", SEARCH_URL)
@@ -160,13 +161,13 @@ def search(
     mode = "rbSearchOptionsExact" if exact else "rbSearchOptionsAnd"
     page = _search_form(request(SEARCH_URL), words, mode, discontinued)
     total, tables, pages = parse_search(page.text)
-    number = 1
-    while len(tables) < min(limit, total) and number < max_pages and number + 1 in pages:
+    number, last = 1, tables
+    while len(tables) < min(limit, total) and number < max_pages and number + 1 in pages and not (wanted and any(map(wanted, last))):
         number += 1
         page = postback(page, pages[number])
-        _, more, pages = parse_search(page.text)
+        _, last, pages = parse_search(page.text)
         # Targets belong to the page they came from; only the last page can be opened from.
-        tables += more
+        tables = tables + last
     return total, tables[:limit], page
 
 
@@ -194,16 +195,22 @@ def open_table(title: str, path: str | None = None, discontinued: bool = False, 
     """Open one table by its exact title, or its path when several share a title."""
     # Some titles hold double spaces that an exact phrase must repeat, so search on the part
     # before the bracketed base and frequency, then require the whole title to match.
-    phrase = clean(title).split(" (")[0].rstrip(" -")
+    # A search for words with "&" in them finds nothing, so use the longest part without it.
+    phrase = max(clean(title).split(" (")[0].split("&"), key=len).strip(" -,")
     if len(phrase) > 80:
         phrase = phrase[:81].rsplit(" ", 1)[0]
-    total, tables, page = search(phrase, limit=1000, exact=True, max_pages=1, discontinued=discontinued)
-    matches = [t for t in tables if fold(t.title) == fold(title) and (not path or fold(path) in fold(t.path))]
+
+    def wanted(table: TableRef) -> bool:
+        return fold(table.title) == fold(title) and (not path or fold(path) in fold(table.path))
+
+    # Reading stops at the page that has the table: it can only be opened from there.
+    total, tables, page = search(phrase, limit=1000, exact=True, discontinued=discontinued, wanted=wanted)
+    matches = [table for table in tables if wanted(table)]
     if not matches and not discontinued and not current_only:  # `search --discontinued` lists more tables, and each must open too
         return open_table(title, path, True)
     if not matches and total > len(tables):
         raise SourceError(
-            2, f"{total} Infoshare tables match {phrase!r} and none of the first {len(tables)} is that table; use its full name", SEARCH_URL
+            2, f"{total} Infoshare tables match {phrase!r} and none of the first {len(tables)} is that table; check its full name", SEARCH_URL
         )
     if not matches:
         close = "; ".join(t.title for t in tables[:5])
