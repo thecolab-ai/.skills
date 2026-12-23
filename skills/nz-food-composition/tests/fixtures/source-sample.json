@@ -1,0 +1,16 @@
+{
+  "note": "Trimmed sheet1 column coordinates and row layout, with synthetic food and nutrient data.",
+  "rows": {
+    "1": {"A":"FoodID","B":"Short Food Name","C":"Measure","D":"Water","E":"Energy","AI":"Vitamin    C"},
+    "2": {},
+    "3": {"C":"g","D":"g","E":"kJ","AI":"mg"},
+    "4": {},
+    "2486": {"A":"X","B":"SAMPLE GROUP"},
+    "2670": {"A":"X90","B":"Sample, boiled","C":100,"D":3,"E":8,"AI":0},
+    "2671": {"B":"Sample, raw","C":100,"E":10,"AI":"trace"},
+    "2672": {"B":"1 sample","C":217,"D":6,"E":22,"AI":"trace"},
+    "2673": {"A":"X91","B":"Another","C":100,"D":4,"E":50,"AI":1},
+    "2674": {"B":"1 cup","C":118,"D":5,"E":59,"AI":1.2},
+    "2675": {"A":"X91","B":"1 tuber","C":800,"D":32,"E":400,"AI":8}
+  }
+}

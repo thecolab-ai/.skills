@@ -1,0 +1,70 @@
+{
+  "mobile": [
+    {
+      "dataset_id": "active-mobile-speed-camera-sites",
+      "metas": {
+        "default": {
+          "data_processed": "2026-12-04T07:02:33+00:00",
+          "publisher": "QLD Police",
+          "license": "CC BY 4.0",
+          "records_count": 3,
+          "update_frequency": "QUARTERLY"
+        }
+      }
+    },
+    [
+      {
+        "site_number": 128700001,
+        "site_type": "Primary",
+        "site_status": "Active",
+        "primary_descriptor": "Mulligan Hwy, Cooktown"
+      },
+      {
+        "site_number": 128700002,
+        "site_type": "Primary",
+        "site_status": "Active",
+        "primary_descriptor": "Annan Rd, Cooktown"
+      },
+      {
+        "site_number": 778980102,
+        "site_type": "School",
+        "site_status": "Parked",
+        "primary_descriptor": "Connor St, Stanthorpe"
+      }
+    ]
+  ],
+  "trailer": [
+    {
+      "dataset_id": "active-mobile-speed-camera-trailer-sites",
+      "metas": {
+        "default": {
+          "data_processed": "2026-04-20T23:28:21+00:00",
+          "publisher": "QLD Police",
+          "license": "CC BY 4.0",
+          "records_count": 3,
+          "update_frequency": "QUARTERLY"
+        }
+      }
+    },
+    [
+      {
+        "site_code": "TCO187901",
+        "location_name": "Bruce Hwy, Kallangur",
+        "status_description": "Active",
+        "filename": "RSCT_sites"
+      },
+      {
+        "site_code": "TCO187906",
+        "location_name": "Anzac Ave, Kallangur",
+        "status_description": "Parked",
+        "filename": "RSCT_sites"
+      },
+      {
+        "site_code": "TCO587911",
+        "location_name": "Bruce Hwy, Burpengary East",
+        "status_description": "Active",
+        "filename": "RSCT_sites"
+      }
+    ]
+  ]
+}

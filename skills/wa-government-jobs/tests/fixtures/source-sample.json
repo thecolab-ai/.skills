@@ -1,0 +1,7 @@
+{
+  "fixture": "Synthetic search markup following the public board on 2026-12-23",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "query": "example",
+  "card": "<article class=\"col-12 job-search-results-card-col\"><h3><a id=\"link_job_title_1_0_0\" href=\"https://search.jobs.wa.gov.au/jobs/example-1\">Parks &amp; Trails</a></h3><ul><li><i aria-label=\"Department\"></i><span>Example Agency</span></li><li><i aria-label=\"Employment type\"></i><span>Casual</span></li><li class=\"collapse\"><i aria-label=\"Employment type\"></i><span>Part Time</span></li><li><span id=\"closing_at_icon_text_example\">Closing at: Jan 7 2027 - 16:00 AWST</span></li><li><i aria-label=\"Location Description\"></i><span>Example Town</span></li></ul></article>"
+}

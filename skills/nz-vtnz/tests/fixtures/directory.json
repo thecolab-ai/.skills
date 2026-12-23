@@ -1,0 +1,25 @@
+{
+  "meta": {"pagination":{"page":1,"pageSize":100,"pageCount":1,"total":2}},
+  "data": [
+    {"attributes": {
+      "name":"Test - Māia", "slug":"test-maia", "location_type":"branches",
+      "updatedAt":"2026-12-01T04:05:06.078Z",
+      "region":{"data":{"attributes":{"name":"Sample"}}},
+      "contact_info":{"address":{"link":{"label":"1 Test Lane"}}},
+      "mapbox":{"geometry_type":"Point","latitude":-41.27,"longitude":174.78},
+      "services":{"data":[{"attributes":{"name":"Example service"}}]},
+      "alert":[{"heading":"Notice", "desc":[{"type":"list","children":[
+        {"type":"list-item","children":[{"type":"text","text":"See "},
+          {"type":"link","children":[{"type":"text","text":"conditions"}]}]}]}]}]
+    }},
+    {"attributes": {
+      "name":"Test North", "slug":"test-north", "location_type":"branches",
+      "updatedAt":"2024-06-02T10:00:00.000Z",
+      "region":{"data":{"attributes":{"name":"Sample"}}},
+      "contact_info":{"address":{"link":{"label":"2 Test Lane"}}},
+      "mapbox":{"geometry_type":"Point","latitude":-36.5,"longitude":174.7},
+      "services":{"data":[]},
+      "alert":[{"heading":"Notice", "desc":[{"type":"paragraph","children":[{"type":"text","text":"Closed"}]}]}]
+    }}
+  ]
+}

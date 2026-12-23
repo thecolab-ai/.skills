@@ -1,0 +1,7 @@
+{
+  "introduction": "National Monitoring System\nComplete dataset for 2024-2025\n(1 July 2024 to 30 June 2025)\nLast updated 28 April 2026",
+  "heading": "Section 1.5 - Resource consents",
+  "columns": ["A", "B", "C", "F", "H", "AD", "AO", "AX"],
+  "headers": ["Year", "Council Type", "Council", "Type of resource consent", "Type of application", "Notification decision", "Decision", "Processed within statutory timeframe"],
+  "row": ["2024/25", "Territorial authority", "Ashburton District", "Land use consent", "Section 127 (change or cancellation of consent condition)", "Non notified", "Granted", "Yes"]
+}

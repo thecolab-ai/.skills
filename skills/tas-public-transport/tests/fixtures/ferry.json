@@ -1,0 +1,160 @@
+{
+  "feed_info": [
+    {
+      "feed_publisher_name": "Public Transport Tasmania",
+      "feed_publisher_url": "https://www.transport.tas.gov.au/public_transport",
+      "feed_lang": "en",
+      "feed_start_date": "20261223",
+      "feed_end_date": "20270404",
+      "feed_version": "29"
+    }
+  ],
+  "stop_times": [
+    {
+      "trip_id": "421972-DF2026-DF_S_Wk-Weekday-005",
+      "arrival_time": "07:20:00",
+      "departure_time": "07:20:00",
+      "stop_id": "7000119",
+      "stop_sequence": "1",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.0000",
+      "timepoint": "1",
+      "stop_headsign": ""
+    },
+    {
+      "trip_id": "421972-DF2026-DF_S_Wk-Weekday-005",
+      "arrival_time": "07:35:00",
+      "departure_time": "07:35:00",
+      "stop_id": "7018231",
+      "stop_sequence": "2",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "3.1306",
+      "timepoint": "1",
+      "stop_headsign": ""
+    },
+    {
+      "trip_id": "421974-DF2026-DF_S_Wk-Weekday-005",
+      "arrival_time": "08:00:00",
+      "departure_time": "08:00:00",
+      "stop_id": "7000119",
+      "stop_sequence": "1",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.0000",
+      "timepoint": "1",
+      "stop_headsign": ""
+    },
+    {
+      "trip_id": "421974-DF2026-DF_S_Wk-Weekday-005",
+      "arrival_time": "08:15:00",
+      "departure_time": "08:15:00",
+      "stop_id": "7018231",
+      "stop_sequence": "2",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "3.1306",
+      "timepoint": "1",
+      "stop_headsign": ""
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "F2-201",
+      "service_id": "DF2026-DF_S_Wk-Weekday-005",
+      "trip_id": "421972-DF2026-DF_S_Wk-Weekday-005",
+      "trip_headsign": "Bellerive Pier",
+      "direction_id": "1",
+      "block_id": "22703",
+      "shape_id": "F20006",
+      "wheelchair_accessible": "0",
+      "bikes_allowed": "2"
+    },
+    {
+      "route_id": "F2-201",
+      "service_id": "DF2026-DF_S_Wk-Weekday-005",
+      "trip_id": "421974-DF2026-DF_S_Wk-Weekday-005",
+      "trip_headsign": "Bellerive Pier",
+      "direction_id": "1",
+      "block_id": "22703",
+      "shape_id": "F20006",
+      "wheelchair_accessible": "0",
+      "bikes_allowed": "2"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "F2-201",
+      "agency_id": "DFS",
+      "route_short_name": "F2",
+      "route_long_name": "Derwent Ferry",
+      "route_desc": "",
+      "route_type": "4",
+      "route_url": "",
+      "route_color": "FFFFFF",
+      "route_text_color": "000000"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "DF2026-DF_S_Wk-Weekday-005",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "1",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261216",
+      "end_date": "20261231"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "DF2026-DF_S_Wk-Weekday-005",
+      "date": "20261225",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "DF2026-DF_S_Wk-Weekday-005",
+      "date": "20261228",
+      "exception_type": "2"
+    }
+  ],
+  "stops": [
+    {
+      "stop_id": "7000119",
+      "stop_code": "7000119",
+      "stop_name": "Brooke Street Pier",
+      "stop_desc": "",
+      "stop_lat": " -42.885026",
+      "stop_lon": " 147.332870",
+      "zone_id": "HOBC",
+      "stop_url": "",
+      "location_type": "0",
+      "parent_station": "",
+      "wheelchair_boarding": "0"
+    },
+    {
+      "stop_id": "7018231",
+      "stop_code": "7018231",
+      "stop_name": "Bellerive Pier",
+      "stop_desc": "",
+      "stop_lat": " -42.874001",
+      "stop_lon": " 147.365512",
+      "zone_id": "HOBC",
+      "stop_url": "",
+      "location_type": "0",
+      "parent_station": "",
+      "wheelchair_boarding": "0"
+    }
+  ],
+  "agency": [
+    {
+      "agency_id": "DFS",
+      "agency_name": "Derwent Ferries",
+      "agency_timezone": "Australia/Tasmania"
+    }
+  ]
+}

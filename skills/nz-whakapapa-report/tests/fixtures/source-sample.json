@@ -1,0 +1,25 @@
+{
+  "report": [
+    "<html><div>Report last updated: 6:45am Wed 23rd Dec</div>",
+    "<div class=\"areaTitle_a\">Bruce Road: <span>OPEN</span></div>",
+    "<div class=\"wheelRequirements_a\"></div><div class=\"roadContent_a\"></div>",
+    "<h2 id=\"lifts-facilties\">Lifts &amp; Facilties</h2>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Open</div><div class=\"name_b\">Sky Waka gondola</div><div class=\"subInfo_b\">9:00am- 4pm last ride up: 3:30pm.</div></div>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Open</div><div class=\"name_b\">Whakapapa Shop</div><div class=\"subInfo_b\">8:30am - 4:15pm</div></div>",
+    "<h2 id=\"food-drink\">Food &amp; Drink</h2>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Open</div><div class=\"name_b\">Knoll Ridge Chalet</div><div class=\"subInfo_b\">9:00am - 4:pm</div></div>",
+    "<h2 id=\"summer-trails\">Summer Trails</h2>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Yes</div><div class=\"name_b\">Meads Wall Trail</div></div>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Yes</div><div class=\"name_b\">Waterfall Descent Trail</div></div>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Yes</div><div class=\"name_b\">Knoll Loop Trail</div></div>",
+    "<div class=\"item_b\"><div class=\"status_b open_b\">Yes</div><div class=\"name_b\">Wild West Trail</div></div>",
+    "</html>"
+  ],
+  "print": [
+    "<html><em>Updated Wed 23rd Dec 6:45 AM<br/></em>",
+    "<table><tr><td>SUMMARY</td></tr><tr><td>All facilities will be closed on Christmas Day (25 December)</td></tr>",
+    "<tr><td><nobr>Top of Gondola</nobr></td></tr>",
+    "<tr><td>Sky Waka gondola</td><td><i><strong>OPEN</strong></i></td></tr>",
+    "<tr><td> BRUCE RD </td><td><i><b>OPEN</b></i></td></tr><tr><td><br></td></tr></table></html>"
+  ]
+}

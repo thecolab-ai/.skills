@@ -1,0 +1,5 @@
+[
+  {"Make":"Example","Models":" One, Two","Years":"Model years 2018-2023","Statement":"Example only.","CampaignNumber":"A01","RecallType":"Safety Recall","Status":"85 Percent Complete","CreatedDate":"2026-10-30T00:00:00"},
+  {"Make":"Example","Models":null,"Years":null,"Statement":"","CampaignNumber":"A01","RecallType":"Safety Recall","Status":"Live","CreatedDate":"2026-12-01T00:00:00"},
+  {"Make":"Example","Models":" Three","Years":"Model year 2021","Statement":"Example only.","CampaignNumber":"B02","RecallType":"Safety Recall","Status":"Recall Complete","CreatedDate":"2026-11-30T00:00:00"}
+]

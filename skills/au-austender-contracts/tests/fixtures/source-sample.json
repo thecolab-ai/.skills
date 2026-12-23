@@ -1,0 +1,241 @@
+{
+  "implemented": true,
+  "fixture": "Trimmed AusTender OCDS CN4128968",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "package": {
+    "uri": "https://api.tenders.gov.au/ocds/findById/CN4128968",
+    "publisher": {
+      "name": "Department of Finance"
+    },
+    "publishedDate": "2025-02-19T02:35:00Z",
+    "version": "1.1",
+    "releases": [
+      {
+        "ocid": "prod-8e6e0c9248f4443984a59d6df34fe947",
+        "id": "prod-8e6e0c9248f4443984a59d6df34fe947-b9df98305ee237c69e7b6bd8bf9bb604",
+        "date": "2025-02-19T02:35:00Z",
+        "initiationType": "tender",
+        "language": "EN",
+        "parties": [
+          {
+            "id": "63b0c1f5d96fd8ee0dd73dcdaf7b4a0c",
+            "name": "CYCONSOL PTY LTD",
+            "additionalIdentifiers": [
+              {
+                "id": "95630287544",
+                "scheme": "AU-ABN"
+              }
+            ],
+            "roles": [
+              "supplier"
+            ]
+          },
+          {
+            "id": "1836238106f852e4e02e548811c95a14",
+            "name": "National Health Funding Body",
+            "roles": [
+              "procuringEntity"
+            ],
+            "additionalIdentifiers": [
+              {
+                "id": "15337761242",
+                "scheme": "AU-ABN"
+              }
+            ]
+          }
+        ],
+        "awards": [
+          {
+            "id": "CN4128968-ff17c16bcfed41ba99dac662b4abddbb",
+            "suppliers": [
+              {
+                "id": "63b0c1f5d96fd8ee0dd73dcdaf7b4a0c",
+                "name": "CYCONSOL PTY LTD"
+              }
+            ],
+            "date": "2025-02-19T02:35:00Z"
+          }
+        ],
+        "contracts": [
+          {
+            "id": "CN4128968",
+            "awardID": "CN4128968-ff17c16bcfed41ba99dac662b4abddbb",
+            "description": "Payments System Security Documentation Reasonable Assurance review 24-25, 25-26, 26-27",
+            "period": {
+              "startDate": "2025-01-14T13:00:00Z",
+              "endDate": "2028-01-13T13:00:00Z"
+            },
+            "value": {
+              "currency": "AUD",
+              "amount": "47300.00"
+            }
+          }
+        ],
+        "tag": [
+          "contract"
+        ],
+        "tender": {
+          "id": "prod-8e6e0c9248f4443984a59d6df34fe947",
+          "procurementMethod": "open",
+          "procurementMethodDetails": "Open tender"
+        }
+      },
+      {
+        "ocid": "prod-8e6e0c9248f4443984a59d6df34fe947",
+        "id": "prod-8e6e0c9248f4443984a59d6df34fe947-468f117f4ed732d7938975943d50622e",
+        "date": "2026-12-17T01:35:12Z",
+        "initiationType": "tender",
+        "language": "EN",
+        "parties": [
+          {
+            "id": "63b0c1f5d96fd8ee0dd73dcdaf7b4a0c",
+            "name": "CYCONSOL PTY LTD",
+            "additionalIdentifiers": [
+              {
+                "id": "95630287544",
+                "scheme": "AU-ABN"
+              }
+            ],
+            "roles": [
+              "supplier"
+            ]
+          },
+          {
+            "id": "1836238106f852e4e02e548811c95a14",
+            "name": "National Health Funding Body",
+            "roles": [
+              "procuringEntity"
+            ],
+            "additionalIdentifiers": [
+              {
+                "id": "15337761242",
+                "scheme": "AU-ABN"
+              }
+            ]
+          }
+        ],
+        "awards": [
+          {
+            "id": "CN4128968-ff17c16bcfed41ba99dac662b4abddbb",
+            "suppliers": [
+              {
+                "id": "63b0c1f5d96fd8ee0dd73dcdaf7b4a0c",
+                "name": "CYCONSOL PTY LTD"
+              }
+            ],
+            "date": "2025-02-19T02:35:00Z"
+          }
+        ],
+        "contracts": [
+          {
+            "id": "CN4128968",
+            "awardID": "CN4128968-ff17c16bcfed41ba99dac662b4abddbb",
+            "description": "Payments System Security Documentation Reasonable Assurance review 24-25, 25-26, 26-27",
+            "period": {
+              "startDate": "2025-01-14T13:00:00Z",
+              "endDate": "2028-01-13T13:00:00Z"
+            },
+            "value": {
+              "currency": "AUD",
+              "amount": "94600.00"
+            },
+            "amendments": [
+              {
+                "id": "CN4128968-A1",
+                "releaseID": "prod-8e6e0c9248f4443984a59d6df34fe947-468f117f4ed732d7938975943d50622e",
+                "amendsReleaseID": "prod-8e6e0c9248f4443984a59d6df34fe947-b9df98305ee237c69e7b6bd8bf9bb604"
+              }
+            ]
+          }
+        ],
+        "tag": [
+          "contractAmendment"
+        ],
+        "tender": {
+          "id": "prod-8e6e0c9248f4443984a59d6df34fe947",
+          "procurementMethod": "open",
+          "procurementMethodDetails": "Open tender"
+        }
+      },
+      {
+        "ocid": "prod-8e6e0c9248f4443984a59d6df34fe947",
+        "id": "prod-8e6e0c9248f4443984a59d6df34fe947-e38b688443c03db1b6442b9502746a54",
+        "date": "2026-12-17T01:35:12Z",
+        "initiationType": "tender",
+        "language": "EN",
+        "parties": [
+          {
+            "id": "63b0c1f5d96fd8ee0dd73dcdaf7b4a0c",
+            "name": "CYCONSOL PTY LTD",
+            "additionalIdentifiers": [
+              {
+                "id": "95630287544",
+                "scheme": "AU-ABN"
+              }
+            ],
+            "roles": [
+              "supplier"
+            ]
+          },
+          {
+            "id": "1836238106f852e4e02e548811c95a14",
+            "name": "National Health Funding Body",
+            "roles": [
+              "procuringEntity"
+            ],
+            "additionalIdentifiers": [
+              {
+                "id": "15337761242",
+                "scheme": "AU-ABN"
+              }
+            ]
+          }
+        ],
+        "awards": [
+          {
+            "id": "CN4128968-ff17c16bcfed41ba99dac662b4abddbb",
+            "suppliers": [
+              {
+                "id": "63b0c1f5d96fd8ee0dd73dcdaf7b4a0c",
+                "name": "CYCONSOL PTY LTD"
+              }
+            ],
+            "status": "active",
+            "date": "2025-02-19T02:35:00Z"
+          }
+        ],
+        "contracts": [
+          {
+            "id": "CN4128968",
+            "awardID": "CN4128968-ff17c16bcfed41ba99dac662b4abddbb",
+            "description": "Payments System Security Documentation Reasonable Assurance review 24-25, 25-26, 26-27",
+            "period": {
+              "startDate": "2025-01-14T13:00:00Z",
+              "endDate": "2028-01-13T13:00:00Z"
+            },
+            "value": {
+              "currency": "AUD",
+              "amount": "141900.00"
+            },
+            "amendments": [
+              {
+                "id": "CN4128968-A2",
+                "releaseID": "prod-8e6e0c9248f4443984a59d6df34fe947-e38b688443c03db1b6442b9502746a54",
+                "amendsReleaseID": "prod-8e6e0c9248f4443984a59d6df34fe947-b9df98305ee237c69e7b6bd8bf9bb604"
+              }
+            ]
+          }
+        ],
+        "tag": [
+          "contractAmendment"
+        ],
+        "tender": {
+          "id": "prod-8e6e0c9248f4443984a59d6df34fe947",
+          "procurementMethod": "open",
+          "procurementMethodDetails": "Open tender"
+        }
+      }
+    ]
+  }
+}

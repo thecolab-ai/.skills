@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+<title type="html">Queensland Legislation - What's New - Acts and subordinate legislation</title>
+<subtitle type="html">Acts and subordinate legislation</subtitle>
+<author>
+<name>Queensland Parliamentary Counsel's Office</name>
+<uri>https://www.legislation.qld.gov.au:443</uri>
+</author>
+<link rel="related" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/feed?id=newlegislation"/>
+<id>https://www.legislation.qld.gov.au:443/feed?id=newlegislation</id>
+<logo>https://www.legislation.qld.gov.au:443/images/qld_coa_color.gif</logo>
+<updated>2026-12-18T00:00:00+10:00</updated>
+<entry>
+<title type="html">Rural and Regional Adjustment Amendment Regulation 2026</title>
+<link rel="alternate" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/view/html/asmade/sl-2026-0181" />
+<id>sl-2026-0181</id>
+<updated>2026-12-18T00:00:00+10:00</updated>
+<content type="html">
+Published: 18 December 2026
+</content>
+</entry>
+<entry>
+<title type="html">Fire Services (Smoke Alarms) Amendment Regulation 2026</title>
+<link rel="alternate" type="text/html" hreflang="en" href="https://www.legislation.qld.gov.au:443/view/html/asmade/sl-2026-0182" />
+<id>sl-2026-0182</id>
+<updated>2026-12-18T00:00:00+10:00</updated>
+<content type="html">
+Published: 18 December 2026
+</content>
+</entry>
+</feed>

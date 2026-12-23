@@ -1,0 +1,7 @@
+{
+  "spatialReference": {"wkid": 4326, "latestWkid": 4326},
+  "features": [
+    {"attributes": {"ROADWORKS_AND_INCIDENTS_ID": "3559131101", "REC_TYPE": "ROADWORKS", "DESCRIPTION": "Traffic Management", "LOCAL_ROAD": "Dequetteville Terrace", "SIDE_STREET": "Wakefield Rd", "SUBURB": "Adelaide", "START_DATE_STRING": "Mon 30 Nov 2026 08:00 PM", "END_DATE_STRING": "Fri 15 Jan 2027 05:00 AM", "TRAFFIC_DIR": "Both Directions", "NO_LANES_CLOSED": "None", "SPEED_LIMIT": "25"}, "geometry": {"x": 138.62263275100008, "y": -34.92758725599998}},
+    {"attributes": {"ROADWORKS_AND_INCIDENTS_ID": "3559131107", "REC_TYPE": "ROADWORKS", "DESCRIPTION": " Trenching", "LOCAL_ROAD": "North Terrace", "SIDE_STREET": "Nuffield Lane", "SUBURB": "Adelaide", "START_DATE_STRING": "Sun 06 Dec 2026 08:00 PM", "END_DATE_STRING": "Thu 24 Dec 2026 06:00 AM", "TRAFFIC_DIR": "South West Bound", "NO_LANES_CLOSED": "One Lane", "SPEED_LIMIT": "40"}, "geometry": {"x": 138.6159032920001, "y": -34.91917380099994}}
+  ]
+}

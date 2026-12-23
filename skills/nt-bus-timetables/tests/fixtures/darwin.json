@@ -1,0 +1,150 @@
+{
+  "stops": [
+    {
+      "stop_id": "900",
+      "stop_code": "900",
+      "stop_name": "Casuarina Bradshaw Terrace Terminus",
+      "stop_desc": "",
+      "stop_lat": "-12.372981",
+      "stop_lon": "130.880299",
+      "zone_id": "",
+      "stop_url": "",
+      "location_type": "0"
+    },
+    {
+      "stop_id": "903",
+      "stop_code": "903",
+      "stop_name": "Palmerston Terminus",
+      "stop_desc": "",
+      "stop_lat": "-12.479071",
+      "stop_lon": "130.987455",
+      "zone_id": "",
+      "stop_url": "",
+      "location_type": "0"
+    },
+    {
+      "stop_id": "925",
+      "stop_code": "925",
+      "stop_name": "Palmerston Interchange",
+      "stop_desc": "",
+      "stop_lat": "-12.478897",
+      "stop_lon": "130.98686",
+      "zone_id": "",
+      "stop_url": "",
+      "location_type": "0"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "9-48",
+      "service_id": "DWN-2604-BL2612V-Weekday-02",
+      "trip_id": "858381-DWN-2604-BL2612V-Weekday-02",
+      "trip_headsign": "9 CASUARINA",
+      "direction_id": "0",
+      "shape_id": "90084"
+    },
+    {
+      "route_id": "70-48",
+      "service_id": "DWN-2604-BL2612V-Weekday-02",
+      "trip_id": "858383-DWN-2604-BL2612V-Weekday-02",
+      "trip_headsign": "70 DRIVER MOULDEN",
+      "direction_id": "0",
+      "shape_id": "700027"
+    }
+  ],
+  "stop_times": [
+    {
+      "trip_id": "858381-DWN-2604-BL2612V-Weekday-02",
+      "arrival_time": "07:25:00",
+      "departure_time": "07:25:00",
+      "stop_id": "925",
+      "stop_sequence": "1",
+      "stop_headsign": "DAR641",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.000",
+      "timepoint": "1"
+    },
+    {
+      "trip_id": "858381-DWN-2604-BL2612V-Weekday-02",
+      "arrival_time": "08:04:00",
+      "departure_time": "08:04:00",
+      "stop_id": "900",
+      "stop_sequence": "29",
+      "stop_headsign": "DAR641",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "19.316",
+      "timepoint": "1"
+    },
+    {
+      "trip_id": "858383-DWN-2604-BL2612V-Weekday-02",
+      "arrival_time": "08:07:00",
+      "departure_time": "08:07:00",
+      "stop_id": "925",
+      "stop_sequence": "1",
+      "stop_headsign": "DAR699",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.000",
+      "timepoint": "1"
+    },
+    {
+      "trip_id": "858383-DWN-2604-BL2612V-Weekday-02",
+      "arrival_time": "08:42:00",
+      "departure_time": "08:42:00",
+      "stop_id": "903",
+      "stop_sequence": "24",
+      "stop_headsign": "DAR699",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "13.850",
+      "timepoint": "1"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "9-48",
+      "agency_id": "1",
+      "route_short_name": "9",
+      "route_long_name": "Palmerston - Berrimah - Karama- Casuarina",
+      "route_desc": "",
+      "route_type": "3",
+      "route_url": "http://www.transport.nt.gov.au/public-transport/public-bus-service/darwin",
+      "route_color": "BD0021",
+      "route_text_color": "FFFFFF"
+    },
+    {
+      "route_id": "70-48",
+      "agency_id": "1",
+      "route_short_name": "70",
+      "route_long_name": "Palmerston - Driver - Moulden",
+      "route_desc": "",
+      "route_type": "3",
+      "route_url": "http://www.transport.nt.gov.au/public-transport/public-bus-service/darwin",
+      "route_color": "BD0021",
+      "route_text_color": "FFFFFF"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "DWN-2604-BL2612V-Weekday-02",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "1",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261214",
+      "end_date": "20270122"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "DWN-2604-BL2612V-Weekday-02",
+      "date": "20261225",
+      "exception_type": "2"
+    }
+  ]
+}

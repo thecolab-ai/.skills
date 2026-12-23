@@ -1,0 +1,132 @@
+{
+  "stops": [
+    {
+      "stop_id": "85",
+      "stop_code": "1000",
+      "stop_name": "Alice Springs Interchange",
+      "stop_desc": "",
+      "stop_lat": "-23.698894",
+      "stop_lon": "133.878484",
+      "zone_id": "",
+      "stop_url": "",
+      "location_type": "",
+      "parent_station": ""
+    },
+    {
+      "stop_id": "148",
+      "stop_code": "1104",
+      "stop_name": "Alice Springs Terminus",
+      "stop_desc": "",
+      "stop_lat": "-23.698803",
+      "stop_lon": "133.878533",
+      "zone_id": "",
+      "stop_url": "",
+      "location_type": "",
+      "parent_station": ""
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "1490",
+      "service_id": "2",
+      "trip_id": "3928",
+      "trip_headsign": "Braitling and Ciccone",
+      "direction_id": "1",
+      "block_id": "",
+      "shape_id": "1491"
+    },
+    {
+      "route_id": "1490",
+      "service_id": "2",
+      "trip_id": "3974",
+      "trip_headsign": "Braitling and Ciccone",
+      "direction_id": "1",
+      "block_id": "",
+      "shape_id": "1491"
+    }
+  ],
+  "stop_times": [
+    {
+      "trip_id": "3928",
+      "arrival_time": "07:00:00",
+      "departure_time": "07:00:00",
+      "stop_id": "85",
+      "stop_sequence": "0",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.000",
+      "timepoint": "1"
+    },
+    {
+      "trip_id": "3928",
+      "arrival_time": "07:30:00",
+      "departure_time": "07:30:00",
+      "stop_id": "148",
+      "stop_sequence": "22",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "15.785",
+      "timepoint": "1"
+    },
+    {
+      "trip_id": "3974",
+      "arrival_time": "08:00:00",
+      "departure_time": "08:00:00",
+      "stop_id": "85",
+      "stop_sequence": "0",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "0.000",
+      "timepoint": "1"
+    },
+    {
+      "trip_id": "3974",
+      "arrival_time": "08:30:00",
+      "departure_time": "08:30:00",
+      "stop_id": "148",
+      "stop_sequence": "22",
+      "stop_headsign": "",
+      "pickup_type": "0",
+      "drop_off_type": "0",
+      "shape_dist_traveled": "15.785",
+      "timepoint": "1"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "1490",
+      "agency_id": "1",
+      "route_short_name": "AS100",
+      "route_long_name": "Braitling and Ciccone",
+      "route_desc": "",
+      "route_type": "3",
+      "route_url": "http://www.transport.nt.gov.au/public/bus/alice",
+      "route_color": "004C5B",
+      "route_text_color": "FFFFFF"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "2",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "1",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20260206",
+      "end_date": "20270206"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "2",
+      "date": "20261225",
+      "exception_type": "2"
+    }
+  ]
+}

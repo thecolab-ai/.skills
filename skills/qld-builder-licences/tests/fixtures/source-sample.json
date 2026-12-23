@@ -1,0 +1,90 @@
+[
+  {
+    "success": true,
+    "result": {
+      "id": "980b6499-c0b4-491b-ba9c-1c7506368a50",
+      "license_title": "Creative Commons Attribution 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "update_frequency": "daily",
+      "resources": [
+        {
+          "id": "25608781-b28c-44f8-8545-0ab18d84082f",
+          "format": "CSV",
+          "last_modified": "2026-12-22T21:00:26.439211",
+          "datastore_active": true,
+          "datastore_contains_all_records_of_source_file": true
+        }
+      ]
+    }
+  },
+  {
+    "success": true,
+    "result": {
+      "resource_id": "25608781-b28c-44f8-8545-0ab18d84082f",
+      "fields": [
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "Licence Number",
+          "type": "numeric"
+        },
+        {
+          "id": "Licensee Name",
+          "type": "text"
+        },
+        {
+          "id": "Licence Type DESC",
+          "type": "text"
+        },
+        {
+          "id": "Financial Category DESC",
+          "type": "text"
+        },
+        {
+          "id": "Financial Category CODE",
+          "type": "text"
+        },
+        {
+          "id": "Licence Grade",
+          "type": "text"
+        },
+        {
+          "id": "Licence Class Type",
+          "type": "text"
+        }
+      ],
+      "filters": {
+        "Licence Number": 15008426
+      },
+      "sort": "_id asc",
+      "records": [
+        {
+          "_id": 68,
+          "Licence Number": 15008426,
+          "Licensee Name": "TMD CONTRACTORS PTY LTD",
+          "Licence Type DESC": "Company",
+          "Financial Category DESC": "Category 2",
+          "Financial Category CODE": "2",
+          "Licence Grade": "Builder Licence",
+          "Licence Class Type": "Builder - Medium Rise"
+        },
+        {
+          "_id": 69,
+          "Licence Number": 15008426,
+          "Licensee Name": "TMD CONTRACTORS PTY LTD",
+          "Licence Type DESC": "Company",
+          "Financial Category DESC": "Category 2",
+          "Financial Category CODE": "2",
+          "Licence Grade": "Trade Contractor Licence",
+          "Licence Class Type": "Concreting"
+        }
+      ],
+      "limit": 2,
+      "offset": 0,
+      "total": 4,
+      "total_was_estimated": false
+    }
+  }
+]

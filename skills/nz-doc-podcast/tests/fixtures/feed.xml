@@ -1,0 +1,16 @@
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+<channel>
+<title>DOC Sounds of Science Podcast</title>
+<link>https://www.doc.govt.nz/podcast</link>
+<copyright>Copyright 2026 DOC Sounds of Science Podcast</copyright>
+<lastBuildDate>Wed, 23 Jan 2019 02:47:00 +0000</lastBuildDate>
+<pubDate>Wed, 23 Jan 2019 02:47:00 +0000</pubDate>
+<item>
+<title>Episode #1: Marine species</title>
+<podcast:episode>1</podcast:episode>
+<pubDate>Wed, 23 Jan 2019 02:47:00 +0000</pubDate>
+<description><![CDATA[<p>Whale strandings</p>]]></description>
+<enclosure url="https://media.blubrry.com/doc_sounds_of_science/content.blubrry.com/doc_sounds_of_science/Sounds_of_Science_Episode_1_marine_species_FINAL.mp3" length="21981678" type="audio/mpeg"/>
+<itunes:duration>0:22:48</itunes:duration>
+</item>
+</channel></rss>

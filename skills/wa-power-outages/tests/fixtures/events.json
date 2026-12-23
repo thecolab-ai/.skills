@@ -1,0 +1,23 @@
+[
+  {
+    "outageId": "EXAMPLE-001",
+    "outageType": "U",
+    "onMap": true,
+    "startTime": "20261002T070000+08:00",
+    "restorationTime": "20261002T103000+08:00",
+    "outageUpdatedTime": "20261002T000000+00:00",
+    "affectedCustomers": 20,
+    "areas": ["EXAMPLE EAST", "EXAMPLE WEST"]
+  },
+  {
+    "outageId": "EXAMPLE-002",
+    "outageType": "F",
+    "onMap": true,
+    "startTime": "20261005T090000+08:00",
+    "restorationTime": null,
+    "outageUpdatedTime": "20261002T030000+00:00",
+    "affectedCustomers": null,
+    "areas": ["TESTVILLE"]
+  },
+  {"outageId": "HIDDEN", "onMap": false, "areas": ["EXAMPLE EAST"]}
+]

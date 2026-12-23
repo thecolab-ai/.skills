@@ -1,0 +1,13 @@
+{
+  "dataset_id": "brisbane-city-council-events",
+  "metas": {
+    "default": {
+      "license": "CC BY 4.0",
+      "records_count": 6
+    },
+    "custom": {
+      "last-updated-custom": "2026-12-23",
+      "update-due-custom": "2026-12-24"
+    }
+  }
+}

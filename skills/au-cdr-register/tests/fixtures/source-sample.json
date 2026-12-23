@@ -1,0 +1,29 @@
+{
+  "holders": {
+    "brandName": "CommBank",
+    "publicBaseUri": "https://api.commbank.com.au/public",
+    "lastUpdated": "2026-11-30T03:22:29Z",
+    "dataHolderBrandId": "25233bad-e494-ea11-a831-000d3a8842e1",
+    "productBaseUri": "https://api.commbank.com.au/public",
+    "abn": "48123123124",
+    "industries": ["banking"]
+  },
+  "recipients": {
+    "accreditationNumber": "ADRBNK000002",
+    "accreditationLevel": "UNRESTRICTED",
+    "legalEntityId": "b850b3ab-4096-ea11-a831-000d3a8842e1",
+    "legalEntityName": "FROLLO AUSTRALIA PTY Limited",
+    "status": "ACTIVE",
+    "lastUpdated": "2026-09-30T15:11:53Z",
+    "dataRecipientBrands": [{
+      "dataRecipientBrandId": "e450b3ab-4096-ea11-a831-000d3a8842e1",
+      "brandName": "Frollo",
+      "status": "ACTIVE",
+      "softwareProducts": [{
+        "softwareProductId": "163712cf-b56e-ed11-a835-000d3a8830d6",
+        "softwareProductName": "Money Partner",
+        "status": "ACTIVE"
+      }]
+    }]
+  }
+}

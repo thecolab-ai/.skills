@@ -1,0 +1,128 @@
+<ns0:EDXLDistribution xmlns:ns0="urn:oasis:names:tc:emergency:EDXL:DE:1.0" xmlns:ns1="urn:oasis:names:tc:emergency:cap:1.2">
+  <ns0:distributionID>20261223-214916</ns0:distributionID>
+  <ns0:dateTimeSent>2026-12-23T21:49:16+11:00</ns0:dateTimeSent>
+  <ns0:distributionStatus>Actual</ns0:distributionStatus>
+  <ns0:distributionType>Report</ns0:distributionType>
+  <ns0:combinedConfidentiality>UNCLASSIFIED AND NOT SENSITIVE</ns0:combinedConfidentiality>
+  <ns0:language>en-AU</ns0:language>
+  <ns0:contentObject>
+    <ns0:xmlContent>
+      <ns0:embeddedXMLContent>
+        <ns1:alert>
+          <ns1:identifier>021200-23122026</ns1:identifier>
+          <ns1:sent>2026-12-23T17:23:25+11:00</ns1:sent>
+          <ns1:status>Actual</ns1:status>
+          <ns1:msgType>Alert</ns1:msgType>
+          <ns1:scope>Public</ns1:scope>
+          <ns1:code>urn:oasis:names:tc:emergency:cap:1.2:profile:CAP-AU:1.0</ns1:code>
+          <ns1:info>
+            <ns1:category>Other</ns1:category>
+            <ns1:event>Other Urgent Alerts</ns1:event>
+            <ns1:responseType>Monitor</ns1:responseType>
+            <ns1:urgency>Unknown</ns1:urgency>
+            <ns1:severity>Unknown</ns1:severity>
+            <ns1:certainty>Unknown</ns1:certainty>
+            <ns1:effective>2026-12-23T17:23:25+11:00</ns1:effective>
+            <ns1:expires>2026-12-24T21:49:16+11:00</ns1:expires>
+            <ns1:senderName>ACT Emergency Services Agency</ns1:senderName>
+            <ns1:headline>STORM OR TREE DAMAGE - DENMAN PROSPECT</ns1:headline>
+            <ns1:description>Incident: STORM OR TREE DAMAGE - DENMAN PROSPECT
+
+
+Status: Resource Allocation Pending
+Suburb: DENMAN PROSPECT
+Type: STORM OR TREE DAMAGE
+Agency: Fire
+Incident Number: 021200-23122026
+Updated: 23 Dec 2026 17:23:43.45
+Time of Call: 23 Dec 2026 17:23:25</ns1:description>
+            <ns1:parameter>
+              <ns1:valueName>ControlStatus</ns1:valueName>
+              <ns1:value />
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>ResourceStatus</ns1:valueName>
+              <ns1:value>Resource Allocation Pending</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>AlertLevel</ns1:valueName>
+              <ns1:value>N/A</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IncidentType</ns1:valueName>
+              <ns1:value>STORM OR TREE DAMAGE</ns1:value>
+            </ns1:parameter>
+            <ns1:area>
+              <ns1:areaDesc />
+              <ns1:circle>-35.30488275,149.02231204 0.0</ns1:circle>
+              <ns1:geocode>
+                <ns1:valueName>urn:oasis:names:tc:emergency:cap:1.2:profile:CAP-AU:1.0:ISO3166-2</ns1:valueName>
+                <ns1:value>AU-ACT</ns1:value>
+              </ns1:geocode>
+            </ns1:area>
+          </ns1:info>
+        </ns1:alert>
+      </ns0:embeddedXMLContent>
+    </ns0:xmlContent>
+  </ns0:contentObject>
+  <ns0:contentObject>
+    <ns0:xmlContent>
+      <ns0:embeddedXMLContent>
+        <ns1:alert>
+          <ns1:identifier>021201-23122026</ns1:identifier>
+          <ns1:sent>2026-12-23T17:36:19+11:00</ns1:sent>
+          <ns1:status>Actual</ns1:status>
+          <ns1:msgType>Alert</ns1:msgType>
+          <ns1:scope>Public</ns1:scope>
+          <ns1:code>urn:oasis:names:tc:emergency:cap:1.2:profile:CAP-AU:1.0</ns1:code>
+          <ns1:info>
+            <ns1:category>Other</ns1:category>
+            <ns1:event>Other Urgent Alerts</ns1:event>
+            <ns1:responseType>Monitor</ns1:responseType>
+            <ns1:urgency>Unknown</ns1:urgency>
+            <ns1:severity>Unknown</ns1:severity>
+            <ns1:certainty>Unknown</ns1:certainty>
+            <ns1:effective>2026-12-23T17:36:19+11:00</ns1:effective>
+            <ns1:expires>2026-12-24T21:49:16+11:00</ns1:expires>
+            <ns1:senderName>ACT Emergency Services Agency</ns1:senderName>
+            <ns1:headline>STORM OR TREE DAMAGE - WATSON</ns1:headline>
+            <ns1:description>Incident: STORM OR TREE DAMAGE - WATSON
+
+
+Status: On Scene
+Suburb: WATSON
+Type: STORM OR TREE DAMAGE
+Agency: Fire
+Incident Number: 021201-23122026
+Updated: 23 Dec 2026 20:50:02.713
+Time of Call: 23 Dec 2026 17:36:19</ns1:description>
+            <ns1:parameter>
+              <ns1:valueName>ControlStatus</ns1:valueName>
+              <ns1:value />
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>ResourceStatus</ns1:valueName>
+              <ns1:value>On Scene</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>AlertLevel</ns1:valueName>
+              <ns1:value>N/A</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IncidentType</ns1:valueName>
+              <ns1:value>STORM OR TREE DAMAGE</ns1:value>
+            </ns1:parameter>
+            <ns1:area>
+              <ns1:areaDesc />
+              <ns1:circle>-35.23125063,149.1567792 0.0</ns1:circle>
+              <ns1:geocode>
+                <ns1:valueName>urn:oasis:names:tc:emergency:cap:1.2:profile:CAP-AU:1.0:ISO3166-2</ns1:valueName>
+                <ns1:value>AU-ACT</ns1:value>
+              </ns1:geocode>
+            </ns1:area>
+          </ns1:info>
+        </ns1:alert>
+      </ns0:embeddedXMLContent>
+    </ns0:xmlContent>
+  </ns0:contentObject>
+</ns0:EDXLDistribution>

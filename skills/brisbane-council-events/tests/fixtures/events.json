@@ -1,0 +1,123 @@
+[
+  {
+    "subject": "Precious",
+    "web_link": "https://www.brisbane.qld.gov.au/trumba?trumbaEmbed=view%3Devent%26eventid%3D182353296",
+    "location": "Museum of Brisbane, Brisbane City",
+    "start_datetime": "2025-04-06T14:00:00+00:00",
+    "end_datetime": "2027-04-01T14:00:00+00:00",
+    "formatteddatetime": "Ongoing through Thursday, 1 April 2027",
+    "event_type": [
+      "Art",
+      "Creative",
+      "Exhibitions",
+      "Family events",
+      "Free",
+      "Tours"
+    ],
+    "venue": "Museum of Brisbane, Brisbane City",
+    "venueaddress": "Museum of Brisbane, Brisbane City Hall, 64 Adelaide Street, Brisbane City",
+    "cost": "Free",
+    "age": "Suitable for all ages.",
+    "bookingsrequired": "No",
+    "status": null,
+    "suburb": null
+  },
+  {
+    "subject": "Christmas Tiny Doors",
+    "web_link": "https://www.brisbane.qld.gov.au/trumba?trumbaEmbed=view%3Devent%26eventid%3D213006376",
+    "location": "Queen Street Mall, Brisbane City",
+    "start_datetime": "2026-12-22T14:00:00+00:00",
+    "end_datetime": "2026-12-23T14:00:00+00:00",
+    "formatteddatetime": "Wednesday, 23 December 2026",
+    "event_type": [
+      "Christmas",
+      "Family events",
+      "Featured",
+      "Free"
+    ],
+    "venue": "Queen Street Mall, Brisbane City",
+    "venueaddress": "Queen Street Mall, Queen Street, Brisbane City",
+    "cost": "Free",
+    "age": "Suitable for all ages",
+    "bookingsrequired": "No",
+    "status": null,
+    "suburb": null
+  },
+  {
+    "subject": "Stories You Wear: Magpie Goose",
+    "web_link": "https://www.brisbane.qld.gov.au/trumba?trumbaEmbed=view%3Devent%26eventid%3D205828013",
+    "location": "Museum of Brisbane, Brisbane City",
+    "start_datetime": "2026-12-22T14:00:00+00:00",
+    "end_datetime": "2026-12-22T14:00:00+00:00",
+    "formatteddatetime": "Wednesday, 23 December 2026",
+    "event_type": [
+      "Aboriginal and Torres Strait Islander",
+      "Art",
+      "Creative",
+      "Exhibitions"
+    ],
+    "venue": "Museum of Brisbane, Brisbane City",
+    "venueaddress": "Museum of Brisbane, Brisbane City Hall, 64 Adelaide Street, Brisbane City",
+    "cost": "Free",
+    "age": "All ages",
+    "bookingsrequired": "No",
+    "status": null,
+    "suburb": null
+  },
+  {
+    "subject": "Perfect Little Planet",
+    "web_link": "https://www.brisbane.qld.gov.au/trumba?trumbaEmbed=view%3Devent%26eventid%3D214977512",
+    "location": "Sir Thomas Brisbane Planetarium, Mt Coot-tha",
+    "start_datetime": "2026-12-23T00:15:00+00:00",
+    "end_datetime": "2026-12-23T00:50:00+00:00",
+    "formatteddatetime": "Wednesday, 23 December 2026, 10:15 - 10:50am",
+    "event_type": [
+      "Family events"
+    ],
+    "venue": "Sir Thomas Brisbane Planetarium, Mt Coot-tha",
+    "venueaddress": "Sir Thomas Brisbane Planetarium, 152 Mt Coot-tha Road, Mt Coot-tha",
+    "cost": "Adult $11, Child (3-14 yrs) $11",
+    "age": "Suitable for ages 4+",
+    "bookingsrequired": "Yes",
+    "status": null,
+    "suburb": null
+  },
+  {
+    "subject": "BOOKED OUT: Brick builders club: Motion",
+    "web_link": "https://www.brisbane.qld.gov.au/trumba?trumbaEmbed=view%3Devent%26eventid%3D211789504",
+    "location": "Mt Gravatt Library",
+    "start_datetime": "2026-12-23T04:00:00+00:00",
+    "end_datetime": "2026-12-23T05:00:00+00:00",
+    "formatteddatetime": "Wednesday, 23 December 2026, 2 - 3pm",
+    "event_type": [
+      "Family events",
+      "School holidays"
+    ],
+    "venue": "Mt Gravatt Library",
+    "venueaddress": "Mt Gravatt Library, 8 Creek Road, Mt Gravatt",
+    "cost": "Free",
+    "age": "6-12 year olds",
+    "bookingsrequired": null,
+    "status": "Booked out",
+    "suburb": null
+  },
+  {
+    "subject": "The Lord Mayor's New Year's Eve Fireworks",
+    "web_link": "https://www.brisbane.qld.gov.au/trumba?trumbaEmbed=view%3Devent%26eventid%3D214973816",
+    "location": "South Bank, Brisbane City",
+    "start_datetime": "2026-12-31T14:00:00+00:00",
+    "end_datetime": "2026-12-31T14:10:00+00:00",
+    "formatteddatetime": "Friday, 1 January 2027, 12 - 12:10am",
+    "event_type": [
+      "Family events",
+      "Featured"
+    ],
+    "venue": "South Bank, Brisbane City",
+    "venueaddress": "South Bank, corner Ernest Street, Stanley Street and Grey Street, South Brisbane",
+    "cost": "Free",
+    "age": "Suitable for all ages",
+    "bookingsrequired": "No",
+    "status": null,
+    "suburb": null
+  }
+]

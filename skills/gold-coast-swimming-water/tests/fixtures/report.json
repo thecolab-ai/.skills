@@ -1,0 +1,166 @@
+{
+  "status": 0,
+  "warnings": [],
+  "errors": [],
+  "startRow": 0,
+  "endRow": 3,
+  "totalRows": 3,
+  "header": [
+    {
+      "name": "Site Label",
+      "units": "text"
+    },
+    {
+      "name": "Current Day",
+      "units": "mm"
+    },
+    {
+      "name": "Enterococci",
+      "units": "CFU/100mL"
+    },
+    {
+      "name": "Enterococci Status",
+      "units": "text"
+    },
+    {
+      "name": "Test Sample Date",
+      "units": "DD/MM/YYYY HH:MI:SS"
+    },
+    {
+      "name": "Predicted Water Quality",
+      "units": "text"
+    },
+    {
+      "name": "Sampling Conditions Status",
+      "units": "text"
+    }
+  ],
+  "data": [
+    {
+      "pointName": "Tes",
+      "status": "Valid",
+      "sampleDate": "23-Dec-2026 17:00:00",
+      "results": [
+        {
+          "valid": true,
+          "displayValue": "Test Beach",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "0",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "4",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Good",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "19/12/2026 10:11:12",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Pollution possible - example",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Example conditions",
+          "operator": "="
+        }
+      ]
+    },
+    {
+      "pointName": "Tes",
+      "status": "Valid",
+      "sampleDate": "23-Dec-2026 13:00:00",
+      "results": [
+        {
+          "valid": true,
+          "displayValue": "Test Beach",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "0",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "4",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Good",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "19/12/2026 10:11:12",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Pollution likely - example",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Example conditions",
+          "operator": "="
+        }
+      ]
+    },
+    {
+      "pointName": "Moc",
+      "status": "Valid",
+      "sampleDate": "23-Dec-2026 17:00:00",
+      "results": [
+        {
+          "valid": true,
+          "displayValue": "Mock Pool",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "0",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "0",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Good",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "19/12/2026 10:11:12",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Forecast unavailable - example",
+          "operator": "="
+        },
+        {
+          "valid": true,
+          "displayValue": "Example conditions",
+          "operator": "="
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "page": "<select id=\"councilSelectDropdown\"><option value=\"250\">Aurukun Shire Council</option><option value=\"1000\">Brisbane City Council</option></select><p><span>Last updated:</span> 16 Oct 2026</p>",
+  "matrix": {
+    "name": "Aurukun Shire Council",
+    "lga_code": "250",
+    "address_physical": "39 Kang Kang Road <br>AURUKUN <br>Queensland 4892",
+    "address_postal": "39 Kang Kang Road <br>AURUKUN <br>Queensland 4892",
+    "contact_phone": "07 4060 6800",
+    "contact_email": "council@aurukun.qld.gov.au",
+    "contact_url": "https://www.aurukun.qld.gov.au/"
+  }
+}

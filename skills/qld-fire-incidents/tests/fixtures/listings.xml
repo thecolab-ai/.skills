@@ -1,0 +1,118 @@
+<ns0:EDXLDistribution xmlns:ns0="urn:oasis:names:tc:emergency:EDXL:DE:1.0" xmlns:ns1="urn:oasis:names:tc:emergency:cap:1.2">
+  <ns0:distributionID>Queensland Fire Department CAP-au Feed</ns0:distributionID>
+  <ns0:dateTimeSent>2026-12-23T20:45:55+10:00</ns0:dateTimeSent>
+  <ns0:distributionStatus>Actual</ns0:distributionStatus>
+  <ns0:distributionType>Report</ns0:distributionType>
+  <ns0:combinedConfidentiality>UNCLASSIFIED AND NOT SENSITIVE</ns0:combinedConfidentiality>
+  <ns0:language>en-AU</ns0:language>
+  <ns0:targetArea>
+    <ns0:subdivision>AU-QLD</ns0:subdivision>
+  </ns0:targetArea>
+  <ns0:contentObject>
+    <ns0:xmlContent>
+      <ns0:embeddedXMLContent>
+        <ns1:alert>
+          <ns1:identifier>20261218-132351 SN</ns1:identifier>
+          <ns1:sent>2026-12-21T08:27:49+10:00</ns1:sent>
+          <ns1:status>Actual</ns1:status>
+          <ns1:msgType>Alert</ns1:msgType>
+          <ns1:scope>Public</ns1:scope>
+          <ns1:info>
+            <ns1:language>en-AU</ns1:language>
+            <ns1:event>Fire</ns1:event>
+            <ns1:expires>2026-12-22T08:27:49.367+10:00</ns1:expires>
+            <ns1:senderName>Queensland Fire Department</ns1:senderName>
+            <ns1:headline>SMOKE - Baree (near Mount Morgan) - fire as at 8:24 am Monday, 21 December 2026</ns1:headline>
+            <ns1:web>https://www.fire.qld.gov.au</ns1:web>
+            <ns1:parameter>
+              <ns1:valueName>Location</ns1:valueName>
+              <ns1:value>Baree, Moongan, Mount Morgan and surrounding areas</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>Status</ns1:valueName>
+              <ns1:value>Actual</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>AlertLevel</ns1:valueName>
+              <ns1:value>Notification</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>ControlAuthority</ns1:valueName>
+              <ns1:value>Queensland Fire Department</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IsFire</ns1:valueName>
+              <ns1:value>Yes</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IncidentType</ns1:valueName>
+              <ns1:value>FIRE VEGETATION</ns1:value>
+            </ns1:parameter>
+            <ns1:resource>
+              <ns1:resourceDesc>map</ns1:resourceDesc>
+              <ns1:mimeType>text/html</ns1:mimeType>
+              <ns1:uri>https://www.fire.qld.gov.au</ns1:uri>
+            </ns1:resource>
+            <ns1:area>
+              <ns1:circle>-23.602380506067714,150.38036756718981 0.5</ns1:circle>
+            </ns1:area>
+          </ns1:info>
+        </ns1:alert>
+      </ns0:embeddedXMLContent>
+    </ns0:xmlContent>
+  </ns0:contentObject>
+  <ns0:contentObject>
+    <ns0:contentDescription>Cromarty Creek Boat Ramp Rd</ns0:contentDescription>
+    <ns0:xmlContent>
+      <ns0:embeddedXMLContent>
+        <ns1:alert>
+          <ns1:identifier>QF1-26-176062</ns1:identifier>
+          <ns1:sent>2026-12-23T00:02:56+10:00</ns1:sent>
+          <ns1:status>Actual</ns1:status>
+          <ns1:msgType>Alert</ns1:msgType>
+          <ns1:scope>Public</ns1:scope>
+          <ns1:info>
+            <ns1:language>en-AU</ns1:language>
+            <ns1:event>Fire</ns1:event>
+            <ns1:expires>2026-12-24T00:02:56+10:00</ns1:expires>
+            <ns1:senderName>Queensland Fire Department</ns1:senderName>
+            <ns1:headline>Information - GIRU</ns1:headline>
+            <ns1:web>https://www.fire.qld.gov.au</ns1:web>
+            <ns1:parameter>
+              <ns1:valueName>Location</ns1:valueName>
+              <ns1:value>GIRU</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>Status</ns1:valueName>
+              <ns1:value>Actual</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>AlertLevel</ns1:valueName>
+              <ns1:value>Information</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>ControlAuthority</ns1:valueName>
+              <ns1:value>Queensland Fire Department</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IsFire</ns1:valueName>
+              <ns1:value>Yes</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IncidentType</ns1:valueName>
+              <ns1:value>FIRE VEGETATION</ns1:value>
+            </ns1:parameter>
+            <ns1:resource>
+              <ns1:resourceDesc>map</ns1:resourceDesc>
+              <ns1:mimeType>text/html</ns1:mimeType>
+              <ns1:uri>https://www.fire.qld.gov.au</ns1:uri>
+            </ns1:resource>
+            <ns1:area>
+              <ns1:circle>-19.505735999999999,147.09465800000001 0.5</ns1:circle>
+            </ns1:area>
+          </ns1:info>
+        </ns1:alert>
+      </ns0:embeddedXMLContent>
+    </ns0:xmlContent>
+  </ns0:contentObject>
+</ns0:EDXLDistribution>
