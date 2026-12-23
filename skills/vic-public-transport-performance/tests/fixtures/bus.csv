@@ -1,0 +1,3 @@
+Year,Month,Operator Name,Line,% allocated,% journeys monitored (Bus),% ontime (ArrDep|tp),# services unique,# journeys moniored,# ontime (ArrDep|tp),# not ontime (ArrDep|tp),# punctuality events (ArrDep|tp),# loaded,# allocated
+2026,October,Sita Buslines,140,100,99.7,null,620,618,0,0,0,620,620
+2026,October,Kinetic,901,100,99.6,85.6,4815,4795,69723,11802,81525,4848,4848

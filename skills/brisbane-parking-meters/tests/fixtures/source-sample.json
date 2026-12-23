@@ -1,0 +1,91 @@
+[
+  {
+    "dataset_id": "brisbane-parking-meters",
+    "metas": {
+      "default": {
+        "data_processed": "2026-12-15T21:04:43+00:00",
+        "publisher": "Brisbane City Council",
+        "license": "CC BY 4.0",
+        "records_count": 4
+      }
+    }
+  },
+  [
+    {
+      "meter_no": "4265",
+      "category": "PAY BY MOBILE APP ONLY",
+      "street": "ADELAIDE ST",
+      "suburb": "BRISBANE CITY",
+      "max_stay_hrs": "3",
+      "restrictions": "N/S 7-9 AM, BUS ZONE 4-7 PM MON-FRI, LZ AOT",
+      "operational_day": "7 DAYS",
+      "operational_time": "9AM-4PM,7PM-10PM(MON-FRI),7AM-7PM(SAT,SUN)",
+      "tar_zone": "Zone 1",
+      "tar_rate_weekday": 6.85,
+      "tar_rate_ah_we": "3.7",
+      "loc_desc": "Adelaide St Between Queen St & Wharf St, Brisbane City",
+      "mc_rate": null,
+      "longitude": 153.03075,
+      "latitude": -27.46411,
+      "mobile_zone": "4000154",
+      "max_cap_chg": null
+    },
+    {
+      "meter_no": "4178",
+      "category": "TICKETLESS METER MULTISPACE",
+      "street": "COLLEGE CLOSE CAR PARK",
+      "suburb": "ROMA ST PARKLAND",
+      "max_stay_hrs": "4P-12P",
+      "restrictions": "NONE",
+      "operational_day": "7 DAYS",
+      "operational_time": "7AM-7PM MON-FRI 4P SAT-SUN 7AM-7PM 12P",
+      "tar_zone": "Zone 1",
+      "tar_rate_weekday": 4.5,
+      "tar_rate_ah_we": "2.55",
+      "loc_desc": null,
+      "mc_rate": null,
+      "longitude": 153.016312,
+      "latitude": -27.461672,
+      "mobile_zone": "4000167",
+      "max_cap_chg": "18.25/14.25"
+    },
+    {
+      "meter_no": "4100",
+      "category": "PAY BY MOBILE APP ONLY",
+      "street": "ANN ST",
+      "suburb": "BRISBANE CITY",
+      "max_stay_hrs": "3",
+      "restrictions": "CLEARWAY 7AM-11AM,2PM-7PM MON-FRI TOWAWAY",
+      "operational_day": "7 DAYS",
+      "operational_time": "11AM-2PM,7PM-10PM(MON-FRI) & 7AM-7PM SAT-SUN",
+      "tar_zone": "Zone 1",
+      "tar_rate_weekday": 6.85,
+      "tar_rate_ah_we": "3.7",
+      "loc_desc": "Ann St between Wharf St & Creek St in CBD",
+      "mc_rate": null,
+      "longitude": 153.028082,
+      "latitude": -27.464645,
+      "mobile_zone": "4000891",
+      "max_cap_chg": null
+    },
+    {
+      "meter_no": "4143",
+      "category": "PAY BY MOBILE APP ONLY",
+      "street": "ADELAIDE ST",
+      "suburb": "BRISBANE CITY",
+      "max_stay_hrs": "3",
+      "restrictions": "LOADING ZONE 5AM-7PM MON-FRI",
+      "operational_day": "7 DAYS",
+      "operational_time": "7PM-10PM (MON-FRI) & 7AM-7PM SAT-SUN",
+      "tar_zone": "Zone 1",
+      "tar_rate_weekday": 3.7,
+      "tar_rate_ah_we": null,
+      "loc_desc": "Adelaide St between Hutton Lane & Wharf St in Brisbane City",
+      "mc_rate": null,
+      "longitude": 153.028821,
+      "latitude": -27.465485,
+      "mobile_zone": "4000928",
+      "max_cap_chg": null
+    }
+  ]
+]

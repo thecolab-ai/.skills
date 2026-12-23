@@ -1,0 +1,151 @@
+{
+  "stop_times": [
+    {
+      "trip_id": "7658113",
+      "arrival_time": "06:30:00",
+      "departure_time": "06:30:00",
+      "stop_id": "99997",
+      "stop_sequence": "1",
+      "pickup_type": "0",
+      "drop_off_type": "1",
+      "timepoint": "1",
+      "fare": "1",
+      "zone": "1",
+      "section": "2"
+    },
+    {
+      "trip_id": "7658113",
+      "arrival_time": "06:38:00",
+      "departure_time": "06:38:00",
+      "stop_id": "99998",
+      "stop_sequence": "2",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "timepoint": "1",
+      "fare": "1",
+      "zone": "1",
+      "section": "0"
+    },
+    {
+      "trip_id": "7658112",
+      "arrival_time": "07:00:00",
+      "departure_time": "07:00:00",
+      "stop_id": "99997",
+      "stop_sequence": "1",
+      "pickup_type": "0",
+      "drop_off_type": "1",
+      "timepoint": "1",
+      "fare": "1",
+      "zone": "1",
+      "section": "2"
+    },
+    {
+      "trip_id": "7658112",
+      "arrival_time": "07:08:00",
+      "departure_time": "07:08:00",
+      "stop_id": "99998",
+      "stop_sequence": "2",
+      "pickup_type": "1",
+      "drop_off_type": "0",
+      "timepoint": "1",
+      "fare": "1",
+      "zone": "1",
+      "section": "0"
+    }
+  ],
+  "trips": [
+    {
+      "route_id": "PWT-FRY-3",
+      "service_id": "478",
+      "trip_id": "7658113",
+      "direction_id": "1",
+      "trip_headsign": "Mends St Jetty",
+      "shape_id": "133086"
+    },
+    {
+      "route_id": "PWT-FRY-3",
+      "service_id": "478",
+      "trip_id": "7658112",
+      "direction_id": "1",
+      "trip_headsign": "Mends St Jetty",
+      "shape_id": "133086"
+    }
+  ],
+  "routes": [
+    {
+      "route_id": "PWT-FRY-3",
+      "agency_id": "PWT-FRY",
+      "route_short_name": "",
+      "route_long_name": "Ferry",
+      "route_desc": "",
+      "route_type": "4",
+      "route_url": "",
+      "route_color": "009645",
+      "route_text_color": "FFFFFF"
+    }
+  ],
+  "calendar": [
+    {
+      "service_id": "478",
+      "monday": "1",
+      "tuesday": "1",
+      "wednesday": "1",
+      "thursday": "1",
+      "friday": "1",
+      "saturday": "0",
+      "sunday": "0",
+      "start_date": "20261221",
+      "end_date": "20270321"
+    }
+  ],
+  "calendar_dates": [
+    {
+      "service_id": "478",
+      "date": "20261225",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "478",
+      "date": "20261228",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "478",
+      "date": "20270101",
+      "exception_type": "2"
+    },
+    {
+      "service_id": "478",
+      "date": "20270126",
+      "exception_type": "2"
+    }
+  ],
+  "stops": [
+    {
+      "location_type": "0",
+      " parent_station": "",
+      " stop_id": "99997",
+      " stop_code": "99997",
+      " stop_name": "Ferry Route Elizabeth Quay Jetty",
+      " stop_desc": "Elizabeth Quay Jetty",
+      " stop_lat": "-31.9581827777778",
+      " stop_lon": "115.856044444444",
+      " zone_id": "1",
+      " supported_modes": "Ferry",
+      " iptiscode": "FELI"
+    },
+    {
+      "location_type": "0",
+      " parent_station": "",
+      " stop_id": "99998",
+      " stop_code": "99998",
+      " stop_name": "Ferry Route Mends St Jetty",
+      " stop_desc": "Mends St Jetty",
+      " stop_lat": "-31.9705616666666",
+      " stop_lon": "115.853855555556",
+      " zone_id": "1",
+      " supported_modes": "Ferry",
+      " iptiscode": "FMEN"
+    }
+  ]
+}

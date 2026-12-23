@@ -1,0 +1,4 @@
+{
+  "html": "<div class=\"mt-14 grid\">\n<a class=\"group\" href=\"/vendors/example-orchard\">\n<div class=\"px-3 py-5\">\n<h2 class=\"heading-2 mb-3 group-hover:text-olive\">Example &amp; Orchard</h2>\n<p class=\"heading-4 flex items-center gap-3\"><span class=\"group-hover:underline\">Meet Us</span></p></div></a></div>\n<div class=\"mt-32 flex items-center\"><span class=\"pagination--active\">1</span></div>",
+  "PaginationLinks": {"Numbers": {}, "Total": 1}
+}

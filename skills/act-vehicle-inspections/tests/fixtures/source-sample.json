@@ -1,0 +1,54 @@
+[
+  {
+    "district": "Canberra Central",
+    "authorised_inspection_station": "Loomtownz Motor Service",
+    "address": "Unit 1, 56-58 Kembla Street, Fyshwick",
+    "telephone": "",
+    "latitude": "-35.323435038013",
+    "longitude": "149.175988942932",
+    "location": {
+      "latitude": "-35.323435038013",
+      "longitude": "149.175988942932"
+    },
+    ":updated_at": "2026-12-22T14:30:39.287Z"
+  },
+  {
+    "district": "Weston Creek",
+    "authorised_inspection_station": "Car Mechanical Services",
+    "address": "Unit 2, 82 Kalgoorlie Street, Fisher",
+    "telephone": "",
+    "latitude": "-35.361539966129",
+    "longitude": "149.056086069465",
+    "location": {
+      "latitude": "-35.361539966129",
+      "longitude": "149.056086069465"
+    },
+    ":updated_at": "2026-12-22T14:30:39.287Z"
+  },
+  {
+    "district": "Majura",
+    "authorised_inspection_station": "Bridgestone Select  Majura Park",
+    "address": "Unit 3, 965 Majura Rd, Canberra Airport",
+    "telephone": "",
+    "latitude": "-35.291796538649",
+    "longitude": "149.19120000172",
+    "location": {
+      "latitude": "-35.291796538649",
+      "longitude": "149.19120000172"
+    },
+    ":updated_at": "2026-12-22T14:30:39.287Z"
+  },
+  {
+    "district": "Weston Creek",
+    "authorised_inspection_station": "Advanced Automotive Services",
+    "address": "49 Brierly Street, Weston",
+    "telephone": "",
+    "latitude": "-35.340197042255",
+    "longitude": "149.052112460627",
+    "location": {
+      "latitude": "-35.340197042255",
+      "longitude": "149.052112460627"
+    },
+    ":updated_at": "2026-12-22T14:30:39.287Z"
+  }
+]

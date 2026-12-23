@@ -1,0 +1,12 @@
+{
+  "markets": ["Auckland", "Hamilton"],
+  "updated": "2026-12-18T11:01:04.994Z",
+  "hubs": [
+    {"id":"pipa6","name":"Birkenhead","suburb":"Birkenhead","postcode":"0626","market":"Auckland",
+     "status":"break","ordering":"members","invite":false,"pickup":"1-2pm Friday","orderBy":"12pm Thursday",
+     "back":"Friday 12 February","boxes":[{"name":"F&V","price":20}]},
+    {"id":"ftgw2","name":"Ngāruawāhia Community House","suburb":"Ngāruawāhia Community House",
+     "postcode":"","market":"Hamilton","status":"open","ordering":"coordinator","invite":true,
+     "pickup":"Thursday","orderBy":"Wednesday","boxes":[{"name":"F&V","price":14.5}]}
+  ]
+}

@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 452,
+  "skill_count": 501,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -55,6 +55,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "act-bin-collections",
+      "description": "Look up household bin collection dates by suburb in Canberra, ACT, Australia. Returns general waste, recycling, green waste and FOGO calendar entries for this month or next, including split suburbs. Excludes individual addresses, missed collections and booking services.",
+      "path": "skills/act-bin-collections",
+      "category": "environment",
+      "source_owner": "ACT Government City Services",
+      "source_type": "official",
+      "source_url": "https://www.cityservices.act.gov.au/recycling-and-waste/bins",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.cityservices.act.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "act-incidents",
       "description": "Look up current incident listings in Canberra and the Australian Capital Territory by suburb or map box. Returns ACT Emergency Services Agency dispatch types, response statuses and update times. Excludes public warnings, precise addresses and safety advice.",
       "path": "skills/act-incidents",
@@ -80,6 +105,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "act-playgrounds",
+      "description": "Locate Canberra and ACT public playgrounds in Australia by suburb, name, shade, parking or map area. Read ACT Government shade descriptions, parking labels and asset edit dates. Does not verify equipment, accessibility, shade at a particular time or current opening.",
+      "path": "skills/act-playgrounds",
+      "category": "government",
+      "source_owner": "Australian Capital Territory",
+      "source_type": "official",
+      "source_url": "https://services1.arcgis.com/E5n4f1VY84i0xSjy/ArcGIS/rest/services/ACTGOV_Playground_Assets_Point/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services1.arcgis.com",
+        "www.actmapi.act.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "act-speed-cameras",
       "description": "Look up ACT, Australia speed and red light camera sites by street, code, camera type or map area in the Access Canberra register. Includes mobile sites and decommission dates. No live deployments or operating status.",
       "path": "skills/act-speed-cameras",
@@ -87,6 +138,31 @@
       "source_owner": "Access Canberra, ACT Government",
       "source_type": "official",
       "source_url": "https://www.data.act.gov.au/Transport/Traffic-speed-camera-locations/426s-vdu4",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.data.act.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "act-vehicle-inspections",
+      "description": "Find authorised roadworthy inspection stations in the ACT, Australia and nearby NSW listed by Access Canberra. Search by business, address, district or published map point. No vehicle eligibility checks, fees, hours, appointments or bookings.",
+      "path": "skills/act-vehicle-inspections",
+      "category": "transport",
+      "source_owner": "Access Canberra",
+      "source_type": "official",
+      "source_url": "https://www.data.act.gov.au/resource/urej-vanz.json",
       "auth": "none",
       "access_mode": "public-api",
       "data_class": "public",
@@ -575,6 +651,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-business-grants",
+      "description": "Australian business grants and support programs including state programs. Find business.gov.au pages by URL keywords, then read published status, dates, benefits and intended audience. Excludes eligibility decisions, applications and live availability checks.",
+      "path": "skills/au-business-grants",
+      "category": "public-data",
+      "source_owner": "Commonwealth of Australia",
+      "source_type": "official",
+      "source_url": "https://business.gov.au/grants-and-programs",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "business.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-business-names",
       "description": "Search Australian registered business names by trading name keywords or ABN in ASIC's weekly Business Names Register extract. Returns names, published ABNs, name status and former state identifiers. Excludes company registration, ownership, dates and name availability.",
       "path": "skills/au-business-names",
@@ -975,6 +1076,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-federal-electorates",
+      "description": "Find Australian federal electorates intersecting a WGS84 point or bounding box in the March 2025 AEC boundary edition. Returns names and areas in square kilometres, with optional GeoJSON. Excludes later redistributions, enrolment and polling places.",
+      "path": "skills/au-federal-electorates",
+      "category": "government",
+      "source_owner": "Australian Electoral Commission via Digital Atlas of Australia",
+      "source_type": "official",
+      "source_url": "https://services-ap1.arcgis.com/ypkPEy1AmwPKGNNv/arcgis/rest/services/Federal_Electoral_Boundaries_2025/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services-ap1.arcgis.com"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-financial-services-licences",
       "description": "Look up Australian financial services licensees by AFSL number, licensee name or published ABN/ACN. Return ASIC's weekly extract date, licence issue date and raw conditions. Excludes credit licences, representatives, personal advisers and authorisation advice.",
       "path": "skills/au-financial-services-licences",
@@ -1250,6 +1376,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-lending-rates",
+      "description": "Australian monthly housing and business lending rates from the RBA. Compare new and outstanding loans for owner-occupiers, investors, principal-and-interest or interest-only loans and small, medium and large businesses. No bank quotes, repayments or forecasts.",
+      "path": "skills/au-lending-rates",
+      "category": "finance",
+      "source_owner": "Reserve Bank of Australia",
+      "source_type": "official",
+      "source_url": "https://www.rba.gov.au/statistics/interest-rates/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.rba.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-little-bird",
       "description": "Look up electronics at Little Bird Electronics Australia. Search for Raspberry Pi, Arduino, sensors and other maker parts, then check AUD prices, SKUs and stock by variant. No delivery estimates or orders.",
       "path": "skills/au-little-bird",
@@ -1375,6 +1526,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-nz-a-leagues",
+      "description": "Check Australia and New Zealand football standings for A-League Men and A-League Women in 2026/27. Read Wellington Phoenix, Auckland FC or Australian club positions, points, goal difference and records. No live match updates, forecasts or fixtures.",
+      "path": "skills/au-nz-a-leagues",
+      "category": "events-and-media",
+      "source_owner": "Australian Professional Leagues Company Pty Ltd",
+      "source_type": "commercial",
+      "source_url": "https://aleagues.com.au/ladders/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "aleagues.com.au",
+        "match.api.aleagues.football"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-ozbargain",
       "description": "Look up Australia's newest and front-page OzBargain deals, prices in post titles, coupon posts, votes, expiry times and sold-out flags. Filter recent community posts by keyword. No historical search or retailer stock verification.",
       "path": "skills/au-ozbargain",
@@ -1476,6 +1653,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-rba-calendar",
+      "description": "Australian RBA calendar for the next cash rate announcement, Monetary Policy Board meeting dates, media conferences and minutes releases. Scheduled Sydney times only, no rate predictions or past decisions.",
+      "path": "skills/au-rba-calendar",
+      "category": "finance",
+      "source_owner": "Reserve Bank of Australia",
+      "source_type": "official",
+      "source_url": "https://www.rba.gov.au/coming-up/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.rba.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-rba-rates",
       "description": "Look up Australia's daily RBA cash rate target and interbank overnight cash rate (AONIA), or indicative AUD exchange rates including NZD, EUR, GBP and JPY. Use for the latest published observation or an exact date in RBA F1 or F11.1. Excludes USD, retail quotes, forecasts and conversions.",
       "path": "skills/au-rba-rates",
@@ -1495,6 +1697,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.rba.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "au-remote-stores",
+      "description": "Check which Australian remote community stores appear in the National Indigenous Australians Agency’s dated Low-cost Essentials Subsidy Scheme list. Filter by state, community, store or operator. No current enrolment guarantee, prices, hours or stock.",
+      "path": "skills/au-remote-stores",
+      "category": "food",
+      "source_owner": "National Indigenous Australians Agency",
+      "source_type": "official",
+      "source_url": "https://www.niaa.gov.au/our-work/health-and-wellbeing/food-security-remote-first-nations-communities/low-cost-essentials-subsidy-scheme",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.niaa.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -1651,6 +1878,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-study-loan-rates",
+      "description": "Australian HELP, HECS-HELP and other study loan compulsory repayment thresholds by income year and 1 June indexation rates by calendar year. Read ATO bands, marginal or total-income wording and revised indexation rates. No repayment calculation, payroll withholding or personal balances.",
+      "path": "skills/au-study-loan-rates",
+      "category": "finance",
+      "source_owner": "Australian Taxation Office",
+      "source_type": "official",
+      "source_url": "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-loan-minimum-repayment-income-and-rates",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ato.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-superchargers",
       "description": "Find Australian Tesla Supercharger sites listed open on Supercharge.info by state or map area, with stall counts, power in kW, other EV flags and opening dates. Community directory only, no live stall occupancy, outage checks or routing.",
       "path": "skills/au-superchargers",
@@ -1776,6 +2028,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "au-treasury-securities",
+      "description": "Australian Government Treasury Bonds, Treasury Indexed Bonds and Treasury Notes on issue in AOFM’s weekly tables. Look up ISIN, maturity date, bond coupon and face value outstanding. No prices, yields or investment advice.",
+      "path": "skills/au-treasury-securities",
+      "category": "finance",
+      "source_owner": "Australian Office of Financial Management",
+      "source_type": "official",
+      "source_url": "https://www.aofm.gov.au/securities/treasury-bonds",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.aofm.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "au-umart",
       "description": "Look up Umart computer stores in Australia by branch, address, postcode or state. Fetch regular local opening hours, public holiday notices and renovation closures. No open-now verdict, stock or orders.",
       "path": "skills/au-umart",
@@ -1845,6 +2122,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.vehiclerecalls.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "au-vinnies-shops",
+      "description": "Find Vinnies op shop and depot addresses in Australia by name or postcode in the ACT and surrounds, NSW, QLD, SA, TAS and VIC. Read a branch’s displayed weekday hours and public holiday note. Excludes WA, NT, live open status and donation eligibility.",
+      "path": "skills/au-vinnies-shops",
+      "category": "retail",
+      "source_owner": "St Vincent de Paul Society Australia",
+      "source_type": "community",
+      "source_url": "https://www.vinnies.org.au/vinnies-shops",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.vinnies.org.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -1953,6 +2255,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "auckland-car-park-rates",
+      "description": "Look up central Auckland casual parking fees, hours, public holiday exceptions and vehicle entrances in New Zealand. Covers Civic, Victoria Street, Fanshawe Street and Upper Queen Street car parks. No live spaces, cost calculations or bookings.",
+      "path": "skills/auckland-car-park-rates",
+      "category": "transport",
+      "source_owner": "Auckland Transport",
+      "source_type": "official",
+      "source_url": "https://at.govt.nz/driving-and-parking/find-parking/parking-in-central-auckland",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "at.govt.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "auckland-dam-levels",
       "description": "Check how full Auckland’s drinking water dams are, including total storage, the published historical average and individual Hūnua and Waitākere dam levels from Watercare in New Zealand. Excludes water restrictions and forecasts.",
       "path": "skills/auckland-dam-levels",
@@ -2022,6 +2349,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.aucklandmuseum.com"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "auckland-stadiums",
+      "description": "Find matches, concerts and events on Auckland Stadiums’ What’s On page in New Zealand by title or venue, including Go Media Stadium, Western Springs and North Harbour Stadium. Returns listed dates and event links, not start times or ticket availability.",
+      "path": "skills/auckland-stadiums",
+      "category": "culture",
+      "source_owner": "Auckland Stadiums",
+      "source_type": "official",
+      "source_url": "https://www.aucklandstadiums.co.nz/whats-on",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.aucklandstadiums.co.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -2152,6 +2504,33 @@
         "www.bargainchemist.co.nz"
       ],
       "last_verified": "2026-07-19",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "bay-of-plenty-airport-parking",
+      "description": "Look up New Zealand Bay of Plenty airport parking prices at Tauranga (TRG) and Rotorua (ROT). Returns public parking fee bands, free periods and cap rules. No cost estimates, bookings, opening hours or availability.",
+      "path": "skills/bay-of-plenty-airport-parking",
+      "category": "transport",
+      "source_owner": "Tauranga City Council and Rotorua Airport",
+      "source_type": "mixed",
+      "source_url": "https://airport.tauranga.govt.nz/parking/parking-rates",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "airport.tauranga.govt.nz",
+        "www.rotorua-airport.co.nz",
+        "www.tauranga.govt.nz"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2337,6 +2716,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "brisbane-bikeway-counts",
+      "description": "Look up daily cyclist, pedestrian and scooter counts at automated Brisbane, Australia bikeway counters by date, site or map area. Historical council survey table only. Excludes manual surveys, attachments and live traffic.",
+      "path": "skills/brisbane-bikeway-counts",
+      "category": "transport",
+      "source_owner": "Brisbane City Council",
+      "source_type": "official",
+      "source_url": "https://data.brisbane.qld.gov.au/explore/dataset/bikeway-counts/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "data.brisbane.qld.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "brisbane-bin-days",
       "description": "Check Brisbane City Council, Queensland, Australia bin days by suburb, street or residential address. Get the published next red, yellow and green bin dates plus kerbside large item collection week and footpath date. Does not confirm bin subscriptions or actual pickup.",
       "path": "skills/brisbane-bin-days",
@@ -2433,6 +2837,81 @@
         "data.brisbane.qld.gov.au"
       ],
       "last_verified": "2026-10-11",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "brisbane-parking-meters",
+      "description": "Read Brisbane, Australia parking meter rates, maximum stays, paid hours, restrictions and mobile zone numbers by street, suburb, meter or map area. No vacancies, fee calculations or permission to park.",
+      "path": "skills/brisbane-parking-meters",
+      "category": "transport",
+      "source_owner": "Brisbane City Council",
+      "source_type": "official",
+      "source_url": "https://data.brisbane.qld.gov.au/explore/dataset/brisbane-parking-meters/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "data.brisbane.qld.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "brisbane-stream-gauges",
+      "description": "Look up recent Brisbane City Council stream heights in metres AHD and rainfall readings in millimetres in Queensland, Australia by sensor, place or map box. Raw five-minute telemetry only. Excludes water depth, flood warnings, forecasts and safety advice.",
+      "path": "skills/brisbane-stream-gauges",
+      "category": "environment",
+      "source_owner": "Brisbane City Council",
+      "source_type": "official",
+      "source_url": "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/telemetry-sensors-rainfall-and-stream-heights",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "data.brisbane.qld.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "brisbane-traffic",
+      "description": "Look up Brisbane, Australia monthly road corridor traffic volumes, weekday vehicle counts, peak travel times and speeds from Brisbane City Council. Includes route endpoints. Excludes real-time conditions and individual intersection readings.",
+      "path": "skills/brisbane-traffic",
+      "category": "transport",
+      "source_owner": "Brisbane City Council",
+      "source_type": "official",
+      "source_url": "https://data.brisbane.qld.gov.au/explore/dataset/traffic-management-key-corridor-monthly-performance-report/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "data.brisbane.qld.gov.au"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -3677,6 +4156,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "gisborne-facility-closures",
+      "description": "Check Gisborne District Council's New Zealand facility, track, park and sports field closure notices by name, with reasons, updates and review dates. No road closures, live access or reopening predictions.",
+      "path": "skills/gisborne-facility-closures",
+      "category": "outdoors",
+      "source_owner": "Gisborne District Council",
+      "source_type": "official",
+      "source_url": "https://www.gdc.govt.nz/recreation/facility-closures",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.gdc.govt.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "gns-auckland-geology",
       "description": "Query GNS Science Auckland urban geological units from the public WFS. Use for a bounded WGS84 bounding-box lookup of unit code, stratigraphic name, age code, map scale, and polygon geometry. Do not use for active faults, shaking layers, or geological maps of other cities.",
       "path": "skills/gns-auckland-geology",
@@ -4359,6 +4863,56 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "logan-bin-days",
+      "description": "Look up Logan City Council bin collection days in Queensland, Australia by suburb, street or starting house number. Read wheelie bin weekdays and recycling and green waste week labels. Does not calculate future dates or confirm service, holiday changes or large bin collections.",
+      "path": "skills/logan-bin-days",
+      "category": "government",
+      "source_owner": "Logan City Council",
+      "source_type": "official",
+      "source_url": "https://services5.arcgis.com/ZUCWDRj8F77Xo351/ArcGIS/rest/services/Logan_City_Bin_Collection/FeatureServer/0",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "services5.arcgis.com"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "manawatu-whanganui-bus-fares",
+      "description": "Compare the dated Connect bus fares and weekly caps for one to four zones in Manawatū-Whanganui, New Zealand including Palmerston North and Whanganui. Includes Bee Card, cash, concessions and SuperGold conditions. No route pricing, zone mapping or eligibility decisions.",
+      "path": "skills/manawatu-whanganui-bus-fares",
+      "category": "transport",
+      "source_owner": "Horizons Regional Council",
+      "source_type": "official",
+      "source_url": "https://www.goconnect.org.nz/fares/fare-information",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.goconnect.org.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "mbie-fuel-prices-nz",
       "description": "What makes up the NZ petrol and diesel price, week by week since April 2004: importer cost, fuel company margin, tax, ETS and GST in cents per litre, from MBIE. Use for 'how much of petrol is tax', 'are fuel companies taking bigger margins', 'what did diesel cost in 2008', and for how many days of petrol, diesel and jet fuel NZ has in stock. National averages only; for today's pump prices use gaspy-nz or fuelclock-nz.",
       "path": "skills/mbie-fuel-prices-nz",
@@ -4457,6 +5011,31 @@
         "www.medsafe.govt.nz"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "melbourne-astor-cinema",
+      "description": "Check Astor Theatre cinema sessions in St Kilda, Melbourne, Australia by film title or local date. Shows advertised times and programme durations. No ticket prices, seat availability or bookings.",
+      "path": "skills/melbourne-astor-cinema",
+      "category": "events-and-media",
+      "source_owner": "The Astor Theatre",
+      "source_type": "commercial",
+      "source_url": "https://www.astortheatre.net.au/?feed=astor-calendar",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.astortheatre.net.au"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -4739,6 +5318,31 @@
         "www.naturebaby.co.nz"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nelson-tasman-bus-fares",
+      "description": "Look up Nelson and Tasman eBus fares in New Zealand on routes 1 to 6. Returns Bee Card and cash prices by zone count, passenger labels, transfer rules and published zone descriptions. No Late Late Bus pricing, trip calculations, timetable or eligibility decisions.",
+      "path": "skills/nelson-tasman-bus-fares",
+      "category": "transport",
+      "source_owner": "eBus Nelson Tasman",
+      "source_type": "official",
+      "source_url": "https://ebus.nz/using-ebus/fares-and-zones/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "ebus.nz"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -5512,6 +6116,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-bank-branch-register",
+      "description": "Look up a New Zealand bank or branch by two-digit bank number or six-digit national clearing code in the Payments NZ Bank Branch Register. Published names, addresses and status codes only. No account numbers, payment checks or opening hours. Personal use only.",
+      "path": "skills/nz-bank-branch-register",
+      "category": "finance",
+      "source_owner": "Payments NZ",
+      "source_type": "commercial",
+      "source_url": "https://www.paymentsnz.co.nz/resources/industry-registers/bank-branch-register/",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.paymentsnz.co.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-bin-days",
       "description": "Look up which council bins go out and when for a New Zealand address outside Auckland, Wellington City and Christchurch: rubbish, recycling, glass and food scraps days for 26 councils including Hamilton, Dunedin, Rotorua, Napier, Hastings, Palmerston North, Taupō, Queenstown-Lakes, Lower Hutt, Whangārei and Invercargill. Use for bin day, rubbish day, recycling week, kerbside collection, or whether Christmas, New Year or another public holiday moves a collection. Returns the council's own day, dates and holiday notice, and says when a holiday change was not checked. Every matching address is returned when an address is ambiguous. Does not cover Tauranga, Porirua, New Plymouth, private collectors, or transfer station hours.",
       "path": "skills/nz-bin-days",
@@ -5596,6 +6225,56 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.doc.govt.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-book-awards",
+      "description": "Search New Zealand Book Awards Trust past winners by award year, title, contributor or prize across the Ockham and earlier adult awards or children’s and young adult awards. Includes historical placings as printed. No shortlists or nominations.",
+      "path": "skills/nz-book-awards",
+      "category": "books",
+      "source_owner": "New Zealand Book Awards Trust",
+      "source_type": "official",
+      "source_url": "https://nzbookawards.nz/new-zealand-book-awards/past-winners",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "nzbookawards.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-building-product-warnings",
+      "description": "List the formal building product warnings and bans that New Zealand MBIE publishes under the Building Act. Get scope, reasons, Building Code clause, start date, notice reference and PDF for issues such as foil insulation and loop bar details. Excludes product recalls, general safety alerts and compliance advice.",
+      "path": "skills/nz-building-product-warnings",
+      "category": "property",
+      "source_owner": "Ministry of Business, Innovation and Employment",
+      "source_type": "official",
+      "source_url": "https://www.building.govt.nz/building-code-compliance/warnings-and-bans-on-building-products",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.building.govt.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -8302,6 +8981,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-foodtogether",
+      "description": "Find New Zealand Foodtogether fruit and vegetable co-op pickup hubs by suburb, region or postcode. Check box prices, order deadlines, usual pickup times, invitation restrictions and breaks. No membership, orders or confirmed collection dates.",
+      "path": "skills/nz-foodtogether",
+      "category": "food-and-fuel",
+      "source_owner": "Foodtogether Aotearoa",
+      "source_type": "mixed",
+      "source_url": "https://foodtogether.co.nz/",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "foodtogether.co.nz",
+        "foodtogether-site.white-disk-c45b.workers.dev"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-forestry",
       "description": "New Zealand forestry figures from official sources: how much pine or other plantation forest is planted in a district and how old it is, how much wood is harvested each year, log and sawn timber exports by country or port, and the default carbon stock tables (tonnes of CO2 per hectare by forest age and region) in Schedule 4 of the Climate Change (Forestry) Regulations 2022. Does not work out carbon credits, NZUs or dollars, judge ETS eligibility, map a forest, or give log prices.",
       "path": "skills/nz-forestry",
@@ -8637,6 +9342,31 @@
         "www.hud.govt.nz"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-insulation-products",
+      "description": "Look up insulation in the New Zealand Energy Efficiency and Conservation Authority’s List of Accepted Insulation Products. Find ceiling, underfloor or wall products by brand, manufacturer, material or GMS name, with R-values, climate zone headings and Yes, No or Lower Spec flags. Does not determine Warmer Kiwi Homes grant eligibility, Building Code compliance or product suitability.",
+      "path": "skills/nz-insulation-products",
+      "category": "property",
+      "source_owner": "Energy Efficiency and Conservation Authority (EECA)",
+      "source_type": "official",
+      "source_url": "https://www.eeca.govt.nz/co-funding-and-support/products/warmer-kiwi-homes-programme/products-approved-for-funding/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.eeca.govt.nz"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -9589,6 +10319,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-rhema-frequencies",
+      "description": "Look up Radio Rhema and Life FM radio frequencies in New Zealand by town or region, with AM or FM units and low-power markers. No signal predictions, transmitter licensing or station schedules.",
+      "path": "skills/nz-rhema-frequencies",
+      "category": "media",
+      "source_owner": "Rhema Media",
+      "source_type": "commercial",
+      "source_url": "https://www.rhema.co.nz/frequencies",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.rhema.co.nz",
+        "www.lifefm.co.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-ridereport",
       "description": "Read keyless Auckland Ride Report aggregate micromobility metrics for one published vehicle and period. Use for quarterly trip totals, speeds, distances and a short daily series. Do not use for personal trips, street-geometry downloads, BikeMaps incident reports, or traffic-counter time series.",
       "path": "skills/nz-ridereport",
@@ -9929,6 +10685,31 @@
         "joint-research-centre.ec.europa.eu"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-sounds-air",
+      "description": "Check New Zealand Sounds Air flight frequencies and durations across Cook Strait, airport check-in points and opening times, or Picton shuttle pickup locations, cost and booking conditions. No dated departures, seat prices, live gates or reservations.",
+      "path": "skills/nz-sounds-air",
+      "category": "travel",
+      "source_owner": "Sounds Air",
+      "source_type": "commercial",
+      "source_url": "https://www.soundsair.com/scheduled-flights/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.soundsair.com"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -10967,6 +11748,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "otago-farmers-market",
+      "description": "Find vendors by category at Otago Farmers Market in Dunedin, New Zealand. List the market’s category filters or look up vendor names and profile links for produce, bakery and other tags. No weekly attendance, stock, price or payment guarantees.",
+      "path": "skills/otago-farmers-market",
+      "category": "public-data",
+      "source_owner": "Otago Farmers Market Trust",
+      "source_type": "community",
+      "source_url": "https://otagofarmersmarket.org.nz/vendors",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "otagofarmersmarket.org.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "paknsave-nz",
       "description": "Query PAK'nSAVE NZ stores, product categories, product search results, specials, and store-specific grocery prices using guest APIs, plus a user's own previous orders, purchases, shopping lists, and cart when they explicitly provide Club+ credentials. Manage the user's shopping lists or cart when they explicitly request a specific change.",
       "path": "skills/paknsave-nz",
@@ -11099,6 +11905,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "perth-farmer-jacks",
+      "description": "Look up Perth, Western Australia Farmer Jack's supermarkets by suburb for addresses, trading hours and published holiday exceptions. No live open status, specials or stock.",
+      "path": "skills/perth-farmer-jacks",
+      "category": "shopping",
+      "source_owner": "Farmer Jack's Supermarkets",
+      "source_type": "commercial",
+      "source_url": "https://www.farmerjacks.com.au/stores/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.farmerjacks.com.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "perth-service-updates",
       "description": "Search Perth, Western Australia Transperth service disruptions and planned changes for bus routes, rail lines and other listed services. Returns affected services, dates as printed and links. Excludes real-time departures and cannot confirm the year or current availability.",
       "path": "skills/perth-service-updates",
@@ -11115,6 +11946,31 @@
       "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.transperth.wa.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "perth-timetables",
+      "description": "Find Perth, Western Australia bus stops, train platforms and ferry jetties and read scheduled departures by stop and service day. Includes holiday timetable exceptions. No live predictions or journey planning.",
+      "path": "skills/perth-timetables",
+      "category": "transport",
+      "source_owner": "Western Australian Government",
+      "source_type": "official",
+      "source_url": "https://www.transperth.wa.gov.au/TimetablePDFs/GoogleTransit/Production/google_transit.zip",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.transperth.wa.gov.au"
@@ -11272,6 +12128,31 @@
         "raw.githubusercontent.com"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "picton-beachcomber-cruises",
+      "description": "Check New Zealand Beachcomber Cruises starting prices from Picton for the Mail Boat, Queen Charlotte Track transfers, Ship Cove, Great Track and Pack Pass, scenic cruises and walking packages. Adult, child and infant fares only. No bookings, schedules or availability.",
+      "path": "skills/picton-beachcomber-cruises",
+      "category": "travel",
+      "source_owner": "Beachcomber Cruises",
+      "source_type": "commercial",
+      "source_url": "https://www.beachcombercruises.co.nz/about/cruise-and-walk-prices",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.beachcombercruises.co.nz"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -11593,6 +12474,32 @@
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "qld-heritage-register",
+      "description": "Search the Queensland Heritage Register export in Australia by place name, alternate name, suburb or QHR number. Returns published addresses and entry dates. The historical export omits later changes and cannot confirm current listing status.",
+      "path": "skills/qld-heritage-register",
+      "category": "heritage",
+      "source_owner": "Queensland Government, Environment, Tourism, Science and Innovation",
+      "source_type": "official",
+      "source_url": "https://www.data.qld.gov.au/dataset/the-queensland-heritage-register",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.data.qld.gov.au",
+        "data.des.qld.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "degraded",
       "maintainer": "@adam91holt"
     },
     {
@@ -12333,6 +13240,56 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "stewart-island-ferry",
+      "description": "Read RealNZ’s published Stewart Island ferry schedules between Bluff and Oban, New Zealand. Includes dated departure lists, exceptions, terminal locations, check-in deadlines and luggage allowance. No confirmed sailings, fares or bookings.",
+      "path": "skills/stewart-island-ferry",
+      "category": "transport",
+      "source_owner": "RealNZ",
+      "source_type": "commercial",
+      "source_url": "https://www.realnz.com/en/experiences/transport/stewart-island-ferry-services/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.realnz.com"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "sydney-flower-power",
+      "description": "Check Flower Power garden centre addresses and separate landscaping hours around Sydney, Australia, plus Ashtonfield NSW, by branch, suburb or postcode. Personal non-commercial use only. No live opening, holiday confirmation or stock.",
+      "path": "skills/sydney-flower-power",
+      "category": "retail",
+      "source_owner": "Flower Power",
+      "source_type": "commercial",
+      "source_url": "https://www.flowerpower.com.au/storelocator/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.flowerpower.com.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "tas-air-quality",
       "description": "Check current PM2.5, PM10, hourly average PM2.5 and reported air quality categories at EPA Tasmania stations in Australia, including Hobart and Launceston. Indicative readings only, excluding smoke forecasts and health advice.",
       "path": "skills/tas-air-quality",
@@ -12358,6 +13315,56 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "tas-electricity-tariffs",
+      "description": "Look up Tasmania, Australia standing offer electricity prices for common residential and business tariffs and the regulated solar feed-in rate. Includes GST labels, time bands and legacy restrictions. Non-commercial use only. No bill or eligibility calculations.",
+      "path": "skills/tas-electricity-tariffs",
+      "category": "energy",
+      "source_owner": "Office of the Tasmanian Economic Regulator",
+      "source_type": "official",
+      "source_url": "https://www.economicregulator.tas.gov.au/for-customers/current-regulated-prices",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.economicregulator.tas.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "tas-emergency-departments",
+      "description": "Read published emergency department average waiting time bands for non-critical cases over the last two hours at four public hospitals in Tasmania, Australia. Includes reported activity and local update time. No individual forecasts, triage or care recommendations.",
+      "path": "skills/tas-emergency-departments",
+      "category": "health",
+      "source_owner": "Tasmanian Department of Health",
+      "source_type": "official",
+      "source_url": "https://www.health.tas.gov.au/patients/going-hospital/emergency-departments/emergency-department-waiting-times-tasmanias-public-hospitals",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.health.tas.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "tas-fire-danger",
       "description": "Look up Tasmania Fire Service fire danger ratings and Fire Behaviour Index forecasts by district and local date in Australia. Includes the issue time and covered dates, which can start tomorrow. Excludes total fire bans, incident warnings and safety advice. Personal non-commercial use only.",
       "path": "skills/tas-fire-danger",
@@ -12377,6 +13384,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.fire.tas.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "tas-fish-stocking",
+      "description": "Look up freshwater fish stocking records by lake, lagoon or river in Tasmania, Australia. Returns one page of dated releases with species, fish count, weight in grams, type and origin. No estimates of current fish populations or fishing advice.",
+      "path": "skills/tas-fish-stocking",
+      "category": "environment",
+      "source_owner": "Inland Fisheries Service",
+      "source_type": "official",
+      "source_url": "https://www.ifs.tas.gov.au/fisheries/stocking/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.ifs.tas.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -12533,6 +13565,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "tas-school-terms",
+      "description": "Look up government school term dates and holidays in Tasmania, Australia. Includes published professional learning days by school years and region, teacher dates and college exceptions. No individual school calendars or public holidays.",
+      "path": "skills/tas-school-terms",
+      "category": "education",
+      "source_owner": "Department for Education, Children and Young People",
+      "source_type": "official",
+      "source_url": "https://www.decyp.tas.gov.au/learning/term-dates/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.decyp.tas.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "tas-service-centres",
       "description": "Find Service Tasmania centres in Tasmania, Australia. Read street addresses, regular opening hours, displayed local changes and Services Australia notes by town. No open-now checks, public holiday calendar or appointments.",
       "path": "skills/tas-service-centres",
@@ -12552,6 +13609,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.service.tas.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "tauranga-boat-ramps",
+      "description": "Look up Tauranga City Council public boat ramp locations in New Zealand, with vessel limits, facilities, published tide conditions, launch charges and access notices. No live status, tide forecast, safety verdicts or bookings.",
+      "path": "skills/tauranga-boat-ramps",
+      "category": "outdoors",
+      "source_owner": "Tauranga City Council",
+      "source_type": "official",
+      "source_url": "https://www.tauranga.govt.nz/parks-and-recreation/marine-and-boating",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.tauranga.govt.nz"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -12791,6 +13873,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "vic-fair-jobs-code",
+      "description": "Search Victoria’s Fair Jobs Code supplier registers in Australia by company, trading name, ABN or certificate number. Look up certificate status, issue and expiry dates or applications received. Excludes eligibility and compliance judgements.",
+      "path": "skills/vic-fair-jobs-code",
+      "category": "business",
+      "source_owner": "Victorian Department of Jobs, Skills, Industry and Regions",
+      "source_type": "official",
+      "source_url": "https://discover.data.vic.gov.au/dataset/fair-jobs-code-registers",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "discover.data.vic.gov.au",
+        "fjc-vic-gov.my.salesforce-sites.com"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "vic-liquor-licences",
       "description": "Look up a Victorian liquor licence by venue, number, postcode or suburb in Australia. Read the latest monthly Liquor Control Victoria spreadsheet for licence types, locations and published trading hours. Excludes real-time status and applications.",
       "path": "skills/vic-liquor-licences",
@@ -12888,6 +13996,56 @@
       ],
       "last_verified": "2026-12-23",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "vic-public-transport-performance",
+      "description": "Read Victoria, Australia monthly public transport performance by line or route. Find Melbourne train, V/Line, tram and bus punctuality, published reliability and train cancellation figures. No live service status or predictions.",
+      "path": "skills/vic-public-transport-performance",
+      "category": "transport",
+      "source_owner": "Victorian Department of Transport and Planning",
+      "source_type": "official",
+      "source_url": "https://opendata.transport.vic.gov.au/dataset/public-transport-operational-performance",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "opendata.transport.vic.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "vic-rail-timetables",
+      "description": "Find Melbourne tram stops, Melbourne metropolitan and Victorian regional train platforms and their scheduled departures in Australia. Includes published wheelchair flags and service-day exceptions. No live predictions or journey planning.",
+      "path": "skills/vic-rail-timetables",
+      "category": "transport",
+      "source_owner": "Victorian Department of Transport and Planning",
+      "source_type": "official",
+      "source_url": "https://opendata.transport.vic.gov.au/dataset/3f4e292e-7f8a-4ffe-831f-1953be0fe448/resource/8af7737c-5c9e-4022-aa98-911aa04370a7/download/gtfs.zip",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "opendata.transport.vic.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -13130,6 +14288,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "wa-park-fees",
+      "description": "Look up Western Australian park entry and camping fees for recreational visits, including the list of parks with entry fees, special pass exceptions, concessions and Mitchell Falls family rates. Private non-commercial use only. No bookings, fee calculations or pass sales.",
+      "path": "skills/wa-park-fees",
+      "category": "travel",
+      "source_owner": "WA Department of Biodiversity, Conservation and Attractions",
+      "source_type": "official",
+      "source_url": "https://exploreparks.dbca.wa.gov.au/fees",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "exploreparks.dbca.wa.gov.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "wa-power-outages",
       "description": "Check Western Power's public outage map in Western Australia by suburb. Lists visible outage events, affected customer counts, update times and estimated restoration times for personal non-commercial use. Does not confirm supply at an address or cover Horizon Power.",
       "path": "skills/wa-power-outages",
@@ -13226,6 +14409,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.sharksmart.com.au"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "wa-synergy-tariffs",
+      "description": "Look up Synergy electricity rates for Western Australian homes, including A1, Midday Saver, EV Add On and K1. Returns supply charges, usage bands and published hours. No bill estimates, eligibility assessment or other retailers.",
+      "path": "skills/wa-synergy-tariffs",
+      "category": "utilities",
+      "source_owner": "Synergy",
+      "source_type": "commercial",
+      "source_url": "https://www.synergy.net.au/Your-home/Energy-plans/Home-Plan-A1",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.synergy.net.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -13439,6 +14647,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.tiakiwai.co.nz"
+      ],
+      "last_verified": "2026-12-23",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "wellington-zealandia",
+      "description": "Read Zealandia Te Māra a Tāne visitor information for Wellington, New Zealand. Returns track notices, opening hours, last entry, general admission prices and free shuttle departures. Personal non-commercial use only. No bookings, trip planning or live safety assessment.",
+      "path": "skills/wellington-zealandia",
+      "category": "culture",
+      "source_owner": "Karori Sanctuary Trust",
+      "source_type": "commercial",
+      "source_url": "https://www.visitzealandia.com/visit/plan-your-visit/",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-commercial-web",
+      "allowed_domains": [
+        "www.visitzealandia.com"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

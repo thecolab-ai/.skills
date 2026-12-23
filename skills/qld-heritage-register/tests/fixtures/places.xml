@@ -1,0 +1,35 @@
+<heritage_places xmlns="https://data.qld.gov.au/dataset/the-queensland-heritage-register">
+  <place type="State Heritage" site_id="22">
+    <place_ref>602764</place_ref>
+    <name>Kingaroy Peanut Silos</name>
+    <street_address>117-131 Haly Street</street_address>
+    <suburb>KINGAROY</suburb>
+    <lga>SOUTH BURNETT REGIONAL COUNCIL</lga>
+    <register_entry_date>2010-10-08 00:00:00</register_entry_date>
+  </place>
+  <place type="State Heritage" site_id="14840">
+    <place_ref>600065</place_ref>
+    <name>Brisbane City Hall</name>
+    <street_address>64 Adelaide Street</street_address>
+    <suburb>BRISBANE CITY</suburb>
+    <lga>BRISBANE CITY COUNCIL</lga>
+    <register_entry_date>1992-10-21 00:00:00</register_entry_date>
+    <alternate_name>City Hall Brisbane</alternate_name>
+  </place>
+  <place type="State Heritage" site_id="15015">
+    <place_ref>600240</place_ref>
+    <name>Story Bridge</name>
+    <street_address>Bradfield Highway</street_address>
+    <suburb>FORTITUDE VALLEY</suburb>
+    <lga>BRISBANE CITY COUNCIL</lga>
+    <register_entry_date>1992-10-21 00:00:00</register_entry_date>
+    <alternate_name>Kangaroo Point Bridge</alternate_name>
+    <alternate_name>Jubilee Bridge</alternate_name>
+  </place>
+  <place type="State Heritage" site_id="16398">
+    <place_ref>601637</place_ref>
+    <name>Etheridge Railway</name>
+    <lga>ETHERIDGE SHIRE COUNCIL</lga>
+    <register_entry_date>2009-02-16 00:00:00</register_entry_date>
+  </place>
+</heritage_places>

@@ -1,0 +1,3 @@
+Year,Month,Line,% timetable delivered (V/Line),% ontime (V/Line|dest),% cancelled (V/Line),# scheduled (V/Line),# scheduled (V/Line|dest),# ontime (V/Line|dest),# cancelled (V/Line)
+2026,November,Ballarat,96.3,85.5,3.7,2243,2149,1838,84
+2026,November,Geelong,95.5,84.5,4.5,3363,3263,2758,152

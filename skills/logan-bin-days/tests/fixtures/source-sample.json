@@ -1,0 +1,20 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "n": 38,
+        "Collection_Day": "WED",
+        "Recycling_Week": "Week 1",
+        "Green_Waste_Week": null
+      }
+    },
+    {
+      "attributes": {
+        "n": 6,
+        "Collection_Day": "WED",
+        "Recycling_Week": "Week 1",
+        "Green_Waste_Week": "Week 2"
+      }
+    }
+  ]
+}

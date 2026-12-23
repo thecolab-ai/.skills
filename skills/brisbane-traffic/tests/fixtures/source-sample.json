@@ -1,0 +1,119 @@
+[
+  {
+    "total_count": 3,
+    "results": [
+      {
+        "site_id": 3,
+        "site": "Inner City Bypass EB",
+        "distance": 5.63,
+        "region": "North",
+        "start_intersection": "Hale Street and Milton Road",
+        "end_intersection": "Cooksley Street and Kingsford Smith Drive"
+      },
+      {
+        "site_id": 4,
+        "site": "Inner City Bypass WB",
+        "distance": 5.63,
+        "region": "North",
+        "start_intersection": "Cooksley Street and Kingsford Smith Drive",
+        "end_intersection": "Hale Street and Milton Road"
+      },
+      {
+        "site_id": 1,
+        "site": "Coronation Drive",
+        "distance": 2.64,
+        "region": "South-West",
+        "start_intersection": "High Street and Benson Street",
+        "end_intersection": "Boomerang Street and Coronation Drive"
+      }
+    ]
+  },
+  {
+    "total_count": 3,
+    "results": [
+      {
+        "index": 1,
+        "site_id": 1,
+        "year": "2026",
+        "month": 11,
+        "avg_weekday_daily_traffic_veh_day": "72736",
+        "avg_veh_hr_am_peak_7_9am": "4818",
+        "avg_veh_hr_pm_peak_4_7pm": "4618",
+        "travel_time_am_peak_7_9am_seconds": "486",
+        "travel_time_pm_peak_4_7pm_seconds": "400",
+        "speed_am_peak_7_9am_km_hr": 19.56,
+        "speed_pm_peak_4_7pm_km_hr": 23.76
+      },
+      {
+        "index": 3,
+        "site_id": 3,
+        "year": "2026",
+        "month": 11,
+        "avg_weekday_daily_traffic_veh_day": "70656",
+        "avg_veh_hr_am_peak_7_9am": "5043",
+        "avg_veh_hr_pm_peak_4_7pm": "4231",
+        "travel_time_am_peak_7_9am_seconds": "490",
+        "travel_time_pm_peak_4_7pm_seconds": "416",
+        "speed_am_peak_7_9am_km_hr": 41.36,
+        "speed_pm_peak_4_7pm_km_hr": 48.72
+      },
+      {
+        "index": 4,
+        "site_id": 4,
+        "year": "2026",
+        "month": 11,
+        "avg_weekday_daily_traffic_veh_day": "64631",
+        "avg_veh_hr_am_peak_7_9am": "4409",
+        "avg_veh_hr_pm_peak_4_7pm": "4260",
+        "travel_time_am_peak_7_9am_seconds": "539",
+        "travel_time_pm_peak_4_7pm_seconds": "435",
+        "speed_am_peak_7_9am_km_hr": 37.6,
+        "speed_pm_peak_4_7pm_km_hr": 46.59
+      }
+    ]
+  },
+  {
+    "total_count": 3,
+    "results": [
+      {
+        "index": 613,
+        "site_id": 1,
+        "year": "2024",
+        "month": 1,
+        "avg_weekday_daily_traffic_veh_day": "63116",
+        "avg_veh_hr_am_peak_7_9am": "4466",
+        "avg_veh_hr_pm_peak_4_7pm": "4154",
+        "travel_time_am_peak_7_9am_seconds": "395",
+        "travel_time_pm_peak_4_7pm_seconds": "936",
+        "speed_am_peak_7_9am_km_hr": 24.06,
+        "speed_pm_peak_4_7pm_km_hr": 10.15
+      },
+      {
+        "index": 615,
+        "site_id": 3,
+        "year": "2024",
+        "month": 1,
+        "avg_weekday_daily_traffic_veh_day": "66029",
+        "avg_veh_hr_am_peak_7_9am": "4770",
+        "avg_veh_hr_pm_peak_4_7pm": "4142",
+        "travel_time_am_peak_7_9am_seconds": "415",
+        "travel_time_pm_peak_4_7pm_seconds": "417",
+        "speed_am_peak_7_9am_km_hr": 50.88,
+        "speed_pm_peak_4_7pm_km_hr": 50.63
+      },
+      {
+        "index": 616,
+        "site_id": 4,
+        "year": "2024",
+        "month": 1,
+        "avg_weekday_daily_traffic_veh_day": "NA",
+        "avg_veh_hr_am_peak_7_9am": "NA",
+        "avg_veh_hr_pm_peak_4_7pm": "NA",
+        "travel_time_am_peak_7_9am_seconds": "508",
+        "travel_time_pm_peak_4_7pm_seconds": "395",
+        "speed_am_peak_7_9am_km_hr": 41.56,
+        "speed_pm_peak_4_7pm_km_hr": 53.45
+      }
+    ]
+  }
+]
