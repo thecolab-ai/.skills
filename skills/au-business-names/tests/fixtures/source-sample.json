@@ -1,0 +1,87 @@
+[
+  {
+    "success": true,
+    "result": {
+      "id": "bc515135-4bb6-4d50-957a-3713709a76d3",
+      "license_title": "Creative Commons Attribution 3.0 Australia",
+      "license_url": "http://creativecommons.org/licenses/by/3.0/au/",
+      "resources": [
+        {
+          "id": "55ad4b1c-5eeb-44ea-8b29-d410da431be3",
+          "description": "Business Names Dataset extract as at 23/12/2026 06:35",
+          "format": "CSV",
+          "datastore_active": true,
+          "datastore_contains_all_records_of_source_file": true
+        }
+      ]
+    }
+  },
+  {
+    "help": "https://data.gov.au/data/api/3/action/help_show?name=datastore_search",
+    "success": true,
+    "result": {
+      "fields": [
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "REGISTER_NAME",
+          "type": "text"
+        },
+        {
+          "id": "BN_NAME",
+          "type": "text"
+        },
+        {
+          "id": "BN_STATUS",
+          "type": "text"
+        },
+        {
+          "id": "BN_STATE_NUM",
+          "type": "text"
+        },
+        {
+          "id": "BN_STATE_OF_REG",
+          "type": "text"
+        },
+        {
+          "id": "BN_ABN",
+          "type": "text"
+        }
+      ],
+      "filters": {
+        "BN_ABN": "88000014675"
+      },
+      "include_total": true,
+      "limit": 2,
+      "offset": 0,
+      "records_format": "objects",
+      "resource_id": "55ad4b1c-5eeb-44ea-8b29-d410da431be3",
+      "sort": "_id asc",
+      "total_estimation_threshold": null,
+      "records": [
+        {
+          "_id": 297391,
+          "REGISTER_NAME": "BUSINESS NAMES",
+          "BN_NAME": "BIG W",
+          "BN_STATUS": "Registered",
+          "BN_STATE_NUM": "BN98077735",
+          "BN_STATE_OF_REG": "NSW",
+          "BN_ABN": "88000014675"
+        },
+        {
+          "_id": 811523,
+          "REGISTER_NAME": "BUSINESS NAMES",
+          "BN_NAME": "Everyday Gifting",
+          "BN_STATUS": "Registered",
+          "BN_STATE_NUM": null,
+          "BN_STATE_OF_REG": null,
+          "BN_ABN": "88000014675"
+        }
+      ],
+      "total": 47,
+      "total_was_estimated": false
+    }
+  }
+]

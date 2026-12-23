@@ -1,0 +1,48 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 769846,
+        "name": "Ormiston Town Centre",
+        "operator": "Todd Property Ormiston Town Centre Limited",
+        "owner": "Todd Property Ormiston Town Centre Limited",
+        "address": "240 Ormiston road, Flat Bush, Auckland, 2012, New Zealand",
+        "is24Hours": "True",
+        "carParkCount": 14,
+        "hasCarparkCost": "False",
+        "maxTimeLimit": "Unlimited",
+        "hasTouristAttraction": "False",
+        "latitude": -36.9648860428412,
+        "longitude": 174.912617279983,
+        "currentType": "AC",
+        "dateFirstOperational": 1616630400000,
+        "numberOfConnectors": 14,
+        "connectorsList": "{AC, 32 kW, Type 2 Socketed, Status: Operative, Count:9},{AC, 32 kW, Type 1 Tethered, Status: Operative, Count:4},{AC, 25 kW, Type 2 Socketed, Status: Operative, Count:1}",
+        "hasChargingCost": "False",
+        "GlobalID": "d874868a-5aea-4b4b-849c-c29ee590444d"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 769999,
+        "name": "Newmarket Substation",
+        "operator": "Vector",
+        "owner": "Vector",
+        "address": "Cnr Seccombes & Gillies Ave,Newmarket,Auckland,1023",
+        "is24Hours": "True",
+        "carParkCount": 3,
+        "hasCarparkCost": "False",
+        "maxTimeLimit": "120",
+        "hasTouristAttraction": "False",
+        "latitude": -36.869245,
+        "longitude": 174.774923,
+        "currentType": "DC",
+        "dateFirstOperational": 1454716800000,
+        "numberOfConnectors": 8,
+        "connectorsList": "{DC, 50 kW, Type 2 CCS, Status: Operative, Count:3},{DC, 50 kW, CHAdeMO, Status: Inoperative, Count:2},{DC, 50 kW, CHAdeMO, Status: Operative, Count:1},{DC, 3 kW, Type 1 Tethered, Status: Unknown, Count:1},{DC, 3 kW, Type 2 Tethered, Status: Unknown, Count:1}",
+        "hasChargingCost": "False",
+        "GlobalID": "149ddb2a-e4de-4bd8-a255-2da4409d54ac"
+      }
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "AlertsMeta": {
+    "AlertTypes": [
+      {
+        "Name": "Closure",
+        "Count": 2
+      }
+    ]
+  },
+  "Alerts": [
+    {
+      "AlertId": "4ae98ead-a693-4d7e-b455-900dac4694a4",
+      "Type": "Closure",
+      "Title": "Closure",
+      "AlertStatus": "Upcoming",
+      "LastModifiedDate": "2026-12-23T03:06:23.951093",
+      "AlertTimeText": "**When:** Mon 18 Jan 2027, 12:00 PM to Fri 22 Jan 2027, 11:59 PM",
+      "LocationDetail": "Kosciuszko National Park, Tumut Ponds Campground",
+      "IsEmergency": false,
+      "DelayedSignageText": ""
+    },
+    {
+      "AlertId": "5834de5f-9b21-4edc-82ae-929c135ede60",
+      "Type": "Closure",
+      "Title": "Closure",
+      "AlertStatus": "Upcoming",
+      "LastModifiedDate": "2026-12-22T13:30:03.496982",
+      "AlertTimeText": "**When:** Mon 4 Jan 2027, 12:00 AM to Sat 23 Jan 2027, 12:00 AM (estimated end date)",
+      "LocationDetail": "Kosciuszko National Park, Gulf Bend",
+      "IsEmergency": false,
+      "DelayedSignageText": ""
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "sensors": [
+    {
+      "location_id": 1,
+      "sensor_description": "Bourke Street Mall (North)",
+      "sensor_name": "Bou292_T",
+      "installation_date": "2009-03-24",
+      "note": null,
+      "location_type": "Outdoor",
+      "status": "A",
+      "direction_1": "East",
+      "direction_2": "West",
+      "latitude": -37.81349441,
+      "longitude": 144.96515323,
+      "location": {
+        "lon": 144.96515323,
+        "lat": -37.81349441
+      }
+    },
+    {
+      "location_id": 3,
+      "sensor_description": "Melbourne Central",
+      "sensor_name": "Swa295_T",
+      "installation_date": "2009-03-25",
+      "note": null,
+      "location_type": "Outdoor",
+      "status": "A",
+      "direction_1": "North",
+      "direction_2": "South",
+      "latitude": -37.81101524,
+      "longitude": 144.96429485,
+      "location": {
+        "lon": 144.96429485,
+        "lat": -37.81101524
+      }
+    },
+    {
+      "location_id": 209,
+      "sensor_description": "Flinders Underpass - Walkway",
+      "sensor_name": "FliS_T",
+      "installation_date": "2009-03-25",
+      "note": "Upgraded on 8/09/21",
+      "location_type": "Outdoor",
+      "status": "A",
+      "direction_1": "North",
+      "direction_2": "South",
+      "latitude": -37.81909037,
+      "longitude": 144.96549709,
+      "location": {
+        "lon": 144.96549709,
+        "lat": -37.81909037
+      }
+    }
+  ],
+  "hourly": [
+    {
+      "id": 31220261220,
+      "location_id": 3,
+      "sensing_date": "2026-12-20",
+      "hourday": 12,
+      "direction_1": 788,
+      "direction_2": 1174,
+      "pedestriancount": 1962,
+      "sensor_name": "Swa295_T",
+      "location": {
+        "lon": 144.96429485,
+        "lat": -37.81101524
+      }
+    },
+    {
+      "id": 31320261220,
+      "location_id": 3,
+      "sensing_date": "2026-12-20",
+      "hourday": 13,
+      "direction_1": 1035,
+      "direction_2": 1362,
+      "pedestriancount": 2397,
+      "sensor_name": "Swa295_T",
+      "location": {
+        "lon": 144.96429485,
+        "lat": -37.81101524
+      }
+    }
+  ],
+  "recent": [
+    {
+      "location_id": 3,
+      "sensing_datetime": "2026-12-23T10:03:00+00:00",
+      "sensing_date": "2026-12-23",
+      "sensing_time": "21:03",
+      "direction_1": 11,
+      "direction_2": 4,
+      "total_of_directions": 15
+    },
+    {
+      "location_id": 3,
+      "sensing_datetime": "2026-12-23T10:04:00+00:00",
+      "sensing_date": "2026-12-23",
+      "sensing_time": "21:04",
+      "direction_1": 13,
+      "direction_2": 9,
+      "total_of_directions": 22
+    }
+  ]
+}

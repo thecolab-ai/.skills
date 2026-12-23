@@ -1,0 +1,100 @@
+{
+  "success": true,
+  "result": {
+    "count": 1577,
+    "results": [
+      {
+        "name": "nsw-2023-monthly-rfactor",
+        "title": "2023 Monthly Rainfall Erosivity",
+        "metadata_modified": "2026-05-22T19:03:04.877572",
+        "state": "active",
+        "private": false,
+        "license_title": "Creative Commons Attribution 3.0 Australia",
+        "num_resources": 13,
+        "organization": {
+          "title": "NSW Department of Climate Change, Energy, the Environment and Water"
+        },
+        "resources": [
+          {
+            "name": "Data Quality Statement",
+            "format": "PDF",
+            "id": "8c12fc71-0856-4c97-9dfa-a932fc0486de",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-01",
+            "format": "GEOTIFF",
+            "id": "f6dfa744-60fe-41f9-9eea-2cea01eefddd",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-02",
+            "format": "GEOTIFF",
+            "id": "fcc2707c-3c80-4caf-bf3f-f754af5195ee",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-03",
+            "format": "GEOTIFF",
+            "id": "bf00a155-3aaa-4a1a-9690-818c77658aa6",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-04",
+            "format": "GEOTIFF",
+            "id": "3dbd364c-68f0-4987-a81d-863cad7a144e",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-05",
+            "format": "GEOTIFF",
+            "id": "d2066653-62ca-4af3-9080-19e734c4d792",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-06",
+            "format": "GEOTIFF",
+            "id": "c466c75b-8f1b-4c24-8a0d-c0fd33be6ef3",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-07",
+            "format": "GEOTIFF",
+            "id": "12f005c1-2596-4137-ad24-52a9df7590be",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-08",
+            "format": "GEOTIFF",
+            "id": "ba933ddd-9397-4798-8583-0b810be21c33",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-09",
+            "format": "GEOTIFF",
+            "id": "ffd89777-6a68-4b5a-b003-3e6836a1abca",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-10",
+            "format": "GEOTIFF",
+            "id": "eb432607-a030-4149-9598-fd81bbba8805",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-11",
+            "format": "GEOTIFF",
+            "id": "bd2b46e4-9651-47f3-a43b-9cf91b979758",
+            "state": "active"
+          },
+          {
+            "name": "Monthly Rainfall Erosivity 2023-12",
+            "format": "GEOTIFF",
+            "id": "c7fca636-f9d1-48b6-9969-0d13e0a1d2c5",
+            "state": "active"
+          }
+        ]
+      }
+    ]
+  }
+}

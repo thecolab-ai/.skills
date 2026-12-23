@@ -1,0 +1,46 @@
+{
+  "response": [
+    {
+      "obstructionId": 15276,
+      "status": "CURRENT",
+      "roadName": "Marrakai Road",
+      "restrictionType": "With Caution",
+      "obstructionType": "Changing Surface Conditions",
+      "dateFrom": "2026-07-07 09:20:37",
+      "dateTo": null,
+      "dateLastUpdated": "2026-12-08 10:17:19",
+      "startPoint": [
+        -12.9010239984,
+        131.1391079979
+      ],
+      "endPoint": [
+        -12.7478076982,
+        131.477654836
+      ],
+      "locationComment": "Test segment 1",
+      "comment": "-"
+    },
+    {
+      "obstructionId": 15782,
+      "status": "CURRENT",
+      "roadName": "Marrakai Road",
+      "restrictionType": "Road Closed",
+      "obstructionType": "Flooding",
+      "dateFrom": "2026-12-23 08:55:28",
+      "dateTo": null,
+      "dateLastUpdated": "2026-12-23 09:02:02",
+      "startPoint": [
+        -12.927144351,
+        131.264949485
+      ],
+      "endPoint": [
+        -12.9166415207,
+        131.2747369865
+      ],
+      "locationComment": "Test segment 2",
+      "comment": "-"
+    }
+  ],
+  "success": true,
+  "message": null
+}

@@ -1,0 +1,129 @@
+<ns0:EDXLDistribution xmlns:ns0="urn:oasis:names:tc:emergency:EDXL:DE:1.0" xmlns:ns1="urn:oasis:names:tc:emergency:cap:1.2">
+  <ns0:distributionID>RFSUniqueID:2026-12-23T10:29:46.5028106Z</ns0:distributionID>
+  <ns0:dateTimeSent>2026-12-23T21:29:46+11:00</ns0:dateTimeSent>
+  <ns0:distributionStatus>Actual</ns0:distributionStatus>
+  <ns0:distributionType>Report</ns0:distributionType>
+  <ns0:combinedConfidentiality>UNCLASSIFIED AND NOT SENSITIVE</ns0:combinedConfidentiality>
+  <ns0:language>en-AU</ns0:language>
+  <ns0:targetArea>
+    <ns0:subdivision>AU-NSW</ns0:subdivision>
+  </ns0:targetArea>
+  <ns0:contentObject>
+    <ns0:contentDescription>Information on CASTLEREAGH HWY, ARMATREE</ns0:contentDescription>
+    <ns0:xmlContent>
+      <ns0:embeddedXMLContent>
+        <ns1:alert>
+          <ns1:identifier>2026-12-23T09:23:00.0000000:690972</ns1:identifier>
+          <ns1:sent>2026-12-23T09:23:00+11:00</ns1:sent>
+          <ns1:status>Actual</ns1:status>
+          <ns1:msgType>Alert</ns1:msgType>
+          <ns1:scope>Public</ns1:scope>
+          <ns1:incidents>690972</ns1:incidents>
+          <ns1:info>
+            <ns1:language>en-AU</ns1:language>
+            <ns1:event>Grass Fire</ns1:event>
+            <ns1:expires>2026-12-24T21:29:46+11:00</ns1:expires>
+            <ns1:headline>CASTLEREAGH HWY, ARMATREE</ns1:headline>
+            <ns1:web>https://www.rfs.nsw.gov.au/fire-information/fires-near-me</ns1:web>
+            <ns1:parameter>
+              <ns1:valueName>Status</ns1:valueName>
+              <ns1:value>Under control</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>Fireground</ns1:valueName>
+              <ns1:value>0 ha</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>ControlAuthority</ns1:valueName>
+              <ns1:value>Rural Fire Service</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>AlertLevel</ns1:valueName>
+              <ns1:value>Advice</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>CouncilArea</ns1:valueName>
+              <ns1:value>Gilgandra</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IncidentType</ns1:valueName>
+              <ns1:value>Grass Fire</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IsFire</ns1:valueName>
+              <ns1:value>Yes</ns1:value>
+            </ns1:parameter>
+            <ns1:resource>
+              <ns1:resourceDesc>map</ns1:resourceDesc>
+              <ns1:mimeType>text/html</ns1:mimeType>
+              <ns1:uri>https://www.rfs.nsw.gov.au/fire-information/fires-near-me</ns1:uri>
+            </ns1:resource>
+            <ns1:area>
+              <ns1:areaDesc>DUNROMIN, CASTLEREAGH HWY, ARMATREE 2828</ns1:areaDesc>
+              <ns1:circle>-31.39468956,148.523910522 0</ns1:circle>
+            </ns1:area>
+          </ns1:info>
+        </ns1:alert>
+      </ns0:embeddedXMLContent>
+    </ns0:xmlContent>
+  </ns0:contentObject>
+  <ns0:contentObject>
+    <ns0:contentDescription>Information on EMILY ROAD FIRE</ns0:contentDescription>
+    <ns0:xmlContent>
+      <ns0:embeddedXMLContent>
+        <ns1:alert>
+          <ns1:identifier>2026-12-23T12:31:00.0000000:691176</ns1:identifier>
+          <ns1:sent>2026-12-23T12:31:00+11:00</ns1:sent>
+          <ns1:status>Actual</ns1:status>
+          <ns1:msgType>Alert</ns1:msgType>
+          <ns1:scope>Public</ns1:scope>
+          <ns1:incidents>691176</ns1:incidents>
+          <ns1:info>
+            <ns1:language>en-AU</ns1:language>
+            <ns1:event>Bushfire</ns1:event>
+            <ns1:expires>2026-12-24T21:29:46+11:00</ns1:expires>
+            <ns1:headline>EMILY ROAD FIRE</ns1:headline>
+            <ns1:web>https://www.rfs.nsw.gov.au/fire-information/fires-near-me</ns1:web>
+            <ns1:parameter>
+              <ns1:valueName>Status</ns1:valueName>
+              <ns1:value>Under control</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>Fireground</ns1:valueName>
+              <ns1:value>2 ha</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>ControlAuthority</ns1:valueName>
+              <ns1:value>Rural Fire Service</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>AlertLevel</ns1:valueName>
+              <ns1:value>Advice</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>CouncilArea</ns1:valueName>
+              <ns1:value>Cessnock</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IncidentType</ns1:valueName>
+              <ns1:value>Bush Fire</ns1:value>
+            </ns1:parameter>
+            <ns1:parameter>
+              <ns1:valueName>IsFire</ns1:valueName>
+              <ns1:value>Yes</ns1:value>
+            </ns1:parameter>
+            <ns1:resource>
+              <ns1:resourceDesc>map</ns1:resourceDesc>
+              <ns1:mimeType>text/html</ns1:mimeType>
+              <ns1:uri>https://www.rfs.nsw.gov.au/fire-information/fires-near-me</ns1:uri>
+            </ns1:resource>
+            <ns1:area>
+              <ns1:areaDesc>EMILY RD, MOUNT VINCENT 2323</ns1:areaDesc>
+              <ns1:circle>-32.94803838,151.441383362 0</ns1:circle>
+            </ns1:area>
+          </ns1:info>
+        </ns1:alert>
+      </ns0:embeddedXMLContent>
+    </ns0:xmlContent>
+  </ns0:contentObject>
+</ns0:EDXLDistribution>

@@ -1,0 +1,62 @@
+{
+  "pageSize": 0,
+  "startIndex": 0,
+  "totalRecords": 32,
+  "status": "OK",
+  "occurrences": [],
+  "query": "?q=taxon_name%3A%22Phascolarctos%20cinereus%22&fq=year%3A1900&fq=country%3A%22Australia%22",
+  "facetResults": [
+    {
+      "fieldName": "state",
+      "fieldResult": [
+        {
+          "label": "New South Wales",
+          "count": 24
+        },
+        {
+          "label": "Queensland",
+          "count": 4
+        },
+        {
+          "label": "Victoria",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "fieldName": "taxon_name",
+      "fieldResult": [
+        {
+          "label": "Phascolarctos cinereus",
+          "count": 32
+        }
+      ]
+    },
+    {
+      "fieldName": "data_resource",
+      "fieldResult": [
+        {
+          "label": "NSW BioNet Atlas",
+          "count": 24
+        },
+        {
+          "label": "Victorian Biodiversity Atlas",
+          "count": 4
+        },
+        {
+          "label": "WildNet - Queensland Wildlife Data",
+          "count": 4
+        }
+      ]
+    },
+    {
+      "fieldName": "license",
+      "fieldResult": [
+        {
+          "label": "CC-BY 4.0 (Int)",
+          "count": 32
+        }
+      ]
+    }
+  ]
+}

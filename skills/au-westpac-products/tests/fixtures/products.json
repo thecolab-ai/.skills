@@ -1,0 +1,31 @@
+{
+  "data": {
+    "products": [
+      {
+        "productId": "SavESaver",
+        "name": "Westpac eSaver",
+        "lastUpdated": "2026-12-10T02:48:43Z",
+        "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+        "brand": "Westpac",
+        "isTailored": false
+      },
+      {
+        "productId": "SavLife",
+        "name": "Westpac Life",
+        "lastUpdated": "2026-12-09T03:22:10Z",
+        "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+        "brand": "Westpac",
+        "isTailored": false
+      }
+    ]
+  },
+  "meta": {
+    "totalRecords": 2,
+    "totalPages": 1
+  },
+  "links": {
+    "self": "https://digital-api.westpac.com.au/cds-au/v1/banking/products?effective=CURRENT&page=1&page-size=100",
+    "first": "https://digital-api.westpac.com.au/cds-au/v1/banking/products?effective=CURRENT&page=1&page-size=100",
+    "last": "https://digital-api.westpac.com.au/cds-au/v1/banking/products?effective=CURRENT&page=1&page-size=100"
+  }
+}

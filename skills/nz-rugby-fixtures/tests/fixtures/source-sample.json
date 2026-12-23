@@ -1,0 +1,5 @@
+[
+  {"MatchNumber":1,"RoundNumber":1,"DateUtc":"2027-02-13 06:05:00Z","Location":"Example Park","HomeTeam":"East","AwayTeam":"West","Group":null,"HomeTeamScore":0,"AwayTeamScore":12,"Winner":"West"},
+  {"MatchNumber":2,"RoundNumber":2,"DateUtc":"2027-05-01 14:15:00Z","Location":"Sample Oval","HomeTeam":"West","AwayTeam":"East","Group":null,"HomeTeamScore":null,"AwayTeamScore":null,"Winner":""},
+  {"MatchNumber":3,"RoundNumber":3,"DateUtc":"2027-06-26 00:00:00Z","Location":"TBC","HomeTeam":"To be announced","AwayTeam":"To be announced","Group":null,"HomeTeamScore":null,"AwayTeamScore":null,"Winner":""}
+]

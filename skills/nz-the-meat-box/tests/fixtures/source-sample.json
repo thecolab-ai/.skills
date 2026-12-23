@@ -1,0 +1,16 @@
+{
+  "products": [
+    {
+      "title": "Beef Mince Premium 95% Lean 500g",
+      "handle": "beef-mince-premium-500g",
+      "tags": ["beef", "chilled"],
+      "variants": [{"title":"Default Title", "available":true, "price":"12.39", "updated_at":"2026-12-23T23:34:11+13:00"}]
+    },
+    {
+      "title": "Synthetic item",
+      "handle": "synthetic",
+      "tags": ["pfs:hidden"],
+      "variants": []
+    }
+  ]
+}

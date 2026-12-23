@@ -1,0 +1,22 @@
+<rss version="2.0" xmlns:ozb="https://www.ozbargain.com.au">
+<channel>
+<link>https://www.ozbargain.com.au/deals/feed</link>
+<!-- Trimmed source fields, with titles replaced and author and body omitted. -->
+<item>
+ <title>Example record $23.70 + Shipping</title>
+ <link>https://www.ozbargain.com.au/node/990166</link>
+ <category domain="https://www.ozbargain.com.au/cat/entertainment">Entertainment</category>
+ <ozb:meta comment-count="2" expiry="2026-12-23T21:19:56+11:00" votes-pos="2" votes-neg="0"/>
+ <ozb:title-msg type="expired">out of stock</ozb:title-msg>
+ <pubDate>Wed, 23 Dec 2026 21:14:17 +1100</pubDate>
+</item>
+<item>
+ <title>Example dock &amp; cable</title>
+ <link>https://www.ozbargain.com.au/node/990164</link>
+ <category>Computing</category>
+ <category>Docking Stand</category>
+ <ozb:meta comment-count="0" votes-pos="3" votes-neg="0"/>
+ <pubDate>Wed, 23 Dec 2026 20:48:31 +1100</pubDate>
+</item>
+</channel>
+</rss>

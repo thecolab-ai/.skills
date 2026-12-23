@@ -1,0 +1,140 @@
+{
+  "collections": [
+    {
+      "handle": "fencing-wire",
+      "title": "Fencing Wire",
+      "updated_at": "2026-12-22T01:09:44+13:00"
+    },
+    {
+      "handle": "jolt",
+      "title": "JOLT FENCING",
+      "updated_at": "2026-12-17T01:14:04+13:00"
+    }
+  ],
+  "count_html": "<p id=\"ProductCount\" class=\"collection-actions-secondary-heading h5\">\n\t\t\t\t6 Products\n\t\t\t</p>",
+  "products": [
+    {
+      "id": 4795034140781,
+      "title": "Joint Clamp",
+      "handle": "joint-clamp",
+      "variants": [
+        {
+          "id": 33007062155373,
+          "title": "10 pack",
+          "product_id": 4795034140781,
+          "sku": "14-JC25",
+          "price": "27.50",
+          "available": false,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        },
+        {
+          "id": 40270497841261,
+          "title": "25 pack",
+          "product_id": 4795034140781,
+          "sku": "",
+          "price": "49.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        }
+      ]
+    },
+    {
+      "id": 6994473484397,
+      "title": "2.5mm High Tensile Wire – 650m Roll",
+      "handle": "2-5mm-high-tensile-wire-per-roll",
+      "variants": [
+        {
+          "id": 40608373637229,
+          "title": "Default Title",
+          "product_id": 6994473484397,
+          "sku": "14-WF2.5HT",
+          "price": "115.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        }
+      ]
+    },
+    {
+      "id": 7060755972205,
+      "title": "Wire Crimps Sleeves 2.5mm",
+      "handle": "wire-crimps-sleeves-2-5mm",
+      "variants": [
+        {
+          "id": 40708607410285,
+          "title": "100 pack",
+          "product_id": 7060755972205,
+          "sku": "14-WC100",
+          "price": "51.50",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        }
+      ]
+    },
+    {
+      "id": 7655453982829,
+      "title": "Fencing Staple 30x3.2mm Galvanised",
+      "handle": "fencing-staple-30x3-2mm-galvanised",
+      "variants": [
+        {
+          "id": 42405716983917,
+          "title": "5kg",
+          "product_id": 7655453982829,
+          "sku": "14-FSL30X3.2G-5KG",
+          "price": "47.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        },
+        {
+          "id": 42405717016685,
+          "title": "15kg",
+          "product_id": 7655453982829,
+          "sku": "14-FSL30X3.2G-15KG",
+          "price": "114.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        }
+      ]
+    },
+    {
+      "id": 7655454867565,
+      "title": "Fencing Staple 50x4mm Galvanised",
+      "handle": "fencing-staple-50x4mm-galvanised",
+      "variants": [
+        {
+          "id": 42405720064109,
+          "title": "5kg",
+          "product_id": 7655454867565,
+          "sku": "14-FSLB50X4G-5KG",
+          "price": "47.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        },
+        {
+          "id": 42405720096877,
+          "title": "15kg",
+          "product_id": 7655454867565,
+          "sku": "14-FSLB50X4G-15KG-2",
+          "price": "114.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        }
+      ]
+    },
+    {
+      "id": 7915850301549,
+      "title": "Premium Polywire - Braided 3mm 6 strand 200M roll",
+      "handle": "premium-polywire-braided-3mm-6-strand-200m-roll",
+      "variants": [
+        {
+          "id": 43759155773549,
+          "title": "Default Title",
+          "product_id": 7915850301549,
+          "sku": "14-W26500B",
+          "price": "45.00",
+          "available": true,
+          "updated_at": "2026-12-23T23:39:03+13:00"
+        }
+      ]
+    }
+  ]
+}

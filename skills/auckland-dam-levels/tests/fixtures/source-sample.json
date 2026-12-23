@@ -1,0 +1,18 @@
+{
+  "actualTotalStoragePercentage": {"section": "Current storage", "volume": 80.5},
+  "totalStorage": {"totalStorageTooltip": {"volumePercentage": 80.5, "lastWeekVolumePercentage": 81.2}},
+  "averageDamLevels": 82.4,
+  "damLevelsUpdateDate": "2026-12-23T11:00:00",
+  "currentDamLevels": [
+    {"name": "Waitakere", "volumePercentage": 75.5},
+    {"name": "Upper Nihotupu", "volumePercentage": 72.3},
+    {"name": "Upper Huia", "volumePercentage": 77},
+    {"name": "Lower Nihotupu", "volumePercentage": 84.9},
+    {"name": "Lower Huia", "volumePercentage": 66.3},
+    {"name": "Cosseys", "volumePercentage": 92},
+    {"name": "Wairoa", "volumePercentage": 89},
+    {"name": "Upper Mangatawhiri", "volumePercentage": 81.3},
+    {"name": "Mangatangi", "volumePercentage": 77.5},
+    {"name": "Hays Creek", "volumePercentage": 95.1}
+  ]
+}

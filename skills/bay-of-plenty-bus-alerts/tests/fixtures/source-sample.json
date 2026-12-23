@@ -1,0 +1,26 @@
+{
+  "routes": [
+    {"route_id":"2401","route_short_name":"1","route_long_name":"Example City"},
+    {"route_id":"2701","route_short_name":"1","route_long_name":"Example Lakes"},
+    {"route_id":"2708","route_short_name":"8","route_long_name":"Example Park"}
+  ],
+  "feed": {
+    "header":{"timestamp":1798020898,"gtfs_realtime_version":"1.0","incrementality":0},
+    "entity":[
+      {"id":"101","alert":{
+        "active_period":[{"start":1797998700,"end":1798010047},{"start":1798020898,"end":1798024498}],
+        "informed_entity":[{"route_id":"2701","route_type":3,"trip":{"trip_id":"100","route_id":"2701","direction_id":0,"start_time":"17:10:00","start_date":"20261223"}}],
+        "cause":"TECHNICAL_PROBLEM","effect":"NO_SERVICE","severity_level":"WARNING",
+        "header_text":{"translation":[{"text":"Example cancellation","language":"en"}]},
+        "description_text":{"translation":[{"text":"Example trip.","language":"en"}]}
+      },"last_updated_timestamp":1797999269},
+      {"id":"102","alert":{
+        "active_period":[{"start":1798024498,"end":1799024498}],
+        "informed_entity":[{"route_id":"2401","route_type":3,"stop_id":"123"}],
+        "cause":"CONSTRUCTION","effect":"STOP_MOVED","severity_level":"WARNING",
+        "header_text":{"translation":[{"text":"Example stop","language":"en"}]},
+        "description_text":{"translation":[{"text":"Example location.","language":"en"}]}
+      },"last_updated_timestamp":1797999269}
+    ]
+  }
+}

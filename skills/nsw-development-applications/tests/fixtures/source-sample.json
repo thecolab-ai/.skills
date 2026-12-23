@@ -1,0 +1,71 @@
+{
+  "PageSize": 2,
+  "PageNumber": 1,
+  "TotalPages": 5,
+  "TotalCount": 9,
+  "Application": [
+    {
+      "PlanningPortalApplicationNumber": "PAN-652165",
+      "DateLastUpdated": "2026-12-01T20:49:30.593",
+      "LodgementDate": "2026-12-01",
+      "CostOfDevelopment": 726000.0,
+      "NumberOfNewDwellings": 1,
+      "CouncilApplicationNumber": "DA26/0586",
+      "ApplicationStatus": "Under Assessment",
+      "ApplicationType": "Development Application",
+      "Council": {
+        "CouncilName": "Penrith City Council"
+      },
+      "DevelopmentType": [
+        {
+          "DevelopmentType": "Demolition"
+        },
+        {
+          "DevelopmentType": "Erection of a new structure"
+        },
+        {
+          "DevelopmentType": "Group home"
+        },
+        {
+          "DevelopmentType": "Group home (permanent)"
+        },
+        {
+          "DevelopmentType": "Non-standard Housing"
+        },
+        {
+          "DevelopmentType": "Residential Accommodation"
+        }
+      ],
+      "Location": [
+        {
+          "Suburb": "ST MARYS"
+        }
+      ]
+    },
+    {
+      "PlanningPortalApplicationNumber": "PAN-694893",
+      "DateLastUpdated": "2026-12-03T21:18:38.527",
+      "LodgementDate": "2026-12-01",
+      "CostOfDevelopment": 24800000.0,
+      "CouncilApplicationNumber": "Mod26/0246",
+      "ApplicationStatus": "Under Assessment",
+      "ApplicationType": "Modification Application",
+      "Council": {
+        "CouncilName": "Penrith City Council"
+      },
+      "DevelopmentType": [
+        {
+          "DevelopmentType": "Warehouse or distribution centre"
+        },
+        {
+          "DevelopmentType": "Erection of a new structure"
+        }
+      ],
+      "Location": [
+        {
+          "Suburb": "ORCHARD HILLS"
+        }
+      ]
+    }
+  ]
+}

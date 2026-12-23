@@ -1,0 +1,4 @@
+{
+  "index": "<div class=\"hero-event-div\"><div class=\"event-date\">9</div><div class=\"event-date dash\">-</div><div class=\"event-date\">10</div><div class=\"event-date month\">January</div><a href=\"/event/demo\" class=\"hero-event-details w-inline-block\"><h4 class=\"event-title\">Sample Cup</h4></a></div>",
+  "detail": "<h1>Sample Cup</h1><div class=\"event-date\">Saturday</div><div class=\"event-date month\">9</div><div class=\"event-date dash\">-</div><div class=\"event-date\">Sunday</div><div class=\"event-date month\">10</div><div class=\"event-date month\">January 2027</div><h4>Key timings</h4><div class=\"rich-text-block w-richtext\"><p>Saturday</p><p>2pm: Open</p><p>Sunday</p><p>3pm: Final</p></div><h4>Food</h4>"
+}

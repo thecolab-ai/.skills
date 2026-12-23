@@ -1,0 +1,9 @@
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+ <url>
+  <loc>https://www.isite.nz/find-an-isite/listing/napier-i-site-visitor-information-centre</loc>
+  <changefreq>Daily</changefreq>
+  <priority>1</priority>
+  <image:image><image:loc>https://example.invalid/image</image:loc></image:image>
+ </url>
+ <url><loc>https://www.isite.nz/find-an-isite/listing/doc-aoraki-mt-cook-national-park-visitor-centre</loc></url>
+</urlset>

@@ -1,0 +1,17 @@
+[
+  {
+    "id": 101,
+    "name": "Example, WA",
+    "status": "OPEN",
+    "address": {"street": "Test St", "city": "Example", "state": "WA", "country": "Australia"},
+    "gps": {"latitude": -32.5, "longitude": 116.1},
+    "dateOpened": "2023-02-01",
+    "stallCount": 8,
+    "powerKilowatt": 250,
+    "otherEVs": true,
+    "hours": "09:00 to 18:00",
+    "accessNotes": "Car park"
+  },
+  {"address": {"country": "Australia"}, "status": "CLOSED_TEMP"},
+  {"address": {"country": "New Zealand"}, "status": "OPEN"}
+]

@@ -1,0 +1,72 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 38746722,
+        "speedLimitZoneGeometryCertId": "a2d2e629-f711-4811-bcfb-4d979b51ffc2",
+        "speedLimitZoneId": "12731860-a088-4fba-baba-aeec87ca43d5",
+        "rcaZoneReferenceId": "d7bdbc9b-a1a2-4664-b8a5-593c667232ef",
+        "rcaZoneReferenceName": "Auckland",
+        "legalReference": "Auckland Transport Speed Limits Bylaw 2019 including 2020, 2021 and 2022 Amendments",
+        "legalInstrumentTitle": "Auckland Transport Speed Limits Bylaw 2019 including 2020, 2021 and 2022 Amendments",
+        "legalInstrumentURL": null,
+        "speedManagementPlanName": null,
+        "speedManagementPlanURL": null,
+        "speedCategoryName": "Permanent",
+        "speedLimitZoneValue": "30",
+        "speedLimitZoneMaxValue": "30 km/h",
+        "speedLimitZoneMinValue": "30 km/h",
+        "speedLimitZoneVariableSpeed": "",
+        "speedLimitZoneReasonName": "CBD",
+        "speedLimitZoneStructureTypeName": null,
+        "speedLimitZoneLanePurposeName": null,
+        "speedLimitZoneSeasonalRecur": null,
+        "speedLimitZoneDesc": null,
+        "speedLimitZoneStartDate": 1750161600000,
+        "speedLimitZoneEndDate": null,
+        "whenEffective": 1750161600000,
+        "whenIneffective": null,
+        "GlobalID": "3f14fa7d-ae61-4ac6-9368-032f90a23e7a",
+        "SeperateLaneSpeeds": "",
+        "speedLimitZoneVarPrdDesc": null,
+        "Shape__Area": 3066298.65625,
+        "Shape__Length": 20815.509219479143,
+        "speedLimitZoneName": "AUCKLAND CENTRAL BUSINESS DISTRICT"
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 38706158,
+        "speedLimitZoneGeometryCertId": "0c9ac8ef-f866-4655-82f9-6c32a942a211",
+        "speedLimitZoneId": "0536c777-ad09-4389-abe7-8da7f4d4e980",
+        "rcaZoneReferenceId": "d7bdbc9b-a1a2-4664-b8a5-593c667232ef",
+        "rcaZoneReferenceName": "Auckland",
+        "legalReference": "Auckland Transport Speed Limits Bylaw 2019 including 2020, 2021 and 2022 Amendments",
+        "legalInstrumentTitle": "Auckland Transport Speed Limits Bylaw 2019 including 2020, 2021 and 2022 Amendments",
+        "legalInstrumentURL": null,
+        "speedManagementPlanName": null,
+        "speedManagementPlanURL": null,
+        "speedCategoryName": "Permanent",
+        "speedLimitZoneValue": "30",
+        "speedLimitZoneMaxValue": "30 km/h",
+        "speedLimitZoneMinValue": "30 km/h",
+        "speedLimitZoneVariableSpeed": "",
+        "speedLimitZoneReasonName": "CBD",
+        "speedLimitZoneStructureTypeName": null,
+        "speedLimitZoneLanePurposeName": null,
+        "speedLimitZoneSeasonalRecur": null,
+        "speedLimitZoneDesc": null,
+        "speedLimitZoneStartDate": -2208985200000,
+        "speedLimitZoneEndDate": 1766019600000,
+        "whenEffective": -2208985200000,
+        "whenIneffective": 1750075200000,
+        "GlobalID": "66f72081-cdf7-40df-a03a-07153798ac4f",
+        "SeperateLaneSpeeds": "",
+        "speedLimitZoneVarPrdDesc": null,
+        "Shape__Area": 3071307.357421875,
+        "Shape__Length": 20267.19550309577,
+        "speedLimitZoneName": "AUCKLAND CENTRAL BUSINESS DISTRICT"
+      }
+    }
+  ]
+}

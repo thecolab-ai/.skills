@@ -1,0 +1,167 @@
+{
+  "data": {
+    "productId": "SavLife",
+    "lastUpdated": "2026-12-09T03:22:10Z",
+    "productCategory": "TRANS_AND_SAVINGS_ACCOUNTS",
+    "name": "Westpac Life",
+    "description": "Westpac Life is a flexible savings account that supports your savings goals.",
+    "brand": "Westpac",
+    "isTailored": false,
+    "additionalInformation": {
+      "overviewUri": "https://www.westpac.com.au/bank-accounts/savings-accounts/life",
+      "termsUri": "https://www.westpac.com.au/content/dam/public/wbc/documents/pdf/pb/PersonalAccounts-tandc.pdf",
+      "eligibilityUri": "https://www.westpac.com.au/bank-accounts/savings-accounts/life",
+      "feesAndPricingUri": "https://www.westpac.com.au/content/dam/public/wbc/documents/pdf/pb/PersonalAccounts-tandc.pdf"
+    },
+    "eligibility": [
+      {
+        "eligibilityType": "MIN_AGE",
+        "additionalValue": "18"
+      },
+      {
+        "eligibilityType": "RESIDENCY_STATUS",
+        "additionalValue": "Those with an Australian residential address and who are currently in Australia."
+      }
+    ],
+    "fees": [
+      {
+        "name": "Account Keeping Fee",
+        "feeType": "PERIODIC",
+        "feeMethodUType": "fixedAmount",
+        "fixedAmount": {
+          "amount": "0.00"
+        },
+        "additionalValue": "P1M"
+      },
+      {
+        "name": "Online Banking (including Mobile Banking)",
+        "feeType": "WITHDRAWAL",
+        "feeMethodUType": "fixedAmount",
+        "fixedAmount": {
+          "amount": "0.00"
+        },
+        "additionalInfo": "Online transfer withdrawals via Online Banking."
+      },
+      {
+        "name": "Telephone Banking withdrawal (self service)",
+        "feeType": "WITHDRAWAL",
+        "feeMethodUType": "fixedAmount",
+        "fixedAmount": {
+          "amount": "0.00"
+        }
+      },
+      {
+        "name": "Telephone Banking withdrawal (staff assisted)",
+        "feeType": "WITHDRAWAL",
+        "feeMethodUType": "fixedAmount",
+        "fixedAmount": {
+          "amount": "0.00"
+        }
+      },
+      {
+        "name": "Branch staff assisted withdrawal",
+        "feeType": "WITHDRAWAL",
+        "feeMethodUType": "fixedAmount",
+        "fixedAmount": {
+          "amount": "0.00"
+        }
+      },
+      {
+        "name": "Direct Debit",
+        "feeType": "PAYMENT",
+        "feeMethodUType": "fixedAmount",
+        "fixedAmount": {
+          "amount": "0.00"
+        }
+      }
+    ],
+    "depositRates": [
+      {
+        "depositRateType": "VARIABLE",
+        "rate": "0.001",
+        "calculationFrequency": "P1D",
+        "applicationType": "PERIODIC",
+        "applicationFrequency": "P1M",
+        "applicabilityConditions": [
+          {
+            "rateApplicabilityType": "OTHER",
+            "additionalInfo": "Standard variable base rate (when no standard variable bonus rate applies). Interest is calculated daily on your account balance up to the second last business day of the month. Interest is paid into the account on the last business day of the month."
+          }
+        ]
+      },
+      {
+        "depositRateType": "BONUS",
+        "rate": "0.054",
+        "calculationFrequency": "P1D",
+        "applicationType": "PERIODIC",
+        "applicationFrequency": "P1M",
+        "applicabilityConditions": [
+          {
+            "rateApplicabilityType": "MIN_DEPOSITS",
+            "additionalValue": "1",
+            "additionalInfo": "Account balance must not fall below $0 at any time. Make at least one deposit. Interest paid into the account doesn't count. Account balance on the last business day of the month is higher than the account balance on the last business day of the previous month."
+          },
+          {
+            "rateApplicabilityType": "DEPOSIT_BALANCE_INCREASED",
+            "additionalValue": "0.01"
+          }
+        ],
+        "additionalValue": "P1M",
+        "additionalInfo": "Interest is calculated daily on your account balance up to the second last business day of the month. Interest is paid into the account on the last business day of the month."
+      },
+      {
+        "depositRateType": "BONUS",
+        "rate": "0.007",
+        "calculationFrequency": "P1D",
+        "applicationType": "PERIODIC",
+        "applicationFrequency": "P1M",
+        "tiers": [
+          {
+            "name": "Bonus interest is calculated on the daily balance of your eligible Westpac Life account up to $150,000.",
+            "unitOfMeasure": "DOLLAR",
+            "minimumValue": "1.00",
+            "maximumValue": "150000.00",
+            "rateApplicationMethod": "WHOLE_BALANCE"
+          }
+        ],
+        "applicabilityConditions": [
+          {
+            "rateApplicabilityType": "OTHER",
+            "additionalInfo": "On up to $150,000 Spend&Save variable bonus rate."
+          },
+          {
+            "rateApplicabilityType": "MIN_PURCHASES",
+            "additionalValue": "20",
+            "additionalInfo": "You must make 20 eligible purchases with the debit card linked to your Westpac Choice account"
+          }
+        ],
+        "additionalValue": "P1M",
+        "additionalInfo": "Be aged 18-40 with a Westpac Life and Westpac Choice account in your name (Joint accounts are not eligible and only one Spend&Save offer applies per customer). When you turn 41, you'll still be eligible for the Spend&Save bonus during the month you turn 41 but no longer be eligible for the Spend&Save variable bonus rate in the month following your birthday.If you have multiple Westpac Life accounts, only the earliest opened account is eligible for bonus interest. Make at least 20 eligible purchases with the Debit Mastercard linked to your Westpac Choice account. Purchases must be settled (not pending) by 11:59pm Sydney time on the second last business day within a month. Offer may be varied or withdrawn at any time.",
+        "additionalInfoUri": "https://www.westpac.com.au/bank-accounts/savings-accounts/spend-save-ntb"
+      }
+    ],
+    "lendingRates": [
+      {
+        "lendingRateType": "PENALTY",
+        "rate": "0.1501",
+        "calculationFrequency": "P1D",
+        "applicationType": "PERIODIC",
+        "applicationFrequency": "P1M",
+        "interestPaymentDue": "IN_ARREARS",
+        "repaymentType": "OTHER",
+        "loanPurpose": "OTHER",
+        "applicabilityConditions": [
+          {
+            "rateApplicabilityType": "OTHER",
+            "additionalInfo": "The Unarranged Lending Rate (ULR) is a debit interest rate charged to a transaction account if it becomes overdrawn without arrangement. It will be calculated daily on the debit balance (and deducted on the last business day of each month) using the then current ULR until the account balance is positive again."
+          }
+        ],
+        "additionalValue": "P1M"
+      }
+    ]
+  },
+  "links": {
+    "self": "https://digital-api.westpac.com.au/cds-au/v1/banking/products/SavLife"
+  },
+  "meta": {}
+}
