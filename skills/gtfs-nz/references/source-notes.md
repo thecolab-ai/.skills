@@ -112,4 +112,4 @@ Mode filters map 0 and 900–999 to tram; 5/6/7 and 1300–1499 to cable;
 Departure rows with the maximum numeric stop_sequence in their trip carry
 `terminates: true`, identifying terminal arrivals; filter those for boarding-only
 analysis. Frequency expansion is unsupported only when an active frequency trip
-serves an included stop; frequency trips elsewhere add a warning.
+can leave an included stop in the time asked for; others add a warning.

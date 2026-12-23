@@ -861,6 +861,31 @@ def untimed_pickups(feed, blanks, trip_index, active, day, from_instant, thresho
     return here, other
 
 
+def frequency_pickups(feed, stops, times, trip_index, active, day, from_instant, threshold, calendar_day):
+    """Whether a trip that runs "every N minutes" can leave this stop: (in this answer's window, otherwise on this calendar day).
+
+    The first and last start of the trip, plus how long it takes to get here, is enough to tell.
+    """
+    here = other = False
+    windows = {}
+    for row in feed.rows('frequencies.txt', optional=True):
+        windows.setdefault(row['trip_id'], []).append((seconds(row['start_time']), seconds(row['end_time'])))
+    for trip_id, at in stops:
+        first, last = min(times[trip_id], default=0), max(times[trip_id], default=0)
+        soonest, longest = (0, last - first) if at is None else (at - first, at - first)
+        for start, end in windows[trip_id]:
+            for service_day, ids in active.items():
+                if trip_index[trip_id]['service_id'] not in ids:
+                    continue
+                latest = local_clock(service_day, end + longest)
+                possible = local_clock(service_day, start + soonest).date() <= day <= latest.date() and latest.timestamp() >= from_instant
+                if possible if calendar_day else service_day == day and end + longest >= threshold:
+                    here = True
+                elif possible and service_day != day:
+                    other = True
+    return here, other
+
+
 def departures(feed, args):
     day = date.fromisoformat(args.date) if args.date else nz_today()
     threshold = seconds(args.time)
@@ -902,23 +927,30 @@ def departures(feed, args):
     # A calendar can hold services that no trip uses. Those run nothing.
     services = active[day] & {trip['service_id'] for trip in trip_index.values()}
     frequency_ids = {r['trip_id'] for r in feed.rows('frequencies.txt', optional=True)}
-    last_sequence, blanks = {}, []
+    last_sequence, blanks, by_frequency, frequency_times = {}, [], [], {}
     for row in feed.rows('stop_times.txt'):
         if row['trip_id'] not in trip_index:
             continue
-        if row['trip_id'] in frequency_ids and row['stop_id'] in included:
-            raise GTFSFailure('Frequency-based departures at this stop are unsupported', 7)
         sequence = int(row['stop_sequence'])
         last_sequence[row['trip_id']] = max(sequence, last_sequence.get(row['trip_id'], sequence))
+        if row['trip_id'] in frequency_ids:
+            stated = row['departure_time'] or row.get('arrival_time')
+            frequency_times.setdefault(row['trip_id'], []).extend([seconds(stated)] if stated else [])
+            if row['stop_id'] in included and row.get('pickup_type') != '1':
+                by_frequency.append((row['trip_id'], seconds(row['departure_time']) if row['departure_time'] else None))
+            continue
         if row['stop_id'] in included and not row['departure_time'] and row.get('pickup_type') != '1':
             blanks.append((row['trip_id'], sequence))
+    frequent, frequent_other = frequency_pickups(feed, by_frequency, frequency_times, trip_index, active, day, from_instant, threshold, args.calendar_day)
+    if frequent:
+        raise GTFSFailure('Frequency-based departures at this stop are unsupported', 7)
     untimed, untimed_other = untimed_pickups(feed, blanks, trip_index, active, day, from_instant, threshold, args.calendar_day)
     after_midnight = night_before = 0
 
     def matching():
         nonlocal after_midnight, night_before
         for row in feed.rows('stop_times.txt'):
-            if row['stop_id'] not in included or row['trip_id'] not in trip_index:
+            if row['stop_id'] not in included or row['trip_id'] not in trip_index or row['trip_id'] in frequency_ids:
                 continue
             if row.get('pickup_type') == '1':
                 continue  # No passenger boarding at this stop.
@@ -975,7 +1007,9 @@ def departures(feed, args):
     if not has_previous and (calendar_day or threshold < 6 * 3600):
         warnings.append(f'After-midnight trips from {previous.isoformat()} are unknown: this timetable starts on {start.isoformat()}.')
     if frequency_ids:
-        out['meta']['warnings'].append('Feed has frequency-based trips elsewhere; no frequency expansion applied.')
+        out['meta']['warnings'].append('Feed has frequency-based trips elsewhere or at other times; no frequency expansion applied.')
+    if frequent_other:
+        out['meta']['warnings'].append(f'Frequency-based trips of a neighbouring service date may leave this stop on {day.isoformat()}; they are not listed.')
     if untimed:
         out['meta']['warnings'].append(f'{untimed} stop_times have no departure_time; no interpolation applied. '
                                        'Those trips may pick up here but are not listed.')

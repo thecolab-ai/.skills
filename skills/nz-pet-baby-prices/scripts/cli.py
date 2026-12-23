@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import shops as shop_readers
-from matching import drop_shared_barcodes, fill_brands, group_offers, parse_size, show_gtin, size_key, unit_price, valid_gtin, words
+from matching import drop_shared_barcodes, fill_brands, group_offers, is_size, parse_size, show_gtin, size_key, unit_price, valid_gtin, words
 from provenance import error_envelope, provenance
 
 SKILL = "nz-pet-baby-prices"
@@ -85,9 +85,8 @@ def size_status(record: dict[str, Any], offers: list[dict[str, Any]], unpriced: 
     """Say what one shop has in the size asked for, not what it has in any size."""
     if record["status"] not in {"ok", "partial", "no_price"}:
         return
-    key = size_key(wanted)
-    priced = sum(size_key(o["pack_size"]) == key for o in offers)
-    without = sum(size_key(o["pack_size"]) == key for o in unpriced)
+    priced = sum(is_size(o["pack_size"], wanted) for o in offers)
+    without = sum(is_size(o["pack_size"], wanted) for o in unpriced)
     unclear = sum(size_key(o["pack_size"]) is None for o in [*offers, *unpriced])
     others = len(offers) + len(unpriced) - priced - without - unclear
     record.update(offers=priced, results_without_price=without)
@@ -147,7 +146,7 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
     warnings = drop_shared_barcodes(offers, left_out)
     size_filter = None
     if wanted_size:
-        same = [o for o in offers if size_key(o["pack_size"]) == size_key(wanted_size)]
+        same = [o for o in offers if is_size(o["pack_size"], wanted_size)]
         unclear = sum(size_key(o["pack_size"]) is None for o in offers)
         size_filter = {"pack_size": wanted_size["text"], "other_sizes_left_out": len(offers) - len(same) - unclear, "unclear_sizes_left_out": unclear}
         for shop, (record, found, others) in zip(chosen, answers):
@@ -175,9 +174,16 @@ def compare(query: str, *, kind: str = "all", names: str | None = None, limit: i
 
 def shop_text(query: str) -> str:
     """The query without its pack size, which shop searches handle badly."""
-    kept = [w for w in query.split() if not parse_size(w)]
-    text = " ".join(kept)
-    return text if words(text) == words(query) else query
+    kept = query.split()
+    for span in (1, 2, 3, 4):  # "8kg", "90 pack", "12 x 85g", "3 x 30 pack"
+        at = 0
+        while at + span <= len(kept):
+            rest = kept[:at] + kept[at + span:]
+            if parse_size(" ".join(kept[at:at + span])) and words(" ".join(rest)) == words(query):
+                kept = rest
+            else:
+                at += 1
+    return " ".join(kept) or query
 
 
 def failure(data: dict[str, Any]) -> tuple[int, str] | None:

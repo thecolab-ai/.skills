@@ -14,7 +14,7 @@ PIECES = r"(?:pack|pk|pcs?|pieces?|count|ct|sheets|wipes|nappies|nappy pants|pan
 BODY_WEIGHT = re.compile(
     rf"{NUMBER}\s*(?:kg)?\s*(?:-|to)\s*{NUMBER}\s*kgs?\b\+?|(?:up to|over|under|from)\s*{NUMBER}\s*kgs?\b|{NUMBER}\s*\+\s*kgs?\b|{NUMBER}\s*kgs?\s*(?:\+|and over|and up|plus\b)"
 )
-LABEL_NUMBER = re.compile(r"\b(size|stage|step)\s*(\d+)\b")
+LABEL_NUMBER = re.compile(r"\b(size|stage|step)(?:\s*[:#=]\s*|-|\s*)(\d+)\b")
 MULTI = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*{NUMBER}\s*{MEASURE}")
 MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)\b(?!\s*(?:kg|g|ml|l)\b)")
 MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:packs\b|{PIECES})")
@@ -34,7 +34,7 @@ LOOSE_MULTIPLIER = re.compile(rf"\b\d+\s*x(?!(?:l|s|large|small)\b)|\bx\s*\d+\b|
                               rf"|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen|twin|double|dual|triple|quad)\s*-?\s*(?:pks?\b|packs?\b|{OUTER_PACK})")
 
 FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
-SAME_WORD = {"canine": "dog", "feline": "cat", "kibble": "dry", "nappie": "nappy", "diaper": "nappy"}
+SAME_WORD = {"canine": "dog", "feline": "cat", "kibble": "dry", "nappie": "nappy", "diaper": "nappy", "gray": "grey"}
 # "food" is left out of a product's identity because shops often omit it, so a search that says "food" is checked with these.
 FOOD = re.compile(r"\b(?:foods?|kibble)\b")
 FOOD_GEAR = re.compile(r"\b(?:bowls?|bins?|containers?|storage|scoops?|mats?|dispens(?:ers?|ing)|feeders?|puzzles?|balls?|lids?|openers?|makers?|processors?|mashers?|spoons?|scales?"
@@ -45,7 +45,7 @@ KIND_WORDS = set().union(*KIND_GROUPS)
 # Two offers that name different words from one of these are different products, even under one barcode.
 VARIANTS = (
     set("beef chicken cod duck fish goat hoki kangaroo lamb liver mackerel pork possum rabbit salmon sardine tuna turkey veal venison".split()),
-    set("beige black blue brown charcoal cream gold gray green grey lilac mint navy orange pink purple red rose sage silver teal white yellow".split()),
+    set("beige black blue brown charcoal cream gold green grey lilac mint navy orange pink purple red rose sage silver teal white yellow".split()),
     set("adult junior kitten newborn puppy senior".split()),
     set("lavender unscented scented fragranced".split()),
     *KIND_GROUPS,
@@ -90,13 +90,13 @@ def _number(value: float) -> str:
     return f"{value:g}"
 
 
-def _size(count: int, amount: float, unit: str, *, clear: bool = True, note: str | None = None) -> dict[str, Any]:
+def _size(count: int, amount: float, unit: str, *, clear: bool = True, note: str | None = None, total_stated: bool = False) -> dict[str, Any]:
     if unit == "each":
         text = f"{count} x {_number(amount)} pack" if count > 1 else f"{_number(amount)} pack"
     else:
         shown, label = (amount / 1000, "kg" if unit == "g" else "L") if amount >= 1000 else (amount, unit)
         text = f"{count} x {_number(shown)} {label}" if count > 1 else f"{_number(shown)} {label}"
-    return {"text": text, "count": count, "amount": amount, "unit": unit, "total": round(count * amount, 3) if clear else None, "clear": clear, "note": note}
+    return {"text": text, "count": count, "amount": amount, "unit": unit, "total": round(count * amount, 3) if clear else None, "clear": clear, "note": note, "total_stated": total_stated}
 
 
 def _plain(*texts: Any) -> str:
@@ -132,7 +132,7 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
         note = "more than one size is stated" if conflict else None
         if not note and LOOSE_MULTIPLIER.search(rest):  # "2 x 12 x 85g": the first number is still there
             note = "it is multiplied more than once, or sold as a bundle, so the number of items is not clear"
-        return _size(count, amount, unit, clear=not note and count > 0 and amount > 0, note=note)
+        return _size(count, amount, unit, clear=not note and count > 0 and amount > 0, note=note, total_stated=(count * amount, unit) in singles or count * amount in counts)
     if singles:
         amount, unit = sorted(singles)[0]
         if len(singles) > 1:
@@ -152,6 +152,14 @@ def size_key(size: dict[str, Any] | None) -> tuple[int, float, str] | None:
     if not size or not size["clear"]:
         return None
     return size["count"], round(size["amount"], 3), size["unit"]
+
+
+def is_size(size: dict[str, Any] | None, wanted: dict[str, Any]) -> bool:
+    """Whether a pack is the size searched for. A listing that says "90 pack (3 x 30 packs)" is also a 90 pack."""
+    key = size_key(size)
+    if key is None or size is None:
+        return False
+    return key == size_key(wanted) or bool(size["total_stated"] and size_key(wanted) == (1, round(size["total"], 3), size["unit"]))
 
 
 def unit_price(price: float | None, size: dict[str, Any] | None, *titles: Any) -> dict[str, Any] | None:

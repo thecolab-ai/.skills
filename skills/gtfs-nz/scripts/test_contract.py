@@ -211,11 +211,48 @@ def regional_checks(source, check):
         finally:
             feed.close()
         untimed_checks(source, check, tmp, weekday, trips)
+        frequency_checks(source, check, tmp, weekday, trips)
         # Daylight saving starts 2026-09-27: 26:30 on the 26th is noon minus 12 h plus 26.5 h.
         check(cli.local_clock(day(2026, 9, 26), 95400).isoformat() == '2026-09-27T03:30:00+13:00' and
               cli.local_clock(day(2026, 9, 27), 28800).isoformat() == '2026-09-27T08:00:00+13:00',
               'daylight saving nights keep GTFS elapsed time')
         daylight_saving_checks(source, check, tmp)
+
+
+def frequency_checks(source, check, tmp, weekday, trips):
+    """Regression: a frequency trip of the day before, or one over before --time, stopped the timed departures being listed."""
+    stop = source['stop_id']
+    def ask(*flags, start='08:00:00', end='09:00:00', runs='20261006', time='00:20:00', pickup='0'):
+        times = [dict(trip_id=trip['trip_id'], pickup_type=kind, drop_off_type='0', stop_sequence=n, stop_id=at, arrival_time=when, departure_time=when)
+                 for trip, kind, rows in ((trips[0], pickup, ((1, 'before', '00:00:00'), (2, stop, time), (3, 'after', '00:40:00'))),
+                                          (trips[1], '0', ((1, stop, '10:00:00'), (2, 'after', '10:30:00')))) for n, at, when in rows]
+        changed = tmp / 'frequency.zip'
+        never = {d: '0' for d in ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')}
+        modified_zip(changed, {'feed_info.txt': None, 'trips.txt': [dict(trips[0], service_id='often'), dict(trips[1], service_id='timed')], 'stop_times.txt': times,
+            'calendar.txt': [dict(weekday, service_id=name, **never) for name in ('often', 'timed')],
+            'frequencies.txt': [dict(trip_id=trips[0]['trip_id'], start_time=start, end_time=end, headway_secs='600', exact_times='0')],
+            'calendar_dates.txt': [dict(service_id=name, date=on, exception_type='1') for name, on in (
+                ('often', runs), ('timed', '20261001'), ('timed', '20261007'), ('timed', '20261231'))]})
+        feed = cli.Feed(changed, 'at', source['retrieved_at'])
+        try:
+            out = cli.departures(feed, args('departures', '--stop', stop, '--date', '2026-10-07', *flags))
+            return out['meta']['total'], ' '.join(out['meta']['warnings'])
+        except cli.GTFSFailure as exc:
+            return exc.code, str(exc)
+        finally:
+            feed.close()
+
+    late = {'start': '23:00:00', 'end': '24:30:00'}
+    for flags in ((), ('--calendar-day',)):
+        total, warnings = ask(*flags)
+        check(total == 1 and 'frequency' in warnings and 'neighbouring' not in warnings, f"the day before's daytime frequency trip blocks nothing {flags}")
+        check(ask(*flags, runs='20261007')[0] == 7 and ask(*flags, '--time', '09:10', runs='20261007')[0] == 7 and
+              ask(*flags, '--time', '09:30', runs='20261007')[0] == 1, f'a frequency trip blocks only while it can still leave here {flags}')
+        check(ask(*flags, runs='20261007', pickup='1')[0] == 1, f'a frequency trip that only sets down blocks nothing {flags}')
+        check(ask(*flags, '--time', '09:30', runs='20261007', time='')[0] == 7, f'a frequency trip with no time here is judged by the whole trip {flags}')
+    total, warnings = ask(**late)
+    check(total == 1 and 'neighbouring service date may leave this stop on 2026-10-07' in warnings, "last night's frequency trips after midnight are named")
+    check(ask('--calendar-day', **late)[0] == 7, "last night's frequency trips after midnight count for the calendar day")
 
 
 def untimed_checks(source, check, tmp, weekday, trips):

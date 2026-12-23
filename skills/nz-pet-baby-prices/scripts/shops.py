@@ -230,9 +230,15 @@ def petstock(s: Search) -> None:
         groups = [c.get("title") for c in product.get("collectionsInfo") or [] if isinstance(c, dict)]
         for v in product["variants"]:
             stock = {True: "in_stock", False: "out_of_stock"}.get(v.get("inStockInNetwork"), "unknown")
-            options = " / ".join(str(o.get("value") or "") for o in v.get("selectedOptions") or [])
+            options = option_text(v.get("selectedOptions") or [], [o.get("value") for o in v.get("selectedOptions") or []])
             s.add(title=product.get("title"), brand=product.get("vendor"), variant=options, price=money(v.get("price")), stock=stock,
                   categories=groups, url=f"{url}-variant-{v['sku']}" if v.get("sku") else url)
+
+
+def option_text(names: list[Any], values: list[Any]) -> str:
+    """Variant options as text. A bare number keeps its option's name: "Size 3", not "3"."""
+    names = [clean(n.get("name") if isinstance(n, dict) else n) for n in names] + [""] * len(values)
+    return " / ".join(f"{name} {value}".strip() if value.isdigit() else value for name, value in zip(names, map(clean, values)) if value)
 
 
 def shopify(s: Search) -> None:
@@ -261,7 +267,9 @@ def shopify(s: Search) -> None:
             raise PageChanged("a product has no variants")
         for v in product["variants"]:
             stock = {True: "in_stock", False: "out_of_stock"}.get(v.get("available"), "unknown")
-            s.add(title=product.get("title"), brand=product.get("vendor"), variant=v.get("title"), price=money(v.get("price"), cents=True), regular=money(v.get("compare_at_price"), cents=True),
+            values = [v.get(f"option{n}") for n in (1, 2, 3)]
+            variant = option_text(product.get("options") or [], values) if any(clean(value).isdigit() for value in values) else v.get("title")
+            s.add(title=product.get("title"), brand=product.get("vendor"), variant=variant, price=money(v.get("price"), cents=True), regular=money(v.get("compare_at_price"), cents=True),
                   stock=stock, barcode=v.get("barcode"), sku=v.get("sku"), categories=[str(product.get("type") or "")], url=f"{url}?variant={v.get('id')}")
 
 

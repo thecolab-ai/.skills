@@ -141,9 +141,19 @@ def test_mismatches() -> None:
         assert same(offer("A", "Acme Pouch", gtin="3182550716888"), offer("B", text, gtin="3182550716888")) is None, text
     assert same(offer("A", "Acme Pad 60x90", gtin="3182550716888"), offer("B", "Acme Pad", gtin="3182550716888")) == "barcode"
     # Regression: a barcode reused for another flavour, colour or stage joined the two.
-    for one, two, basis in (("Lamb Dog 8kg", "Chicken Dog 8kg", None), ("Tub Grey", "Tub Blue", None), ("Nappies Size 2 24 Pack", "Nappies Size 3 24 Pack", None),
+    for one, two, basis in (("Lamb Dog 8kg", "Chicken Dog 8kg", None), ("Tub Grey", "Tub Blue", None), ("Tub Grey", "Tub Gray", "barcode"),
+                            ("Nappies Size 2 24 Pack", "Nappies Size: 3 24 Pack", None), ("Nappies Size-2 24 Pack", "Nappies Size #2 24 Pack", "barcode"), ("Nappies Size 2 24 Pack", "Nappies Size 3 24 Pack", None),
                             ("Puppy Lamb 8kg", "Senior Lamb 8kg", None), ("Lamb Dog 8kg", "Lamb and Beef Dog 8kg", "barcode"), ("Tub Grey", "Tub", "barcode")):
         assert same(offer("A", one, gtin="3182550716888"), offer("B", two, gtin="3182550716888")) == basis, (one, two)
+    assert shops.option_text([{"name": "Size"}, {"name": "Colour"}], ["3", "Grey", None]) == "Size 3 / Grey" and shops.option_text(["Size"], ["8kg"]) == "8kg"
+    # Regression: a search for "90 pack" left out a listing that says "90 Pack (3 x 30 Packs)".
+    for text, query, found in (("90 Pack (3 x 30 Packs)", "90 pack", True), ("90 Pack (3 x 30 Packs)", "3 x 30 pack", True), ("3 x 30 Pack", "90 pack", False),
+                               ("4kg (2 x 2kg Bags)", "4kg", True), ("2 x 2kg Bags", "4kg", False), ("90 Pack", "3 x 30 pack", False)):
+        assert m.is_size(m.parse_size(text), m.parse_size(query)) is found, (text, query)
+    # Regression: "90 pack" was sent to the shops' own search, which then put other products first.
+    for query, text in (("puppy training pads 90 pack", "puppy training pads"), ("whiskas pouch 12 x 85g", "whiskas pouch"), ("acme dog food 8kg", "acme dog food"),
+                        ("nappies size 3 24 pack", "nappies size 3"), ("puppy pads 60 x 90cm 3 x 30 pack", "puppy pads 60 x 90cm"), ("huggies 24 nappies", "huggies 24 nappies")):
+        assert cli.shop_text(query) == text, (query, cli.shop_text(query))
     # Regression: a search for "60x90cm" said "no match" for the same pads listed as "60 x 90cm".
     pads = offer("A", "Acme Puppy Training Pads 60x90cm 25 Pack")
     for text in ("60 x 90cm", "60cm x 90cm", "60cmx90cm", "600mmx900mm", "60 x 90 cm", "600 x 900mm", "600mm x 900mm", "0.6m x 0.9m", "60x90", "60*90cm", "90 x 60cm"):
