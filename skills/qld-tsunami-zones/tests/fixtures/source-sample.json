@@ -1,0 +1,23 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 37,
+      "geometry": null,
+      "properties": {
+        "OBJECTID_1": 37,
+        "LGA_Name": "TOWNSVILLE CITY",
+        "Evac_zone": "Tsunami Evacuation Zone - Townsville",
+        "Source": "State Supplied",
+        "Data_Supplied": "May 2021"
+      }
+    }
+  ]
+}

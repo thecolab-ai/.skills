@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "metas": {
+      "default": {
+        "modified": "2026-07-20T08:11:48+00:00",
+        "license": "CC BY 4.0",
+        "publisher": "Brisbane City Council"
+      }
+    },
+    "fields": [
+      {
+        "name": "option_1",
+        "description": "\"Option\": \"Description\", \n\"Council drop off points\": \"See the published note for the item name\",\n\"Council drop off points/public drop off points\": \"See the published note for the item name\",\n\"Green bin\": \"Place in 240L green waste recycling bin.\",\n\"Free hazardous waste drop-off days\": \"See the published note for the item name\",\n\"Kerbside large item collection\": \"Brisbane City Council collects large unwanted household items that cannot be donated, sold, recycled or are too big to be disposed of in the household general waste or recycling bin. Place acceptable materials for collection on the kerbside in front of your home the weekend before your collection starts. All items must be on the kerb by 6am at the start of the collection period.\",\n\"Must follow proper procedure\": \"See the published note for the item name\",\n\"Other\": \"See the published note for the item name\",\n\"Public drop off points\": \"See the published note for the item name\",\n\"Red bin\": \"Place in 240L general waste bin.\",\n\"Resource recovery centre \u2013 green line\": \"Take to a resource recovery centre and follow the green line to the green waste area. Green waste will require payment or voucher.\u201d,\n\"Resource recovery centre \u2013 red line\": \u201cTake to a resource recovery centre and follow the red line to the general waste area. General waste will require payment or voucher.\u201d,\n\"Resource recovery centre \u2013 yellow line\": \u201cTake to a resource recovery centre and follow the yellow line to the recycling area. Recycling is free if your vehicle is less than 4.5 tonnes combined gross vehicle mass.\n\"Yellow bin\": \"Place in 240/360L recycling bin.\","
+      }
+    ]
+  },
+  "items": [
+    {
+      "index": "1",
+      "item_name": "Aerosol cans (empty)",
+      "item_name_list": "A, Aerosol cans (empty)",
+      "option_1": "Yellow bin",
+      "option_2": null,
+      "option_3": null,
+      "published_note": null,
+      "published_note_url": null
+    },
+    {
+      "index": "3",
+      "item_name": "Aluminium cans",
+      "item_name_list": "A, Aluminium cans",
+      "option_1": "Public drop off points",
+      "option_2": "Yellow bin",
+      "option_3": null,
+      "published_note": "Recycle eligible cans at a container refund point. Council's resource recovery centres are not a container refund point.",
+      "published_note_url": null
+    },
+    {
+      "index": "20",
+      "item_name": "Batteries (household, lithium, rechargeable)",
+      "item_name_list": "B, Batteries (household, lithium, rechargeable)",
+      "option_1": "Resource recovery centre - yellow line",
+      "option_2": "Public drop off points",
+      "option_3": null,
+      "published_note": "DO NOT dispose of batteries in your kerbside bins as this can cause fires in bin collection trucks. Council's resource recovery centres accepts some batteries for free at the recycling facility, follow the yellow lines for correct disposal on site. Remove batteries from devices. Car lithium batteries and large solar batteries are NOT accepted.",
+      "published_note_url": "https://www.brisbane.qld.gov.au/bins-waste-and-recycling/waste-and-recycling-facilities/resource-recovery-centres"
+    },
+    {
+      "index": "21",
+      "item_name": "Batteries (lead acid car, e-bike, e-scooter, rechargeable tools)",
+      "item_name_list": "B, Batteries (lead acid car, e-bike, e-scooter, rechargeable tools)",
+      "option_1": "Resource recovery centre - yellow line",
+      "option_2": "Public drop off points",
+      "option_3": null,
+      "published_note": "DO NOT dispose of batteries in your kerbside bins as this can cause fires in bin collection trucks. Council's resource recovery centres accepts batteries for free at the recycling facility, follow the yellow lines for correct disposal on site. If the battery cannot be removed from the item, it may not be accepted. Lithium car batteries and large solar batteries are NOT accepted.",
+      "published_note_url": "https://www.brisbane.qld.gov.au/bins-waste-and-recycling/waste-and-recycling-facilities/resource-recovery-centres"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "geo_point_2d": {"lon": 143.8548918482, "lat": -37.5621279495},
+    "geo_shape": {"type": "Feature", "geometry": {"coordinates": [143.8548918482, -37.5621279495], "type": "Point"}, "properties": {}},
+    "id": "36296",
+    "payment": "Tap Only",
+    "name": "DV01"
+  },
+  {
+    "geo_point_2d": {"lon": 143.8530016879, "lat": -37.5622390735},
+    "geo_shape": {"type": "Feature", "geometry": {"coordinates": [143.8530016879, -37.5622390735], "type": "Point"}, "properties": {}},
+    "id": "36302",
+    "payment": "Coin and/or Tap",
+    "name": "DW07"
+  }
+]

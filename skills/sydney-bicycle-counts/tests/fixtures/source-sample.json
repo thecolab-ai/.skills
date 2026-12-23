@@ -1,0 +1,129 @@
+[
+  {
+    "objectIdFieldName": "ObjectId2",
+    "fields": [
+      {
+        "name": "SiteID",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "Month",
+        "type": "esriFieldTypeString"
+      },
+      {
+        "name": "Year",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "TotalCount",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "ObjectId2",
+        "type": "esriFieldTypeOID"
+      },
+      {
+        "name": "Time_0600",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "Time_0700",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "Time_0800",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "Time_1600",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "Time_1700",
+        "type": "esriFieldTypeInteger"
+      },
+      {
+        "name": "Time_1800",
+        "type": "esriFieldTypeInteger"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "SiteID": 2,
+          "Month": "October",
+          "Year": 2018,
+          "TotalCount": 752,
+          "ObjectId2": 468,
+          "Time_0600": 30,
+          "Time_0700": 87,
+          "Time_0800": 149,
+          "Time_1600": 95,
+          "Time_1700": 211,
+          "Time_1800": 180
+        }
+      },
+      {
+        "attributes": {
+          "SiteID": 25,
+          "Month": "October ",
+          "Year": 2018,
+          "TotalCount": 40,
+          "ObjectId2": 486,
+          "Time_0600": 5,
+          "Time_0700": 3,
+          "Time_0800": 10,
+          "Time_1600": 4,
+          "Time_1700": 10,
+          "Time_1800": 8
+        }
+      }
+    ]
+  },
+  {
+    "objectIdFieldName": "OBJECTID",
+    "geometryType": "esriGeometryPoint",
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    },
+    "fields": [
+      {
+        "name": "OBJECTID",
+        "type": "esriFieldTypeOID"
+      },
+      {
+        "name": "SiteID",
+        "type": "esriFieldTypeSmallInteger"
+      },
+      {
+        "name": "Intersection",
+        "type": "esriFieldTypeString"
+      }
+    ],
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 2,
+          "SiteID": 2,
+          "Intersection": "Intersection of Castlereagh Street and Goulburn Street"
+        },
+        "geometry": {
+          "x": 151.20860665899602,
+          "y": -33.87827309886843
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 25,
+          "SiteID": 25,
+          "Intersection": "Intersection of Euston Road and Campbell Road"
+        },
+        "geometry": {
+          "x": 151.18472529833383,
+          "y": -33.91533825690282
+        }
+      }
+    ]
+  }
+]

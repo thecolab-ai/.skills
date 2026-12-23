@@ -1,0 +1,7 @@
+{
+  "fixture": "Synthetic offences and amounts using the structure of the public tables",
+  "short": "<thead><tr><th id=\"a\">Offence</th><th id=\"b\">Fine</th></tr></thead>",
+  "header": "<thead><tr><th id=\"a\">Offence</th><th id=\"b\">Fine</th><th id=\"c\"> Demerit points</th></tr></thead>",
+  "row": "<tr><td headers=\"a\">Example&nbsp;offence</td><td headers=\"b\">$1,234</td><td headers=\"c\">7</td></tr>",
+  "short_row": "<tr><td headers=\"a\">Example non-heavy vehicle</td><td headers=\"b\">$1234</td></tr>"
+}

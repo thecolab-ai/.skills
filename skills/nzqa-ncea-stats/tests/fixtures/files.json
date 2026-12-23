@@ -777,5 +777,83 @@
 "14662",
 ""
 ]
+],
+"Level-1-Literacy-and-Numeracy-Attainment-Statistics-National-2025-20260302.csv": [
+[
+"Year Level",
+"Qualification",
+"Academic Year",
+"Typical Level Flag",
+"Cumulative Year Attainment Rate",
+"Current Year Attainment Rate",
+"Cumulative Year Attainment",
+"Current Year Attainment",
+"Total Student Count",
+"Cohort Warning"
+],
+[
+"11",
+"Level 1 Literacy",
+"2025",
+"1",
+"0.79",
+"0.642",
+"55812",
+"45370",
+"70654",
+""
+],
+[
+"11",
+"Level 1 Literacy and Numeracy",
+"2025",
+"1",
+"0.738",
+"0.554",
+"52130",
+"39167",
+"70654",
+""
+],
+[
+"11",
+"Level 1 Numeracy",
+"2025",
+"1",
+"0.784",
+"0.61",
+"55425",
+"43114",
+"70654",
+""
+]
+],
+"Level-1-Literacy-and-Numeracy-Attainment-Statistics-National-Region-2025-20260302.csv": [
+[
+"Year Level",
+"Qualification",
+"Region",
+"Academic Year",
+"Typical Level Flag",
+"Cumulative Year Attainment Rate",
+"Current Year Attainment Rate",
+"Cumulative Year Attainment",
+"Current Year Attainment",
+"Total Student Count",
+"Cohort Warning"
+],
+[
+"13",
+"Level 1 Literacy and Numeracy",
+"Northland",
+"2025",
+"0",
+"0.9",
+"0.042",
+"1294",
+"61",
+"1438",
+""
+]
 ]
 }

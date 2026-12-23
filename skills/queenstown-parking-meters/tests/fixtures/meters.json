@@ -1,0 +1,111 @@
+{
+  "layer": {
+    "editingInfo": {
+      "lastEditDate": 1796032218679,
+      "schemaLastEditDate": 1782956880070,
+      "dataLastEditDate": 1796032218679
+    },
+    "fields": [
+      {
+        "name": "tariff",
+        "alias": "Tariff per hour"
+      }
+    ]
+  },
+  "data": {
+    "features": [
+      {
+        "attributes": {
+          "objectid": 1,
+          "road_id": "BRECON ST (UPPER)",
+          "side": "Left",
+          "carpark_name": "BRECON STREET",
+          "parking_type": "On Street",
+          "asset_status": "In Use",
+          "tariff": 7,
+          "days_of_operation": "Monday to Sunday",
+          "hours_of_operation": "08:00 to 18:00",
+          "max_stay_minutes": 240,
+          "max_stay_hours": 4,
+          "public_hol_free": "True",
+          "chgd_on": "2026-06-30T00:00:00",
+          "EditDate": 1782953267832
+        },
+        "geometry": {
+          "x": 168.6572203065968,
+          "y": -45.03008201834781
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 2,
+          "road_id": "BOUNDARY STREET CARPARK",
+          "side": "Left",
+          "carpark_name": "BOUNDARY STREET CARPARK",
+          "parking_type": "Off Street",
+          "asset_status": "In Use",
+          "tariff": 4,
+          "days_of_operation": "Monday to Sunday",
+          "hours_of_operation": "08:00 to 18:00",
+          "max_stay_minutes": 600,
+          "max_stay_hours": 10,
+          "public_hol_free": "True",
+          "chgd_on": "2026-06-30T00:00:00",
+          "EditDate": 1782953267832
+        },
+        "geometry": {
+          "x": 168.66116640921834,
+          "y": -45.028384570333266
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 9,
+          "road_id": "BRECON ST (UPPER)",
+          "side": "Left",
+          "carpark_name": null,
+          "parking_type": "On Street",
+          "asset_status": "Removed",
+          "tariff": 7,
+          "days_of_operation": "Monday to Sunday",
+          "hours_of_operation": "08:00 to 18:00",
+          "max_stay_minutes": 240,
+          "max_stay_hours": 4,
+          "public_hol_free": "True",
+          "chgd_on": "2026-06-30T00:00:00",
+          "EditDate": 1782953267832
+        },
+        "geometry": {
+          "x": 168.65790159870514,
+          "y": -45.030646907511844
+        }
+      },
+      {
+        "attributes": {
+          "objectid": 42,
+          "road_id": "CHURCH STREET",
+          "side": "Left",
+          "carpark_name": "CHURCH STREET CARPARK",
+          "parking_type": "Off Street",
+          "asset_status": "In Use",
+          "tariff": 8,
+          "days_of_operation": "Monday to Sunday",
+          "hours_of_operation": "00:00 to 00:00",
+          "max_stay_minutes": 800,
+          "max_stay_hours": 13.3,
+          "public_hol_free": "True",
+          "chgd_on": null,
+          "EditDate": 1796032216300
+        },
+        "geometry": {
+          "x": 168.66131202566703,
+          "y": -45.03279673858535
+        }
+      }
+    ],
+    "spatialReference": {
+      "wkid": 4326,
+      "latestWkid": 4326
+    }
+  }
+}

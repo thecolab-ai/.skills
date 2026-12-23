@@ -1,0 +1,102 @@
+{
+  "page": "<h2>Victorian electorates spreadsheet</h2><p><a href=\"/-/media/9554e983d99d47c3b7a70545426a5b42.xlsx\">Victorian electorates spreadsheet</a>&nbsp;(Excel, 276 KB). Updated October 2026.</p></html>",
+  "rows": [
+    {
+      "A": "Victorian Electorates by Locality and Postcode"
+    },
+    {
+      "A": "Count of Electors and Properties (households) for State Enrolled Electors ONLY as at 29 Oct 2026"
+    },
+    {
+      "A": "Locality Name",
+      "B": "Post_x000D_\nCode",
+      "C": "Municipality_x000D_\nName",
+      "D": "Ward_x000D_\nName",
+      "E": "LGA",
+      "F": "District_x000D_\nName",
+      "G": "District_x000D_\nCode",
+      "H": "Region_x000D_\nName",
+      "I": "Region_x000D_\nCode",
+      "J": "Property_x000D_\nCount",
+      "K": "Elector_x000D_\nCount"
+    },
+    {
+      "A": "Abbotsford",
+      "B": "3067",
+      "C": "Yarra City Council",
+      "D": "Boulevard",
+      "E": "51301",
+      "F": "Richmond",
+      "G": "71",
+      "H": "Northern Metropolitan",
+      "I": "3",
+      "J": "651",
+      "K": "578"
+    },
+    {
+      "A": "Abbotsford",
+      "B": "3067",
+      "C": "Yarra City Council",
+      "D": "Langridge",
+      "E": "51304",
+      "F": "Richmond",
+      "G": "71",
+      "H": "Northern Metropolitan",
+      "I": "3",
+      "J": "5096",
+      "K": "6006"
+    },
+    {
+      "A": "Melbourne",
+      "B": "3000",
+      "C": "Melbourne City Council",
+      "D": "Unsubdivided",
+      "E": "50001",
+      "F": "Melbourne",
+      "G": "47",
+      "H": "Northern Metropolitan",
+      "I": "3",
+      "J": "25204",
+      "K": "13039"
+    },
+    {
+      "A": "Melbourne",
+      "B": "3004",
+      "C": "Melbourne City Council",
+      "D": "Unsubdivided",
+      "E": "50001",
+      "F": "Prahran",
+      "G": "69",
+      "H": "Southern Metropolitan",
+      "I": "6",
+      "J": "1509",
+      "K": "1487"
+    },
+    {
+      "A": "Melbourne",
+      "B": "3004",
+      "C": "Port Phillip City Council",
+      "D": "Lakeside",
+      "E": "51105",
+      "F": "Prahran",
+      "G": "69",
+      "H": "Southern Metropolitan",
+      "I": "6",
+      "J": "4969",
+      "K": "4359"
+    },
+    {
+      "A": "Melbourne",
+      "B": "3004",
+      "C": "Port Phillip City Council",
+      "D": "South Melbourne",
+      "E": "51108",
+      "F": "Prahran",
+      "G": "69",
+      "H": "Southern Metropolitan",
+      "I": "6",
+      "J": "1375",
+      "K": "1144"
+    }
+  ]
+}

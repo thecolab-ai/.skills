@@ -113,6 +113,8 @@ def _show(value: object) -> str:
         return f"{value:,}"
     if isinstance(value, float):
         return f"{value:,.2f}".rstrip("0").rstrip(".")
+    if isinstance(value, dict):
+        return "; ".join(f"{key} ({', '.join(items)})" for key, items in value.items())
     if isinstance(value, list):
         return "; ".join(_show(item) for item in value)
     return str(value)

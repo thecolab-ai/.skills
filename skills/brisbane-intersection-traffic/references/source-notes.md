@@ -6,7 +6,7 @@
 - Declared outbound hosts: data.brisbane.qld.gov.au
 - Access mode: public-api
 - Authentication: none
-- Last verified: 2026-10-11
+- Last verified: 2026-12-23
 
 The skill reads two keyless explore v2.1 record endpoints and no other
 Brisbane dataset. Volume rows are real-time SCATS detector readings.
@@ -79,7 +79,7 @@ count.
 
 ## Bounds and robots
 
-Each call is one HTTPS GET with a named User-Agent, a 15-second default
+Each query uses nzfetch with a named User-Agent, a 15-second default
 timeout, and a 256 KiB cap. `--limit` is 1 to 20. The CLI does not send
 offset, does not follow a redirect to another host, and does not request
 export or download paths.
@@ -89,9 +89,17 @@ Googlebot group allows `/api/` except export paths. This client does not
 spoof Googlebot and does not call export or download URLs. It uses the
 published records API for these two CC BY 4.0 datasets only.
 
-`meta.total_count` is a JSON integer from the source. A successful response
-with `total_count` 0 and an empty `results` array is an empty result. A
-non-JSON body, a truncated body, HTTP 400, or a record whose fields do not
-match the documented set is a schema failure. HTTP 429 is rate limiting and
-keeps `Retry-After` when present. HTTP 503 and timeouts are upstream
-failures.
+`meta.total_count` is a JSON integer from the source. A page must
+contain the smaller of this count and the requested limit. No matches for
+a requested site or lane is an input error. A zero count without these
+identifiers is an empty result with a warning. A non-JSON or truncated body
+and HTTP 400 fail verification. HTTP 429 keeps Retry-After when present.
+HTTP 503 and timeouts are upstream failures.
+
+Validate site, lane and signal coordinates locally. Skip unreadable or
+mismatched rows with position, site when known and reason. If none are
+verifiable, return a schema failure. Future timestamps are invalid. The
+30-minute age warning is a client safeguard for real-time volumes. The
+council gives no freshness guarantee here. Paging refers to rows received
+before validation. See signal-sample.json for a real council point
+retrieved on 23 December 2026.

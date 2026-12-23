@@ -1,0 +1,149 @@
+{
+  "mmm": [
+    {
+      "snippet": "The Modified Monash Model provides a remoteness classification of Australia based on ASGS Remoteness Areas. This dataset was published March 2025.",
+      "id": "c582d51d0d604e9aba79c2b6786ef72d",
+      "access": "public",
+      "licenseInfo": "Creative Commons Attribution (CC BY) 4.0 International",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Modified_Monash_Model_2023/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        2,
+        5,
+        6
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "MMM_CODE23"
+        },
+        {
+          "name": "MMM_NAME23"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 2,
+            "MMM_CODE23": "2",
+            "MMM_NAME23": "Regional centres"
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 5,
+            "MMM_CODE23": "5",
+            "MMM_NAME23": "Small rural towns"
+          }
+        },
+        {
+          "attributes": {
+            "OBJECTID": 6,
+            "MMM_CODE23": "6",
+            "MMM_NAME23": "Remote communities"
+          }
+        }
+      ]
+    }
+  ],
+  "phn": [
+    {
+      "snippet": "Australia's 31 Primary Health Networks are independent organisations working to streamline health services - particularly for those at risk of poor health outcomes - and to better coordinate care so people receive the right care, in the right place, at the right time. This dataset was published August 2023.",
+      "id": "4600e31efab349d289f967fa975db296",
+      "access": "public",
+      "licenseInfo": "Creative Commons Attribution (CC BY) 4.0 International",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/Primary_Health_Networks/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        30
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "PHN_CODE"
+        },
+        {
+          "name": "PHN_NAME"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 30,
+            "PHN_CODE": "PHN701",
+            "PHN_NAME": "Northern Territory"
+          }
+        }
+      ]
+    }
+  ],
+  "gp": [
+    {
+      "snippet": "General Practice (GP) Catchments are a custom built geography developed by the Department of Health. This dataset was published June 2023.",
+      "id": "771f5408ed44494fbc09d63a67ea89e7",
+      "access": "public",
+      "licenseInfo": "<p>Creative Commons Attribution (CC BY) 2.5 Australia</p>",
+      "url": "https://services5.arcgis.com/OvOcYIrJnM97ABBA/arcgis/rest/services/GP_Catchments_2023/FeatureServer"
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": [
+        790
+      ]
+    },
+    {
+      "fields": [
+        {
+          "name": "OBJECTID"
+        },
+        {
+          "name": "GPC_CODE23"
+        },
+        {
+          "name": "GPC_NAME23"
+        }
+      ],
+      "features": [
+        {
+          "attributes": {
+            "OBJECTID": 790,
+            "GPC_CODE23": "GP7008",
+            "GPC_NAME23": "Darwin City"
+          }
+        }
+      ]
+    }
+  ],
+  "empty": [
+    {
+      "objectIdFieldName": "OBJECTID",
+      "objectIds": []
+    },
+    {
+      "objectIdFieldName": "OBJECTID",
+      "uniqueIdField": {
+        "name": "OBJECTID",
+        "isSystemMaintained": true
+      },
+      "globalIdFieldName": "",
+      "geometryProperties": {
+        "shapeAreaFieldName": "Shape__Area",
+        "shapeLengthFieldName": "Shape__Length",
+        "units": "esriDecimalDegrees"
+      },
+      "features": []
+    }
+  ]
+}

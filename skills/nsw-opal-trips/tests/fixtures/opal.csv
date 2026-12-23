@@ -1,0 +1,21 @@
+Year_Month,Card_type,Travel_Mode,Trip
+Nov-2026,Adult,bus,5605811.0
+Nov-2026,Adult,ferry,251527.0
+Nov-2026,Adult,light rail,1088355.0
+Nov-2026,Adult,metro,2587524.39
+Nov-2026,Adult,train,8354203.93
+Nov-2026,Child/Youth,bus,511503.0
+Nov-2026,Child/Youth,ferry,49498.0
+Nov-2026,Child/Youth,light rail,91787.0
+Nov-2026,Child/Youth,metro,236650.49
+Nov-2026,Child/Youth,train,527581.7
+Oct-2026,Adult,bus,5899098.0
+Oct-2026,Adult,ferry,296078.0
+Oct-2026,Adult,light rail,1162183.0
+Oct-2026,Adult,metro,2252155.29
+Oct-2026,Adult,train,8760620.65
+Oct-2026,Child/Youth,bus,678341.0
+Oct-2026,Child/Youth,ferry,92453.0
+Oct-2026,Child/Youth,light rail,132769.0
+Oct-2026,Child/Youth,metro,277851.32
+Oct-2026,Child/Youth,train,735127.89

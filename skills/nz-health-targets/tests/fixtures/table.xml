@@ -1,0 +1,10 @@
+<w:tbl xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+<w:tr>
+<w:tc><w:p><w:r><w:t>Quarter</w:t></w:r></w:p></w:tc>
+<w:tc><w:p><w:r><w:t>Result</w:t></w:r></w:p></w:tc>
+</w:tr>
+<w:tr>
+<w:tc><w:p><w:r><w:t>Q1 26/27</w:t></w:r></w:p></w:tc>
+<w:tc><w:p><w:r><w:t>83.9%</w:t></w:r></w:p></w:tc>
+</w:tr>
+</w:tbl>

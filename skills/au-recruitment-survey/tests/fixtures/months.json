@@ -1,0 +1,169 @@
+{
+  "2": [
+    {
+      "A1": "Recruitment Experiences and Outlook Survey - November 2026"
+    },
+    {
+      "A2": "Recruitment rate"
+    },
+    {
+      "A3": "The recruitment rate is the proportion of all employers who are either currently recruiting or who recruited in the previous month."
+    },
+    {
+      "C5": "Region type",
+      "E5": "Business size"
+    },
+    {
+      "A6": "Month",
+      "B6": "All employers",
+      "C6": "Capital Cities",
+      "D6": "Rest of State areas",
+      "E6": "5 to 19 employees",
+      "F6": "20 employees or more"
+    },
+    {
+      "A26": "44562",
+      "B26": "0.42",
+      "C26": "n.p.",
+      "D26": "n.p.",
+      "E26": "n.p.",
+      "F26": "n.p."
+    },
+    {
+      "A74": "46023",
+      "B74": "n.p.",
+      "C74": "n.p.",
+      "D74": "n.p.",
+      "E74": "n.p.",
+      "F74": "n.p."
+    },
+    {
+      "A83": "46296",
+      "B83": "51%",
+      "C83": "48%",
+      "D83": "55%",
+      "E83": "43%",
+      "F83": "72%"
+    },
+    {
+      "A84": "46327",
+      "B84": "0.47",
+      "C84": "0.44",
+      "D84": "0.52",
+      "E84": "0.37",
+      "F84": "0.72"
+    }
+  ],
+  "8": [
+    {
+      "A1": "Recruitment Experiences and Outlook Survey - November 2026"
+    },
+    {
+      "A2": "Recruitment difficulty"
+    },
+    {
+      "A3": "The recruitment difficulty rate is the proportion of recruiting employers who experienced difficulty hiring staff. This indicator focuses on the most recent recruitment round in the previous month."
+    },
+    {
+      "C5": "Region type",
+      "E5": "Business size"
+    },
+    {
+      "C6": "Capital Cities",
+      "D6": "Rest of State areas",
+      "E6": "5 to 19 employees",
+      "F6": "20 employees or more"
+    },
+    {
+      "A7": "Month",
+      "B7": "All recruiting employers"
+    },
+    {
+      "A25": "44562",
+      "B25": "68%*",
+      "C25": "n.p.",
+      "D25": "n.p.",
+      "E25": "n.p.",
+      "F25": "n.p."
+    },
+    {
+      "A73": "46023",
+      "B73": "n.p.",
+      "C73": "n.p.",
+      "D73": "n.p.",
+      "E73": "n.p.",
+      "F73": "n.p."
+    },
+    {
+      "A82": "46296",
+      "B82": "0.48",
+      "C82": "0.46",
+      "D82": "0.51",
+      "E82": "0.55000000000000004",
+      "F82": "0.39"
+    },
+    {
+      "A83": "46327",
+      "B83": "0.45",
+      "C83": "0.45",
+      "D83": "0.46",
+      "E83": "0.48",
+      "F83": "0.43"
+    }
+  ],
+  "11": [
+    {
+      "A1": "Recruitment Experiences and Outlook Survey - November 2026"
+    },
+    {
+      "A2": "Employers expecting to increase staff numbers over the next 3 months"
+    },
+    {
+      "A3": "This measure is the proportion of all employers who expect to increase their staff over the next 3 months."
+    },
+    {
+      "C5": "Region type",
+      "E5": "Business size"
+    },
+    {
+      "A6": "Month",
+      "B6": "All employers",
+      "C6": "Capital Cities",
+      "D6": "Rest of State areas",
+      "E6": "5 to 19 employees",
+      "F6": "20 employees or more"
+    },
+    {
+      "A28": "44562",
+      "B28": "0.21",
+      "C28": "n.p.",
+      "D28": "n.p.",
+      "E28": "n.p.",
+      "F28": "n.p."
+    },
+    {
+      "A76": "46023",
+      "B76": "n.p.",
+      "C76": "n.p.",
+      "D76": "n.p.",
+      "E76": "n.p.",
+      "F76": "n.p."
+    },
+    {
+      "A85": "46296",
+      "B85": "0.17",
+      "C85": "0.17",
+      "D85": "0.19",
+      "E85": "0.17",
+      "F85": "0.2"
+    },
+    {
+      "A86": "46327",
+      "B86": "0.2",
+      "C86": "0.19",
+      "D86": "0.21",
+      "E86": "0.16",
+      "F86": "0.28999999999999998"
+    }
+  ]
+}

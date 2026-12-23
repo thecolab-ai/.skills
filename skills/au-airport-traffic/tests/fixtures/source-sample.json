@@ -1,0 +1,28 @@
+{
+  "html": "<html><span>Release date</span>\n                      <strong>19 November 2026</strong><a class=\"download-item\" href=\"https://www.bitre.gov.au/sites/default/files/documents/Monthly%20airport%20traffic%20data%20for%20top%2020%20airports%20-%20January%202009%20to%20current%20-July%202026.xlsx\"><span class=\"download-item__name\">Monthly airport traffic data for top 20 airports - January 2009 to current - July 2026</span></a></html>",
+  "columns": [
+    "AIRPORT",
+    "Year",
+    "Month",
+    "INBOUND",
+    "OUTBOUND",
+    "TOTAL",
+    "INBOUND",
+    "OUTBOUND",
+    "TOTAL",
+    "INBOUND",
+    "OUTBOUND",
+    "TOTAL"
+  ],
+  "synthetic_counts": [
+    4,
+    2,
+    6,
+    2,
+    1,
+    3,
+    6,
+    3,
+    9
+  ]
+}

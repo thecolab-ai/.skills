@@ -1,0 +1,5 @@
+RN,Pipe,Date Recorded,Time,Measurement(m),Measuring Point,ElevationMeas(m),Remark,Measurement Type,Quality Code,Collection Authority,Private Collector,Project Code,Collection Method,Data Input From,
+123,A,05/11/2026,0930,-5.0,R,105,,ACT,1,,,,M,,
+123,B,14/09/2022,,-3.02,R,106.98,"Note, example",ACT,2,,,,M,,
+123,A,05/11/2026,,,R,105.5,,ACT,,,,,M,,
+123,A,21/06/2026,1200,-6.0,R,104,,ACT,1,,,,M,,

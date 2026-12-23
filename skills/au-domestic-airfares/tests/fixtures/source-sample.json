@@ -1,0 +1,4 @@
+{
+  "html": "<html><span>Release date</span>\n                      <strong>21 December 2026</strong><p>Cheapest available return fares from January 2010 to latest available data.</p><a href=\"/sites/default/files/documents/Fares%20for%20BI%20December%202026.csv\" type=\"text/csv\">Fares for BI December 2026.csv</a></html>",
+  "csv": "Year,Month,YearMonth,Port1,Port2,Route,$Value,$Real\n2010,1,201001,Adelaide,Sydney,Adelaide - Sydney,223,341.999\n2010,2,201002,Adelaide,Sydney,Adelaide - Sydney,264.5,399.456\n2010,2,201002,Sydney,Tamworth,Sydney - Tamworth,143,229.845\n"
+}

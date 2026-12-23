@@ -1,0 +1,53 @@
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <si>
+    <r>
+      <t xml:space="preserve">NSW Fair Trading
+
+Residential Rental Bond Lodgements
+
+</t>
+    </r>
+    <r>
+      <rPr>
+        <sz val="16" />
+        <color theme="1" />
+        <rFont val="Arial" />
+        <family val="2" />
+      </rPr>
+      <t>November  2026</t>
+    </r>
+  </si>
+  <si>
+    <t>Lodgement Date</t>
+  </si>
+  <si>
+    <t>Postcode</t>
+  </si>
+  <si>
+    <t>Dwelling Type</t>
+  </si>
+  <si>
+    <t>Bedrooms</t>
+  </si>
+  <si>
+    <t>Weekly Rent</t>
+  </si>
+  <si>
+    <t>F</t>
+  </si>
+  <si>
+    <t>0</t>
+  </si>
+  <si>
+    <t>550</t>
+  </si>
+  <si>
+    <t>700</t>
+  </si>
+  <si>
+    <t>5</t>
+  </si>
+  <si>
+    <t>U</t>
+  </si>
+</sst>

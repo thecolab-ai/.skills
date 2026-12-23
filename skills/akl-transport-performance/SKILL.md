@@ -1,6 +1,6 @@
 ---
 name: akl-transport-performance
-description: "Query Auckland Transport patronage by mode and route, monthly punctuality and reliability, car park facility inventory with undated availability, and Wellington Metlink daily bus performance. Use for keyless public transport and parking performance comparisons."
+description: "Query Auckland Transport patronage by mode and route, monthly punctuality and reliability, car park facility inventory with undated availability, and Wellington Metlink daily bus performance, cancellations and capacity. Excludes live departures and parking vacancies."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://at.govt.nz/about-us/reports-publications/at-metro-patronage-report/"
   thecolab.allowed_domains: "at.govt.nz,www.metlink.org.nz,services2.arcgis.com"
-  thecolab.last_verified: "2026-10-08"
+  thecolab.last_verified: "2026-12-23"
   thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -61,15 +61,28 @@ python3 skills/akl-transport-performance/scripts/cli.py carparks --inventory --b
 
 Without date filters, AT commands use the newest linked workbook. Patronage date
 bounds and `punctuality --month` search up to four linked AT fiscal-year workbooks,
-newest first. Inspect `meta.coverage_from` and `meta.latest_data`; requested dates
-outside that coverage may return no matches. Metlink uses its current linked daily
-CSV, not the much larger historic archive.
+newest first. Metlink uses its current daily CSV only. Reporting periods are
+New Zealand local dates (Pacific/Auckland). An unknown route in the consulted
+files and selected mode gives exit 2. A known route may have no observation
+on a particular date.
+
+Check `meta.coverage` for patronage, punctuality and Metlink. It counts days or
+months with at least one matching record. Omitted bounds use the consulted
+files' `coverage_from` and `latest_data`. A `complete` range can still have
+missing measures or routes. For `partial` or `unknown`, report the `caveat`
+and never treat gaps as zero.
 
 Downloads use a bounded 24-hour cache under the skill's `.cache/` directory.
 `--max-age 0` forces a refresh for patronage, punctuality and Metlink; `sources`
 and parking inventory always query live. Cached results retain the download's
 original UTC retrieval timestamp. Every network request has a 10-second timeout.
 Errors are structured JSON with stable exit codes when `--json` is supplied.
+
+[AT copyright terms](https://at.govt.nz/about-us/about-this-site/terms-conditions/copyright-statement)
+allow a personal, non-commercial download and require accurate, attributed
+reproduction. [Metlink](https://www.metlink.org.nz/about-us/performance-of-our-network)
+states no reuse licence on the data page. AT robots.txt disallows automated
+access to the city vacancy path. Check that your use is allowed.
 
 Read [references/source-notes.md](references/source-notes.md) for source URLs,
 reuse terms, measure definitions and coverage limits. Run

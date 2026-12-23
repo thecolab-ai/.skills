@@ -1,0 +1,6 @@
+UniqueId,ReportingPeriodId,ReportingPeriod,ReportingPeriodStartDate,ReportingPeriodEndDate,OfficeCode,Electorate,FullNameWithTitle,Surname,Role,HighLevelCategory,Amount
+00000000002609000001,2026Q03,Jul-Sep 2026,2026-07-01,2026-09-30,EXAA,SAMPLE,Member A,Example,Parliamentarian,Office Administration,13.01
+00000000002609000002,2026Q03,Jul-Sep 2026,2026-07-01,2026-09-30,EXAA,SAMPLE,Member A MP,Example,Parliamentarian,Office Administration,-0.02
+00000000002609000003,2026Q03,Jul-Sep 2026,2026-07-01,2026-09-30,EXAA,SAMPLE,Member A MP,Example,Parliamentarian,Employee Travel,105.30
+00000000002609000004,2026Q03,Jul-Sep 2026,2026-07-01,2026-09-30,EXAB,SAMPLE,Member B,Other,Parliamentarian,Office Facilities,279.48
+00000000002609000005,2026Q03,Jul-Sep 2026,2026-07-01,2026-09-30,EXAA,,Member A,Example,Post Retirement Traveller,Scheduled Commercial Transport,90.01

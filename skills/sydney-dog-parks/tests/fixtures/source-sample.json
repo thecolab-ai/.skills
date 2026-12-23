@@ -1,0 +1,60 @@
+{
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "OBJECTID": 1,
+        "Street": "Ithaca Road",
+        "Suburb": "Elizabeth Bay",
+        "Postcode": 2011,
+        "Agency": "City of Sydney",
+        "ParkName": "Beare Park",
+        "OffLeashTime": "between 4:30pm and 9:30am",
+        "ProhibitedAreas": "Playground",
+        "OffLeashDescription": "Dog off-leash allowed between 4:30pm and 9:30am seven days a week."
+      },
+      "geometry": {
+        "x": 151.2294954268217,
+        "y": -33.87054731767009
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 5,
+        "Street": "26 Rothschild Avenue",
+        "Suburb": "Roseberry",
+        "Postcode": 2018,
+        "Agency": "City of Sydney",
+        "ParkName": "Sweetacres Park",
+        "OffLeashTime": "At all times",
+        "ProhibitedAreas": "Playground and barbecue area",
+        "OffLeashDescription": "Dog off-leash allowed at all times. Not allowed in playground and barbecue area."
+      },
+      "geometry": {
+        "x": 151.2050752040987,
+        "y": -33.91303418288748
+      }
+    },
+    {
+      "attributes": {
+        "OBJECTID": 23,
+        "Street": "Harcourt Parade and Gardeners Road",
+        "Suburb": "Rosebery",
+        "Postcode": 2018,
+        "Agency": "City of Sydney",
+        "ParkName": "Southern Cross Drive Reserve",
+        "OffLeashTime": "At all times",
+        "ProhibitedAreas": "",
+        "OffLeashDescription": "Dog off-leash allowed at all times."
+      },
+      "geometry": {
+        "x": 151.21151287654644,
+        "y": -33.922329682918544
+      }
+    }
+  ],
+  "geometryType": "esriGeometryPoint"
+}

@@ -10,6 +10,7 @@ on scraped data for correctness.
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import html
 import json
 import re
@@ -29,6 +30,9 @@ DISCLAIMER = (
 )
 
 BASE = "https://www.ird.govt.nz"
+SNAPSHOT = "2026-12-23T10:29:24Z"
+IR271 = "https://www.ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir200---ir299/ir271/ir271-2026.pdf"
+IWTC_RELEASE = "https://www.taxpolicy.ird.govt.nz/-/media/project/ir/tp/publications/2026/iwtc.pdf"
 SOURCES = {
     "working-for-families": f"{BASE}/working-for-families",
     "family-tax-credit": f"{BASE}/working-for-families/types/family-tax-credit",
@@ -44,10 +48,10 @@ DATA: dict[int, dict[str, Any]] = {
     2026: {
         "tax_year": 2026,
         "period": "1 Apr 2025 to 31 Mar 2026",
-        "status": "historical_current_source_context",
+        "status": "historical",
         "thresholds": {
-            "wff_family_income_abatement_threshold": {"amount": 44900, "unit": "annual NZD"},
-            "wff_abatement_rate": {"rate": 0.275, "description": "27.5 cents per dollar over threshold"},
+            "wff_family_income_abatement_threshold": {"amount": 42700, "unit": "annual NZD"},
+            "wff_abatement_rate": {"rate": 0.27, "description": "27 cents per dollar over threshold"},
             "best_start_income_threshold": {"amount": 79000, "unit": "annual NZD", "applies": "years 2 and 3; first year not income-tested for children born before 1 Apr 2026"},
             "best_start_abatement_rate": {"rate": 0.21, "description": "21 cents per dollar over threshold"},
         },
@@ -55,8 +59,8 @@ DATA: dict[int, dict[str, Any]] = {
             "family-tax-credit": {
                 "name": "Family tax credit",
                 "amounts": [
-                    {"family_situation": "eldest dependent child", "annual": 7921, "weekly": 152},
-                    {"family_situation": "each other dependent child", "annual": 6454, "weekly": 124},
+                    {"family_situation": "eldest dependent child", "annual": 7524, "weekly": 144},
+                    {"family_situation": "each other dependent child", "annual": 6130, "weekly": 117},
                 ],
                 "eligibility_summary": "For families with dependent children; full amount when family income is at or below the WFF threshold, then abated.",
                 "source": SOURCES["family-tax-credit"],
@@ -78,7 +82,7 @@ DATA: dict[int, dict[str, Any]] = {
             },
             "mftc": {
                 "name": "Minimum family tax credit",
-                "amounts": [{"family_situation": "minimum after-tax family income", "annual": 36604, "weekly": 703}],
+                "amounts": [{"family_situation": "minimum after-tax family income", "annual": 35316, "weekly": 679}],
                 "eligibility_summary": "Tops up qualifying working families to a minimum after-tax income. Requires minimum weekly work hours and net family income below the limit.",
                 "source": SOURCES["mftc"],
             },
@@ -87,7 +91,7 @@ DATA: dict[int, dict[str, Any]] = {
     2027: {
         "tax_year": 2027,
         "period": "1 Apr 2026 to 31 Mar 2027",
-        "status": "current_from_ird_pages_seen_2026",
+        "status": "published_schedule",
         "thresholds": {
             "wff_family_income_abatement_threshold": {"amount": 44900, "unit": "annual NZD"},
             "wff_abatement_rate": {"rate": 0.275, "description": "27.5 cents per dollar over threshold"},
@@ -107,7 +111,7 @@ DATA: dict[int, dict[str, Any]] = {
             "in-work": {
                 "name": "In-work tax credit",
                 "amounts": [
-                    {"family_situation": "1 to 3 children", "annual": 7670, "weekly": 147, "note": "Temporary increase from 1 Apr 2026; IRD says it may reduce if petrol drops below $3/litre and returns after 31 Mar 2027."},
+                    {"family_situation": "1 to 3 children", "annual": 7670, "weekly": 147, "note": "Temporary maximum from 1 Apr 2026 through 31 Mar 2027. May revert to $97 weekly ($5,070 annual) earlier if 91 petrol is below $3/litre for four consecutive weeks. Early expiry not checked."},
                     {"family_situation": "each child after first 3", "annual": 780, "weekly": 15},
                 ],
                 "eligibility_summary": "For families receiving income from paid work. Passive income only does not qualify; abatement may apply after family tax credit.",
@@ -181,10 +185,14 @@ def fetch_text(url: str, timeout: int) -> str:
 def page_probe(url: str, timeout: int) -> dict[str, Any]:
     try:
         raw = fetch_text(url, timeout)
+    except nzfetch.RateLimited as e:
+        return {"url": url, "available": False, "error": "rate_limited", "retry_after": e.retry_after, "detail": str(e)[:160]}
     except (nzfetch.FetchError, TimeoutError, OSError) as e:
         return {"url": url, "available": False, "error": "upstream_unavailable", "detail": str(e)[:160]}
     txt = html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)[\s\S]*?</\1>", " ", raw, flags=re.I)))
     txt = re.sub(r"\s+", " ", txt).strip()
+    if not txt:
+        return {"url": url, "available": False, "error": "empty_page"}
     m = re.search(r"Last updated:\s*(.*?)(?:\s*(?:Jump back|Print)\b|$)", txt, flags=re.I)
     last_updated = (m.group(1).strip() or None) if m else None
     return {"url": url, "available": True, "last_updated": last_updated, "text_sample": txt[:240]}
@@ -193,9 +201,22 @@ def page_probe(url: str, timeout: int) -> dict[str, Any]:
 def envelope(data: Any, *, sources: list[str] | None = None, timeout: int = DEFAULT_TIMEOUT, probe: bool = False) -> dict[str, Any]:
     out = {"ok": True, "disclaimer": DISCLAIMER, "data": data}
     if sources:
+        historical = data.get("tax_year") == 2026
+        out["meta"] = {
+            "publisher": "Inland Revenue",
+            "licence": "Crown copyright, CC BY 4.0",
+            "source_url": IR271 if historical else sources[0],
+            "retrieved_at": SNAPSHOT,
+            "latest_data": data.get("period", "FamilyBoost quarters ending after 1 Jul 2025"),
+            "units": "NZD, rates as fractions",
+            "coverage": "Built-in schedule. Probes check current pages only and do not update or verify rates.",
+        }
+        if historical:
+            out["meta"]["policy_release"] = IWTC_RELEASE
         out["sources"] = sources
         if probe:
             out["source_checks"] = [page_probe(u, timeout) for u in sources]
+            out["probed_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     return out
 
 
@@ -209,6 +230,11 @@ def emit(obj: Any, as_json: bool) -> None:
 def print_human(obj: Any) -> None:
     if isinstance(obj, dict) and "data" in obj:
         print(DISCLAIMER)
+        if meta := obj.get("meta"):
+            print(f"Inland Revenue ({meta['licence']}), retrieved {meta['retrieved_at']}, {meta['units']}")
+            print(meta["coverage"])
+            if "policy_release" in meta:
+                print(meta["source_url"], meta["policy_release"], sep="\n")
         print()
         data = obj["data"]
         if isinstance(data, dict):
@@ -237,11 +263,13 @@ def print_human(obj: Any) -> None:
                     print(f"- {p}")
                 print("Eligibility: " + "; ".join(data.get("eligibility_summary", [])))
         if obj.get("sources"):
-            print("\nSources:")
+            print("\nCurrent IRD pages:")
             for s in obj["sources"]:
                 print(f"- {s}")
         if obj.get("source_checks"):
             print("\nSource checks:")
+            if "probed_at" in obj:
+                print(obj["probed_at"])
             for check in obj["source_checks"]:
                 if check.get("available"):
                     updated = check.get("last_updated") or "unknown"
@@ -281,7 +309,10 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     fb = sub.add_parser("familyboost", help="FamilyBoost rates, caps, abatement, and eligibility")
     fb.add_argument("--probe", action="store_true")
     fb.add_argument("--json", action="store_true")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.timeout <= 0:
+        p.error("--timeout must be positive")
+    return args
 
 
 def get_year(year: int) -> dict[str, Any]:
@@ -305,7 +336,7 @@ def main(argv: list[str] | None = None) -> int:
             data = get_year(args.year)
             slug = ALIASES[args.slug]
             credit = dict(data["credits"][slug])
-            credit.update({"slug": slug, "tax_year": args.year, "thresholds": data["thresholds"]})
+            credit.update({"slug": slug, "tax_year": args.year, "period": data["period"], "thresholds": data["thresholds"]})
             emit(envelope(credit, sources=[credit["source"]], timeout=args.timeout, probe=args.probe), args.json)
         elif args.cmd == "familyboost":
             emit(envelope(FAMILYBOOST, sources=[FAMILYBOOST["source"], FAMILYBOOST["eligibility_source"]], timeout=args.timeout, probe=args.probe), args.json)

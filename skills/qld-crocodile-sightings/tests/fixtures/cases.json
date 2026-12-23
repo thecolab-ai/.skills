@@ -1,0 +1,15 @@
+{
+  "geometryType":"esriGeometryPoint", "spatialReference":{"wkid":4326,"latestWkid":4326},
+  "fields":[
+    {"name":"what_was_observed","type":"esriFieldTypeString"},
+    {"name":"sighttime","type":"esriFieldTypeDate"},
+    {"name":"species","type":"esriFieldTypeString"},
+    {"name":"sightingid","type":"esriFieldTypeString"},
+    {"name":"lga","type":"esriFieldTypeString"},
+    {"name":"publicstatus","type":"esriFieldTypeString"}
+  ],
+  "features":[
+    {"attributes":{"what_was_observed":"Tracks","sighttime":1789702860000,"species":"","sightingid":"EXAMPLE1","lga":"Example City","publicstatus":"No Further Action"},"geometry":{"x":146.1,"y":-17.9}},
+    {"attributes":{"what_was_observed":"Crocodile","sighttime":1797930000000,"species":"Estuarine","sightingid":"EXAMPLE2","lga":"Sample Regional","publicstatus":"Under Investigation"},"geometry":{"x":145.7,"y":-16.8}}
+  ]
+}

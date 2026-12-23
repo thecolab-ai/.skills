@@ -1,0 +1,122 @@
+{
+  "metadata": {
+    "title": "Council Cabs schedule",
+    "license": "CC BY 4.0",
+    "publisher": "Brisbane City Council",
+    "modified": "2025-10-17T05:43:11+00:00",
+    "attributions": [
+      "© Brisbane City Council 2025"
+    ],
+    "records_count": 462
+  },
+  "rows": [
+    {
+      "suburb": "Bardon",
+      "notes": null,
+      "destination": "Indooroopilly Shopping Centre",
+      "day": "First Friday of month",
+      "one_way_fare_in_dollars": 2.0,
+      "suburb_list": "B, Bardon",
+      "destination_list": "I, Indooroopilly Shopping Centre"
+    },
+    {
+      "suburb": "Mansfield",
+      "notes": "north of Wecker Road",
+      "destination": "Westfield Carindale",
+      "day": "Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "M, Mansfield",
+      "destination_list": "W, Westfield Carindale"
+    },
+    {
+      "suburb": "Mansfield",
+      "notes": "south of Wecker Road",
+      "destination": "Mt Gravatt Plaza",
+      "day": "Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "M, Mansfield",
+      "destination_list": "M, Mt Gravatt Plaza"
+    },
+    {
+      "suburb": "Mansfield",
+      "notes": "south of Wecker Road",
+      "destination": "Westfield Mt Gravatt",
+      "day": "First Friday of month",
+      "one_way_fare_in_dollars": 2.0,
+      "suburb_list": "M, Mansfield",
+      "destination_list": "W, Westfield Mt Gravatt"
+    },
+    {
+      "suburb": "Nundah",
+      "notes": null,
+      "destination": "Nundah Village",
+      "day": "Tuesday and Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "N, Nundah",
+      "destination_list": "N, Nundah Village"
+    },
+    {
+      "suburb": "Nundah",
+      "notes": null,
+      "destination": "Westfield Chermside",
+      "day": "Tuesday and Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "N, Nundah",
+      "destination_list": "W, Westfield Chermside"
+    },
+    {
+      "suburb": "Toombul",
+      "notes": "See Nundah",
+      "destination": null,
+      "day": null,
+      "one_way_fare_in_dollars": null,
+      "suburb_list": "T, Toombul",
+      "destination_list": ","
+    },
+    {
+      "suburb": "St Lucia",
+      "notes": "except University of Queensland",
+      "destination": "Toowong Village",
+      "day": "Tuesday and Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "S, St Lucia",
+      "destination_list": "T, Toowong Village"
+    },
+    {
+      "suburb": "Bardon",
+      "notes": null,
+      "destination": "Brookside Shopping Centre",
+      "day": "Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "B, Bardon",
+      "destination_list": "B, Brookside Shopping Centre"
+    },
+    {
+      "suburb": "Bardon",
+      "notes": null,
+      "destination": "Paddington Central Shopping Centre",
+      "day": "Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "B, Bardon",
+      "destination_list": "P, Paddington Central Shopping Centre"
+    },
+    {
+      "suburb": "Mansfield",
+      "notes": "north of Wecker Road",
+      "destination": "Cannon Hill Kmart Plaza",
+      "day": "Thursday",
+      "one_way_fare_in_dollars": 2.0,
+      "suburb_list": "M, Mansfield",
+      "destination_list": "C, Cannon Hill Kmart Plaza"
+    },
+    {
+      "suburb": "Nundah",
+      "notes": null,
+      "destination": "Lutwyche Shopping Centre",
+      "day": "Tuesday and Thursday",
+      "one_way_fare_in_dollars": 1.5,
+      "suburb_list": "N, Nundah",
+      "destination_list": "L, Lutwyche Shopping Centre"
+    }
+  ]
+}

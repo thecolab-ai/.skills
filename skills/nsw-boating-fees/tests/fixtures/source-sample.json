@@ -1,0 +1,100 @@
+{
+  "licences": [
+    ["1-year licence (age 16 and above)", "$82", "$260"],
+    ["1-year concession licence or licence for people under the age of 16", "$41", "$130"],
+    ["3-year licence (age 16 and above)", "$233", "$701"],
+    ["3-year concession licence or licence for people under the age of 16", "$117", "$351"],
+    ["5-year licence (age 16 and above)", "$372", "$1,104"],
+    ["5-year concession licence or licence for people under the age of 16", "$186", "$552"],
+    ["10-year licence (age 16 and above)", "$720", "$2,077"],
+    ["10-year concession licence or licence for people under the age of 16", "$360", "$1,039"],
+    ["Replacement licence", "$25", "$25"]
+  ],
+  "tests": [
+    ["Boat Licence Knowledge Test", "$44"],
+    ["Boat Licence Knowledge Test and Personal Watercraft (PWC) Knowledge Test", "$66 (combined fee for both tests)"],
+    ["Personal Watercraft (PWC) Knowledge Test only (when upgrading to PWC licence)", "$22"]
+  ],
+  "length": [
+    ["Up to 3.00m", "$94", "$46"],
+    ["3.01 - 3.50m", "$109", "$54"],
+    ["3.51 - 4.00m", "$124", "$61"],
+    ["4.01 - 4.50m", "$139", "$69"],
+    ["4.51 - 5.00m", "$154", "$76"],
+    ["5.01 - 5.50m", "$169", "$84"],
+    ["5.51 - 6.00m", "$184", "$91"],
+    ["6.01 - 6.50m", "$199", "$99"],
+    ["6.51 - 7.00m", "$231", "$114"],
+    ["7.01 - 7.50m", "$247", "$122"],
+    ["7.51 - 8.00m", "$263", "$130"],
+    ["8.01 - 8.50m", "$279", "$138"],
+    ["8.51 - 9.00m", "$295", "$146"],
+    ["9.01 - 9.50m", "$311", "$154"],
+    ["9.51 - 10.00m", "$327", "$162"],
+    ["10.01 - 10.50m", "$352", "$175"],
+    ["10.51 - 11.00m", "$368", "$183"],
+    ["11.01 - 11.50m", "$384", "$191"],
+    ["11.51 - 12.00m", "$400", "$199"],
+    ["12.01 - 12.50m", "$416", "$207"],
+    ["12.51 - 13.00m", "$432", "$215"],
+    ["13.01 - 13.50m", "$448", "$223"],
+    ["13.51 - 14.00m", "$464", "$231"],
+    ["14.01 - 14.50m", "$503", "$250"],
+    ["14.51 - 15.00m", "$520", "$259"],
+    ["15.01 - 15.50m", "$537", "$267"],
+    ["15.51 - 16.00m", "$554", "$276"],
+    ["16.01 - 16.50m", "$571", "$284"],
+    ["16.51 - 17.00m", "$588", "$293"],
+    ["17.01 - 17.50m", "$605", "$301"],
+    ["17.51 - 18.00m", "$622", "$310"],
+    ["18.01 - 18.50m", "$639", "$318"],
+    ["18.51 - 19.00m", "$656", "$327"],
+    ["19.01 - 19.50m", "$673", "$335"],
+    ["19.51 - 20.00m", "$690", "$344"],
+    ["20.01 - 20.50m", "$707", "$352"],
+    ["20.51 - 21.00m", "$724", "$361"],
+    ["21.01 - 21.50m", "$741", "$369"],
+    ["21.51 - 22.00m", "$758", "$378"],
+    ["22.01 - 22.50m", "$775", "$386"],
+    ["22.51 - 23.00m", "$792", "$395"],
+    ["23.01 - 23.50m", "$809", "$403"],
+    ["23.51 - 24.00m", "$826", "$412"],
+    ["24.01 - 24.50m", "$843", "$420"],
+    ["24.51 - 25.00m", "$860", "$429"],
+    ["25.01- 25.50m", "$877", "$437"],
+    ["25.51- 26.00m", "$894", "$446"],
+    ["26.01- 26.50m", "$911", "$454"],
+    ["26.51- 27.00m", "$928", "$463"],
+    ["27.01- 27.50m", "$945", "$471"],
+    ["27.51 - 28.00m", "$962", "$480"],
+    ["28.01- 28.50m", "$979", "$488"],
+    ["28.51- 29.00m", "$996", "$497"],
+    ["29.01- 29.50m", "$1,013", "$505"],
+    ["29.51- 30.00m", "$1,030", "$514"],
+    ["30.01- 30.50m", "$1,047", "$522"],
+    ["Maximum fee", "$1,064", "$531"]
+  ],
+  "type": [
+    ["PWC", "$512", "$256"],
+    ["Barge - Unpowered", "$108", "$108"]
+  ],
+  "transfer": [
+    ["Transfer of vessel registration other than to a dealer (provided vessel has current registration status)", "$41"],
+    ["Transfer of vessel registration to a dealer in vessels for sale", "$24"]
+  ],
+  "personalised": [
+    ["Personalised registration", "$236"],
+    ["Reserve personalised registration (for example, to transfer your personalised registration to another vessel)", "$34"]
+  ],
+  "certificate": [
+    ["Replacement certificate", "$25"]
+  ],
+  "boatcode": [
+    ["Affix new HIN", "$113 (incl GST)"],
+    ["HIN verification", "$113 (incl GST)"],
+    ["New Agent Establishment Fee", "$1,618"],
+    ["HIN Plates – set of 20", "$190"],
+    ["HIN Certificates – pad of 50", "$42"],
+    ["Transfer of Boatcode Agency", "$425"]
+  ]
+}

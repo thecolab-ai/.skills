@@ -1,0 +1,61 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "mooring_number": "AI - 10",
+        "location": "Sandy Island",
+        "island_group": "Easter Group",
+        "depth_metres": 14.0,
+        "vessel_size_metres": 25.0
+      },
+      "geometry": {
+        "x": 113.7796166672407,
+        "y": -28.69978333286818
+      }
+    },
+    {
+      "attributes": {
+        "mooring_number": "AI - 14",
+        "location": "North Island (Zig-Zag)",
+        "island_group": "North Island",
+        "depth_metres": 12.0,
+        "vessel_size_metres": 25.0
+      },
+      "geometry": {
+        "x": 113.6051166673945,
+        "y": -28.328516666848387
+      }
+    },
+    {
+      "attributes": {
+        "mooring_number": "AI - 47",
+        "location": "White Bank",
+        "island_group": "Easter Group",
+        "depth_metres": 10.0,
+        "vessel_size_metres": 25.0
+      },
+      "geometry": {
+        "x": 113.77574999959748,
+        "y": -28.69850000041534
+      }
+    },
+    {
+      "attributes": {
+        "mooring_number": "AI - 50",
+        "location": "Gunn Island",
+        "island_group": "Southern Group",
+        "depth_metres": 3.2,
+        "vessel_size_metres": 15.0
+      },
+      "geometry": {
+        "x": 113.86473333260497,
+        "y": -28.88767333401131
+      }
+    }
+  ]
+}

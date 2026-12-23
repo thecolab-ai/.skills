@@ -49,6 +49,26 @@ def test_rates_json() -> None:
     assert any("ird.govt.nz" in s for s in data["sources"])
 
 
+def test_historical_rates() -> None:
+    expected = json.loads((ROOT / "tests/fixtures/ird-2026.json").read_text())
+    payload = assert_json(run("rates", "--year", "2026", "--json"))
+    data = payload["data"]
+    assert data["period"] == f"{expected['from']} to {expected['to']}"
+    limits = data["thresholds"]
+    threshold = limits["wff_family_income_abatement_threshold"]["amount"]
+    assert threshold == expected["threshold"], f"2026 threshold {threshold}, expected 42700"
+    assert limits["wff_abatement_rate"]["rate"] == expected["abatement"]
+    credits = data["credits"]
+    for unit in ("annual", "weekly"):
+        assert [row[unit] for row in credits["family-tax-credit"]["amounts"]] == expected[f"family_credit_{unit}"]
+        assert credits["mftc"]["amounts"][0][unit] == expected[f"minimum_after_tax_{unit}"]
+    for args in (("thresholds",), ("credit", "get", "mftc")):
+        result = assert_json(run(*args, "--year", "2026", "--json"))
+        assert result["data"]["thresholds"] == limits
+        assert result["meta"]["source_url"].endswith("ir271-2026.pdf")
+        assert result["meta"]["retrieved_at"].endswith("Z")
+
+
 def test_credit_alias_json() -> None:
     data = assert_json(run("credit", "get", "best-start", "--year", "2027", "--json"))
     assert data["data"]["slug"] == "best-start"
@@ -103,6 +123,7 @@ def main() -> int:
     tests = [
         ("contract", test_help),
         ("fixture", test_rates_json),
+        ("fixture", test_historical_rates),
         ("contract", test_credit_alias_json),
         ("contract", test_familyboost_json),
         ("contract", test_unknown_year_clean_error),

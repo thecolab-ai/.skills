@@ -1,0 +1,8 @@
+[
+  {"type":"FeatureCollection","features":[
+    {"type":"Feature","properties":{"OBJECTID":1,"Roadname":"Test Road","STATUS":"Roadworks","StartDate":1782907200000,"EndDate":1796083200000,"SectionOfRoad":"RP 1","Description":"Sample work"},"geometry":{"type":"Point","coordinates":[176.8,-39.6]}}
+  ]},
+  {"type":"FeatureCollection","features":[
+    {"type":"Feature","properties":{"OBJECTID":1,"Roadname":"Test Road","STATUS":"Roadworks","StartDate":1782907200000,"EndDate":1796169600000},"geometry":{"type":"LineString","coordinates":[[176.8,-39.6],[176.81,-39.61]]}}
+  ]}
+]

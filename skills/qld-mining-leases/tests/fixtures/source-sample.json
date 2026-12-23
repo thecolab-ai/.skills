@@ -1,0 +1,168 @@
+[
+  {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": 2233,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                139.43786029300009,
+                -20.695753758375506
+              ],
+              [
+                139.43543185400006,
+                -20.745848648374288
+              ],
+              [
+                139.42544152000005,
+                -20.745091201374294
+              ],
+              [
+                139.43786029300009,
+                -20.695753758375506
+              ]
+            ]
+          ]
+        },
+        "properties": {
+          "objectid": 2233,
+          "permitnumber": 100336,
+          "displayname": "ML 100336",
+          "permitstatus": "Application",
+          "permitstate": "None",
+          "lodgedate": 1669365000000,
+          "approvedate": null,
+          "expirydate": null,
+          "permitminerals": "",
+          "shapeareahectares": 807.2
+        }
+      },
+      {
+        "type": "Feature",
+        "id": 2234,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                139.43421771900012,
+                -20.79741531137299
+              ],
+              [
+                139.43421300300008,
+                -20.801411081372905
+              ],
+              [
+                139.441677055,
+                -20.801556659372903
+              ],
+              [
+                139.43421771900012,
+                -20.79741531137299
+              ]
+            ]
+          ]
+        },
+        "properties": {
+          "objectid": 2234,
+          "permitnumber": 100338,
+          "displayname": "ML 100338",
+          "permitstatus": "Application",
+          "permitstate": "None",
+          "lodgedate": 1669378356000,
+          "approvedate": null,
+          "expirydate": null,
+          "permitminerals": "",
+          "shapeareahectares": 33.64
+        }
+      },
+      {
+        "type": "Feature",
+        "id": 2235,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                139.4105480830001,
+                -20.773594032373563
+              ],
+              [
+                139.41029750200005,
+                -20.78212743937337
+              ],
+              [
+                139.41409816500004,
+                -20.782243819373388
+              ],
+              [
+                139.4105480830001,
+                -20.773594032373563
+              ]
+            ]
+          ]
+        },
+        "properties": {
+          "objectid": 2235,
+          "permitnumber": 100337,
+          "displayname": "ML 100337",
+          "permitstatus": "Application",
+          "permitstate": "None",
+          "lodgedate": 1669387507000,
+          "approvedate": null,
+          "expirydate": null,
+          "permitminerals": "",
+          "shapeareahectares": 38.48
+        }
+      }
+    ]
+  },
+  {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": 360,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                139.43499982800006,
+                -20.526771195379713
+              ],
+              [
+                139.43499964500006,
+                -20.526777249379684
+              ],
+              [
+                139.43409807900002,
+                -20.556430637378934
+              ],
+              [
+                139.43499982800006,
+                -20.526771195379713
+              ]
+            ]
+          ]
+        },
+        "properties": {
+          "objectid": 360,
+          "permitnumber": 8058,
+          "displayname": "ML 8058",
+          "permitstatus": "Granted",
+          "permitstate": "None",
+          "lodgedate": 528940800000,
+          "approvedate": 532224000000,
+          "expirydate": 2111616000000,
+          "permitminerals": "CU,PB,ZN,CY,SI,AG",
+          "shapeareahectares": 32000
+        }
+      }
+    ]
+  }
+]

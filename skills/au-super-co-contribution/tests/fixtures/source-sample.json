@@ -1,0 +1,31 @@
+{
+  "stamp": "<strong>Last updated </strong>27 April 2026",
+  "header": "<table> <caption>Table 25: Co-contribution income thresholds</caption> <tbody> <tr> <th> <p>Year</p> </th> <th class=\"alignCentre\"> <p>Maximum entitlement</p> </th> <th class=\"alignCentre\"> <p>Lower income threshold</p> </th> <th class=\"alignCentre\"> <p>Higher income threshold</p> </th> </tr>",
+  "rows": [
+    "<tr><td>2026&ndash;27</td><td>$500</td><td>$49,293</td><td>$64,293</td></tr>",
+    "<tr><td>2025&ndash;26</td><td>$500</td><td>$47,488</td><td>$62,488</td></tr>",
+    "<tr><td>2024&ndash;25</td><td>$500</td><td>$45,400</td><td>$60,400</td></tr>",
+    "<tr><td>2023&ndash;24</td><td>$500</td><td>$43,445</td><td>$58,445</td></tr>",
+    "<tr><td>2022&ndash;23</td><td>$500</td><td>$42,016</td><td>$57,016</td></tr>",
+    "<tr><td>2021&ndash;22</td><td>$500</td><td>$41,112</td><td>$56,112</td></tr>",
+    "<tr><td>2020&ndash;21</td><td>$500</td><td>$39,837</td><td>$54,837</td></tr>",
+    "<tr><td>2019&ndash;20</td><td>$500</td><td>$38,564</td><td>$53,564</td></tr>",
+    "<tr><td>2018&ndash;19</td><td>$500</td><td>$37,697</td><td>$52,697</td></tr>",
+    "<tr><td>2017&ndash;18</td><td>$500</td><td>$36,813</td><td>$51,813</td></tr>",
+    "<tr><td>2016&ndash;17</td><td>$500</td><td>$36,021</td><td>$51,021</td></tr>",
+    "<tr><td>2015&ndash;16</td><td>$500</td><td>$35,454</td><td>$50,454</td></tr>",
+    "<tr><td>2014&ndash;15</td><td>$500</td><td>$34,488</td><td>$49,488</td></tr>",
+    "<tr><td>2013&ndash;14</td><td>$500</td><td>$33,516</td><td>$48,516</td></tr>",
+    "<tr><td>2012&ndash;13</td><td>$500</td><td>$31,920</td><td>$46,920</td></tr>",
+    "<tr><td>2011&ndash;12</td><td>$1,000</td><td>$31,920</td><td>$61,920</td></tr>",
+    "<tr><td>2010&ndash;11</td><td>$1,000</td><td>$31,920</td><td>$61,920</td></tr>",
+    "<tr><td>2009&ndash;10</td><td>$1,000</td><td>$31,920</td><td>$61,920</td></tr>",
+    "<tr><td>2008&ndash;09</td><td>$1,500</td><td>$30,342</td><td>$60,342</td></tr>",
+    "<tr><td>2007&ndash;08</td><td>$1,500</td><td>$28,980</td><td>$58,980</td></tr>",
+    "<tr><td>2006&ndash;07</td><td>$1,500</td><td>$28,000</td><td>$58,000</td></tr>",
+    "<tr><td>2005&ndash;06</td><td>$1,500</td><td>$28,000</td><td>$58,000</td></tr>",
+    "<tr><td>2004&ndash;05</td><td>$1,500</td><td>$28,000</td><td>$58,000</td></tr>",
+    "<tr><td>2003&ndash;04</td><td>$1,000</td><td>$27,500</td><td>$40,000</td></tr>"
+  ],
+  "footer": "</tbody></table></html>"
+}

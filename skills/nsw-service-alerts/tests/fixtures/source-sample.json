@@ -1,0 +1,73 @@
+{
+  "data": {
+    "widgets": {
+      "alertsByMode": [
+        {
+          "id": "sample-1",
+          "type": "stopInfo",
+          "announcementType": "serviceChange",
+          "subtitle": "Example Station temporary closure",
+          "content": "<div>Test notice.<br/>Further details &amp; conditions.</div>",
+          "url": "https://transportnsw.info/alerts/details#/sample-1",
+          "stops": [
+            {
+              "id": "123456",
+              "name": "Example Station"
+            }
+          ],
+          "timestamps": {
+            "lastModification": "2026-04-04T15:00:00Z",
+            "validity": [
+              {
+                "from": "2026-04-04T15:30:00Z",
+                "to": "2026-04-04T16:30:00Z"
+              },
+              {
+                "from": "2026-10-03T15:30:00Z",
+                "to": "2026-10-03T16:30:00Z"
+              }
+            ]
+          },
+          "lines": [
+            {
+              "id": "ex1",
+              "routeNumber": "X1",
+              "name": "Example Line",
+              "operator": "Test Transport"
+            }
+          ]
+        },
+        {
+          "id": "sample-2",
+          "type": "lineInfo",
+          "announcementType": "trackwork",
+          "subtitle": "Demo Line trackwork",
+          "content": "<div>&nbsp;</div>",
+          "url": "https://transportnsw.info/alerts/details#/sample-2",
+          "stops": [],
+          "timestamps": {
+            "lastModification": "2026-06-01T04:00:00Z",
+            "validity": [
+              {
+                "from": "2026-06-01T04:00:00Z",
+                "to": "2500-12-31T00:00:00Z"
+              }
+            ]
+          },
+          "lines": [
+            {
+              "id": "ex2",
+              "routeNumber": "X10",
+              "name": "Demo Line",
+              "operator": "Example Rail"
+            }
+          ]
+        },
+        {
+          "announcementType": "liftsEscalators",
+          "type": "infrastructure"
+        }
+      ]
+    }
+  }
+}

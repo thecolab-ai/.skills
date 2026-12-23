@@ -1,0 +1,94 @@
+{
+  "package": {
+    "organization": {
+      "name": "department-of-justice-tasmania"
+    },
+    "license_id": "cc-by-4.0",
+    "resources": [
+      {
+        "name": "Rental Bond and Rental Data August 2026",
+        "url": "https://data.gov.au/data/dataset/cda8637c-c017-4353-b39b-d14851835134/resource/981fab1b-8542-478e-9115-455b7a062d9c/download/abs-report-august-2026.xlsx",
+        "state": "active"
+      }
+    ]
+  },
+  "headers": [
+    "Suburb",
+    "State",
+    "Postcode",
+    "Bond Amount",
+    "Weekly Rent",
+    "Bond Lodgement date",
+    "Bond Activation date",
+    "Number of Bedrooms",
+    "Dwelling / Premises Type",
+    "Length of Tenancy (In Months)",
+    "Housing Type"
+  ],
+  "rows": [
+    {
+      "A": "EAST DEVONPORT",
+      "B": "Tasmania",
+      "C": "7310",
+      "D": "1005",
+      "E": "251.25",
+      "F": "46247",
+      "H": "1",
+      "I": "Unit",
+      "K": "Private housing"
+    },
+    {
+      "A": "SOUTH HOBART",
+      "B": "Tasmania",
+      "C": "7004",
+      "D": "2640",
+      "E": "660",
+      "F": "46265",
+      "H": "3",
+      "I": "Separate House",
+      "K": "Private housing"
+    },
+    {
+      "A": "South Hobart",
+      "B": "Tasmania",
+      "C": "7004",
+      "D": "1400",
+      "E": "350",
+      "F": "46258",
+      "H": "1",
+      "I": "Unit",
+      "K": "Private housing"
+    }
+  ],
+  "december": {
+    "resource": {
+      "name": "Rental Bond and Rental Data December 2025",
+      "url": "https://data.gov.au/data/dataset/a5096409-4702-468e-94a7-303951b4173b/resource/dea87472-c379-4964-9473-c3765d501237/download/abs-report-december-2025.xlsx",
+      "state": "active"
+    },
+    "rows": [
+      {
+        "A": "NORTH HOBART",
+        "B": "Tasmania",
+        "C": "7000",
+        "D": "2200",
+        "E": "550",
+        "F": "46000",
+        "H": "2",
+        "I": "Separate House",
+        "K": "Private housing"
+      },
+      {
+        "A": "WEST LAUNCESTON",
+        "B": "New South Wales",
+        "C": "7250",
+        "D": "4400",
+        "E": "1100",
+        "F": "46003",
+        "H": "6",
+        "I": "Unit",
+        "K": "Private housing"
+      }
+    ]
+  }
+}

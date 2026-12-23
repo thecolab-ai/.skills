@@ -61,6 +61,52 @@ class NceaTests(unittest.TestCase):
         self.assertEqual(level_one["results"][0]["students_counted"], "students entered for 80 or more credits")
         self.assertTrue(any("Do not compare" in w for w in level_one["meta"]["warnings"]))
 
+    def test_empty_group_does_not_select_everyone(self):
+        for blank in ("", " ", "---"):
+            with mock.patch.object(cli, "load", side_effect=AssertionError("fetched")):
+                self.fails(["attainment", "--level", "2", "--region", blank], 2)
+
+    def test_literacy_numeracy_requirements(self):
+        for level, current, cumulative in (("literacy", 64.2, 79.0), ("numeracy", 61.0, 78.4),
+                                           ("literacy-numeracy", 55.4, 73.8)):
+            code, data = run(["attainment", "--level", level, "--year", "2025"])
+            self.assertEqual(code, 0, data)
+            row, = data["results"]
+            self.assertEqual((row["year_level"], row["students"]), (11, 70654))
+            self.assertEqual((row["current_year_rate_percent"], row["cumulative_rate_percent"]), (current, cumulative))
+            self.assertTrue(any("requirement" in warning for warning in data["meta"]["warnings"]))
+        code, data = run(["attainment", "--level", "literacy-numeracy", "--region", "northland", "--year-level", "13"])
+        self.assertEqual(code, 0, data)
+        row, = data["results"]
+        self.assertEqual((row["qualification"], row["year_level"], row["group"]), ("Level 1 Literacy and Numeracy", 13, "Northland"))
+        self.assertEqual(row["students_counted"], "students enrolled")
+
+    def test_bad_attainment_rows_leave_other_years_intact(self):
+        for value in ("-1", "N/A", "999999", "51500", "conflict", "repeat", "bad rate"):
+            with self.subTest(value=value):
+                def change(files):
+                    rows = next(v for k, v in files.items() if "Literacy" in k and "National-2025" in k)
+                    earlier = ["11", "Level 1 Literacy", "2016", "1", "0.865", "0.853", "52704", "52006", "60942", ""]
+                    rows.append(earlier)
+                    if value in ("conflict", "repeat"):
+                        rows.append(earlier.copy())
+                        if value == "conflict":
+                            rows[-1][4] = "0.111"
+                    elif value == "bad rate":
+                        earlier[4] = "NaN"
+                    else:
+                        earlier[6] = value
+
+                code, data = run(["attainment", "--level", "literacy"], change)
+                self.assertEqual(code, 0)
+                years = [r["academic_year"] for r in data["results"]]
+                self.assertEqual(years, [2016, 2025] if value == "repeat" else [2025])
+                if value != "repeat":
+                    self.assertFalse(data["meta"]["complete"])
+                    warning = " ".join(data["meta"]["warnings"])
+                    self.assertIn("New Zealand, Year 11, Level 1 Literacy (2016)", warning)
+                    self.assertIn("skipped 2" if value == "conflict" else "skipped 1", warning)
+
     def test_missing_years_are_said(self):
         # Regression: a year with no row was left out without a word. These files hold only some years.
         for argv, words in (
@@ -172,7 +218,7 @@ class NceaTests(unittest.TestCase):
             self.assertIn("damaged", self.fails(["subject", "physics"], 6))
         # A new year page whose files are still last year's must not be passed off as new.
         self.fails(["subject", "physics"], 6, years="2025 2026")
-        for error, code in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("HTTP 503"), 5)):
+        for error, code in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.RateLimited("429", retry_after="20"), 4), (cli.nzfetch.FetchError("HTTP 503"), 5)):
             with mock.patch.object(cli.nzfetch, "fetch_bytes", side_effect=error), contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(cli.main(["files", "--json"]), code)
 

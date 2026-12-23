@@ -1,0 +1,58 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {
+    "wkid": 4326,
+    "latestWkid": 4326
+  },
+  "features": [
+    {
+      "attributes": {
+        "objectid": 318,
+        "project_code": "ASA",
+        "site_id": 933,
+        "obs_no": 1,
+        "obs_date": 212976000000,
+        "oc_value": 1.9,
+        "oc_method": "6A1 OC - Walkley/Black",
+        "surf_up_depth": 0.0,
+        "surf_lw_depth": 0.1,
+        "asc_ord": "Not recorded",
+        "asc_subord": "Not recorded",
+        "surf_texture": null,
+        "surf_clay": null,
+        "land_use": "Not recorded",
+        "disturbance": "Cultivation - rainfed",
+        "bulk_sample": "Yes"
+      },
+      "geometry": {
+        "x": 151.86891500000002,
+        "y": -27.6271489992242
+      }
+    },
+    {
+      "attributes": {
+        "objectid": 547,
+        "project_code": "ASA",
+        "site_id": 193,
+        "obs_no": 1,
+        "obs_date": 181958400000,
+        "oc_value": 1.6,
+        "oc_method": "6A1 OC - Walkley/Black",
+        "surf_up_depth": 0.0,
+        "surf_lw_depth": 0.1,
+        "asc_ord": "Vertosol",
+        "asc_subord": "Grey",
+        "surf_texture": "heavy clay",
+        "surf_clay": null,
+        "land_use": "Not recorded",
+        "disturbance": "Cultivation - rainfed",
+        "bulk_sample": "Yes"
+      },
+      "geometry": {
+        "x": 151.6351350000001,
+        "y": -27.641626999223913
+      }
+    }
+  ],
+  "exceededTransferLimit": true
+}

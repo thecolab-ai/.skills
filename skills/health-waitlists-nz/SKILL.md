@@ -1,6 +1,6 @@
 ---
 name: health-waitlists-nz
-description: "Count how many people are waiting for a hospital specialist appointment or planned surgery in New Zealand, by district, region, specialty and month, and how many are over or under 120 days. Use for hospital waiting lists, surgery backlogs, first specialist assessment (FSA) and elective queues. Not for one person's expected wait, emergency department waits, GP waits or booking."
+description: "Count how many people are waiting for a hospital specialist appointment or planned surgery in New Zealand, by district, region, specialty, month and (for elective care) ethnicity, and how many are over or under 120 days. Use for hospital waiting lists, surgery backlogs, first specialist assessment (FSA) and elective queues. Not for one person's expected wait, emergency department waits, GP waits or booking."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://static.info.content.health.nz/docs/publications/waitlist-detail-extract-q1-2026-27.xlsx"
   thecolab.allowed_domains: "static.info.content.health.nz,www.healthnz.govt.nz"
-  thecolab.last_verified: "2026-12-22"
+  thecolab.last_verified: "2026-12-23"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -45,7 +45,7 @@ There are two separate lists. Always say which one a figure is from:
 
 - `waits` gives one month (`--month YYYY-MM`, newest by default). `--by region|district|specialty|ethnicity` splits it, longest queue first.
 - `trend` gives one row a month (`--from`, `--to` or `--months`).
-- `latest` lists the exact district and specialty names. Districts are the old DHB areas, so Wellington city is `Capital and Coast`. The two lists name some specialties differently.
+- `latest` lists specialties, districts grouped by region and the elective ethnicity labels from each extract. If you give both a district and a region they must go together. Districts are the old DHB areas, so Wellington city is `Capital and Coast`. The two lists name some specialties differently.
 - Every command takes `--json`.
 
 ## Reading the answer

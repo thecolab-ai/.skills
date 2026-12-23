@@ -10,6 +10,26 @@
         "c_star_mixed": "N/A",
         "Family Name": null
       }
+    ],
+    "resource_id": "0973a476-eb0c-45e6-9a18-054f74307843",
+    "total_was_estimated": false,
+    "limit": 1,
+    "fields": [
+      {
+        "id": "_id"
+      },
+      {
+        "id": "Brand"
+      },
+      {
+        "id": "Model_No"
+      },
+      {
+        "id": "c_star_mixed"
+      },
+      {
+        "id": "Family Name"
+      }
     ]
   }
 }

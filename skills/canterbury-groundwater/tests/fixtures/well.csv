@@ -1,0 +1,7 @@
+Well Number,X99/9999
+Readings are from Measuring Point to water level. Ground level is 0.75m below MP
+date_read,depth_to_water,DepthToWaterTypeName
+29 Feb 2024,-1.23,Manual
+15 Sep 2025,0.12,Daily Instantaneous Recorded (noon)
+15 Sep 2025,0,Manual
+01 Jan 2025,-1.1,Weekly Instantaneous Recorded (Wed)

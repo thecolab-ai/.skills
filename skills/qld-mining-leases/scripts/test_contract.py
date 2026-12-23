@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Offline ML map checks."""
+from contextlib import redirect_stdout
+from copy import deepcopy
+import io
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+from contract_test import audit_skill
+
+ROOT = Path(__file__).resolve().parents[1]
+APP, GRANT = json.loads((ROOT / "tests/fixtures/source-sample.json").read_text())
+BOX = ["--bbox", "139.4,-20.8,139.5,-20.7"]
+
+
+def ids(*values):
+    return dict(objectIdFieldName="objectid", objectIds=list(values) or None)
+
+
+def run(code, *args, responses=None):
+    if responses is None:
+        responses = [ids(2233, 2234, 2235), APP, ids(360), GRANT]
+    out = io.StringIO()
+    with redirect_stdout(out), patch.object(cli.nzfetch, "fetch_json", side_effect=responses) as fetch:
+        actual = cli.main(list(args) + ([] if "--format" in args else ["--json"]))
+    assert actual == code, out.getvalue()[:300]
+    data = json.loads(out.getvalue())
+    assert data["meta"]["source_url"] == cli.ROOT and data["meta"]["retrieved_at"].endswith("Z")
+    if code:
+        assert data["results"] == [] and data["error"]["code"] == code
+    elif "--bbox" in args:
+        assert all("esriSpatialRelIntersects" in r.args[0] and "inSR=4326" in r.args[0] for r in fetch.call_args_list)
+    return data
+
+
+def fixtures():
+    data = run(0, *BOX)
+    m = data["meta"]
+    assert m["returned"] == m["total"] == 4 and m["paging_complete"] and not m["partial"]
+    assert m["latest_data"] == "2022-11-25"
+    app, grant = data["results"][0], data["results"][-1]
+    assert app["permit_status"] == "Application" and app["minerals"] is app["expirydate"] is None
+    assert grant["ml"] == 8058 and grant["area_ha"] == 32000 and grant["approvedate"] == "1986-11-13"
+    geo = run(0, "--ml", "ML 8058", "--format", "geojson", responses=[ids(), ids(360), GRANT])
+    feature, = geo["features"]
+    assert feature["geometry"] == grant["geometry"] and feature["properties"]["expirydate"] == "2036-11-30"
+    with patch.object(cli, "PAGE", 2):
+        pages = [ids(2233, 2234, 2235), dict(APP, features=APP["features"][:2]),
+                 dict(APP, features=APP["features"][2:]), ids()]
+        assert run(0, *BOX, responses=pages)["meta"]["returned"] == 3
+        run(6, *BOX, responses=pages[:2]+[dict(APP, features=[])])
+    bad = deepcopy(APP)
+    bad["features"][0]["properties"]["permitstatus"] = "Other"
+    bad["features"][1]["geometry"]["coordinates"][0].pop()
+    bad["features"][2]["properties"]["shapeareahectares"] = -2
+    partial = run(0, *BOX, responses=[ids(2233, 2234, 2235), bad, ids()])
+    assert partial["meta"]["partial"] and partial["meta"]["skipped"][0]["ml"] == "ML 100336"
+    assert partial["results"][0]["geometry"] is None and partial["results"][1]["area_ha"] is None
+    for args in ([], ["--ml", "abc"], ["--ml", "1 or 1=1"], ["--bbox", "nan,-21,140,-20"]):
+        run(2, *args)
+    run(2, "--ml", "89999", responses=[ids(), ids()])
+    run(2, *BOX, responses=[ids(*range(201))])
+    for bad in ({}, {"error": {}}, ids(1, 1), dict(ids(), exceededTransferLimit=True)):
+        run(6, *BOX, responses=[bad])
+    run(4, *BOX, responses=[cli.nzfetch.Blocked("403")])
+    run(5, *BOX, responses=[cli.nzfetch.FetchError("timeout")])
+    limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
+    assert run(4, *BOX, responses=[limited])["error"]["retry_after"] == "60"
+
+
+if __name__ == "__main__":
+    result = audit_skill(ROOT)
+    print(json.dumps(result))
+    if not result["ok"]:
+        raise SystemExit(1)
+    fixtures()
+    print("[PASS] fixture lease layers, paging, dates and errors")

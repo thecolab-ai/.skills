@@ -251,6 +251,20 @@ def stale_and_blocked() -> None:
     fails(5, "timed out", ["summary"], {Q1_URL: SkillError(5, "network error: timed out"), Q4_URL: Q4})
 
 
+def filter_choices() -> None:
+    fails(2, "must look like", ["trend", "--type", "fsa", "--from", ""])
+    for command in ("waits", "trend"):
+        fails(2, "Te Waipounamu", [command, "--type", "fsa", "--district", "Canterbury", "--region", "Central"])
+    fails(2, "cannot be used together", ["waits", "--type", "fsa", "--district", "Wairarapa", "--specialty", "cardiology", "--by", "district"])
+    code, payload = ask(["latest"])
+    fsa, elective = payload["results"]
+    assert code == 0 and fsa["districts_by_region"]["Te Waipounamu"] == ["Canterbury", "West Coast"]
+    assert "ethnicities" not in fsa and "Māori" in elective["ethnicities"]
+    code, payload = ask(["waits", "--type", "elective", "--district", "Canterbury", "--region", "waipounamu", "--ethnicity", "maori"])
+    assert code == 0 and payload["results"][0]["ethnicity"] == "Māori"
+    fails(4, "rate limited", ["latest"], {Q1_URL: SkillError(4, "rate limited", "60"), Q4_URL: Q4})
+
+
 def bad_input() -> None:
     fails(2, "unknown district", ["waits", "--type", "fsa", "--district", "atlantis"])
     fails(2, "matches more than one", ["waits", "--type", "fsa", "--district", "w"])
@@ -267,4 +281,4 @@ def quarter_names() -> None:
     assert waitlists.previous_quarter((2026, 1)) == (2025, 4) and Q4_URL.endswith("q4-2025-26.xlsx")
 
 
-CHECKS = (totals_and_labels, small_and_hidden_counts, hidden_counts_can_change_the_ranking, each_count_is_hidden_on_its_own, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, quarter_names)
+CHECKS = (totals_and_labels, small_and_hidden_counts, hidden_counts_can_change_the_ranking, each_count_is_hidden_on_its_own, impossible_and_absent_rows, changed_files_fail, stale_and_blocked, bad_input, filter_choices, quarter_names)

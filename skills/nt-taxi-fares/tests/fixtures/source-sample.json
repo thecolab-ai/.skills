@@ -1,0 +1,10 @@
+{
+  "fixture": "Trimmed NT table structure with invented fares",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "rate_header": "<tr><th></th><th>Flagfall</th><th> Rate per kilometre</th><th>Waiting time</th><th>High occupancy <br>(5 or more)</th></tr>",
+  "prepaid_header": "<tr><th>Distance</th><th>Estimated fare for up to 4 passengers</th><th>Estimated fare for 5 or more passengers</th></tr>",
+  "trip": "<tr><th>Monday to Friday - 6am to 6pm</th><td>N/A</td><td>$16.20 per trip</td><td>N/A</td></tr>",
+  "rate": "<tr><th>Monday to Friday - 6am to 6pm</th><td>$1.33</td><td>$1.23</td><td>12 cents for every 4.1 seconds</td><td>Flagfall + wait time&nbsp; + $1.45 per km</td></tr>",
+  "estimate": "<tr><td>10km</td><td>$11.5</td><td>$15</td></tr>"
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "date": "2025-03",
+    "trips_e_scooters": "250137",
+    "trips_e_bikes": "6819",
+    "trips_e_mobility": "256952"
+  },
+  {
+    "date": "2025-02",
+    "trips_e_scooters": "306388",
+    "trips_e_bikes": "7637",
+    "trips_e_mobility": "314025"
+  },
+  {
+    "date": "2025-01",
+    "trips_e_scooters": "303373",
+    "trips_e_bikes": "7106",
+    "trips_e_mobility": "310479"
+  },
+  {
+    "date": "2024-12",
+    "trips_e_scooters": "301138",
+    "trips_e_bikes": "6889",
+    "trips_e_mobility": "308027"
+  }
+]

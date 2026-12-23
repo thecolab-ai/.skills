@@ -74,7 +74,7 @@ def meta_for(url, owner='at', stamp=None, latest=None):
 
 
 def bounds(value, end=False):
-    if not value:
+    if value is None:
         return None
     try:
         if len(value) == 7:
@@ -82,9 +82,10 @@ def bounds(value, end=False):
             if end:
                 return date(first.year + (first.month == 12), first.month % 12 + 1, 1) - timedelta(days=1)
             return first
-        if len(value) != 10:
+        parsed = date.fromisoformat(value)
+        if parsed.isoformat() != value:
             raise ValueError()
-        return date.fromisoformat(value)
+        return parsed
     except ValueError as exc:
         raise InputError('dates must be YYYY-MM or YYYY-MM-DD') from exc
 
@@ -197,6 +198,28 @@ def build_parser():
     return parser
 
 
+def report_coverage(meta, results, key, start, end):
+    """Count distinct reporting periods, including any gaps between files."""
+    if not results:
+        meta['coverage'] = 'unknown'
+        meta['caveat'] = ('No published observations match this selection. Missing values are unknown. '
+                          f"Files span {meta['coverage_from']} to {meta['latest_data']}.")
+        return
+    first = start or bounds(meta['coverage_from'])
+    last = end or bounds(meta['latest_data'], True)
+    if len(meta['latest_data']) == 7:
+        expected = 12 * (last.year - first.year) + last.month - first.month + 1
+        unit = 'months'
+    else:
+        expected = (last - first).days + 1
+        unit = 'days'
+    observed = len({row[key] for row in results})
+    meta['coverage'] = 'complete' if observed == expected else 'partial'
+    if observed != expected:
+        meta['caveat'] = (f'Observations for {observed} of {expected} {unit} in the selected range. '
+                          'Missing periods are unknown and may include days without service.')
+
+
 def execute(args):
     if args.command == 'sources':
         return sources()
@@ -232,16 +255,17 @@ def execute(args):
     elif args.command == 'punctuality':
         if args.month and len(args.month) != 7:
             raise InputError('--month must be YYYY-MM')
-        bounds(args.month)
+        start = end = bounds(args.month)
         kind, archive, key = 'punctuality', bool(args.month), 'month'
     else:
         if args.date and len(args.date) != 10:
             raise InputError('--date must be YYYY-MM-DD')
-        bounds(args.date)
+        start = end = bounds(args.date)
         kind, archive, key = 'metlink', False, 'day'
     results = []
     metas = []
     seen = set()
+    route_found = False
     for body, meta in load_download(kind, args.max_age, archive):
         if args.command == 'patronage':
             rows = parse_patronage(body, frequency, args.route is not None)
@@ -254,7 +278,10 @@ def execute(args):
         for row in rows:
             if not matches(row, args.route):
                 continue
-            if args.command == 'patronage' and (row['mode'] != args.mode or not in_bounds(row, start, end)):
+            if args.command == 'patronage' and row['mode'] != args.mode:
+                continue
+            route_found = True
+            if args.command == 'patronage' and not in_bounds(row, start, end):
                 continue
             if args.command == 'punctuality' and args.month and row['month'] != args.month:
                 continue
@@ -267,13 +294,17 @@ def execute(args):
         # Stop only when a lower bound is covered; --to alone needs older years.
         if archive:
             earliest = bounds(meta['coverage_from'])
-            target = start if args.command == 'patronage' else bounds(args.month)
-            if target is not None and earliest <= target:
+            if start is not None and earliest <= start:
                 break
+    if args.route and not route_found:
+        mode = f' for mode {args.mode}' if args.command == 'patronage' else ''
+        raise InputError(f'Unknown route {args.route!r}{mode} in the consulted files '
+                         f"({min(m['coverage_from'] for m in metas)} to {metas[0]['latest_data']})")
     meta = dict(metas[0])
     meta['coverage_from'] = min(m['coverage_from'] for m in metas)
     meta['queried_sources'] = [m['source_url'] for m in metas]
     meta['matched_records'] = len(results)
+    report_coverage(meta, results, key, start, end)
     return result_envelope(sorted(results, key=lambda r: (r[key], r.get('mode', ''), r.get('route', ''))), meta)
 
 
@@ -292,6 +323,9 @@ def main(argv=None):
             print(json.dumps(output, indent=2, ensure_ascii=False, allow_nan=False))
         else:
             print(f"{len(output['results'])} records — {output['meta']['publisher']}")
+            sources_used = {r['source_url']: r['retrieved_at'] for r in output['results'] if 'source_url' in r}
+            for source, stamp in (sources_used or {output['meta']['source_url']: output['meta']['retrieved_at']}).items():
+                print(f'{source} (retrieved {stamp})')
             if output['meta'].get('caveat'):
                 print(output['meta']['caveat'])
             for row in output['results']:

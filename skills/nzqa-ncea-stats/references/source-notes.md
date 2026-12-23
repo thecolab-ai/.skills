@@ -6,7 +6,7 @@
 - Declared outbound hosts: www2.nzqa.govt.nz
 - Access mode: public-download
 - Authentication: none
-- Last verified: 2026-12-22
+- Last verified: 2026-12-23
 - robots.txt allows these paths
 
 ## Finding the files
@@ -19,13 +19,16 @@ The index page links one page a year (`/2025/`, and `/data-2018/` to `/data-2022
 |---|---|
 | `attainment --level 1` | `Participation-Qualification-Attainment-Statistics` |
 | `attainment --level 2`, `3`, `ue` | `Enrolment-Qualification-Attainment-Statistics` |
+| `attainment --level literacy`, `numeracy`, `literacy-numeracy` | `Level-1-Literacy-and-Numeracy-Attainment-Statistics` |
 | `subject` | `Subject-Attainment-Statistics` |
 | `scholarship` | `Scholarship-Attainment-Statistics` |
 | `standard` | `Standard-Attainment-Statistics` (national only; the breakdowns are 11 to 67 MB) |
 
 `meta.latest_data` is the newest academic year; `meta.file_dated` is the date in the file name.
 
-## Definitions, from NZQA's file guide (2026)
+## Definitions from [NZQA's 2026 file guide](https://www2.nzqa.govt.nz/assets/Qualifications-standards/Secondary-school-statistics/2025/Secondary-Statistics-Consolidated-Files-Summary-2026.pdf)
+
+- Pages 20–22 define the three literacy and numeracy rows. Use the published combined row for both requirements. The denominator is Total Student Count, including students who have yet to gain a qualification.
 
 - Rates in the CSV files are proportions to three decimal places. The CLI shows percentages.
 - Attainment files count New Zealand domestic students in Years 11 to 13 aged under 19 on 1 January. Subject, standard and Scholarship files also count international and adult students.

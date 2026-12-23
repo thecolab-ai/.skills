@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://data.brisbane.qld.gov.au/"
   thecolab.allowed_domains: "data.brisbane.qld.gov.au"
-  thecolab.last_verified: "2026-10-11"
+  thecolab.last_verified: "2026-12-23"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -31,6 +31,11 @@ Read two Brisbane City Council open datasets from the public explore API.
 signalised intersections. `signals` is the council signal-location reference.
 Both are keyless. The commands do not cover Queensland incidents, flood,
 bikeway, stormwater, or the separate intersection-location reference dataset.
+
+[robots.txt](https://data.brisbane.qld.gov.au/robots.txt) disallows automated access
+to this API path. Check that your use is allowed. Both datasets are published by
+Brisbane City Council under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Preserve the attribution in [source notes](references/source-notes.md).
 
 ## Commands
 
@@ -52,7 +57,9 @@ the volume approach id, such as `SA-267`.
 `signals`. The filter is applied upstream: a signal is returned when its
 published point lies inside the box. The CLI does not cross the antimeridian.
 `--format geojson` emits a FeatureCollection and does not need `--json`.
-Errors stay in the JSON error envelope.
+For signals, `--format json` and `--format=json` also imply `--json`. Without a
+format or JSON flag, output is text. Errors in either machine format use the
+JSON error envelope.
 
 `--json` prints `meta` and `results`. `meta.total_count` is the source count
 for the query. `meta.latest_data` on `volumes` is the newest source
@@ -64,11 +71,19 @@ Null detector slots stay null. Numeric-looking volume fields stay strings
 when the source sends strings. Field units and the separate dataset licences
 are in `references/source-notes.md`.
 
+Report the UTC retrieval time, source URL and any warning. If the newest
+readable volume observation is older than 30 minutes, current traffic is
+unknown. Signals have no observation date. Report returned rows and source
+total. `paging_complete` is false when the limit omits records. If `partial`
+is true, disclose `skipped_count` and the skipped positions and site IDs.
+
 ## Errors
 
-Invalid limits, identifiers and boxes fail before any network call. An empty
-`results` array with `total_count` 0 is a real empty result. Non-JSON,
-truncated JSON, and a changed record schema fail. HTTP 429 keeps
+Invalid limits, identifiers and boxes fail before any network call. A site or
+lane with no matching records returns exit 2. A zero source count for a
+box or unfiltered query means no records reported. Invalid JSON, short
+pages and wholly unreadable responses fail. Individual malformed or
+out-of-scope rows are skipped when valid rows remain. HTTP 429 keeps
 `Retry-After` when the source sends it. HTTP 503, timeouts, and other
 upstream failures are errors. A redirect off `data.brisbane.qld.gov.au` is
 rejected. The CLI has no URL argument.
