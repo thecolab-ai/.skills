@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-22",
-  "skill_count": 233,
+  "last_verified": "2026-12-23",
+  "skill_count": 234,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -6150,6 +6150,32 @@
         "sentinels.copernicus.eu"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-satellite-long-history",
+      "description": "Give up to 26 years of coarse satellite greenness (NDVI, EVI) or land surface temperature at a New Zealand point, from NASA MODIS, 2000 to now. Gives the latest reading, a history between dates, and the same weeks in every year with the range of earlier years. Use for is this unusual for the time of year, long-term greenness, was 2008 or 2013 browner, surface temperature history. Not for single paddocks, air temperature, pasture cover or growth.",
+      "path": "skills/nz-satellite-long-history",
+      "category": "geospatial",
+      "source_owner": "NASA",
+      "source_type": "official",
+      "source_url": "https://modis.ornl.gov/rst/api/v1/",
+      "auth": "none",
+      "access_mode": "public-REST-JSON",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "modis.ornl.gov",
+        "earthdata.nasa.gov"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

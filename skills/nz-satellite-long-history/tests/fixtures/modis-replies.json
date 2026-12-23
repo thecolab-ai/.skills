@@ -1,0 +1,658 @@
+{
+ "source": "https://modis.ornl.gov/rst/api/v1/ (NASA MODIS, free and open)",
+ "captured": "2026-12-23",
+ "replies": {
+  "paddock_terra": {
+   "product": "MOD13Q1",
+   "reply": {
+    "xllcorner": "13760851.04",
+    "yllcorner": "-4881694.40",
+    "cellsize": 231.656358264,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -43.9,
+    "longitude": 171.75,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MOD13Q1/subset?latitude=-43.9&longitude=171.75&startDate=A2026289&endDate=A2026321&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2026289",
+      "calendar_date": "2026-10-16",
+      "band": "250m_16_days_pixel_reliability",
+      "tile": "h30v13",
+      "proc_date": "2026307130141",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026289",
+      "calendar_date": "2026-10-16",
+      "band": "250m_16_days_VI_Quality",
+      "tile": "h30v13",
+      "proc_date": "2026307130141",
+      "data": [
+       2116
+      ]
+     },
+     {
+      "modis_date": "A2026289",
+      "calendar_date": "2026-10-16",
+      "band": "250m_16_days_NDVI",
+      "tile": "h30v13",
+      "proc_date": "2026307130141",
+      "data": [
+       5401
+      ]
+     },
+     {
+      "modis_date": "A2026289",
+      "calendar_date": "2026-10-16",
+      "band": "250m_16_days_EVI",
+      "tile": "h30v13",
+      "proc_date": "2026307130141",
+      "data": [
+       3059
+      ]
+     },
+     {
+      "modis_date": "A2026289",
+      "calendar_date": "2026-10-16",
+      "band": "250m_16_days_composite_day_of_the_year",
+      "tile": "h30v13",
+      "proc_date": "2026307130141",
+      "data": [
+       296
+      ]
+     },
+     {
+      "modis_date": "A2026305",
+      "calendar_date": "2026-11-01",
+      "band": "250m_16_days_pixel_reliability",
+      "tile": "h30v13",
+      "proc_date": "2026323165906",
+      "data": [
+       3
+      ]
+     },
+     {
+      "modis_date": "A2026305",
+      "calendar_date": "2026-11-01",
+      "band": "250m_16_days_VI_Quality",
+      "tile": "h30v13",
+      "proc_date": "2026323165906",
+      "data": [
+       3162
+      ]
+     },
+     {
+      "modis_date": "A2026305",
+      "calendar_date": "2026-11-01",
+      "band": "250m_16_days_NDVI",
+      "tile": "h30v13",
+      "proc_date": "2026323165906",
+      "data": [
+       5897
+      ]
+     },
+     {
+      "modis_date": "A2026305",
+      "calendar_date": "2026-11-01",
+      "band": "250m_16_days_EVI",
+      "tile": "h30v13",
+      "proc_date": "2026323165906",
+      "data": [
+       4713
+      ]
+     },
+     {
+      "modis_date": "A2026305",
+      "calendar_date": "2026-11-01",
+      "band": "250m_16_days_composite_day_of_the_year",
+      "tile": "h30v13",
+      "proc_date": "2026323165906",
+      "data": [
+       315
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "250m_16_days_pixel_reliability",
+      "tile": "h30v13",
+      "proc_date": "2026341094115",
+      "data": [
+       1
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "250m_16_days_VI_Quality",
+      "tile": "h30v13",
+      "proc_date": "2026341094115",
+      "data": [
+       2189
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "250m_16_days_NDVI",
+      "tile": "h30v13",
+      "proc_date": "2026341094115",
+      "data": [
+       4581
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "250m_16_days_EVI",
+      "tile": "h30v13",
+      "proc_date": "2026341094115",
+      "data": [
+       2268
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "250m_16_days_composite_day_of_the_year",
+      "tile": "h30v13",
+      "proc_date": "2026341094115",
+      "data": [
+       322
+      ]
+     }
+    ]
+   }
+  },
+  "lake_taupo_aqua": {
+   "product": "MYD13Q1",
+   "reply": {
+    "xllcorner": "15243220.09",
+    "yllcorner": "-4314599.64",
+    "cellsize": 231.656358264,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -38.8,
+    "longitude": 175.9,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MYD13Q1/subset?latitude=-38.8&longitude=175.9&startDate=A2026185&endDate=A2026185&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_pixel_reliability",
+      "tile": "h31v12",
+      "proc_date": "2026202185742",
+      "data": [
+       1
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_VI_Quality",
+      "tile": "h31v12",
+      "proc_date": "2026202185742",
+      "data": [
+       38937
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_NDVI",
+      "tile": "h31v12",
+      "proc_date": "2026202185742",
+      "data": [
+       -948
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_EVI",
+      "tile": "h31v12",
+      "proc_date": "2026202185742",
+      "data": [
+       -73
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_composite_day_of_the_year",
+      "tile": "h31v12",
+      "proc_date": "2026202185742",
+      "data": [
+       191
+      ]
+     }
+    ]
+   }
+  },
+  "sea_aqua": {
+   "product": "MYD13Q1",
+   "reply": {
+    "xllcorner": "13759461.16",
+    "yllcorner": "-5004008.96",
+    "cellsize": 231.656358264,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -45.0,
+    "longitude": 175.0,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MYD13Q1/subset?latitude=-45&longitude=175&startDate=A2026185&endDate=A2026185&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_pixel_reliability",
+      "tile": "h30v13",
+      "proc_date": "2026202185313",
+      "data": [
+       -1
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_VI_Quality",
+      "tile": "h30v13",
+      "proc_date": "2026202185313",
+      "data": [
+       65535
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_NDVI",
+      "tile": "h30v13",
+      "proc_date": "2026202185313",
+      "data": [
+       -3000
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_EVI",
+      "tile": "h30v13",
+      "proc_date": "2026202185313",
+      "data": [
+       -3000
+      ]
+     },
+     {
+      "modis_date": "A2026185",
+      "calendar_date": "2026-07-04",
+      "band": "250m_16_days_composite_day_of_the_year",
+      "tile": "h30v13",
+      "proc_date": "2026202185313",
+      "data": [
+       -1
+      ]
+     }
+    ]
+   }
+  },
+  "paddock_new_year_aqua": {
+   "product": "MYD13Q1",
+   "reply": {
+    "xllcorner": "13760851.04",
+    "yllcorner": "-4881694.40",
+    "cellsize": 231.656358264,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -43.9,
+    "longitude": 171.75,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MYD13Q1/subset?latitude=-43.9&longitude=171.75&startDate=A2002361&endDate=A2002361&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2002361",
+      "calendar_date": "2002-12-27",
+      "band": "250m_16_days_pixel_reliability",
+      "tile": "h30v13",
+      "proc_date": "2020085193841",
+      "data": [
+       3
+      ]
+     },
+     {
+      "modis_date": "A2002361",
+      "calendar_date": "2002-12-27",
+      "band": "250m_16_days_VI_Quality",
+      "tile": "h30v13",
+      "proc_date": "2020085193841",
+      "data": [
+       3222
+      ]
+     },
+     {
+      "modis_date": "A2002361",
+      "calendar_date": "2002-12-27",
+      "band": "250m_16_days_NDVI",
+      "tile": "h30v13",
+      "proc_date": "2020085193841",
+      "data": [
+       3736
+      ]
+     },
+     {
+      "modis_date": "A2002361",
+      "calendar_date": "2002-12-27",
+      "band": "250m_16_days_EVI",
+      "tile": "h30v13",
+      "proc_date": "2020085193841",
+      "data": [
+       2295
+      ]
+     },
+     {
+      "modis_date": "A2002361",
+      "calendar_date": "2002-12-27",
+      "band": "250m_16_days_composite_day_of_the_year",
+      "tile": "h30v13",
+      "proc_date": "2020085193841",
+      "data": [
+       3
+      ]
+     }
+    ]
+   }
+  },
+  "paddock_aqua_temperature": {
+   "product": "MYD11A2",
+   "reply": {
+    "xllcorner": "13760387.76",
+    "yllcorner": "-4882389.37",
+    "cellsize": 926.6254330558338,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -43.9,
+    "longitude": 171.75,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MYD11A2/subset?latitude=-43.9&longitude=171.75&startDate=A2026337&endDate=A2026337&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "Clear_sky_days",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       140
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "Clear_sky_nights",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       136
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "Day_view_time",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       159
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "Night_view_time",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       23
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "QC_Day",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       65
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "QC_Night",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "LST_Day_1km",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       14688
+      ]
+     },
+     {
+      "modis_date": "A2026337",
+      "calendar_date": "2026-12-03",
+      "band": "LST_Night_1km",
+      "tile": "h30v13",
+      "proc_date": "2026346031040",
+      "data": [
+       14102
+      ]
+     }
+    ]
+   }
+  },
+  "paddock_terra_temperature_cloud": {
+   "product": "MOD11A2",
+   "reply": {
+    "xllcorner": "13760387.76",
+    "yllcorner": "-4882389.37",
+    "cellsize": 926.6254330558338,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -43.9,
+    "longitude": 171.75,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MOD11A2/subset?latitude=-43.9&longitude=171.75&startDate=A2026313&endDate=A2026313&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "Clear_sky_days",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       150
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "Clear_sky_nights",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "Day_view_time",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       87
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "Night_view_time",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       255
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "QC_Day",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "QC_Night",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       2
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "LST_Day_1km",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       14688
+      ]
+     },
+     {
+      "modis_date": "A2026313",
+      "calendar_date": "2026-11-09",
+      "band": "LST_Night_1km",
+      "tile": "h30v13",
+      "proc_date": "2026323215928",
+      "data": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  "sea_aqua_temperature": {
+   "product": "MYD11A2",
+   "reply": {
+    "xllcorner": "13759461.13",
+    "yllcorner": "-5004703.93",
+    "cellsize": 926.6254330558338,
+    "nrows": 1,
+    "ncols": 1,
+    "band": "all",
+    "latitude": -45.0,
+    "longitude": 175.0,
+    "header": "https://modisrest.ornl.gov/rst/api/v1/MYD11A2/subset?latitude=-45&longitude=175&startDate=A2026321&endDate=A2026321&kmAboveBelow=0&kmLeftRight=0",
+    "subset": [
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "Clear_sky_days",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "Clear_sky_nights",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "Day_view_time",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       255
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "Night_view_time",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       255
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "QC_Day",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       3
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "QC_Night",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       3
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "LST_Day_1km",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       0
+      ]
+     },
+     {
+      "modis_date": "A2026321",
+      "calendar_date": "2026-11-17",
+      "band": "LST_Night_1km",
+      "tile": "h30v13",
+      "proc_date": "2026330040655",
+      "data": [
+       0
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

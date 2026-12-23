@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 184,
+  "skill_count": 185,
   "skills": [
     "acc-injury-claims-nz",
     "acvm-register-nz",
@@ -135,6 +135,7 @@
     "nz-road-safety-reports",
     "nz-sanctions",
     "nz-satellite-greenness",
+    "nz-satellite-long-history",
     "nz-schools",
     "nz-select-committees",
     "nz-solar-estimate",
