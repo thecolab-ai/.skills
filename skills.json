@@ -1,8 +1,8 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-22",
-  "skill_count": 233,
+  "last_verified": "2026-12-23",
+  "skill_count": 234,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -6150,6 +6150,32 @@
         "sentinels.copernicus.eu"
       ],
       "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-satellite-radar",
+      "description": "Read Sentinel-1 satellite radar over a New Zealand paddock, farm block or point, through cloud and in the dark. Gives VV and VH backscatter (gamma nought, linear and dB), the VH/VV ratio, the date and the orbit, between dates and for the same weeks in earlier years. Use for radar, SAR, backscatter, or satellite readings when it has been cloudy. Not for soil moisture, pasture cover, feed, flood maps, rain radar or greenness (use nz-satellite-greenness). No Chatham Islands images.",
+      "path": "skills/nz-satellite-radar",
+      "category": "geospatial",
+      "source_owner": "European Union Copernicus programme",
+      "source_type": "mixed",
+      "source_url": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc",
+      "auth": "none",
+      "access_mode": "public-STAC-and-COG-HTTPS",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "planetarycomputer.microsoft.com",
+        "sentinel1euwestrtc.blob.core.windows.net"
+      ],
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
