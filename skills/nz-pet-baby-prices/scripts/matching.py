@@ -14,10 +14,12 @@ PIECES = r"(?:pack|pk|pcs?|pieces?|count|ct|sheets|wipes|nappies|nappy pants|pan
 BODY_WEIGHT = re.compile(
     rf"{NUMBER}\s*(?:kg)?\s*(?:-|to)\s*{NUMBER}\s*kgs?\b\+?|(?:up to|over|under|from)\s*{NUMBER}\s*kgs?\b|{NUMBER}\s*\+\s*kgs?\b|{NUMBER}\s*kgs?\s*(?:\+|and over|and up|plus\b)"
 )
-# A spaced dash can also come before the pack, as in "Newborn Size - 24 Pack", so a number that counts or measures is left alone.
-# "Size - 4-8kg" and "Size - 6-12 months" say who it is for; "Stage - 1-900g" is stage 1 in a 900 g tin.
-RANGE = r"\d+(?:\.\d+)?\s*(?:-|to)\s*\d+(?:\.\d+)?\s*(?:kg|cm|months?|mths?|years?|yrs?)\b"
-LABEL_NUMBER = re.compile(rf"\b(size|stage|step)(?:\s*[:#=]\s*|-|\s*|\s*-\s*(?!{RANGE}|\d+(?:\.\d+)?\s*(?:x\b|x\d|\*|(?:cm|mm|kg|g|ml|l)\b|-?\s*{PIECES}(?!\s+of\s+\d))))(\d+)\b")
+# "Size 3", "Size: 3", "Stage - 1": see _take_labels for when the number is really a pack or a weight.
+LABEL_NUMBER = re.compile(r"\b(size|stage|step)(\s*[:#=-]\s*|\s*)(\d+)(?!\.?\d)")
+RANGE_END = re.compile(r"\s*(?:kg|cm)?\s*(?:-|to)\s*(\d+(?:\.\d+)?)\s*(kg|cm|months?|mths?|years?|yrs?)\b")
+PACK_WORD = re.compile(r"\s*-?\s*(?:packs?|pks?|pcs?|pieces?|count|ct|boxes|cartons|cases|bags|trays|sets|packets|multi-?packs?|tubs|jars|bottles|lots"
+                       r"|sheets|wipes|pads|pouches|cans|tins|sachets|rolls|chews|tablets|capsules)\b(?!\s+of\s+\d)")
+NAPPIES = re.compile(r"\s*-?\s*(?:nappies|nappy pants|pants)\b")
 MULTI = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*{NUMBER}\s*{MEASURE}")
 MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)\b(?!\s*(?:kg|g|ml|l)\b)")
 MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:packs\b|{PIECES})")
@@ -103,10 +105,34 @@ def _size(count: int, amount: float, unit: str, *, clear: bool = True, note: str
     return {"text": text, "count": count, "amount": amount, "unit": unit, "total": round(count * amount, 3) if clear else None, "clear": clear, "note": note, "total_stated": total_stated}
 
 
+def _take_labels(text: str) -> tuple[set[str], str]:
+    """The size, stage and step labels ("size3"), and the text without them.
+
+    In "Newborn Size - 24 Pack", "Size: 85g" and "Size 4-8kg" the number is the pack or who it is for, not a label.
+    """
+    labels = set()
+
+    def take(match: re.Match[str]) -> str:
+        name, gap, number = match.groups()
+        rest, marked = text[match.end():], bool(gap.strip())
+        until = RANGE_END.match(rest)
+        # Formula comes in stages, not in body weights: "Stage 1 - 2kg" is stage 1 in a 2 kg tin.
+        in_range = until and float(number) < float(until[1]) and not (until[2] == "kg" and name != "size")
+        measured = re.match(r"\s*(?:kg|g|ml|l|cm|mm)\b" if marked else r"(?:kg|g|ml|l|cm|mm)\b", rest)
+        # "Size 3 Pack" and "Size 4 Nappies" can be labels, "Size - 3 Pack" and "Size 24 Pack" are counts.
+        counted = (marked or len(number) > 1) and PACK_WORD.match(rest) or len(number) > 1 and NAPPIES.match(rest) or marked and re.match(r"\s*(?:x\b|x\d|\*)", rest)
+        if in_range or measured or counted:
+            return match[0]
+        labels.add(name + number)
+        return " "
+
+    return labels, LABEL_NUMBER.sub(take, text)
+
+
 def _plain(*texts: Any) -> str:
     """The words with body weights, "Size 2" and dimensions taken out."""
     text = _normal(" | ".join(clean(t) for t in texts if t))
-    return DIMENSIONS.sub(" ", _times(LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))))
+    return DIMENSIONS.sub(" ", _times(BODY_WEIGHT.sub(" ", _take_labels(text)[1])))
 
 
 def parse_size(*texts: Any) -> dict[str, Any] | None:
@@ -199,9 +225,9 @@ def show_gtin(gtin: str | None) -> str | None:
 def words(*texts: Any) -> set[str]:
     """Identity words: size text, filler and plurals removed; "Size 2" kept as "size2"."""
     text = _normal(" ".join(clean(t) for t in texts if t))
-    labels = {f"{name}{number}" for name, number in LABEL_NUMBER.findall(text)}
+    labels, text = _take_labels(text)
     weights = {re.sub(r"\s+", "", m.group(0)) for m in BODY_WEIGHT.finditer(text)}
-    text = _times(LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text)))
+    text = _times(BODY_WEIGHT.sub(" ", text))
     labels |= {_dimensions(m.group(0)) for m in DIMENSIONS.finditer(text)}
     text = DIMENSIONS.sub(" ", text)
     for pattern in (MULTI, MULTI_REVERSED, MULTI_PIECES, SINGLE):

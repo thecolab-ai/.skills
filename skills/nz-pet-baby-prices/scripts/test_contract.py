@@ -161,6 +161,18 @@ def test_mismatches() -> None:
                 assert m.words(text) == m.words(plain) and "size3" in m.words(text) and m.parse_size(text) == m.parse_size(pack), (text, m.words(text), m.parse_size(text))
     for text, size in (("Newborn Size - 24-Pack", "24 pack"), ("Newborn Size - 24 Pack", "24 pack"), ("Travel Size - 85g", "85g"), ("Travel Size - 12 x 85g", "12 x 85g"), ("Newborn Size - 4-8kg", "")):
         assert not any(word[-1].isdigit() for word in m.words(text)) and m.parse_size(text) == m.parse_size(size), (text, m.words(text), m.parse_size(text))
+    # Regression: "Stage - 1 - 1kg" lost its stage, "Size-4-8kg" became size 4, and "Size - 2 Boxes" was priced as one box.
+    marks = [f"{a}{mark}{b}" for mark in ":#-\u2011\u2013" for a in ("", " ") for b in ("", " ")]
+    for mark in (" ", *marks):
+        for text, label, size in ((f"Formula Stage{mark}1 - 1kg", "stage1", "1kg"), (f"Formula Step{mark}3-1kg", "step3", "1kg"), (f"Formula Stage{mark}1 - 6 x 900g", "stage1", "6 x 900g"),
+                                  (f"Nappies Size{mark}4 6-11kg 52 Pack", "size4", "52 pack"), (f"Size{mark}4 Nappies 60 Pack", "size4", "60 pack"), (f"Size{mark}5 Nappy Pants 30 Pack", "size5", "30 pack"),
+                                  (f"Nappies Size{mark}4-8kg 24 Pack", None, "24 pack"), (f"Romper Size{mark}6-12 months", None, ""), (f"Newborn Size{mark}24 Pack", None, "24 pack"), (f"Treat Size{mark}85g", None, "85g")):
+            found = {word for word in m.words(text) if re.match(r"(?:size|stage|step)\d", word)}
+            assert found == ({label} if label else set()) and m.parse_size(text) == m.parse_size(size), (text, found, m.parse_size(text))
+    for mark in marks:
+        for outer in ("2 Boxes", "2 Packs", "2 Cartons"):
+            size = m.parse_size(f"Newborn Nappies Size{mark}{outer} (24 Nappies)")
+            assert size and not size["clear"] and m.unit_price(24, size, "nappies") is None, (mark, outer, size)
     # Regression: "90 pack" was sent to the shops' own search, which then put other products first.
     for query, text in (("puppy training pads 90 pack", "puppy training pads"), ("whiskas pouch 12 x 85g", "whiskas pouch"), ("acme dog food 8kg", "acme dog food"),
                         ("nappies size 3 24 pack", "nappies size 3"), ("puppy pads 60 x 90cm 3 x 30 pack", "puppy pads 60 x 90cm"), ("huggies 24 nappies", "huggies 24 nappies")):
