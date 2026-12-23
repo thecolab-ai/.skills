@@ -15,7 +15,9 @@ BODY_WEIGHT = re.compile(
     rf"{NUMBER}\s*(?:kg)?\s*(?:-|to)\s*{NUMBER}\s*kgs?\b\+?|(?:up to|over|under|from)\s*{NUMBER}\s*kgs?\b|{NUMBER}\s*\+\s*kgs?\b|{NUMBER}\s*kgs?\s*(?:\+|and over|and up|plus\b)"
 )
 # A spaced dash can also come before the pack, as in "Newborn Size - 24 Pack", so a number that counts or measures is left alone.
-LABEL_NUMBER = re.compile(rf"\b(size|stage|step)(?:\s*[:#=]\s*|-|\s*|\s*-\s*(?!\d+(?:\.\d+)?\s*(?:x\b|x\d|\*|to\b|(?:cm|mm|kg|g|ml|l)\b|-?\s*{PIECES})|\d+-\d+(?!\d|\s*-?\s*{PIECES})))(\d+)\b")
+# "Size - 4-8kg" and "Size - 6-12 months" say who it is for; "Stage - 1-900g" is stage 1 in a 900 g tin.
+RANGE = r"\d+(?:\.\d+)?\s*(?:-|to)\s*\d+(?:\.\d+)?\s*(?:kg|cm|months?|mths?|years?|yrs?)\b"
+LABEL_NUMBER = re.compile(rf"\b(size|stage|step)(?:\s*[:#=]\s*|-|\s*|\s*-\s*(?!{RANGE}|\d+(?:\.\d+)?\s*(?:x\b|x\d|\*|(?:cm|mm|kg|g|ml|l)\b|-?\s*{PIECES}(?!\s+of\s+\d))))(\d+)\b")
 MULTI = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*{NUMBER}\s*{MEASURE}")
 MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)\b(?!\s*(?:kg|g|ml|l)\b)")
 MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:packs\b|{PIECES})")
@@ -60,11 +62,12 @@ CONTAINERS = {"bottle", "bin", "cup", "bowl", "dispenser", "pump", "storage", "c
 
 def clean(value: Any) -> str:
     text = html.unescape(str(value or "")).replace("×", "x")
+    text = re.sub(r"[\u2010-\u2015\u2212\ufe58\ufe63\uff0d]", "-", text).replace("\u00ad", "")  # every kind of dash, and no soft hyphens
     return re.sub(r"\s+", " ", re.sub(r"[®™©]", " ", text)).strip()
 
 
 def _normal(value: Any) -> str:
-    text = clean(value).lower().replace("–", "-").replace("—", "-").replace("'", "").replace("’", "")
+    text = clean(value).lower().replace("'", "").replace("’", "")
     text = re.sub(r"(?<=\d)\s*(?:kilograms?|kilos?|kgs)\b", "kg", text)
     text = re.sub(r"(?<=\d)\s*(?:grams?|gms?)\b", "g", text)
     text = re.sub(r"(?<=\d)\s*(?:millilitres?|mls)\b", "ml", text)

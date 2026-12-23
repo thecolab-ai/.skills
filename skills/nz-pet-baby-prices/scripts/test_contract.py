@@ -153,10 +153,12 @@ def test_mismatches() -> None:
     # Regression: "Size - 3" was read as two words, so a search for it missed "Size 3".
     for text in ("Size - 3", "Size – 3", "Size -3", "Size- 3", "Size-3", "Size : 3"):
         assert m.words(f"Huggies Nappies {text} 90 Pack") == m.words("Huggies Nappies Size 3 90 Pack"), text
-    for one in ("Size 3", "Size - 3", "Size: 3", "Size-3", "Size – 3"):  # and what follows the number does not change that
-        for join in (" ", " - ", " – ", "-", "- ", ", ", " | ", " / ", " ("):
-            text = f"Huggies Nappies {one}{join}60 Pack"
-            assert m.words(text) == m.words("Huggies Nappies Size 3 60 Pack") and m.parse_size(text) == m.parse_size("60 pack"), (text, m.words(text))
+    dashes = "-\u2010\u2011\u2012\u2013\u2014\u2212"
+    for one in ("Size 3", "Size: 3", "Size#3", *(f"Size{gap}{dash}{gap}3" for dash in dashes for gap in ("", " ", "\u00a0"))):  # and what follows the number does not change that
+        for join in (" ", ", ", " | ", " / ", "/", " (", *(f"{gap}{dash}{gap}" for dash in dashes for gap in ("", " "))):
+            for pack in ("60 Pack", "60-Pack", "60pk", "2 x 30 Pack", "2x30 Pack", "2 × 30 Pack", "Pack of 60", "60 Nappies", "900g", "120g x 6"):
+                text, plain = f"Huggies Nappies {one}{join}{pack}", f"Huggies Nappies Size 3 {pack}"
+                assert m.words(text) == m.words(plain) and "size3" in m.words(text) and m.parse_size(text) == m.parse_size(pack), (text, m.words(text), m.parse_size(text))
     for text, size in (("Newborn Size - 24-Pack", "24 pack"), ("Newborn Size - 24 Pack", "24 pack"), ("Travel Size - 85g", "85g"), ("Travel Size - 12 x 85g", "12 x 85g"), ("Newborn Size - 4-8kg", "")):
         assert not any(word[-1].isdigit() for word in m.words(text)) and m.parse_size(text) == m.parse_size(size), (text, m.words(text), m.parse_size(text))
     # Regression: "90 pack" was sent to the shops' own search, which then put other products first.
