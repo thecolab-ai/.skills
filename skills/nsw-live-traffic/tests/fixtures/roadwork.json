@@ -1,0 +1,152 @@
+{
+  "type": "FeatureCollection",
+  "lastPublished": 1798021532000,
+  "layerName": "Roadwork",
+  "rights": {
+    "copyright": "Transport for NSW",
+    "licence": "https://opendata.transport.nsw.gov.au/dataset/live-traffic-hazards"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 255926,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          150.4475106,
+          -35.3284658
+        ],
+        "collections": []
+      },
+      "properties": {
+        "displayName": "SCHEDULED ROADWORK",
+        "mainCategory": "SCHEDULED ROADWORK",
+        "incidentKind": "Planned",
+        "lastUpdated": 1796161950458,
+        "ended": false,
+        "impactingNetwork": false,
+        "start": 1763323200000,
+        "hideEndDate": true,
+        "periods": [
+          {
+            "closureType": "ROAD_CLOSURE",
+            "roadextent": "Affected",
+            "roadtype": "",
+            "direction": "Both directions",
+            "finishTime": "",
+            "fromDay": "Every Day",
+            "startTime": "all day",
+            "toDay": ""
+          }
+        ],
+        "roads": [
+          {
+            "conditionTendency": "",
+            "crossStreet": "Warden Road",
+            "delay": "",
+            "impactedLanes": [],
+            "locationQualifier": "between",
+            "mainStreet": "Princes Highway",
+            "quadrant": "",
+            "queueLength": 0,
+            "region": "South Coast",
+            "secondLocation": "Slaughterhouse Road",
+            "suburb": "Milton",
+            "trafficVolume": ""
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 279780.0,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          151.3649994,
+          -33.3850734
+        ],
+        "collections": []
+      },
+      "properties": {
+        "displayName": "SCHEDULED ROADWORK Gosford bypass",
+        "mainCategory": "SCHEDULED ROADWORK",
+        "incidentKind": "Planned",
+        "lastUpdated": 1797909079475,
+        "ended": false,
+        "impactingNetwork": false,
+        "start": 1799654400000,
+        "end": 1805392800000,
+        "hideEndDate": false,
+        "periods": [
+          {
+            "closureType": "ROAD_CLOSURE",
+            "roadextent": "Affected",
+            "roadtype": "",
+            "direction": "Both directions",
+            "finishTime": "5:00am",
+            "fromDay": "Sunday",
+            "startTime": "8:00pm",
+            "toDay": ""
+          },
+          {
+            "closureType": "ROAD_CLOSURE",
+            "roadextent": "Affected",
+            "roadtype": "",
+            "direction": "Both directions",
+            "finishTime": "5:00am",
+            "fromDay": "Monday",
+            "startTime": "8:00pm",
+            "toDay": ""
+          },
+          {
+            "closureType": "ROAD_CLOSURE",
+            "roadextent": "Affected",
+            "roadtype": "",
+            "direction": "Both directions",
+            "finishTime": "5:00am",
+            "fromDay": "Tuesday",
+            "startTime": "8:00pm",
+            "toDay": ""
+          },
+          {
+            "closureType": "ROAD_CLOSURE",
+            "roadextent": "Affected",
+            "roadtype": "",
+            "direction": "Both directions",
+            "finishTime": "5:00am",
+            "fromDay": "Wednesday",
+            "startTime": "8:00pm",
+            "toDay": ""
+          },
+          {
+            "closureType": "ROAD_CLOSURE",
+            "roadextent": "Affected",
+            "roadtype": "",
+            "direction": "Both directions",
+            "finishTime": "5:00am",
+            "fromDay": "Thursday",
+            "startTime": "8:00pm",
+            "toDay": ""
+          }
+        ],
+        "roads": [
+          {
+            "conditionTendency": "",
+            "crossStreet": "Parsons Road",
+            "delay": "",
+            "impactedLanes": [],
+            "locationQualifier": "between",
+            "mainStreet": "Pacific Highway",
+            "quadrant": "",
+            "queueLength": 0,
+            "region": "Central Coast",
+            "secondLocation": "Newling St",
+            "suburb": "Lisarow",
+            "trafficVolume": ""
+          }
+        ]
+      }
+    }
+  ]
+}

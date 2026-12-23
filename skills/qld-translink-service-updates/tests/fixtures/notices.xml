@@ -1,0 +1,20 @@
+<rss version="2.0"><channel>
+  <link>https://translink.com.au/service-updates</link>
+  <pubDate>Wed, 23 Dec 2026 8:25:49 +0000</pubDate>
+  <item>
+    <title>☒ Example stop closure</title>
+    <link>https://translink.com.au/updates/1</link>
+    <description>Start date: 02/03/2026 4:00 AM, End date: 23/12/2026 6:00 PM,
+ Services: 119, Example station, ...</description>
+    <category><![CDATA[ Current  ]]></category>
+    <category><![CDATA[ Major  ]]></category>
+    <category><![CDATA[ , SEQ  ]]></category>
+  </item>
+  <item>
+    <title>ⓘ Test &amp; change</title>
+    <link>https://translink.com.au/updates/2</link>
+    <description>Affects services: 26/12/2026
+ Services: 19, Sample Ave</description>
+    <category> Upcoming </category><category> Informative </category><category> </category>
+  </item>
+</channel></rss>

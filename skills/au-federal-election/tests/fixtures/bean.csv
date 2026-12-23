@@ -1,0 +1,4 @@
+2025 Federal Election House of Representatives Two Candidate Preferred By Candidate By Vote Type [Event:31496 Phase:FinalResults Generated:2025-06-16T10:38:41 Cycle:194a421d-c559-4a18-a78a-90c7cf2acb4e Created:2025-06-16T10:36:42 Environment:PROD Site:CANBERRA Server:Internal Version:10.11.386.0]
+StateAb,DivisionID,DivisionNm,CandidateID,Surname,GivenNm,BallotPosition,Elected,HistoricElected,PartyAb,PartyNm,OrdinaryVotes,AbsentVotes,ProvisionalVotes,PrePollVotes,PostalVotes,TotalVotes,Swing
+ACT,318,Bean,1,EXAMPLE,One,2,N,N,IND,Independent,44930,775,132,1559,3604,51000,49.66
+ACT,318,Bean,2,EXAMPLE,Two,4,Y,Y,ALP,Australian Labor Party,44844,955,155,2081,3665,51700,50.34

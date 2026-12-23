@@ -1,0 +1,194 @@
+[
+  {
+    "success": true,
+    "result": {
+      "id": "b050b242-4487-4306-abf5-07ca073e5594",
+      "license_title": "Creative Commons Attribution 3.0 Australia",
+      "license_url": "http://creativecommons.org/licenses/by/3.0/au/",
+      "resources": [
+        {
+          "id": "8fb32972-24e9-4c95-885e-7140be51be8a",
+          "last_modified": "2026-12-21T00:38:57.982638",
+          "format": "CSV",
+          "datastore_active": true,
+          "datastore_contains_all_records_of_source_file": true
+        }
+      ]
+    }
+  },
+  {
+    "help": "https://data.gov.au/data/api/3/action/help_show?name=datastore_search",
+    "success": true,
+    "result": {
+      "fields": [
+        {
+          "id": "_id",
+          "type": "int"
+        },
+        {
+          "id": "ABN",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": "text"
+          }
+        },
+        {
+          "id": "Charity_Legal_Name",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Registration_Date",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Date_Organisation_Established",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Charity_Size",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_ACT",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_NSW",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_NT",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_QLD",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_SA",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_TAS",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_VIC",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        },
+        {
+          "id": "Operates_in_WA",
+          "type": "text",
+          "info": {
+            "label": "",
+            "notes": "",
+            "type_override": ""
+          }
+        }
+      ],
+      "include_total": true,
+      "limit": 2,
+      "offset": 0,
+      "q": {
+        "Charity_Legal_Name": "vision australia"
+      },
+      "records_format": "objects",
+      "resource_id": "8fb32972-24e9-4c95-885e-7140be51be8a",
+      "sort": "_id asc",
+      "total_estimation_threshold": null,
+      "records": [
+        {
+          "_id": 11043,
+          "ABN": "67108391831",
+          "Charity_Legal_Name": "Vision Australia Limited",
+          "Registration_Date": "03/12/2012",
+          "Date_Organisation_Established": "01/01/2004",
+          "Charity_Size": null,
+          "Operates_in_ACT": "Y",
+          "Operates_in_NSW": "Y",
+          "Operates_in_NT": "Y",
+          "Operates_in_QLD": "Y",
+          "Operates_in_SA": "Y",
+          "Operates_in_TAS": "Y",
+          "Operates_in_VIC": "Y",
+          "Operates_in_WA": "Y"
+        },
+        {
+          "_id": 12526,
+          "ABN": "75390895907",
+          "Charity_Legal_Name": "Community Vision Australia Limited",
+          "Registration_Date": "03/12/2012",
+          "Date_Organisation_Established": "01/01/2001",
+          "Charity_Size": "Large",
+          "Operates_in_ACT": null,
+          "Operates_in_NSW": null,
+          "Operates_in_NT": null,
+          "Operates_in_QLD": null,
+          "Operates_in_SA": null,
+          "Operates_in_TAS": null,
+          "Operates_in_VIC": null,
+          "Operates_in_WA": "Y"
+        }
+      ],
+      "total": 10,
+      "total_was_estimated": false
+    }
+  }
+]

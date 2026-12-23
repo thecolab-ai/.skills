@@ -1,0 +1,14 @@
+F1 INTEREST RATES AND YIELDS – MONEY MARKET
+Title,Cash Rate Target,Interbank Overnight Cash Rate,Total Return Index
+Description,Cash Rate Target on date,Interbank Overnight Cash Rate on date,Cash Rate Total Return Index on date
+Frequency,Daily,Daily,Daily
+Type,Original,Original,Original
+Units,Per cent,Per cent,Index 04-Jan-2011=100
+
+
+Source,RBA,RBA,RBA
+Publication date,23-Dec-2026,23-Dec-2026,23-Dec-2026
+Series ID,FIRMMCRTD,FIRMMCRID,FIRMMCTRI
+21-Dec-2026,4.85,4.85,148.183172
+22-Dec-2026,4.85,4.85,148.202862
+23-Dec-2026,,,148.222555

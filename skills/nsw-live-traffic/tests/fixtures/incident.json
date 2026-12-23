@@ -1,0 +1,149 @@
+{
+  "type": "FeatureCollection",
+  "lastPublished": 1798021532000,
+  "layerName": "Incident",
+  "rights": {
+    "copyright": "Transport for NSW",
+    "licence": "https://opendata.transport.nsw.gov.au/dataset/live-traffic-hazards"
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 298764,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          150.7825253,
+          -34.0604172
+        ],
+        "collections": []
+      },
+      "properties": {
+        "displayName": "BREAKDOWN Car",
+        "mainCategory": "BREAKDOWN",
+        "incidentKind": "Unplanned",
+        "lastUpdated": 1797937500315,
+        "ended": true,
+        "impactingNetwork": true,
+        "periods": [],
+        "roads": [
+          {
+            "conditionTendency": "",
+            "crossStreet": "Hume Motorway",
+            "delay": "",
+            "impactedLanes": [
+              {
+                "affectedDirection": "Eastbound",
+                "closedLanes": "1",
+                "description": "Lane 1",
+                "extent": "Lanes closed",
+                "numberOfLanes": "3",
+                "roadType": ""
+              }
+            ],
+            "locationQualifier": "approaching",
+            "mainStreet": "Narellan Road",
+            "quadrant": "",
+            "queueLength": 0,
+            "region": "Sydney",
+            "secondLocation": "",
+            "suburb": "Campbelltown",
+            "trafficVolume": ""
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 299000.0,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          152.6390807,
+          -31.8070322
+        ],
+        "collections": []
+      },
+      "properties": {
+        "displayName": "CRASH Truck",
+        "mainCategory": "CRASH",
+        "incidentKind": "Unplanned",
+        "lastUpdated": 1798020102860,
+        "ended": false,
+        "impactingNetwork": true,
+        "periods": [],
+        "roads": [
+          {
+            "conditionTendency": "",
+            "crossStreet": "Harrington Road",
+            "delay": "",
+            "impactedLanes": [
+              {
+                "affectedDirection": "Southbound",
+                "closedLanes": "1",
+                "description": "Lane 2",
+                "extent": "Lanes closed",
+                "numberOfLanes": "2",
+                "roadType": ""
+              }
+            ],
+            "locationQualifier": "approaching",
+            "mainStreet": "Pacific Highway",
+            "quadrant": "",
+            "queueLength": 0,
+            "region": "North Coast NSW",
+            "secondLocation": "",
+            "suburb": "Coopernook",
+            "trafficVolume": ""
+          }
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 299003,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          150.8735632,
+          -33.9563608
+        ],
+        "collections": []
+      },
+      "properties": {
+        "displayName": "HAZARD Car on fire",
+        "mainCategory": "HAZARD",
+        "incidentKind": "Unplanned",
+        "lastUpdated": 1798021124846,
+        "ended": false,
+        "impactingNetwork": true,
+        "periods": [],
+        "roads": [
+          {
+            "conditionTendency": "",
+            "crossStreet": "Ardennes Avenue",
+            "delay": "",
+            "impactedLanes": [
+              {
+                "affectedDirection": "Westbound",
+                "closedLanes": "",
+                "description": "",
+                "extent": "Affected",
+                "numberOfLanes": "",
+                "roadType": ""
+              }
+            ],
+            "locationQualifier": "at",
+            "mainStreet": "Camden Valley Way",
+            "quadrant": "",
+            "queueLength": 0,
+            "region": "Sydney",
+            "secondLocation": "",
+            "suburb": "Edmondson Park",
+            "trafficVolume": "Heavy"
+          }
+        ]
+      }
+    }
+  ]
+}

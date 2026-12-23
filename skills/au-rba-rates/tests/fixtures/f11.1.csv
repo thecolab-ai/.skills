@@ -1,0 +1,14 @@
+F11.1  EXCHANGE RATES
+Title,A$1=JPY,A$1=NZD
+Description,AUD/JPY Exchange Rate,AUD/NZD Exchange Rate
+Frequency,Daily,Daily
+Type,Indicative,Indicative
+Units,JPY,NZD
+
+
+Source,RBA,RBA
+Publication date,23-Dec-2026,23-Dec-2026
+Series ID,FXRJY,FXRNZD
+21-Dec-2026,104.78,1.2087
+22-Dec-2026,104.78,1.2088
+23-Dec-2026,104.86,1.2096

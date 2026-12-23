@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<stations>
+  <location id="Test Bay">
+    <name>tby</name>
+    <index>0.0</index>
+    <time>8:00 PM</time>
+    <date>01/02/2026</date>
+    <fulldate>Sunday, 1 February 2026</fulldate>
+    <utcdatetime>2026/02/01 10:00</utcdatetime>
+    <status>ok</status>
+  </location>
+  <location id="Example">
+    <name>exa</name>
+    <index>3.7</index>
+    <utcdatetime>2026/02/01 09:59</utcdatetime>
+    <status>OK</status>
+  </location>
+</stations>

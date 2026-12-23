@@ -1,0 +1,26 @@
+<!-- Trimmed from FuelWatch https://www.fuelwatch.wa.gov.au/ -->
+<rss version="2.0">
+  <channel>
+    <title>FuelWatch Prices For Broome</title>
+    <link>https://www.fuelwatch.wa.gov.au/</link>
+    <description>22/12/2026 - Broome</description>
+    <item>
+      <title>263.9: Dunning's Broome Depot</title>
+      <date>2026-12-22</date>
+      <price>263.9</price>
+      <trading-name>Dunning's Broome Depot</trading-name>
+      <location>MINYIRR</location>
+      <address>30 McDaniel Rd</address>
+      <restrictions>Unmanned site (credit card charges may apply); </restrictions>
+    </item>
+    <item>
+      <title>265.9: Dunning's Broome</title>
+      <date>2026-12-22</date>
+      <price>265.9</price>
+      <trading-name>Dunning's Broome</trading-name>
+      <location>BROOME</location>
+      <address>7 Clementson St</address>
+      <restrictions></restrictions>
+    </item>
+  </channel>
+</rss>

@@ -1,0 +1,16 @@
+{
+  "search": {"resources":{"results":{"products":[
+    {"handle":"sample-shell","title":"Sample shell","price_min":"80.00","price_max":"99.95","available":true}
+  ]}}},
+  "detail": {"product":{
+    "id":101,"title":"Sample shell","handle":"sample-shell","updated_at":"2026-07-14T20:01:03+12:00",
+    "variants":[
+      {"id":22,"title":"Blue / M","sku":"TEST/M","price":"99.95","price_currency":"NZD","updated_at":"2026-07-14T20:01:03+12:00"},
+      {"id":23,"title":"Blue / L","sku":"TEST/L","price":"80.00","price_currency":"NZD","updated_at":"2026-07-14T20:01:03+12:00"}
+    ]
+  }},
+  "ajax": {"id":101,"handle":"sample-shell","variants":[
+    {"id":23,"title":"Blue / L","price":8000,"available":false},
+    {"id":22,"title":"Blue / M","price":9995,"available":true}
+  ]}
+}
