@@ -95,6 +95,7 @@ def test_sizes() -> None:
         "Huggies Essential Nappies Size 6 16+kg 40 Pack": (1, 40, "each"),
         "Huggies Newborn Nappies up to 5kg Size 1 28 Pack": (1, 28, "each"),
         "Wipes 4 x 20 Pack": (4, 20, "each"),
+        "Puppy Training Pads | 90 Pack (3 x 30 Packs)": (3, 30, "each"),
     }
     for text, key in clear.items():
         assert m.size_key(m.parse_size(text)) == key, (text, m.parse_size(text))
@@ -107,7 +108,7 @@ def test_sizes() -> None:
                  "Whiskas 2 PK (2 x 85g)", "Whiskas (2 x 85g) 2 Pack", "Whiskas 2-pack (2 x 85g)", "Cat Litter Five Pack 85g", "Fancy Feast 2 * Pack (12 * 85g)", "Kibble 2kgx2x3", "Pouch 2 * box 12 x 85g", "Pouch 85g*12*2", "Pouch 85g x12x2", "Pouch 2 x 3 x 12 x 85g", "Pouch 24 x 24 x 85g", "Wipes 2 x 4 x 20 Pack"):
         size = m.parse_size(text)
         assert size and not size["clear"] and size["note"] and m.unit_price(10, size, text) is None, (text, size)
-    for text in ("Car Seat Group 1/2/3", "Noopii Infant Unisex Nappies - Size 2", "Cot 71cm x 131cm"):
+    for text in ("Car Seat Group 1/2/3", "Noopii Infant Unisex Nappies - Size 2", "Cot 71cm x 131cm", "Acme Dog Food 2 Packs", "Acme Dog Food Case of 12"):
         assert m.parse_size(text) is None, (text, m.parse_size(text))
     assert m.unit_price(111.19, m.parse_size("8kg"), "dog food") == {"nzd": 13.9, "per": "kg"}
     assert m.unit_price(33.12, m.parse_size("85g x 12"), "dog food") == {"nzd": 32.47, "per": "kg"}
@@ -133,12 +134,16 @@ def test_mismatches() -> None:
     # Regression: a bundle listed under the barcode of the single pack was shown as the same product.
     single = offer("A", "Acme Pouch 12 x 85g", gtin="3182550716888")
     assert same(single, offer("B", "Acme Pouch 12 x 85g", gtin="3182550716888")) == "barcode"
-    assert same(single, offer("B", "Acme Pouch", gtin="3182550716888")) == "barcode"
+    assert same(single, offer("B", "Acme Pouch", gtin="3182550716888")) is None, "a size only one shop states"
     assert same(single, offer("B", "Acme Pouch 2 x Pack (12 x 85g)", gtin="3182550716888")) is None
-    for text in ("Acme Pouch Twin Pack", "Acme Pouch 2 x Tub", "Acme Pouch 2 Boxes"):
+    for text in ("Acme Pouch Twin Pack", "Acme Pouch 2 x Tub", "Acme Pouch 2 Boxes", "Acme Pouch 2 Packs", "Acme Pouch Pack of 2", "Acme Pouch Case of 12"):
         assert same(single, offer("B", text, gtin="3182550716888")) is None, text
         assert same(offer("A", "Acme Pouch", gtin="3182550716888"), offer("B", text, gtin="3182550716888")) is None, text
     assert same(offer("A", "Acme Pad 60x90", gtin="3182550716888"), offer("B", "Acme Pad", gtin="3182550716888")) == "barcode"
+    # Regression: a barcode reused for another flavour, colour or stage joined the two.
+    for one, two, basis in (("Lamb Dog 8kg", "Chicken Dog 8kg", None), ("Tub Grey", "Tub Blue", None), ("Nappies Size 2 24 Pack", "Nappies Size 3 24 Pack", None),
+                            ("Puppy Lamb 8kg", "Senior Lamb 8kg", None), ("Lamb Dog 8kg", "Lamb and Beef Dog 8kg", "barcode"), ("Tub Grey", "Tub", "barcode")):
+        assert same(offer("A", one, gtin="3182550716888"), offer("B", two, gtin="3182550716888")) == basis, (one, two)
     # Regression: a search for "60x90cm" said "no match" for the same pads listed as "60 x 90cm".
     pads = offer("A", "Acme Puppy Training Pads 60x90cm 25 Pack")
     for text in ("60 x 90cm", "60cm x 90cm", "60cmx90cm", "600mmx900mm", "60 x 90 cm", "600 x 900mm", "600mm x 900mm", "0.6m x 0.9m", "60x90", "60*90cm", "90 x 60cm"):

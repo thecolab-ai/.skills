@@ -9,7 +9,7 @@ MEASURES = {"kg": ("g", 1000.0), "g": ("g", 1.0), "l": ("ml", 1000.0), "ml": ("m
 UNIT_PRICE = {"g": ("kg", 1000.0), "ml": ("L", 1000.0), "each": ("item", 1.0)}
 NUMBER = r"(\d+(?:\.\d+)?)"
 MEASURE = r"(kg|g|ml|l)\b"
-PIECES = r"(?:packs?|pk|pcs?|pieces?|count|ct|sheets|wipes|nappies|nappy pants|pants|pads|pouches|cans|tins|sachets|rolls|chews|tablets|capsules)\b"
+PIECES = r"(?:pack|pk|pcs?|pieces?|count|ct|sheets|wipes|nappies|nappy pants|pants|pads|pouches|cans|tins|sachets|rolls|chews|tablets|capsules)\b"
 # "4-8kg", "up to 10kg" and "15kg+" describe the child or animal, not the pack.
 BODY_WEIGHT = re.compile(
     rf"{NUMBER}\s*(?:kg)?\s*(?:-|to)\s*{NUMBER}\s*kgs?\b\+?|(?:up to|over|under|from)\s*{NUMBER}\s*kgs?\b|{NUMBER}\s*\+\s*kgs?\b|{NUMBER}\s*kgs?\s*(?:\+|and over|and up|plus\b)"
@@ -17,9 +17,9 @@ BODY_WEIGHT = re.compile(
 LABEL_NUMBER = re.compile(r"\b(size|stage|step)\s*(\d+)\b")
 MULTI = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*{NUMBER}\s*{MEASURE}")
 MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)\b(?!\s*(?:kg|g|ml|l)\b)")
-MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*{PIECES}")
+MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:packs\b|{PIECES})")
 SINGLE = re.compile(rf"(?<![\d.,]){NUMBER}\s*{MEASURE}")
-COUNT = re.compile(rf"(?<![\d.,])(\d+)\s*-?\s*{PIECES}|\b(?:pack|box|case|bag) of (\d+)\b")
+COUNT = re.compile(rf"(?<![\d.,])(\d+)\s*-?\s*{PIECES}|\b(?:pack|box|bag) of (\d+)\b")
 # "60 x 90cm" is how big a thing is. Without a unit only two large numbers, "60x90", are read that way.
 LENGTH = r"\d+(?:\.\d+)?\s*(?:cm|mm|m)\b"
 DIMENSIONS = re.compile(rf"{LENGTH}\s*x\s*{LENGTH}\s*x\s*{LENGTH}|(?<![\d.])\d+(?:\.\d+)?\s*(?:cm|mm|m)?\s*x\s*{LENGTH}|{LENGTH}\s*x\s*\d+(?:\.\d+)?\b")
@@ -29,8 +29,8 @@ BARE_DIMENSIONS = re.compile(r"(?<!x )\b(?:[2-9]\d|\d{3})\s*x\s*(?:[2-9]\d|\d{3}
 WHOLE_IN_BRACKETS = re.compile(r"\b\d+\s*x\s*pack\s*(?=\()")
 # Any sign of several packs that is still there once the size has been read: "2xPk", "2 xPack", "2 boxes", "twin pack".
 # "2XL" and "2XSmall" are clothing sizes.
-OUTER_PACK = r"(?:box(?:es)?|cartons?|cases?|bags?|trays?|sets?|packets?|multi-?packs?|pks|tubs?|jars?|bottles?|lots?)\b"
-LOOSE_MULTIPLIER = re.compile(rf"\b\d+\s*x(?!(?:l|s|large|small)\b)|\bx\s*\d+\b|\bbundle\b|(?<![\d.])(?!1\b)\d+\s*-?\s*{OUTER_PACK}"
+OUTER_PACK = r"(?:packs|box(?:es)?|cartons?|cases?|bags?|trays?|sets?|packets?|multi-?packs?|pks|tubs?|jars?|bottles?|lots?)\b"
+LOOSE_MULTIPLIER = re.compile(rf"\b\d+\s*x(?!(?:l|s|large|small)\b)|\bx\s*\d+\b|\bbundle\b|\b(?:case|carton|tray) of \d+\b|(?<![\d.])(?!1\b)\d+\s*-?\s*{OUTER_PACK}"
                               rf"|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve|dozen|twin|double|dual|triple|quad)\s*-?\s*(?:pks?\b|packs?\b|{OUTER_PACK})")
 
 FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
@@ -42,6 +42,14 @@ FOOD_GEAR = re.compile(r"\b(?:bowls?|bins?|containers?|storage|scoops?|mats?|dis
 NOT_FOOD = re.compile(r"\b(?:chews?|bones?|litter|shampoos?|conditioners?|wipes?|beds?|collars?|leads?|leash(?:es)?|harness(?:es)?|tablets?|capsules?|powder|oil)\b")
 KIND_GROUPS = ({"dog", "cat"}, {"dry", "wet"})
 KIND_WORDS = set().union(*KIND_GROUPS)
+# Two offers that name different words from one of these are different products, even under one barcode.
+VARIANTS = (
+    set("beef chicken cod duck fish goat hoki kangaroo lamb liver mackerel pork possum rabbit salmon sardine tuna turkey veal venison".split()),
+    set("beige black blue brown charcoal cream gold gray green grey lilac mint navy orange pink purple red rose sage silver teal white yellow".split()),
+    set("adult junior kitten newborn puppy senior".split()),
+    set("lavender unscented scented fragranced".split()),
+    *KIND_GROUPS,
+)
 NO_VARIANT = {"", "default title", "one size", "default", "tba", "."}
 # "260 ml bottle" and "100 ml breast pump" state what a thing holds, not what is in the pack,
 # so a price per litre is given only for products that are themselves liquid.
@@ -118,7 +126,9 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
     if multis:
         count, amount, unit = sorted(multis)[0]
         explained = {(amount, unit), (count * amount, unit)}
-        conflict = len(multis) > 1 or singles - explained or counts  # "2 pk (2 x 85g)" can be two packs of two
+        conflict = len(multis) > 1 or singles - explained
+        # "90 pack (3 x 30 packs)" states its own total; "2 pk (2 x 85g)" can be two packs of two.
+        conflict = conflict or counts - ({count * amount} if unit == "each" else set())
         note = "more than one size is stated" if conflict else None
         if not note and LOOSE_MULTIPLIER.search(rest):  # "2 x 12 x 85g": the first number is still there
             note = "it is multiplied more than once, or sold as a bundle, so the number of items is not clear"
@@ -270,15 +280,21 @@ def drop_shared_barcodes(offers: list[dict[str, Any]], left_out: Iterable[dict[s
     return notes
 
 
+def _names_another_variant(a: set[str], b: set[str]) -> bool:
+    """Lamb against chicken, grey against blue, size 2 against size 3. A word that only one shop gives is not a conflict."""
+    labels = {w for w in a | b if re.fullmatch(r"(?:size|stage|step)\d+", w)}
+    return any(a & group and b & group and not (a & group <= b or b & group <= a) for group in (*VARIANTS, labels))
+
+
 def match_basis(a: dict[str, Any], b: dict[str, Any]) -> str | None:
     """"barcode", "brand_size_name" or None. Any doubt is None."""
     size_a, size_b = size_key(a["pack_size"]), size_key(b["pack_size"])
-    if size_a and size_b and size_a != size_b:
-        return None
+    if size_a != size_b:
+        return None  # including a size that only one of them states
     if any(not o["pack_size"]["clear"] if o["pack_size"] else LOOSE_MULTIPLIER.search(BARE_DIMENSIONS.sub(" ", _plain(o["title"], o.get("variant")))) for o in (a, b)):
         return None  # a bundle, "Twin Pack" with no size included, can carry the barcode of the single pack inside it
     if a.get("gtin") and b.get("gtin"):
-        return "barcode" if a["gtin"] == b["gtin"] else None
+        return "barcode" if a["gtin"] == b["gtin"] and not _names_another_variant(identity(a), identity(b)) else None
     brand_a, brand_b = _brand(a), _brand(b)
     if not size_a or size_a != size_b or not brand_a or not brand_b or brand_a[0] != brand_b[0]:
         return None
