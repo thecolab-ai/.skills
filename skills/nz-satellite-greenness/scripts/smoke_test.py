@@ -20,6 +20,7 @@ from unittest.mock import Mock, patch
 
 import boundary
 import cli
+import landsat
 import sentinel
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -27,11 +28,14 @@ SCENES = json.loads((SKILL_DIR / "tests/fixtures/sentinel-scenes.json").read_tex
 CLAMPED = next(s for s in SCENES if "20261213" in s["item"]["id"])
 GOOD = next(s for s in SCENES if "20261118" in s["item"]["id"])
 
+LANDSAT = json.loads((SKILL_DIR / "tests/fixtures/landsat-scenes.json").read_text())["scenes"]
+CLEAR_L30, CLOUDY_L30 = LANDSAT
 
-def tiff(values, bits, pixel, west, north, size=16, tile=16, packed=None):
+
+def tiff(values, bits, pixel, west, north, size=16, tile=16, packed=None, text=()):
     """A one-band deflate COG with horizontal differencing, like the source files.
 
-    packed, when given, replaces every compressed tile."""
+    packed, when given, replaces every compressed tile. text holds extra (tag, kind, values) entries."""
     code = "B" if bits == 8 else "H"
     mask = (1 << bits) - 1
     blobs = []
@@ -44,7 +48,7 @@ def tiff(values, bits, pixel, west, north, size=16, tile=16, packed=None):
             blobs.append(zlib.compress(raw) if packed is None else packed)
     entries = [(256, "H", [size]), (257, "H", [size]), (258, "H", [bits]), (259, "H", [8]), (317, "H", [2]),
                (322, "H", [tile]), (323, "H", [tile]), (324, "I", [0] * len(blobs)), (325, "I", [len(b) for b in blobs]),
-               (33550, "d", [pixel, pixel, 0]), (33922, "d", [0, 0, 0, west, north, 0])]
+               (33550, "d", [pixel, pixel, 0]), (33922, "d", [0, 0, 0, west, north, 0]), *text]
     data_at = 8 + 2 + 12 * len(entries) + 4
     first_blob = data_at + sum(struct.calcsize(c) * len(v) for _, c, v in entries)
     offsets, at = [], first_blob
@@ -56,7 +60,7 @@ def tiff(values, bits, pixel, west, north, size=16, tile=16, packed=None):
         packed = struct.pack(f"<{len(v)}{c}", *(offsets if tag == 324 else v))
         slot = packed.ljust(4, b"\0") if len(packed) <= 4 else struct.pack("<I", data_at + len(extra))
         extra += packed if len(packed) > 4 else b""
-        head += struct.pack("<HHI", tag, {"H": 3, "I": 4, "d": 12}[c], len(v)) + slot
+        head += struct.pack("<HHI", tag, {"B": 2, "H": 3, "I": 4, "d": 12}[c], len(v)) + slot
     return (head + b"\0" * 4 + extra).ljust(first_blob, b"\0") + b"".join(blobs)
 
 
@@ -389,9 +393,205 @@ def fixture_checks():
     check(data["meta"]["partial"] and "--max-images cap was reached" in text, "a year cut short by the image cap says so")
     data, text = ask(one, "compare-years", *until, "--years", "1", "--limit", "1")
     check(not data["meta"]["partial"] and "INCOMPLETE" not in text, "stopping at the readings asked for is complete")
+    landsat_checks(check, fails, circle, images)
     text = json.dumps(result)
     check("2026" in result["meta"]["attribution"] and "kg" not in text, "attribution is given and nothing is converted to feed")
     return passed
+
+
+def landsat_checks(check, fails, circle, images):
+    """Landsat 8 and 9 from HLS files, alone and beside Sentinel-2."""
+    pixels = {}
+
+    class Fake:
+        empty = -9999
+
+        def __init__(self, url):
+            self.data = pixels[url]
+            if isinstance(self.data, Exception):
+                raise self.data
+
+        def values(self, cells):
+            return self.data[:len(cells)]
+
+    @contextlib.contextmanager
+    def files(**changes):
+        for scene in LANDSAT:
+            for band, asset in (("mask", "Fmask"), ("red", "B04"), ("nir", "B05")):
+                pixels[scene["item"]["assets"][asset]["href"]] = changes.get(band) or scene[band]
+        with images(), patch.object(landsat, "Cog", Fake):
+            yield
+
+    clear, count = landsat.describe(CLEAR_L30["item"]), len(CLEAR_L30["mask"])
+    with files():
+        reason, record = landsat.assess(clear, circle, .8)
+        check(reason is None and record["ndvi_median"] == .816 and (record["pixels"], record["pixels_used"], record["pixel_size_m"]) == (21, 21, 30)
+              and record["satellite"] == "landsat-9" and record["nz_date"] == "2026-12-11", "the clear Landsat scene is read from whole 30 m pixels")
+        reason, record = landsat.assess(landsat.describe(CLOUDY_L30["item"]), circle, .8)
+        check(reason == "cloud_or_shadow" and "ndvi_median" not in record and record["pixels_masked"] == 21, "the cloudy Landsat scene is refused")
+    # High aerosol (bits 6 and 7) sits beside each flag and must not hide it, nor refuse dry ground by itself.
+    for bits, expected in ((1, "cloud_or_shadow"), (2, "cloud_or_shadow"), (4, "next_to_cloud"), (8, "cloud_or_shadow"), (16, "snow_or_ice"), (32, "water")):
+        with files(mask=[bits | 192] * count):
+            check(landsat.assess(clear, circle, .8)[0] == expected, f"mask value {bits} is refused as {expected}")
+    with files(mask=[255] * count):
+        check(landsat.assess(clear, circle, .8)[0] == "outside_image", "pixels without an image are not cloud")
+    with files(mask=[192] * 7 + [64] * 14):
+        reason, record = landsat.assess(clear, circle, .8)
+        check(reason is None and record["ndvi_median"] == .816 and record["high_aerosol_share"] == .3333, "high aerosol is reported, not masked")
+    with files(red=[-9999] * 5 + CLEAR_L30["red"][5:]):
+        check(landsat.assess(clear, circle, .8)[0] == "missing_pixels", "the no-data value is never a reflectance")
+    with files(red=[0] * 3 + CLEAR_L30["red"][3:]):
+        check(landsat.assess(clear, circle, .8)[0] == "clamped_to_zero", "zero is a value here, and faulty zeros are refused")
+    with files(red=[20] * count):
+        check(landsat.assess(clear, circle, .8)[0] == "implausibly_high", "an impossible Landsat reading is refused")
+
+    # Whole pixels, against a slow check of many points per pixel.
+    shape = [[[(3, 4), (301, 40), (280, 290), (150, 200), (20, 270), (3, 4)], [(100, 100), (110, 100), (110, 110), (100, 110), (100, 100)]]]
+    inside = lambda x, y: any(a < x < b for a, b in boundary.spans(shape, y))
+    slow = {(c, r) for c in range(-1, 12) for r in range(-1, 12) if all(inside(c * 30 + i + .01, r * 30 + j + .01) for i in range(30) for j in range(30))}
+    check(slow and set(boundary.whole_cells(shape, 30)) == slow, "whole pixels leave out every pixel an edge or hole touches")
+    check(len(boundary.whole_cells([[[(0, 0), (90, 0), (90, 60), (0, 60), (0, 0)]]], 30)) == 6, "an edge along the grid removes nothing")
+
+    # The image reader: signed values on a grid with negative northings.
+    def hls(values, north=-4800000, nodata=b"-9999\0", offset=b'<Item name="add_offset">0.0</Item>\0', sign=2):
+        return tiff(values, 16, 30, 499980, north, text=[(339, "H", [sign]), (42112, "B", list(offset)), (42113, "B", list(nodata))])
+    served = lambda body: patch.object(landsat, "fetch_range", side_effect=lambda url, start, length: body[start:start + length])
+    top = (16666, -160001)
+    with served(hls(lambda c, r: -50 + 100 * r + c)):
+        check(landsat.Cog("u").values([top, (16669, -160003), (16665, -160001)]) == [-50, 153, -9999], "signed Landsat values decode, and cells off the image hold no data")
+    for name, changes in (("positive northings", {"north": 5200000 - 5200000 % 30}), ("another no-data value", {"nodata": b"0\0"}),
+                          ("an added offset", {"offset": b'<Item name="add_offset">-0.1</Item>\0'}), ("unsigned values", {"sign": 1})):
+        with served(hls(lambda c, r: 1, **changes)):
+            fails(lambda: landsat.Cog("u"), 6, f"a Landsat file with {name} is refused")
+    # The catalogue calls some Chatham Islands images south zone although their northings are negative too.
+    asked = []
+    south = copy.deepcopy(CLEAR_L30["item"])
+    south["properties"]["proj:code"] = "EPSG:32759"
+    landsat.assess(landsat.describe(south),
+                   lambda zone, is_south=True: asked.append((zone, is_south)) or [[[(0, 0), (1, 0), (0, 1), (0, 0)]]], .8)
+    check(asked == [(59, False)], "the grid in the file decides the northings, not the catalogue's zone label")
+    for change in ({"platform": "landsat-7"}, {"datetime": "2026-12-10T22:14:01"}, {"proj:code": None}):
+        fails(lambda: landsat.describe({**CLEAR_L30["item"], "properties": {**CLEAR_L30["item"]["properties"], **change}}), 6, f"unexpected record refused: {change}")
+    elsewhere = copy.deepcopy(CLEAR_L30["item"])
+    elsewhere["assets"]["B04"]["href"] = "https://elsewhere.example/B04.tif"
+    fails(lambda: landsat.describe(elsewhere), 6, "Landsat files on another host are refused")
+
+    # One pass on four overlapping map tiles is one reading.
+    tiles = []
+    for tile, time in (("T59GQP", "T220727"), ("T59GQQ", "T220703"), ("T60GTV", "T220703"), ("T60GTU", "T220727")):
+        tiles.append({**CLEAR_L30["item"], "id": f"HLS.L30.{tile}.2026344{time}.v2.0"})
+    with files():
+        got = sentinel.scan(landsat.passes(tiles), circle, .8, 12, 40)
+        check(len(got["readings"]) == 1 and got["images_checked"] == 1, "overlapping tiles of one pass are counted once")
+
+    # The access token: renewed when refused or old, and never shown.
+    class Store:
+        def __init__(self, *outcomes):
+            self.outcomes, self.tokens, self.urls = list(outcomes), 0, []
+
+        def json(self, url, **_):
+            self.tokens += 1
+            return {"token": f"sig=HIDDEN{self.tokens}", "msft:expiry": "2999-01-01T00:00:00Z"}
+
+        def bytes(self, url, **_):
+            self.urls.append(url)
+            outcome = self.outcomes.pop(0)
+            if outcome:
+                raise outcome(f"blocked by {url} after 3 tries")
+            return b"data", "", url
+
+    def store(*outcomes):
+        landsat._token.clear()
+        fake = Store(*outcomes)
+        return fake, patch.multiple(landsat.nzfetch, fetch_json=fake.json, fetch_bytes=fake.bytes)
+    blocked, limited = landsat.nzfetch.Blocked, landsat.nzfetch.RateLimited
+    fake, patched = store(None, None, blocked, None)
+    with patched:
+        landsat.fetch_range("https://example.test/a.tif", 0, 4), landsat.fetch_range("https://example.test/a.tif", 0, 4)
+        check(fake.tokens == 1, "one token serves many reads")
+        check(landsat.fetch_range("https://example.test/a.tif", 0, 4) == b"data" and fake.urls[-1].endswith("HIDDEN2"), "a refused token is renewed once")
+        landsat._token["until"] = landsat.datetime(2020, 1, 1, tzinfo=landsat.timezone.utc)
+        landsat.token()
+        check(fake.tokens == 3, "an old token is renewed before use")
+    for outcomes, reads in (((blocked, blocked), 2), ((limited,), 1), ((landsat.nzfetch.FetchError,), 1)):
+        fake, patched = store(*outcomes)
+        with patched:
+            try:
+                landsat.fetch_range("https://example.test/a.tif", 0, 4)
+                check(False, "a refused image is an error")
+            except sentinel.SourceError as exc:
+                check("HIDDEN" not in str(exc) + json.dumps(exc.meta) and "a.tif" in str(exc) and len(fake.urls) == reads,
+                      "errors name the file without its token, and a request to wait is not repeated")
+    landsat._token.clear()
+    for reply in ({}, {"token": "x", "msft:expiry": "soon"}, {"token": "x", "msft:expiry": "2999-01-01T00:00:00"}):
+        with patch.object(landsat.nzfetch, "fetch_json", return_value=reply):
+            fails(landsat.token, 6, "a changed token reply is an error")
+
+    # The search has no total, so it runs until there is no next page.
+    page = lambda items, more: {"features": items, "links": [{"rel": "next", "body": {"token": "t"}}] if more else []}
+    with patch.object(landsat.nzfetch, "fetch_json", side_effect=[page([1], True), page([2], False)]):
+        check(landsat.search(171, -43, "a", "b") == [1, 2], "the Landsat search follows the next page")
+    with patch.object(landsat.nzfetch, "fetch_json", return_value=page([1], True)):
+        fails(lambda: landsat.search(171, -43, "a", "b"), 6, "a search that never ends is an error, not a short answer")
+
+    # Both sources together.
+    def ask(*argv, first=None, second=None, code=0, judge=landsat.assess):
+        def searched(items, error):
+            return Mock(side_effect=error) if error else Mock(side_effect=lambda lon, lat, start, end: items if start.startswith("2026") else [])
+        one = searched([GOOD["item"], CLAMPED["item"]], first)
+        two = searched([CLEAR_L30["item"], CLOUDY_L30["item"]], second)
+        texts = []
+        for extra in (["--json"], []):
+            out, err = io.StringIO(), io.StringIO()
+            with files(), patch.object(sentinel, "search", one), patch.object(landsat, "search", two), patch.object(landsat, "assess", judge), \
+                    contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+                got = cli.main([argv[0], "--lon", "171.75", "--lat", "-43.9", *argv[1:], *extra])
+            check(got == code, f"exit {code} for {argv} {extra}")
+            texts.append(out.getvalue() + err.getvalue())
+        return json.loads(texts[0]), texts[1], two.call_count
+    until, both = ("--to", "2026-12-20"), ("--source", "all")
+    data, text, calls = ask("latest", *until)
+    check(calls == 0 and data["results"][0]["image"] == GOOD["item"]["id"] and data["meta"]["source"] == "sentinel-2" and "--source all" in data["meta"]["hint"],
+          "without --source only Sentinel-2 is asked, and the answer points to Landsat")
+    data, text, _ = ask("latest", *until, *both)
+    row = data["results"][0]
+    check(len(data["results"]) == 1 and row["ndvi_median"] == .816 and "NASA" in row["publisher"] and "NASA" in data["meta"]["attribution"]
+          and "landsat-9, 21 pixels of 30 m" in text, "with both, the newer Landsat view is the latest and carries its own source")
+    data, text, _ = ask("history", "--from", "2026-11-10", *until, *both)
+    check([(r["satellite"][:8], r["pixel_size_m"]) for r in data["results"]] == [("landsat-", 30), ("sentinel", 10)]
+          and "Copernicus" in data["meta"]["attribution"] and "HLSL30" in data["meta"]["attribution"], "history labels each reading by satellite and pixel size")
+    data, text, _ = ask("compare-years", *until, "--days", "40", "--years", "1", *both)
+    check([(r["source"], r["year"], r["ndvi"]) for r in data["results"]] == [("sentinel-2", 2026, .869), ("sentinel-2", 2025, None), ("landsat", 2026, .816), ("landsat", 2025, None)]
+          and all(len({x["pixel_size_m"] for x in r["readings"]}) < 2 for r in data["results"]) and "only with itself" in data["meta"]["comparison"],
+          "years are compared within one satellite, never across")
+    down = sentinel.SourceError("network error: down", 5, "60", url="https://example.test")
+    data, text, _ = ask("latest", *until, *both, second=down)
+    check(data["results"][0]["ndvi_median"] == .869 and "Landsat could not be searched" in data["meta"]["warning"] and "retry after: 60" in text,
+          "Sentinel-2 still answers when Landsat is down, and says so")
+    data, text, _ = ask("latest", "--to", "2026-12-20", *both, first=down, judge=lambda *_: ("cloud_or_shadow", {"pixels": 21, "nz_date": "2026-12-19", "image": "x"}))
+    check(data["results"] == [] and data["meta"]["status"] == "partial" and "Sentinel-2 could not be searched" in text, "no view from one source is partial when the other was down")
+    data, _, _ = ask("latest", *until, *both, first=down, second=down, code=5)
+    check(len(data["meta"]["sources_not_searched"]) == 2 and data["error"]["retry_after"] == "60", "both sources down is an error")
+    data, _, _ = ask("latest", *until, "--source", "landsat", second=down, code=5)
+    check("NASA" in data["meta"]["publisher"], "a Landsat failure names the Landsat source")
+    data, text, _ = ask("compare-years", *until, "--days", "40", "--years", "1", *both, second=down)
+    check(data["meta"]["partial"] and [r["status"] for r in data["results"]][2:] == ["could_not_check"] * 2 and data["results"][0]["ndvi"] == .869,
+          "one source down leaves the other's years")
+    slow = Mock(side_effect=sentinel.SourceError("network error: rate limited", 4, "417", limited=True))
+    data, text, _ = ask("history", "--from", "2026-11-10", *until, *both, judge=slow)
+    check(slow.call_count == 2 and [r["ndvi_median"] for r in data["results"]] == [.869] and data["meta"]["truncated"]
+          and "some Landsat pass(es)" in text and "retry after: 417" in text, "a rate limit on Landsat stops Landsat only")
+    # Small areas.
+    data, _, calls = ask("latest", *until, "--source", "landsat", "--radius", "40", code=2)
+    check(calls == 0 and "whole Landsat pixels" in data["error"]["message"], "too few whole Landsat pixels is refused before any request")
+    data, text, calls = ask("latest", *until, *both, "--radius", "40")
+    check(calls == 0 and data["results"][0]["ndvi_median"] and data["meta"]["sources_skipped"][0]["reason"] == "too_few_whole_pixels" and "Landsat not used" in text,
+          "a small area is still answered from Sentinel-2, and says why Landsat was left out")
+    data, text, _ = ask("latest", *until, "--radius", "40")
+    check("hint" not in data["meta"], "a small area is not pointed to Landsat")
+    ask("history", "--from", "2019-12-01", "--to", "2020-02-01", "--source", "landsat", code=2)
+    data, _, calls = ask("history", "--from", "2019-01-01", "--to", "2019-02-01", *both)
+    check(calls == 0 and data["meta"]["sources_skipped"][0]["reason"] == "before_catalogue", "years before the Landsat catalogue are named, not silently empty")
 
 
 def main():
@@ -404,7 +604,7 @@ def main():
     command = [sys.executable, str(SKILL_DIR / "scripts/cli.py"), "history", "--lon", "171.75", "--lat", "-43.9",
                "--from", "2026-11-18", "--to", "2026-12-14", "--json"]
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=100, check=False)
+        done = subprocess.run(command, capture_output=True, text=True, timeout=50, check=False)
     except subprocess.TimeoutExpired:
         print("[SKIP] network error: live reading timed out")
         return 0
@@ -424,6 +624,30 @@ def main():
             return 0
         print(f"[FAIL] live reading: {exc}")
         return 1
+    return live_landsat()
+
+
+def live_landsat():
+    command = [sys.executable, str(SKILL_DIR / "scripts/cli.py"), "history", "--lon", "171.75", "--lat", "-43.9",
+               "--from", "2026-12-11", "--to", "2026-12-19", "--source", "landsat", "--json"]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=30, check=False)
+    except subprocess.TimeoutExpired:
+        print("[SKIP] network error: live Landsat reading timed out")
+        return 0
+    payload = json.loads(done.stdout)
+    if done.returncode in (4, 5):
+        print(f"[SKIP] {payload['error']['message']}")
+        return 0
+    if payload["meta"].get("passes_unreadable"):
+        print("[SKIP] network error: some live Landsat files could not be read")
+        return 0
+    rows = payload["results"]
+    # NASA may reprocess an image, so the value may move a little.
+    if done.returncode or [r["nz_date"] for r in rows] != ["2026-12-11"] or abs(rows[0]["ndvi_median"] - .816) > .02:
+        print(f"[FAIL] live Landsat reading: {payload.get('error') or rows}")
+        return 1
+    print(f"[PASS] live: Landsat scene read at {rows[0]['ndvi_median']} and the cloudy one refused")
     return 0
 
 

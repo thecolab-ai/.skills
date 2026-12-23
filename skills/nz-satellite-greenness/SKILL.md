@@ -1,11 +1,11 @@
 ---
 name: nz-satellite-greenness
-description: "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos."
+description: "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 or Landsat 8/9 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "geospatial"
-  thecolab.source_owner: "European Union Copernicus programme"
+  thecolab.source_owner: "European Union Copernicus programme; NASA"
   thecolab.source_type: "mixed"
   thecolab.auth: "none"
   thecolab.access_mode: "public-STAC-and-COG-HTTPS"
@@ -18,17 +18,17 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a"
-  thecolab.allowed_domains: "earth-search.aws.element84.com,sentinel-cogs.s3.us-west-2.amazonaws.com,sentinels.copernicus.eu"
-  thecolab.last_verified: "2026-12-22"
+  thecolab.allowed_domains: "earth-search.aws.element84.com,sentinel-cogs.s3.us-west-2.amazonaws.com,planetarycomputer.microsoft.com,hls2euwest.blob.core.windows.net,sentinels.copernicus.eu,www.earthdata.nasa.gov,doi.org"
+  thecolab.last_verified: "2026-12-23"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
 # NZ Satellite Greenness
 
-Reads the 10 m red and near-infrared pixels inside a paddock from the open
-Sentinel-2 image files and returns NDVI, a greenness index from -1 to 1. No key,
-no GDAL. Works for mainland New Zealand and the Chathams.
+Reads the red and near-infrared pixels inside a paddock from open Sentinel-2
+(10 m) and Landsat 8/9 (30 m) image files and returns NDVI, a greenness index
+from -1 to 1. No key, no GDAL. Works for mainland New Zealand and the Chathams.
 
 ## Commands
 
@@ -37,14 +37,36 @@ radius 100 m) or `--boundary` with a GeoJSON Polygon or MultiPolygon up to
 1,000 ha.
 
 ```bash
-python3 skills/nz-satellite-greenness/scripts/cli.py latest --lon 171.75 --lat -43.9 --json
+python3 skills/nz-satellite-greenness/scripts/cli.py latest --lon 171.75 --lat -43.9 --source all --json
 python3 skills/nz-satellite-greenness/scripts/cli.py latest --boundary paddock.geojson --days 60
 python3 skills/nz-satellite-greenness/scripts/cli.py history --lon 171.75 --lat -43.9 --from 2026-11-01 --to 2026-12-20 --json
 python3 skills/nz-satellite-greenness/scripts/cli.py compare-years --lon 175.6 --lat -40.3 --to 2026-12-14 --days 28 --years 2 --json
 ```
 
+## Choosing the satellite
+
+| `--source` | Reads | Use it for |
+|---|---|---|
+| `sentinel-2` (default) | 10 m pixels, images from 2017 | small paddocks, detail |
+| `landsat` | Landsat 8 and 9, 30 m pixels, images from 2020 | paddocks of about 2 ha or more |
+| `all` | both | "when was it last seen", and weeks when Sentinel-2 was clouded out |
+
+- For the last clear view, use `--source all`. Without it only Sentinel-2 is
+  checked, so that existing commands keep giving the same readings.
+- Always say which satellite and pixel size a reading came from (`satellite`,
+  `pixel_size_m`). The two are measured differently: do not read a small step
+  from one to the other as a change in the paddock.
+- `compare-years --source all` gives each satellite its own rows, marked
+  `source`, and compares it only with itself.
+- Landsat needs at least 10 pixels lying wholly inside the area. A smaller or
+  narrow paddock is refused with `landsat`; with `all` it is answered from
+  Sentinel-2 and `meta.sources_skipped` says why.
+- With `all`, if one source is down the other still answers. `meta.warning` and
+  `meta.sources_not_searched` (`meta.partial` in `compare-years`) say so.
+
 `scripts/run_skill.py` stops a command after 60 seconds, so run long histories and
-`compare-years` through `scripts/cli.py` directly.
+`compare-years` through `scripts/cli.py` directly. `--max-images` counts the
+images of both satellites together, except in `compare-years`.
 
 Images are read one at a time. `latest` usually takes 10 to 40 seconds. A
 history or a comparison over several years can take one to four minutes, so
@@ -54,7 +76,7 @@ allow for that in any timeout.
 
 - Report `nz_date` and `ndvi_median` together, with `clear_share`. `ndvi_p10`
   and `ndvi_p90` show how uneven the paddock is.
-- `acquired_at` is UTC. The satellite passes at about 22:30 UTC, which is the
+- `acquired_at` is UTC. The satellites pass at about 21:30 to 22:30 UTC, which is the
   next day in New Zealand; `nz_date` allows for that.
 - **"No clear image" is a normal answer**, not a failure. `meta.status` is:
 
@@ -75,14 +97,21 @@ allow for that in any timeout.
 
 ## Checks on each image
 
-- **Cloud** is counted inside the paddock from the image's own class map. The
+- `pixels` is how many pixels the area holds, `pixels_masked` how many were not
+  clear land, and `pixels_used` how many made the reading.
+- **Cloud** is counted inside the paddock from the image's own class map.
+  For Landsat, pixels next to cloud are left out as well. The
   whole-image figure is returned for context and never decides anything. At
   least 80% of the area must be clear land; change that with `--min-clear`.
 - **False high readings.** An image is refused as `clamped_to_zero` when over 5%
   of the clear pixels are almost zero in red or near-infrared, and as
   `implausibly_high` when the median is above 0.95. On 14 December 2026 one such
   scene read 0.997 where the last good one read 0.869.
-- **Brightness offset.** Each image's own flag is checked. Images whose flag is
+- **Haze flag (Landsat).** `high_aerosol_share` is the share of used pixels that
+  NASA flags as high aerosol. In New Zealand the flag mostly marks bare or dry
+  ground, so it is reported and not masked. A high share over green ground can
+  be real haze: say so.
+- **Brightness offset (Sentinel-2).** Each image's own flag is checked. Images whose flag is
   missing or known to be unreliable are refused as `offset_unknown`. That
   removes many images from January to March 2025.
 
@@ -95,8 +124,9 @@ allow for that in any timeout.
 - It cannot tell pasture from crop, weeds or trees. Edge pixels can include
   hedges, tracks and the neighbour.
 - The class map can miss thin haze. Treat one odd reading with care.
-- Images begin in 2017 and are thinner before 2019.
-- Only the centre of the area is sent to the image catalogue. The boundary file
+- Sentinel-2 images begin in 2017 and are thinner before 2019. Landsat begins in
+  2020, with fewer images until Landsat 9 joined in 2022.
+- Only the centre of the area is sent to the image catalogues. The boundary file
   stays on this machine.
 
 ## Terms
@@ -104,7 +134,12 @@ allow for that in any timeout.
 [Copernicus Sentinel data terms](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice)
 give free, full and open access, including adaptation and commercial use. Show
 the `meta.attribution` line, "Contains modified Copernicus Sentinel data [year]".
-The catalogue and files are a free third-party service with no uptime promise.
+
+Landsat readings come from NASA's HLS set.
+[NASA's data policy](https://www.earthdata.nasa.gov/learn/use-data/data-use-policy)
+allows free and open use and asks for a citation, which `meta.attribution` gives.
+
+The catalogues and files are free third-party services with no uptime promise.
 
 See [references/source-notes.md](references/source-notes.md) for the file format
 and offset evidence. Verify with `scripts/test_contract.py` (offline) and
