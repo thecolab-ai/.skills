@@ -706,6 +706,12 @@ def project(lat, lon, wkid):
         return lon, lat
     if wkid in {3857, 102100}:
         return 6378137.0 * math.radians(lon), 6378137.0 * math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
+    if wkid == 3994:  # WGS 84 / Mercator 41, which MPI's marine layers use
+        e = math.sqrt((2 - 1 / 298.257223563) / 298.257223563)
+        phi, true = math.radians(lat), math.radians(41)
+        scale = 6378137.0 * math.cos(true) / math.sqrt(1 - (e * math.sin(true)) ** 2)
+        stretch = ((1 - e * math.sin(phi)) / (1 + e * math.sin(phi))) ** (e / 2)
+        return scale * math.radians((lon - 100 + 180) % 360 - 180), scale * math.log(math.tan(math.pi / 4 + phi / 2) * stretch)
     if wkid != 2193:
         return None
     a, f, k0 = 6378137.0, 1 / 298.257222101, 0.9996
@@ -738,6 +744,9 @@ def inside_extent(metadata, args):
     return box[0] - pad <= xy[0] <= box[2] + pad and box[1] - pad <= xy[1] <= box[3] + pad
 
 
+UNKNOWN_COVERAGE = 'Nothing was returned here, but whether the layer covers this place could not be checked. Do not read this as nothing being there.'
+
+
 def point_status(args, org, url, metadata, count, areas=None):
     """Say whether an empty answer is a real 'nothing here' or a place the layer never covered."""
     coverage = REVIEWED_BY_URL.get(layer_key(url), {}).get('coverage', {})
@@ -746,6 +755,7 @@ def point_status(args, org, url, metadata, count, areas=None):
         result['coverage'] = coverage['area']
     if count:
         return dict(result, point_status='feature_found')
+    unknown = False
     if getattr(args, 'where', None) not in {None, '1=1'}:
         result['note'] = 'The --where filter also applied, so this place may hold features that did not match it.'
     try:
@@ -758,6 +768,7 @@ def point_status(args, org, url, metadata, count, areas=None):
         else:
             inside = inside_extent(metadata, args)
             result['coverage_basis'] = 'not checked: the layer publishes no usable extent' if inside is None else 'layer extent (a rectangle, so a gap inside it can still be unmapped)'
+            unknown = inside is None
             if inside is False:
                 return dict(result, point_status='outside_coverage')
         if coverage.get('not_covered_url'):
@@ -766,6 +777,8 @@ def point_status(args, org, url, metadata, count, areas=None):
                 return dict(result, point_status='outside_coverage', coverage_basis='the publisher marks this place as not mapped')
     except ClientError as exc:
         raise ClientError(f'the layer returned nothing here, but the coverage check failed, so this is not proof of absence: {exc}', exc.code, exc.category, **exc.details) from None
+    if unknown:
+        return dict(result, point_status='coverage_unknown', note=' '.join(filter(None, [result.get('note'), UNKNOWN_COVERAGE])))
     return dict(result, point_status='no_feature_at_point')
 
 
@@ -906,6 +919,11 @@ def cut_short(row):
     return bool(row.get('incomplete') or row.get('truncated'))
 
 
+def unsure(row):
+    """True when a layer's answer is not the whole answer, or an empty one may only mean it does not map this place."""
+    return cut_short(row) or row['point_status'] == 'coverage_unknown'
+
+
 def at_point(args):
     preset = PRESETS.get(args.target)
     if not preset and not args.target.startswith('https://'):
@@ -913,7 +931,7 @@ def at_point(args):
     if not preset:
         row = look_up(args, args.target, args.distance)
         meta = {k: row[k] for k in ('source_url', 'publisher', 'retrieved_at', 'licence', 'licence_note', 'latest_data', 'caveat') if k in row}
-        return dict(result_envelope([row], meta), complete=not cut_short(row))
+        return dict(result_envelope([row], meta), complete=not unsure(row))
     rows, errors, areas = [], [], None
     try:
         areas = council_areas(args)
@@ -936,7 +954,7 @@ def at_point(args):
         longest = max(waits, key=wait_seconds, default=None)
         raise ClientError(f'request failed for every layer in {args.target}: {errors[-1]}', errors[-1].code, errors[-1].category, **({'retry_after': longest} if longest else {}))
     result = result_envelope(rows, cached_meta('presets.json', timestamp()))
-    return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(map(cut_short, rows)))
+    return dict(result, preset=args.target, note=preset['note'], failed_layers=failed, complete=not failed and not any(map(unsure, rows)))
 
 
 PLACE_NAMES_URL = 'https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Place_Names/FeatureServer/0'
@@ -1256,10 +1274,12 @@ def human_output(command, result):
                 print(f"  Warning: {warning}")
             for reason in row.get('truncation_reasons', []):
                 print(f"  INCOMPLETE: {reason}")
+            if row['point_status'] == 'coverage_unknown':
+                print(f"  INCOMPLETE: {row['note']}")
         if result.get('note'):
             print(f"Note: {result['note']}")
         if not result['complete']:
-            print('INCOMPLETE: at least one layer failed or was cut short. If fewer are shown than matched, raise --limit.')
+            print('INCOMPLETE: at least one layer failed, was cut short or may not cover this place. If fewer are shown than matched, raise --limit.')
         return
     elif command == 'identify':
         print(f"{result['point_status']}: {len(rows)} of {result['matched_count']} values; truncated={result['truncated']}")
@@ -1312,6 +1332,8 @@ def human_output(command, result):
             print('  ' + json.dumps(row['attributes'], ensure_ascii=False, allow_nan=False))
     if command != 'identify' and result.get('point_status'):
         print(f"At this point: {result['point_status']}")
+    if result.get('point_status') == 'coverage_unknown':
+        print(f"INCOMPLETE: {result['note']}")
     for warning in result.get('warnings', []):
         print(f"Warning: {warning}")
     print(f"Source: {meta['publisher']} — {meta['source_url']}")

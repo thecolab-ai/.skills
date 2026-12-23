@@ -584,6 +584,8 @@ def inline_image(body: bytes, lexer: Lexer) -> tuple[Stream, int]:
 
 PICTURE = 5000  # square points, about 1% of an A4 page
 STAMP = 50000  # square points, about 10% of an A4 page
+# How MPI's approval stamp is stored: the kind of picture and its width in pixels. It is always a little taller than wide.
+STAMP_FILES = {("DCTDecode", 1000), ("JPXDecode", 600), ("JPXDecode", 434)}
 
 
 class PageReader:
@@ -596,7 +598,7 @@ class PageReader:
         self.nearby: dict[tuple, list[int]] = {}  # glyph numbers by page square
         self.paint: list[tuple] = []  # shape, clips, colour, stroke radius or None, solid opaque paint, see-through test
         self.images = 0
-        self.pictures: list[tuple] = []  # the area of each picture that shows, in square points, and whether it is see-through
+        self.pictures: list[tuple] = []  # the area of each picture that shows, in square points, and whether it is stored as MPI's stamp is
         self.invisible = False
         self.layers = doc.hidden_layers()
         notes = [doc.map(a) for a in doc.list(page.get("Annots"))]
@@ -622,9 +624,18 @@ class PageReader:
 
     def has_pictures(self) -> bool:
         """Do pictures, other than MPI's approval stamp, cover enough of the page to hold a table or a few lines of text?"""
-        # The stamp is a small see-through picture, added to the page last.
+        # The stamp is small and added to the page last. Any other picture there may hold label text.
         stamp = bool(self.pictures) and self.pictures[-1][1] and self.pictures[-1][0] < STAMP
         return sum(area for area, _ in (self.pictures[:-1] if stamp else self.pictures)) >= PICTURE
+
+    def like_the_stamp(self, image: Any) -> bool:
+        """Is this picture see-through, and of the kind and size in pixels that MPI's approval stamp is saved in?"""
+        if not isinstance(image, Stream) or "SMask" not in image.meta:
+            return False
+        kinds = [self.doc.get(x) for x in self.doc.list(image.meta.get("Filter"))]
+        width, height = self.doc.get(image.meta.get("Width")), self.doc.get(image.meta.get("Height"))
+        return (len(kinds) == 1 and type(width) is int and type(height) is int
+                and (str(kinds[0]), width) in STAMP_FILES and width < height <= 1.35 * width)
 
     def annotate(self, note: dict) -> None:
         """A comment may cross out, cover or replace the words under it, so none of those are trusted."""
@@ -849,7 +860,7 @@ class PageReader:
             self.images += 1
             if not any(marked):
                 ctm = state["ctm"]
-                self.pictures.append((abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]), isinstance(image, Stream) and "SMask" in image.meta))
+                self.pictures.append((abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]), self.like_the_stamp(image)))
             # A stencil, such as a watermark's dots, is painted in the current fill colour and may leave holes.
             paint(Shape([quad((0, 0, 1, 1), state["ctm"])]), state["fill"] if stencil else None, "ca",
                   clear=self.see_through(image, state["ctm"], stencil), holes=stencil)

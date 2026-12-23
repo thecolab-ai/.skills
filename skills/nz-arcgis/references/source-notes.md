@@ -140,7 +140,7 @@ To add a reviewed layer: record the licence as the item states it, or "Not state
 - Robots: the new council and MPI map servers returned 404 or an error for robots.txt. ArcGIS Online hosts returned 403 as before, and `utility.arcgis.com` returned an HTML page with no rules.
 - Hawke's Bay (`gis.hbrc.govt.nz`) and Clutha answer only from New Zealand addresses. Elsewhere they time out, which is `request_failed`.
 - FENZ fire seasons come through ArcGIS Online's public proxy for item `b381ba9bdd4046c2b71a6b1a1e39da78`. No token is used. If the address changes, resolve it from that item.
-- Coverage for council layers is checked against Stats NZ's 2026 meshblock areas. Other layers use the published extent, converted locally from NZTM or Web Mercator. Both cost at most one extra request, and only when a layer returns nothing.
+- Coverage for council layers is checked against Stats NZ's 2026 meshblock areas. Other layers use the published extent, converted locally from NZTM, Web Mercator or Mercator 41 (MPI marine layers). With an extent in another system, or none, an empty answer is `coverage_unknown`. Both cost at most one extra request, and only when a layer returns nothing.
 - Climate projections (`identify`): `variable_name` includes FD frost days, GDD5 and GDD10 growing degree days, TX25 and TX30 hot days, PR rainfall, DD1mm dry days, PEDsrad drought deficit, T mean temperature and sfcWind wind. `scenario` is ssp126, ssp245 or ssp370. `future_period` is fp2021-2040, fp2041-2060, fp2080-2099, or a warming level wl1.5, wl2 or wl3. `annual_or_season` is ANN, DJF, MAM, JJA or SON. `data_type` is change_data or base_data. An unfiltered read covers over 3,000 rasters and times out.
 
 Left out:

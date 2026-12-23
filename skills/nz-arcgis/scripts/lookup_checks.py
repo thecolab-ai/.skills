@@ -341,11 +341,24 @@ def check_point_states():
     # Without declared councils the layer's own rectangle decides.
     box = {'xmin': 1700000, 'ymin': 5880000, 'xmax': 1800000, 'ymax': 5980000, 'spatialReference': {'wkid': 2193}}
     for place, extent, expected in ((['-36.85', '174.76'], box, 'no_feature_at_point'), (['-43.5', '172.6'], box, 'outside_coverage'),
-                                    (['-43.5', '172.6'], {'xmin': 'NaN', 'ymin': 'NaN', 'xmax': 'NaN', 'ymax': 'NaN'}, 'no_feature_at_point')):
+                                    (['-43.5', '172.6'], {'xmin': 'NaN', 'ymin': 'NaN', 'xmax': 'NaN', 'ymax': 'NaN'}, 'coverage_unknown')):
         code, out, _ = run_cli(['count', PLAIN, '--lat', place[0], '--lon', place[1], '--json'], zone_server('02', extent=extent))
         data = json.loads(out)
         assert code == 0 and data['point_status'] == expected and data['coverage_basis'], data
     assert 'not checked' in data['coverage_basis']
+    # Regression: with an extent in a grid this tool cannot convert, an empty reply was called 'nothing here' and complete.
+    old_grid = zone_server('02', extent=dict(box, spatialReference={'wkid': 27200}))
+    spot = ['--lat', '-43.5', '--lon', '172.6']
+    data = json.loads(run_cli(['at', PLAIN, *spot, '--json'], old_grid)[1])
+    assert data['complete'] is False and data['results'][0]['point_status'] == 'coverage_unknown', data
+    for command in ('at', 'count', 'query'):
+        out = run_cli([command, PLAIN, *spot], old_grid)[1]
+        assert 'coverage_unknown' in out and 'INCOMPLETE: Nothing was returned here, but' in out, out
+    found = json.loads(run_cli(['at', PLAIN, *spot, '--json'], zone_server('02', found=True, extent=dict(box, spatialReference={'wkid': 27200})))[1])
+    assert found['complete'] is True and found['results'][0]['point_status'] == 'feature_found', found
+    # MPI's marine layers use WGS 84 / Mercator 41. The pair is one corner of a live MPI fishing area, in both systems.
+    x, y = cli.project(-37.600719029743836, 176.3617564992491, 3994)
+    assert abs(x - 6424710.5187) < 0.01 and abs(y + 3398904.3022) < 0.01, (x, y)
     # A publisher's own "not modelled" area counts as outside.
     flood = next(r for r in cli.REVIEWED if r['coverage'].get('not_covered_url') and r['org'] == 'horizons')
     def masked(url, params=None, **kwargs):
