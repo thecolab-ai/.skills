@@ -25,6 +25,14 @@ def missing_stock_check():
             code, doc = run(ITEM)
             assert not code and doc["meta"]["guest_stock_label"] is None
             assert doc["results"][0]["value"] == "86548040"
+        for name in ("pdpp_etd_stock", "pdpp_etd_stock__postcode_stock", "pdp_ticks", "pdp_tick "):
+            key = f'class="{name}"'
+            for attr in ("hidden", 'style="display: none"', 'aria-hidden="true"', 'style="visibility:hidden"'):
+                for attrs in (f"{attr} {key}", f"{key} {attr}"):
+                    fetch.return_value = PAGE.replace(key, attrs)
+                    code, doc = run(ITEM)
+                    assert not code and doc["meta"]["guest_stock_label"] is None, attrs
+                    assert doc["results"][0]["value"] == "86548040"
         fetch.return_value = PAGE.replace(ticks, ticks * 2)
         assert run(ITEM)[0] == 6
 

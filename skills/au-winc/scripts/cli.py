@@ -5,6 +5,7 @@ import html
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 
 from provenance import error_envelope, provenance, result_envelope
@@ -73,6 +74,37 @@ def specifications(page, code):
     return fields, models or None
 
 
+class StockVisibility(HTMLParser):
+    """Only trust a stock span when its enclosing elements are visible."""
+
+    def __init__(self):
+        super().__init__()
+        self.stack = []
+        self.labels = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+                   "meta", "param", "source", "track", "wbr"}:
+            return
+        attrs = dict(attrs)
+        classes = (attrs.get("class") or "").split()
+        style = re.sub(r"\s+", "", (attrs.get("style") or "").lower())
+        hidden = (tag in {"s", "del", "strike", "template", "noscript"} or "hidden" in attrs
+                  or (attrs.get("aria-hidden") or "").lower() == "true"
+                  or {"hidden", "d-none", "line-through"}.intersection(classes)
+                  or re.search(r"display:none|visibility:(hidden|collapse)|line-through|opacity:0(?:;|!|$)", style))
+        self.stack.append((tag, classes, bool(hidden)))
+        if tag == "span" and "pdp_tick" in classes:
+            if any("pdpp_etd_stock__postcode_stock" in names for _, names, _ in self.stack):
+                self.labels.append(not any(flag for _, _, flag in self.stack))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
+
+
 def parse(text, url):
     require("</html>" in text and "\ufffd" not in text, "Incomplete Winc page")
     page = re.sub(r"<(script|style|svg)\b[^>]*>.*?</\1>", "", text, flags=re.S | re.I)
@@ -81,11 +113,11 @@ def parse(text, url):
     require(title and one(r'rel="canonical" href="([^"]+)"', page) == url
             and one(r'itemprop="sku" content="([^"]+)"', page) == code, "Wrong product returned")
     unit = plain(one(r'class="price_panel__item_uom"\s*>([^<]+)</div>', page))
-    block = one(r'class="pdpp_etd_stock__postcode_stock"\s*>(.*?)<div class="pdpp_etd_stock__delivery"', page)
+    block = one(r'class="pdpp_etd_stock__postcode_stock"[^>]*>(.*?)<div class="pdpp_etd_stock__delivery"', page)
     prompt = "Enter a postcode for estimated delivery date"
     require(unit and prompt in block, "Missing guest unit or context")
     if 'class="pdp_ticks"' in block:
-        ticks = one(r'class="pdp_ticks"\s*>(.*?)</div>', block)
+        ticks = one(r'class="pdp_ticks"[^>]*>(.*?)</div>', block)
         require(plain(ticks), "Missing stock label")
         # Only quote a plain label in the observed stock layout. Flattening
         # arbitrary markup would turn deleted or hidden text into a count.
@@ -93,7 +125,10 @@ def parse(text, url):
             r'\s*</a>\s*</div>\s*<div\s*>\s*<div class="pdp_ticks"\s*>\s*'
             r'<span class="pdp_tick\s*"\s*>([^<]+)</span>\s*</div>\s*</div>\s*</div>\s*',
             block.partition(prompt)[2])
-        stock = plain(label[1]) if label else None
+        visibility = StockVisibility()
+        visibility.feed(page)
+        visibility.close()
+        stock = plain(label[1]) if label and visibility.labels == [True] else None
     else:
         require(plain(block) == prompt, "Unrecognised stock label")
         stock = None
