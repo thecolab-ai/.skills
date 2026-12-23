@@ -27,7 +27,7 @@ ITEM = "27133"
 
 
 def fixture_checks():
-    with patch.object(cli.nzfetch, "fetch_text", return_value=PAGE):
+    with patch.object(cli, "fetch_page", return_value=PAGE):
         code, doc = run("product", ITEM)
         assert not code and doc["meta"]["latest_data"] is None
 

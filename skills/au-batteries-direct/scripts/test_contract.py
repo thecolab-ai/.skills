@@ -12,8 +12,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 from contract_test import audit_skill  # noqa: E402
 
 
+def encoding_checks():
+    cards = (Path(__file__).resolve().parents[1] / "tests/fixtures/search.html").read_bytes()
+    latin = "text/html; charset=iso-8859-1"
+    with patch.object(cli.nzfetch, "fetch_bytes") as fetch:
+        for args, body, key in ((["product", ITEM], PAGE.encode(), "title"),
+                                (["search", "cr2032"], cards, "preview")):
+            spaced = body.replace(b"Duracell ", b"Duracell\xa0")
+            fetch.return_value = spaced, latin, ""
+            code, doc = run(*args)
+            assert not code and doc["results"][0][key].startswith("Duracell DL2032")
+            fetch.return_value = body.replace(b"Duracell", "Café".encode()), latin, ""
+            assert run(*args)[1]["results"][0][key].startswith("Café ")
+            fetch.return_value = spaced, "text/html; charset=utf-8", ""
+            assert run(*args)[0] == 6
+            fetch.return_value = body.replace(b"Duracell", b"\x81"), latin, ""
+            assert run(*args)[0] == 6
+
+
 def hostile_checks():
-    with patch.object(cli.nzfetch, "fetch_text", return_value=PAGE) as fetch:
+    with patch.object(cli, "fetch_page", return_value=PAGE) as fetch:
         for args in (["search", ""], ["product", "../" + ITEM], ["product", "fake"],
                      ["search", "AA", "--page", "2"]):
             assert run(*args)[0] == 2
@@ -89,6 +107,7 @@ def hostile_checks():
 if __name__ == "__main__":
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
+        encoding_checks()
         fixture_checks()
         hostile_checks()
         result["checks"].extend(["product IDs, GST and units", "failures"])

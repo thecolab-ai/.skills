@@ -130,6 +130,17 @@ def parse(page, url):
     return rows, dict(info, latest_data=None, note=NOTE)
 
 
+def fetch_page(url):
+    body, content_type, _ = nzfetch.fetch_bytes(
+        url, allowed_hosts={"batteriesdirect.com.au"}, timeout=14, max_bytes=4_000_000, expect_json=False)
+    # Preserve valid UTF-8 even on pages with some legacy single-byte text.
+    if re.search(r'(?i);\s*charset\s*=\s*"?iso-8859-1"?(?:\s*;|\s*$)', content_type):
+        page = body.decode("utf-8", "surrogateescape")
+        # Only printable Latin-1 bytes can replace failed UTF-8 sequences.
+        return re.sub(r"[\udc80-\udcff]", lambda m: chr(ord(m[0]) - 0xdc00) if m[0] >= "\udca0" else "\ufffd", page)
+    return body.decode("utf-8", "replace")
+
+
 def main(argv):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("command", choices=["search", "product"])
@@ -151,7 +162,7 @@ def main(argv):
             if not re.fullmatch("[1-9][0-9]{0,7}", args.query):
                 raise InputError("Supply a numeric product ID from search")
             url += "shop/product/" + args.query + "/.html"
-        page = nzfetch.fetch_text(url, allowed_hosts={"batteriesdirect.com.au"}, timeout=14, max_bytes=4_000_000)
+        page = fetch_page(url)
         rows, info = parse(page, url)
         doc = result_envelope(rows, dict(metadata(), **info))
         code = 0
