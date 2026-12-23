@@ -1,6 +1,6 @@
 ---
 name: mot-fleet-statistics-nz
-description: "Query New Zealand Ministry of Transport annual fleet statistics workbooks for VKT, fleet composition, and light-fleet fuel or powertrain counts. Use when the task involves NZ vehicle kilometres travelled, annual fleet statistics, Ministry fleet workbook tables, EV-transition research, fuel counts, or source caveats for bot-protected transport data."
+description: "Read yearly NZ vehicle kilometres travelled (VKT) and fleet history, 2000 to 2024, from the Ministry of Transport annual fleet workbook. The Ministry site blocks automated access at present, so this works only with a workbook you have downloaded yourself. For how many vehicles, EVs or hybrids are registered now, or new registrations, use nz-vehicle-register instead."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.transport.govt.nz/statistics-and-insights/fleet-statistics/sheet/annual-fleet-statistics"
   thecolab.allowed_domains: "www.mot-dev.link,www.transport.govt.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "healthy"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "gated"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -30,16 +30,25 @@ metadata:
 
 Discover and extract public Ministry of Transport annual vehicle fleet workbook tables with a read-only, keyless CLI.
 
+## Blocked source
+
+Checked 22 December 2026: the Ministry site returned a bot challenge, so commands
+without `--url` exit 4 with `status: "blocked"`. That is not "no data". Either:
+
+- use `nz-vehicle-register` for current counts by fuel, make, year or council; or
+- for VKT and history, ask the person to download the workbook in a browser, then pass
+  `--url file:///absolute/path/NZVehicleFleet_2024.xlsx`.
+
 ## Use This When
 
 - A user asks for New Zealand annual vehicle kilometres travelled (VKT)
 - A workflow needs Ministry annual fleet workbook sheet names, table headings, or source caveats
-- A transport or EV-transition analysis needs light-fleet fuel or powertrain counts
+- An analysis needs past light-fleet fuel or powertrain counts, up to 2024
 - Another tool already has a downloaded `NZVehicleFleet_2024.xlsx` workbook and needs JSON rows
 
 ## Do Not Use This For
 
-- Current individual-vehicle register rows; use NZTA open vehicle fleet data instead
+- Current fleet, EV or hybrid counts, or new registrations; use `nz-vehicle-register`
 - Real-time traffic, crash, charging-station, or public-transport operations data
 - Registration mutation, licence checks, owner lookup, or authenticated Motor Vehicle Register access
 - Hybrid/PHEV VKT allocation unless the workbook publishes that split directly
@@ -69,6 +78,8 @@ Commands:
 - `vkt --year YEAR [--url URL] [--json]` - return rows from annual VKT/travel tables for the requested year
 - `fuel-counts --year YEAR [--url URL] [--json]` - return light-fleet fuel or powertrain count rows for the requested year
 - `workbook --url URL [--sheet NAME] [--limit N] [--json]` - parse a public XLSX workbook URL or local `file://` workbook
+
+`workbook`, `vkt` and `fuel-counts` return at most `--limit` rows. `complete: false` means there are more: `row_count` or `records_found` gives the full number.
 
 ## Resources
 

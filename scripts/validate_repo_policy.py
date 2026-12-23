@@ -41,6 +41,7 @@ SHARED_RUNTIME_MODULES = frozenset(
     {
         "contract_test.py",
         "nzfetch.py",
+        "nztime.py",
         "result_contract.py",
         "skill_metadata.py",
         "source_failures.py",

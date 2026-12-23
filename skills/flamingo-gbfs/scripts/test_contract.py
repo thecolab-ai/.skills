@@ -5,10 +5,13 @@ from __future__ import annotations
 import argparse
 import io
 import json
+import re
 import tempfile
+import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 import sys
@@ -285,6 +288,76 @@ def check_parser_contracts() -> None:
         raise AssertionError("boolean ttl was accepted")
 
 
+def check_cities() -> None:
+    fixtures = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+    vehicles = json.loads((fixtures / "vehicles-ok.json").read_text(encoding="utf-8"))["body"]
+    system = json.loads((fixtures / "system-ok.json").read_text(encoding="utf-8"))["body"]
+    requested: list[str] = []
+    box = {"payload": vehicles}
+
+    def fake(url: str, **_kwargs: object) -> tuple[bytes, str, str]:
+        requested.append(url)
+        return json.dumps(box["payload"]).encode("utf-8"), "application/json", url
+
+    original, previous_cache = cli.nzfetch.fetch_bytes, cli.CACHE_DIR
+    temporary = tempfile.TemporaryDirectory()
+    cli.nzfetch.fetch_bytes, cli.CACHE_DIR = fake, Path(temporary.name)
+    try:
+        cities = ("auckland", "christchurch", "dunedin", "palmerston-north", "porirua", "tauranga", "waimakariri", "wellington")
+        for city in cities:
+            code, payload, stderr = invoke(["vehicles", "--city", city, "--json"])
+            require(code == 0 and stderr == "", f"{city}: {payload}")
+            expected = f"https://data.rideflamingo.com/gbfs/3/{city}/vehicle_status.json"
+            require(requested[-1] == payload["meta"]["source_url"] == expected, f"{city} read {requested[-1]}")
+            require(payload["meta"]["city"] == city, "city was not stated in meta")
+        require(len(requested) == 8, "one city answered from another city's cache")
+        # The captured snapshot is months old, so it must not be presented as current.
+        require(any(item.startswith("stale:") for item in payload["warnings"]), payload["warnings"])
+        # Human output is a snapshot, whatever its age, and an empty match is not a claim about the street.
+        undated = {key: value for key, value in vehicles.items() if key != "last_updated"}
+        for shape, sign in ((vehicles, "stale:"), (undated, "age of these positions is unknown"),
+                            ({**vehicles, "last_updated": "2099-01-01T00:00:00Z"}, "in the future")):
+            box["payload"] = shape
+            for extra in ([], ["--vehicle-id", "no-such-vehicle"], ["--bbox", "170,-46,171,-45"]):
+                cli.cache_path(cli.feed_url("vehicles", "porirua")).unlink(missing_ok=True)
+                stdout = io.StringIO()
+                with redirect_stdout(stdout):
+                    code = cli.main(["vehicles", "--city", "porirua", *extra])
+                text = stdout.getvalue()
+                require(code == 0 and sign in text, text)
+                require("current" not in re.sub("they are not current|current_range_meters", "", text), "a snapshot was called current: " + text)
+                require(not extra or "No vehicles in this snapshot matched." in text, text)
+            code, payload, _stderr = invoke(["vehicles", "--city", "porirua", "--json"])
+            require(not any("current" in re.sub("they are not current|current_range_meters", "", w) for w in payload["warnings"]), payload["warnings"])
+        fresh = {**vehicles, "last_updated": datetime.now().astimezone().isoformat(timespec="seconds")}
+        box["payload"] = fresh
+        code, payload, _stderr = invoke(["vehicles", "--city", "dunedin", "--json"])
+        cli.cache_path(cli.feed_url("vehicles", "dunedin")).unlink(missing_ok=True)
+        code, payload, _stderr = invoke(["vehicles", "--city", "dunedin", "--json"])
+        require(code == 0 and not any(item.startswith("stale:") for item in payload["warnings"]), "fresh data marked stale")
+        # A city path that serves another city's system is an error, not an answer.
+        box["payload"] = system
+        code, payload, _stderr = invoke(["system", "--city", "wellington", "--json"])
+        require(code == 6 and "does not match" in payload["error"]["message"], payload)
+        require(payload["meta"]["source_url"].endswith("/wellington/system_information.json"), "error lost its city")
+        # Regression: a redirect to another city's feed was shown, and kept, as the city asked for.
+        cli.cache_path(cli.feed_url("vehicles", "wellington")).unlink(missing_ok=True)
+        box["payload"] = vehicles
+        cli.nzfetch.fetch_bytes = lambda url, **kwargs: (*fake(url, **kwargs)[:2], url.replace("wellington", "auckland"))
+        for _ in range(2):
+            code, payload, _stderr = invoke(["vehicles", "--city", "wellington", "--json"])
+            require(code == 6 and payload["results"] == [] and "another city" in payload["error"]["message"], payload)
+        cli.nzfetch.fetch_bytes = fake
+        before = len(requested)
+        for bad in ("hamilton", "../auckland", "Auckland", ""):
+            code, payload, _stderr = invoke(["vehicles", f"--city={bad}", "--json"])
+            require(code == 2 and payload["error"]["type"] == "invalid_input", f"city {bad!r} accepted")
+        require(len(requested) == before, "an unknown city reached the network")
+    finally:
+        cli.nzfetch.fetch_bytes, cli.CACHE_DIR = original, previous_cache
+        temporary.cleanup()
+
+
 def check_ttl_cache() -> None:
     fixture = json.loads((Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "discovery-ok.json").read_text(encoding="utf-8"))
     raw = json.dumps(fixture["body"]).encode("utf-8")
@@ -337,13 +410,36 @@ def check_ttl_cache() -> None:
         temporary.cleanup()
 
 
+def check_live_http_errors() -> None:
+    """The status decides, so a reply that stalls after it changes nothing. Regression: 401 was called a changed address."""
+    class Stalled(io.BytesIO):
+        def read(self, *args: object) -> bytes:
+            raise TimeoutError("timed out")
+
+    previous_cache = cli.CACHE_DIR
+    with tempfile.TemporaryDirectory() as folder:
+        cli.CACHE_DIR = Path(folder)
+        try:
+            for status, expected in ((401, 4), (403, 4), (429, 4), (404, 6), (408, 5), (500, 5), (503, 5)):
+                error = urllib.error.HTTPError(cli.GBFS_URL, status, "x", {}, Stalled())
+                opener = mock.Mock()
+                opener.open.side_effect = error
+                with mock.patch.object(cli.nzfetch.urllib.request, "build_opener", return_value=opener):
+                    code, payload, _stderr = invoke(["discovery", "--json"])
+                require(code == expected and "error" in payload and opener.open.called, f"HTTP {status} with a stalled reply is exit {expected}, not {code}")
+        finally:
+            cli.CACHE_DIR = previous_cache
+
+
 def main() -> int:
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
         check_provenance_contract()
         check_parser_contracts()
+        check_cities()
         check_ttl_cache()
-        result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "gbfs_fixtures", "ttl_cache"))
+        check_live_http_errors()
+        result["checks"].extend(("provenance", "json_errors", "cached_metadata", "spatial_contract", "gbfs_fixtures", "cities", "ttl_cache"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1
 

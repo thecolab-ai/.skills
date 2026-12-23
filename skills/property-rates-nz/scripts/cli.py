@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Auckland Council property rates and capital value CLI.
+"""Council property rates and valuation CLI.
 
-Self-contained stdlib wrapper around the public council rate-assessment API.
-No login, API key, or third-party dependencies.
-Extracts a public bearer token from the council search page, same as auckland-bin-schedule.
+`rates <property-id>` reads Auckland Council's rate-assessment API, using the public bearer token
+in the council search page, same as auckland-bin-schedule. `rates --address` reads open council
+map layers (see councils.py) and needs no token. No login or third-party dependencies.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
 import nzfetch  # noqa: E402
+import councils  # noqa: E402
 
 PROPERTY_API = "https://experience.aucklandcouncil.govt.nz/nextapi/property"
 SEARCH_PAGE = "https://www.aucklandcouncil.govt.nz/en/property-rates-valuations/find-property-rates-valuation.html"
@@ -124,7 +125,29 @@ def fetch_rates(property_id: str) -> Any:
 # Commands
 # ---------------------------------------------------------------------------
 
+def cmd_address(args: argparse.Namespace) -> None:
+    data = councils.lookup(args.address, die)
+    if args.json:
+        print(json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False))
+    else:
+        councils.render(data)
+
+
+def cmd_councils(args: argparse.Namespace) -> None:
+    rows = councils.coverage()
+    if args.json:
+        print(json.dumps({"kind": "councils", "councils": rows}, indent=2, ensure_ascii=False))
+        return
+    for row in rows:
+        print(f"{row['council']}\n  Areas: {', '.join(row['areas'])}\n  Terms: {row['terms']}\n  Note: {row['note']}\n  {row['source_url']}")
+
+
 def cmd_rates(args: argparse.Namespace) -> None:
+    if bool(args.property_id) == bool(args.address):
+        die("give either an Auckland property ID or --address, not both", 2)
+    if args.address:
+        cmd_address(args)
+        return
     started = time.perf_counter()
     raw = fetch_rates(args.property_id)
 
@@ -161,6 +184,9 @@ def cmd_rates(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
     }
 
+    if result["land_area_m2"] is not None and result["land_area_m2"] <= 1:
+        result["land_area_note"] = "The council record shows 1 m² or less, which is a placeholder. Use the parcel area from linz-data-service."
+
     if args.json:
         print(json.dumps({"kind": "rates", "property": result}, indent=2, ensure_ascii=False, allow_nan=False))
     else:
@@ -175,6 +201,8 @@ def cmd_rates(args: argparse.Namespace) -> None:
             print(f"  Valuation Number:         {result['valuation_number']}")
         if result["land_area_m2"]:
             print(f"  Land Area:                {result['land_area_m2']} m²")
+        if result.get("land_area_note"):
+            print(f"  Note:                     {result['land_area_note']}")
         if result["total_floor_area_m2"]:
             print(f"  Total Floor Area:         {result['total_floor_area_m2']} m²")
         if result["building_site_coverage_m2"]:
@@ -191,13 +219,18 @@ def cmd_rates(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Query Auckland Council property rates and valuations")
+    p = argparse.ArgumentParser(description="Query council property rates and valuations")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     s = sub.add_parser("rates", help="Fetch rates and CV data for a property")
-    s.add_argument("property_id", help="Auckland Council property ID (ACRateAccountKey)")
+    s.add_argument("property_id", nargs="?", help="Auckland Council property ID (ACRateAccountKey)")
+    s.add_argument("--address", help="Street address in a covered council, e.g. '84 Liardet Street, New Plymouth'")
     s.add_argument("--json", action="store_true", help="Emit JSON")
     s.set_defaults(func=cmd_rates)
+
+    s = sub.add_parser("councils", help="List the councils --address covers, with terms and limits")
+    s.add_argument("--json", action="store_true", help="Emit JSON")
+    s.set_defaults(func=cmd_councils)
 
     args = p.parse_args(argv)
     try:

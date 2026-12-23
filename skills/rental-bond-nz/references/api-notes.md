@@ -1,43 +1,20 @@
 # rental-bond-nz API notes
 
-Source of truth for this skill is Tenancy Services (formerly MBIE) public
-rental-bond and market-rent pages on `tenancy.govt.nz`.
+## Bond files
 
-- Rental bond data page:
-  - https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/
-  - The page links to first-party assets (CSV/ZIP), including:
-    - `detailed-monthly-tla-tenancy-december-2026.csv` (the older `-v2.csv` link returns HTTP 404)
-    - `detailed-monthly-region-tenancy-december-2026.csv` (the older `-v2.csv` link returns HTTP 404)
-    - `detailed-quarterly-tenancy-2020-to-2026.csv`
-- Market rent data tool:
-  - `https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/`
-  - Market-rent AJAX data endpoint:
-    - `.../market-rent/updateMarketValueLocation/?ajax_city=<city>&ajax_suburb=<suburb>`
-    - returns JSON containing `Finder` and `Table` HTML fragments
-  - Market-rent autocomplete endpoint used for area discovery:
-    - `.../market-rent/suggestLocations?query=<text>`
-- CKAN discovery fallback:
-  - `https://catalogue.data.govt.nz/api/3/action/package_search?q=...`
-  - used to discover packages and resource metadata, not as the primary metric source
+- Index page: https://www.tenancy.govt.nz/about-tenancy-services/data-and-statistics/rental-bond-data/
+- File names change with each release, so the CLI reads this page every time and picks the newest link for each scope. It never falls back to a remembered file.
+- Monthly files have `Time Frame`, `Location Id`, `Location`, bond counts and rent columns. Quarterly files have `TimeFrame` (`d/mm/yyyy`), `Location Id`, `Dwelling Type`, `Number Of Beds` and the same measures, with no area names.
+- The page also links a ZIP of quarterly data for 1993 to 2019. The CLI lists it under `datasets` but does not read it.
+- `Median Rent`, `Upper Quartile Rent` and `Lower Quartile Rent` are weekly rents. The page says Tenancy Services has developed geometric means and synthetic quartiles because real rents cluster on round numbers.
 
-## Field mapping and semantics
+## Area names
 
-- Bond rows use source columns:
-  - `Time Frame` (YYYY-MM-01 in source CSVs)
-  - `Location` (TA/region text)
-  - `Lodged Bonds`, `Active Bonds`, `Closed Bonds`
-  - `Median Rent`, `Geometric Mean Rent`, `Lower Quartile Rent`, `Upper Quartile Rent`
-- Market-rent rows are parsed from returned HTML table sections:
-  - property type sections (`Apartment`, `Flat`, `House`, `Room`)
-  - row sizes such as `1 bedroom`, `2 bedroom`, `3+ bedroom`
-  - `Active bonds`, `Lower Quartile`, `Median Rent`, `Upper Quartile`
+Quarterly `Location Id` values are SA2 codes; the page says they use the 2019 definitions. `sa2-2018-names.csv` holds all 2,253 codes and names from the Stats NZ [Statistical Area 2 2018 layer](https://services2.arcgis.com/vKb0s8tBIA3bdocZ/arcgis/rest/services/Statistical_Area_2_2018/FeatureServer/0), retrieved 22 December 2026. It names 1,951 of the 1,955 real codes in the November 2026 file. The other four (170801, 170802, 171801, 171802) come from later boundary splits and are shown as codes. `-99` is all areas and `NULL` is unknown.
 
-## Freshness / quality notes
+## Market rent
 
-- Tenancy bond monthly CSVs are maintained by Tenancy Services and labelled by the
-  source page as current as of the page update date.
-- Market-rent endpoint content covers a rolling six-month period and is updated
-  monthly.
-- Source methods include rounding and suppression constraints for small-count cells.
-- Network/caching behaviour can vary in blocked environments; command code treats
-  HTTP errors, empty responses, and JSON parse failures as `upstream_unavailable`.
+- Page: https://www.tenancy.govt.nz/rent-bond-and-bills/market-rent/?location=Auckland+-+Avondale&action_doSearchValues=Find+Rent
+- The older `updateMarketValueLocation` and `suggestLocations` addresses return HTTP 404.
+- The page answers in one of three ways: a table, a list of suggestions, or "no results".
+- Trap: it ignores a city that doesn't match. `Auckland - Karori` returns Karori in Wellington, so the CLI compares the heading with the request and refuses a mismatch.

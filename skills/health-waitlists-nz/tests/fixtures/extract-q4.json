@@ -1,0 +1,30 @@
+{
+"Contents - Please Read": [
+  ["WAITLIST DETAILED DATA EXTRACTS"],
+  [null, "Date range in this extract - July 2015 to June 2026, extracted on 02/09/2026"]
+],
+"FSA Waitlist": [
+  ["Measure", "Month End Date", "Region", "District", "Specialty", "Waiting under 120 days", "Total Waiting"],
+  ["FSA Waitlist", 46203, "Central | Te Ikaroa", "Wairarapa", "Ear, Nose & Throat", 102, 110],
+  ["FSA Waitlist", 46203, "Te Waipounamu", "Canterbury", "Cardiology", 1030, 1158],
+  ["FSA Waitlist", 46203, "Te Waipounamu", "Canterbury", "Ear, Nose & Throat", 1129, 1906],
+  ["FSA Waitlist", 46203, "Te Waipounamu", "West Coast", "Cardiology", 52, 53],
+  ["FSA Waitlist", 46203, "Te Waipounamu", "West Coast", "Ear, Nose & Throat", 67, 75]
+],
+"Elective Waitlist": [
+  ["Measure", "Month End Date", "Region", "District", "Specialty", "Ethnicity", "Waiting under 120 days", "Total Waiting"],
+  ["Elective Waitlist", 46203, "Central | Te Ikaroa", "Wairarapa", "Orthopaedic Surgery", "European/Other", 89, 96],
+  ["Elective Waitlist", 46203, "Central | Te Ikaroa", "Wairarapa", "Orthopaedic Surgery", "Māori", 14, 14],
+  ["Elective Waitlist", 46203, "Central | Te Ikaroa", "Wairarapa", "Orthopaedic Surgery", "Pacific", "<5", "<5"],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Cardiology", "Asian", 18, 23],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Cardiology", "European/Other", 289, 404],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Cardiology", "Māori", 24, 44],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Cardiology", "Pacific", 6, 10],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Orthopaedic Surgery", "Asian", 36, 51],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Orthopaedic Surgery", "European/Other", 982, 1382],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Orthopaedic Surgery", "Māori", 112, 149],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "Canterbury", "Orthopaedic Surgery", "Pacific", 17, 30],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "West Coast", "Orthopaedic Surgery", "European/Other", 52, 55],
+  ["Elective Waitlist", 46203, "Te Waipounamu", "West Coast", "Orthopaedic Surgery", "Māori", "<5", 5]
+]
+}

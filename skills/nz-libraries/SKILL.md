@@ -1,6 +1,6 @@
 ---
 name: nz-libraries
-description: "Query selected New Zealand public library catalogues, branch locations, hours, book details, and public availability through a lightweight read-only CLI. Use when the task involves finding books in major NZ public library networks or checking which branches currently show copies."
+description: "Search New Zealand public library catalogues for a book, see which branches hold copies, and list branch addresses and opening hours. Works for Auckland, Wellington and Christchurch. Hamilton, Dunedin and Tauranga are listed but their shared catalogue currently blocks this tool, so it returns a link to search by hand. Use for questions such as does the library have this book, which branch has a copy, or when is the library open. Does not place holds, renew loans or read borrower accounts."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -18,9 +18,9 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.aucklandlibraries.govt.nz/"
-  thecolab.allowed_domains: "ap.iiivega.com,catalogue.wcl.govt.nz,christchurch.bibliocommons.com,christchurchcitylibraries.com,discover.aucklandlibraries.govt.nz,ent.kotui.org.nz,hamiltonlibraries.co.nz,library.tauranga.govt.nz,www.aucklandlibraries.govt.nz,www.dunedinlibraries.govt.nz,www.wcl.govt.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "healthy"
+  thecolab.allowed_domains: "ap.iiivega.com,catalogue.wcl.govt.nz,christchurch.bibliocommons.com,christchurchcitylibraries.com,discover.aucklandlibraries.govt.nz,ent.kotui.org.nz,gateway.bibliocommons.com,hamiltonlibraries.co.nz,library.tauranga.govt.nz,www.aucklandlibraries.govt.nz,www.dunedinlibraries.govt.nz,www.wcl.govt.nz"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -34,7 +34,7 @@ Catalogue search is the primary feature. Branch locations and hours are wired wh
 
 ## Use this when
 
-- A user asks whether a book is held by Auckland, Wellington, Christchurch, Hamilton, Dunedin, or Tauranga public libraries
+- A user asks whether a book is held by Auckland, Wellington or Christchurch public libraries
 - A user wants public branch-level availability where the catalogue exposes it
 - A user wants branch names, addresses, opening hours, contact details, or facilities for supported branch-hour pages
 - A workflow needs machine-readable public catalogue results from NZ library networks
@@ -46,6 +46,21 @@ Catalogue search is the primary feature. Branch locations and hours are wired wh
 - Authenticated catalogue views or patron-specific availability
 - High-volume harvesting, dataset redistribution, or bypassing rate limits
 - Libraries outside the supported networks unless the CLI has been extended and verified
+
+## Which libraries answer
+
+Tested 22 December 2026 from New Zealand and from overseas:
+
+| Library | Catalogue | Hours |
+|---|---|---|
+| Auckland | Works | Works from New Zealand; may refuse overseas networks |
+| Wellington | Works from New Zealand; refuses some overseas networks | Works |
+| Christchurch | Works, with copies by branch | Works, with holiday closures. `special_hours_complete` is false when a change of hours could not be read |
+| Hamilton, Dunedin, Tauranga | **Blocked** everywhere tested | Not wired |
+
+A blocked library is never reported as "not held". `search` lists it under `networks_not_searched`, sets `complete: false` and gives a `search_link` to open in a browser. Tell the user which libraries were not searched.
+
+`complete` is only about which libraries answered. `all_matches_shown: false` means they found more titles than are listed; `null` means that is not known, because a library did not answer or did not say. `matches` gives the number shown and the total for each library. Never read the listed titles as everything a library holds.
 
 ## Preferred workflow
 
@@ -66,7 +81,7 @@ python3 skills/nz-libraries/scripts/cli.py <command> [flags]
 
 ## Commands
 
-- `networks [--json]` - list supported networks, backends, and branch-hours support
+- `networks [--json]` - list supported networks with their current `access` state (`working`, `restricted` or `blocked`), backends, and branch-hours support
 - `branches [--network auckland|wellington|christchurch|hamilton|dunedin|tauranga] [--json]` - list wired branch locations and hours
 - `branch <name> [--network key] [--json]` - show one branch by fuzzy name
 - `search <query> [--network key] [--limit N] [--json]` - search one or all supported catalogues
@@ -95,7 +110,8 @@ python3 skills/nz-libraries/scripts/cli.py availability auckland:3b4b3224-44e2-5
 - Supported networks: Auckland Libraries (`aucklandlibraries.govt.nz`, `discover.aucklandlibraries.govt.nz`), Wellington City Libraries (`wcl.govt.nz`, `catalogue.wcl.govt.nz`), Christchurch City Libraries (`christchurchcitylibraries.com`, `christchurch.bibliocommons.com`), Hamilton City Libraries (`hamiltonlibraries.co.nz`, `ent.kotui.org.nz/client/en_AU/hamilton`), Dunedin Public Libraries (`dunedinlibraries.govt.nz`, `ent.kotui.org.nz/client/en_AU/dunedin`), and Tauranga City Libraries (`library.tauranga.govt.nz`, `ent.kotui.org.nz/client/en_AU/tauranga`)
 - Auckland catalogue search, detail, and physical branch availability use public Vega endpoints; Auckland branch hours come from the public locations-and-services page
 - Wellington catalogue search and availability use public Spydus HTML/XHLD pages; Wellington branch hours come from public WCL branch pages
-- Christchurch catalogue search and detail use BiblioCommons server-rendered JSON; Christchurch branch hours come from the public BiblioCommons locations fragment
-- Hamilton, Dunedin, and Tauranga catalogue search use public Kotui/SirsiDynix Enterprise search pages; branch-hours pages are not wired in this lightweight version
+- Christchurch e-books follow the loan count: when every loan is out, the Digital Library entry is not available. Copies with `library_use_only: true` cannot be borrowed, and `available_copies` can include them
+- Christchurch search, detail, copies and branch hours use the public BiblioCommons JSON that its web pages load
+- Hamilton, Dunedin, and Tauranga catalogue search is written for public Kotui/SirsiDynix Enterprise search pages; branch-hours pages are not wired in this lightweight version
 - No API key, username, password, account cookie, browser session, or write action is required
 - Endpoint shapes can change without notice because these are unofficial public website surfaces

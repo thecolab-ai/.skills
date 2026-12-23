@@ -20,7 +20,7 @@ def run(args: list) -> subprocess.CompletedProcess:
         capture_output=True,
         text=True,
         cwd=str(SKILL_DIR),
-        timeout=30,
+        timeout=90,
     )
 
 
@@ -36,6 +36,14 @@ def test(name: str, fn):
         return False
 
 
+def source_is_down(result: subprocess.CompletedProcess) -> bool:
+    """Exit 5 is the source failing: no answer, an HTTP error, or EM6 publishing an empty list of readings."""
+    if result.returncode != 5:
+        return False
+    print(f"  [SKIP] upstream failure: {result.stderr[:200]}")
+    return True
+
+
 results = []
 
 
@@ -49,6 +57,8 @@ results.append(test("--help exits 0", test_help))
 
 def test_spot():
     result = run(["spot", "--json"])
+    if source_is_down(result):
+        return True
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
@@ -65,6 +75,8 @@ results.append(test("spot returns prices[]", test_spot))
 
 def test_carbon():
     result = run(["carbon", "--json"])
+    if source_is_down(result):
+        return True
     if result.returncode != 0:
         print(f"  stderr: {result.stderr[:200]}")
         return False
@@ -416,6 +428,23 @@ def test_live_solar_regions():
 
 
 results.append(test("live solar-regions keeps a positive New Zealand residential ICP count", test_live_solar_regions))
+
+
+
+def test_live_household_prices_and_share():
+    for command in (["power-prices", "--region", "Dunedin", "--json"], ["power-prices", "--source", "advertised", "--region", "Dunedin", "--json"], ["retailers", "--region", "Dunedin", "--json"]):
+        result = run(command)
+        if result.returncode != 0:
+            print(result.stdout[:400])
+            return False
+        data = json.loads(result.stdout)
+        if not data["results"] or not data["meta"].get("latest_data") or not data["meta"]["complete"]:
+            print(f"  {command}: {result.stdout[:300]}")
+            return False
+    return True
+
+
+results.append(test("live household prices and retailer share for Dunedin", test_live_household_prices_and_share))
 
 if all(results):
     print("All tests passed.")

@@ -38,6 +38,13 @@ class FixtureTests(unittest.TestCase):
         self.assertEqual(rows[0]['observed_at'], '2026-10-07T23:58+13:00')
         self.assertEqual(latest, '2026-10-08T00:01+13:00')
 
+    def test_auckland_whole_minutes_have_no_seconds(self):
+        # Live page on 23 Dec 2026 said "is 19 min" with no seconds part.
+        text = fixture('trucks.html').replace('is 11 min 7 sec', 'is 19 min')
+        self.assertEqual(cli.parse_trucks(text)[0][0]['turn_seconds'], 1140)
+        with self.assertRaises(cli.SkillError):
+            cli.parse_trucks(fixture('trucks.html').replace('is 11 min 7 sec', 'is '))
+
     def test_tauranga_expected_table_only(self):
         rows, latest = cli.parse_tauranga_arrivals(fixture('tauranga.html'))
         self.assertEqual(len(rows), 1)
@@ -59,6 +66,82 @@ class FixtureTests(unittest.TestCase):
             self.assertEqual(rows[0]['queue_trucks'], int(count))
         with self.assertRaises(cli.SkillError):
             cli.parse_tauranga_queue(fixture('tauranga-queue.html').replace('7 trucks', '7 trucksX'))
+
+    def test_marlborough_nested_rows(self):
+        source = fixture('marlborough.html')
+        rows, latest = cli.parse_marlborough_arrivals(source)
+        self.assertEqual([r['vessel'] for r in rows], ['EXAMPLE LINER', 'SAMPLE YACHT'])  # Not the departed ship.
+        self.assertEqual((rows[0]['arrival'], rows[0]['departs']), ('2026-12-29T06:00+13:00', '2026-12-29T17:00+13:00'))
+        self.assertEqual((rows[0]['imo'], rows[0]['agent'], rows[0]['passengers'], rows[0]['next_port']),
+                         ('0000001', 'Example & Co', 1250, 'Wellington'))
+        self.assertEqual(latest, '2026-12-22T15:48+13:00')
+        # A date without a clock time stays a date; an impossible order is flagged.
+        self.assertEqual(rows[1]['arrival'], '2027-01-12')
+        self.assertIsNone(rows[1]['passengers'])
+        self.assertIn('before the arrival', rows[1]['caveat'])
+        self.assertNotIn('caveat', rows[0])
+        args = cli.build_parser().parse_args(['arrivals', '--port', 'marlborough', '--from', '2027-01-12', '--to', '2027-01-12'])
+        self.assertEqual([r['vessel'] for r in cli.filter_records(rows, args, 'arrival')], ['SAMPLE YACHT'])
+        for broken in (source.replace('Arrival ETA</th>', 'ETA</th>'), source.replace('Last updated', 'Updated'),
+                       source.replace('id="show-in-port"', 'id="in-port"'), source.replace('Tue, 29 Dec 2026, 06:00', 'soon'),
+                       source.replace('class="preview-row', 'class="vessel-row')):
+            with self.assertRaises(cli.SkillError):
+                cli.parse_marlborough_arrivals(broken)
+
+    def test_bluff_expected_tables_only(self):
+        source = fixture('bluff.html')
+        clock = type('Clock', (cli.datetime,), {'now': classmethod(lambda cls, tz=None: cls(2026, 12, 22, 16, 0, tzinfo=tz))})
+        with patch.object(cli, 'datetime', clock):
+            rows, latest = cli.parse_bluff_arrivals(source)
+        # In-port and departed ships are left out, and a cruise ship in both tables counts once.
+        self.assertEqual([r['vessel'] for r in rows], ['Example Boxship', 'Example Cruiser', 'Example Explorer'])
+        self.assertEqual(rows[0]['arrival'], '2026-12-23T01:30+13:00')
+        self.assertEqual((rows[2]['arrival'], rows[2]['departs']), ('2026-12-26', None))
+        self.assertEqual(latest, '2026-12-22T15:16+13:00')
+        # The page gives no year: read in January, a December update belongs to last year.
+        january = type('Clock', (cli.datetime,), {'now': classmethod(lambda cls, tz=None: cls(2027, 1, 3, 9, 0, tzinfo=tz))})
+        with patch.object(cli, 'datetime', january):
+            self.assertEqual(cli.parse_bluff_arrivals(source)[1], '2026-12-22T15:16+13:00')
+        # Regression: a page left alone for a year looked freshly updated again.
+        later = type('Clock', (cli.datetime,), {'now': classmethod(lambda cls, tz=None: cls(2027, 12, 22, 17, 0, tzinfo=tz))})
+        with patch.object(cli, 'datetime', later):
+            self.assertEqual(cli.parse_bluff_arrivals(source)[1], '2026-12-22T15:16+13:00')
+            self.assertTrue(cli.dated({'meta': {'latest_data': '2026-12-22T15:16+13:00'}}, 'bluff')['warnings'][0].startswith('stale:'))
+            stamp = cli.re.match('(.*)/(.*)', '03:16pm/22 Dec')
+            for days, known in ((['2026-12-26', '2027-03-01'], '2026-12-22T15:16+13:00'), (['2027-12-23'], '2027-12-22T15:16+13:00'),
+                                (['2027-07-01'], None), ([], None),
+                                # Regression: an old page with a cruise booked a year ahead took the later year.
+                                (['2026-12-23', '2027-12-22'], None)):
+                self.assertEqual(cli.bluff_update(stamp, days), known, days)
+            self.assertEqual(cli.bluff_update(cli.re.match('(.*)/(.*)', '03:16pm/29 Feb'), ['2024-03-02']), '2024-02-29T15:16+13:00')
+        self.assertIn('may be out of date', cli.dated({'meta': {}}, 'bluff')['warnings'][0])
+        for broken in (source.replace('<h2 class="h2 pb-5">Ships for arrival', '<h2>Arriving'), source.replace('Last modified at', ''),
+                       source.replace('Time Etd', 'ETD'), source.replace('23 Dec 26', 'tomorrow'),
+                       source.replace('<td class="p-5">EX001</td>', '')):
+            with self.assertRaises(cli.SkillError):
+                cli.parse_bluff_arrivals(broken)
+
+    def test_new_ports_stale_schedule_and_no_truck_data(self):
+        def run(*argv):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                status = cli.main([*argv, '--json'])
+            return status, json.loads(out.getvalue())
+        with tempfile.TemporaryDirectory(dir=FIXTURES) as temporary, patch.object(cli, 'CACHE_DIR', Path(temporary)), \
+                patch.object(cli, 'check_robots'), \
+                patch.object(cli, 'fetch_text', return_value=fixture('marlborough.html').replace('2026 at', '2020 at')) as fetch:
+            status, payload = run('arrivals', '--port', 'marlborough')
+            self.assertEqual(status, 0)
+            self.assertTrue(payload['meta']['warnings'][0].startswith('stale:'))
+            status, payload = run('summary', '--port', 'marlborough')
+            self.assertEqual([r['kind'] for r in payload['results']], ['expected_arrivals'])
+            self.assertTrue(payload['meta']['warnings'][0].startswith('stale:'))
+            fetch.reset_mock()
+            for port in ('marlborough', 'bluff'):
+                status, payload = run('truck-turns', '--port', port)
+                self.assertEqual((status, payload['results']), (7, []))
+                self.assertIn('No truck data', payload['error']['message'])
+            fetch.assert_not_called()
 
     def test_schema_failures_are_not_empty_successes(self):
         for parser, source in [(cli.parse_arrivals, 'Vessel,Arrival\n'),

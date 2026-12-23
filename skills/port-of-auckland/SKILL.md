@@ -1,11 +1,11 @@
 ---
 name: port-of-auckland
-description: "Fetch Port of Auckland expected vessel arrivals and live truck turn times for freight demand and congestion analysis. Discover related keyless NZ port sources, fetch Tauranga expected arrivals and road queues, and summarise current port activity."
+description: "Look up which ships are due at NZ ports: Auckland, Tauranga, Marlborough (Picton) and Bluff (South Port). Use for which cruise ships are in Picton next week, when a vessel arrives, cargo and berth, plus live truck turn times at Auckland and the road queue at Tauranga. Current published schedules only: no past calls, ship positions or cargo tonnage. Not covered: Wellington, Lyttelton, Napier, Nelson, Otago and other ports."
 license: MIT
 compatibility: "Requires Python 3.10+ with Pacific/Auckland timezone data and network access for live data; stdlib only"
 metadata:
   thecolab.category: "transport"
-  thecolab.source_owner: "Port of Auckland Ltd; Port of Tauranga Limited"
+  thecolab.source_owner: "Port of Auckland Ltd; Port of Tauranga Limited; Port Marlborough New Zealand Limited; South Port New Zealand Limited"
   thecolab.source_type: "official"
   thecolab.auth: "none"
   thecolab.access_mode: "public CSV download and bounded read-only HTML"
@@ -18,26 +18,28 @@ metadata:
   thecolab.skill_type: "html-readonly"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://poal.co.nz/operations/schedules/arrivals/download"
-  thecolab.allowed_domains: "poal.co.nz,www.poal.co.nz,www.port-tauranga.co.nz"
-  thecolab.last_verified: "2026-10-08"
+  thecolab.allowed_domains: "poal.co.nz,www.poal.co.nz,www.port-tauranga.co.nz,portmarlborough.co.nz,southport.co.nz"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
-# Auckland and Tauranga port snapshots
+# NZ port arrivals and truck snapshots
 
-Use for freight-demand context at Auckland and Tauranga: expected vessel calls,
-truck turnaround snapshots and road queue counts. These operational signals do not establish
+Expected vessel calls at Auckland, Tauranga, Marlborough and Bluff, with truck
+turnaround snapshots (Auckland) and road queue counts (Tauranga). These operational signals do not establish
 truck counts, cargo tonnage or causation of road congestion.
 
 Run from the repository root:
 
 ```bash
 python3 skills/port-of-auckland/scripts/cli.py sources --json
-python3 skills/port-of-auckland/scripts/cli.py arrivals --from 2026-10-08 --to 2026-10-16 --vessel maersk --json
-python3 skills/port-of-auckland/scripts/cli.py truck-turns --from 2026-10-08 --to 2026-10-08 --json
+python3 skills/port-of-auckland/scripts/cli.py arrivals --from 2026-12-22 --to 2027-01-05 --vessel maersk --json
+python3 skills/port-of-auckland/scripts/cli.py truck-turns --json
 python3 skills/port-of-auckland/scripts/cli.py summary --json
 python3 skills/port-of-auckland/scripts/cli.py arrivals --port tauranga --json
+python3 skills/port-of-auckland/scripts/cli.py arrivals --port marlborough --from 2026-12-28 --to 2027-01-03 --json
+python3 skills/port-of-auckland/scripts/cli.py arrivals --port bluff --vessel "msc" --json
 python3 skills/port-of-auckland/scripts/cli.py truck-turns --port tauranga --json
 python3 skills/port-of-auckland/scripts/cli.py summary --port tauranga --max-age 0 --json
 python3 scripts/run_skill.py port-of-auckland arrivals --vessel maersk
@@ -56,7 +58,17 @@ python3 scripts/run_skill.py port-of-auckland arrivals --vessel maersk
 `--from` and `--to` are inclusive YYYY-MM-DD NZ calendar dates, filtered locally
 on arrival or truck observation date. They filter the **current snapshot**; they
 cannot request historical data. A date range without observations returns an empty
-`results` array. `--port` defaults to `auckland`. No source supplies coordinates,
+`results` array. `--port` defaults to `auckland`.
+
+`marlborough` and `bluff` have arrivals only; `truck-turns` for them is an error
+(exit 7). Cruise ships are the rows with cargo `Passengers` or `Pax`; Marlborough also
+gives `passengers`. `status` is always `expected`: ships already in port or departed
+are left out. An `arrival` with a date and no time means the port gave no time. A
+`caveat` marks rows whose departure is listed before their arrival.
+`meta.warnings` says when either schedule has not been updated for over a week.
+Bluff's page gives its update time without a year, so the year comes from the listed
+calls. If they do not settle it, `latest_data` is left out and a warning says so.
+ No source supplies coordinates,
 so spatial filtering and GeoJSON are not offered.
 
 Data commands emit `meta` and `results` with `--json`; `scripts/provenance.py`
@@ -77,6 +89,6 @@ camera images, automate exports or bypass access blocks. Public access does not
 establish a reuse licence.
 
 Validate with `scripts/test_contract.py` and run `scripts/smoke_test.py` for the
-synthetic parser fixtures and four bounded live probes. Network outages are skips;
+synthetic parser fixtures and six bounded live probes. Network outages are skips;
 parser or schema changes fail. See [source notes](references/source-notes.md) and
 [the source registry](references/sources.json) for exact URLs and limitations.

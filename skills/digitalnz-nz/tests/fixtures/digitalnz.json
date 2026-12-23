@@ -1,0 +1,204 @@
+{
+ "search": {
+  "search": {
+   "page": 1,
+   "per_page": 2,
+   "result_count": 1805,
+   "request_url": "https://api.digitalnz.org/records.json?text=%22womens+franchise%22&and%5Bprimary_collection%5D%5B%5D=Papers+Past&and%5Byear%5D=%5B1893+TO+1893%5D&per_page=2&page=1&fields=id%2Ctitle%2Cdescription%2Ccreator%2Ccontributor%2Ccategory%2Cdisplay_content_partner%2Ccontent_partner%2Cdisplay_collection%2Cprimary_collection%2Cpublisher%2Cdisplay_date%2Cdate%2Crights%2Cusage%2Ccopyright%2Clicense%2Crights_url%2Clanding_url%2Csource_url%2Cupdated_at",
+   "results": [
+    {
+     "id": 10377952,
+     "updated_at": "2018-07-03T11:38:35.247+12:00",
+     "title": "WOMANHOOD SUFFRAGE. (Wanganui Chronicle, 29 September 1893)",
+     "description": null,
+     "content_partner": [
+      "National Library of New Zealand"
+     ],
+     "display_content_partner": "National Library of New Zealand",
+     "display_collection": "Papers Past",
+     "primary_collection": [
+      "Papers Past"
+     ],
+     "category": [
+      "Newspapers"
+     ],
+     "creator": [],
+     "contributor": [],
+     "copyright": [
+      "No known copyright restrictions"
+     ],
+     "publisher": [
+      "Wanganui Chronicle"
+     ],
+     "rights": "No known copyright restrictions",
+     "usage": [
+      "Share",
+      "Modify",
+      "Use commercially"
+     ],
+     "license": null,
+     "display_date": "29-09-1893",
+     "date": [
+      "1893-09-29T00:00:00.000Z"
+     ],
+     "landing_url": "https://paperspast.natlib.govt.nz/newspapers/WC18930929.2.30",
+     "rights_url": [],
+     "source_url": "http://api.digitalnz.org/records/10377952/source"
+    },
+    {
+     "id": 3513805,
+     "updated_at": "2018-07-07T09:30:17.030+12:00",
+     "title": "Women's Franchise (Feilding Star, 22 September 1893)",
+     "description": null,
+     "content_partner": [
+      "National Library of New Zealand"
+     ],
+     "display_content_partner": "National Library of New Zealand",
+     "display_collection": "Papers Past",
+     "primary_collection": [
+      "Papers Past"
+     ],
+     "category": [
+      "Newspapers"
+     ],
+     "creator": [],
+     "contributor": [],
+     "copyright": [
+      "No known copyright restrictions"
+     ],
+     "publisher": [
+      "Feilding Star"
+     ],
+     "rights": "No known copyright restrictions",
+     "usage": [
+      "Share",
+      "Modify",
+      "Use commercially"
+     ],
+     "license": null,
+     "display_date": "22-09-1893",
+     "date": [
+      "1893-09-22T00:00:00.000Z"
+     ],
+     "landing_url": "https://paperspast.natlib.govt.nz/newspapers/FS18930922.2.15",
+     "rights_url": [],
+     "source_url": "http://api.digitalnz.org/records/3513805/source"
+    }
+   ],
+   "facets": {}
+  },
+  "api_terms_of_use": "https://api.digitalnz.org/terms-of-use"
+ },
+ "mixed": {
+  "search": {
+   "page": 1,
+   "per_page": 1,
+   "result_count": 6,
+   "request_url": "https://api.digitalnz.org/records.json?text=goodnight+kiwi&and%5Bcontent_partner%5D%5B%5D=NZ+On+Screen&per_page=1&fields=id%2Ctitle%2Cdescription%2Ccreator%2Ccontributor%2Ccategory%2Cdisplay_content_partner%2Ccontent_partner%2Cdisplay_collection%2Cprimary_collection%2Cpublisher%2Cdisplay_date%2Cdate%2Crights%2Cusage%2Ccopyright%2Clicense%2Crights_url%2Clanding_url%2Csource_url%2Cupdated_at",
+   "results": [
+    {
+     "id": 1740828,
+     "updated_at": "2026-05-12T02:16:30.740+12:00",
+     "title": "Goodnight Kiwi",
+     "description": "Long before 24-hour television, Goodnight Kiwi bade viewers goodnight at the end of each day's broadcasting. The short piece was animated by Sam Harvey to lullaby 'Hine e Hine'. For a generation of kids, it became a beloved symbol of staying up past your bedtime. The plucky kiwi shut up shop at the TV station, put out the milk, and went to sleep with The Cat. Earlier versions screened from 1974 to 1980, before this one, which ran until 1994. It later resurfaced on TVNZ 6 and TVNZ 7, and 2008 saw a new version. The character — called TV Kiwi by TVNZ — also featured on postage stamps and in hit movie Boy.",
+     "content_partner": [
+      "NZ On Screen"
+     ],
+     "display_content_partner": "NZ On Screen",
+     "display_collection": "NZ On Screen",
+     "primary_collection": [
+      "NZ On Screen"
+     ],
+     "category": [
+      "Videos"
+     ],
+     "creator": [],
+     "contributor": [
+      "Bernie Allen",
+      "Sam Harvey",
+      "Gary Potts"
+     ],
+     "copyright": [
+      "All rights reserved"
+     ],
+     "publisher": [],
+     "rights": "All rights reserved",
+     "usage": [
+      "All rights reserved"
+     ],
+     "license": null,
+     "display_date": "1981 - 1994",
+     "date": [
+      "1981-01-01T00:00:00+00:00"
+     ],
+     "landing_url": "https://www.nzonscreen.com/title/goodnight-kiwi-1981",
+     "rights_url": [
+      "https://www.nzonscreen.com/about/rights_clearance"
+     ],
+     "source_url": "http://api.digitalnz.org/records/1740828/source"
+    }
+   ],
+   "facets": {}
+  },
+  "api_terms_of_use": "https://api.digitalnz.org/terms-of-use"
+ },
+ "record": {
+  "record": {
+   "id": 10377952,
+   "updated_at": "2018-07-03T11:38:35.247+12:00",
+   "title": "WOMANHOOD SUFFRAGE. (Wanganui Chronicle, 29 September 1893)",
+   "description": null,
+   "content_partner": [
+    "National Library of New Zealand"
+   ],
+   "display_content_partner": "National Library of New Zealand",
+   "display_collection": "Papers Past",
+   "primary_collection": [
+    "Papers Past"
+   ],
+   "category": [
+    "Newspapers"
+   ],
+   "creator": [],
+   "contributor": [],
+   "copyright": [
+    "No known copyright restrictions"
+   ],
+   "publisher": [
+    "Wanganui Chronicle"
+   ],
+   "rights": "No known copyright restrictions",
+   "usage": [
+    "Share",
+    "Modify",
+    "Use commercially"
+   ],
+   "fulltext": "womanhood suffrage feb pbess association auckland september 28 over 3000 women are now enrolled the following replies were received yesterday to the resolutions passed at the women franchise league at tuesday meeting miss cm harrison ma secretary wanganui women franchise league wanganui kindly tende",
+   "license": null,
+   "display_date": "29-09-1893",
+   "date": [
+    "1893-09-29T00:00:00.000Z"
+   ],
+   "landing_url": "https://paperspast.natlib.govt.nz/newspapers/WC18930929.2.30",
+   "rights_url": [],
+   "source_url": "http://api.digitalnz.org/records/10377952/source"
+  },
+  "api_terms_of_use": "https://api.digitalnz.org/terms-of-use"
+ },
+ "papers": {
+  "search": {
+   "result_count": 26122910,
+   "results": [],
+   "facets": {
+    "collection": {
+     "Papers Past": 26122910,
+     "Evening Post": 3772941,
+     "Otago Daily Times": 1583125,
+     "Otago Witness": 900000,
+     "Star": 300000,
+     "Auckland Star": 1000000
+    }
+   }
+  }
+ }
+}

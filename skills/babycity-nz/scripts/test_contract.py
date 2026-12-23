@@ -126,6 +126,15 @@ def _cases() -> list[tuple[str, Any, Any]]:
         ("S4 unavailable grid with inert template 'No products found' -> schema (6)", lambda: _search_rc_count('<div id="products_grid"><h2>Search temporarily unavailable</h2><template><h3>No products found</h3></template></div>'), (6, None)),
         ("S5 message inside ~1,100 nested divs -> schema (6), no RecursionError", lambda: _search_rc_count('<div id="products_grid">' + "<div>" * 1100 + "<h3>No products found</h3>" + "</div>" * 1100 + "</div>"), (6, None)),
         ("S3 grouped card price 1,199.50", lambda: cli.parse_search_page(_search_page(_card(2, 12, "Badge", "1,199.50")), 1)[0]["price_min"], 1199.5),
+        # Stock honesty (live pages, 2026-12-22): cards have no stock state, and every page footer has an "Add to Cart" bar
+        ("A1 search card reports unknown stock, not available", lambda: cli.normalize_search(cli.parse_search_page(_search_page(_card(1, 11, "Cot", "9.00")), 1)[0])["available_online"], None),
+        ("A2 footer bar alone is not availability", lambda: cli.parse_product_page(_product_page("", extra='<div class="tp-bottombar"><button class="product-add-to-cart btn">Add to Cart</button></div>'), "probe-cot-1")["available"], None),
+        ("A4 no buy button is unknown stock on the product and its variants, not sold out", lambda: (lambda d: (d["available_online"], d["variants"][0]["available_online"]))(cli.normalize_detail(cli.parse_product_page(_product_page(""), "probe-cot-1"))), (None, None)),
+        ("A3 main control counts, even beside an unrelated disabled button", lambda: cli.parse_product_page(_product_page('<button disabled>Previous</button><a id="add_to_cart" role="button" href="#">Add to Cart</a>'), "probe-cot-1")["available"], True),
+        # A switched-off control was read as "available" (review of #514)
+        ("A5 disabled main control is not available", lambda: [cli.parse_product_page(_product_page(tag + "Add to Cart</a>"), "probe-cot-1")["available"] for tag in (
+            '<button id="add_to_cart" disabled>', '<button disabled="disabled" id="add_to_cart">', '<a id="add_to_cart" aria-disabled="true">', '<a class="btn disabled" id="add_to_cart" href="#">',
+            '<a id="add_to_cart" aria-disabled="false">', '<a id="add_to_cart" class="btn js_check disabled-look" data-note="not disabled here">')], [False] * 4 + [True] * 2),
         # Hostile / drifted inputs (review H1-H5)
         ("H1 access-denied page -> blocked (4)", lambda: _search_rc_count("<html><body><h1>Access Denied</h1></body></html>"), (4, None)),
         ("H2 drifted cards + footer 'No products found? Contact us'", lambda: _search_rc_count('<html><body><div id="products_grid"><div class="col product-item"><a href="/shop/x">X</a></div></div><footer>No products found? Contact us</footer></body></html>'), (6, None)),

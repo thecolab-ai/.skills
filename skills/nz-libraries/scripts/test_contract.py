@@ -2,6 +2,9 @@
 """Deterministic repository contract and regression tests for nz-libraries."""
 from __future__ import annotations
 
+import contextlib
+import copy
+import datetime
 import io
 import json
 import sys
@@ -129,7 +132,8 @@ def test_request_json_vega_expect_json_allowlist_and_nan() -> None:
         with mock.patch.object(cli, "auckland_customer_domain", return_value="elgar.ap.iiivega.com"):
             res = cli.auckland_search("The Luminaries", 5)
 
-    assert captured.get("expect_json") is True, captured
+    # request_json tells a block page from an unreadable reply itself (tests/test_json_replies.py).
+    assert captured.get("expect_json") is False, captured
     assert set(captured.get("allowed_hosts") or ()) == set(cli.ALLOWED_HOSTS), captured
     assert res["total_results"] == 1
     assert len(res["results"]) == 1
@@ -297,6 +301,21 @@ def test_kotui_opener_allowlist_bounded_read_and_status_codes() -> None:
         except cli.SkillError as exc:
             assert exc.code == expected_code, f"HTTP {status}: expected {expected_code}, got {exc.code}"
 
+    # Regression: an error page that stalled partway ended in a traceback.
+    class Stalls(io.BytesIO):
+        def read(self, *_args):
+            raise TimeoutError("The read operation timed out")
+
+    class StallOpener:
+        def open(self, req, timeout=None):
+            raise urllib.error.HTTPError(req.full_url, 503, "Err", Message(), Stalls())
+
+    try:
+        cli.request_text("https://ent.kotui.org.nz/client/en_AU/hamilton/", opener=StallOpener())
+        raise AssertionError("expected SkillError for a stalled error page")
+    except cli.SkillError as exc:
+        assert exc.code == 5 and "HTTP 503" in str(exc), exc
+
     for err_obj in [urllib.error.URLError("dns failure"), TimeoutError("timed out")]:
         class NetErrOpener:
             def open(self, req, timeout=None, err=err_obj):
@@ -400,40 +419,139 @@ def test_wellington_branches_parser_boundaries() -> None:
 
 
 def test_christchurch_parsers() -> None:
-    loc_html = _read_fixture("christchurch_locations.html")
-    with mock.patch.object(cli, "request_text", return_value=loc_html):
-        branches = cli.parse_christchurch_branches()
-    assert len(branches) == 2, branches
-    turanga, fendalton = branches
-    assert turanga["name"] == "Tūranga"
-    assert turanga["address"] == "60 Cathedral Square, Christchurch Central, Canterbury, 8011"
-    assert turanga["hours"]["Monday"] == "9:00 AM - 8:00 PM"
-    assert turanga["facilities"] == ["Free Wi-Fi", "Study rooms"]
-    assert turanga["phone"] == "03 941 7923"
-    assert turanga["email"] == "library@ccc.govt.nz"
-    assert fendalton["name"] == "Fendalton Library"
-    assert fendalton["address"] == "4 Jeffreys Road, Fendalton, 8052"
-    assert fendalton["phone"] == "", fendalton  # must not leak footer phone
+    """Christchurch reads the public JSON; its web pages are behind a bot check."""
+    today = datetime.date(2026, 12, 22)
+    locations = json.loads(_read_fixture("christchurch_locations.json"))
+    with mock.patch.object(cli, "request_json", return_value=locations):
+        akaroa, turanga = cli.parse_christchurch_branches(today)
+        later = cli.parse_christchurch_branches(datetime.date(2027, 12, 1))
+    assert akaroa["name"] == "Akaroa Library" and akaroa["address"] == "2 Selwyn Avenue, Akaroa, 7520", akaroa
+    assert akaroa["hours"]["Monday"] == "10:00am - 4:30pm" and akaroa["hours"]["Sunday"] == "Closed", akaroa
+    assert akaroa["phone"] == "03-941 7923", akaroa
+    eve = turanga["special_hours"][0]
+    assert eve["from"] == "2026-12-24" and eve["closes"] == "6:00pm" and eve["opens"] is None, eve
+    assert akaroa["special_hours"][0]["name"] == "Christmas" and cli.special_hours_text(akaroa["special_hours"][0]).endswith("(closed)")
+    assert cli.branch_score(turanga["name"], "turanga") == 100
+    assert later[0]["special_hours"] == []  # past closures are dropped
+    # Regression: a change of hours whose details were not in the reply was left out without a word.
+    assert akaroa["special_hours_complete"] and turanga["special_hours_complete"] and "hours_warning" not in turanga
+    for damage in (lambda held, key: held.pop(key), lambda held, key: held[key].update(endDate=None)):
+        partial = json.loads(json.dumps(locations))
+        held = partial["entities"]["specialHours"]
+        damage(held, next(key for key, entry in held.items() if entry["startDate"] == "2026-12-24"))
+        with mock.patch.object(cli, "request_json", return_value=partial):
+            branch = next(b for b in cli.parse_christchurch_branches(today) if b["name"] == turanga["name"])
+        assert branch["special_hours_complete"] is False and all(day["from"] != "2026-12-24" for day in branch["special_hours"]), branch
+        for show in (lambda: cli.print_branch({"branch": branch}), lambda: cli.print_branches({"branches": [branch]})):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                show()
+            assert "INCOMPLETE: The library lists 1 more change(s)" in out.getvalue(), out.getvalue()
+    # Regression: the list of branches printed only the first four, so New Year's Day looked like a usual Friday.
+    many = [{"from": f"2027-01-0{n}", "to": f"2027-01-0{n}", "name": "Holiday", "opens": None, "closes": None} for n in range(1, 8)]
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        cli.print_branches({"branches": [{**turanga, "special_hours": many}]})
+    assert all(f"{day['from']}: Holiday (closed)" in out.getvalue() for day in many), out.getvalue()
 
-    search_html = _read_fixture("christchurch_search.html")
-    with mock.patch.object(cli, "request_text", return_value=search_html):
-        res = cli.bibliocommons_search("christchurch", "Pip Adam", 5)
-    assert res["total_results"] == 1
+    search = json.loads(_read_fixture("christchurch_search.json"))
+    with mock.patch.object(cli, "request_json", return_value=search):
+        res = cli.bibliocommons_search("christchurch", "dune", 1)
+    assert res["total_results"] == 165 and len(res["results"]) == 1, res
     item = res["results"][0]
-    assert item["id"] == "christchurch:S37C2100001"
-    assert item["title"] == "Audition"
-    assert item["author"] == "Adam, Pip"
-    assert item["isbn"] == "9781776920747"
-    assert "3 available, 5 total" in item["availability"]
+    assert (item["id"], item["title"], item["author"]) == ("christchurch:S37C1160", "Dune", "Herbert, Frank, 1920-1986")
+    assert "0 available, 5 total" in item["availability"]
 
-    # Non-finite JSON inside BiblioCommons SSR script rejected with code 6
-    bad_ssr = '<script type="application/json" data-iso-key="_0">{"a": Infinity}</script>'
-    with mock.patch.object(cli, "request_text", return_value=bad_ssr):
+    availability = json.loads(_read_fixture("christchurch_availability.json"))
+    with mock.patch.object(cli, "request_json", side_effect=[search, availability]):
+        copies = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert copies["available_copies"] == 0 and copies["locations"][0]["branch"] == "Fendalton Library", copies
+    # Regression: an e-book with every loan out was also shown as available at the Digital Library.
+    ebook = copy.deepcopy(availability)
+    ebook["entities"]["availabilities"]["S37C1160"].update(bibType="DIGITAL", totalCopies=3, heldCopies=5)
+    link = {"collection": "eResource", "branch": {"name": "Digital Library"}, "availability": {
+        "status": "AVAILABLE", "circulationType": "NON_CIRCULATING", "libraryUseOnly": False, "libraryStatus": "AVAILABLE_NOT_HOLDABLE", "statusType": "AVAILABLE"}}
+    ebook["entities"]["bibItems"] = {"1": link}
+    with mock.patch.object(cli, "request_json", side_effect=[search, ebook]):
+        out = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert (out["locations"][0]["available"], out["locations"][0]["status"]) == (False, "UNAVAILABLE") and "digital title" in out["note"], out
+    ebook["entities"]["availabilities"]["S37C1160"].update(status="AVAILABLE", statusType="AVAILABLE", availableCopies=1)
+    with mock.patch.object(cli, "request_json", side_effect=[search, ebook]):
+        out = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert out["locations"][0]["available"] is True and out["note"] is None, out
+    reference = copy.deepcopy(availability)
+    first_copy = next(iter(reference["entities"]["bibItems"].values()))
+    first_copy["availability"].update(status="LIBRARY_USE_ONLY", libraryStatus="LIBRARY_USE_ONLY", libraryUseOnly=True, statusType="AVAILABLE", circulationType="NON_CIRCULATING")
+    with mock.patch.object(cli, "request_json", side_effect=[search, reference]):
+        out = cli.bibliocommons_availability("christchurch", "S37C1160")
+    assert out["locations"][0]["library_use_only"] is True and "not borrowed" in out["note"], out
+    # Copies counted but not listed, or a copy with no status, must not read as "none on the shelf".
+    unlisted, unstated = copy.deepcopy(availability), copy.deepcopy(availability)
+    unlisted["entities"]["bibItems"] = {}
+    for entry in unstated["entities"]["bibItems"].values():
+        entry["availability"] = {}
+    with mock.patch.object(cli, "request_json", side_effect=[search, unlisted]):
         try:
-            cli.bibliocommons_state("christchurch.bibliocommons.com", "/v2/search")
-            raise AssertionError("expected SkillError(code=6) on Infinity in BiblioCommons JSON")
+            cli.bibliocommons_availability("christchurch", "S37C1160")
         except cli.SkillError as exc:
-            assert exc.code == 6, exc.code
+            assert exc.code == 6 and "listed none" in str(exc)
+        else:
+            raise AssertionError("copies counted but not listed were accepted")
+    with mock.patch.object(cli, "request_json", side_effect=[search, unstated]):
+        assert {item["available"] for item in cli.bibliocommons_availability("christchurch", "S37C1160")["locations"]} == {None}
+    assert cli.bibliocommons_hours({"sortedHours": [{"day": "SUNDAY", "hours": None}]}) == {"Sunday": "Closed"}
+    try:
+        cli.bibliocommons_hours({"sortedHours": [{"day": "SUNDAY"}]})
+    except cli.SkillError as exc:
+        assert exc.code == 6
+    else:
+        raise AssertionError("a day with no hours field was read as closed")
+    assert copies["locations"][0]["due_date"] == "2026-12-30" and copies["locations"][0]["available"] is False, copies
+
+    def code_of(payload, call) -> int:
+        with mock.patch.object(cli, "request_json", return_value=payload):
+            try:
+                call()
+            except cli.SkillError as exc:
+                return exc.code
+        return 0
+
+    short = json.loads(json.dumps(locations))
+    short["locations"]["results"].pop()
+    assert code_of(short, cli.parse_christchurch_branches) == 6
+    assert code_of({"entities": {}}, cli.parse_christchurch_branches) == 6
+    for bad in ({}, {"entities": {"bibs": {}}}, {**search, "catalogSearch": {"results": [], "pagination": {"count": 9}}}):
+        assert code_of(bad, lambda: cli.bibliocommons_search("christchurch", "x", 5)) == 6, bad
+    empty = {"catalogSearch": {"results": [], "pagination": {"count": 0}}, "entities": {"bibs": {}}}
+    assert code_of(empty, lambda: cli.bibliocommons_search("christchurch", "x", 5)) == 0
+    # An unknown record must never come back as some other book.
+    assert code_of(search, lambda: cli.bibliocommons_book("christchurch", "S37C404")) == 2
+
+
+def test_blocked_libraries_are_labelled() -> None:
+    rc, payload, out, _ = _run_transport(["networks", "--json"], lambda u, m: b"")
+    assert rc == 0, out
+    access = {item["key"]: item["access"] for item in payload["networks"]}
+    assert set(access) == set(cli.NETWORKS), access
+    assert {key for key, value in access.items() if value == "blocked"} == {"hamilton", "dunedin", "tauranga"}, access
+
+    def search(key, query, limit):
+        if cli.ACCESS[key][0] == "blocked":
+            raise cli.SkillError("HTTP 403", code=cli.EXIT_BLOCKED)
+        return {"results": []}
+
+    stdout = io.StringIO()
+    with mock.patch.object(cli, "search_network", side_effect=search), contextlib.redirect_stdout(stdout):
+        cli.main(["search", "bone people"])
+    text = stdout.getvalue()
+    # The old text output printed nothing at all here, which read as "nobody has it".
+    assert "No match in: auckland, wellington, christchurch" in text, text
+    assert text.count("NOT SEARCHED") == 3 and "hamilton/search/results?qu=bone%20people" in text, text
+    stdout = io.StringIO()
+    with mock.patch.object(cli, "search_network", side_effect=search), contextlib.redirect_stdout(stdout):
+        cli.main(["search", "bone people", "--json"])
+    payload = json.loads(stdout.getvalue())
+    assert payload["complete"] is False and payload["networks_not_searched"] == ["hamilton", "dunedin", "tauranga"], payload
 
 
 def test_sirsi_kotui_parsers_no_cross_row_leaks() -> None:
@@ -809,14 +927,6 @@ def test_hawk_probe_rows_through_transport() -> None:
         ("Central Dunedin City", "NZ F HUL c.2"),
     ], book["items"]
 
-    # a10: Christchurch Fendalton without phone must not take the footer phone
-    rc, payload, out, _ = _run_transport(
-        ["branches", "--network", "christchurch", "--json"], lambda u, m: _read_fixture("christchurch_locations.html").encode("utf-8")
-    )
-    assert rc == 0, (rc, out)
-    fendalton = [b for b in payload["branches"] if b["name"] == "Fendalton Library"][0]
-    assert fendalton["phone"] == "", fendalton
-
     # a11 / r6: Auckland last branch must not take footer hours/address
     rc, payload, out, _ = _run_transport(
         ["branches", "--network", "auckland", "--json"], lambda u, m: _read_fixture("auckland_locations.html").encode("utf-8")
@@ -825,6 +935,126 @@ def test_hawk_probe_rows_through_transport() -> None:
     whanga = payload["branches"][-1]
     assert whanga["name"] == "Whangaparāoa Library", whanga
     assert whanga["hours"]["Monday"] == "9am - 5pm" and whanga["address"] == "9 Main Street, Stanmore Bay", whanga
+
+
+def test_blank_or_maintenance_pages_are_not_answers_of_none() -> None:
+    """Regression: a blank page read as "0 results, complete" and as a network with no branches."""
+    down = "<html><head><title>Down for maintenance</title></head><body><h1>Back soon</h1></body></html>"
+    wall = "<html><body><h1>Access denied</h1></body></html>"
+    calls = (["search", "kiwi", "--network", "wellington"], ["book", "wellington:1:2"], ["availability", "wellington:1:2"],
+             ["branches", "--network", "wellington"], ["branches", "--network", "auckland"], ["search", "kiwi", "--network", "hamilton"],
+             ["book", "hamilton:SD_ILS:1"], ["availability", "hamilton:SD_ILS:1"])
+    for argv in calls:
+        for page, code in (("", 6), (down, 6), (wall, 4)):
+            rc, payload, out, err = _run_transport([*argv, "--json"], lambda url, method: page.encode())
+            assert rc == code, (argv, page[:30], rc, out[:200], err[:200])
+            assert not (payload or {}).get("complete") and not (payload or {}).get("results"), payload
+    # The hours page can fail on its own.
+    rc, _, out, _ = _run_transport(["branches", "--network", "wellington", "--json"],
+                                   lambda url, method: _tile("karori", "Karori Library").encode() if url == cli.WCL_LOCATIONS else down.encode())
+    assert rc == 6, (rc, out)
+    for body in ({}, {"totalResults": 9, "data": []}, {"data": []}, {"totalResults": 0, "data": None}):
+        rc, _, out, _ = _run_transport(["search", "kiwi", "--network", "auckland", "--json"], lambda url, method: (json.dumps(body).encode(), "application/json"))
+        assert rc == 6, (body, rc, out)
+
+
+def test_search_says_when_matches_are_left_out() -> None:
+    """Regression: 50 of 678 titles read as the whole answer."""
+    for total, shown in ((678, False), (1, True), (None, None)):
+        with mock.patch.object(cli, "search_network", lambda *_: {"network": "auckland", "total_results": total, "results": [{"id": "auckland:1", "title": "Kiwi"}]}):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["search", "kiwi", "--network", "auckland", "--json"])
+            payload = json.loads(out.getvalue())
+            assert payload["all_matches_shown"] is shown and payload["complete"] is True, payload
+            assert payload["matches"] == [{"network": "auckland", "shown": 1, "total_matches": total}], payload
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                cli.main(["search", "kiwi", "--network", "auckland"])
+            assert ("1 of 678" in out.getvalue(), "did not say" in out.getvalue()) == (total == 678, total is None), out.getvalue()
+
+
+def test_a_library_that_did_not_answer_leaves_the_matches_unknown() -> None:
+    """Regression: with every library blocked, the reply said all matches were shown."""
+    def search(name, *_):
+        if name == "wellington":
+            raise cli.SkillError("blocked", code=4)
+        return {"network": name, "total_results": 1, "results": [{"id": f"{name}:1", "title": "Kiwi"}]}
+
+    for argv in (["--network", "wellington"], []):
+        out = io.StringIO()
+        with mock.patch.object(cli, "search_network", search), contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):
+            cli.main(["search", "kiwi", *argv, "--json"])
+        payload = json.loads(out.getvalue())
+        assert payload["all_matches_shown"] is None and payload["complete"] is False, payload
+
+
+def test_a_real_answer_of_none_still_counts() -> None:
+    def search(page: str, network: str = "wellington"):
+        return _run_transport(["search", "zzz", "--network", network, "--json"], lambda url, method: page.encode())
+
+    rc, payload, _, _ = search('<main><div class="alert">Sorry, your search for Anywhere: zzz (Keywords) did not find any records.</div></main>')
+    assert (rc, payload["count"], payload["complete"], payload["all_matches_shown"]) == (0, 0, True, True), payload
+    assert search('<main><div class="alert">Please enter something in the search form.</div></main>')[0] == 2
+    # Hits the page counts but this tool can't read are not "none".
+    assert search('<main data-displaytype="LIST" data-settotal="12"><p>new layout</p></main>')[0] == 6
+    assert search("<div>This search returned no results.</div>", "hamilton")[0] == 0
+    rc, payload, _, _ = _run_transport(["search", "zzz", "--network", "auckland", "--json"], lambda url, method: (b'{"totalResults":0,"data":[]}', "application/json"))
+    assert (rc, payload["count"]) == (0, 0), payload
+    with mock.patch.object(cli, "request_text", return_value='<main data-settotal="1301"><fieldset class="card card-list"><a href="/cgi-bin/spydus.exe/FULL/OPAC/BIBENQ/5/7,1">x</a></fieldset></main>'):
+        found = cli.wellington_search("kiwi", 5)
+    assert (found["total_results"], len(found["results"])) == (1301, 1), found
+    # A music record's type is a list; this used to crash.
+    for kind, name in ((["Product", "MusicAlbum"], "Abbey Road"), ("Movie", "Frozen"), ("Book", "Kiwi")):
+        page = '<title>x | WCL Catalogue</title><a href="/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/1/2?RECDISP=REC">Copies</a><script type="application/ld+json">' + json.dumps({"@type": kind, "name": name}) + "</script>"
+        with mock.patch.object(cli, "request_text", return_value=page):
+            assert cli.wellington_book("1:2")["title"] == name, kind
+    # An id from an old search is a bad id, not a book called "Result | WCL Catalogue".
+    old = "<title>Result | WCL Catalogue</title><div>Session must be logged in to display this page</div>"
+    assert _run_transport(["book", "wellington:1:2", "--json"], lambda url, method: old.encode())[0] == 2
+    assert search('<main data-settotal="0"><div class="alert">Your search did not find any records.</div></main>')[0] == 0
+
+
+def test_wellington_pages_must_be_about_the_record() -> None:
+    """Regression: a maintenance page with site-wide data became a book, or a book with no copies."""
+    site = '<script type="application/ld+json">{"@type":"WebSite","name":"WCL Catalogue"}</script>'
+    link = '<a href="/cgi-bin/spydus.exe/XHLD/OPAC/BIBENQ/1/2?RECDISP=REC">Copies</a>'
+    stale = "<p>Session must be logged in to display this page</p>"
+    heads = "<table><thead><tr><th>Location</th><th>Collection</th><th>Call number</th><th>{}</th></tr></thead>"
+    copies = heads.format("Status/Desc") + "<tr><td>Karori</td><td>Adult</td><td>641</td><td>Available</td></tr></table>"
+
+    def ask(command: str, full: str, xhld: str = copies):
+        return _run_transport([command, "wellington:1:2", "--json"], lambda url, method: (xhld if "/XHLD/" in url else full).encode())
+
+    assert ask("book", "<title>Scheduled upgrade</title>" + site)[0] == 6
+    assert ask("book", "<title>Result | WCL Catalogue</title>" + site + stale)[0] == 2
+    # About half of the real records carry broken details: a trailing comma, or an unescaped quote.
+    comma = '<title>x | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"Kiwi","author":"Lee",}</script>' + link
+    rc, payload, _, _ = ask("book", comma)
+    assert rc == 0 and '"Kiwi"' in json.dumps(payload) and "Lee" in json.dumps(payload), payload
+    quote = '<title>And &quot;I&quot; quote | WCL Catalogue</title><script type="application/ld+json">{"@type":"Book","name":"And "I" quote"}</script>'
+    rc, payload, _, _ = ask("book", quote + link)
+    assert rc == 0 and "only the title is given" in json.dumps(payload), payload
+    assert ask("book", quote)[0] == 6
+    assert ask("availability", comma)[0] == 0
+    assert ask("availability", comma, '<p class="xerror">None found</p>')[0] == 0
+    assert ask("availability", comma, "<table><tr><td>Maintenance in progress</td></tr></table>")[0] == 6
+    assert ask("availability", comma, stale)[0] == 2
+    # Another record's page is not this record, however well it reads.
+    assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25"))[0] == 6
+    assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/25") + "<!-- /XHLD/OPAC/BIBENQ/1/2 -->")[0] == 6
+    for unlinked in (f"<!-- {link} -->", link.replace("href", "data-href"), link.replace('"/cgi', '"https://example.test/cgi')):
+        assert ask("book", comma.replace(link, unlinked))[0] == 6, unlinked
+    assert ask("book", comma.replace('"/cgi', f'"{cli.WCL_CATALOGUE}/cgi'))[0] == 0
+    assert ask("book", comma.replace("BIBENQ/1/2", "BIBENQ/1/3") + stale)[0] == 2
+    # A table of something else is not a list of copies.
+    hours = "<table><tr><th>Library</th><th>Mon</th><th>Tue</th><th>Wed</th></tr><tr><td>Karori</td><td>9</td><td>9</td><td>9</td></tr></table>"
+    assert ask("availability", comma, hours)[0] == 6
+    assert ask("availability", comma, heads.format("Status/Desc") + "</table>")[0] == 6
+    issues = heads.format("Holdings Summary") + "<tr><td>Central</td><td>Magazines</td><td>051</td><td>2019 to now</td></tr></table>"
+    rc, payload, _, _ = ask("availability", comma, hours + copies + issues)
+    text = json.dumps(payload)
+    assert rc == 0 and text.count('"branch"') == 2 and '"status": "Available"' in text and '"issues_held": "2019 to now"' in text, payload
 
 
 def main() -> int:
@@ -837,9 +1067,15 @@ def main() -> int:
     test_auckland_branches_parser_boundaries()
     test_wellington_branches_parser_boundaries()
     test_christchurch_parsers()
+    test_blocked_libraries_are_labelled()
     test_sirsi_kotui_parsers_no_cross_row_leaks()
     test_wellington_tile_class_tokens_exact()
     test_hawk_probe_rows_through_transport()
+    test_blank_or_maintenance_pages_are_not_answers_of_none()
+    test_a_real_answer_of_none_still_counts()
+    test_search_says_when_matches_are_left_out()
+    test_a_library_that_did_not_answer_leaves_the_matches_unknown()
+    test_wellington_pages_must_be_about_the_record()
     print("[PASS] nz-libraries fail-closed outage, allowlist/bounds, JSON challenge, and parser boundary tests")
     return 0
 

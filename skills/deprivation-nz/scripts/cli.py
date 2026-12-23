@@ -21,6 +21,7 @@ import re
 import sys
 import unicodedata
 import urllib.parse
+from datetime import datetime, timezone
 from typing import Any, Callable
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
@@ -139,6 +140,7 @@ def emit_json(payload: dict[str, Any]) -> None:
 
 
 def output(payload: dict[str, Any], json_flag: bool, render: Callable[[dict[str, Any]], None]) -> None:
+    payload["retrieved_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
     if json_flag:
         emit_json(payload)
     else:
@@ -220,6 +222,60 @@ def cmd_sa2(args: argparse.Namespace) -> None:
         print(f"Average score: {p['average_nzdep2023_score']}")
         print(f"SA3 region: {p.get('sa3_name') or 'n/a'} ({p.get('sa3_code') or 'n/a'})")
         print(f"Source: {p['source']}")
+
+    output(payload, args.json, render)
+
+
+def cmd_point(args: argparse.Namespace) -> None:
+    lat, lon = args.lat, args.lon
+    if not (-55 <= lat <= -28 and (160 <= lon <= 180 or -180 <= lon <= -170)):
+        die("point is outside New Zealand; use WGS84 degrees such as --lat -36.87 --lon 174.77 (latitude first)", code=2)
+    where = {"geometry": f"{lon},{lat}", "geometryType": "esriGeometryPoint", "inSR": "4326",
+             "spatialRel": "esriSpatialRelIntersects"}
+    areas = []
+    for row in features(query(SA1_LAYER, {**where, "outFields": SA1_FIELDS + ",SA12023_V1"})):
+        # Areas with no index leave SA12023_code empty; the boundary column still has the code.
+        code = row.get("SA12023_code") or row.get("SA12023_V1")
+        if "NZDep2023" not in row or not code:
+            die("unexpected feature service response: SA1 fields are missing", code=6)
+        decile = as_int(row["NZDep2023"])
+        areas.append({
+            "level": "SA1", "code": code, "name": None, "within_sa2": row.get("SA22023_name"),
+            "decile": decile, "score": as_float(row.get("NZDep2023_Score")), "measure": "decile of this SA1",
+            "population_2023": as_int(row.get("URPopnSA1_2023")), "deprivation_band": decile_band(decile),
+        })
+    for row in features(query(SA2_LAYER, {**where, "outFields": SA2_FIELDS + ",SA22023_V1,SA22023__1"})):
+        code = row.get("SA22023_code") or row.get("SA22023_V1")
+        if "SA2_average_NZDep2023" not in row or not code:
+            die("unexpected feature service response: SA2 fields are missing", code=6)
+        decile = as_int(row["SA2_average_NZDep2023"])
+        areas.append({
+            "level": "SA2", "code": code, "name": row.get("SA22023_name") or row.get("SA22023__1"),
+            "decile": decile, "score": as_float(row.get("SA2_average_NZDep2023_score")),
+            "measure": "average across the SA2", "deprivation_band": decile_band(decile),
+        })
+    if not areas:
+        die(f"no NZDep2023 area contains {lat}, {lon}; the point is probably at sea", code=2)
+    notes = ["Name the area with the decile. Neighbouring areas can be in different deciles, and an SA2 name is not a suburb name.",
+             "The SA1 decile is the closer one to the point. It describes an area, not a household or property."]
+    if any(a["decile"] is None for a in areas):
+        notes.append("The index has no decile for at least one of these areas. That is missing data, not a low score.")
+    for level in ("SA1", "SA2"):
+        count = sum(a["level"] == level for a in areas)
+        if count != 1:
+            notes.append(f"{count} {level} areas at this point" + ("; it is on a boundary, so all are listed." if count else "."))
+    payload = {"source": SOURCE_LABEL, "url": ITEM_PAGE, "boundary_year": 2023, "point": {"lat": lat, "lon": lon},
+               "areas": areas, "notes": notes}
+
+    def render(p: dict[str, Any]) -> None:
+        print(f"NZDep2023 at {lat}, {lon} (2023 boundaries; 1 = least deprived, 10 = most)")
+        for a in p["areas"]:
+            title = f"SA1 {a['code']} (in {a['within_sa2'] or 'unnamed'} SA2)" if a["level"] == "SA1" else f"SA2 {a['code']} {a['name']}"
+            value = "no decile published" if a["decile"] is None else f"decile {a['decile']}/10"
+            print(f"- {title}: {value}, {a['measure']}")
+        for note in p["notes"]:
+            print(f"Note: {note}")
+        print(f"Source: {p['source']}, {p['url']}; retrieved {p['retrieved_at']}")
 
     output(payload, args.json, render)
 
@@ -455,6 +511,12 @@ def build_parser() -> argparse.ArgumentParser:
     sa2.add_argument("--code", required=True, help="6-digit SA2 code, e.g. 127100")
     sa2.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
     sa2.set_defaults(func=cmd_sa2)
+
+    point = sub.add_parser("point", help="Deprivation of the SA1 and SA2 that contain a WGS84 point")
+    point.add_argument("--lat", type=float, required=True, help="Latitude, e.g. -36.8716")
+    point.add_argument("--lon", type=float, required=True, help="Longitude, e.g. 174.7746")
+    point.add_argument("--json", action="store_true", help="Emit machine-readable JSON")
+    point.set_defaults(func=cmd_point)
 
     search = sub.add_parser("search", help="Find areas whose SA2 name matches text")
     search.add_argument("--name", required=True, help="Text to match against SA2 name, e.g. Auckland")

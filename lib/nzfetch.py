@@ -67,7 +67,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
@@ -138,12 +138,15 @@ class FetchError(Exception):
     could not be reached or timed out, not when its reply could not be used.
     ``limited`` is True when any attempt was told to slow down, even if that wait is
     over by now: a 404 on the retry is then no proof that the file is missing.
+    ``refused_redirect`` is where the source tried to send the request when that host is
+    not declared, so a skill can recognise its source's own "out of service" page.
     """
 
     status: int | None = None
     retry_after: str | None = None
     no_answer: bool = False
     asked_to_wait: bool = False
+    refused_redirect: str | None = None
 
     @property
     def limited(self) -> bool:
@@ -242,6 +245,15 @@ def wait_with(code: int, stated: str | None = None) -> str | None:
     if stated is None and code in (4, 5, 6):
         return earlier_wait()
     return stated or None
+
+
+class UnexpectedReply(FetchError):
+    """The source answered, but rejected the request or sent something that is not JSON.
+
+    Raised for HTTP 4xx, other than blocks, the temporary 408 and 425, and any that follow a
+    request to slow down. The source has changed or the request is wrong, so callers should
+    not report it as an outage.
+    """
 
 
 class ResponseTooLarge(FetchError):
@@ -580,7 +592,11 @@ class _AllowlistRedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if self.allowed_hosts is not None:
-            _validate_outbound_url(newurl, self.allowed_hosts)
+            try:
+                _validate_outbound_url(newurl, self.allowed_hosts)
+            except FetchError as exc:
+                exc.refused_redirect = newurl
+                raise
         old = urllib.parse.urlparse(req.full_url)
         new = urllib.parse.urlparse(newurl)
         old_scheme = old.scheme.lower()
@@ -650,19 +666,32 @@ _CHALLENGE_MARKERS = (
 )
 
 
+def _is_json_document(body: str) -> bool:
+    """True for a complete JSON object or array."""
+    text = body.lstrip("\ufeff").strip()
+    if text[:1] not in ("{", "["):
+        return False
+    try:
+        json.loads(text)
+    except (ValueError, RecursionError):
+        return False
+    return True
+
+
 def _looks_like_challenge(
     body: str, content_type: str, *, expected_json: bool = False
 ) -> bool:
     """True if the response is a bot-wall interstitial rather than the real page.
 
     Two signals: (1) a reliable challenge fingerprint anywhere in the body — a
-    real page never contains these; (2) ONLY when the caller expected JSON, an
+    real page never contains these, but published data can ("Just a moment" is a
+    book title), so a body that parses as JSON is data; (2) ONLY when the caller expected JSON, an
     HTML body / markup (an API answering with an interstitial instead of data).
     Plain HTML or XML on its own is NOT flagged — legitimate HTML-scraper and
     OData/RSS/XML skills fetch exactly that."""
     low = body[:6000].lower()
     if any(m in low for m in _CHALLENGE_MARKERS):
-        return True
+        return not _is_json_document(body)
     if expected_json:
         head = body.lstrip()[:1]
         # Actual JSON despite a mislabelled text/html Content-Type (several NZ
@@ -689,6 +718,7 @@ def fetch_bytes(
     allowed_hosts: Iterable[str] | None = None,
     sensitive_headers: Iterable[str] | None = None,
     max_bytes: int | None = None,
+    is_challenge: Callable[[str], bool] | None = None,
     _wait: _Wait | None = None,
 ) -> tuple[bytes, str, str]:
     """Fetch *url* → (body, content_type, final_url). GET by default; pass
@@ -724,6 +754,9 @@ def fetch_bytes(
       redirect carrying a protected header is rejected, while same-origin
       redirects preserve it. Use this option to mark an otherwise-safe name as
       source-specific credential material.
+    - ``is_challenge`` — optional extra test of a successful reply's decoded text.
+      True means a block page the built-in fingerprints miss; it is then retried
+      through the proxy and reported like any other challenge.
     - ``max_bytes`` — optional positive per-call cap for both wire/compressed and
       decoded bytes. It can only tighten, never relax, the global safety ceilings.
 
@@ -839,9 +872,11 @@ def fetch_bytes(
                 # A wait the source asked for still stands when a later attempt is blocked.
                 wait.ask(e.headers, e.code)
                 continue
-            failure = FetchError(f"HTTP {e.code} from {url}")
-            failure.status = e.code
             wait.ask(e.headers)
+            # After a request to slow down, a refusal is no proof that the source has changed.
+            changed = 400 <= e.code < 500 and e.code not in (408, 425) and not wait.asked
+            failure = (UnexpectedReply if changed else FetchError)(f"HTTP {e.code} from {url}")
+            failure.status = e.code
             raise wait.on(failure) from e
         except urllib.error.URLError as e:
             if answered:
@@ -889,8 +924,9 @@ def fetch_bytes(
             # A reply that can't be used (corrupt, too large) doesn't cancel an earlier wait.
             wait.on(e)
             raise
-        if _looks_like_challenge(
-            body.decode("utf-8", "replace"), content_type, expected_json=expects_json
+        text = body.decode("utf-8", "replace")
+        if _looks_like_challenge(text, content_type, expected_json=expects_json) or (
+            is_challenge is not None and is_challenge(text)
         ):
             answered = True
             last = "bot-challenge interstitial"
@@ -917,6 +953,23 @@ def fetch_bytes(
     raise wait.on(failure)
 
 
+def error_reply(exc: FetchError, max_bytes: int = 100_000) -> bytes:
+    """The decoded body sent with an HTTP error, or b"" if there is none or it can't be decoded.
+
+    Reading it can raise OSError or http.client.HTTPException if the source stops partway.
+    """
+    reply = exc.__cause__
+    if not isinstance(reply, urllib.error.HTTPError):
+        return b""
+    body = reply.read(max_bytes)
+    if not body:
+        return b""
+    try:
+        return _decompress(body, (reply.headers or {}).get("Content-Encoding"), max_bytes)
+    except FetchError:
+        return b""
+
+
 def fetch_text(url: str, *, encoding: str = "utf-8", **kw) -> str:
     # Text/HTML/XML callers never want their real page read as a JSON challenge.
     kw.setdefault("expect_json", False)
@@ -939,4 +992,4 @@ def fetch_json(url: str, **kw):
             raise wait.on(
                 Blocked(f"{url} returned a non-JSON bot-challenge (blocked, not a dead source).")
             ) from e
-        raise wait.on(FetchError(f"invalid JSON from {url}: {e}")) from e
+        raise wait.on(UnexpectedReply(f"invalid JSON from {url}: {e}")) from e

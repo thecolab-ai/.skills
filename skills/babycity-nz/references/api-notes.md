@@ -15,7 +15,7 @@ All routes were verified without authentication. The CLI sends a descriptive Use
 
 Search-card and product-detail prices are decimal NZD values parsed from the public HTML storefront and normalised to numbers without cents conversion. Every result includes the final `source_url` and UTC `retrieved_at`; prices are snapshots at that time, not price history.
 
-`available_online` and each variant's availability reflect the public online storefront. They do not represent stock at a babycity shop. The `stores` command returns official page metadata but does not infer inventory.
+babycity publishes no stock level. Search results give `available_online: null`. On a product page, `available_online` is true when the page has its main buy button; every page footer also has an "Add to Cart" bar, which is ignored. Neither represents stock at a babycity shop. The `stores` command returns official page metadata but does not infer inventory.
 
 ## Limits and failure modes
 

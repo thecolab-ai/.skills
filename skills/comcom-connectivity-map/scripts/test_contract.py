@@ -306,9 +306,221 @@ class ComComConnectivityContractTests(unittest.TestCase):
         self.assertEqual(hardcoded, [], f"smoke_test.py hardcodes 2025 outside fixture test: {hardcoded}")
 
 
+def make_book(sheets: dict[str, list[list[str]]]) -> bytes:
+    """Several named sheets of inline strings; blank cells are left out, as in the real files."""
+    out = io.BytesIO()
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    with zipfile.ZipFile(out, "w") as zf:
+        tags = "".join(f'<sheet name="{n}" sheetId="{i}" r:id="r{i}"/>' for i, n in enumerate(sheets, 1))
+        zf.writestr("xl/workbook.xml", f'<workbook xmlns="{main}" xmlns:r="{rel}"><sheets>{tags}</sheets></workbook>')
+        zf.writestr("xl/styles.xml", f'<styleSheet xmlns="{main}"><numFmts><numFmt numFmtId="170" formatCode="0.0%"/></numFmts>'
+                    '<cellXfs><xf numFmtId="0"/><xf numFmtId="9"/><xf numFmtId="170"/></cellXfs></styleSheet>')
+        rels = "".join(f'<Relationship Id="r{i}" Target="worksheets/sheet{i}.xml"/>' for i in range(1, len(sheets) + 1))
+        zf.writestr("xl/_rels/workbook.xml.rels", f"<Relationships>{rels}</Relationships>")
+        for i, rows in enumerate(sheets.values(), 1):
+            xml = ""
+            for r, row in enumerate(rows, 1):
+                cells = "".join(
+                    f'<c r="{chr(65 + c)}{r}" s="{2 if v[-1] == "~" else 1}"><v>{v[:-1]}</v></c>' if v[-1] in "%~"  # 0.6% is 0.6 shown as 60%
+                    else f'<c r="{chr(65 + c)}{r}" t="inlineStr"><is><t>{v}</t></is></c>' for c, v in enumerate(row) if v
+                )
+                xml += f'<row r="{r}">{cells}</row>'
+            zf.writestr(f"xl/worksheets/sheet{i}.xml", f'<worksheet xmlns="{main}"><sheetData>{xml}</sheetData></worksheet>')
+    return out.getvalue()
+
+
+ANNUAL_PAGE = """
+<a href="/assets/2024-Telecommunications-Industry-Questionnaire-30-June-2025.xlsx">old</a>
+<a href="/assets/2025-Telecommunication-Industry-Questionnaire-17-March-2026.xlsx">new</a>
+<a href="/assets/Time-series-of-telecommunications-industry-questionnaire-results-2006-2024-30-June-2025.xlsx">old</a>
+<a href="/assets/Time-series-of-telecommunications-industry-questionnaire-results-2006-2025-17-March-2026.xlsx">new</a>
+"""
+QUESTIONNAIRE = {
+    "Cover Sheet ": [["", "Telecommunications Industry Questionnaire"]],
+    "A - Fixed Network Retail": [
+        ["A-S16", "Copper broadband subscribers", "", "65000"],
+        ["", "Sheet A respondents include"],
+        ["", "2degrees"],
+        ["", "Spark"],
+        ["", "Cells highlighted blue contain additional connections from the Commission's annual data request."],
+        ["", "Not a company"],
+    ],
+    "B - Mobile Network Operators": [["", "Sheet B respondents"], ["", "2Degrees"], ["", "One NZ"]],
+}
+SERIES = {
+    "Time Series": [
+        ["Telecommunications Industry Questionnaire"],
+        ["Ref", "Statistic ", "Definition", "2022/23", "2023/24", "2024/25", "Notes"],
+        ["", "", "", "Total", "Total", "Total"],
+        ["A-S14", "Satellite broadband internet subscribers", "def", "37000", "58000", "85000", "a note"],
+        ["B-S9", "Subscribers using an eSIM", "def", "", "", "Confidential"],
+        ["B-NC5.1", "Total 5G network coverage by land mass covered", "def", "", "0.0116", "0.035"],
+        ["B-NC5.2", "Total 5G network coverage by population", "def", "0.27", "0.40", "0.51"],
+    ]
+}
+
+
+class ProvidersAndSeriesTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.cli = load_cli()
+        self.meta = {
+            "coverage_date": "2025-06-30",
+            "map_data_year": 2025,
+            "provider_list": {"url": "https://www.comcom.govt.nz/assets/Provider-List.xlsx", "format": "xlsx"},
+        }
+        self.series_book = make_book(SERIES)
+
+    def fetch(self, url, timeout=10):
+        if "Provider-List" in url:
+            raise self.cli.SkillError("HTTP 404", code="dead_link", source_url=url)
+        if url == self.cli.ANNUAL_REPORT_URL:
+            return ANNUAL_PAGE.encode(), url, "text/html"
+        if "17-March-2026" not in url:
+            raise AssertionError(f"picked an old workbook: {url}")
+        return (self.series_book if "Time-series" in url else make_book(QUESTIONNAIRE)), url, "application/xlsx"
+
+    def run_main(self, *argv: str):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(self.cli, "connectivity_metadata", return_value=dict(self.meta)), \
+             mock.patch.object(self.cli, "fetch_bytes", side_effect=self.fetch), \
+             mock.patch("sys.stdout", out), mock.patch("sys.stderr", err):
+            code = self.cli.main([*argv, "--json"])
+        return code, json.loads(out.getvalue() or err.getvalue())
+
+    def test_providers_uses_named_respondents_when_the_linked_file_is_gone(self) -> None:
+        code, data = self.run_main("providers", "--year", "2025")
+        self.assertEqual(code, 0, data)
+        self.assertEqual(data["status"], "partial")
+        self.assertEqual(data["provider_fetch_status"], "missing_at_source")
+        self.assertEqual(data["provider_source"], "questionnaire_respondents")
+        self.assertEqual([p["Provider"] for p in data["providers"]], ["2degrees", "One NZ", "Spark"])
+        self.assertIn("B - Mobile", data["providers"][0]["Questionnaire sections"])
+
+    def test_series_values_gaps_and_confidential(self) -> None:
+        code, data = self.run_main("series", "--topic", "satellite")
+        self.assertEqual((code, data["latest_data"], data["published"]), (0, "2024/25", "2026-03-17"))
+        self.assertEqual(data["series"][0]["values"][-1], {"year": "2024/25", "value": 85000})
+        self.assertEqual(data["series"][0]["notes"], "a note")
+        code, data = self.run_main("series", "--code", "b-s9")
+        values = data["series"][0]["values"]
+        self.assertEqual([v["value"] for v in values], [None, None, None])
+        self.assertEqual(values[-1]["missing_reason"], "Confidential")
+        # Regression: --from went by the year a period starts in, so 2025 hid the count at 30 June 2025.
+        code, data = self.run_main("series", "--topic", "satellite", "--from", "2025")
+        self.assertEqual((code, data["series"][0]["values"], data["complete"]), (0, [{"year": "2024/25", "value": 85000}], True))
+        self.assertTrue(self.run_main("series", "--topic", "satellite", "--from", "2023")[1]["complete"])
+        self.assertFalse(self.run_main("series", "--topic", "satellite", "--from", "2022")[1]["complete"])
+        self.assertEqual(self.run_main("series", "--topic", "satellite", "--from", "2026")[0], 2)
+        code, data = self.run_main("series", "--topic", "5g", "--from", "2025")
+        self.assertEqual([len(s["values"]) for s in data["series"]], [1, 1])
+        self.assertIn("share of population", data["series"][1]["unit"])
+        self.assertTrue(data["complete"])
+        data = self.run_main("series", "--topic", "satellite", "--from", "2010")[1]
+        self.assertFalse(data["complete"])
+        self.assertIn("starts at 2022/23", data["range_note"])
+
+    def test_figures_shown_as_percentages_are_shares(self) -> None:
+        # Regression: ISP-1124 says "Total number" but holds 60%, 1.7% and 2.58%; its unit was "not stated".
+        rows = SERIES["Time Series"]
+        self.series_book = make_book({"Time Series": [*rows[:3], ["I-1", "Business connections under 20GB", "Total number of connections", "0.6%", "0.017~", "0.0258~"],
+                                                      ["I-2", "Business connections", "Total number of connections", "0.6%", "", "12"],
+                                                      ["I-3", "Lines under 10Mbps", "Percent of connections", "0.6%", "0.5%", "0.4%"]]})
+        one, two, three = (self.run_main("series", "--code", code)[1]["series"][0] for code in ("I-1", "I-2", "I-3"))
+        self.assertEqual(([v["value"] for v in one["values"]], one["unit"][:13]), ([0.6, 0.017, 0.0258], "share, 0 to 1"))
+        self.assertIn("definition doesn't describe a percentage", one["unit_note"])
+        self.assertIn("only some", two["unit_note"])
+        self.assertNotIn("unit_note", three)
+
+    def test_a_series_without_a_current_figure_is_not_complete(self) -> None:
+        # Regression: a series whose only cell was blank came back complete, dated to the workbook's last year.
+        rows = SERIES["Time Series"]
+        self.series_book = make_book({"Time Series": [*rows, ["A-1", "Dial-up lines", "Number of lines", "50", "40"], ["B-S9", "Another eSIM count", "Number", "", "", "7"]]})
+        data = self.run_main("series", "--code", "A-1", "--from", "2025")[1]
+        self.assertEqual((data["complete"], data["latest_data"], data["workbook_latest_year"]), (False, None, "2024/25"))
+        self.assertIn("not published for this year", data["warnings"][0])
+        data = self.run_main("series", "--code", "A-1")[1]
+        self.assertEqual((data["complete"], data["latest_data"]), (False, "2023/24"))
+        self.assertIn("no figure after 2023/24", data["warnings"][0])
+        data = self.run_main("series", "--search", "eSIM")[1]
+        self.assertEqual((data["complete"], data["latest_data"], len(data["warnings"])), (False, "2024/25", 1))
+        self.assertIn("Confidential", data["warnings"][0])
+        self.assertIn("B-S9", data["code_note"])
+        # Regression: a search that matched only one of two series sharing a code didn't say the code was shared.
+        self.series_book = make_book({"Time Series": [*rows, ["B-S9", "Handsets locked to network", "Number", "9", "8", "7"]]})
+        data = self.run_main("series", "--search", "locked")[1]
+        self.assertEqual((data["total"], data["complete"]), (1, True))
+        self.assertIn("Handsets locked to network", data["code_note"])
+        self.assertIn("eSIM", data["code_note"])
+        # Every series shown is named, and none that is cut off by the limit.
+        self.series_book = make_book({"Time Series": [*rows, *([f"Z-{n}", f"Old line {n}", "Number", "9", "8", ""] for n in range(30))]})
+        for limit in (30, 3):
+            data = self.run_main("series", "--search", "old line", "--limit", str(limit))[1]
+            self.assertEqual((data["complete"], len(data["warnings"]), data["total"]), (False, limit, 30))
+
+    def test_a_gap_inside_a_series_is_named(self) -> None:
+        # Regression: blank years between published figures came back complete with no warning.
+        head = SERIES["Time Series"][:3]
+        self.series_book = make_book({"Time Series": [*head, ["G-1", "Fixed wireless", "Number", "5", "", "7"], ["G-2", "Late starter", "Number", "", "6", "7"],
+                                                      ["G-3", "Withheld at first", "Number", "Confidential", "6", "7"], ["G-4", "Whole", "Number", "5", "6", "7"]]})
+        for argv, words in (
+            (("G-1",), "no figure for 2023/24 (not published for this year)"),
+            (("G-1", "--from", "2024"), "no figure for 2023/24"),
+            (("G-1", "--from", "2025"), None),
+            (("G-2",), None),  # it had not started
+            (("G-2", "--from", "2023"), "no figure for 2022/23"),
+            (("G-2", "--from", "2024"), None),
+            (("G-3",), "no figure for 2022/23 (Confidential)"),
+            (("G-4", "--from", "2023"), None),
+        ):
+            data = self.run_main("series", "--code", *argv)[1]
+            self.assertEqual((data["complete"], len(data["warnings"])), (words is None, 0 if words is None else 1), argv)
+            if words:
+                self.assertIn(words, data["warnings"][0])
+
+    def test_series_units(self) -> None:
+        # Regression: shares, speeds and revenue were all labelled as counts.
+        for name, definition, values, unit in (
+            ("Percentage of female staff (OECD question)", "Percentage of full time staff", [0.38], "share, 0 to 1"),
+            ("Subscribers with download speeds less than 10Mbps", "Percent of connections with download speeds", [0.0026], "share, 0 to 1"),
+            ("Residential connections with no data cap", "Total percentage of residential connections", [90], "percent"),
+            ("Average inbound International (internet) data traffic (in Mbps)", "Inbound data traffic", [387000], "megabits per second"),
+            ("Amount of residential unmetered and uncharged data (GB)", "Total amount", [], "gigabytes"),
+            ("Fixed network line rental", "Gross retail revenue (excluding GST) from fixed line rental", [732411000], "NZD"),
+            ("From domestic customers when roaming in Australia", "Revenue from domestic customers", [14379000], "NZD"),
+            ("Residential Fibre100 lines", "Number of residential lines with speeds of 100Mbps", [162000], "count"),
+            ("Business connections with a data allowance", "Total number of business connections", [0.017], "not stated"),
+        ):
+            self.assertTrue(self.cli.series_unit(name, definition, values).startswith(unit), name)
+
+    def test_series_fails_closed(self) -> None:
+        self.assertEqual(self.run_main("series", "--code", "nope")[0], 2)
+        self.assertEqual(self.run_main("series", "--search", "nope")[0], 2)
+        self.assertEqual(self.run_main("series", "--topic", "satellite", "--from", "2030")[0], 2)
+        self.assertEqual(self.run_main("series", "--topic", "fibre")[0], 6, "missing codes must not be dropped")
+        renamed = [row[:] for row in SERIES["Time Series"]]
+        renamed[1][1] = "Measure"
+        self.series_book = make_book({"Time Series": renamed})
+        self.assertEqual(self.run_main("series", "--topic", "satellite")[0], 6)
+        self.series_book = make_book({"Other": SERIES["Time Series"]})
+        self.assertEqual(self.run_main("series", "--topic", "satellite")[0], 6)
+
+    def test_nzfetch_errors_keep_their_meaning(self) -> None:
+        for error, expected in (
+            (self.cli.nzfetch.Blocked("HTTP 403"), "blocked_by_upstream"),
+            (self.cli.nzfetch.FetchError("HTTP 404 from x"), "dead_link"),
+            (self.cli.nzfetch.FetchError("HTTP 503 from x"), "network_error"),
+            (self.cli.nzfetch.FetchError("network error: timed out"), "network_timeout"),
+        ):
+            with mock.patch.object(self.cli.nzfetch, "fetch_bytes", side_effect=error):
+                with self.assertRaises(self.cli.SkillError) as ctx:
+                    self.cli.fetch_bytes(self.cli.CONNECTIVITY_URL)
+            self.assertEqual(ctx.exception.code, expected)
+
+
 if __name__ == "__main__":
     outcome = unittest.TextTestRunner(verbosity=2).run(
-        unittest.defaultTestLoader.loadTestsFromTestCase(ComComConnectivityContractTests)
+        unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__])
     )
     if not outcome.wasSuccessful():
         raise SystemExit(1)

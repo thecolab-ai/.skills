@@ -8,7 +8,7 @@ This skill is intentionally read-only. It does not log in, place holds, renew it
 | --- | --- | --- | --- | --- | --- |
 | Auckland Libraries | Vega / Innovative Interfaces | Yes | Yes | Branch-level for physical tabs | Yes |
 | Wellington City Libraries | Spydus | Yes | Yes, search-scoped ids | XHLD table for search-scoped ids | Yes |
-| Christchurch City Libraries | BiblioCommons | Yes | Yes | Bib-level status/counts | Yes |
+| Christchurch City Libraries | BiblioCommons | Yes | Yes | Copies by branch, with due dates | Yes |
 | Hamilton City Libraries | SirsiDynix Enterprise / Kotui | Yes | Best-effort public detail page | Best-effort item fields | Not wired |
 | Dunedin Public Libraries | SirsiDynix Enterprise / Kotui | Yes | Best-effort public detail page | Best-effort item fields | Not wired |
 | Tauranga City Libraries | SirsiDynix Enterprise / Kotui | Yes | Best-effort public detail page | Best-effort item fields | Not wired |
@@ -80,24 +80,14 @@ Public site:
 
 Backend: BiblioCommons.
 
-Endpoint shapes:
+Endpoint shapes (public JSON, no key; the web pages above are behind a bot check):
 
-- Search page: `GET https://christchurch.bibliocommons.com/v2/search?query={query}&searchType=smart`
-- Record page: `GET https://christchurch.bibliocommons.com/v2/record/{bibId}`
-- Both pages embed application state as `<script type="application/json" data-iso-key="_0">...</script>`.
-- Useful JSON paths:
-  - `search.catalogSearch.results[]` with `representative` and `manifestations`
-  - `entities.bibs.{bibId}.briefInfo`
-  - `entities.bibs.{bibId}.availability`
-
-Branch/hours:
-
-- Public fragment: `GET https://christchurch.bibliocommons.com/locations/locations?limit=0&fragment=true`
-- The fragment contains branch names, addresses, phone/email, status, hours, and facilities.
-
-Limitations:
-
-- The lightweight parser exposes BiblioCommons title-level availability counts/status from SSR JSON. It does not currently fetch per-item drawer rows.
+- Search: `GET https://gateway.bibliocommons.com/v2/libraries/christchurch/bibs/search?query={query}&searchType=smart&locale=en-NZ`
+  - `catalogSearch.results[]` with `representative` and `manifestations`; `catalogSearch.pagination.count` is the full total
+  - `entities.bibs.{bibId}.briefInfo` and `.availability`
+- Record: `GET .../bibs?metadataIds={bibId}&locale=en-NZ`; an unknown id returns an empty `entities.bibs`
+- Copies: `GET .../bibs/{bibId}/availability?locale=en-NZ`; `entities.bibItems` has branch, status and due date. For digital titles the item is only the catalogue link: it can say `AVAILABLE` while `entities.availabilities` says every loan is out, so the CLI follows the latter
+- Branches: `GET .../locations?limit=100&locale=en-NZ`; `sortedHours` by day, and `specialHours` for holidays and early closing
 
 ## Hamilton, Dunedin, and Tauranga
 
@@ -107,7 +97,7 @@ Public catalogue tenant:
 - Dunedin: `https://ent.kotui.org.nz/client/en_AU/dunedin/`
 - Tauranga: `https://ent.kotui.org.nz/client/en_AU/tauranga/`
 
-Backend: SirsiDynix Enterprise via Kotui.
+Backend: SirsiDynix Enterprise via Kotui. **Blocked on 2026-12-22**: the host returned HTTP 403 "Checking your connection" to every request, from New Zealand and overseas.
 
 Endpoint shapes:
 
@@ -127,7 +117,7 @@ Limitations:
 
 ## Backend pattern notes
 
-- BiblioCommons often exposes catalogue state through public server-rendered JSON even when there is also a JSON API gateway.
+- BiblioCommons pages load from a public JSON gateway that works for any library on the platform by changing the library name in the path.
 - SirsiDynix Enterprise pages are HTML-first; ids are often session or Enterprise-resource encoded.
 - Koha and Spydus installations often expose JSON endpoints, but the networks wired here did not require Koha.
 - Spydus availability is most useful when using the exact search-scoped id returned by the current result page.

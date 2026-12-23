@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://petdirect.co.nz"
   thecolab.allowed_domains: "petdirect.co.nz"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -41,6 +41,14 @@ Retrieve current public Petdirect NZ search, product, variant, and price data wi
 - Cart, checkout, account, Pet Perks, payment, subscription, prescription, booking, order, stock reservation, or mutations
 - Veterinary advice or product-suitability decisions
 - Bulk scraping, historical-price claims, or redistribution as a dataset
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- Every command worked from all three.
+- robots.txt disallows automated access to `/search`, which `search` uses. Check that your use is allowed.
+- The headline price in a search result is for the cheapest pack. Read `variants` for the price of each size.
 
 ## Workflow
 

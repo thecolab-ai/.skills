@@ -19,8 +19,8 @@ metadata:
   thecolab.pack: "nz-commercial-web"
   thecolab.source_url: "https://www.thewarehouse.co.nz"
   thecolab.allowed_domains: "www.thewarehouse.co.nz"
-  thecolab.last_verified: "2026-07-19"
-  thecolab.health: "gated"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -44,6 +44,16 @@ Query live The Warehouse NZ product and store data through a small deterministic
 - Authenticated account, MarketClub, personalised, wishlist, cart, checkout, order, delivery-slot, or payment actions
 - Redistributing scraped Warehouse product or store data as a dataset
 - Historical pricing or price-change claims unless another dataset provides history
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- `search`, `specials`, `product` and `stores` worked from all three without a browser. CI runs them through CloakBrowser.
+- Ordinary product pages (the `/p/...` links in results) refuse direct requests with HTTP 403. They open in a normal browser. Use `product` with the SKU instead.
+- The site fills a search it cannot answer with unrelated products: "royal canin" returns 190 items and none are Royal Canin. Check `matches_query` on each product, `query_matches` and `warnings`.
+- An unknown region or SKU is an error (exit 2). A changed or empty page is exit 6, never "no such product" or "no results". `in_stock` is null when the page does not say.
+- robots.txt disallows automated access to `/on/demandware.store/` (used by `product` and `stores`) and to addresses with `q=` (used by `search`). Check that your use is allowed. The site's terms page refused our requests, so its terms have not been read.
 
 ## Preferred workflow
 

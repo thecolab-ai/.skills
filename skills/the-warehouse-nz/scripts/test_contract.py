@@ -7,9 +7,11 @@ import io
 import json
 import os
 import sys
+import types
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
 SKILL = Path(__file__).resolve().parents[1]
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -171,8 +173,10 @@ def regression_probe_checks() -> None:
     amp = tile("R5", link("Toy &amp; Co", "R5") + '<div class="price" data-test-id="price">$9.99</div>')
     assert [(p["name"], p["price"]) for p in search_products(amp)] == [("Toy & Co", 9.99)]
 
-    rc, out, _ = run_cli(["search", "fixture", "--json"], body='<div class="search-results"><p>No results</p></div>')
-    assert rc == 0 and json.loads(out)["count"] == 0, out
+    # The live site's empty page (checked 2026-12-22) carries a backwards count.
+    for count in ("1 &ndash; 0 of 0 products", "10,467 &ndash; 10,466 of 10,466 products"):
+        rc, out, _ = run_cli(["search", "fixture", "--json"], body=f'<div class="header-bar"><p class="mb-0">{count}</p></div>')
+        assert rc == 0 and json.loads(out)["count"] == 0, out
     print("[PASS] review regression probe tiles parse unchanged")
 
     rc, _, _ = run_cli(["search", "fixture", "--json"], status=403, body="Forbidden")
@@ -180,7 +184,7 @@ def regression_probe_checks() -> None:
     rc, _, _ = run_cli(["search", "fixture", "--json"], status=500, body="oops")
     assert rc == 5, rc
     rc, _, _ = run_cli(["stores", "--json"], body="<html><body>Down for maintenance</body></html>")
-    assert rc in (4, 6), rc
+    assert rc == 6, rc
     challenge = "<html><title>Just a moment...</title><body>Checking your browser</body></html>"
     for argv in (["search", "toys", "--json"], ["product", "R123", "--json"], ["stores", "--json"]):
         rc, out, _ = run_cli(argv, body=challenge)
@@ -262,7 +266,95 @@ def non_finite_number_checks() -> None:
     print("[PASS] non-finite upstream numbers exit 6 with no traceback or invalid JSON")
 
 
+def honest_answer_checks() -> None:
+    """Regressions: unrelated filler, unknown regions/SKUs and changed pages must not look like clean answers."""
+    # Trimmed from a live "royal canin" search on 2026-12-22: the site has none and returns other brands.
+    grid = "<div>1 &ndash; 2 of 190 products</div>" + "".join(
+        tile(pid, link(name, pid) + '<div class="price" data-test-id="price">$11.99</div>',
+             gtm=json.dumps({"id": pid, "name": name, "brand": brand, "price": "11.99", "productEAN": ean}))
+        for pid, name, brand, ean in (
+            ("R1", "Friskies 7 Favorites Dry Cat Food 1.4kg", "Friskies", "9300605155893"),
+            ("R2", "TUX NZ Tasty Bites Chicken Dry Dog Food 15kg", "Tux", "9400556018558"),
+        )
+    )
+    rc, out, _ = run_cli(["search", "royal canin", "--json"], body=grid)
+    data = json.loads(out)
+    assert rc == 0 and data["query_matches"] == 0 and len(data["warnings"]) == 1, data
+    assert [p["matches_query"] for p in data["products"]] == [False, False]
+    assert data["source_url"].startswith("https://www.thewarehouse.co.nz/search/") and data["retrieved_at"].endswith("Z")
+    rc, out, _ = run_cli(["search", "royal canin"], body=grid)
+    assert rc == 0 and "Note: 2 of 2 products do not contain every word of 'royal canin'" in out, out
+    rc, out, _ = run_cli(["search", "dog foods", "--limit", "1", "--json"], body=grid)
+    assert json.loads(out)["query_matches"] == 0  # first tile is cat food
+    rc, out, _ = run_cli(["search", "friskies favorite", "--limit", "1", "--json"], body=grid)
+    data = json.loads(out)
+    assert data["query_matches"] == 1 and data["warnings"] == [], data
+    rc, out, _ = run_cli(["search", "friskies", "--limit", "500", "--json"], body=grid)
+    assert any("--limit 500 was reduced to 96" in w for w in json.loads(out)["warnings"]), out
+    print("[PASS] search says when products do not match the words searched for")
+
+    empty = '{"stores":{"stores":[]}}'
+    for region in ("narnia", "NZ-XXX", ""):
+        rc, out, err = run_cli(["stores", "--region", region, "--json"], body=empty, content_type="application/json")
+        assert rc == 2 and out == "" and "unknown region" in err and "NZ-AUK" in err, (region, rc, out, err)
+    rc, _, _ = run_cli(["stores", "--region", "Hawke's Bay", "--json"], body=empty, content_type="application/json")
+    assert rc == 0
+    rc, out, err = run_cli(["stores", "--json"], body=empty, content_type="application/json")
+    assert rc == 6 and out == "" and "no stores at all" in err, (rc, out, err)
+    print("[PASS] unknown region and an empty national list are errors, not zero stores")
+
+    rc, out, err = run_cli(["product", "R9999999", "--json"], status=404, body="gone")
+    data = json.loads(out)
+    assert rc == 2 and data["error"] == "not_found" and data["products"] == [] and data["count"] == 0, (rc, out)
+    rc, out, err = run_cli(["product", "R1", "--json"], body="<html><title>Widget</title><body>new layout</body></html>")
+    assert rc == 6 and out == "" and "schema error" in err, (rc, out, err)
+    print("[PASS] unknown SKU and changed product page are errors, not zero products")
+
+
+def empty_reply_checks() -> None:
+    """Only a real HTTP 404 means "no such product"; an empty successful reply is a changed or broken source."""
+    blanks = ("", "  \n\t ", "\ufeff", "&nbsp;", "<html></html>")
+    for body in blanks:
+        for argv in (["product", "R9999999"], ["search", "toys"], ["specials"], ["specials", "toys"], ["stores"], ["stores", "--region", "Otago"]):
+            for flags in ([], ["--json"]):
+                for content_type in ("text/html; charset=utf-8", "application/json", ""):
+                    rc, out, err = run_cli([*argv, *flags], body=body, content_type=content_type)
+                    assert rc == 6 and '"count"' not in out and "404" not in err and "block" not in out + err, (argv, body, content_type, rc, out, err)
+    # A count that promises products, with none readable, is a changed page.
+    rc, out, _ = run_cli(["search", "toys", "--json"], body="<p>1 &ndash; 32 of 73 products</p><div class='new-tile'></div>")
+    assert rc == 6 and out == "", (rc, out)
+    # A 404 stays "not found" whatever its body, and other errors never become one.
+    for body in ("", " ", "gone"):
+        rc, out, _ = run_cli(["product", "R9999999", "--json"], status=404, body=body)
+        assert rc == 2 and json.loads(out)["error"] == "not_found", (rc, out)
+    for status in (400, 410, 500, 503):
+        rc, out, _ = run_cli(["product", "HTTP 404", "--json"], status=status)
+        assert rc == 5 and out == "", (status, rc, out)
+    rc, out, _ = run_cli(["search", "toys", "--json"], status=404)
+    assert rc == 5 and out == "", (rc, out)
+
+    # The browser path must tell the same states apart.
+    def browser(status: int, text: str):
+        page = types.SimpleNamespace(goto=lambda *a, **k: None, evaluate=lambda _js, arg: {"status": status, "url": arg["url"], "text": text})
+        return types.SimpleNamespace(launch=lambda **k: types.SimpleNamespace(new_page=lambda: page, close=lambda: None))
+
+    for status, text, want in ((404, "", 2), (404, "gone", 2), (200, "", 6), (200, " \n", 6), (204, "", 6), (0, "", 6), (404, "Just a moment...", 4)):
+        with patch.dict(sys.modules, {"cloakbrowser": browser(status, text)}):
+            rc, out, err = run_cli(["product", "R9999999", "--json", "--browser"], status=403)
+        assert rc == want and ("not_found" in out) == (want == 2), (status, text, rc, out, err)
+    print("[PASS] an empty successful reply is never reported as HTTP 404 or zero results")
+
+    ld = '<script type="application/ld+json">{"@type":"Product","sku":"R1","name":"Widget","offers":{"price":"5"%s}}</script>'
+    for extra, want in ((',"availability":"http://schema.org/InStock"', True), (',"availability":"http://schema.org/OutOfStock"', False),
+                        (',"availability":"http://schema.org/PreOrder"', None), ("", None)):
+        rc, out, _ = run_cli(["product", "R1", "--json"], body=ld % extra)
+        assert rc == 0 and json.loads(out)["products"][0]["in_stock"] is want, (extra, out)
+    print("[PASS] unstated stock is unknown, not out of stock")
+
+
 if __name__ == "__main__":
+    honest_answer_checks()
+    empty_reply_checks()
     fixture_checks()
     price_checks()
     regression_probe_checks()

@@ -26,8 +26,8 @@ metadata:
   thecolab.public_allowed_domains: "api-prod.clubplus.co.nz,api-prod.newworld.co.nz,www.newworld.co.nz"
   thecolab.source_url: "https://www.newworld.co.nz"
   thecolab.allowed_domains: "api-prod.clubplus.co.nz,api-prod.newworld.co.nz,login.clubplus.co.nz,www.newworld.co.nz"
-  thecolab.last_verified: "2026-07-24"
-  thecolab.health: "gated"
+  thecolab.last_verified: "2026-12-22"
+  thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
   thecolab.mutations: "authenticated-api-put,authenticated-api-post,authenticated-api-delete"
 ---
@@ -57,6 +57,13 @@ Query live New World NZ store and grocery product data, optionally retrieve the 
 - Checkout, ordering, payment, timeslot, fulfilment, or account/profile changes
 - List or cart mutation that the user has not explicitly requested
 - Reading another person's account or using credentials not supplied by the account holder
+
+## Where it works
+
+Checked 22 December 2026 from a New Zealand address, an overseas server and the nightly CI runs.
+
+- `stores`, `categories`, `search`, `specials` and `product` worked without a login. `healthy` describes these public commands.
+- The account commands need a Club+ login and were not checked.
 
 ## Preferred workflow
 

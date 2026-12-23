@@ -1,0 +1,173 @@
+{
+ "inputs": {
+  "location": {
+   "latitude": -41.27,
+   "longitude": 173.28,
+   "elevation": 13.0
+  },
+  "meteo_data": {
+   "radiation_db": "PVGIS-ERA5",
+   "meteo_db": "ERA5",
+   "year_min": 2005,
+   "year_max": 2023,
+   "use_horizon": true,
+   "horizon_db": "DEM-calculated"
+  },
+  "mounting_system": {
+   "fixed": {
+    "slope": {
+     "value": 25,
+     "optimal": false
+    },
+    "azimuth": {
+     "value": -179,
+     "optimal": false
+    },
+    "type": "free-standing"
+   }
+  },
+  "pv_module": {
+   "technology": "c-Si",
+   "peak_power": 5.0,
+   "system_loss": 14.0
+  }
+ },
+ "outputs": {
+  "monthly": {
+   "fixed": [
+    {
+     "month": 1,
+     "E_d": 26.32,
+     "E_m": 815.9,
+     "H(i)_d": 6.8,
+     "H(i)_m": 210.83,
+     "SD_m": 59.95
+    },
+    {
+     "month": 2,
+     "E_d": 24.26,
+     "E_m": 679.3,
+     "H(i)_d": 6.26,
+     "H(i)_m": 175.32,
+     "SD_m": 79.68
+    },
+    {
+     "month": 3,
+     "E_d": 21.63,
+     "E_m": 670.52,
+     "H(i)_d": 5.51,
+     "H(i)_m": 170.72,
+     "SD_m": 43.61
+    },
+    {
+     "month": 4,
+     "E_d": 17.31,
+     "E_m": 519.37,
+     "H(i)_d": 4.32,
+     "H(i)_m": 129.63,
+     "SD_m": 51.71
+    },
+    {
+     "month": 5,
+     "E_d": 13.89,
+     "E_m": 430.74,
+     "H(i)_d": 3.4,
+     "H(i)_m": 105.54,
+     "SD_m": 40.93
+    },
+    {
+     "month": 6,
+     "E_d": 11.37,
+     "E_m": 340.97,
+     "H(i)_d": 2.76,
+     "H(i)_m": 82.84,
+     "SD_m": 32.46
+    },
+    {
+     "month": 7,
+     "E_d": 12.61,
+     "E_m": 390.95,
+     "H(i)_d": 3.05,
+     "H(i)_m": 94.55,
+     "SD_m": 42.05
+    },
+    {
+     "month": 8,
+     "E_d": 16.02,
+     "E_m": 496.53,
+     "H(i)_d": 3.9,
+     "H(i)_m": 120.9,
+     "SD_m": 47.63
+    },
+    {
+     "month": 9,
+     "E_d": 20.1,
+     "E_m": 602.9,
+     "H(i)_d": 4.95,
+     "H(i)_m": 148.38,
+     "SD_m": 42.16
+    },
+    {
+     "month": 10,
+     "E_d": 23.65,
+     "E_m": 733.18,
+     "H(i)_d": 5.9,
+     "H(i)_m": 182.86,
+     "SD_m": 47.75
+    },
+    {
+     "month": 11,
+     "E_d": 25.43,
+     "E_m": 762.84,
+     "H(i)_d": 6.42,
+     "H(i)_m": 192.62,
+     "SD_m": 49.98
+    },
+    {
+     "month": 12,
+     "E_d": 24.88,
+     "E_m": 771.35,
+     "H(i)_d": 6.37,
+     "H(i)_m": 197.44,
+     "SD_m": 59.47
+    }
+   ]
+  },
+  "totals": {
+   "fixed": {
+    "E_d": 19.77,
+    "E_m": 601.21,
+    "E_y": 7214.55,
+    "H(i)_d": 4.96,
+    "H(i)_m": 150.97,
+    "H(i)_y": 1811.64,
+    "SD_m": 15.19,
+    "SD_y": 182.28,
+    "l_aoi": -2.76,
+    "l_spec": "?(0)",
+    "l_tg": -4.76,
+    "l_total": -20.35
+   }
+  }
+ },
+ "meta": {
+  "outputs": {
+   "monthly": {
+    "variables": {
+     "E_m": {
+      "description": "Average monthly energy production from the given system",
+      "units": "kWh/mo"
+     }
+    }
+   },
+   "totals": {
+    "variables": {
+     "E_y": {
+      "description": "Average annual energy production from the given system",
+      "units": "kWh/y"
+     }
+    }
+   }
+  }
+ }
+}

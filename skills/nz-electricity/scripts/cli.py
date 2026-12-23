@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import functools
+import http.client
 import io
 import json
 import math
@@ -19,9 +21,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from typing import Any, Callable, Iterable
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import pathlib
 
@@ -29,9 +30,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from provenance import error_envelope, provenance, result_envelope  # noqa: E402
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
+import nztime  # noqa: E402
+import retail  # noqa: E402
 
 EM6_BASE = "https://api.em6.co.nz/ords/em6/data_api"
+EM6_STALE_HOURS = 2
 EMI_DATASETS = "https://www.emi.ea.govt.nz/Wholesale/Datasets"
 EMI_FINAL_PRICES = EMI_DATASETS + "/DispatchAndPricing/FinalEnergyPrices"
 EMI_GENERATION_MD = EMI_DATASETS + "/Generation/Generation_MD"
@@ -220,8 +225,24 @@ FUEL_ALIASES = {
     "coal": "Coal",
     "diesel": "Diesel",
     "biogas": "Biogas",
-    "cogen": "Co-generation",
-    "co-generation": "Co-generation",
+    "solar": "Solar",
+    "wood": "Wood",
+    "battery": "Battery",
+    "cogen": "Cogen",
+    "co-generation": "Cogen",
+}
+
+# EMI's generation files name the same fuel or technology differently from one plant to the next.
+GENERATION_CODES = {
+    "geo": "Geothermal",
+    "hyd": "Hydro",
+    "win": "Wind",
+    "onw": "Wind",
+    "sol": "Solar",
+    "pv": "Solar",
+    "ele": "Battery",
+    "bat": "Battery",
+    "thrml": "Thermal",
 }
 
 DEMAND_REGION_ALIASES = {
@@ -382,11 +403,7 @@ def loads_finite_json(raw: str) -> Any:
 
 
 def nz_today() -> dt.date:
-    try:
-        tz = ZoneInfo("Pacific/Auckland")
-    except ZoneInfoNotFoundError:
-        tz = dt.timezone(dt.timedelta(hours=12))
-    return dt.datetime.now(tz).date()
+    return dt.datetime.now(nztime.NZ).date()
 
 
 def request_json(path: str, params: dict[str, Any] | None = None, timeout: int = 20) -> Any:
@@ -395,18 +412,59 @@ def request_json(path: str, params: dict[str, Any] | None = None, timeout: int =
         clean = {k: str(v) for k, v in params.items() if v is not None}
         url += "?" + urllib.parse.urlencode(clean)
     try:
-        body, _final = request(url, timeout=timeout)
+        return json_reply.fetch_json(url, loads=loads_finite_json, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error calling {url}: {e}", code=4)
+    except json_reply.UnreadableReply as e:
+        die(str(e), code=6)
     except nzfetch.FetchError as e:
         die(str(e), code=5)
-    raw = body.decode("utf-8", "replace")
+
+
+def em6_items(path: str) -> list[dict[str, Any]]:
+    """The readings EM6 publishes for now. There is always one, so none means a failure, not a quiet grid."""
+    payload = request_json(path)
+    items = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(items, list) or not all(isinstance(item, dict) and item for item in items):
+        die(f"unexpected JSON from {EM6_BASE + path}: no list of readings", code=6)
+    if not items:
+        die(f"{EM6_BASE + path} returned no readings", code=5)
+    return items
+
+
+def em6_time(raw: Any) -> tuple[dt.datetime | None, str]:
+    """When a reading was taken, or None and what is wrong with the time EM6 gives."""
     if not raw:
-        return None
+        return None, "no time"
     try:
-        return loads_finite_json(raw)
-    except (json.JSONDecodeError, ValueError) as e:
-        die(f"invalid JSON from {url}: {e}", code=6)
+        when = dt.datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
+    except ValueError:
+        return None, "a time that can't be read"
+    if not re.search(r"\d[T ]\d{2}:?\d{2}", str(raw)):
+        return None, "a date but no time of day"
+    return when, ""
+
+
+def em6_age_warning(newest: Any) -> str | None:
+    """EM6 publishes every half hour, so a newest reading hours old means its feed has stopped. Times are UTC."""
+    if not newest:
+        return None  # the caller names readings without a time
+    when, problem = em6_time(newest)
+    if when is None:
+        return f"EM6 gives {problem}, so the reading may be old: {newest}"
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=dt.timezone.utc)
+    hours = (dt.datetime.now(dt.timezone.utc) - when).total_seconds() / 3600
+    if hours <= EM6_STALE_HOURS:
+        return None
+    age = f"{hours:.0f} hours" if hours < 48 else f"{hours / 24:.0f} days"
+    return f"STALE: EM6's newest reading is {age} old ({newest}), so this is not the current figure"
+
+
+def need_reading(items: list[dict[str, Any]], field: str, path: str) -> None:
+    """Zero and negative values are real. No number at all is a failed read, not a price or a reading."""
+    if not any(isinstance(item.get(field), (int, float)) and not isinstance(item.get(field), bool) for item in items):
+        die(f"unexpected JSON from {EM6_BASE + path}: no {field} value", code=6)
 
 
 def request_url_json(
@@ -428,16 +486,16 @@ def request_url_json(
         data = json.dumps(body, allow_nan=False).encode("utf-8")
         req_headers.setdefault("Content-Type", "application/json")
     method_arg = method if method and method.upper() != "GET" else None
-    payload, _final = request(
+    # An empty reply raises too: it must not read as "no outages".
+    return json_reply.fetch_json(
         url,
+        loads=loads_finite_json,
         timeout=timeout,
         accept="application/json, */*",
         headers=req_headers or None,
         data=data,
         method=method_arg,
     )
-    raw = payload.decode("utf-8", "replace")
-    return loads_finite_json(raw) if raw else None
 
 
 def read_url_text(url: str, timeout: int = 30) -> str:
@@ -450,9 +508,14 @@ def read_url_text(url: str, timeout: int = 30) -> str:
     return body.decode("utf-8", "replace")
 
 
+class DamagedFile(nzfetch.FetchError):
+    """A data file that arrived, but is cut short or not laid out as expected."""
+
+
 def fetch_csv_rows(
     url: str,
     keep: Callable[[dict[str, str]], bool],
+    columns: set[str],
     timeout: int = 60,
 ) -> tuple[list[dict[str, str]], str]:
     # nzfetch errors (Blocked/FetchError) propagate so callers such as
@@ -460,21 +523,58 @@ def fetch_csv_rows(
     # original HTTPError re-raise behaviour.
     body, final_url = request(url, timeout=timeout)
     text = body.decode("utf-8-sig", "replace")
+    if text.lstrip()[:1] in ("", "<"):
+        raise nzfetch.FetchError(f"an empty reply or a web page instead of a data file from {url}")
     try:
-        reader = csv.DictReader(io.StringIO(text))
-        rows = [row for row in reader if keep(row)]
+        reader = csv.DictReader(io.StringIO(text), strict=True)
+        absent = sorted(columns - set(reader.fieldnames or []))
+        if absent:
+            raise DamagedFile(f"schema failure: CSV from {url} has no column(s) {', '.join(absent)}")
+        if not text.endswith("\n"):  # EMI ends every line, so the last value may be cut short
+            raise DamagedFile(f"CSV from {url} stops partway through a line, so part of it is missing")
+        rows, empty = [], True
+        for row in reader:
+            empty = False
+            if None in row or None in row.values():
+                raise DamagedFile(f"CSV from {url} has a broken row, so part of it may be missing")
+            if keep(row):
+                rows.append(row)
     except csv.Error as e:
-        die(f"invalid CSV from {url}: {e}")
+        raise DamagedFile(f"invalid CSV from {url}: {e}") from e
+    if empty:  # not the same as a file that lacks the node asked for
+        raise DamagedFile(f"a data file with headings but no rows from {url}")
     return rows, final_url
 
 
-def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool]) -> tuple[list[dict[str, str]], str | None]:
+def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool], columns: set[str], damaged: list[str], dates: str) -> tuple[list[dict[str, str]], str | None, bool]:
+    """The first file that can be read, its address, and whether an earlier or only failure was more than "no such file".
+
+    `dates` is the day (2026-11-03) or month (2026-11) the file is for: one with no row for it is the wrong file.
+    What is wrong with each damaged file is added to `damaged`.
+    """
+    unsure = False
     for url in urls:
+        in_dates = False
+
+        def keep_and_check(row: dict[str, str]) -> bool:
+            nonlocal in_dates
+            in_dates = in_dates or price_date(row["TradingDate"]).isoformat().startswith(dates)
+            return keep(row)
+
         try:
-            return fetch_csv_rows(url, keep)
-        except (nzfetch.Blocked, nzfetch.FetchError):
-            continue
-    return [], None
+            rows, source = fetch_csv_rows(url, keep_and_check, columns)
+            if not in_dates:
+                raise DamagedFile(f"EMI's file for {dates} has only other dates in it: {url}")
+            check_price_rows(rows, url)
+            return rows, source, unsure
+        except DamagedFile as exc:
+            damaged.append(str(exc))
+            unsure = True
+        except nzfetch.FetchError as exc:
+            unsure = unsure or exc.status != 404 or exc.limited
+        except nzfetch.Blocked:
+            unsure = True
+    return [], None, unsure
 
 
 def fetch_report_csv_rows(url: str, timeout: int = 60) -> tuple[list[dict[str, str]], str]:
@@ -489,8 +589,14 @@ def fetch_report_csv_rows(url: str, timeout: int = 60) -> tuple[list[dict[str, s
     lines = text.splitlines()
     for idx, line in enumerate(lines):
         if line.startswith("Period start,"):
-            reader = csv.DictReader(lines[idx:])
-            return [row for row in reader], final_url
+            try:
+                rows = list(csv.DictReader(lines[idx:], strict=True))
+                # On purpose for any row, whichever day it is for: a report with a broken row did not arrive as it was written.
+                if any(None in row or None in row.values() for row in rows):
+                    die(f"report CSV from {url} has a broken row, so part of it may be missing", 6)
+                return rows, final_url
+            except csv.Error as e:
+                die(f"invalid report CSV from {url}: {e}", 6)
     die(f"could not find report CSV header in response from {url}")
 
 
@@ -560,11 +666,19 @@ def iso_date_from_emi(raw: str) -> str:
     return raw
 
 
+def emi_date(raw: str | None, what: str) -> dt.date:
+    """A date in an EMI file. One that cannot be read means the file has changed, not that the input was bad."""
+    try:
+        return dt.date.fromisoformat(iso_date_from_emi(raw or ""))
+    except ValueError:
+        die(f"schema failure: EMI's {what} is not a date: {raw!r}", 6)
+
+
 def as_float(raw: Any) -> float | None:
     """Parse an upstream numeric cell. Blank or non-numeric text gives None;
     a non-finite value (NaN, inf, or an overflowing literal such as 1e999) is
     upstream schema drift and exits 6 rather than leaking into the output."""
-    if raw is None:
+    if raw is None or isinstance(raw, bool):  # float(False) is 0.0, but false is not a figure
         return None
     if isinstance(raw, str):
         raw = raw.replace(",", "").strip()
@@ -611,14 +725,32 @@ def resolve_region(raw: str | None, items: list[dict[str, Any]]) -> int | None:
 
 def cmd_spot(args: argparse.Namespace) -> None:
     started = time.perf_counter()
-    payload = request_json("/region/price/")
-    items = list(payload.get("items") or []) if isinstance(payload, dict) else []
+    items = em6_items("/region/price/")
+    if not all(type(item.get("grid_zone_id")) is int for item in items):
+        die(f"unexpected JSON from {EM6_BASE}/region/price/: a price has no region", code=6)
     region_id = resolve_region(args.region, items)
+    newest = max(str(item.get("timestamp") or "") for item in items)
+    missing = sorted(set(REGION_ALIASES.values()) - {item["grid_zone_id"] for item in items}) if region_id is None else []
     if region_id is not None:
         items = [item for item in items if int(item.get("grid_zone_id", -1)) == region_id]
     if region_id is not None and not items:
         die(f"no EM6 spot price returned for region {args.region}")
+    need_reading(items, "price", "/region/price/")
     items = sorted(items, key=lambda x: int(x.get("grid_zone_id", 0)))
+    stale = em6_age_warning(newest)
+    warnings = [stale] if stale else []
+    names = {number: name.title() for name, number in reversed(REGION_ALIASES.items())}
+    if missing:
+        warnings.append("EM6 left out: " + ", ".join(names[number] for number in missing))
+    unpriced = [str(item.get("grid_zone_name")) for item in items if as_float(item.get("price")) is None]
+    if unpriced:
+        warnings.append("EM6 gives no price for: " + ", ".join(unpriced))
+    untimed = [str(item.get("grid_zone_name")) for item in items if not item.get("timestamp")]
+    if untimed:
+        warnings.append("EM6 gives no time, so the price may be old, for: " + ", ".join(untimed))
+    older = [f"{item.get('grid_zone_name')} ({item['timestamp']})" for item in items if item.get("timestamp") and str(item["timestamp"]) != newest]
+    if older:
+        warnings.append(f"Not as recent as the newest price, {newest}: " + ", ".join(older))
     data = {
         "source": "EM6 Current Regional Price API",
         "source_url": EM6_BASE + "/region/price/",
@@ -634,31 +766,65 @@ def cmd_spot(args: argparse.Namespace) -> None:
             }
             for item in items
         ],
+        "latest_timestamp": newest or None,
+        "complete": not warnings,
+        "warnings": warnings,
     }
     emit(data, args.json, render_spot)
 
 
 def cmd_carbon(args: argparse.Namespace) -> None:
     started = time.perf_counter()
-    payload = request_json("/current_carbon_intensity/")
-    items = list(payload.get("items") or []) if isinstance(payload, dict) else []
+    items = em6_items("/current_carbon_intensity/")
+    need_reading(items[:1], "nz_carbon_gkwh", "/current_carbon_intensity/")  # newest first
+    newest = items[0].get("timestamp")
+    stale = em6_age_warning(newest) if newest else "EM6 gives no time for this reading, so it may be old"
+    warnings = [stale] if stale else []
+    # Every figure passed on in a reading, including any EM6 adds later.
+    wanted = {"nz_renewable": "renewable percentage", "min_24hrs_gkwh": "24-hour low", "max_24hrs_gkwh": "24-hour high",
+              "trading_period": "trading period", "nz_carbon_t": "tonnes of carbon", "nz_carbon_gkwh_prev": "previous intensity",
+              "nz_carbon_change_gkwh": "change in intensity", "current_month_avg_gkwh": "average this month",
+              "current_year_avg_gkwh": "average this year", "pct_current_year_gkwh": "comparison with this year"}
+    added = {key for item in items for key in item} - {*wanted, "nz_carbon_gkwh", "timestamp", "trading_date"}
+    wanted.update({key: key for key in sorted(added)})
+    # A new field may hold text. It is a figure if any reading has a number there.
+    texts = {key for key in added if not any(as_float(item.get(key)) is not None for item in items)}
+
+    def lacks(item: dict[str, Any], key: str) -> bool:
+        return item.get(key) in (None, "") if key in texts else as_float(item.get(key)) is None
+
+    absent = [label for key, label in wanted.items() if lacks(items[0], key)]
+    if absent:
+        warnings.append("EM6 gives no figure in the newest reading for: " + ", ".join(absent))
+    wanted = {"nz_carbon_gkwh": "carbon intensity", **wanted}
+    for item in items[1:]:
+        absent = [label for key, label in wanted.items() if lacks(item, key)]
+        if absent:
+            warnings.append(f"EM6 gives no figure in the earlier reading at {item.get('timestamp') or 'no time'} for: " + ", ".join(absent))
+    for place, item in enumerate(items[1:], 2):
+        when, problem = em6_time(item.get("timestamp"))
+        if when is None:
+            stated = f" ({item['timestamp']})" if item.get("timestamp") else ""
+            warnings.append(f"EM6 gives {problem} for reading {place} of {len(items)}{stated}, so when it was taken is not known")
     data = {
         "source": "EM6 Current Carbon Intensity API",
         "source_url": EM6_BASE + "/current_carbon_intensity/",
         "count": len(items),
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "readings": items,
+        "latest_timestamp": newest or None,
+        "complete": not warnings,
+        "warnings": warnings,
     }
     emit(data, args.json, render_carbon)
 
 
-def nz_datetime(raw: str) -> str:
-    raw = raw.strip()
+def nz_datetime(raw: str | None, what: str) -> str:
+    text = (raw or "").strip()
     try:
-        parsed = dt.datetime.strptime(raw, "%d/%m/%Y %H:%M:%S")
-        return parsed.isoformat()
+        return dt.datetime.strptime(text, "%d/%m/%Y %H:%M:%S").isoformat()
     except ValueError:
-        return raw
+        die(f"schema failure: EMI's {what} is not a time: {text!r}", 6)
 
 
 def resolve_demand_region(raw: str | None) -> tuple[str, str | None, str]:
@@ -683,6 +849,21 @@ def demand_report_url(start: dt.date, end: dt.date, region_type: str) -> str:
     return EMI_DEMAND_REPORT + "?" + urllib.parse.urlencode(params)
 
 
+def trading_periods(day: dt.date) -> int:
+    """Half hours in a New Zealand day: 48, but 46 or 50 when the clocks change."""
+    first, last = (dt.datetime.combine(d, dt.time(), nztime.NZ).timestamp() for d in (day, day + dt.timedelta(days=1)))
+    return round((last - first) / 1800)
+
+
+def end_is_label(start: str, end: str) -> bool:
+    """On a clock-change day, whether EMI's period end is not the time a clock would show half an hour after the start."""
+    begin = dt.datetime.fromisoformat(start)
+    if trading_periods(begin.date()) == 48:
+        return False
+    later = dt.datetime.fromtimestamp(begin.replace(tzinfo=nztime.NZ).timestamp() + 1800, nztime.NZ)
+    return begin.minute % 30 != 0 or later.strftime("%Y-%m-%dT%H:%M:%S") != end
+
+
 def cmd_demand(args: argparse.Namespace) -> None:
     today = nz_today()
     start = parse_date(args.from_date) if args.from_date else today
@@ -694,26 +875,80 @@ def cmd_demand(args: argparse.Namespace) -> None:
     started = time.perf_counter()
     url = demand_report_url(start, end, region_type)
     rows, source_url = fetch_report_csv_rows(url)
-    demand = []
+    demand, blank = [], []
+    listed: dict[str, int] = {}
+    seen: dict[tuple[str | None, str], dict[str, str]] = {}
+    repeated = 0
+    outside: set[str] = set()
     for row in rows:
         if region_id and row.get("Region ID") != region_id:
             continue
+        # EMI gives every period its own start, also in the hour repeated when the clocks go back.
+        period = (row.get("Region ID"), nz_datetime(row.get("Period start"), "period start"))
+        # Before anything else is read: a mistake in a row for another day says nothing about the days asked for.
+        day = period[1][:10]
+        if not start.isoformat() <= day <= end.isoformat():
+            outside.add(day)
+            continue
+        until = nz_datetime(row.get("Period end"), "period end")
+        if period in seen:
+            if seen[period] != row:
+                die(f"schema failure: EMI gives two different figures for {period[0]} at {period[1]}", 6)
+            repeated += 1
+            continue
+        seen[period] = row
+        listed[day] = listed.get(day, 0) + 1
         value = as_float(row.get("Demand (GWh)"))
         cost = as_float(row.get("Demand ($)"))
         if value is None:
+            blank.append(period[1])
             continue
         demand.append(
             {
-                "period_start": nz_datetime(row.get("Period start", "")),
-                "period_end": nz_datetime(row.get("Period end", "")),
+                "period_start": period[1],
+                "period_end": until,
                 "region_id": row.get("Region ID"),
                 "region": row.get("Region"),
                 "demand_gwh": value,
                 "average_mw": round(value * 2000, 1),
                 "demand_dollars": cost,
+                **({} if period[1][14:19] in ("00:00", "30:00") else {"time_is_label": True}),
+                **({"end_is_label": True} if end_is_label(period[1], until) else {}),
             }
         )
 
+    if outside and not listed:
+        die(f"schema failure: EMI's report for {start} to {end} has only other dates in it: {', '.join(sorted(outside)[:5])}", 6)
+    warnings = []
+    if repeated:
+        warnings.append(f"EMI's report repeats {repeated} trading period(s); each is counted once")
+    if blank:
+        warnings.append(f"EMI gives no demand for {len(blank)} trading period(s), left out of the total and peak: "
+                        + ", ".join(blank[:5]) + (f" and {len(blank) - 5} more" if len(blank) > 5 else ""))
+    short = []
+    for offset in range((min(end, today) - start).days + 1):
+        day = start + dt.timedelta(days=offset)
+        found, whole = listed.get(day.isoformat(), 0), trading_periods(day)
+        if found < whole:
+            short.append(f"{day} has {found} of {whole}" + (" so far" if day == today else ""))
+    if short:
+        warnings.append("The total and peak cover only the trading periods published: " + "; ".join(short[:5])
+                        + (f"; and {len(short) - 5} more days" if len(short) > 5 else ""))
+    if end > today:
+        warnings.append(f"The dates asked for run past today, {today}")
+    complete = not warnings
+    if outside:
+        warnings.append(f"EMI's report also has rows for dates outside those asked for, left out here: {', '.join(sorted(outside)[:5])}"
+                        + (f" and {len(outside) - 5} more" if len(outside) > 5 else ""))
+    # On the day the clocks go back, EMI names the repeated half hours 02:40 and 02:50.
+    labels = sorted({row["period_start"] for row in demand if "time_is_label" in row})
+    ends = sorted({f"{row['period_end']} (for the period from {row['period_start'][11:16]})" for row in demand if "end_is_label" in row})
+    if ends:
+        warnings.append("The clocks change in these dates, and these period ends are EMI's labels, not the clock time when the period ended: " + ", ".join(ends[:6])
+                        + (f" and {len(ends) - 6} more" if len(ends) > 6 else "") + ". Every period is half an hour long")
+    if labels:
+        warnings.append("These period starts are EMI's labels, not clock times: " + ", ".join(labels[:6]) + (f" and {len(labels) - 6} more" if len(labels) > 6 else "")
+                        + ". Trading periods start on the hour or half hour, and EMI uses such labels when the clocks go back and 2 am to 3 am happens twice. Match them to prices by their order in the day, not by time")
     values = [row["demand_gwh"] for row in demand]
     peak = max(demand, key=lambda row: row["demand_gwh"]) if demand else None
     data = {
@@ -726,13 +961,15 @@ def cmd_demand(args: argparse.Namespace) -> None:
         "timezone": "Pacific/Auckland local time as reported by EMI",
         "count": len(demand),
         "summary": {
-            "total_gwh": round(sum(values), 3) if values else 0,
+            "total_gwh": round(sum(values), 3) if values else None,
             "average_gwh_per_period": round(statistics.fmean(values), 3) if values else None,
             "peak_gwh": round(peak["demand_gwh"], 3) if peak else None,
             "peak_average_mw": peak["average_mw"] if peak else None,
             "peak_period_start": peak["period_start"] if peak else None,
         },
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
+        "complete": complete,
+        "warnings": warnings,
         "demand": demand,
     }
     emit(data, args.json, render_demand)
@@ -789,7 +1026,7 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
             continue
         if in_parameters:
             try:
-                parts = next(csv.reader([line]))
+                parts = next(csv.reader([line], strict=True))
             except csv.Error as e:
                 die(f"invalid GUEHMT metadata CSV from {source_url}: {e}")
             if len(parts) >= 2:
@@ -802,12 +1039,12 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
         die(f"could not find GUEHMT CSV header in response from {source_url}")
 
     try:
-        reader = csv.DictReader(lines[header_idx:])
+        reader = csv.DictReader(lines[header_idx:], strict=True)
         rows = []
         for row in reader:
-            if not row or not row.get("Month end"):
-                continue
-            month_end = iso_date_from_emi(row.get("Month end", ""))
+            if None in row or None in row.values() or not row.get("Month end"):
+                die(f"GUEHMT CSV from {source_url} has a broken row, so part of it may be missing", 6)
+            month_end = emi_date(row.get("Month end"), "month end").isoformat()
             rows.append(
                 {
                     "month_end": month_end,
@@ -824,7 +1061,7 @@ def parse_dg_report_csv(text: str, source_url: str) -> dict[str, Any]:
                 }
             )
     except csv.Error as e:
-        die(f"invalid GUEHMT CSV from {source_url}: {e}")
+        die(f"invalid GUEHMT CSV from {source_url}: {e}", 6)
 
     return {"metadata": metadata, "rows": rows}
 
@@ -1041,6 +1278,37 @@ def cmd_dg_summary(args: argparse.Namespace) -> None:
     emit(data, args.json, render_dg_summary)
 
 
+@functools.lru_cache(maxsize=None)
+def price_date(raw: str | None) -> dt.date:
+    """The day of a price row. A month file has over 300,000 rows, so each day is worked out once."""
+    try:
+        return dt.date.fromisoformat(iso_date_from_emi(raw or ""))
+    except ValueError:
+        raise DamagedFile(f"schema failure: EMI's trading date is not a date: {raw!r}") from None
+
+
+def check_price_rows(rows: list[dict[str, str]], url: str) -> None:
+    """Refuse a file whose rows for the node have a period or price that cannot be right, so that another file is tried."""
+    seen: dict[tuple[dt.date, float], float] = {}
+    for row in rows:
+        day, raw = price_date(row["TradingDate"]), row["DollarsPerMegawattHour"]
+        try:
+            period = float(row["TradingPeriod"])
+        except ValueError:
+            period = 0
+        if period not in range(1, trading_periods(day) + 1):
+            raise DamagedFile(f"schema failure: {day} has no trading period {row['TradingPeriod']!r} in {url}")
+        try:
+            price = float(raw.replace(",", "")) if raw.strip() else None
+        except ValueError:
+            price = math.nan
+        if price is not None and not math.isfinite(price):
+            raise DamagedFile(f"schema failure: the price on {day}, trading period {period:.0f}, is not a number: {raw!r} in {url}")
+        # A row repeated without its price says nothing against the other.
+        if price is not None and seen.setdefault((day, period), price) != price:
+            raise DamagedFile(f"schema failure: EMI gives two different prices on {day}, trading period {period:.0f}, in {url}")
+
+
 def price_source_urls(day: dt.date) -> list[str]:
     ymd = day.strftime("%Y%m%d")
     return [
@@ -1056,21 +1324,66 @@ def monthly_price_source_urls(yyyymm: str) -> list[str]:
     ]
 
 
-def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str) -> tuple[list[dict[str, str]], str | None]:
-    def keep(row: dict[str, str]) -> bool:
-        row_date = parse_date(iso_date_from_emi(row.get("TradingDate", "")))
-        return start <= row_date <= end and row.get("PointOfConnection", "").upper() == node
-
-    return try_csv_rows(monthly_price_source_urls(yyyymm), keep)
+PRICE_COLUMNS = {"TradingDate", "TradingPeriod", "PointOfConnection", "DollarsPerMegawattHour"}
 
 
-def price_rows_from_day(node: str, day: dt.date) -> tuple[list[dict[str, str]], str | None]:
-    day_iso = day.isoformat()
+def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str, damaged: list[str]) -> tuple[list[dict[str, str]], str | None, dict[dt.date, bool], bool]:
+    """The node's rows, their source, each day the file has for any node (True if in full), and whether a month file could not be read."""
+    held: dict[dt.date, set[str]] = defaultdict(set)
 
     def keep(row: dict[str, str]) -> bool:
-        return iso_date_from_emi(row.get("TradingDate", "")) == day_iso and row.get("PointOfConnection", "").upper() == node
+        day = price_date(row["TradingDate"])
+        held[day].add(row["TradingPeriod"])
+        return row["PointOfConnection"].upper() == node
 
-    return try_csv_rows(price_source_urls(day), keep)
+    # Every row for the node is checked before the dates are picked: a mistake on another day means the file is damaged.
+    rows, source, unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS, damaged, f"{yyyymm[:4]}-{yyyymm[4:]}")
+    rows = [row for row in rows if start <= price_date(row["TradingDate"]) <= end]
+    return rows, source, {day: len(periods) >= trading_periods(day) for day, periods in held.items()}, unsure
+
+
+def period_of(row: dict[str, str]) -> float | None:
+    return as_float(row.get("TradingPeriod"))
+
+
+def priced_periods(rows: list[dict[str, str]]) -> set[float | None]:
+    return {period_of(row) for row in rows if as_float(row.get("DollarsPerMegawattHour")) is not None}
+
+
+def all_priced(rows: list[dict[str, str]], day: dt.date) -> bool:
+    return priced_periods(rows).issuperset(range(1, trading_periods(day) + 1))
+
+
+def combine_prices(better: list[dict[str, str]], other: list[dict[str, str]]) -> list[dict[str, str]]:
+    """One day's rows from two files. A price in the better file wins, but its blank never replaces a price in the other."""
+    ours, theirs = priced_periods(better), priced_periods(other)
+    listed = {period_of(row) for row in better}
+    return ([row for row in better if period_of(row) in ours or period_of(row) not in theirs]
+            + [row for row in other if period_of(row) not in ours and (period_of(row) in theirs or period_of(row) not in listed)])
+
+
+def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]], damaged: list[str]) -> tuple[list[dict[str, str]], list[str], bool, bool]:
+    """The day's rows with the month file's, the day files read, whether another that may have better or missing prices could not be read, and whether an interim price was used.
+
+    The day files only fill gaps in the month file, which EMI publishes after them. The final one is read first, and
+    the interim one only while a trading period still lacks a price.
+    """
+    def keep(row: dict[str, str]) -> bool:
+        return row["PointOfConnection"].upper() == node
+
+    rows, sources, unsure, interim = month_rows, [], False, False
+    final_url, interim_url = price_source_urls(day)
+    for url in (final_url, interim_url):
+        found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS, damaged, day.isoformat())
+        found = [row for row in found if price_date(row["TradingDate"]) == day]
+        unsure = unsure or doubt
+        if source:
+            interim = url == interim_url and bool(priced_periods(found) - priced_periods(rows))
+            rows = combine_prices(rows, found)
+            sources.append(source)
+        if all_priced(rows, day):
+            break
+    return rows, sources, unsure, interim
 
 
 def cmd_prices(args: argparse.Namespace) -> None:
@@ -1089,44 +1402,67 @@ def cmd_prices(args: argparse.Namespace) -> None:
     rows: list[dict[str, str]] = []
     sources: list[str] = []
     missing_sources: list[str] = []
-    covered_dates: set[str] = set()
+    unchecked: list[str] = []  # days with a gap that an unread file may fill
+    unconfirmed: list[str] = []  # days with every price, but not from the file that EMI publishes last
+    part_days: list[str] = []
+    interim_dates: list[str] = []
+    damaged: list[str] = []  # what is wrong with each file that arrived but could not be used
 
     for yyyymm in months_between(start, end):
-        month_rows, source_url = price_rows_from_month(node, start, end, yyyymm)
+        month_rows, source_url, month_days, month_unsure = price_rows_from_month(node, start, end, yyyymm, damaged)
+        by_day: dict[dt.date, list[dict[str, str]]] = defaultdict(list)
+        for row in month_rows:
+            by_day[price_date(row["TradingDate"])].append(row)
         if source_url:
-            rows.extend(month_rows)
             sources.append(source_url)
-            covered_dates.update(iso_date_from_emi(row["TradingDate"]) for row in month_rows)
-            continue
 
         year = int(yyyymm[:4])
         month = int(yyyymm[4:])
         for day in dates_between(max(start, dt.date(year, month, 1)), end):
             if day.year != year or day.month != month:
                 continue
-            day_rows, day_source = price_rows_from_day(node, day)
-            if day_source:
-                rows.extend(day_rows)
-                sources.append(day_source)
-                covered_dates.add(day.isoformat())
-            else:
+            month_day_rows = by_day[day]
+            if all_priced(month_day_rows, day):
+                rows.extend(month_day_rows)
+                if month_unsure:
+                    unconfirmed.append(day.isoformat())
+                continue
+            # The daily file can have this node even when the month file covers other nodes.
+            day_rows, day_sources, unsure, interim = price_rows_from_day(node, day, month_day_rows, damaged)
+            sources.extend(day_sources)
+            if unsure or month_unsure:
+                (unconfirmed if all_priced(day_rows, day) else unchecked).append(day.isoformat())
+            elif not day_sources and not month_day_rows and day not in month_days:
                 missing_sources.append(day.isoformat())
+            elif not day_sources and not month_day_rows and not month_days[day]:
+                part_days.append(day.isoformat())
+            if interim:
+                interim_dates.append(day.isoformat())
+            rows.extend(day_rows)
 
     if not sources:
-        die(
-            f"failed to retrieve any EMI energy price files for {start.isoformat()} to {end.isoformat()}",
-            code=5,
-        )
+        dates = f"{start.isoformat()} to {end.isoformat()}"
+        if damaged:
+            die(f"no EMI energy price file could be read for {dates}: {damaged[0]}", 6)
+        if unchecked:
+            die(f"no EMI energy price file could be read for {dates}; the source did not answer properly for {len(unchecked)} of the days, so try again later", code=5)
+        die(f"EMI has no energy price file yet for {dates}", code=5)
 
     prices = []
+    found: dict[tuple[str, int], float | None] = {}
     for row in rows:
         value = as_float(row.get("DollarsPerMegawattHour"))
+        period = int(float(row["TradingPeriod"]))
+        key = (price_date(row["TradingDate"]).isoformat(), period)
+        if found.get(key) is not None:  # the same row twice: check_price_rows refuses a file with two different prices
+            continue
+        found[key] = value
         if value is None:
             continue
         prices.append(
             {
-                "trading_date": iso_date_from_emi(row.get("TradingDate", "")),
-                "trading_period": as_int(row.get("TradingPeriod")) or 0,
+                "trading_date": key[0],
+                "trading_period": period,
                 "point_of_connection": row.get("PointOfConnection"),
                 "dollars_per_mwh": value,
             }
@@ -1138,6 +1474,28 @@ def cmd_prices(args: argparse.Namespace) -> None:
         "max": round2(max(values) if values else None),
         "average": round2(statistics.fmean(values) if values else None),
     }
+    warnings = []
+    if missing_sources:
+        warnings.append("EMI has no price file for: " + ", ".join(missing_sources[:10])
+                        + (f" and {len(missing_sources) - 10} more days" if len(missing_sources) > 10 else ""))
+    if unchecked:
+        warnings.append(f"Some or all prices for {node} are missing on these days, and a file that may have them could not be read. Try again later: "
+                        + ", ".join(unchecked[:10]) + (f" and {len(unchecked) - 10} more days" if len(unchecked) > 10 else ""))
+    if unconfirmed:
+        warnings.append("Every trading period has a price on these days, but a file that takes priority could not be read, so some prices may differ from EMI's latest. Try again later: "
+                        + ", ".join(unconfirmed[:10]) + (f" and {len(unconfirmed) - 10} more days" if len(unconfirmed) > 10 else ""))
+    if part_days:
+        warnings.append(f"EMI's file covers only part of these days so far, with no prices for {node}: "
+                        + ", ".join(part_days[:10]) + (f" and {len(part_days) - 10} more days" if len(part_days) > 10 else ""))
+    if not found and len(missing_sources) + len(unchecked) + len(part_days) < (end - start).days + 1:
+        warnings.append(f"The files that were read have no prices for {node}. Check the point of connection code")
+    elif found:
+        priced = Counter(row["trading_date"] for row in prices)
+        short = [f"{day} has {priced[day.isoformat()]} of {trading_periods(day)}" for day in dates_between(start, end)
+                 if day.isoformat() not in missing_sources and priced[day.isoformat()] < trading_periods(day)]
+        if short:
+            warnings.append("The average, minimum and maximum cover only the trading periods with a price: " + "; ".join(short[:5])
+                            + (f"; and {len(short) - 5} more days" if len(short) > 5 else ""))
     data = {
         "source": "EMI Final and Interim Energy Prices CSV datasets",
         "source_url": EMI_FINAL_PRICES,
@@ -1149,6 +1507,10 @@ def cmd_prices(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "sources": sorted(set(sources)),
         "missing_dates": sorted(set(missing_sources)),
+        "unchecked_dates": sorted(unchecked + unconfirmed),
+        "interim_dates": interim_dates,
+        "complete": not warnings,
+        "warnings": warnings,
         "prices": prices,
     }
     emit(data, args.json, render_prices)
@@ -1165,15 +1527,16 @@ def normalise_fuel(raw: str | None) -> str | None:
     return FUEL_ALIASES.get(key, raw.strip())
 
 
-def row_kwh(row: dict[str, str]) -> float:
-    total = 0.0
-    for key, value in row.items():
-        if not key.startswith("TP"):
-            continue
-        parsed = as_float(value)
-        if parsed is not None:
-            total += parsed
-    return total
+def generation_code(raw: str | None) -> str:
+    code = (raw or "").strip()
+    return GENERATION_CODES.get(code.lower(), code) or "Unknown"
+
+
+def row_kwh(row: dict[str, str], periods: int) -> tuple[float, int]:
+    """A plant's output for one day, and how many of the day's trading periods have no figure."""
+    figures = {key: as_float(value) for key, value in row.items() if key.startswith("TP")}
+    known = [value for value in figures.values() if value is not None]
+    return sum(known), sum(figures.get(f"TP{n}") is None for n in range(1, periods + 1))
 
 
 def cmd_generation(args: argparse.Namespace) -> None:
@@ -1182,9 +1545,11 @@ def cmd_generation(args: argparse.Namespace) -> None:
     started = time.perf_counter()
 
     try:
-        rows, source_url = fetch_csv_rows(generation_url(yyyymm), lambda row: True)
+        rows, source_url = fetch_csv_rows(generation_url(yyyymm), lambda row: True, {"Trading_Date", "Gen_Code", "Fuel_Code", "Tech_Code", "TP1"})
     except nzfetch.Blocked as e:
         die(f"network error fetching EMI generation file for {month_label(yyyymm)}: {e}")
+    except DamagedFile as e:
+        die(str(e), 6)
     except nzfetch.FetchError as e:
         die(f"error fetching EMI generation file for {month_label(yyyymm)}: {e}")
 
@@ -1193,23 +1558,40 @@ def cmd_generation(args: argparse.Namespace) -> None:
     plant_totals: dict[tuple[str, str, str, str], float] = defaultdict(float)
     input_rows = 0
     matched_rows = 0
+    days: set[dt.date] = set()
+    outside: set[str] = set()
+    kinds: set[str] = set()
+    gaps: dict[str, int] = defaultdict(int)
+    listed: dict[tuple[str, str, str, str], set[dt.date]] = defaultdict(set)
     for row in rows:
         input_rows += 1
-        fuel = row.get("Fuel_Code") or "Unknown"
-        if fuel_filter and fuel.lower() != fuel_filter.lower():
+        day = emi_date(row.get("Trading_Date"), "trading date")
+        if day.strftime("%Y%m") != yyyymm:
+            outside.add(day.isoformat())
+            continue
+        days.add(day)
+        fuel, tech = generation_code(row.get("Fuel_Code")), generation_code(row.get("Tech_Code"))
+        kinds.add(fuel)
+        # Co-generation is how a plant runs, not what it burns, so EMI gives it as a technology.
+        if fuel_filter and fuel_filter != (tech if fuel_filter == "Cogen" else fuel):
             continue
         matched_rows += 1
-        kwh = row_kwh(row)
+        kwh, absent = row_kwh(row, trading_periods(day))
+        if absent:
+            gaps[row.get("Gen_Code") or "unknown"] += absent
         fuel_totals[fuel] += kwh
-        tech_totals[row.get("Tech_Code") or "Unknown"] += kwh
+        tech_totals[tech] += kwh
         key = (
             row.get("Gen_Code") or "unknown",
-            row.get("Fuel_Code") or "Unknown",
-            row.get("Tech_Code") or "Unknown",
+            fuel,
+            tech,
             row.get("Site_Code") or "",
         )
         plant_totals[key] += kwh
+        listed[key].add(day)  # a plant can have a row for each network it feeds
 
+    if not days:
+        die(f"schema failure: EMI's generation file for {month_label(yyyymm)} has only other dates in it: {', '.join(sorted(outside)[:5])}", 6)
     total_kwh = sum(fuel_totals.values())
     fuel_items = [
         {
@@ -1238,6 +1620,29 @@ def cmd_generation(args: argparse.Namespace) -> None:
         for key, kwh in sorted(plant_totals.items(), key=lambda item: item[1], reverse=True)
     ]
     limit = args.limit if args.limit is not None else 20
+    warnings = []
+    first = dt.date(int(yyyymm[:4]), int(yyyymm[4:]), 1)
+    month_days = list(dates_between(first, (first + dt.timedelta(days=31)).replace(day=1) - dt.timedelta(days=1)))
+    lacking = [day.isoformat() for day in month_days if day not in days]
+    if lacking:
+        warnings.append(f"EMI's file has {len(month_days) - len(lacking)} of the month's {len(month_days)} days, so the totals are not for a whole month. Missing: "
+                        + ", ".join(lacking[:5]) + (f" and {len(lacking) - 5} more" if len(lacking) > 5 else ""))
+    if gaps:
+        named = [f"{plant} ({count})" for plant, count in sorted(gaps.items())]
+        warnings.append("Some plants have half hours without a figure, left out of the totals: " + ", ".join(named[:5])
+                        + (f" and {len(named) - 5} more" if len(named) > 5 else ""))
+    part = sorted((len(held), plant[0], plant[1]) for plant, held in listed.items() if len(held) < len(days))
+    if part:
+        named = [f"{plant} {fuel} ({count} of {len(days)} days)" for count, plant, fuel in part]
+        warnings.append("EMI's file has no row for some plants on some days. They may not have run, but the file does not say so: " + ", ".join(named[:8])
+                        + (f" and {len(named) - 8} more" if len(named) > 8 else ""))
+    if not matched_rows:
+        warnings.append(f"EMI's file lists no {fuel_filter or 'plant'} output for this month, which does not show there was none. It lists: "
+                        + (", ".join(sorted(kinds)) or "nothing"))
+    complete = not warnings
+    if outside:
+        warnings.append(f"EMI's file also has rows for dates outside the month, left out here: {', '.join(sorted(outside)[:5])}"
+                        + (f" and {len(outside) - 5} more" if len(outside) > 5 else ""))
     data = {
         "source": "EMI Generation output by plant CSV dataset",
         "source_url": source_url,
@@ -1245,8 +1650,10 @@ def cmd_generation(args: argparse.Namespace) -> None:
         "fuel_filter": fuel_filter,
         "input_rows": input_rows,
         "matched_rows": matched_rows,
-        "total_gwh": round(total_kwh / 1_000_000, 3),
+        "total_gwh": round(total_kwh / 1_000_000, 3) if matched_rows else None,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
+        "complete": complete,
+        "warnings": warnings,
         "fuel_totals": fuel_items,
         "technology_totals": tech_items,
         "returned_plants": min(len(plant_items), limit),
@@ -1407,6 +1814,21 @@ def group_customers(properties: dict[str, Any]) -> int | None:
     return total if found else None
 
 
+def feed_list(payload: Any, key: str | None, url: str) -> list[Any]:
+    """The feed's own list, which may be empty. A reply without one is a failure, not "no outages"."""
+    if key:
+        found = payload.get(key) if isinstance(payload, dict) else None
+    else:
+        found = payload
+    if isinstance(found, list):
+        return found
+    problem = payload.get("error") if isinstance(payload, dict) else None
+    if problem:  # map servers send their errors with HTTP 200
+        detail = problem.get("message") or problem.get("code") if isinstance(problem, dict) else problem
+        raise nzfetch.FetchError(f"{url} answered with an error: {str(detail)[:200]}")
+    raise json_reply.UnreadableReply(f"unexpected JSON from {url}: no list of outages")
+
+
 def fetch_vector_outages(include_all: bool) -> list[dict[str, Any]]:
     feeds = [
         (
@@ -1426,7 +1848,7 @@ def fetch_vector_outages(include_all: bool) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for url, status, headers in feeds:
         payload = request_url_json(url, headers=headers)
-        for feature in payload.get("features") or []:
+        for feature in feed_list(payload, "features", url):
             if not isinstance(feature, dict):
                 continue
             props = feature.get("properties") or {}
@@ -1457,7 +1879,7 @@ def fetch_wellington_outages(include_all: bool) -> list[dict[str, Any]]:
     url = "https://www.welectricity.co.nz/outages/getalloutages"
     payload = request_url_json(url)
     records: list[dict[str, Any]] = []
-    for item in payload.get("unplannedOutages") or []:
+    for item in feed_list(payload, "unplannedOutages", url):
         status = clean_text(item.get("timeBasedStatus") or item.get("status") or "current") or "current"
         if not include_all and status.lower() != "current":
             continue
@@ -1477,7 +1899,7 @@ def fetch_wellington_outages(include_all: bool) -> list[dict[str, Any]]:
                 raw=item,
             )
         )
-    for item in payload.get("plannedOutages") or []:
+    for item in feed_list(payload, "plannedOutages", url):
         if clean_text(item.get("status")) == "Cancelled":
             continue
         start = item.get("alternateStartDateTime") if item.get("useAlternateDate") else item.get("outageStartDateTime")
@@ -1511,7 +1933,7 @@ def fetch_orion_outages(include_all: bool) -> list[dict[str, Any]]:
         groups.append(("PlannedOutages", "planned"))
     records: list[dict[str, Any]] = []
     for key, status in groups:
-        for item in payload.get(key) or []:
+        for item in feed_list(payload, key, url):
             if clean_text(item.get("JobStatus")) == "Cancelled":
                 continue
             start = item.get("PlannedStart") if status == "planned" else item.get("TimeDown")
@@ -1551,7 +1973,7 @@ def fetch_powerco_outages(include_all: bool) -> list[dict[str, Any]]:
         },
     )
     records: list[dict[str, Any]] = []
-    for feature in payload.get("features") or []:
+    for feature in feed_list(payload, "features", url):
         attrs = feature.get("attributes") or {}
         status = "planned" if attrs.get("planned_outage") else "current"
         if not include_all and status == "planned":
@@ -1583,7 +2005,7 @@ def fetch_aurora_outages(include_all: bool) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for url, status in feeds:
         payload = request_url_json(url)
-        for feature in payload.get("features") or []:
+        for feature in feed_list(payload, "features", url):
             props = feature.get("properties") or {}
             if clean_text(props.get("eventStatus")) == "Cancelled":
                 continue
@@ -1621,7 +2043,8 @@ def fetch_wel_outages(include_all: bool) -> list[dict[str, Any]]:
         method="POST",
         body={"application": "outages", "emit": True, "type": "FETCH_GROUPED_FAULTS"},
     )
-    grouped = (payload.get("payload") or {}).get("groupedFaults") or []
+    inner = payload.get("payload") if isinstance(payload, dict) else None
+    grouped = feed_list(inner if isinstance(inner, dict) else payload, "groupedFaults", url)
     records: list[dict[str, Any]] = []
     for group in grouped:
         coordinates = None
@@ -1659,7 +2082,7 @@ def fetch_unison_outages(include_all: bool) -> list[dict[str, Any]]:
     url = "https://www.unison.co.nz/api/outages"
     payload = request_url_json(url)
     records: list[dict[str, Any]] = []
-    for item in payload if isinstance(payload, list) else []:
+    for item in feed_list(payload, None, url):
         state = clean_text(item.get("outageState") or item.get("outageStatus") or item.get("outageType")) or "unknown"
         state_key = state.lower()
         if state_key in ("cancelled", "completed"):
@@ -1689,7 +2112,7 @@ def fetch_counties_outages(include_all: bool) -> list[dict[str, Any]]:
     planned_url = "https://api.integration.countiesenergy.co.nz/user/v1.0/shutdowns"
     records: list[dict[str, Any]] = []
     unplanned = request_url_json(unplanned_url)
-    for item in unplanned.get("service_orders") or []:
+    for item in feed_list(unplanned, "service_orders", unplanned_url):
         records.append(
             outage_record(
                 "counties",
@@ -1709,7 +2132,7 @@ def fetch_counties_outages(include_all: bool) -> list[dict[str, Any]]:
             )
         )
     planned = request_url_json(planned_url)
-    for item in planned.get("planned_outages") or []:
+    for item in feed_list(planned, "planned_outages", planned_url):
         periods = item.get("shutdownPeriods") or []
         start = periods[0].get("start") if periods and isinstance(periods[0], dict) else item.get("shutdownDateTime")
         end = periods[-1].get("end") if periods and isinstance(periods[-1], dict) else None
@@ -1740,7 +2163,11 @@ def fetch_top_outages(include_all: bool) -> list[dict[str, Any]]:
     url = "https://outages.topenergy.co.nz/api/outages/regions"
     payload = request_url_json(url)
     records: list[dict[str, Any]] = []
-    for item in payload.get("active") or []:
+    if isinstance(payload, dict) and payload.get("no_results") is True:  # how this feed says "none"
+        return records
+    if isinstance(payload, dict) and ("active" in payload or "planned" in payload):
+        payload = {"active": [], "planned": [], **payload}  # either list may be left out
+    for item in feed_list(payload, "active", url):
         records.append(
             outage_record(
                 "top",
@@ -1756,7 +2183,7 @@ def fetch_top_outages(include_all: bool) -> list[dict[str, Any]]:
                 raw=item,
             )
         )
-    for item in payload.get("planned") or []:
+    for item in feed_list(payload, "planned", url):
         if not include_all and not item.get("isActive"):
             continue
         records.append(
@@ -1798,16 +2225,25 @@ OUTAGE_COMPANY_ALIASES = {
     "topenergy": "top",
 }
 
+_OTHER_SKILL = "not read by this command; use the nz-utility-outages skill: outages --utility {}"
 OUTAGE_UNSUPPORTED = {
-    "northpower": "Northpower renders outage data through Livewire snapshots and websocket/update calls; no clean stable public JSON endpoint was found.",
-    "mainpower": "not investigated in this pass",
-    "marlborough": "not investigated in this pass",
-    "marlborough-lines": "not investigated in this pass",
-    "network-tasman": "not investigated in this pass",
-    "electra": "not investigated in this pass",
-    "westpower": "not investigated in this pass",
-    "network-waitaki": "not investigated in this pass",
+    "northpower": _OTHER_SKILL.format("northpower"),
+    "mainpower": _OTHER_SKILL.format("mainpower"),
+    "network-tasman": _OTHER_SKILL.format("networktasman"),
+    "electra": _OTHER_SKILL.format("electra"),
+    "network-waitaki": _OTHER_SKILL.format("networkwaitaki"),
+    "waipa": _OTHER_SKILL.format("waipa"),
+    "alpine": _OTHER_SKILL.format("alpine"),
+    "ea-networks": _OTHER_SKILL.format("eanetworks"),
+    "firstlight": _OTHER_SKILL.format("firstlight"),
+    "marlborough": "no readable outage feed found; check the company's own site",
+    "marlborough-lines": "no readable outage feed found; check the company's own site",
+    "westpower": "its outage page refuses automated access; check the company's own site",
 }
+OUTAGE_GAP_NOTE = (
+    "This covers only the networks named here and only what they publish. It does not show that the power is on anywhere. "
+    "Other networks are in the nz-utility-outages skill or have no readable feed."
+)
 
 
 def resolve_outage_company(raw: str) -> str:
@@ -1815,12 +2251,20 @@ def resolve_outage_company(raw: str) -> str:
     return OUTAGE_COMPANY_ALIASES.get(key, key)
 
 
+def error_body(exc: urllib.error.HTTPError, size: int) -> str:
+    """The start of an HTTP error's page, or nothing if the server stops partway through it."""
+    try:
+        return exc.read(size).decode("utf-8", "replace")
+    except (OSError, http.client.HTTPException):
+        return ""
+
+
 def fetch_company_outages(company_key: str, include_all: bool) -> tuple[list[dict[str, Any]], str | None]:
     label, fetcher = OUTAGE_FETCHERS[company_key]
     try:
         return fetcher(include_all), None
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:180]
+        detail = error_body(e, 6000)[:180]
         return [], f"{label}: HTTP {e.code} {detail}".strip()
     except urllib.error.URLError as e:
         return [], f"{label}: network error {e.reason}"
@@ -1859,9 +2303,10 @@ def cmd_outages(args: argparse.Namespace) -> None:
                 "elapsed_ms": round((time.perf_counter() - started) * 1000),
                 "outages": [],
                 "errors": [f"{args.company}: {OUTAGE_UNSUPPORTED[company_key]}"],
+                "coverage_note": OUTAGE_GAP_NOTE,
             }
             emit(data, args.json, render_outages)
-            return
+            raise SystemExit(7)
         if company_key not in OUTAGE_FETCHERS:
             valid = ", ".join(sorted(OUTAGE_FETCHERS))
             die(f"unknown outage company '{args.company}'. Supported companies: {valid}")
@@ -1889,13 +2334,14 @@ def cmd_outages(args: argparse.Namespace) -> None:
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
         "outages": outages,
         "errors": errors,
+        "coverage_note": OUTAGE_GAP_NOTE,
     }
     emit(data, args.json, render_outages)
     if company_keys and len(errors) == len(company_keys):
         low_errors = [e.lower() for e in errors]
-        if all("blocked" in e or "rate_limited" in e or "http 429" in e or "http 403" in e for e in low_errors):
+        if all("blocked" in e or "ratelimited" in e or "rate_limited" in e or "http 429" in e or "http 403" in e for e in low_errors):
             raise SystemExit(4)
-        if all("invalid json" in e or "non-finite" in e for e in low_errors):
+        if all("invalid json" in e or "unexpected json" in e or "non-finite" in e for e in low_errors):
             raise SystemExit(6)
         raise SystemExit(5)
 
@@ -1924,7 +2370,7 @@ def http_probe(
             content_type = response.headers.get("Content-Type", "")
             final_url = response.geturl()
     except urllib.error.HTTPError as e:
-        body = e.read(6000)
+        body = error_body(e, 6000).encode()
         status = e.code
         content_type = e.headers.get("Content-Type", "")
         final_url = e.geturl()
@@ -1990,6 +2436,7 @@ def cmd_energy_margin(args: argparse.Namespace) -> None:
             valid = ", ".join(sorted(ENERGY_MARGIN_COMPANIES))
             die(f"unknown energy-margin company '{args.company}'. Supported companies: {valid}")
 
+    retail_margins = retail.margins(company_filter)
     checks = energy_margin_checks(args.timeout)
     tableau_view = next((item for item in checks if item.get("url") == TABLEAU_ENERGY_MARGIN_VIEW), {})
     profile_api = next((item for item in checks if item.get("url") == TABLEAU_ENERGY_MARGIN_PROFILE_API), {})
@@ -2029,6 +2476,7 @@ def cmd_energy_margin(args: argparse.Namespace) -> None:
         "guidance": ENERGY_MARGIN_GUIDANCE,
         "aggregate_energy_margin": ENERGY_MARGIN_AGGREGATE,
         "alternatives": alternatives,
+        "retail_margins": retail_margins,
         "source_checks": checks,
         "caveats": [
             "This command does not reconstruct margins from prices and generation volumes.",
@@ -2054,17 +2502,21 @@ def render_spot(data: dict[str, Any]) -> str:
     prices = data.get("prices") or []
     if not prices:
         return "No regional spot prices returned."
-    first = prices[0]
-    lines = [
-        f"EM6 regional spot prices: {len(prices)} region(s) ({data.get('elapsed_ms')} ms)",
-        f"Timestamp: {first.get('timestamp')}  TP{first.get('trading_period')}",
-        "",
-    ]
+    def when(item: dict[str, Any]) -> str:
+        return f"{item.get('timestamp') or 'time not given'}  TP{item.get('trading_period')}"
+
+    together = len({when(item) for item in prices}) == 1
+    lines = [f"EM6 regional spot prices: {len(prices)} region(s) ({data.get('elapsed_ms')} ms)"]
+    if together:
+        lines.append(f"Timestamp: {when(prices[0])}")
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
+    lines.append("")
     for item in prices:
         lines.append(
             f"{str(item.get('grid_zone_id')).rjust(2)}  "
             f"{str(item.get('grid_zone_name')).ljust(14)} "
-            f"{money(item.get('dollars_per_mwh'))}/MWh"
+            + (f"{money(item.get('dollars_per_mwh'))}/MWh" if as_float(item.get("dollars_per_mwh")) is not None else "no price")
+            + ("" if together else f"  at {when(item)}")
         )
     return "\n".join(lines)
 
@@ -2074,12 +2526,17 @@ def render_carbon(data: dict[str, Any]) -> str:
     if not readings:
         return "No carbon intensity readings returned."
     latest = readings[0]
+
+    def given(key: str, unit: str = "") -> str:
+        return "not given" if as_float(latest.get(key)) is None else f"{latest[key]}{unit}"
+
     lines = [
         f"EM6 current carbon intensity ({data.get('elapsed_ms')} ms)",
-        f"Timestamp: {latest.get('timestamp')}  TP{latest.get('trading_period')}",
+        f"Timestamp: {latest.get('timestamp') or 'not given'}  TP{latest.get('trading_period') or ' not given'}",
+        *(f"WARNING: {warning}" for warning in data.get("warnings") or []),
         f"Carbon intensity: {latest.get('nz_carbon_gkwh')} gCO2/kWh",
-        f"Renewable generation: {latest.get('nz_renewable')}%",
-        f"24h range: {latest.get('min_24hrs_gkwh')} - {latest.get('max_24hrs_gkwh')} gCO2/kWh",
+        f"Renewable generation: {given('nz_renewable', '%')}",
+        f"24h range: {given('min_24hrs_gkwh')} - {given('max_24hrs_gkwh')} gCO2/kWh",
     ]
     return "\n".join(lines)
 
@@ -2097,11 +2554,12 @@ def render_demand(data: dict[str, Any]) -> str:
             f"peak {summary.get('peak_gwh')} GWh ({summary.get('peak_average_mw')} MW avg) "
             f"at {summary.get('peak_period_start')}"
         )
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
     lines.append("")
     for item in rows[:24]:
         lines.append(
             f"{item.get('period_start')}  {item.get('region_id', '').ljust(3)}  "
-            f"{item.get('demand_gwh'):.3f} GWh  {item.get('average_mw'):,.1f} MW avg"
+            f"{item.get('demand_gwh'):.3f} GWh  {item.get('average_mw'):,.1f} MW avg" + ("  (EMI label, not a clock time)" if item.get("time_is_label") else "")
         )
     if len(rows) > 24:
         lines.append(f"... {len(rows) - 24} more rows; use --json for full output")
@@ -2120,8 +2578,11 @@ def render_prices(data: dict[str, Any]) -> str:
             f"Average {money(summary.get('average'))}/MWh  "
             f"min {money(summary.get('min'))}  max {money(summary.get('max'))}"
         )
-    if data.get("missing_dates"):
-        lines.append(f"Missing source files: {', '.join(data['missing_dates'])}")
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
+    interim = data.get("interim_dates") or []
+    if interim:
+        lines.append("Includes interim prices, which EMI may still change, on: " + ", ".join(interim[:10])
+                     + (f" and {len(interim) - 10} more days (use --json)" if len(interim) > 10 else ""))
     lines.append("")
     for item in prices[:24]:
         lines.append(
@@ -2136,8 +2597,9 @@ def render_prices(data: dict[str, Any]) -> str:
 def render_generation(data: dict[str, Any]) -> str:
     lines = [
         f"EMI generation output by plant: {data.get('month')} ({data.get('elapsed_ms')} ms)",
-        f"Total: {data.get('total_gwh')} GWh",
+        f"Total: {data.get('total_gwh')} GWh" if data.get("total_gwh") is not None else "Total: not known",
     ]
+    lines += [f"WARNING: {warning}" for warning in data.get("warnings") or []]
     if data.get("fuel_filter"):
         lines.append(f"Fuel filter: {data.get('fuel_filter')}")
     lines.append("")
@@ -2246,8 +2708,8 @@ def render_outages(data: dict[str, Any]) -> str:
     mode = "current, scheduled, and recent" if data.get("include_scheduled") else "current"
     if not outages:
         lines = [
-            f"No {mode} outages returned from {len(data.get('companies_queried') or [])} supported company feed(s)"
-            f" ({data.get('elapsed_ms')} ms)."
+            f"No {mode} outages listed by the networks that answered. Asked: "
+            f"{', '.join(data.get('companies_queried') or []) or 'none'} ({data.get('elapsed_ms')} ms)."
         ]
     else:
         lines = [
@@ -2279,7 +2741,19 @@ def render_outages(data: dict[str, Any]) -> str:
         lines.append("")
         lines.append("Warnings:")
         lines.extend(str(error) for error in data["errors"])
+    if data.get("coverage_note"):
+        lines.extend(["", data["coverage_note"]])
     return "\n".join(lines).rstrip()
+
+
+def render_retail_margins(data: dict[str, Any]) -> list[str]:
+    lines = ["", f"{data.get('measure')} ({data.get('units')}): {data.get('status')}", str(data.get("note") or "")]
+    for key in ("by_retailer", "by_brand", "by_region"):
+        for row in data.get(key) or []:
+            name = " / ".join(str(row[k]) for k in ("retailer", "brand", "customer_segment", "region") if row.get(k))
+            lines.append(f"  {row['period_start']}  {name}: {row['margin_nzd_per_mwh']:.2f}")
+    lines.extend(f"  {error}" for error in data.get("errors") or [])
+    return lines
 
 
 def render_energy_margin(data: dict[str, Any]) -> str:
@@ -2299,6 +2773,7 @@ def render_energy_margin(data: dict[str, Any]) -> str:
             )
     else:
         lines.append(data.get("reason") or "No official energy-margin rows returned.")
+        lines.extend(render_retail_margins(data.get("retail_margins") or {}))
         if data.get("guidance"):
             lines.append("")
             lines.append(data["guidance"])
@@ -2484,22 +2959,28 @@ def parse_solar_row(raw: dict[str, str | None], columns: tuple[str, ...], line_n
 def iter_solar_rows(text: str, columns: tuple[str, ...], max_rows: int) -> Iterable[dict[str, Any]]:
     if not text.strip():
         raise SolarCommandError(6, "schema failure: solar CSV was empty")
-    reader = csv.DictReader(io.StringIO(text))
-    header = list(reader.fieldnames or [])
+    reader = csv.DictReader(io.StringIO(text), strict=True)
+    try:
+        header = list(reader.fieldnames or [])
+    except csv.Error as exc:
+        raise SolarCommandError(6, f"schema failure: solar CSV is damaged: {exc}") from exc
     if header != list(columns):
         raise SolarCommandError(
             6,
             f"schema failure: solar CSV header {header} did not match {list(columns)}",
         )
     count = 0
-    for raw in reader:
-        count += 1
-        if count > max_rows:
-            raise SolarCommandError(
-                7,
-                f"refusing solar CSV above the {max_rows}-row bound",
-            )
-        yield parse_solar_row(raw, columns, count + 1)
+    try:
+        for raw in reader:
+            count += 1
+            if count > max_rows:
+                raise SolarCommandError(
+                    7,
+                    f"refusing solar CSV above the {max_rows}-row bound",
+                )
+            yield parse_solar_row(raw, columns, count + 1)
+    except csv.Error as exc:
+        raise SolarCommandError(6, f"schema failure: solar CSV is damaged: {exc}") from exc
 
 
 def parse_solar_csv(text: str, columns: tuple[str, ...], max_rows: int) -> list[dict[str, Any]]:
@@ -2699,6 +3180,67 @@ def cmd_solar_streets(args: argparse.Namespace) -> None:
     emit_solar(args, SOLAR_STREET_URL, selected, matched, "street")
 
 
+def retail_command(args: argparse.Namespace, source_url: str, load: Callable[[], Any], columns: tuple[str, ...]) -> None:
+    """Run a retail.py query and print the standard envelope, table or error."""
+    try:
+        url, extra, rows = load()
+    except retail.RetailError as exc:
+        if args.json:
+            meta = provenance(source_url, "Electricity Authority" if "emidata" in source_url else "MBIE")
+            print(json.dumps(error_envelope(exc.code, str(exc), meta), indent=2, ensure_ascii=False))
+            raise SystemExit(exc.code) from exc
+        die(str(exc), code=exc.code)
+    meta = provenance(url, extra.pop("publisher"), licence=extra.pop("licence", None), latest_data=extra.pop("latest_data"))
+    shown = rows[: args.limit] if args.limit else rows
+    meta.update(extra, total=len(rows), returned=len(shown), complete=len(shown) == len(rows) and not extra.get("warnings"))
+    if args.json:
+        print(json.dumps(result_envelope(shown, meta), indent=2, ensure_ascii=False, allow_nan=False))
+        return
+    print(f"{meta['publisher']}, newest data {meta['latest_data']}. {meta['units']}.")
+    print(" | ".join(columns))
+    for row in shown:
+        print(" | ".join("-" if row[c] is None else str(row[c]) for c in columns))
+    if len(shown) < len(rows):
+        print(f"Showing {len(shown)} of {len(rows)} rows; raise --limit for the rest.")
+    for warning in meta.get("warnings", []):
+        print(warning)
+    for key in ("stale_warning", "note"):
+        if meta.get(key):
+            print(meta[key])
+    print(f"Source: {url} (retrieved {meta['retrieved_at']})")
+
+
+def cmd_power_prices(args: argparse.Namespace) -> None:
+    if args.source == "advertised":
+        if args.user != "all":
+            die("--user applies only to --source bills; the MBIE survey models one low-user household", code=2)
+        retail_command(
+            args,
+            retail.MBIE_SURVEY.rsplit("/", 1)[0],
+            lambda: retail.advertised(args.region, args.from_month, nz_today()),
+            ("date", "town", "retail_cents_per_kwh", "lines_cents_per_kwh", "energy_and_other_cents_per_kwh"),
+        )
+        return
+    retail_command(
+        args,
+        f"{retail.BLOB}/Datasets/Retail/RegionalPowerPrices/",
+        lambda: retail.bills(args.region, args.user, args.from_month, nz_today()),
+        (
+            "month_end", "region", "user_type", "average_monthly_bill_nzd", "lines_part_of_bill_nzd",
+            "daily_charge_nzd", "unit_rate_nzd_per_kwh", "average_monthly_use_kwh",
+        ),
+    )
+
+
+def cmd_retailers(args: argparse.Namespace) -> None:
+    retail_command(
+        args,
+        f"{retail.BLOB}/Datasets/Retail/MarketStructure/",
+        lambda: retail.retailers(args.region, args.from_month, nz_today()),
+        ("month_end", "region", "retailer", "connections", "share_percent"),
+    )
+
+
 def emit(data: dict[str, Any], as_json: bool, render: Callable[[dict[str, Any]], str]) -> None:
     # Serialise in both modes so a non-finite number that slipped past the
     # parsers (e.g. an overflowing sum) fails closed as schema exit 6 rather
@@ -2815,6 +3357,23 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_solar_streets)
+
+    sp = sub.add_parser("power-prices", help="what households pay for power, by region")
+    sp.add_argument("--source", choices=("bills", "advertised"), default="bills",
+                    help="bills: Electricity Authority average bills by network region; advertised: MBIE quarterly survey by town")
+    sp.add_argument("--region", help="region, lines company or town, e.g. Dunedin")
+    sp.add_argument("--user", choices=("all", "low", "standard"), default="all", help="low or standard user plans (bills only)")
+    sp.add_argument("--from", dest="from_month", help="first month YYYY-MM; default is the newest month only")
+    sp.add_argument("--limit", type=positive_int, help="maximum rows; default all")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_power_prices)
+
+    sp = sub.add_parser("retailers", help="power company market share by region")
+    sp.add_argument("--region", help="region or lines company, e.g. Dunedin; default all of New Zealand")
+    sp.add_argument("--from", dest="from_month", help="first month YYYY-MM; default is the newest month only")
+    sp.add_argument("--limit", type=positive_int, help="maximum rows; default all")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_retailers)
 
     sp = sub.add_parser("energy-margin", help="probe official EA gentailer energy-margin source availability")
     sp.add_argument("--company", help="Contact, Genesis, Manawa, Mercury, Meridian, or Nova")

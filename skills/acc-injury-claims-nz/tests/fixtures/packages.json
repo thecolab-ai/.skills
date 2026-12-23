@@ -1,0 +1,98 @@
+[
+ {
+  "id": "11029a14-300e-428b-afcb-b44de2bfb10e",
+  "name": "acc-general-claims-data-update",
+  "title": "ACC General Claims Data",
+  "license_title": "Creative Commons Attribution 3.0 New Zealand",
+  "metadata_modified": "2026-08-03T22:34:39.436183",
+  "organization": {
+   "name": "accident-compensation-corporation"
+  },
+  "resources": [
+   {
+    "url": "https://catalogue.data.govt.nz/dataset/11029a14-300e-428b-afcb-b44de2bfb10e/resource/8e73c5cf-4163-475b-91d1-f4175feb877f/download/data-publication-general-claims-july-2026.xlsx",
+    "last_modified": "2026-08-03T22:34:39.426424"
+   }
+  ]
+ },
+ {
+  "id": "d992c64b-0baa-41ab-ab00-735aef70652d",
+  "name": "acc-sports-injury-data",
+  "title": "ACC Sport Injury Data",
+  "license_title": "Creative Commons Attribution 3.0 New Zealand",
+  "metadata_modified": "2026-08-03T22:26:54.685031",
+  "organization": {
+   "name": "accident-compensation-corporation"
+  },
+  "resources": [
+   {
+    "url": "https://catalogue.data.govt.nz/dataset/d992c64b-0baa-41ab-ab00-735aef70652d/resource/99b7a55d-de47-4f4d-86cf-66138708af55/download/data-publication-sport-claims-july-2026.xlsx",
+    "last_modified": "2026-08-03T22:26:16.382229"
+   }
+  ]
+ },
+ {
+  "id": "80f9d1c1-ab91-425d-8f6d-3105599690dd",
+  "name": "falls-dataset-update",
+  "title": "ACC Falls Data",
+  "license_title": "Creative Commons Attribution 3.0 New Zealand",
+  "metadata_modified": "2026-08-03T22:28:41.159472",
+  "organization": {
+   "name": "accident-compensation-corporation"
+  },
+  "resources": [
+   {
+    "url": "https://catalogue.data.govt.nz/dataset/80f9d1c1-ab91-425d-8f6d-3105599690dd/resource/a8b11e2f-26cc-4a2a-bc32-9740d34d6070/download/data-publication-fall-related-claims-july-2026-.xlsx",
+    "last_modified": "2026-08-03T22:08:36.198763"
+   }
+  ]
+ },
+ {
+  "id": "f2cb393c-851e-4786-830e-c1dd10ecbcfe",
+  "name": "acc-motor-vehicle-accident-data",
+  "title": "ACC Motor Vehicle Accident Data",
+  "license_title": "Creative Commons Attribution 3.0 New Zealand",
+  "metadata_modified": "2026-08-05T20:16:34.314596",
+  "organization": {
+   "name": "accident-compensation-corporation"
+  },
+  "resources": [
+   {
+    "url": "https://catalogue.data.govt.nz/dataset/f2cb393c-851e-4786-830e-c1dd10ecbcfe/resource/ce749283-33dc-4f94-a367-d6374a9ade14/download/data-publication-motor-vehicle-accident-data-july-2026.xlsx",
+    "last_modified": "2026-08-05T20:16:08.001715"
+   }
+  ]
+ },
+ {
+  "id": "6be2b660-1453-4e07-bdd7-65f0ff6451d1",
+  "name": "acc-work-related-claims-data-updated",
+  "title": "ACC Work-related Claims Data",
+  "license_title": "Creative Commons Attribution 3.0 New Zealand",
+  "metadata_modified": "2026-08-03T22:29:37.263814",
+  "organization": {
+   "name": "accident-compensation-corporation"
+  },
+  "resources": [
+   {
+    "url": "https://catalogue.data.govt.nz/dataset/6be2b660-1453-4e07-bdd7-65f0ff6451d1/resource/48984494-b831-41a0-a0bb-7e7c1e7edcb7/download/data-publication-work-related-claims-july-2026.xlsx",
+    "last_modified": "2026-08-03T21:59:42.584548"
+   }
+  ]
+ },
+ {
+  "id": "b7b11929-f2ee-456a-b791-70bc7f492944",
+  "name": "acc-concussion-tbi-data-update",
+  "title": "ACC Concussion / TBI Data",
+  "license_title": "Creative Commons Attribution 3.0 New Zealand",
+  "metadata_modified": "2026-08-03T22:36:10.373129",
+  "organization": {
+   "name": "accident-compensation-corporation"
+  },
+  "resources": [
+   {
+    "url": "https://catalogue.data.govt.nz/dataset/b7b11929-f2ee-456a-b791-70bc7f492944/resource/8879d195-b8a7-4970-95d7-08f89a82fd29/download/data-publication-tbi-july-2026.xlsx",
+    "last_modified": "2026-08-03T22:36:10.356092"
+   }
+  ]
+ }
+]

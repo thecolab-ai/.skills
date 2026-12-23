@@ -1,6 +1,6 @@
 ---
 name: deprivation-nz
-description: "Look up New Zealand small-area socioeconomic deprivation (NZDep2023) by SA1/SA2 code, place name, decile, or SA3 region - the standard index of relative poverty, material hardship, and disadvantage used for health, housing, school decile, child poverty, and funding analysis. No API key or login required."
+description: "Look up New Zealand small-area socioeconomic deprivation (NZDep2023) for a point (lat/lon), SA1/SA2 code, area name, decile or SA3 region. It is the standard index of relative poverty, material hardship and disadvantage used for health, housing, child poverty and funding analysis. For an address, get its coordinates from nz-place, then use point: suburb names and SA2 names differ, so searching by suburb often gives the wrong area. No API key or login required."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://services6.arcgis.com/ZVM1rEuVZjtC1Wwk/arcgis/rest/services/"
   thecolab.allowed_domains: "services6.arcgis.com,www.arcgis.com"
-  thecolab.last_verified: "2026-07-19"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -71,6 +71,7 @@ Every command supports `--json` for machine-readable output; the default is huma
 
 - `sa1 --code <SA1_code> [--json]` - NZDep2023 decile, score, and population for a 7-digit SA1 area
 - `sa2 --code <SA2_code> [--json]` - averaged NZDep2023 decile/score for a 6-digit SA2 area, plus its SA3 region
+- `point --lat <lat> --lon <lon> [--json]` - the SA1 and SA2 that contain a point, each named with its own decile
 - `search --name <text> [--level sa1|sa2] [--limit N] [--json]` - find areas whose SA2 name matches text
 - `decile --value <1-10> [--level sa1|sa2] [--limit N] [--json]` - list areas in a given deprivation decile
 - `region --sa3 <SA3_name> [--limit N] [--json]` - list SA2 areas within an SA3 region with their deprivation
@@ -81,11 +82,23 @@ Examples:
 ```bash
 python3 skills/deprivation-nz/scripts/cli.py sa1 --code 7000000 --json
 python3 skills/deprivation-nz/scripts/cli.py sa2 --code 127100
+python3 skills/deprivation-nz/scripts/cli.py point --lat -36.8716 --lon 174.7746 --json
 python3 skills/deprivation-nz/scripts/cli.py search --name "Auckland" --level sa2 --limit 10 --json
 python3 skills/deprivation-nz/scripts/cli.py decile --value 10 --level sa2 --limit 20 --json
 python3 skills/deprivation-nz/scripts/cli.py region --sa3 "Northcote (Auckland)" --json
 python3 skills/deprivation-nz/scripts/cli.py stats --json
 ```
+
+### An address or suburb
+
+Don't search by suburb for an address. 40 Gillies Avenue is in the suburb of Epsom, whose SA2 areas are deciles 3 to 5,
+but it sits in the Newmarket SA2 (average decile 7) and an SA1 that is decile 6. Get the coordinates from the nz-place skill's `address` command first, then use `point`:
+
+```bash
+python3 skills/deprivation-nz/scripts/cli.py point --lat -36.8716 --lon 174.7746 --json
+```
+
+Always give the area's name or code with the decile. If a decile is `null`, the index doesn't publish one for that area.
 
 ## Resources
 
@@ -99,5 +112,6 @@ python3 skills/deprivation-nz/scripts/cli.py stats --json
 - SA1 carries the per-area decile/score/population; SA2 carries area-averaged values plus the parent SA3 region
 - `search` and `region` match on names case-insensitively using an ArcGIS `LIKE` query; name input is validated to safe characters before being sent
 - The service caps each query at 2,000 records; use `--limit` and narrower filters for large regions
+- The ArcGIS item states no reuse licence; check terms before republishing the data
 - Cite NZDep2023 as the upstream source when reporting figures, and note that it measures area-level relative deprivation, not individual circumstances
 - Default output is human-readable; every command supports `--json` for chaining into other tools

@@ -21,7 +21,10 @@ import urllib.parse
 from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[3] / "lib"))
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import json_reply  # noqa: E402
 import nzfetch  # noqa: E402
+import doc_layers  # noqa: E402
 
 BOOKING_API = "https://prod-nz-rdr.recreation-management.tylerapp.com/nzrdr/rdr/"
 BOOKING_WEB = "https://bookings.doc.govt.nz/Web/"
@@ -39,8 +42,19 @@ ERROR_TITLE_RE = re.compile(
 )
 
 
-def die(message: str, code: int = 1) -> None:
+ERROR_TYPES = {2: "invalid_input", 4: "blocked", 5: "upstream_unavailable", 6: "schema_failure", 7: "unsupported_operation"}
+JSON_ERRORS = False
+
+
+def utc_now() -> str:
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def die(message: str, code: int = EXIT_INVALID_INPUT) -> None:
     print(f"doc-nz: {message}", file=sys.stderr)
+    if JSON_ERRORS:
+        meta = {"source_url": DOC_SITE + "/", "publisher": "Department of Conservation", "retrieved_at": utc_now()}
+        print(json.dumps({"meta": meta, "results": [], "error": {"code": code, "type": ERROR_TYPES[code], "message": message}}, indent=2, ensure_ascii=False))
     raise SystemExit(code)
 
 
@@ -204,7 +218,7 @@ def request_booking_json(path: str, payload: dict[str, Any] | None = None, timeo
         headers["Content-Type"] = "application/json"
         data = json.dumps(payload, separators=(",", ":"), allow_nan=False).encode("utf-8")
     try:
-        result = nzfetch.fetch_json(url, headers=headers, data=data, method=method, timeout=timeout)
+        result = json_reply.fetch_json(url, headers=headers, data=data, method=method, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error calling DOC booking API {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
@@ -217,7 +231,7 @@ def request_doc_json(path: str, timeout: int = 25) -> Any:
     url = DOC_SITE + "/api/" + path.lstrip("/")
     headers = {"Accept": "application/json, text/plain, */*", "Referer": DOC_SITE + "/"}
     try:
-        result = nzfetch.fetch_json(url, headers=headers, timeout=timeout)
+        result = json_reply.fetch_json(url, headers=headers, timeout=timeout)
     except nzfetch.Blocked as e:
         die(f"network error calling DOC API {url}: {e}", code=EXIT_BLOCKED)
     except nzfetch.FetchError as e:
@@ -602,7 +616,7 @@ def parse_alert_components(page_html: str) -> list[dict[str, str]]:
         attrs = match.group(1)
         guid = attr_value(attrs, "guid")
         if not guid:
-            continue
+            die("a DOC alerts component has no id, so its alerts cannot be read", code=EXIT_SCHEMA_FAILURE)
         components.append(
             {
                 "guid": guid,
@@ -623,7 +637,9 @@ def alert_endpoint(component: dict[str, str]) -> str:
     return f"alerts/guid/{guid}"
 
 
-def normalize_alert(alert: dict[str, Any]) -> dict[str, Any]:
+def normalize_alert(alert: Any) -> dict[str, Any]:
+    if not isinstance(alert, dict) or not (clean_text(alert.get("summary")) or clean_text(alert.get("description"))):
+        die("a DOC alert has no readable text; the alert format may have changed", code=EXIT_SCHEMA_FAILURE)
     return {
         "summary": clean_text(alert.get("summary")),
         "description": clean_text(alert.get("description")),
@@ -640,9 +656,9 @@ def normalize_alert_groups(payload: Any, *, title: str, url: str | None = None) 
     groups = []
     if payload and isinstance(payload[0], dict) and "alerts" in payload[0]:
         for group in payload:
-            if not isinstance(group, dict):
-                continue
-            alerts = [normalize_alert(alert) for alert in group.get("alerts") or [] if isinstance(alert, dict)]
+            if not isinstance(group, dict) or not isinstance(group.get("alerts"), list):
+                die("a DOC alert group has no alert list; the alert format may have changed", code=EXIT_SCHEMA_FAILURE)
+            alerts = [normalize_alert(alert) for alert in group["alerts"]]
             groups.append(
                 {
                     "name": clean_text(group.get("name")) or title,
@@ -653,7 +669,7 @@ def normalize_alert_groups(payload: Any, *, title: str, url: str | None = None) 
                 }
             )
     else:
-        alerts = [normalize_alert(alert) for alert in payload if isinstance(alert, dict)]
+        alerts = [normalize_alert(alert) for alert in payload]
         groups.append({"name": title, "url": url, "is_general": False, "alert_count": len(alerts), "alerts": alerts})
     return groups
 
@@ -671,24 +687,41 @@ def fetch_alert_groups_from_html(page_html: str, page_url: str, *, require_compo
     return groups
 
 
+# Cards on DOC's places-to-go index that are not regions and have no alerts page.
+NON_REGION_SLUGS = {
+    "national-parks",
+    "icon-heritage-sites",
+    "lord-of-the-rings-locations",
+    "online-bookings",
+    "find-your-next-adventure",
+}
+REGION_LINK_RE = re.compile(r"^(?:https?://(?:www\.)?doc\.govt\.nz)?(/parks-and-recreation/places-to-go/([a-z0-9-]+)/)(?:alerts/?)?(?:[?#].*)?$", re.I)
+
+
 def parse_alert_regions(page_html: str, base_url: str = ALERTS_INDEX) -> list[dict[str, Any]]:
+    """Read the region cards.
+
+    DOC serves two versions of this page at one address. One links regions as
+    /places-to-go/coromandel/alerts/, the other as /places-to-go/coromandel/.
+    """
     if not isinstance(page_html, str) or not page_html.strip():
         die("empty HTML response for DOC alert regions", code=EXIT_SCHEMA_FAILURE)
-    regions = []
+    regions: dict[str, dict[str, Any]] = {}
     card_pattern = r"<(?:doc-summary-card|doc-standard-product-card)\b([^>]*)>"
     for match in re.finditer(card_pattern, page_html, flags=re.I):
         attrs = match.group(1)
-        title = attr_value(attrs, "title")
-        link = attr_value(attrs, "link")
-        if not title or not link or "/alerts/" not in link:
+        title = clean_text(attr_value(attrs, "title"))
+        link = REGION_LINK_RE.match((attr_value(attrs, "link") or "").strip())
+        if not title or not link:
             continue
-        url = abs_doc_url(link)
-        slug_match = re.search(r"/places-to-go/([^/]+)/alerts/?", link)
-        slug = slug_match.group(1) if slug_match else title.lower().replace(" alerts", "").replace(" ", "-")
-        regions.append({"name": clean_text(title).replace(" alerts", ""), "title": clean_text(title), "slug": slug, "url": url or base_url})
+        slug = link.group(2).lower()
+        if slug in NON_REGION_SLUGS or slug in regions:
+            continue
+        name = re.sub(r"\s+alerts$", "", title, flags=re.I)
+        regions[slug] = {"name": name, "title": f"{name} alerts", "slug": slug, "url": f"{DOC_SITE}{link.group(1)}alerts/"}
     if not regions:
         die("could not find DOC alert regions on the alerts index page", code=EXIT_SCHEMA_FAILURE)
-    return regions
+    return list(regions.values())
 
 
 def fetch_alert_regions() -> list[dict[str, Any]]:
@@ -697,16 +730,24 @@ def fetch_alert_regions() -> list[dict[str, Any]]:
 
 
 def resolve_region(region: str) -> dict[str, Any]:
-    needle = region.strip().lower()
+    needle = doc_layers.fold(region)
     regions = fetch_alert_regions()
-    for item in regions:
-        if needle in {item["slug"].lower(), item["name"].lower(), item["title"].lower()}:
-            return item
-    for item in regions:
-        if needle in item["slug"].lower() or needle in item["name"].lower() or needle in item["title"].lower():
-            return item
     names = ", ".join(item["slug"] for item in regions)
-    die(f"unknown DOC alert region {region!r}; available: {names}")
+    if not needle:
+        die(f"--region is empty; available: {names}", code=EXIT_INVALID_INPUT)
+
+    def labels(item: dict[str, Any]) -> list[str]:
+        return [doc_layers.fold(item[key]) for key in ("slug", "name", "title")]
+
+    for item in regions:
+        if needle in labels(item):
+            return item
+    partial = [item for item in regions if any(needle in label for label in labels(item))]
+    if len(partial) == 1:
+        return partial[0]
+    if partial:
+        die(f"DOC alert region {region!r} is ambiguous: {', '.join(item['slug'] for item in partial)}", code=EXIT_INVALID_INPUT)
+    die(f"unknown DOC alert region {region!r}; available: {names}", code=EXIT_INVALID_INPUT)
 
 
 def extract_meta_description(page_html: str) -> str:
@@ -746,6 +787,7 @@ def summarize_doc_page(url: str) -> dict[str, Any]:
     paragraphs = extract_page_paragraphs(page_html)
     if ERROR_TITLE_RE.search(title) or (not title and not h1 and not meta_description and not paragraphs):
         die(f"unexpected or error HTML page from {final_url}", code=EXIT_SCHEMA_FAILURE)
+    has_alerts_component = bool(parse_alert_components(page_html))
     alert_groups = fetch_alert_groups_from_html(page_html, final_url)
     return {
         "url": final_url,
@@ -753,8 +795,9 @@ def summarize_doc_page(url: str) -> dict[str, Any]:
         "name": h1 or title,
         "description": meta_description or (paragraphs[0] if paragraphs else ""),
         "paragraphs": paragraphs,
-        "alert_group_count": len(alert_groups),
-        "alerts_count": sum(group.get("alert_count", 0) for group in alert_groups),
+        "alerts_status": "read" if has_alerts_component else "unknown",
+        "alert_group_count": len(alert_groups) if has_alerts_component else None,
+        "alerts_count": sum(group.get("alert_count", 0) for group in alert_groups) if has_alerts_component else None,
         "alert_groups": alert_groups,
     }
 
@@ -855,8 +898,10 @@ def cmd_alerts(args: argparse.Namespace) -> None:
         regions = fetch_alert_regions()
         data = {
             "source": "Department of Conservation alerts index",
+            "source_url": ALERTS_INDEX,
+            "retrieved_at": utc_now(),
             "count": len(regions),
-            "returned": min(len(regions), args.limit),
+            "returned": len(regions[: args.limit]),
             "regions": regions[: args.limit],
             "note": "Pass --region <slug> to fetch current alert groups for a region.",
             "elapsed_ms": round((time.perf_counter() - started) * 1000),
@@ -865,8 +910,11 @@ def cmd_alerts(args: argparse.Namespace) -> None:
         return
     region = resolve_region(args.region)
     page_html, final_url = request_text(region["url"])
+    if f"/{region['slug']}/alerts" not in final_url.lower():
+        die(f"DOC redirected the {region['name']} alerts page to {final_url}, so its alerts were not read", code=EXIT_SCHEMA_FAILURE)
     groups = fetch_alert_groups_from_html(page_html, final_url, require_components=True)
     total_groups = len(groups)
+    total_alerts = sum(group["alert_count"] for group in groups)
     groups = groups[: args.limit]
     data = {
         "source": "Department of Conservation current alerts",
@@ -875,6 +923,9 @@ def cmd_alerts(args: argparse.Namespace) -> None:
         "total_groups": total_groups,
         "returned_groups": len(groups),
         "alerts_count": sum(group.get("alert_count", 0) for group in groups),
+        "total_alerts": total_alerts,
+        "truncated": len(groups) < total_groups,
+        "retrieved_at": utc_now(),
         "groups": groups,
         "elapsed_ms": round((time.perf_counter() - started) * 1000),
     }
@@ -962,7 +1013,11 @@ def print_alert_regions(data: dict[str, Any]) -> None:
 def print_alerts(data: dict[str, Any]) -> None:
     region = data.get("region") or {}
     print(f"{region.get('title') or region.get('name')}: {data.get('returned_groups')} of {data.get('total_groups')} alert groups")
-    print(f"{data.get('alerts_count')} alerts returned ({data.get('elapsed_ms')} ms)")
+    print(f"{data.get('alerts_count')} of {data.get('total_alerts')} alerts returned ({data.get('elapsed_ms')} ms)")
+    if data.get("truncated"):
+        print("WARNING: some alerts are not shown; run again without --limit")
+    if not data.get("total_alerts"):
+        print("DOC's alerts page loaded and lists none for this region. Conditions can still be unsafe.")
     print()
     for group in data.get("groups") or []:
         print(group.get("name"))
@@ -973,7 +1028,7 @@ def print_alerts(data: dict[str, Any]) -> None:
             suffix = f" ({date})" if date else ""
             print(f"  - {alert.get('summary')}{suffix}")
             if alert.get("description"):
-                print(f"    {truncate(alert.get('description'), 180)}")
+                print(f"    {alert.get('description')}")
 
 
 def print_track(data: dict[str, Any]) -> None:
@@ -986,7 +1041,10 @@ def print_track(data: dict[str, Any]) -> None:
     if description:
         print()
         print(truncate(description, 300))
-    if page:
+    if not page or page.get("alerts_status") != "read":
+        print()
+        print("Alerts: UNKNOWN. No alerts section was found for this place, which does not mean there are none; run `alerts --region REGION`.")
+    else:
         print()
         print(f"Alerts: {page.get('alerts_count', 0)} across {page.get('alert_group_count', 0)} group(s)")
         for group in page.get("alert_groups") or []:
@@ -1033,7 +1091,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     alerts = sub.add_parser("alerts", help="current DOC alert regions or region alert groups")
     alerts.add_argument("--region", help="DOC alerts region slug/name, e.g. fiordland or canterbury")
-    alerts.add_argument("--limit", type=int, default=20, help="maximum regions or alert groups to return")
+    alerts.add_argument("--limit", type=int, help="maximum regions or alert groups to return (default: all)")
     add_json(alerts)
     alerts.set_defaults(func=cmd_alerts)
 
@@ -1042,17 +1100,73 @@ def build_parser() -> argparse.ArgumentParser:
     add_json(track)
     track.set_defaults(func=cmd_track)
 
+    places = sub.add_parser("places", help="every DOC hut, campsite and track, by name or distance")
+    places.add_argument("--type", choices=("hut", "campsite", "track", "all"), default="all", help="kind of place (default: all)")
+    places.add_argument("--query", help="words in the place name")
+    add_near(places)
+    places.add_argument("--dogs", action="store_true", help="only campsites and tracks whose rule allows dogs in some way")
+    places.add_argument("--open", action="store_true", help="only places DOC flags as open")
+    places.add_argument("--limit", type=int, default=30, help="maximum places to return")
+    add_json(places)
+    places.set_defaults(func=cmd_layer, layer_command=doc_layers.places, printer=doc_layers.print_places)
+
+    pesticides = sub.add_parser("pesticides", help="poison operations (1080 and others) on DOC land: laid, planned, proposed")
+    add_near(pesticides)
+    pesticides.add_argument("--query", help="words in the operation name")
+    pesticides.add_argument("--status", choices=("laid", "planned", "proposed", "all"), default="all", help="default: all")
+    pesticides.add_argument("--pesticide", help="poison or trade name, for example 1080, brodifacoum, Feratox")
+    pesticides.add_argument("--limit", type=int, default=100, help="maximum blocks to return")
+    add_json(pesticides)
+    pesticides.set_defaults(func=cmd_layer, layer_command=doc_layers.pesticides, printer=doc_layers.print_pesticides)
+
+    hunting = sub.add_parser("hunting", help="DOC recreational hunting areas, by name or distance")
+    hunting.add_argument("--query", help="words in the hunting area name")
+    add_near(hunting)
+    hunting.add_argument("--status", choices=("permitted", "restricted", "prohibited"))
+    hunting.add_argument("--limit", type=int, default=30, help="maximum areas to return")
+    add_json(hunting)
+    hunting.set_defaults(func=cmd_layer, layer_command=doc_layers.hunting, printer=doc_layers.print_hunting)
+
     return parser
+
+
+def add_near(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--near", metavar="LAT,LON", help="WGS84 point, for example --near=-37.04,175.71")
+    parser.add_argument("--radius-km", type=float, help="search distance around --near (default 10, maximum 100)")
+
+
+def cmd_layer(args: argparse.Namespace) -> None:
+    try:
+        data = args.layer_command(args)
+    except doc_layers.LayerError as exc:
+        die(str(exc), code=exc.code)
+    emit(data, args.json, args.printer)
+
+
+def join_near(argv: list[str]) -> list[str]:
+    """Let `--near -37.0,175.7` work; argparse reads a leading minus as a flag."""
+    out: list[str] = []
+    for item in argv:
+        if out and out[-1] == "--near":
+            out[-1] = f"--near={item}"
+        else:
+            out.append(item)
+    return out
 
 
 def main(argv: list[str] | None = None) -> None:
     parser = build_parser()
-    args = parser.parse_args(argv)
+    args = parser.parse_args(join_near(sys.argv[1:] if argv is None else argv))
+    global JSON_ERRORS
+    JSON_ERRORS = bool(getattr(args, "json", False))
     if getattr(args, "limit", 1) is not None and getattr(args, "limit", 1) < 1:
         die("--limit must be at least 1")
     if getattr(args, "nights", None) is not None and args.nights < 1:
         die("--nights must be at least 1")
-    args.func(args)
+    try:
+        args.func(args)
+    finally:
+        JSON_ERRORS = False
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 Authentication: none
 
-Last verified: 2026-10-08
+Last verified: 2026-12-22
 
 Verified 8 October 2026. Exact source URLs were found through
 `nz-data-catalogue search outage`, `search watercare faults`, `search rail closure`
@@ -85,6 +85,9 @@ read, so geometry and affected count stay `null`.
 
 ### Rail PDF calendar
 
+On 22 December 2026 the PDF returned HTTP 404 and no replacement was linked from
+KiwiRail's pages. Auckland Transport lists closures at <https://at.govt.nz/RailClosures>.
+
 The verified one-page PDF is labelled “2026 Rail Closures” but contains January,
 February, March, April and May only, dated 2/02/2026. The PDF explains that dates
 can change and concern AT metro services; freight may retain partial access.
@@ -105,6 +108,32 @@ or line extents to infer. `latest_data` is the calendar's printed publication
 date, not its PDF file metadata or today's date. Coverage travels in `meta` even
 for empty date filters. Inspect AT's [train line status](https://at.govt.nz/bus-train-ferry/train-services/train-line-status)
 for passenger service details; the adapter does not fetch AT.
+
+## Lines-company power feeds
+
+Checked 22 December 2026. All answer without a key.
+
+| Company | Endpoint | Shape and traps |
+|---|---|---|
+| Waipā Networks | <https://outages.waipanetworks.co.nz/cap/feed.xml> | Atom list of CAP 1.2 alerts, one request each, at most 25. `end` is the "Estimated restoration" time in the text. `expires` is not an end: before the work it is 6 hours after that time, and once the work starts it moves to an hour after each request. Every planned `onset` seen was midnight. |
+| Alpine Energy | <https://outages.alpineenergy.co.nz/cap/feed.xml> | Same system. No notices when checked. |
+| MainPower | <https://outages.mainpower.co.nz/jobs?source=pcc&view=external> | JSON sent as text/html. Times are NZ local `dd/mm/yyyy hh:mm`, or `TBA`. Work under way is in both lists, so a planned job missing from `current_outages` is not reported as current. |
+| EA Networks | <https://outages-eanetworks-co-nz.vercel.app/api/get-outages?tab=current> and `planned` | Times are UTC with no zone. `outagesCount` does not match the list, so it is ignored. |
+| Northpower | <https://outages.northpower.nz/> | JSON in the page's `home` Livewire snapshot. Fault counts must match the list. The page also carries a map key, which the skill does not use. |
+| Firstlight Network | <https://firstlightnetwork.co.nz/tell-me-about/outages> | HTML table with one blank row dated 1970. The three region totals must match the rows. |
+| Network Waitaki (<https://www.networkwaitaki.co.nz/>) | `Outage_Area_Creator_Public_View` layer on `services8.arcgis.com` | Draft rows and customer connection numbers (`ICP_List`) are never requested. One unplanned row ever, against 730 planned. |
+| Electra | <https://electra.co.nz/wp-json/public/v1/outages> | HTTP 403 outside NZ. Customer counts can be `1-10`. |
+| Network Tasman | <https://networktasman.co.nz/outages.json> | NZ local times. HTTP 403 from some overseas networks. |
+
+robots.txt: Waipā and Alpine name and allow AI agents. Northpower, Electra and
+Network Tasman allow general access; the last two block AI training crawlers.
+Firstlight bars `/admin` only. MainPower and EA Networks have none. Only Northpower
+(<https://northpower.com/terms-of-use>) states reuse terms: non-commercial,
+informational use with acknowledgement.
+
+Not readable: Horizon Networks, Westpower and The Lines Company refuse automated
+access. Marlborough Lines' map did not answer. Centralines and Buller publish no
+rows, and Scanpower's page with an outage showing has not been seen.
 
 ## Explicitly skipped sources
 

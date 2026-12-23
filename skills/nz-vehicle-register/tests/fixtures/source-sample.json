@@ -1,0 +1,323 @@
+{
+ "fixture": "Trimmed real ArcGIS item, service and layer descriptions. No register rows: test rows are synthetic.",
+ "captured_at": "2026-12-22T02:53:01Z",
+ "licence": "CC BY 4.0",
+ "contains_live_credentials": false,
+ "contains_personal_data": false,
+ "datasets": {
+  "register": {
+   "item": {
+    "id": "7b4df667d5014f1a93e6050b31d18407",
+    "title": "Motor Vehicle Register",
+    "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/MVR_Mar26/FeatureServer"
+   },
+   "service": {
+    "layers": [],
+    "tables": [
+     {
+      "id": 0,
+      "name": "MVR_Mar26"
+     }
+    ]
+   },
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1796904839081
+    },
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "ALTERNATIVE_MOTIVE_POWER"
+     },
+     {
+      "name": "BASIC_COLOUR"
+     },
+     {
+      "name": "BODY_TYPE"
+     },
+     {
+      "name": "CC_RATING"
+     },
+     {
+      "name": "CHASSIS7"
+     },
+     {
+      "name": "CLASS"
+     },
+     {
+      "name": "ENGINE_NUMBER"
+     },
+     {
+      "name": "FIRST_NZ_REGISTRATION_YEAR"
+     },
+     {
+      "name": "FIRST_NZ_REGISTRATION_MONTH"
+     },
+     {
+      "name": "GROSS_VEHICLE_MASS"
+     },
+     {
+      "name": "HEIGHT"
+     },
+     {
+      "name": "IMPORT_STATUS"
+     },
+     {
+      "name": "INDUSTRY_CLASS"
+     },
+     {
+      "name": "INDUSTRY_MODEL_CODE"
+     },
+     {
+      "name": "MAKE"
+     },
+     {
+      "name": "MODEL"
+     },
+     {
+      "name": "MOTIVE_POWER"
+     },
+     {
+      "name": "MVMA_MODEL_CODE"
+     },
+     {
+      "name": "NUMBER_OF_AXLES"
+     },
+     {
+      "name": "NUMBER_OF_SEATS"
+     },
+     {
+      "name": "NZ_ASSEMBLED"
+     },
+     {
+      "name": "ORIGINAL_COUNTRY"
+     },
+     {
+      "name": "POWER_RATING"
+     },
+     {
+      "name": "PREVIOUS_COUNTRY"
+     },
+     {
+      "name": "ROAD_TRANSPORT_CODE"
+     },
+     {
+      "name": "SUBMODEL"
+     },
+     {
+      "name": "TLA"
+     },
+     {
+      "name": "POSTCODE"
+     },
+     {
+      "name": "TRANSMISSION_TYPE"
+     },
+     {
+      "name": "VDAM_WEIGHT"
+     },
+     {
+      "name": "VEHICLE_TYPE"
+     },
+     {
+      "name": "VEHICLE_USAGE"
+     },
+     {
+      "name": "VEHICLE_YEAR"
+     },
+     {
+      "name": "VIN11"
+     },
+     {
+      "name": "WIDTH"
+     },
+     {
+      "name": "SYNTHETIC_GREENHOUSE_GAS"
+     },
+     {
+      "name": "FC_COMBINED"
+     },
+     {
+      "name": "FC_URBAN"
+     },
+     {
+      "name": "FC_EXTRA_URBAN"
+     }
+    ]
+   }
+  },
+  "ruc": {
+   "item": {
+    "id": "8a0e6bca43514c9eb0155cdbf4bc18ab",
+    "title": " Road User Charges - Monthly Summary",
+    "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/RUCOpenDatammyyyy/FeatureServer"
+   },
+   "service": {
+    "layers": [],
+    "tables": [
+     {
+      "id": 11,
+      "name": "Road User Charges Summary"
+     }
+    ]
+   },
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1796274872212
+    },
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "rucYear"
+     },
+     {
+      "name": "rucMonth"
+     },
+     {
+      "name": "region"
+     },
+     {
+      "name": "territorialAuthority"
+     },
+     {
+      "name": "ccGroupingVehicle"
+     },
+     {
+      "name": "vehicleClass"
+     },
+     {
+      "name": "motivePower"
+     },
+     {
+      "name": "vehicleType"
+     },
+     {
+      "name": "vehicleUsage"
+     },
+     {
+      "name": "rucWeightGroup"
+     },
+     {
+      "name": "licenceType"
+     },
+     {
+      "name": "rucVehicleType"
+     },
+     {
+      "name": "vehicleTypeCategory"
+     },
+     {
+      "name": "vehicleTypeDescription"
+     },
+     {
+      "name": "rucLicencesPurchased"
+     },
+     {
+      "name": "totalKmPurchased"
+     },
+     {
+      "name": "totalAmountPurchased"
+     }
+    ]
+   }
+  },
+  "licences": {
+   "item": {
+    "id": "1df7058b09674aa6b8c65650a1fe057b",
+    "title": "Driver Licence Holders",
+    "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/Driver_Licence_Holders/FeatureServer"
+   },
+   "service": {
+    "layers": [],
+    "tables": [
+     {
+      "id": 6,
+      "name": "DriverLicenseHolders20260720"
+     }
+    ]
+   },
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1784522511563
+    },
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "region"
+     },
+     {
+      "name": "licenceClass"
+     },
+     {
+      "name": "licenceStage"
+     },
+     {
+      "name": "ageGroup"
+     },
+     {
+      "name": "licenceCount"
+     },
+     {
+      "name": "financialYear"
+     }
+    ]
+   }
+  },
+  "pass-rates": {
+   "item": {
+    "id": "2fad14e7f21f436f97daf6aa427f2bc0",
+    "title": "Driver licence pass rates dataset",
+    "url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/Driver_licence_pass_rates_dataset/FeatureServer"
+   },
+   "service": {
+    "layers": [],
+    "tables": [
+     {
+      "id": 2,
+      "name": "DLPRFeb2026"
+     }
+    ]
+   },
+   "layer": {
+    "editingInfo": {
+     "dataLastEditDate": 1771495166346
+    },
+    "fields": [
+     {
+      "name": "OBJECTID"
+     },
+     {
+      "name": "testYear"
+     },
+     {
+      "name": "region"
+     },
+     {
+      "name": "testType"
+     },
+     {
+      "name": "ageGroup"
+     },
+     {
+      "name": "testCount"
+     },
+     {
+      "name": "passCount"
+     },
+     {
+      "name": "failCount"
+     },
+     {
+      "name": "passRate"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -259,6 +259,18 @@ def test_stats():
 results.append(test("stats returns decile distribution", test_stats))
 
 
+def test_point():
+    result = run(["point", "--lat", "-36.8716", "--lon", "174.7746", "--json"])
+    if result.returncode != 0:
+        print(f"  stderr: {result.stderr[:200]}")
+        return False
+    areas = {a["level"]: a for a in json.loads(result.stdout)["areas"]}
+    return areas["SA1"]["code"] == "7005557" and areas["SA2"]["name"] == "Newmarket" and areas["SA2"]["decile"] == 7
+
+
+results.append(test("live point names its SA1 and SA2", test_point))
+
+
 def test_bad_code():
     result = run(["sa1", "--code", "abc"])
     if result.returncode == 0:

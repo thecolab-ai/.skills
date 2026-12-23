@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import datetime as dt
 import importlib.util
+import io
+import json
 import sys
 from pathlib import Path
 
@@ -31,7 +35,7 @@ def assert_raises(exc_type, fn, label: str) -> Exception:
 
 
 def fixture_checks() -> None:
-    # 1. fetch_json must pass expect_json=True and allowed_hosts to nzfetch
+    # 1. fetch_json must ask for JSON, pass allowed_hosts, and not let nzfetch call any web page a block
     seen: list[dict] = []
     original_fetch = nzfetch.fetch_bytes
 
@@ -46,7 +50,7 @@ def fixture_checks() -> None:
         nzfetch.fetch_bytes = original_fetch
 
     assert len(seen) == 1
-    assert seen[0].get("expect_json") is True, f"fetch_json must set expect_json=True, got {seen[0]}"
+    assert seen[0].get("expect_json") is False and seen[0]["accept"] == "application/json", seen[0]
     allowed = seen[0].get("allowed_hosts")
     assert allowed and "onzpr.mpi.govt.nz" in allowed and "piersearch.mpi.govt.nz" in allowed, f"missing allowed_hosts: {allowed!r}"
 
@@ -141,6 +145,80 @@ def fixture_checks() -> None:
         cli.fetch_text = original_fetch_text
 
 
+def restriction_checks() -> None:
+    layer = json.loads((FIXTURES / "aquatic-restrictions.json").read_text(encoding="utf-8"))
+    recent = int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000)
+
+    def run(argv, features=None, edited=recent, error=None, cut_index=False):
+        features = layer["features"] if features is None else features
+
+        def fake(url, **_kwargs):
+            if error:
+                raise error
+            if "/query?" not in url:
+                return json.dumps({"editingInfo": {"dataLastEditDate": edited}}).encode(), "application/json", url
+            rows = [] if "geometry=174.79" in url else features
+            extra = {"exceededTransferLimit": True} if cut_index and "outFields=Species" in url else {}
+            return json.dumps({"features": rows, **extra}).encode(), "application/json", url
+
+        original, nzfetch.fetch_bytes = nzfetch.fetch_bytes, fake
+        original_argv, sys.argv = sys.argv, ["cli.py", "restrictions", *argv, "--json"]
+        out = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                cli.main()
+            code = 0
+        except SystemExit as exc:
+            code = exc.code
+        finally:
+            nzfetch.fetch_bytes, sys.argv = original, original_argv
+        return code, json.loads(out.getvalue())
+
+    code, data = run([])
+    areas = {a["area"]: a for a in data["results"]}
+    assert code == 0 and len(areas) == 4, data
+    clam = areas["Waikato River controlled area"]
+    assert clam["effective_from"] == "2023-11-24" and "Check, Clean, Dry" in clam["rules"], clam
+    # One source row wraps the notice address in a browser add-on's address.
+    assert areas["Hauturu Zone"]["notice_url"].startswith("https://www.mpi.govt.nz/"), areas["Hauturu Zone"]
+    assert areas["Aotea - Great Barrier - Anchoring Zone"]["is_exemption_area"] is True
+    assert not any("STALE" in w for w in data["meta"]["warnings"])
+
+    code, data = run([], edited=recent - 400 * 86400000)
+    assert data["meta"]["warnings"][0].startswith("STALE"), data["meta"]["warnings"]
+    code, data = run(["--species", "gold clam"])
+    assert {a["species"] for a in data["results"]} == {"Corbicula fluminea", "Various"}, data["results"]
+
+    # An empty answer must never read as "no restriction applies".
+    code, data = run(["--point", "-41.29,174.79"])
+    assert code == 0 and data["status"] == "none_listed" and data["results"] == []
+    assert "does NOT mean no restriction applies" in data["meta"]["finding_meaning"]
+    code, data = run(["--point", "-41.29,174.79", "--species", "clam"], features=layer["features"])
+    assert code == 2, data  # 'clam' alone is not a name in the layer or a known alias
+
+    renamed = json.loads(json.dumps(layer["features"]).replace("Restriction_Activities", "Rules"))
+    for argv, kwargs, expected in (
+        (["--species", "rats"], {}, 2),
+        (["--point", "174.79,-41.29"], {}, 2),
+        (["--point", "x"], {}, 2),
+        (["--radius-km", "5"], {}, 2),
+        ([], {"features": []}, 6),
+        # No species list came back, so "caulerpa" is unchecked, not unknown.
+        (["--point", "-41.29,174.79", "--species", "caulerpa"], {"features": []}, 6),
+        # A species list cut short cannot show that a name is missing from it.
+        (["--point", "-41.29,174.79", "--species", "rats"], {"cut_index": True}, 6),
+        (["--point", "-41.29,174.79", "--species", "rats"], {}, 2),
+        ([], {"features": renamed}, 6),
+        ([], {"edited": None}, 6),
+        ([], {"error": nzfetch.Blocked("403")}, 4),
+        ([], {"error": nzfetch.FetchError("HTTP 503")}, 5),
+    ):
+        code, data = run(argv, **kwargs)
+        assert code == expected and data["error"]["code"] == expected and data["results"] == [], (argv, kwargs, code, data)
+    print("[PASS] biosecurity-nz aquatic restriction checks")
+
+
 if __name__ == "__main__":
     fixture_checks()
+    restriction_checks()
     raise SystemExit(run_contract_test(SKILL))

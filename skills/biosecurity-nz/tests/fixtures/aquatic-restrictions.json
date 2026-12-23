@@ -1,0 +1,64 @@
+{
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 4,
+    "Species": "Corbicula fluminea",
+    "Restriction_AreaName": "Waikato River controlled area",
+    "Restriction_Environment": "Freshwater",
+    "Restriction_Type": "Controlled Area Notice",
+    "Restriction_EffectiveDate": 1700823540000,
+    "Restriction_Activities": "You must undertake the relevant Check, Clean, Dry process for recreational craft (except for wake boats) or equipment, or fishing or other kai gathering equipment that has been used within the controlled area from 11:59 pm on 24 November 2023 onwards before moving  into any freshwater or brackish water environment outside of the controlled area. You must not move a wakeboat (a water ski boat with ballast) used in the controlled area from that same date. ",
+    "Restriction_AreaDescription": null,
+    "Restriction_URL": "https://www.mpi.govt.nz/biosecurity/exotic-pests-and-diseases-in-new-zealand/active-biosecurity-responses-to-pests-and-diseases/exotic-freshwater-clams-corbicula/",
+    "Restriction_Source": "Biosecurity New Zealand",
+    "DisplayStyle": "Freshwater"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 24,
+    "Species": "Exotic Caulerpa",
+    "Restriction_AreaName": "Aotea - Great Barrier - Anchoring Zone",
+    "Restriction_Environment": "Marine",
+    "Restriction_Type": "Controlled Area Notice",
+    "Restriction_EffectiveDate": 1729853940000,
+    "Restriction_Activities": "Anchoring is allowed and no permit is required.",
+    "Restriction_AreaDescription": "Port Fitzroy",
+    "Restriction_URL": "https://www.mpi.govt.nz/biosecurity/exotic-pests-and-diseases-in-new-zealand/active-biosecurity-responses-to-pests-and-diseases/exotic-caulerpa-seaweeds-caulerpa-brachypus-and-caulerpa-parvifolia-in-new-zealand/",
+    "Restriction_Source": "Biosecurity New Zealand",
+    "DisplayStyle": "Exemption marine areas "
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 40,
+    "Species": "Various",
+    "Restriction_AreaName": "Fiordland Marine Area",
+    "Restriction_Environment": "Marine",
+    "Restriction_Type": "Regional Pest Management Plan",
+    "Restriction_EffectiveDate": 1491307200000,
+    "Restriction_Activities": "You are required to hold a Clean Vessel Pass and comply with the clean vessel, clean gear and residual seawater standards before entering your vessel within one nautical mile of the landward boundary of the Fiordland Marine Area. You must keep records of the actions taken to meet those standards. Note as of July 2024, undaria is established at locations within Bowen Channel and Acheron Passage and a prohibition to harbouring undaria applies under the Southland Regional Pest Management Plan(2019)",
+    "Restriction_AreaDescription": null,
+    "Restriction_URL": "https://www.es.govt.nz/environment/biosecurity-and-biodiversity/marine-biosecurity/fiordland-marine-pathway-plan",
+    "Restriction_Source": "Environment Southland",
+    "DisplayStyle": "Special areas"
+   }
+  },
+  {
+   "attributes": {
+    "OBJECTID": 42,
+    "Species": "Exotic Caulerpa",
+    "Restriction_AreaName": "Hauturu Zone",
+    "Restriction_Environment": "Marine",
+    "Restriction_Type": "Controlled Area Notice",
+    "Restriction_EffectiveDate": 1751457600000,
+    "Restriction_Activities": "Restrictions on removing sea organisms from the Hauturu Zone and moving sea organisms within the Hauturu Zone ",
+    "Restriction_AreaDescription": null,
+    "Restriction_URL": "chrome-extension://efaidnbmnnnibpcajpcglclefindmkaj/https://www.mpi.govt.nz/dmsdocument/70170-Controlled-Area-Notice-Exotic-Caulerpa-Hauturu-2025/",
+    "Restriction_Source": "Biosecurity New Zealand",
+    "DisplayStyle": "Marine"
+   }
+  }
+ ]
+}

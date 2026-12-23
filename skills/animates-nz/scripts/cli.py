@@ -373,7 +373,7 @@ def search(query: str, limit: int, timeout: int) -> dict[str, Any]:
             except CliError as exc:
                 warnings.append(f"product {product_id}: {exc}")
         if not products:
-            raise CliError("search returned IDs but no product detail pages could be parsed")
+            raise CliError(f"search returned IDs but no product detail page could be read: {warnings[0]}")
     else:
         # Since 30 Oct 2026 the storefront's Magento quick search has answered every
         # query with total_count 0 while product pages still work. Fall back to the
@@ -393,7 +393,7 @@ def search(query: str, limit: int, timeout: int) -> dict[str, Any]:
             except CliError as exc:
                 warnings.append(f"product {url}: {exc}")
         if matches and not products:
-            raise CliError("sitemap matched products but no product detail pages could be parsed")
+            raise CliError(f"sitemap matched products but no product detail page could be read: {warnings[-1]}")
         warnings.append(f"sitemap scan read {scanned} product entr{'y' if scanned == 1 else 'ies'} and matched {len(matches)}")
     return {
         "retailer": "Animates NZ",

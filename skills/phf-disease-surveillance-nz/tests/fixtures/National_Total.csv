@@ -1,0 +1,16 @@
+Disease,Report Year,Case Count,"Case rate per 100,000"
+Hepatitis A,2023,34,0.7
+Tetanus,2023,1,suppressed
+Hepatitis B,2023,19,0.4
+Measles,2023,14,0.3
+Pertussis,2023,141,2.7
+Hepatitis A,2024,68,1.3
+Tetanus,2024,2,suppressed
+Hepatitis B,2024,12,0.2
+Measles,2024,1,suppressed
+Pertussis,2024,1745,33
+Hepatitis A,2025,65,1.2
+Measles,2025,58,1.1
+Tetanus,2025,0,0
+Hepatitis B,2025,15,0.3
+Pertussis,2025,2678,50.3

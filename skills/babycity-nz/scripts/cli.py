@@ -218,13 +218,24 @@ def parse_search_page(html: str, limit: int) -> list[dict[str, Any]]:
             "price_min": price,
             "price_max": price,
             "compare_at_price_min": None,
-            "available": True,
+            "available": None,  # search cards carry no stock state
             "image": image_url,
             "template_id": template_id,
         })
     if not products:
         raise SchemaError("unexpected search page shape")
     return products
+
+
+def switched_off(tag: str) -> bool:
+    """Is this button or link disabled? Odoo uses the attribute on buttons, and a class or aria-disabled on links."""
+    classes = re.search(r"""\sclass=(["'])(.*?)\1""", tag, re.DOTALL)
+    names = re.sub(r"""(["']).*?\1""", "", tag, flags=re.DOTALL)
+    return bool(
+        re.search(r"\sdisabled(?=[\s=/>])", names, re.I)
+        or re.search(r"""\saria-disabled=["']?true\b""", tag, re.I)
+        or (classes and "disabled" in classes.group(2).split())
+    )
 
 
 def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any]:
@@ -255,7 +266,12 @@ def parse_product_page(html: str, requested_handle: str | None) -> dict[str, Any
             image_urls.append(src)
     if not image_urls:
         image_urls = []
-    available = "Add to Cart" in html and "disabled" not in html.lower()
+    # The page footer always holds an "Add to Cart" bar, so only the main control counts.
+    # It shows the item can be ordered; the page does not publish a stock level.
+    # Without that control the page still does not say "sold out", so stock is unknown.
+    # A control that is switched off means it cannot be ordered now.
+    control = re.search(r'<(?:a|button)\b[^>]*\bid="add_to_cart"[^>]*>', html)
+    available = None if control is None else not switched_off(control.group(0))
     canonical_match = re.search(r'rel="canonical" href="([^"]+)"', html)
     if canonical_match:
         canonical_url = html_lib.unescape(canonical_match.group(1)).strip()
@@ -346,7 +362,7 @@ def normalize_variant(raw: dict[str, Any]) -> dict[str, Any]:
         "sku": raw.get("sku") or "",
         "price": amount(raw.get("price")),
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "options": [raw.get(key) for key in ("option1", "option2", "option3") if raw.get(key) is not None],
     }
@@ -371,7 +387,7 @@ def normalize_detail(raw: dict[str, Any]) -> dict[str, Any]:
         "product_type": raw.get("type") or "",
         "price": product_price,
         "compare_at_price": amount(raw.get("compare_at_price")),
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "variants": variants,
         "images": images,
@@ -395,7 +411,7 @@ def normalize_search(raw: dict[str, Any]) -> dict[str, Any]:
         "price_min": price_min,
         "price_max": amount(raw.get("price_max", raw.get("price"))),
         "compare_at_price_min": compare_at if compare_at and compare_at > 0 else None,
-        "available_online": bool(raw.get("available")),
+        "available_online": raw.get("available") if isinstance(raw.get("available"), bool) else None,
         "availability_scope": AVAILABILITY_SCOPE,
         "image_url": raw.get("image"),
     }
@@ -517,7 +533,7 @@ def emit(payload: dict[str, Any], json_output: bool) -> None:
                 if high is None or low == high
                 else f"NZ${low:.2f}–{high:.2f}"
             )
-            status = "available online" if item["available_online"] else "unavailable online"
+            status = {True: "available online", False: "unavailable online"}.get(item["available_online"], "stock not shown in search")
             print(f"- {item['title']} — {price}; {status}\n  {item['url']}")
     elif "product" in payload:
         item = payload["product"]

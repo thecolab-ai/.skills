@@ -20,11 +20,18 @@ def run(args: list[str], timeout: int = 120) -> subprocess.CompletedProcess:
     )
 
 
-def test(name: str, fn) -> bool:
+class Skip(str):
+    """Why a live check could not run."""
+
+
+def test(name: str, fn) -> bool | None:
+    """True for a pass, False for a failure, None for a skip, which is never reported as a pass."""
     try:
         ok = fn()
-        status = "PASS" if ok else "FAIL"
-        print(f"[{status}] {name}")
+        if isinstance(ok, Skip):
+            print(f"[SKIP] {name}: {ok}")
+            return None
+        print(f"[{'PASS' if ok else 'FAIL'}] {name}")
         return bool(ok)
     except Exception as exc:
         print(f"[FAIL] {name}")
@@ -32,15 +39,15 @@ def test(name: str, fn) -> bool:
         return False
 
 
-def upstream_unavailable(process: subprocess.CompletedProcess) -> bool:
-    if process.returncode != 2:
-        return False
-    text = process.stdout.strip() or process.stderr.strip()
+def skip_reason(process: subprocess.CompletedProcess) -> str | None:
+    """The CLI's own error when the source was unreachable, else None."""
     try:
-        payload = json.loads(text)
+        payload = json.loads(process.stdout)
     except json.JSONDecodeError:
-        return False
-    return payload.get("error") == "upstream_unavailable"
+        return None
+    if process.returncode in {4, 5} and payload.get("error") in {"blocked", "upstream_unavailable"} and payload.get("message"):
+        return f"{payload['error']}: {payload['message']}"
+    return None
 
 
 def is_json(process: subprocess.CompletedProcess) -> dict:
@@ -53,66 +60,73 @@ def test_help() -> bool:
     return result.returncode == 0 and "market-rent" in result.stdout
 
 
-def test_datasets() -> bool:
+def test_datasets() -> bool | Skip:
     result = run(["datasets", "--limit", "5", "--json"], timeout=120)
-    if upstream_unavailable(result):
-        print("  [SKIP] upstream unavailable")
-        return True
+    if reason := skip_reason(result):
+        return Skip(reason)
     if result.returncode != 0:
+        print(result.stdout)
         print(result.stderr)
         return False
     data = is_json(result)
-    return data.get("kind") == "tenancy_bond_datasets" and isinstance(data.get("tenancy_asset_datasets"), list)
+    if data.get("kind") != "tenancy_bond_datasets" or len(data["tenancy_asset_datasets"]) < 3:
+        return False
+    if data.get("complete") is True:
+        return isinstance(data.get("ckan_count"), int)
+    # Tenancy answered but data.govt.nz did not: an outage is a skip, a changed reply is a failure.
+    problem = data.get("ckan_error") or {}
+    if problem.get("error") in {"blocked", "upstream_unavailable"}:
+        return Skip(f"data.govt.nz {problem['error']}: {problem.get('message')}")
+    print(f"data.govt.nz: {problem.get('message') or 'incomplete answer without a reason'}")
+    return False
 
 
-def test_areas() -> bool:
+def test_areas() -> bool | Skip:
     result = run(["areas", "--query", "Auckland", "--limit", "5", "--json"], timeout=120)
-    if upstream_unavailable(result):
-        print("  [SKIP] upstream unavailable")
-        return True
+    if reason := skip_reason(result):
+        return Skip(reason)
     if result.returncode != 0:
+        print(result.stdout)
         print(result.stderr)
         return False
     data = is_json(result)
-    return data.get("kind") == "tenancy_market_rent_areas" and isinstance(data.get("areas"), list)
+    return data.get("kind") == "tenancy_market_rent_areas" and len(data["areas"]) == 5
 
 
-def test_bonds() -> bool:
+def test_bonds() -> bool | Skip:
     result = run(["bonds", "--from", "2026-01", "--to", "2026-06", "--json"], timeout=120)
-    if upstream_unavailable(result):
-        print("  [SKIP] upstream unavailable")
-        return True
+    if reason := skip_reason(result):
+        return Skip(reason)
     if result.returncode != 0:
+        print(result.stdout)
         print(result.stderr)
         return False
     data = is_json(result)
-    return data.get("kind") == "tenancy_bond_series" and isinstance(data.get("records"), list)
+    return data.get("kind") == "tenancy_bond_series" and len(data["records"]) == 6
 
 
-def test_quarter_bonds() -> bool:
-    result = run(["bonds", "--scope", "quarter", "--limit", "3", "--json"], timeout=120)
-    if upstream_unavailable(result):
-        print("  [SKIP] upstream unavailable")
-        return True
+def test_quarter_bonds() -> bool | Skip:
+    result = run(["bonds", "--scope", "quarter", "--area", "Avondale", "--limit", "3", "--json"], timeout=120)
+    if reason := skip_reason(result):
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
         return False
     data = json.loads(result.stdout)
-    return data.get("scope") == "quarter" and data.get("returned", 0) > 0 and all(row.get("time_frame") for row in data.get("records", []))
+    return data.get("scope") == "quarter" and data["returned"] == 3 and all(row["time_frame"] and "Avondale" in row["location"] for row in data["records"])
 
 
-def test_market_rent() -> bool:
-    result = run(["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--period", "2025-10", "--bedrooms", "3", "--json"], timeout=120)
-    if upstream_unavailable(result):
-        print("  [SKIP] upstream unavailable")
-        return True
+def test_market_rent() -> bool | Skip:
+    result = run(["market-rent", "--city", "Auckland", "--suburb", "Avondale", "--property-type", "house", "--bedrooms", "3", "--json"], timeout=120)
+    if reason := skip_reason(result):
+        return Skip(reason)
     if result.returncode != 0:
         print(result.stdout)
         print(result.stderr)
         return False
     data = is_json(result)
-    return data.get("kind") == "tenancy_market_rent" and isinstance(data.get("records"), list)
+    return data.get("kind") == "tenancy_market_rent" and len(data["records"]) == 1 and data["records"][0]["median_rent"] > 0
 
 
 def main() -> int:
@@ -138,21 +152,20 @@ def main() -> int:
 
     tests = [
         ("--help includes market-rent", test_help),
-        ("datasets returns tenancy/CKAN data", test_datasets),
-        ("areas returns suggestion records", test_areas),
-        ("bonds returns monthly rows", test_bonds),
-        ("bonds returns quarterly rows", test_quarter_bonds),
-        ("market-rent returns records or explicit skip", test_market_rent),
+        ("live datasets returns tenancy/CKAN data", test_datasets),
+        ("live areas returns suggestion records", test_areas),
+        ("live bonds returns monthly rows", test_bonds),
+        ("live bonds returns quarterly rows", test_quarter_bonds),
+        ("live market-rent returns a median", test_market_rent),
     ]
     results = [test(name, fn) for name, fn in tests]
 
-    if all(results):
-        print("All smoke tests passed")
-        return 0
-
-    failed = results.count(False)
-    print(f"{failed} smoke test(s) failed")
-    return 1
+    failed, skipped = results.count(False), results.count(None)
+    if failed:
+        print(f"{failed} smoke test(s) failed")
+        return 1
+    print(f"{skipped} live smoke test(s) skipped" if skipped else "All smoke tests passed")
+    return 0
 
 
 if __name__ == "__main__":

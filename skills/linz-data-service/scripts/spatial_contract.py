@@ -17,20 +17,26 @@ def run_spatial_tests():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     calls = []
+    captured = ("primary-parcels", "building-outlines")
 
     def fetch(url, params=None):
         calls.append((url, copy.deepcopy(params)))
-        for dataset in module.FEATURE_LAYERS:
+        for dataset in captured:
             source = fixture["datasets"][dataset]
+            features = copy.deepcopy(source["response"]["features"])
+            for feature in features:  # the capture was trimmed of a few fields
+                feature["properties"] = {**dict.fromkeys(module.LAYER_FIELDS[dataset]), **feature["properties"]}
             if url == source["source_url"]:
-                return copy.deepcopy(source["metadata"])
+                fields = [{"name": name} for name in features[0]["properties"]]
+                return {**copy.deepcopy(source["metadata"]), "fields": fields}
             if url == source["source_url"] + "/query":
-                if params.get("returnCountOnly") == "true":
-                    return copy.deepcopy(source["count"])
-                response = copy.deepcopy(source["response"])
-                offset, size = params["resultOffset"], params["resultRecordCount"]
-                response["features"] = response["features"][offset:offset + size]
-                return response
+                ids = [feature["properties"]["OBJECTID"] for feature in features]
+                if params.get("returnIdsOnly") == "true":
+                    # The capture holds three features; stand-in IDs make up the real total.
+                    return {"objectIds": ids + [10**9 + i for i in range(source["count"]["count"] - len(ids))]}
+                wanted = {int(value) for value in params["objectIds"].split(",")}
+                return {"type": "FeatureCollection",
+                        "features": [f for f in features if f["properties"]["OBJECTID"] in wanted]}
         raise AssertionError(f"unexpected URL {url}")
 
     def run(argv, expect=0):
@@ -46,7 +52,7 @@ def run_spatial_tests():
         return json.loads(out.getvalue()) if code == 0 else err.getvalue()
 
     with patch.object(module, "arcgis_get", fetch), patch.object(module, "PAGE_SIZE", 2):
-        for dataset in module.FEATURE_LAYERS:
+        for dataset in captured:
             calls.clear()
             common = ["features", dataset, "--bbox", fixture["bbox"], "--limit", "3", "--json"]
             data = run(common + ["--format", "geojson"])
@@ -56,13 +62,33 @@ def run_spatial_tests():
             assert data["features"][0]["properties"]["publisher"] == "Toitū Te Whenua LINZ"
             assert data["licence"] == "CC BY 4.0" and data["latest_data"].endswith("Z") and data["retrieved_at"].endswith("Z")
             queries = [p for u, p in calls if u.endswith("/query")]
-            assert len(queries) == 3 and all(p["geometryType"] == "esriGeometryEnvelope" and p["inSR"] == 4326 for p in queries)
-            assert [p["resultOffset"] for p in queries if "resultOffset" in p] == [0, 2]
+            assert len(queries) == 3 and queries[0]["geometryType"] == "esriGeometryEnvelope" and queries[0]["inSR"] == 4326
+            assert [len(p["objectIds"].split(",")) for p in queries if "objectIds" in p] == [2, 1]
             normal = run(common)
             assert normal["kind"] == "features" and len(normal["records"]) == 3
+            # Regression: a refresh after the IDs were listed could swap in other parcels under the same IDs.
+            seen = []
+
+            def refreshed(url, params=None):
+                reply = fetch(url, params)
+                if "editingInfo" in reply:
+                    seen.append(url)
+                    reply["editingInfo"] = {mark: 1_790_000_000_000 + len(seen) * 1000} if mark else {}
+                return reply
+            for mark, code, text in (("dataLastEditDate", 5, "try again"), ("lastEditDate", 5, "try again"), (None, 6, "last edited")):
+                with patch.object(module, "arcgis_get", refreshed):
+                    assert text in run(common, code), mark
+            # Regression: an empty answer was given without looking for a refresh.
+            nothing = lambda source: lambda url, params=None: {"objectIds": []} if (params or {}).get("returnIdsOnly") else source(url, params)
+            mark = "dataLastEditDate"
+            with patch.object(module, "arcgis_get", nothing(refreshed)):
+                assert "try again" in run(common, 5)
+            with patch.object(module, "arcgis_get", nothing(fetch)):
+                assert run(common)["total_matching"] == 0
             print(f"[PASS] fixture LINZ {dataset} server bbox, paging, GeoJSON and provenance")
+    with patch.object(module, "arcgis_get", lambda url, params=None: {"name": url.split("/")[-3]}):
         layers = run(["feature-layers", "--json"])
-        assert len(layers["layers"]) == 3 and layers["layers"][-1]["status"] == "unsupported"
+        assert len(layers["layers"]) == len(module.FEATURE_LAYERS) + 1 and layers["layers"][-1]["status"] == "unsupported"
         assert fixture["datasets"]["directory_services"] == ["LINZ_NZ_Primary_Parcels"]
         assert "not published" in run(["features", "parcels", "--bbox", fixture["bbox"], "--json"], 7)
         print("[PASS] contract LINZ NZ Parcels cannot silently substitute primary parcels")
@@ -71,13 +97,20 @@ def run_spatial_tests():
         run(["features", "primary-parcels", "--bbox", fixture["bbox"], "--limit", "2001"], 2)
         print("[PASS] contract LINZ bounded inputs fail cleanly")
 
-    with patch.object(module.nzfetch, "fetch_json", return_value={"error": {"message": "Invalid URL", "details": []}}), contextlib.redirect_stderr(io.StringIO()):
-        try:
-            module.arcgis_get(module.MIRROR)
-            raise AssertionError("ArcGIS error was accepted")
-        except SystemExit as exc:
-            assert exc.code == 5
-    with patch.object(module, "arcgis_get", side_effect=[fixture["datasets"]["primary-parcels"]["metadata"], fixture["datasets"]["primary-parcels"]["count"], {"type": "FeatureCollection", "features": []}]):
+    # A rejected query means the mirror has changed (6); only trouble at the service is an outage (5).
+    for error, expected in (({"message": "Invalid URL", "details": []}, 6), ({"code": 400, "message": "Invalid field"}, 6), ({"code": 500}, 5)):
+        with patch.object(module.nzfetch, "fetch_json", return_value={"error": error}), contextlib.redirect_stderr(io.StringIO()):
+            try:
+                module.arcgis_get(module.MIRROR)
+                raise AssertionError("ArcGIS error was accepted")
+            except SystemExit as exc:
+                assert exc.code == expected, (error, exc.code)
+    # Regression: the same address twice can be answered from a saved copy, so the check for a refresh saw nothing.
+    with patch.object(module.nzfetch, "fetch_json", return_value={}) as asked:
+        for _ in range(2):
+            module.arcgis_get(module.MIRROR, {"f": "json"})
+        assert asked.call_args_list[0].args[0] != asked.call_args_list[1].args[0], asked.call_args_list
+    with patch.object(module, "arcgis_get", side_effect=[fetch(module.MIRROR + module.FEATURE_LAYERS["primary-parcels"]), {"objectIds": [1]}, {"type": "FeatureCollection", "features": []}]):
         run(["features", "primary-parcels", "--bbox", fixture["bbox"], "--json"], 6)
     print("[PASS] contract LINZ ArcGIS errors and missing feature pages fail explicitly")
 

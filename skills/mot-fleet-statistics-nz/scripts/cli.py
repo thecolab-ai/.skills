@@ -13,6 +13,7 @@ import sys
 import urllib.parse
 import urllib.request
 import zipfile
+import zlib
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from io import BytesIO
@@ -182,6 +183,7 @@ def blocked_payload(exc: UpstreamBlocked, *, kind: str) -> dict[str, Any]:
         "source_url": exc.source_url,
         "message": str(exc),
         "note": "The source is public but blocked this HTTP client; use the source_url in a browser or pass --url file:///path/to/NZVehicleFleet_2024.xlsx.",
+        "current_fleet": "For current counts by fuel, make, year or council, use the nz-vehicle-register skill.",
     }
 
 
@@ -200,7 +202,7 @@ def shared_strings(zf: zipfile.ZipFile, source_url: str = "") -> list[str]:
         return []
     try:
         root = ET.fromstring(zf.read("xl/sharedStrings.xml"))
-    except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+    except (KeyError, ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise SkillError(f"corrupt XLSX sharedStrings.xml: {exc}", code="invalid_xlsx", source_url=source_url) from exc
     return ["".join(t.text or "" for t in si.iter("{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")) for si in root.findall("a:si", XLSX_NS)]
 
@@ -209,7 +211,7 @@ def workbook_sheets(zf: zipfile.ZipFile, source_url: str = "") -> dict[str, str]
     try:
         workbook = ET.fromstring(zf.read("xl/workbook.xml"))
         rels = ET.fromstring(zf.read("xl/_rels/workbook.xml.rels"))
-    except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+    except (KeyError, ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
         raise SkillError(f"corrupt XLSX workbook metadata: {exc}", code="invalid_xlsx", source_url=source_url) from exc
     relmap = {rel.attrib["Id"]: rel.attrib["Target"] for rel in rels if "Id" in rel.attrib and "Target" in rel.attrib}
     sheets: dict[str, str] = {}
@@ -270,7 +272,7 @@ class Workbook:
             raise SkillError(f"sheet {sheet_name!r} not found; available sheets: {', '.join(self.sheets)}", code="missing_sheet", source_url=self.source_url)
         try:
             root = ET.fromstring(self.zf.read(self.sheets[sheet_name]))
-        except (KeyError, ET.ParseError, zipfile.BadZipFile) as exc:
+        except (KeyError, ET.ParseError, zipfile.BadZipFile, zlib.error, EOFError, RuntimeError) as exc:
             raise SkillError(f"corrupt XLSX worksheet {sheet_name!r}: {exc}", code="invalid_xlsx", source_url=self.source_url) from exc
         rows: list[list[str]] = []
         for row in root.findall("a:sheetData/a:row", XLSX_NS):
@@ -341,7 +343,7 @@ def select_count_sheets(workbook: Workbook) -> list[str]:
     return matches
 
 
-def records_for_year(rows: list[list[str]], year: int, limit: int) -> list[dict[str, Any]]:
+def records_for_year(rows: list[list[str]], year: int) -> list[dict[str, Any]]:
     header_index = None
     year_columns: list[int] = []
     for idx, row in enumerate(rows[:80]):
@@ -364,9 +366,21 @@ def records_for_year(rows: list[list[str]], year: int, limit: int) -> list[dict[
             value = row[pos] if pos < len(row) else ""
             if value:
                 records.append({"row_number": row_number, "year": year, "value": value, "dimensions": descriptors})
-                if len(records) >= limit:
-                    return records
     return records
+
+
+def limited_records(workbook: "Workbook", sheets: list[str], args: argparse.Namespace) -> dict[str, Any]:
+    """The first --limit records for the year, with how many there are in all."""
+    records = [{**record, "sheet": sheet} for sheet in sheets for record in records_for_year(workbook.rows(sheet), args.year)]
+    kept = records[: args.limit]
+    return {"records": kept, "record_count": len(kept), "records_found": len(records), "complete": len(kept) == len(records)}
+
+
+def hidden_note(shown: int, returned: int, found: int, what: str) -> str:
+    """How many of all the rows are not printed, and which options show them."""
+    if found <= shown:
+        return ""
+    return f"... {found - shown} more {what}; use --json" + (f" and --limit {found}" if found > returned else "") + " for all of them"
 
 
 def workbook_payload(url: str, sheet: str | None, limit: int, timeout: int) -> dict[str, Any]:
@@ -383,6 +397,8 @@ def workbook_payload(url: str, sheet: str | None, limit: int, timeout: int) -> d
         "sheet": selected,
         "row_count": len(rows),
         "rows": rows[:limit],
+        "rows_returned": len(rows[:limit]),
+        "complete": len(rows) <= limit,
     }
 
 
@@ -393,6 +409,7 @@ def print_payload(payload: dict[str, Any], as_json: bool) -> None:
     if payload.get("status") == "blocked":
         print(payload.get("message", "Source blocked."))
         print(payload.get("note", ""))
+        print(payload.get("current_fleet", ""))
         return
     print(f"{payload.get('kind', 'result')}: {payload.get('status', 'ok')}")
     if payload.get("source_url"):
@@ -424,9 +441,17 @@ def print_payload(payload: dict[str, Any], as_json: bool) -> None:
         print(f"Sheet: {payload.get('sheet')} ({payload.get('row_count', len(payload['rows']))} rows)")
         for row in payload["rows"][:20]:
             print("  " + " | ".join(str(cell) for cell in row))
+        returned = len(payload["rows"])
+        if note := hidden_note(min(returned, 20), returned, payload.get("row_count", returned), "rows"):
+            print(f"  {note}")
+    if payload.get("records") == []:
+        print(f"No records for {payload.get('year')} in the {len(payload.get('matched_sheets') or [])} matching sheets")
     if payload.get("records"):
         for row in payload["records"][:10]:
             print(row)
+        returned = len(payload["records"])
+        if note := hidden_note(min(returned, 10), returned, payload.get("records_found", returned), "records"):
+            print(note)
 
 
 def is_blocked_payload(payload: dict[str, Any]) -> bool:
@@ -484,15 +509,6 @@ def focused_payload(args: argparse.Namespace, kind: str, patterns: list[str], no
     url, discovery = workbook_url_or_discover(args.url, args.timeout)
     workbook = load_workbook(url, args.timeout)
     sheets = select_sheets(workbook, patterns)
-    records: list[dict[str, Any]] = []
-    for sheet in sheets:
-        for record in records_for_year(workbook.rows(sheet), args.year, args.limit):
-            record["sheet"] = sheet
-            records.append(record)
-            if len(records) >= args.limit:
-                break
-        if len(records) >= args.limit:
-            break
     return {
         "status": "ok",
         "kind": kind,
@@ -501,8 +517,7 @@ def focused_payload(args: argparse.Namespace, kind: str, patterns: list[str], no
         "fetched_at": fetched_at(),
         "discovery": discovery,
         "matched_sheets": sheets,
-        "records": records,
-        "record_count": len(records),
+        **limited_records(workbook, sheets, args),
         "notes": notes,
     }
 
@@ -511,15 +526,6 @@ def fuel_counts_payload(args: argparse.Namespace) -> dict[str, Any]:
     url, discovery = workbook_url_or_discover(args.url, args.timeout)
     workbook = load_workbook(url, args.timeout)
     sheets = select_count_sheets(workbook)
-    records: list[dict[str, Any]] = []
-    for sheet in sheets:
-        for record in records_for_year(workbook.rows(sheet), args.year, args.limit):
-            record["sheet"] = sheet
-            records.append(record)
-            if len(records) >= args.limit:
-                break
-        if len(records) >= args.limit:
-            break
     return {
         "status": "ok",
         "kind": "fuel_counts",
@@ -528,8 +534,7 @@ def fuel_counts_payload(args: argparse.Namespace) -> dict[str, Any]:
         "fetched_at": fetched_at(),
         "discovery": discovery,
         "matched_sheets": sheets,
-        "records": records,
-        "record_count": len(records),
+        **limited_records(workbook, sheets, args),
         "notes": ["Rows come from workbook sheets matching light-fleet fuel or powertrain count table codes and headings."],
     }
 
@@ -566,6 +571,12 @@ def cmd_workbook(args: argparse.Namespace) -> int:
     return 4 if is_blocked_payload(payload) else 0
 
 
+def row_limit(text: str) -> int:
+    if not text.isdecimal() or int(text) < 1:
+        raise argparse.ArgumentTypeError("must be a whole number of at least 1")
+    return int(text)
+
+
 def add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
     parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, help="network timeout in seconds")
@@ -573,7 +584,7 @@ def add_common(parser: argparse.ArgumentParser) -> None:
 
 def add_workbook_url(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--url", help="public XLSX URL or local file:// workbook path")
-    parser.add_argument("--limit", type=int, default=100, help="maximum rows or records to return")
+    parser.add_argument("--limit", type=row_limit, default=100, help="maximum rows or records to return")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -605,7 +616,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_common(cmd)
     cmd.add_argument("--url", required=True, help="public XLSX URL or local file:// workbook path")
     cmd.add_argument("--sheet", help="worksheet name to parse")
-    cmd.add_argument("--limit", type=int, default=50)
+    cmd.add_argument("--limit", type=row_limit, default=50)
     cmd.set_defaults(func=cmd_workbook)
     return parser
 

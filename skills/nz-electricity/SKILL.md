@@ -1,6 +1,6 @@
 ---
 name: nz-electricity
-description: "Query NZ electricity market data: EM6 wholesale spot prices, grid demand, carbon intensity, historical nodal prices, monthly generation by fuel type, distributed-generation solar uptake, EMI solar installation counts by region and by street, gentailer energy-margin source status, and NZ lines-company outage records. No login or API key."
+description: "NZ electricity data. What households pay for power by region or town (average monthly bill, daily charge, cents per kWh, lines share), which power companies are biggest in a region, wholesale spot prices, grid demand, carbon intensity, historical nodal prices, generation by fuel type, solar uptake by region and street, retail margins of the big gentailers, and live power outages for nine lines companies. For other networks use nz-utility-outages. It does not compare plans or quote a price for one home. No login or API key."
 license: MIT
 compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
@@ -18,8 +18,8 @@ metadata:
   thecolab.skill_type: "public-api"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://api.em6.co.nz/ords/em6/data_api"
-  thecolab.allowed_domains: "api.em6.co.nz,api.integration.countiesenergy.co.nz,contact.co.nz,emidatasets.blob.core.windows.net,media.genesisenergy.co.nz,outage-centre.api.vector.co.nz,outagereporter.api.vector.co.nz,outages.powerco.co.nz,outages.topenergy.co.nz,public.tableau.com,server.ourpower.co.nz,www.auroraenergy.co.nz,www.ea.govt.nz,www.emi.ea.govt.nz,www.mercury.co.nz,www.meridianenergy.co.nz,www.nzier.org.nz,www.oriongroup.co.nz,www.unison.co.nz,www.welectricity.co.nz"
-  thecolab.last_verified: "2026-10-12"
+  thecolab.allowed_domains: "api.em6.co.nz,api.integration.countiesenergy.co.nz,contact.co.nz,emidatasets.blob.core.windows.net,media.genesisenergy.co.nz,outage-centre.api.vector.co.nz,outagereporter.api.vector.co.nz,outages.powerco.co.nz,outages.topenergy.co.nz,public.tableau.com,server.ourpower.co.nz,www.auroraenergy.co.nz,www.ea.govt.nz,www.emi.ea.govt.nz,www.mercury.co.nz,www.mbie.govt.nz,www.meridianenergy.co.nz,www.nzier.org.nz,www.oriongroup.co.nz,www.unison.co.nz,www.welectricity.co.nz"
+  thecolab.last_verified: "2026-12-22"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -39,12 +39,17 @@ This skill ships support for:
 - Electricity Authority EMI monthly generation output by plant, aggregated by fuel type
 - Electricity Authority EMI installed distributed-generation trends, including rooftop solar uptake
 - Electricity Authority EMI solar installation counts and kilowatt capacity by region and by street
+- Electricity Authority average household power bills by network region, and MBIE advertised prices by town
+- Electricity Authority retailer market share by network region
+- Electricity Authority retail margins for Contact, Genesis, Mercury and Meridian
 - Electricity Authority gentailer energy-margin official-source availability checks
 - Public outage feeds for supported NZ lines companies
 
 ## Use this when
 
 - A user asks for current wholesale electricity spot prices in New Zealand
+- A user asks what a normal power bill is in a region, or how much of it goes to the lines company
+- A user asks who the biggest power companies are in a region
 - A user asks for NZ grid demand or demand by EMI zone
 - A user asks for current NZ grid carbon intensity or renewable percentage
 - A user wants historical wholesale spot prices for a node or point of connection
@@ -75,10 +80,11 @@ This skill ships support for:
 5. Use `generation --month ... --type ...` for generation by fuel type from EMI monthly data
 6. Use `dg-trends`, `dg-latest`, or `dg-summary` for installed distributed-generation and rooftop-solar EMI retail report data
 7. Use `solar-regions` for the EMI solar installation snapshot by region, and `solar-streets` only with a Statistical Area 2 name or code
-8. Use `energy-margin --json` when a task needs the current official status of the Authority gentailer energy-margin source
-9. Use `outages --company ...` or `outages --region ...` for lines-company public outage records
-10. Use `--json` when another tool or agent needs machine-readable output
-11. Mention the upstream source and whether the value is current EM6 data, EMI report/dataset data, an EMI solar-installation CSV, Authority dashboard status, or a distributor outage feed
+8. Use `power-prices --region` for household bills and `retailers --region` for market share. State the month: the bill figures can be over six months old
+9. Use `energy-margin --json` when a task needs the current official status of the Authority gentailer energy-margin source
+10. Use `outages --company ...` or `outages --region ...` for lines-company public outage records
+11. Use `--json` when another tool or agent needs machine-readable output
+12. Mention the upstream source and whether the value is current EM6 data, EMI report/dataset data, an EMI solar-installation CSV, Authority dashboard status, or a distributor outage feed
 
 ## CLI
 
@@ -100,7 +106,10 @@ python3 skills/nz-electricity/scripts/cli.py <command> [flags]
 - `dg-summary [--fuel solar_all] [--market-segment All|Res|SME|Com|Ind] [--capacity All_Total|Small|Large] [--region-type NZ|ZONE|...] [--from DATE] [--to DATE] [--yearly] [--json]` — summarise GUEHMT distributed-generation trends
 - `solar-regions [--region REGION] [--market-segment Res|Bus|All] [--json]` — EMI solar installation ICP counts and kilowatt capacity by region
 - `solar-streets (--region SA2_NAME | --sa2 SA2_CODE) [--market-segment Res|Bus|All] [--limit N] [--json]` — bounded EMI solar installation rows for one Statistical Area 2; default limit 20, hard maximum 100
-- `energy-margin [--company COMPANY] [--from DATE] [--to DATE] [--json]` — probe the official EA gentailer energy-margin source; when the exact per-company split is not machine-retrievable, return guidance plus the official alternatives (EA per-company net profit, gentailer segment financials, retail gross margin, the aggregate figure, and the post-5-Jul-2026 feed)
+- `power-prices [--region NAME] [--user all|low|standard] [--from YYYY-MM] [--limit N] [--json]` — average household bill, daily charge, unit rate, use and lines part for 39 network regions, including GST
+- `power-prices --source advertised [--region TOWN] [--from YYYY-MM] [--limit N] [--json]` — MBIE quarterly advertised price for 42 towns and New Zealand, split into lines and energy, from 2004
+- `retailers [--region NAME] [--from YYYY-MM] [--limit N] [--json]` — each retailer's connections and share, from December 2003
+- `energy-margin [--company COMPANY] [--from DATE] [--to DATE] [--json]` — probe the official EA gentailer energy-margin source; when the exact per-company split is not machine-retrievable, return the Authority's retail margins in `retail_margins` ($/MWh, a different measure), guidance, and the official alternatives (EA per-company net profit, gentailer segment financials, retail gross margin, the aggregate figure, and the post-5-Jul-2026 feed)
 - `outages [--company COMPANY] [--region REGION] [--all] [--json]` — current public outage records from supported NZ lines companies; `--all` also includes planned, scheduled, or recent records where feeds expose them
 
 Examples:
@@ -118,6 +127,9 @@ python3 skills/nz-electricity/scripts/cli.py dg-summary --fuel solar_all --yearl
 python3 skills/nz-electricity/scripts/cli.py solar-regions --region "New Zealand" --market-segment Res --json
 python3 skills/nz-electricity/scripts/cli.py solar-streets --sa2 100100 --limit 20 --json
 python3 skills/nz-electricity/scripts/cli.py solar-streets --region "North Cape" --json
+python3 skills/nz-electricity/scripts/cli.py power-prices --region Dunedin
+python3 skills/nz-electricity/scripts/cli.py power-prices --source advertised --region Hamilton --from 2025-01 --json
+python3 skills/nz-electricity/scripts/cli.py retailers --region Dunedin --limit 10
 python3 skills/nz-electricity/scripts/cli.py energy-margin --company meridian --json
 python3 skills/nz-electricity/scripts/cli.py outages --company vector
 python3 skills/nz-electricity/scripts/cli.py outages --region tahawai --json
@@ -145,10 +157,19 @@ python3 skills/nz-electricity/scripts/cli.py outages --region tahawai --json
 - `energy-margin` probes the Electricity Authority energy-margin dashboard/article and linked Tableau public workbook; it returns explicit source-unavailable status while those public official surfaces do not expose machine-readable per-company rows, and points to official alternatives (per-company net profit and segment financials, retail gross margin, the EA aggregate, and the aggregate-only feed due from 5 July 2026) so a caller is not left empty-handed
 - `outages` uses clean public distributor feeds for Vector, Wellington Electricity, Orion, Powerco, Aurora Energy, WEL Networks, Unison, Counties Energy, and Top Energy
 - Vector's public map exposes outage shapes only, so Vector records may only have an approximate centroid and outage type
-- Northpower was checked but not shipped because its outage map uses Livewire snapshot/update state rather than a clean stable public JSON feed
-- EM6 regional spot prices are current dispatch-price snapshots and may update every five minutes
-- EMI demand is trading-period report data in GWh; current-day data may be partial and recent periods can use final-pricing proxy conventions described by EMI
-- EMI final/interim energy prices are half-hourly by point of connection; recent files may be interim until finalized
+- `outages` reads those nine networks only. For Northpower, Waipa, Alpine, MainPower, EA Networks, Firstlight, Network Waitaki, Electra and Network Tasman use `nz-utility-outages`. An empty answer names the networks asked; it does not show the power is on
+- `power-prices` regions are lines-company areas, so "Hamilton" is `Waikato (WEL Networks)`. The Auckland region leaves out the north and west (`Waitemata (Vector)`). An unknown name is an error that lists the valid ones
+- `power-prices --source advertised` models one low-user household and is not what people paid. MBIE's file name carries its date, so the CLI tries the last five quarter dates. No licence statement was found for that file
+- `retailers` counts homes and businesses together and lists brands separately, as the source does
+- `retail_margins` is the Retail Price Consistency Assessment: retail price less cost, per megawatt hour, for four companies. Never call it the energy margin or a profit
+- EM6 regional spot prices are current dispatch-price snapshots and may update every five minutes. A warning names any zone that is missing, has no price or is older than the rest. `spot` and `carbon` also warn (`complete: false`) when EM6's newest reading is over two hours old, and `carbon` when any reading lacks a figure or a time
+- On the day the clocks go back, EMI labels the repeated half hours 02:40 and 02:50. `demand` marks them `time_is_label: true`; never give them as clock times. Period ends that were not the clock time when the period ended, in autumn and in spring, are marked `end_is_label: true`.
+- `prices` gives `complete: false` and a warning when a day's file is missing, a day lacks trading periods or prices, or the files do not list the node. The average then covers only what was found.
+- EMI demand is trading-period report data in GWh. `complete` is false, with a warning, when a day lacks trading periods, as today always does, and recent periods can use final-pricing proxy conventions described by EMI
+- `demand` refuses a report (exit 6, no figures) when any row lacks a field or has an unreadable start time, whichever day the row is for. The report is one file made for one request, so a broken row means it did not arrive as EMI writes it. Readable rows for other days are left out with a warning.
+- EMI final/interim energy prices are half-hourly by point of connection; recent files may be interim until finalized. The month file wins, then the final daily file, then the interim one. `interim_dates` lists days with a price from the interim file; `unchecked_dates` lists days where a file that takes priority, or may fill a gap, could not be read or arrived damaged, so try those again; `missing_dates` lists days EMI has no file for
+- EMI's generation files name the same fuel two ways (`Geo` and `GEO`, `Wind` and `WIN`). `generation` joins them under one name. `--type cogen` picks plants by technology, whatever they burn. `Battery` is what batteries sent out, not new energy, and it is in the total
+- `generation` warns, with `complete: false`, about plants that EMI lists on only some days of the month, which is common for coal and peaking gas plants. The total is what EMI lists. Do not say such a plant made nothing on the other days
 - EMI generation output by plant is monthly and historical, not current real-time generation mix
 - EMI distributed-generation trends are monthly retail report data derived from registry fields; market segments are not mutually exclusive, and Solar+Batteries category changes in November 2023 can create Solar/Other series breaks
 - Gentailer energy-margin values are not reconstructed or copied into this skill; the exact per-company split existed only in an EA Tableau dashboard that has been removed (and was never archived), and the collection resuming 5 July 2026 publishes aggregated monthly data only. The `energy-margin` payload's `guidance`, `aggregate_energy_margin`, and `alternatives` fields point callers at the official per-company sources that do exist (net profit, segment financials, retail gross margin)
