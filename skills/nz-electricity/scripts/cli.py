@@ -546,15 +546,25 @@ def fetch_csv_rows(
     return rows, final_url
 
 
-def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool], columns: set[str], damaged: list[str]) -> tuple[list[dict[str, str]], str | None, bool]:
+def try_csv_rows(urls: Iterable[str], keep: Callable[[dict[str, str]], bool], columns: set[str], damaged: list[str], dates: str) -> tuple[list[dict[str, str]], str | None, bool]:
     """The first file that can be read, its address, and whether an earlier or only failure was more than "no such file".
 
+    `dates` is the day (2026-11-03) or month (2026-11) the file is for: one with no row for it is the wrong file.
     What is wrong with each damaged file is added to `damaged`.
     """
     unsure = False
     for url in urls:
+        in_dates = False
+
+        def keep_and_check(row: dict[str, str]) -> bool:
+            nonlocal in_dates
+            in_dates = in_dates or price_date(row["TradingDate"]).isoformat().startswith(dates)
+            return keep(row)
+
         try:
-            rows, source = fetch_csv_rows(url, keep, columns)
+            rows, source = fetch_csv_rows(url, keep_and_check, columns)
+            if not in_dates:
+                raise DamagedFile(f"EMI's file for {dates} has only other dates in it: {url}")
             check_price_rows(rows, url)
             return rows, source, unsure
         except DamagedFile as exc:
@@ -1316,7 +1326,7 @@ def price_rows_from_month(node: str, start: dt.date, end: dt.date, yyyymm: str, 
         return row["PointOfConnection"].upper() == node
 
     # Every row for the node is checked before the dates are picked: a mistake on another day means the file is damaged.
-    rows, source, unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS, damaged)
+    rows, source, unsure = try_csv_rows(monthly_price_source_urls(yyyymm), keep, PRICE_COLUMNS, damaged, f"{yyyymm[:4]}-{yyyymm[4:]}")
     rows = [row for row in rows if start <= price_date(row["TradingDate"]) <= end]
     return rows, source, {day: len(periods) >= trading_periods(day) for day, periods in held.items()}, unsure
 
@@ -1353,7 +1363,7 @@ def price_rows_from_day(node: str, day: dt.date, month_rows: list[dict[str, str]
     rows, sources, unsure, interim = month_rows, [], False, False
     final_url, interim_url = price_source_urls(day)
     for url in (final_url, interim_url):
-        found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS, damaged)
+        found, source, doubt = try_csv_rows([url], keep, PRICE_COLUMNS, damaged, day.isoformat())
         found = [row for row in found if price_date(row["TradingDate"]) == day]
         unsure = unsure or doubt
         if source:

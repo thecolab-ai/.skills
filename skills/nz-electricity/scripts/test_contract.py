@@ -646,7 +646,7 @@ def test_prices_say_what_is_missing() -> None:
         assert data["complete"] is False and data["count"] == 47 and "2026-11-03 has 47 of 48" in data["warnings"][0], data["warnings"]
     assert "WARNING: The average" in ask(whole[:-1])[1]
     data = json.loads(ask(whole, "--to", "2026-11-04", "--json")[1])
-    assert data["complete"] is False and "2026-11-04 has 0 of 48" in data["warnings"][0], data["warnings"]
+    assert data["complete"] is False and "2026-11-04 has 0 of 48" in data["warnings"][1] and data["unchecked_dates"] == ["2026-11-04"], data["warnings"]
     data = json.loads(ask([("2026-11-03", "1", "BEN2201", "100")], "--json")[1])
     assert data["complete"] is False and "no prices for OTA2201" in data["warnings"][0], data["warnings"]
     for bad in (("", "1", "OTA2201", "100"), ("soon", "1", "OTA2201", "100"), ("2026-11-03", "", "OTA2201", "100"), ("2026-11-03", "1", "OTA2201", "7"),
@@ -741,6 +741,26 @@ def test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read() -> None
     assert (rc, out) == (5, "") and "no energy price file yet" in err, (rc, err)
     rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", date, "--json"], lambda url: _price_csv(*whole).replace(b"PointOfConnection", b"Node"))
     assert (rc, out) == (6, "") and "PointOfConnection" in err, (rc, err)
+
+
+def test_prices_do_not_blame_the_node_when_a_file_holds_other_dates() -> None:
+    """Regression: 2 November's file at 3 November's address counted as read, so a valid node read as a wrong code."""
+    def day(date: str) -> list[tuple[str, str, str, str]]:
+        return [(date, str(n), "BEN2201", "100") for n in range(1, 49)]
+    def ask(month: list | None, final: list, interim: list | None) -> tuple:
+        def route(url: str) -> bytes:
+            rows = month if "/ByMonth/" in url else interim if url.endswith("_I.csv") else final
+            return _price_csv(*rows) if rows else _fail_404(url)
+        return _run(["prices", "--node", "BEN2201", "--from", "2026-11-03", "--json"], route)[:3]
+    old, wanted = day("2026-11-02"), day("2026-11-03")
+    data = json.loads(ask(old, old, None)[1])
+    assert data["unchecked_dates"] == ["2026-11-03"] and len(data["sources"]) == 1 and "Check the point of connection" not in " ".join(data["warnings"]), data
+    data = json.loads(ask(None, old, wanted)[1])
+    assert data["count"] == 48 and data["complete"] is False and len(data["sources"]) == 1, data
+    data = json.loads(ask(day("2026-10-03"), wanted, None)[1])  # a month file for the wrong month
+    assert data["count"] == 48 and data["complete"] is False and len(data["sources"]) == 1, data
+    rc, out, err = ask(None, old, None)
+    assert (rc, out) == (6, "") and "only other dates" in err, (rc, out, err)
 
 
 def test_prices_keep_looking_until_every_period_has_a_price() -> None:
@@ -981,6 +1001,7 @@ def main() -> int:
     test_prices_use_a_day_file_when_the_month_file_lacks_the_day()
     test_prices_try_daily_when_month_covers_only_another_node()
     test_prices_do_not_blame_the_node_when_the_day_file_cannot_be_read()
+    test_prices_do_not_blame_the_node_when_a_file_holds_other_dates()
     test_prices_keep_looking_until_every_period_has_a_price()
     test_prices_merge_monthly_and_daily_periods()
     test_prices_keep_month_rows_when_daily_lacks_the_node()

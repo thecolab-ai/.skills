@@ -230,7 +230,8 @@ def restoration(text, start):
 
 def explanation(alert):
     """The operator's own words in an alert: its description, or the note a cancellation may carry instead."""
-    return ' '.join((alert.findtext(f'{CAP}info/{CAP}description') or alert.findtext(f'{CAP}note') or '').split()) or None
+    given = (' '.join((alert.findtext(path) or '').split()) for path in (f'{CAP}info/{CAP}description', f'{CAP}note'))
+    return next(filter(None, given), None)
 
 
 def read_alerts(details):
@@ -302,7 +303,7 @@ def parse_cap(utility, payload, meta, now):
         event = info.findtext(f'{CAP}event') or ''
         planned = 'planned' in event.lower() and 'unplanned' not in event.lower()
         # The alert's own expiry is not an end: once work starts it is moved to an hour after each request.
-        text = info.findtext(f'{CAP}description')
+        text = (info.findtext(f'{CAP}description') or '').strip() or None
         start = when(info.findtext(f'{CAP}onset'))
         end = restoration(text, start)
         areas = [node.findtext(f'{CAP}areaDesc') or '' for node in info.findall(f'{CAP}area')]

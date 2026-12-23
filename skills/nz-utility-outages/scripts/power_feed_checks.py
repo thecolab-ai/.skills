@@ -4,6 +4,7 @@ import copy
 import html
 import io
 import json
+import re
 from contextlib import redirect_stdout
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -192,11 +193,17 @@ def run():
     # Regression: the operator's reason was lost when every notice a cancellation names was still listed.
     assert alerts('Cancel', job) == {'0': 'cancelled', '1': 'unknown'} and first_words[0].startswith('Planned'), first_words
     reason = 'Work cancelled; no interruption today.'
-    for given in (f'<info><description>{reason}</description></info>', f'<note>{reason}</note>'):
+    for given in (f'<info><description>{reason}</description></info>', f'<note>{reason}</note>',
+                  f'<info><description>\n  </description></info><note>{reason}</note>'):
         assert alerts('Cancel', job, info=given) == {'0': 'cancelled', '1': 'unknown'}
         assert first_words[0].startswith(f'The operator cancelled this notice: "{reason}" The original notice said: Planned'), first_words
     assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00', info=f'<note>{reason}</note>')['2'] == 'cancelled'
     assert told == [f'{reason} Cancels notice gone (the issue sent 2026-12-01T10:00:00+13:00).'], told
+    # Regression: a description of only spaces hid the reason in the note.
+    blank = re.sub(r'<description>.*?</description>', '<description>\n  </description>', whole, flags=re.S) + f'<note>{reason}</note>'
+    assert '<description>\n  </description>' in blank
+    assert alerts('Cancel', 'op,gone,2026-12-01T10:00:00+13:00', info=blank)['2'] == 'cancelled'
+    assert any(text == f'{reason} Cancels notice gone (the issue sent 2026-12-01T10:00:00+13:00).' for text in words), words
     assert alerts('Ack', job) == {'0': 'unknown', '1': 'unknown'}
     block = next(iter(cap_payload()['details'].values()))
     assert alerts('Update', job, info=block[block.index('<info>'):block.index('</alert>')]) == {'1': 'unknown', '2': 'unknown'}, 'an update replaces the old notice'
