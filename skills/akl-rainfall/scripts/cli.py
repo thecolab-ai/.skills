@@ -239,6 +239,20 @@ def approved_to(row):
     return (released[-1] if released else None), url
 
 
+def window_gaps(records, start, end, interval):
+    """Say where the values stop when they do not fill the window that was asked for."""
+    held = [timestamp(r['time']) for r in records if r['value'] is not None]
+    if not held:
+        return ['the source gives no values in this window; that is missing data, not zero']
+    step = timedelta(days=1) if interval == 'day' else timedelta(hours=1)
+    warnings = []
+    if held[0] - start >= 2 * step:
+        warnings.append(f'the values start at {held[0].isoformat()}, not at the start of the window; earlier values are missing, not zero')
+    if end - held[-1] >= step:
+        warnings.append(f'the values stop at {held[-1].isoformat()}, before the end of the window; later values are missing, not zero')
+    return warnings
+
+
 def select_site(rows, site):
     matches = [r for r in rows if r['site'] == site or r['name'].casefold() == site.casefold()]
     if not matches:
@@ -395,8 +409,10 @@ def command(args):
             raise SkillError(f"no released data for {row['dataset']} in that window (record starts {row['start_of_record']}); {state}", 5)
         if not args.interval and len(records) > args.max_points:
             raise SkillError(f'raw series exceeds {args.max_points} points; use --interval hour|day or a shorter window', 2)
-        if released and end > timestamp(released):
-            warnings.append(f'the window runs past the released data: {state}; later values are missing, not zero')
+        gaps = window_gaps(records, start, end, args.interval)
+        warnings += gaps
+        if gaps or (released and end > timestamp(released)):
+            warnings.append(f'{state}; the council may not have released every value in this window')
         if others:
             warnings.append(f"other series at this site, which may use a different zero point: {', '.join(others)}")
         payload = {'kind': 'series', 'site': row['site'], 'name': row['name'], 'dataset': row['dataset'],
@@ -416,6 +432,7 @@ def command(args):
             raise SkillError(f'raw series exceeds {args.max_points} points; use --interval hour|day or a shorter window', 2)
         if end < timestamp(row['start_of_record']) or start > timestamp(row['end_of_record']):
             warnings.append(f"requested window is outside this dataset's record ({row['start_of_record']}..{row['end_of_record']})")
+        warnings += window_gaps(records, start, end, args.interval)
         payload = {'kind': 'series', 'site': row['site'], 'name': row['name'], 'dataset': row['dataset'],
                    'parameter': args.parameter, 'from': start.isoformat(), 'to': end.isoformat(),
                    'interval': args.interval or 'points_as_recorded',

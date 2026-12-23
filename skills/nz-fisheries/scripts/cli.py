@@ -174,6 +174,22 @@ def year_notes(data: dict) -> tuple:
     return notes
 
 
+def catch_notes(stocks: list) -> tuple:
+    """What a catch figure leaves out. A fishing year can be over while its catch is still not fully known."""
+    notes = ()
+    codes = sorted({s["stock_code"] for s in stocks if high_seas(s)})
+    if codes:
+        notes += (f"INCOMPLETE CATCH: MPI says its records of catch outside New Zealand waters are incomplete. That covers {', '.join(codes)}.",)
+    blank = sorted({s["stock_code"] for s in stocks if s["reported_commercial_catch"] is None})
+    if blank:
+        notes += (f"The site gives no catch figure for {', '.join(blank)}. It is not known, which is not zero, and any total leaves it out.",)
+    return notes
+
+
+def high_seas(stock: dict) -> bool:
+    return len(stock["stock_code"]) > 3 and stock["stock_code"].endswith("ET")
+
+
 def cmd_species(args) -> Answer:
     url = f"{SITE}?pk=6&tk=97"
     page = fetch(url, hosts=HOSTS, accept="text/html")
@@ -199,8 +215,11 @@ def cmd_catch(args) -> Answer:
     code = code_of(args.species, r"[A-Z]{3}", "SNA (find codes with `species snapper`)")
     data, url, retrieved = load(code, args.year)
     period_of_total = when(data["end"], *data["stocks"])
-    record = {"species": data["name"], **period_of_total, "total": data["total"], "stocks": [{**s, **when(data["end"], s)} for s in data["stocks"]]}
-    notes, latest = year_notes(data), covers(data["end"])
+    record = {"species": data["name"], **period_of_total, "total": data["total"],
+              "stocks_without_a_catch_figure": [s["stock_code"] for s in data["stocks"] if s["reported_commercial_catch"] is None],
+              "stocks_with_incomplete_catch_records": [s["stock_code"] for s in data["stocks"] if high_seas(s)],
+              "stocks": [{**s, **when(data["end"], s)} for s in data["stocks"]]}
+    notes, latest = catch_notes(data["stocks"]) + year_notes(data), covers(data["end"])
     if period_of_total["fishing_year_ends"] is None:
         notes = ("The total adds stocks whose fishing years start in different months, so it has no single end date. Use each stock's own figures.",) + notes
         latest = f"year labelled {data['end'].year} on the site"
@@ -219,7 +238,7 @@ def cmd_stock(args) -> Answer:
     data, url, retrieved = load(stock[:3], args.year)
     found = pick(data, stock)
     latest = f"year labelled {data['end'].year} on the site" if found["own_fishing_year_starts"] else covers(data["end"])
-    return Answer([{**found, **when(data["end"], found)}], url, retrieved, latest, year_notes(data))
+    return Answer([{**found, **when(data["end"], found)}], url, retrieved, latest, catch_notes([found]) + year_notes(data))
 
 
 def cmd_history(args) -> Answer:
@@ -240,10 +259,15 @@ def cmd_history(args) -> Answer:
             missing.append(year)
     if not results:
         raise SkillError(2, f"no stock {stock} in any of those years")
+    blank = [r["fishing_year"] for r in results if r["reported_commercial_catch"] is None]
+    if high_seas(results[0]):
+        notes = catch_notes([{**results[0], "reported_commercial_catch": 0}]) + notes
+    if blank:
+        notes = (f"PARTIAL: the site gives no {stock} catch figure for the year(s) ending {', '.join(map(str, blank))}. That is not a catch of zero.",) + notes
     if missing:
         notes = (f"PARTIAL: {stock} is not listed for the year(s) ending {', '.join(map(str, missing))}.",) + notes
     return Answer(results, species_url(stock[:3], args.end), retrieved, covers(data["end"]), notes,
-                  {"years_requested": args.end - args.start + 1, "complete": not missing})
+                  {"years_requested": args.end - args.start + 1, "years_without_a_catch_figure": blank, "complete": not missing and not blank and not high_seas(results[0])})
 
 
 def query_map(service: str, layer: int, args, fields: list) -> tuple:

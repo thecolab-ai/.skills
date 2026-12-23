@@ -233,6 +233,22 @@ class Horizons(unittest.TestCase):
         self.assertEqual(self.one(0, flows(1500, end=NOW - timedelta(hours=7)))["status"], s.UNKNOWN)
         self.assertEqual(self.one(0, flows(1500, end=NOW + timedelta(hours=1)))["status"], s.UNKNOWN)
 
+    def test_newest_flow_that_cannot_be_read_leaves_the_status_unknown(self):
+        """Regression: unreadable values were dropped, so an older flow vouched for the undated page."""
+        def reply(*entries):
+            rows = "".join(f"<E><T>2026-12-22T{t}:00</T>{f'<I1>{v}</I1>' if v else ''}</E>" for t, v in entries)
+            return s.parse_hilltop('<Hilltop><Measurement SiteName="Fern at Bridge"><DataSource><ItemInfo><Units>l/s</Units></ItemInfo></DataSource>'
+                                   f"<Data>{rows}</Data></Measurement></Hilltop>", "Fern at Bridge")
+        clock = NOW.astimezone(s.NZST)
+        before, newest = ((clock - timedelta(minutes=m)).strftime("%H:%M") for m in (30, 15))
+        for unread in ("NaN", ""):
+            row = self.one(0, reply((before, "1500"), (newest, unread)))
+            self.assertEqual((row["status"], row["reading"]["value"]), (s.UNKNOWN, 1500))
+            self.assertIn("could not be read", row["unknown_reasons"][0])
+        self.assertEqual(self.one(0, reply((before, "NaN"), (newest, "1500")))["status"], s.NOT_RESTRICTED)
+        self.assertEqual(self.one(0, reply((before, "NaN"), (newest, "NaN")))["status"], s.UNKNOWN)
+        self.assertEqual(s.previous_day([(NOW - timedelta(hours=h), None) for h in range(48)], NOW)["readings"], 0)
+
     def test_a_page_that_matches_only_an_older_flow_is_not_current(self):
         falling = flows(1500, end=NOW - timedelta(hours=8), hours=12) + flows(500, end=NOW, hours=7)
         row = self.one(0, falling)

@@ -100,10 +100,18 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_cli(pages, "history", "--class", "alpaca", "--from", "2026", "--to", "2026")[0], 2)
         self.assertEqual(self.run_cli(pages, "history", "--class", "ewes", "--from", "2026", "--to", "2012")[0], 2)
 
+    def test_class_without_a_figure_is_not_complete(self):
+        """Regression: a class listed with a blank value was called complete, with nothing said."""
+        for command in (("values", "--year", "2026"), ("history", "--from", "2026", "--to", "2026")):
+            for page, complete in ((MARKET.replace("188.00", ""), False), (MARKET, True)):
+                got = self.run_cli({"namv-2026": page}, *command, "--class", "Ewe hoggets")[1]
+                self.assertEqual((got["meta"]["complete"], "no figure: Ewe hoggets (2026)" in got["meta"]["notes"][0]), (complete, not complete))
+
     def test_outage_is_not_a_missing_year(self):
         down = SkillError(5, "network error: timed out")
         self.assertEqual(self.run_cli({"namv-2026": down}, "history", "--class", "ewes", "--from", "2026", "--to", "2026")[0], 5)
-        with mock.patch.object(source.nzfetch, "fetch_bytes", side_effect=source.nzfetch.Blocked("wall")), contextlib.redirect_stdout(io.StringIO()) as out:
+        with mock.patch.object(source, "_cache_file", return_value=Path("/nonexistent/x")), \
+                mock.patch.object(source.nzfetch, "fetch_bytes", side_effect=source.nzfetch.Blocked("wall")), contextlib.redirect_stdout(io.StringIO()) as out:
             self.assertEqual(cli.main(["costs", "--year", "2019", "--json"]), 4)
         self.assertEqual(json.loads(out.getvalue())["results"], [])
 

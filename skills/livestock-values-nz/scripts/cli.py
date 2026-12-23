@@ -141,6 +141,12 @@ def filtered(rows: list, stock: str | None, text: str | None) -> list:
     return rows
 
 
+def blank_note(rows: list) -> tuple:
+    """A class can be listed without a figure."""
+    blank = [f"{r['class']} ({r['determination_year']})" for r in rows if r["value"] is None]
+    return (f"PARTIAL: Inland Revenue's page lists these with no figure: {'; '.join(blank)}. That is not a value of zero.",) if blank else ()
+
+
 def cmd_values(args) -> Answer:
     measure = COST if args.command == "costs" else MARKET
     if args.year is None:
@@ -155,11 +161,12 @@ def cmd_values(args) -> Answer:
     rows = filtered(data["rows"], args.type, args.name)
     if not rows:
         raise SkillError(2, f"no class matches. Classes: {'; '.join(dict.fromkeys(r['class'] for r in filtered(data['rows'], args.type, None)))}")
-    notes = NOTES[measure] + notes
+    blank = blank_note(rows)
+    notes = blank + NOTES[measure] + notes
     if data["misprint"]:
         notes += ("Inland Revenue's page heads this column 'National Standard Cost', but the determination sets national average market values.",)
     return Answer(rows, url, retrieved, f"{rows[0]['determination_year']} determination" + (f", made {data['date_made']}" if data["date_made"] else ""), notes,
-                  {"determination": data["title"], "total_matches": len(rows), "complete": True})
+                  {"determination": data["title"], "total_matches": len(rows), "complete": not blank})
 
 
 def cmd_history(args) -> Answer:
@@ -186,12 +193,13 @@ def cmd_history(args) -> Answer:
         results += [{**r, "source_url": source} for r in rows]
     if not results:
         raise SkillError(2, f"no class matches {args.name!r} in those years. Run `values` or `costs` to see class names.")
-    notes = NOTES[measure]
+    blank = blank_note(results)
+    notes = blank + NOTES[measure]
     if missing:
         notes = (f"PARTIAL: no matching figure for {', '.join(map(str, missing))}.",) + notes
     if len({(r["livestock"], r["group"], simple(r["class"])) for r in results}) > 1:
         notes += ("More than one class or breed group matches. Compare like with like, or narrow it with --type.",)
-    return Answer(results, url, retrieved, f"{max(r['determination_year'] for r in results)} determination", notes, {"years_requested": end - start + 1, "complete": not missing})
+    return Answer(results, url, retrieved, f"{max(r['determination_year'] for r in results)} determination", notes, {"years_requested": end - start + 1, "complete": not missing and not blank})
 
 
 def build() -> Parser:

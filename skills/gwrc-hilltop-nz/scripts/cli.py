@@ -185,8 +185,13 @@ def drop_future(key: str, points: list[dict[str, Any]], now: datetime | None = N
 
 def newer_gap(key: str, block: dict[str, Any], now: datetime | None = None) -> dict[str, str]:
     """When a gauge sent a value newer than its latest usable one, but it could not be read."""
-    when = stamp(key, block["skipped"], now) if block["skipped"] else None
-    return {} if when is None or (when["age_hours"] or 0) < 0 else {"newer_value_unreadable": when["time"]}
+    now = now or utc_now()
+    usable = drop_future(key, block["points"], now)
+    unread = [stamp(key, p["time"], now) for p in drop_future(key, block["unreadable"], now)]
+    newest = max(unread, key=lambda when: when["utc"], default=None)
+    if newest is None or (usable and newest["utc"] <= stamp(key, usable[-1]["time"], now)["utc"]):
+        return {}
+    return {"newer_value_unreadable": newest["time"]}
 
 
 def gap_text(row: dict[str, Any]) -> str:
@@ -273,21 +278,16 @@ def parse_time_series(root: ET.Element) -> list[dict[str, Any]]:
     for measurement in root.findall("Measurement"):
         source = measurement.find("DataSource")
         item = source.find("ItemInfo") if source is not None else None
-        points, skipped = [], None  # skipped: the time of an unreadable value newer than every usable one
+        points, unreadable = [], []
         data = measurement.find("Data")
         for entry in data.findall("E") if data is not None else []:
             when = entry.findtext("T")
-            raw = entry.findtext("I1")
-            if when is None or raw is None:
+            if when is None:
                 continue
-            try:
-                value = float(raw)
-            except ValueError:
-                value = math.nan
-            if not math.isfinite(value):
-                skipped = when
+            value = parse_float(entry.findtext("I1"))
+            if value is None:
+                unreadable.append({"time": when})
                 continue
-            skipped = None
             points.append({"time": when, "value": value})
         blocks.append(
             {
@@ -296,7 +296,7 @@ def parse_time_series(root: ET.Element) -> list[dict[str, Any]]:
                 "item_name": item.findtext("ItemName") if item is not None else None,
                 "units": item.findtext("Units") if item is not None else None,
                 "points": points,
-                "skipped": skipped,
+                "unreadable": unreadable,
             }
         )
     return blocks
@@ -712,6 +712,7 @@ def cmd_rainfall(args: argparse.Namespace) -> None:
         if is_backup(block) or not points or not shown or block["item_name"] not in (rain_name, "Rainfall"):
             continue
         when = stamp(key, points[-1]["time"], now)
+        gap = newer_gap(key, block, now).get("newer_value_unreadable")
         rows.append(
             {
                 "site": shown,
@@ -720,7 +721,7 @@ def cmd_rainfall(args: argparse.Namespace) -> None:
                 "to_time": when["time"],
                 "time_certain": when["certain"],
                 "age_hours": when["age_hours"],
-                **({"newer_total_unreadable": block["skipped"]} if block["skipped"] else {}),
+                **({"newer_total_unreadable": gap} if gap else {}),
             }
         )
     silent = no_reading(key, blocks, re.compile(f"^({re.escape(rain_name)}|Rainfall)$"), {r["site"] for r in rows}, now)

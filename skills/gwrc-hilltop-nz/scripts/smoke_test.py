@@ -6,6 +6,7 @@ import importlib.util
 import json
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
@@ -154,17 +155,20 @@ def main() -> int:
     results.append(check("fixture trend summary and staleness cutoff", fixture_summary))
     results.append(check("fixture registry-only host enforcement", fixture_registry_only))
 
+    started = time.monotonic()
+
     def live(name: str, args: list[str], assertion) -> None:
+        limit = max(5, min(60, 75 - (time.monotonic() - started)))  # all of them end inside the runner's 90 seconds
         try:
             completed = subprocess.run(
                 [sys.executable, str(CLI), *args],
                 text=True,
                 capture_output=True,
-                timeout=60,
+                timeout=limit,
                 check=False,
             )
         except subprocess.TimeoutExpired:
-            print(f"[SKIP] live {name}: upstream unavailable, no answer in 60 seconds")
+            print(f"[SKIP] live {name}: upstream unavailable, no answer in {limit:.0f} seconds")
             return
         if completed.returncode != 0:
             stderr = completed.stderr.strip()

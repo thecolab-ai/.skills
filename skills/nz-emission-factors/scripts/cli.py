@@ -104,6 +104,10 @@ def answer(results: list, info: dict, retrieved: str, extra: dict, notes: tuple 
         notes += (FARM_NOTE,)
     if any(r.get("unit", "").endswith("kg N") for r in results):
         notes += ("Nitrogen fertiliser factors are per kilogram of nitrogen, not per kilogram of product.",)
+    blank = [r["activity"] for r in results if "total" in r and r["total"] is None]
+    if blank:
+        notes = (f"PARTIAL: the file gives no total for {'; '.join(blank)}. That is not a factor of zero.",) + notes
+        extra = {**extra, "complete": False}
     if any((r.get("total") or 0) < 0 for r in results):
         notes += ("A negative factor is carbon removed from the air. It is not a carbon credit.",)
     if any("radiative forcing" in f"{r.get('section')} {r.get('subsection')} {r.get('activity')}".lower() for r in results):

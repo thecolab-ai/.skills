@@ -118,6 +118,22 @@ class CommandTests(unittest.TestCase):
             got = self.run_cli("current", extra=beside, pages={"milk-price-lift": release("2026-11-20", "Update", line)})[1]
             self.assertIs(got["meta"]["complete"], True, line)
 
+    def test_release_with_conflicting_figures_is_not_complete(self):
+        """Regression: a release whose midpoints disagreed came back blank but was called complete."""
+        lines = [f"The 2026/27 forecast Farmgate Milk Price midpoint is ${price} per kgMS." for price in ("9.50", "9.80")]
+        ranged = ["2026/27 forecast Farmgate Milk Price range is $9.00 - $10.00 per kgMS."]
+        for body, complete in ((lines, False), (ranged, True), (ranged + lines, False)):
+            pages = {"milk-price-lift": release("2026-11-20", "Update", *body)}
+            for command in (("current",), ("history", "--season", "2026/27")):
+                got = self.run_cli(*command, extra=(("milk-price-lift", "20 November 2026"),), pages=pages)[1]
+                self.assertEqual((got["results"][-1]["midpoint"], got["meta"]["complete"]), (None, complete), (command, body))
+                self.assertNotIn("unclear", got["results"][-1])
+                self.assertEqual("do not agree" in " ".join(got["meta"]["notes"]), not complete)
+        # An older unclear release does not make the newest figure incomplete.
+        pages = {"open": release("2026-05-28", "Opening", *lines)}
+        self.assertTrue(self.run_cli("current", pages=pages)[1]["meta"]["complete"])
+        self.assertFalse(self.run_cli("history", "--season", "2026/27", pages=pages)[1]["meta"]["complete"])
+
     def test_unnamed_forecast_beside_another_season_is_flagged(self):
         beside = (("milk-price-lift", "21 August 2026"),)
         forecast, final = "The forecast Farmgate Milk Price midpoint is $9.90 per kgMS.", "The final 2025/26 Farmgate Milk Price is $10.00 per kgMS."

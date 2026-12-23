@@ -77,7 +77,7 @@ def find_releases(start: int) -> tuple:
     return chosen, warnings
 
 
-def records(start: int) -> tuple:
+def records(start: int, newest_only: bool = False) -> tuple:
     chosen, warnings = find_releases(start)
     out: list = []
     for release in chosen:
@@ -90,7 +90,9 @@ def records(start: int) -> tuple:
             out.append({"season": season_name(start), "published": release["published"], "kind": item["kind"], "midpoint": item["midpoint"],
                         "range_low": item["low"], "range_high": item["high"], "unit": "NZ dollars per kgMS", "season_basis": item["season_basis"],
                         "headline": release["title"], "quotes": item["quotes"], "source_url": release["url"], "retrieved_at": release["retrieved_at"],
-                        "moved_from": item["moved_from"]})
+                        "moved_from": item["moved_from"], "unclear": item["unclear"]})
+    unclear = [item["published"] for item in out if item.pop("unclear") and (not newest_only or item is out[-1])]
+    warnings += [f"PARTIAL: the {day} release gives figures that do not agree or could not be told apart, so some are left blank. Read its quotes." for day in unclear]
     previous = None
     for item in out:
         came_from = item.pop("moved_from")
@@ -106,8 +108,6 @@ def records(start: int) -> tuple:
         elif item["kind"] == "forecast":
             item["change_in_midpoint"] = None
         previous = item
-    if any(i["midpoint"] is None and i["range_low"] is None for i in out):
-        warnings.append("Some releases do not state a clear figure. Read their quotes.")
     if any(i["season_basis"] != "named in the release" for i in out):
         warnings.append("Some releases do not name the season next to the figure. The season was worked out from the release date.")
     return out, warnings
@@ -115,7 +115,7 @@ def records(start: int) -> tuple:
 
 def cmd_current(args) -> Answer:
     start = current_season(today())
-    found, warnings = records(start)
+    found, warnings = records(start, newest_only=True)
     if not found:
         raise SkillError(6, f"no release with a {season_name(start)} forecast could be read. Check {MEDIA}.html")
     result = found[-1]

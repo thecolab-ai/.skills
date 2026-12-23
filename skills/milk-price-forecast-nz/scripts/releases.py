@@ -167,11 +167,13 @@ def read_all(release: dict) -> tuple:
             continue
         low, high = next(iter(entry["ranges"])) if len(entry["ranges"]) == 1 else (None, None)
         middle = next(iter(entry["singles"])) if len(entry["singles"]) == 1 else None
+        unclear = len(entry["ranges"]) > 1 or len(entry["singles"]) > 1 or (middle is None and low is None)
         if middle is not None and low is not None and not low <= middle <= high:
             low = high = middle = None
+            unclear = True
         if kind == "final":
             low = high = None
         out.setdefault(season, []).append({"kind": kind, "midpoint": middle, "low": low, "high": high, "season_basis": entry["basis"], "quotes": entry["quotes"],
                                            "moved_from": sorted(entry["previous"], key=str),
-                                           "settled": middle is not None and len(entry["ranges"]) < 2})
+                                           "unclear": unclear})
     return out, [s for s in loose if any(figures(newest(s)[0]))]

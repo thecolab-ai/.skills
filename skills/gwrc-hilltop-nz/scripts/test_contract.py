@@ -302,8 +302,9 @@ def test_known_bore_with_an_empty_reply_is_counted() -> None:
 
 def test_unreadable_newest_rainfall_is_disclosed() -> None:
     old, now = server_time(FIXTURE_NOW, 60), server_time(FIXTURE_NOW, 5)
+    shown = now + "+12:00"
     _, payload, text, _ = run(["rainfall", "--json"], hilltop(series("Wet", "Rainfall", "mm", [(old, 5), (now, "gap")]), series("Fine", "Rainfall", "mm", [(old, "gap"), (now, 2)])), FIXTURE_NOW)
-    assert [(r["site"], r.get("newer_total_unreadable")) for r in payload["gauges"]] == [("Wet", now), ("Fine", None)], text
+    assert [(r["site"], r.get("newer_total_unreadable")) for r in payload["gauges"]] == [("Wet", shown), ("Fine", None)], text
 
 
 def test_unreadable_newest_reading_is_disclosed() -> None:
@@ -323,6 +324,20 @@ def test_unreadable_newest_reading_is_disclosed() -> None:
                     assert row["latest_value"] == 12.5 and ("newer_value_unreadable" in row) is told, (command, gap, row)
                 else:
                     assert ("could not be read" in text) is told, (command, gap, text)
+
+
+def test_unreadable_reading_is_disclosed_past_a_fast_clock() -> None:
+    """Regression: a later future-dated value, or an entry with no value at all, hid the reading that could not be read."""
+    old, now, later = (server_time(FIXTURE_NOW, minutes) for minutes in (60, 5, -120))
+    no_value = series("S1", "Flow", "m3/s", [(old, 5), (now, "x")]).replace("<I1>x</I1>", "")
+    ahead = series("S1", "Flow", "m3/s", [(old, 5), (now, "NaN"), (later, 9)])
+    recovered = series("S1", "Flow", "m3/s", [(old, "NaN"), (now, 5), (later, "NaN")])
+    for block, told in ((no_value, now + "+12:00"), (ahead, now + "+12:00"), (recovered, None)):
+        answer = lambda q: catalogue("Flow", "m3/s") if q["Request"] == "MeasurementList" else hilltop(block)
+        for command in (["latest", "--site", "S1", "--measurement", "Flow"], ["rivers"]):
+            code, payload, text, _ = run([*command, "--json"], answer, FIXTURE_NOW)
+            row = payload["rivers"][0] if command == ["rivers"] else payload
+            assert code == 0 and (row["latest_value"], row.get("newer_value_unreadable")) == (5, told), text
 
 
 def test_comparison_is_withheld_when_it_would_mislead() -> None:

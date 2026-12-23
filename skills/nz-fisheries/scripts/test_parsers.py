@@ -107,6 +107,19 @@ class CommandTests(unittest.TestCase):
         record = self.run_cli(SNAPPER, "catch", "SNA")[1]["results"][0]
         self.assertEqual((record["fishing_year_ends"], record["year_complete"]), ("2025-09-30", True))
 
+    def test_unknown_and_high_seas_catch_is_named(self):
+        """Regression: a species total said nothing about high-seas catch that MPI does not fully record."""
+        got = self.run_cli(SNAPPER, "catch", "SNA")[1]
+        record, notes = got["results"][0], " ".join(got["meta"]["notes"])
+        self.assertEqual((record["stocks_with_incomplete_catch_records"], "SNAET" in record["stocks_without_a_catch_figure"]), (["SNAET"], True))
+        self.assertIn("outside New Zealand waters are incomplete. That covers SNAET", notes)
+        self.assertIn("outside New Zealand", " ".join(self.run_cli(SNAPPER, "stock", "SNAET")[1]["meta"]["notes"]))
+        self.assertNotIn("outside New Zealand", " ".join(self.run_cli(SNAPPER, "stock", "SNA1")[1]["meta"]["notes"]))
+        for stock, blank, high_seas in (("SNAET", True, True), ("SNA10", True, False), ("SNA1", False, False)):
+            meta = self.run_cli(SNAPPER, "history", stock, "--from", "2025", "--to", "2025")[1]["meta"]
+            self.assertEqual((meta["years_without_a_catch_figure"], meta["complete"]), ([2025] if blank else [], not blank))
+            self.assertEqual("outside New Zealand" in " ".join(meta["notes"]), high_seas)
+
     def test_bad_input_is_an_error(self):
         for arguments in (("stock", "SNA99"), ("stock", "S"), ("catch", "SNAPPER"), ("catch", "SNA", "--year", "2030"), ("catch", "SNA", "--year", "1995"),
                           ("catch", "SNA", "--year", "2024"), ("history", "SNA1", "--from", "2025", "--to", "2020"), ("history", "SNA1", "--from", "2002", "--to", "2025")):

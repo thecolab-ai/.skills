@@ -258,7 +258,7 @@ def record(council: str, site: dict, now: datetime, **fields) -> dict:
 UNITS_TO_L_S = {"m³/sec": 1000.0, "m³/s": 1000.0, "m3/s": 1000.0, "m3/sec": 1000.0, "cumecs": 1000.0, "l/s": 1.0, "l/sec": 1.0}
 
 
-def parse_hilltop(text: str, site: str) -> list[tuple[datetime, float]]:
+def parse_hilltop(text: str, site: str) -> list[tuple[datetime, float | None]]:
     """Return [(time in NZST, flow in l/s)], oldest first. [] means the server has no data."""
     try:
         root = ET.fromstring(re.sub(r"^\s*<\?xml[^>]*\?>", "", text).strip())
@@ -284,12 +284,12 @@ def parse_hilltop(text: str, site: str) -> list[tuple[datetime, float]]:
             when = datetime.fromisoformat(item.findtext("T") or "").replace(tzinfo=NZST)
         except ValueError as exc:
             raise SourceChanged("unreadable time in flow server reply") from exc
-        if value is not None:
-            readings.append((when, value * UNITS_TO_L_S[units]))
-    return sorted(readings)
+        # An unreadable value is kept as None, so an older reading is not taken for the newest.
+        readings.append((when, None if value is None else value * UNITS_TO_L_S[units]))
+    return sorted(readings, key=lambda reading: reading[0])
 
 
-def fetch_hilltop(council: str, site: str, start: datetime, end: datetime) -> list[tuple[datetime, float]]:
+def fetch_hilltop(council: str, site: str, start: datetime, end: datetime) -> list[tuple[datetime, float | None]]:
     query = urllib.parse.urlencode(
         {
             "Service": "Hilltop", "Request": "GetData", "Site": site, "Measurement": "Flow",
@@ -320,17 +320,20 @@ def fetch_hilltop_sites(council: str) -> dict[str, tuple[float, float]]:
     return parse_hilltop_sites(fetch_text(f"{COUNCILS[council]['hilltop_url']}?Service=Hilltop&Request=SiteList&Location=LatLong&Measurement=Flow"))
 
 
-def judge_flow(readings: list[tuple[datetime, float]], now: datetime) -> tuple[dict | None, list[str]]:
+def judge_flow(readings: list[tuple[datetime, float | None]], now: datetime) -> tuple[dict | None, list[str]]:
     """Describe the newest reading and list every reason not to trust it."""
-    if not readings:
+    usable = [(t, v) for t, v in readings if v is not None]
+    if not usable:
         return None, ["The council's flow server returned no recent flow for this site."]
-    when, value = readings[-1]
+    when, value = usable[-1]
     age = (now - when).total_seconds() / 3600
     reading = {
         "kind": "flow", "value": round(value, 1), "unit": "l/s",
         "time": when.astimezone(NZ).isoformat(timespec="minutes"), "time_precision": "minute", "age_hours": round(age, 1),
     }
     problems = []
+    if readings[-1][0] > when:
+        problems.append(f"The flow server's newest value, at {readings[-1][0].astimezone(NZ).isoformat(timespec='minutes')}, could not be read, so the reading before it may be out of date.")
     if age < -0.25:
         problems.append("The newest flow reading is dated in the future.")
     elif age > HILLTOP_MAX_AGE_HOURS:
@@ -340,11 +343,11 @@ def judge_flow(readings: list[tuple[datetime, float]], now: datetime) -> tuple[d
     return reading, problems
 
 
-def previous_day(readings: list[tuple[datetime, float]], now: datetime) -> dict:
+def previous_day(readings: list[tuple[datetime, float | None]], now: datetime) -> dict:
     """Yesterday's mean and median. The flow servers' day runs midnight to midnight NZST."""
     end = now.astimezone(NZST).replace(hour=0, minute=0, second=0, microsecond=0)
     start = end - timedelta(days=1)
-    day = [(t, v) for t, v in readings if start <= t <= end]
+    day = [(t, v) for t, v in readings if v is not None and start <= t <= end]
     marks = [start] + [t for t, _ in day] + [end]
     gap = max((b - a).total_seconds() / 3600 for a, b in zip(marks, marks[1:]))
     possible = all(0 <= v <= MAX_FLOW_L_S for _, v in day)
@@ -682,7 +685,7 @@ def horizons_record(sites: list[dict], site: dict, readings: list | None, flow_e
         reasons += problems
         if not problems:
             # A match with an older flow would let a page that stopped updating pass for current.
-            values = [v for t, v in readings if t >= readings[-1][0] - timedelta(hours=1)]
+            values = [v for t, v in readings if v is not None and t >= readings[-1][0] - timedelta(hours=1)]
             # One reading has to match: a flow between two of them was never measured in that hour.
             if not any(v * 0.95 - 1 <= flow <= v * 1.05 + 1 for v in values):
                 reasons.append(f"The table shows {flow:g} l/s, which matches no reading in the flow server's latest hour (it ranged from {min(values):.0f} to {max(values):.0f} l/s), so the page may be out of date.")

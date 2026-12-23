@@ -287,6 +287,12 @@ def approved_history_checks():
         assert series['meta']['latest_data'] == '2026-11-20T00:00:00+12:00', 'must be the real last date, not the advertised one'
         assert series['meta']['publisher'] == 'Bay of Plenty Regional Council' and series['results'][-1]['value'] is None
         assert any('missing, not zero' in w for w in series['meta']['warnings'])
+        # Regression: a gauge with nothing released lately stopped part-way through the window without a word.
+        with patch.object(cli, 'approved_to', lambda row: (None, cli.BASE)):
+            gap = run('series', '--site', 'ZZ900001', *window)['meta']['warnings']
+            assert any('values stop at 2026-11-20' in w for w in gap) and any('nothing has been released' in w for w in gap), gap
+            full = run('series', '--site', 'ZZ900001', '--from', '2026-11-10', '--to', '2026-11-20', '--interval', 'day')['meta']['warnings']
+            assert not any('missing, not zero' in w for w in full), full
         late = ['--from', '2026-12-01', '--to', '2026-12-10', '--interval', 'day']
         expect_error(lambda: run('series', '--site', 'ZZ900001', *late), 5)
         expect_error(lambda: run('series', '--site', 'ZZ900003', *window), 5)

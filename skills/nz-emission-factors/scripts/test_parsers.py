@@ -86,6 +86,17 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(self.run_cli("factor", "x")[0], 2)
         self.assertIn("Fuel", [r["category"] for r in self.run_cli("categories")[1]["results"]])
 
+    def test_factor_without_a_total_is_not_complete(self):
+        """Regression: a factor whose total was blank was called complete, with nothing said."""
+        blank = cli.parse_factors(CSV.replace(b",2.36143,", b",,"))
+        for command in (("factor", "520c3a4d-5ba0-45d7-85b5-8d10e0b25c96"), ("search", "regular petrol")):
+            for factors, complete in ((blank, False), (cli.parse_factors(CSV), True)):
+                out = io.StringIO()
+                with mock.patch.object(cli, "load", return_value=(cli.parse_files(FILES), factors, NOW)), contextlib.redirect_stdout(out):
+                    self.assertEqual(cli.main([*command, "--json"]), 0)
+                meta = json.loads(out.getvalue())["meta"]
+                self.assertEqual((meta["complete"], "no total for Regular Petrol" in " ".join(meta["notes"])), (complete, not complete))
+
     def test_short_file_and_blocked_host(self):
         def fetch(url, **_):
             return Page(FILES.encode() if url == cli.FILES else CSV, NOW)
