@@ -20,6 +20,11 @@ def missing_stock_check():
         assert doc["results"][2]["value"] == "12 mm x 7 M"
         fetch.return_value = fetch.return_value.replace("pdpp_etd_stock__postcode_stock", "unknown")
         assert run(ITEM)[0] == 6
+        for target, tag in (("1011 in stock", "del"), (ticks, "s"), (ticks, "div hidden")):
+            fetch.return_value = PAGE.replace(target, f"<{tag}>{target}</{tag.split()[0]}>")
+            code, doc = run(ITEM)
+            assert not code and doc["meta"]["guest_stock_label"] is None
+            assert doc["results"][0]["value"] == "86548040"
         fetch.return_value = PAGE.replace(ticks, ticks * 2)
         assert run(ITEM)[0] == 6
 

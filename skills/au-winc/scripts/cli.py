@@ -85,8 +85,15 @@ def parse(text, url):
     prompt = "Enter a postcode for estimated delivery date"
     require(unit and prompt in block, "Missing guest unit or context")
     if 'class="pdp_ticks"' in block:
-        stock = plain(one(r'class="pdp_ticks"\s*>(.*?)</div>', block))
-        require(stock, "Missing stock label")
+        ticks = one(r'class="pdp_ticks"\s*>(.*?)</div>', block)
+        require(plain(ticks), "Missing stock label")
+        # Only quote a plain label in the observed stock layout. Flattening
+        # arbitrary markup would turn deleted or hidden text into a count.
+        label = re.fullmatch(
+            r'\s*</a>\s*</div>\s*<div\s*>\s*<div class="pdp_ticks"\s*>\s*'
+            r'<span class="pdp_tick\s*"\s*>([^<]+)</span>\s*</div>\s*</div>\s*</div>\s*',
+            block.partition(prompt)[2])
+        stock = plain(label[1]) if label else None
     else:
         require(plain(block) == prompt, "Unrecognised stock label")
         stock = None

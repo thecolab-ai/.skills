@@ -44,7 +44,8 @@ manufacturer code. Report only explicitly listed compatible models. A missing
 list means unknown and a missing model does not establish incompatibility.
 
 JSON results contain the available specification rows, sometimes only Codes.
-An empty stock area means unknown (null in JSON), never zero.
+An empty stock area, withdrawn text or an unverified stock label means
+unknown (null in JSON), never zero.
 Meta includes the specification row total, product
 code, title, sales unit, guest stock label, compatible models or null, source
 link and UTC retrieval time. No source timestamp. Exit 2 for invalid links
