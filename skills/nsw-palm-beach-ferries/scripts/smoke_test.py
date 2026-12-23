@@ -49,11 +49,11 @@ def main():
         print("[FAIL] live", error["message"])
         return 1
     meta = result["meta"]
-    assert len(result["results"]) + meta["skipped_count"] == meta["ticket_total"] == 7
-    assert meta["freight_count"] == 4 and meta["conditions"]
+    assert len(result["results"]) + len(meta["skipped_fares"]) == meta["ticket_total"] == 7
+    assert meta["freight_count"] + len(meta["skipped_freight"]) == 4 and meta["conditions"]
     assert any(r["ticket"] == "Hop*" for r in result["results"]) or any(
         name.endswith(" / Hop*") for name in meta["skipped_fares"])
-    print("[PASS] live", meta["matched"], "verified tickets and 4 freight categories", meta["warnings"])
+    print("[PASS] live", meta["matched"], "verified tickets and", meta["freight_count"], "freight categories", meta["warnings"])
     return 0
 
 

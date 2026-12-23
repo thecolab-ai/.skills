@@ -25,7 +25,7 @@ ROUTES = {"Ettalong Ferry Service": "Palm Beach – Wagstaffe – Ettalong",
           "Basin Ferry Service": "Palm Beach – Bennetts – Bonnie Doon – Basin – Currawong – Mackerel"}
 MONEY = r"\$(?:0|[1-9]\d*)\.\d{2}"
 
-# Inspect the row before removing tags, including visibility on the row or cell itself.
+# Check for withdrawal before stripping the price markup.
 WITHDRAWN = re.compile(
     r"<(?:del|s|strike|template)\b|\shidden\b|aria-hidden\s*=\s*['\"]?true\b"
     r"|display\s*:\s*none|visibility\s*:\s*hidden|line-through", re.I)
@@ -47,6 +47,8 @@ def text(markup):
 
 
 def tickets(table):
+    # The operator's accordion is initially collapsed. Check the tables inside it.
+    hidden = any(WITHDRAWN.search(tag) for tag in re.findall(r"<(?:table|tbody)\b[^>]*>", table))
     lines = re.findall(r"<tr\b[^>]*>.*?</tr>", table, re.S)
     if len(lines) != table.count("<tr"):
         raise ValueError("Incomplete price rows")
@@ -64,7 +66,7 @@ def tickets(table):
     for price, markup in zip(prices, lines[3:]):
         label = price[0]
         amount = price[1] if len(price) == 2 else ""
-        if WITHDRAWN.search(markup) or not re.fullmatch(MONEY, amount):
+        if hidden or WITHDRAWN.search(markup) or not re.fullmatch(MONEY, amount):
             amount = None
         hop = label == "Hop*"
         rows.append(dict(service=service, route="Wagstaffe – Ettalong Beach" if hop else route,
@@ -74,13 +76,16 @@ def tickets(table):
 
 def freight(body):
     section, = re.findall(r"Freight & Cartage</h3>(.*?)</section>", body, re.S)
-    intro, *cards = section.split('<div class="block card-single"')
+    intro, *cards = re.split(r'(?=<div\b[^>]*\sclass="block card-single")', section)
     guide = text(intro)
     if "discretion of our crew" not in guide or "guide" not in guide or len(cards) != 4:
         raise ValueError("Changed freight guide")
     rows = []
     for card in cards:
-        amount, = re.findall(r'<li class="badge [^>]+>\s*(' + MONEY + r')\s*</li>', card)
+        badges = re.findall(r'<li\b[^>]*\sclass="badge [^>]+>(.*?)</li>', card, re.S)
+        amount = text(badges[0]) if len(badges) == 1 else ""
+        if WITHDRAWN.search(card) or not re.fullmatch(MONEY, amount):
+            amount = None
         name, = re.findall(r'<h3 [^>]+class="card__title [^"]*">(.*?)</h3>', card, re.S)
         description, = re.findall(r'<div class="card__description prose">(.*?)</div>', card, re.S)
         examples = [text(x) for x in re.findall(r"<li>(.*?)</li>", description, re.S)]
@@ -109,14 +114,12 @@ def parse(page, year):
     payment = " · ".join(map(text, lines))
     if len(lines) != 2 or "onboard" not in payment or "Credit/Debit Card Transactions Only" not in payment:
         raise ValueError("Changed payment terms")
-    first, second = re.findall(r"<table\b[^>]*>(.*?)</table>", page, re.S)
+    first, second = re.findall(r"<table\b[^>]*>.*?</table>", page, re.S)
     rows = tickets(first) + tickets(second)
     if {r["service"] for r in rows} != set(ROUTES):
         raise ValueError("Missing or repeated route")
     skipped = [f"{r['service']} / {r['ticket']}" for r in rows if r["single_fare"] is None]
-    if skipped:
-        warnings.append(f"Partial fare sheet. Number of fares skipped: {len(skipped)}. Unverified: " + ", ".join(skipped))
-        rows = [r for r in rows if r["single_fare"] is not None]
+    rows = [r for r in rows if r["single_fare"] is not None]
     after = page.split("</table>")[-1]
     notes, = re.findall(r"Please note:(.*?)</p>", after, re.S)
     notes = text(notes)
@@ -124,9 +127,14 @@ def parse(page, year):
                                         "Wagstaffe and Ettalong Beach.", "Adult, Child & Concession applies.")):
         raise ValueError("Changed or missing passenger conditions")
     guide, categories = freight(after)
+    skipped_freight = [item["category"] for item in categories if item["price"] is None]
+    categories = [item for item in categories if item["price"] is not None]
+    omitted = skipped + [f"Freight / {name}" for name in skipped_freight]
+    if omitted:
+        warnings.append(f"Partial fare sheet. Skipped prices ({len(omitted)}): " + ", ".join(omitted))
     return rows, dict(latest_data=stamp, warnings=warnings, payment=payment, conditions=notes, freight_note=guide,
-                      freight=categories, freight_count=len(categories), partial=bool(skipped),
-                      skipped_count=len(skipped), skipped_fares=skipped)
+                      freight=categories, freight_count=len(categories), partial=bool(omitted),
+                      skipped_count=len(omitted), skipped_fares=skipped, skipped_freight=skipped_freight)
 
 
 def lookup(argv):
@@ -143,7 +151,7 @@ def lookup(argv):
         selected = [r for r in rows if not args.service or r["service"].lower().startswith(args.service)
                     or (args.service == "hop" and r["ticket"] == "Hop*")]
         meta.update(**info, currency="AUD", timezone="Australia/Sydney", terms_url=TERMS, notice=NOTICE,
-                    ticket_total=len(rows) + info["skipped_count"], matched=len(selected), paging_complete=True)
+                    ticket_total=len(rows) + len(info["skipped_fares"]), matched=len(selected), paging_complete=True)
         if not selected:
             return error_envelope(6, "No verified fare for the requested service.", meta)
         return result_envelope(selected, meta)

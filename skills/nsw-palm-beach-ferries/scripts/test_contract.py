@@ -69,9 +69,31 @@ def main():
         assert missing["meta"]["skipped_count"] == 1 and len(missing["results"]) == 6
         partial = invoke(page=PAGE.replace("$1.20", "Free"))
         assert partial["meta"]["skipped_count"] == 2 and len(partial["results"]) == 5
+    for table in ('<table hidden>', '<table><tbody style="display:none">'):
+        page = PAGE.replace("<table>", table, 1)
+        if "tbody" in table:
+            page = page.replace("</table>", "</tbody></table>", 1)
+        with redirect_stderr(io.StringIO()):
+            result = invoke(page=page)
+            meta = result["meta"]
+            assert meta["partial"] and meta["skipped_count"] == len(meta["skipped_fares"]) == 4
+            assert meta["ticket_total"] == 7 and len(result["results"]) == 3
+            assert all(row["service"] == "Basin Ferry Service" for row in result["results"])
+            for service in ("ettalong", "hop"):
+                invoke("--service", service, page=page, expected=6)
+    for old, new in (('card-single">', 'card-single" hidden>'), ('<div class="block card-single"', '<div hidden class="block card-single"'),
+                     ('-bg--dark">', '-bg--dark" hidden>'), ('<li class="badge', '<li hidden class="badge'),
+                     ("$8.90", "<del>$8.90</del>"), ("$8.90", "$8.9")):
+        with redirect_stderr(io.StringIO()) as err:
+            result = invoke(page=PAGE.replace(old, new, 1))
+            meta = result["meta"]
+            assert meta["partial"] and meta["skipped_count"] == 1 and not meta["skipped_fares"]
+            assert meta["skipped_freight"] == ["Bicycles & similar"] and "Bicycles & similar" in err.getvalue()
+            assert meta["ticket_total"] == len(result["results"]) == 7
+            assert meta["freight_count"] == 3 and meta["freight"][0]["category"] == "Small"
     for old, new in (("2026", ""), ("2026", "0000"), ("2026", "2027"), ("2026", "12026"),
                      ("Child age:", ""), ("Hop*", "Trip"),
-                     ("Small", "Medium"), ("$8.90", ""), ("Single Ticket", "Return"),
+                     ("Small", "Medium"), ("Single Ticket", "Return"),
                      ("</table>", ""), ("</html>", ""), ("</html>", '<a rel="next"></a></html>'),
                      ("</html>", "<a rel=next>Next</a></html>"), ("</html>", "<link REL = 'NEXT'></html>")):
         invoke(page=PAGE.replace(old, new), expected=6)
