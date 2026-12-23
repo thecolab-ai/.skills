@@ -51,7 +51,7 @@ Do not mix or compare them. `determination_year` 2026 applies to `income_year` 2
 
 - Keep the `livestock` type and breed `group` with every value. "Rising two-year heifers" appears under both beef and dairy.
 - Breed groups changed in 2015. Before that, Friesian and Jersey cattle, and red deer and wapiti, had separate values.
-- `PARTIAL` in the notes means some years had no matching figure.
+- `PARTIAL` in the notes means a year had no matching figure, or a class is listed without one.
 - Which valuation scheme to use is a question for an accountant.
 
 Terms: New Zealand secondary legislation carries no copyright. See [source notes](references/source-notes.md). Tests: `scripts/test_contract.py` and `scripts/smoke_test.py`.

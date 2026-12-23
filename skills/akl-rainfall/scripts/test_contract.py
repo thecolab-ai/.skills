@@ -293,6 +293,15 @@ def approved_history_checks():
             assert any('values stop at 2026-11-20' in w for w in gap) and any('nothing has been released' in w for w in gap), gap
             full = run('series', '--site', 'ZZ900001', '--from', '2026-11-10', '--to', '2026-11-20', '--interval', 'day')['meta']['warnings']
             assert not any('missing, not zero' in w for w in full), full
+        # Regression: a five-minute gauge that dropped out at either edge of a short window was held to an hourly gap.
+        def raw(*minutes, start='10:00', end='10:30'):
+            at = lambda clock: cli.timestamp(f'2026-12-01T{clock}:00+12:00')
+            return cli.window_gaps([{'time': at(m).isoformat(), 'value': 1.0} for m in minutes], at(start), at(end), None)
+        full = ['10:00', '10:05', '10:10', '10:15', '10:20', '10:25', '10:30']
+        assert raw(*full) == [] and raw(*full, end='10:33') == []
+        assert [w.split(' at ')[0] for w in raw(*full[2:5])] == ['the values start', 'the values stop']
+        assert ['1 place(s)' in w for w in raw(*full[:3], *full[5:])] == [True]
+        assert len(raw('10:10')) == 2 and 'no values' in raw()[0]
         late = ['--from', '2026-12-01', '--to', '2026-12-10', '--interval', 'day']
         expect_error(lambda: run('series', '--site', 'ZZ900001', *late), 5)
         expect_error(lambda: run('series', '--site', 'ZZ900003', *window), 5)

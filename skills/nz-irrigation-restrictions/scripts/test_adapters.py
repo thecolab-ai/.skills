@@ -359,6 +359,17 @@ class Gisborne(unittest.TestCase):
         [row, _] = self.one(flows(3), cutoffs=None)
         self.assertEqual((row["status"], row["trigger"]), (s.UNKNOWN, None))
 
+    def test_unreadable_values_make_the_previous_day_incomplete(self):
+        """Regression: values that could not be read were left out of yesterday's average, which was still called complete."""
+        readings = flows(1000, step=15)
+        hidden = {t for t, _ in readings[60:65]}
+        [row, _] = self.one([(t, None if t in hidden else v) for t, v in readings])
+        day = row["previous_day_flow"]
+        self.assertEqual((day["unreadable_readings"], day["complete"], day["mean_l_s"]), (5, False, 1000))
+        self.assertIn("incomplete", row["unknown_reasons"][0])
+        self.assertTrue(self.one(readings)[0]["previous_day_flow"]["complete"])
+        self.assertIn("none could be read", s.judge_flow([(NOW, None)], NOW)[1][0])
+
     def test_conflicting_or_changed_page(self):
         for page in ("", GISBORNE.replace("stop at 6 litres", "stop at 7 litres"), GISBORNE.replace("must stop", "should stop")):
             with self.assertRaises(s.SourceChanged):

@@ -324,7 +324,8 @@ def judge_flow(readings: list[tuple[datetime, float | None]], now: datetime) -> 
     """Describe the newest reading and list every reason not to trust it."""
     usable = [(t, v) for t, v in readings if v is not None]
     if not usable:
-        return None, ["The council's flow server returned no recent flow for this site."]
+        return None, ["The council's flow server sent recent flow values for this site, but none could be read." if readings
+                      else "The council's flow server returned no recent flow for this site."]
     when, value = usable[-1]
     age = (now - when).total_seconds() / 3600
     reading = {
@@ -352,10 +353,11 @@ def previous_day(readings: list[tuple[datetime, float | None]], now: datetime) -
     gap = max((b - a).total_seconds() / 3600 for a, b in zip(marks, marks[1:]))
     possible = all(0 <= v <= MAX_FLOW_L_S for _, v in day)
     values = [v for _, v in day]
+    unreadable = sum(v is None and start <= t <= end for t, v in readings)
     return {
         "date": start.date().isoformat(), "day_runs": "midnight to midnight NZST (+12:00)",
-        "readings": len(values), "longest_gap_hours": round(gap, 1),
-        "complete": bool(len(values) >= 12 and gap <= 2 and possible),
+        "readings": len(values), "unreadable_readings": unreadable, "longest_gap_hours": round(gap, 1),
+        "complete": bool(len(values) >= 12 and gap <= 2 and possible and not unreadable),
         "mean_l_s": round(statistics.fmean(values), 1) if values else None,
         "median_l_s": round(statistics.median(values), 1) if values else None,
     }

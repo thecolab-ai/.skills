@@ -13,6 +13,7 @@ import json
 import math
 from pathlib import Path
 import re
+from statistics import median
 import sys
 import urllib.parse
 
@@ -240,16 +241,26 @@ def approved_to(row):
 
 
 def window_gaps(records, start, end, interval):
-    """Say where the values stop when they do not fill the window that was asked for."""
+    """Say where values are missing from the window that was asked for."""
     held = [timestamp(r['time']) for r in records if r['value'] is not None]
     if not held:
         return ['the source gives no values in this window; that is missing data, not zero']
-    step = timedelta(days=1) if interval == 'day' else timedelta(hours=1)
+    if interval:
+        step = timedelta(days=1) if interval == 'day' else timedelta(hours=1)
+        lead = 2 * step  # a total is stamped at the end of its hour or day
+    else:
+        # As recorded: gauges report every two minutes to every hour, so take the usual spacing from the records.
+        times = [timestamp(r['time']) for r in records]
+        step = lead = max(median([b - a for a, b in zip(times, times[1:])] or [timedelta(0)]), timedelta(minutes=1))
     warnings = []
-    if held[0] - start >= 2 * step:
+    if held[0] - start >= lead:
         warnings.append(f'the values start at {held[0].isoformat()}, not at the start of the window; earlier values are missing, not zero')
     if end - held[-1] >= step:
         warnings.append(f'the values stop at {held[-1].isoformat()}, before the end of the window; later values are missing, not zero')
+    holes = [(a, b) for a, b in zip(held, held[1:]) if b - a >= 2 * step]
+    if holes:
+        a, b = max(holes, key=lambda hole: hole[1] - hole[0])
+        warnings.append(f'values are missing in {len(holes)} place(s) inside the window, not zero; the longest gap is {a.isoformat()} to {b.isoformat()}')
     return warnings
 
 

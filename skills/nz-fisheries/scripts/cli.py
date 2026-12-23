@@ -77,6 +77,10 @@ def covers(end: date) -> str:
     return f"fishing year ending {end.isoformat()}" + (" (part year)" if end >= nz_today() else "")
 
 
+def period_of_stock(end: date, stock: dict) -> str:
+    return f"year labelled {end.year} on the site" if stock["own_fishing_year_starts"] else covers(end)
+
+
 def parse_species_list(page: str) -> tuple:
     end, latest = period(page)
     rows = table(page, 'id="ContentPlaceHolder2_ctl00_gv"')
@@ -155,8 +159,6 @@ def load(code: str, year: int | None) -> tuple:
     data = parse_species(page.body.decode("utf-8", "replace"), code)
     if year is not None and (year > data["latest"] or data["end"].year != year):
         raise SkillError(2, f"no fishing year ending {year}. The latest listed is {data['latest']}.")
-    if all(s["reported_commercial_catch"] is None and s["commercial_limit_tacc"] is None for s in data["stocks"]):
-        raise SkillError(2, f"the site has no catch or limit figures for {code} in the year ending {data['end'].year}")
     return data, url, page.retrieved_at
 
 
@@ -237,7 +239,7 @@ def cmd_stock(args) -> Answer:
     stock = code_of(args.stock, r"[A-Z]{3}[A-Z0-9]+", "SNA1")
     data, url, retrieved = load(stock[:3], args.year)
     found = pick(data, stock)
-    latest = f"year labelled {data['end'].year} on the site" if found["own_fishing_year_starts"] else covers(data["end"])
+    latest = period_of_stock(data["end"], found)
     return Answer([{**found, **when(data["end"], found)}], url, retrieved, latest, catch_notes([found]) + year_notes(data))
 
 
@@ -254,6 +256,7 @@ def cmd_history(args) -> Answer:
         notes = year_notes(data)
         row = [s for s in data["stocks"] if s["stock_code"] == stock]
         if row:
+            latest = period_of_stock(data["end"], row[0])
             results.append({"fishing_year": year, **row[0], **when(data["end"], row[0]), "source_url": url, "retrieved_at": got})
         else:
             missing.append(year)
@@ -266,7 +269,7 @@ def cmd_history(args) -> Answer:
         notes = (f"PARTIAL: the site gives no {stock} catch figure for the year(s) ending {', '.join(map(str, blank))}. That is not a catch of zero.",) + notes
     if missing:
         notes = (f"PARTIAL: {stock} is not listed for the year(s) ending {', '.join(map(str, missing))}.",) + notes
-    return Answer(results, species_url(stock[:3], args.end), retrieved, covers(data["end"]), notes,
+    return Answer(results, species_url(stock[:3], args.end), retrieved, latest, notes,
                   {"years_requested": args.end - args.start + 1, "years_without_a_catch_figure": blank, "complete": not missing and not blank and not high_seas(results[0])})
 
 

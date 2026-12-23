@@ -129,7 +129,19 @@ class CommandTests(unittest.TestCase):
     def test_year_without_figures(self):
         blank = re.sub(r">[\d,]+</span>", "></span>", SNAPPER)
         blank = re.sub(r"</a>\s*</td>", "</a></td>", blank)
-        self.assertEqual(self.run_cli(blank, "catch", "SNA")[0], 2)
+        # Regression: a year with every figure blank was refused, which hid the stocks and their caveats.
+        code, got = self.run_cli(blank, "catch", "SNA")
+        record, notes = got["results"][0], " ".join(got["meta"]["notes"])
+        self.assertEqual((code, record["total"]["reported_commercial_catch"], len(record["stocks_without_a_catch_figure"])), (0, None, len(record["stocks"])))
+        self.assertIn("SNAET", notes)
+        self.assertIn("not zero", notes)
+        self.assertFalse(self.run_cli(blank, "history", "SNA1", "--from", "2025", "--to", "2025")[1]["meta"]["complete"])
+
+    def test_history_of_a_stock_with_its_own_year_has_no_end_date(self):
+        """Regression: history gave the page's 30 September as the date of a stock that starts its year in another month."""
+        for stock, latest in (("LFE13", "year labelled 2025 on the site"), ("LFE11", "fishing year ending 2025-09-30")):
+            got = self.run_cli(EEL, "history", stock, "--from", "2025", "--to", "2025")[1]
+            self.assertEqual(got["meta"]["latest_data"], latest)
 
     def test_history_reports_missing_years(self):
         code, got = self.run_cli(SNAPPER, "history", "SNA1", "--from", "2025", "--to", "2025")

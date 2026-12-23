@@ -363,7 +363,7 @@ def cmd_label(args) -> Answer:
     if len(item["labels"]) > 1:
         notes += (f"MPI lists {len(item['labels'])} label documents. Check which one matches your pack.",)
     extra = {"labels_listed": len(item["labels"]), "labels_attempted": len(documents), "labels_read": len(read),
-             "complete": len(read) == len(item["labels"]) and not any(r["unreadable_pages"] for r in read), "searched_for": find}
+             "complete": bool(read) and len(read) == len(item["labels"]) and not any(r["unreadable_pages"] for r in read), "searched_for": find}
     return Answer(results, documents[0]["url"] if documents else REGISTER, retrieved, info["updated"], notes, extra)
 
 
