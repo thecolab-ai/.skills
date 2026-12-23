@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 457,
+  "skill_count": 456,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -11538,31 +11538,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.seqwater.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "qld-disease-notifications",
-      "description": "Look up weekly and year-to-date Queensland notifiable condition counts in Australia, including influenza, RSV, COVID-19, measles and pertussis. Search statewide, by hospital and health service or by public health unit. Excludes prevalence estimates, outbreak predictions and advice.",
-      "path": "skills/qld-disease-notifications",
-      "category": "health",
-      "source_owner": "Queensland Health",
-      "source_type": "official",
-      "source_url": "https://www.health.qld.gov.au/clinical-practice/guidelines-procedures/diseases-infection/surveillance/reports/notifiable/weekly",
-      "auth": "none",
-      "access_mode": "public-download",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-download",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.health.qld.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

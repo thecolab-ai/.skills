@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 362,
+  "skill_count": 361,
   "skills": [
     "acc-injury-claims-nz",
     "act-air-quality",
@@ -295,7 +295,6 @@
     "qld-builder-licences",
     "qld-council-contacts",
     "qld-dam-levels",
-    "qld-disease-notifications",
     "qld-drought-declarations",
     "qld-fire-danger",
     "qld-fire-incidents",

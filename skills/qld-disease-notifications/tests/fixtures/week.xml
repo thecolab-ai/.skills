@@ -1,5 +1,0 @@
-<weeklyreportfile>
-  <reporting.WeeklyReport SnapshotDate="2026-12-21T00:00:00" YearId="2026" ReportingStartDate="2026-12-14T00:00:00" ReportingEndDate="2026-12-20T00:00:00" GeoGroupType="Statewide" GeoGroupValue="QLD" DiseaseName="Example condition (ABC)¹" TotalWeekCurrent="8" TotalWeekMinus1="0" TotalWeekMinus2="1" TotalWeekMinus3="2" YTDCurrent="73"/>
-  <reporting.WeeklyReport SnapshotDate="2026-12-21T00:00:00" YearId="2026" ReportingStartDate="2026-12-14T00:00:00" ReportingEndDate="2026-12-20T00:00:00" GeoGroupType="Statewide" GeoGroupValue="QLD" DiseaseName="Other example condition" TotalWeekCurrent="5" TotalWeekMinus1="2" TotalWeekMinus2="4" TotalWeekMinus3="1" YTDCurrent="48"/>
-  <reporting.WeeklyReport SnapshotDate="2026-12-21T00:00:00" YearId="2026" ReportingStartDate="2026-12-14T00:00:00" ReportingEndDate="2026-12-20T00:00:00" GeoGroupType="PHU" GeoGroupValue="Sample" DiseaseName="Example condition (ABC)¹" TotalWeekCurrent="2" TotalWeekMinus1="0" TotalWeekMinus2="0" TotalWeekMinus3="1" YTDCurrent="6"/>
-</weeklyreportfile>
