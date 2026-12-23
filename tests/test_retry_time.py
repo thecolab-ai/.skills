@@ -28,6 +28,8 @@ COMMANDS = {
     "nz-point-weather": ("forecast", *POINT),
     "nz-product-recalls": ("search", "heater"),
     "nz-satellite-greenness": ("compare-years", *POINT, "--years", "1"),
+    "nz-satellite-long-history": ("latest", *POINT),
+    "nz-satellite-radar": ("latest", *POINT),
     "nz-stac": ("point", *POINT, "--collection", "elevation:new-zealand/new-zealand/dem_1m/2193"),
     "pharmac-schedule-nz": ("search", "olanzapine"),
 }
