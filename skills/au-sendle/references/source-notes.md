@@ -9,7 +9,9 @@
 - Authentication: none
 - Last verified: 2026-12-23
 
-Parse visible table cells and adjacent conditions from a single GET.
+Read table cells and adjacent conditions from a single GET. Strip HTML
+comments and reject explicit hidden or struck content in a required
+table. External stylesheets and post-load changes are not evaluated.
 For prices, require the GST switch and successful Sydney Standard Tier 4
 cache state in the original HTML. Read dataUpdatedAt without evaluating
 script. Reject caches older than 24 hours or more than five minutes

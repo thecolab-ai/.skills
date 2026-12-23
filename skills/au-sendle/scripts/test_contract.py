@@ -35,6 +35,13 @@ def main():
     data = pages["domestic"]
     result = probe(0, data, "rates")
     assert result["meta"]["total"] == 8 and "Tier 4" in result["meta"]["warning"]
+    start = data.rindex("<tr ")
+    last = data[start:data.index("</tr>", start) + 5]
+    for withdrawn in (last.replace("<tr ", "<tr hidden "),
+                      last.replace("<tr ", '<tr style="display: none" '),
+                      f"<!--{last}-->", last.replace("$4.44", "<del>$4.44</del>"),
+                      last.replace("$4.44", '<span class="line-through">$4.44</span>')):
+        probe(6, data.replace(last, withdrawn), "rates")
     refreshing = data.replace("needsRefresh:!1", "needsRefresh:!0")
     snapshot = probe(0, refreshing, "rates")
     assert snapshot["results"] == result["results"]

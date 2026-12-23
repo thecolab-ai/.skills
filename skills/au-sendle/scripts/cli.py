@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime, timedelta, timezone
 import html
+from html.parser import HTMLParser
 import json
 from pathlib import Path
 import re
@@ -40,6 +41,20 @@ class Parser(argparse.ArgumentParser):
         raise InputError(message)
 
 
+class TableVisibility(HTMLParser):
+    """Reject explicit withdrawal markers before flattening the table to text."""
+
+    def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
+        classes = (attributes.get("class") or "").split()
+        style = re.sub(r"\s+", "", attributes.get("style") or "").lower()
+        if (tag in {"del", "s", "strike", "template", "script", "style"} or "hidden" in attributes
+                or (tag != "svg" and (attributes.get("aria-hidden") or "").lower() == "true")
+                or {"hidden", "invisible", "line-through"}.intersection(classes)
+                or any(rule in style for rule in ("display:none", "visibility:hidden", "line-through"))):
+            raise ValueError("Hidden or withdrawn table content")
+
+
 def clean(s):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", s)).split())
 
@@ -64,12 +79,16 @@ def price_stamp(page, now):
 def parse(page, mode, now):
     if ("</html>" not in page or "\ufffd" in page or re.search(r"""rel=['"]next""", page, re.I)):
         raise ValueError("Incomplete or paginated response")
-    tables = re.findall(r'<table\b[^>]*>(.*?)</table></div><p [^>]*>(.*?)</p>', page, re.S)
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
+    tables = re.findall(r'(<table\b[^>]*>.*?</table>)</div><p [^>]*>(.*?)</p>', page, re.S)
     count = 1 if mode == "international" else 2
     if len(tables) != count or page.count("<table") != count:
         raise ValueError("Changed table count")
     rates = mode == "rates"
     table, footer = tables[-1 if rates else 0]
+    visibility = TableVisibility()
+    visibility.feed(table + footer)
+    visibility.close()
     headers = [clean(cell) for cell in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)]
     if headers != HEADERS[mode]:
         raise ValueError("Changed destination, tier or service headings")
