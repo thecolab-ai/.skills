@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 365,
+  "skill_count": 361,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -869,31 +869,6 @@
       "pack": "nz-commercial-web",
       "allowed_domains": [
         "www.harrisfarm.com.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-import-notices",
-      "description": "Search Australian DAFF import industry advice notices by title, notice number or year from 2025. Find dated biosecurity, cargo inspection, treatment and import changes with official links. Excludes permit decisions and the separate system outage feed.",
-      "path": "skills/au-import-notices",
-      "category": "agriculture",
-      "source_owner": "Department of Agriculture, Fisheries and Forestry",
-      "source_type": "official",
-      "source_url": "https://www.agriculture.gov.au/biosecurity-trade/import/industry-advice",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.agriculture.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -7642,31 +7617,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "nz-kiwisaver-funds",
-      "description": "Search New Zealand KiwiSaver funds by scheme or keyword and look up a fund’s published annual fees on NZD 40,000, five-year returns after fees and tax, and risk indicator from Sorted Smart Investor. No personalised fees, projections, rankings or advice.",
-      "path": "skills/nz-kiwisaver-funds",
-      "category": "finance",
-      "source_owner": "Office of the Retirement Commissioner (Sorted Smart Investor)",
-      "source_type": "official",
-      "source_url": "https://www.smartinvestor.sorted.org.nz/kiwisaver-and-managed-funds/",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.smartinvestor.sorted.org.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "nz-land-layers",
       "description": "Look up basic land facts at a New Zealand point: national soil drainage class, mapped land use in 1989 and 2020, and the nearest mapped river, each with its source, scale, date and licence. Use for is this land well drained, was it in forest in 1990, dairy or non-dairy grazing, which stream is closest. Not for slope or elevation (use nz-stac), detailed soil maps (S-map), land use capability, erosion class, titles or owners.",
       "path": "skills/nz-land-layers",
@@ -9928,31 +9878,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "qld-cairns-mackay-flights",
-      "description": "Check Australian flight arrivals and departures at Cairns (CNS) and Mackay (MKY) airports in Queensland. Look up public status, scheduled, estimated and actual times, codeshares, terminals, gates and baggage carousels. Current board only, no complete timetable, bookings or tracking outside these airports.",
-      "path": "skills/qld-cairns-mackay-flights",
-      "category": "transport",
-      "source_owner": "North Queensland Airports",
-      "source_type": "commercial",
-      "source_url": "https://flights.nqa.au/v1/flights",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-commercial-web",
-      "allowed_domains": [
-        "flights.nqa.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "qld-dam-levels",
       "description": "Look up South East Queensland, Australia dam levels from Seqwater. Use for Wivenhoe, Somerset or other listed dams, percent full, megalitres, observation times and spill comments. Excludes release schedules and flood warnings.",
       "path": "skills/qld-dam-levels",
@@ -10306,31 +10231,6 @@
         "www.tenancy.govt.nz"
       ],
       "last_verified": "2026-12-22",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "sa-fire-danger",
-      "description": "Check South Australian fire danger forecasts, total fire ban flags and Fire Behaviour Index by CFS district and date, including Adelaide Metropolitan and Mount Lofty Ranges. Excludes active incidents, permit rules and property lookups.",
-      "path": "skills/sa-fire-danger",
-      "category": "environment",
-      "source_owner": "SA Country Fire Service",
-      "source_type": "official",
-      "source_url": "https://data.eso.sa.gov.au/prod/cfs/criimson/fireDangerRating.xml",
-      "auth": "none",
-      "access_mode": "public-api",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-api",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "data.eso.sa.gov.au"
-      ],
-      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
