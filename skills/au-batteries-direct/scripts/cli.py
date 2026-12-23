@@ -42,7 +42,8 @@ def one(pattern, text):
 
 
 SPECS = {"Selling Unit", "Chemistry", "Voltage", "Nominal Capacity", "Brand", "Size",
-         "Width", "Height", "Length/Breadth/Depth", "Weight", "Weight(kg)", "Diameter"}
+         "Width", "Height", "Length/Breadth/Depth", "Weight", "Weight(kg)", "Diameter",
+         "Length(mm)", "Width(mm)", "Height(mm)", "Voltage(V)", "Capacity(Ah)"}
 
 
 def price(text):
@@ -109,13 +110,17 @@ def detail(page, url):
         if key in SPECS or key in ("Model No", "Description"):
             require(key not in fields or fields[key].casefold() == value.casefold(), "Conflicting values")
             fields[key] = value
-    name = fields.pop("Description")
+    name = fields.pop("Description", None)
     model = fields.pop("Model No")
-    require(name in [plain(x) for x in re.findall(r"<h1>(.*?)</h1>", page, re.S)], "Product heading mismatch")
+    visible_model = plain(one(r'<p class="detail">([^<]+)<br>', page))
+    require(visible_model == model, "Product model mismatch")
+    if name:
+        headings = re.findall(r"<h1>(.*?)</h1>", page, re.S)
+        require(headings and plain(headings[0]).endswith(name), "Product heading mismatch")
     row = dict(product_id=pid, model=model, title=name, price_aud=price(amount), includes_gst=True,
                selling_unit=fields.pop("Selling Unit", None), specifications=fields, url=url)
     return [row], dict(returned=1, total=1, paging_complete=True,
-                       scope="One product. Price includes GST. Missing selling unit or specifications unknown.")
+                       scope="One product. Price includes GST. Missing title, selling unit or specifications unknown.")
 
 
 def parse(page, url):
@@ -177,7 +182,8 @@ def main(argv):
         if meta.get("skipped"):
             print("Partial results. Skipped", meta["skipped_count"], "cards:", ", ".join(meta["skipped"]))
         for row in rows:
-            print(row["product_id"], row["model"], "$" + row["price_aud"], row.get("preview") or row.get("title", "preview unavailable"))
+            print(row["product_id"], row["model"], "$" + row["price_aud"],
+                  row.get("preview") or row.get("title", "preview unavailable") or "title unknown")
             if "preview" in row:
                 print(row["url"])
             else:

@@ -46,6 +46,7 @@ card positions. Category links alone do not count as product matches.
 
 Product returns one listing, including the stated GST-inclusive price,
 selling unit if supplied, and selected technical fields in source units.
+A product with a verified model but no description has a null title.
 Dollar signs are interpreted as AUD from the Australian store context.
 Preserve separate weight labels exactly. Do not infer price per cell,
 pack contents, compatibility, stock or shipping. Missing fields are

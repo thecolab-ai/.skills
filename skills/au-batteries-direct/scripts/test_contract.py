@@ -22,6 +22,24 @@ def hostile_checks():
         for key in ("</html>", "Model No", "Description", "2PC", "inc GST.", "$12", "product_id", "</td>"):
             fetch.return_value = PAGE.replace(key, "", 1)
             assert run("product", ITEM)[0] == 6, key
+        specs = {"Voltage(V)": "3V", "Capacity(Ah)": "230mAh",
+                 "Length(mm)": "20", "Width(mm)": "20", "Height(mm)": "3.2"}
+        extra = "".join(f'<tr><td width="25%">{k}</td><td colspan=2>{v}</td></tr>' for k, v in specs.items())
+        prefixed = PAGE.replace("<h1>Duracell", "<h1>Coin cell Duracell").replace("</table>", extra + "</table>")
+        fetch.return_value = prefixed
+        code, doc = run("product", ITEM)
+        assert not code and doc["results"][0]["title"] == "Duracell DL2032/CR2032"
+        assert specs.items() <= doc["results"][0]["specifications"].items()
+        missing = PAGE.replace("Duracell DL2032/CR2032", "").replace(
+            '<tr><td width="25%"><b>Description</b></td><td colspan=2></td></tr>', "")
+        fetch.return_value = missing
+        code, doc = run("product", ITEM)
+        assert not code and doc["results"][0]["title"] is None and doc["results"][0]["model"] == "DL2032B2"
+        for page in (PAGE, prefixed, missing):
+            fetch.return_value = page.replace("DL2032B2<br>", "DIFFERENT<br>")
+            assert run("product", ITEM)[0] == 6
+        fetch.return_value = prefixed.replace("CR2032</h1>", "CR2032 Extra</h1>")
+        assert run("product", ITEM)[0] == 6
         cards = (Path(__file__).resolve().parents[1] / "tests/fixtures/search.html").read_text()
         fetch.return_value = cards
         code, doc = run("search", "CR2032")
