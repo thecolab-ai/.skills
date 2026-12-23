@@ -15,7 +15,7 @@ BODY_WEIGHT = re.compile(
     rf"{NUMBER}\s*(?:kg)?\s*(?:-|to)\s*{NUMBER}\s*kgs?\b\+?|(?:up to|over|under|from)\s*{NUMBER}\s*kgs?\b|{NUMBER}\s*\+\s*kgs?\b|{NUMBER}\s*kgs?\s*(?:\+|and over|and up|plus\b)"
 )
 # A spaced dash can also come before the pack, as in "Newborn Size - 24 Pack", so a number that counts or measures is left alone.
-LABEL_NUMBER = re.compile(rf"\b(size|stage|step)(?:\s*[:#=]\s*|-|\s*|\s*-\s*(?!\d+(?:\.\d+)?\s*(?:x\b|x\d|\*|-|to\b|(?:cm|mm|kg|g|ml|l)\b|{PIECES})))(\d+)\b")
+LABEL_NUMBER = re.compile(rf"\b(size|stage|step)(?:\s*[:#=]\s*|-|\s*|\s*-\s*(?!\d+(?:\.\d+)?\s*(?:x\b|x\d|\*|to\b|(?:cm|mm|kg|g|ml|l)\b|-?\s*{PIECES})|\d+-\d+(?!\d|\s*-?\s*{PIECES})))(\d+)\b")
 MULTI = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*{NUMBER}\s*{MEASURE}")
 MULTI_REVERSED = re.compile(rf"(?<![\d.]){NUMBER}\s*{MEASURE}\s*(?:x|\*)\s*(\d+)\b(?!\s*(?:kg|g|ml|l)\b)")
 MULTI_PIECES = re.compile(rf"(?<![\d.])(\d+)\s*(?:x|\*)\s*(\d+)\s*(?:packs\b|{PIECES})")

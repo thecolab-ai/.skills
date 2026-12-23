@@ -153,7 +153,11 @@ def test_mismatches() -> None:
     # Regression: "Size - 3" was read as two words, so a search for it missed "Size 3".
     for text in ("Size - 3", "Size – 3", "Size -3", "Size- 3", "Size-3", "Size : 3"):
         assert m.words(f"Huggies Nappies {text} 90 Pack") == m.words("Huggies Nappies Size 3 90 Pack"), text
-    for text, size in (("Newborn Size - 24 Pack", "24 pack"), ("Travel Size - 85g", "85g"), ("Travel Size - 12 x 85g", "12 x 85g"), ("Newborn Size - 4-8kg", "")):
+    for one in ("Size 3", "Size - 3", "Size: 3", "Size-3", "Size – 3"):  # and what follows the number does not change that
+        for join in (" ", " - ", " – ", "-", "- ", ", ", " | ", " / ", " ("):
+            text = f"Huggies Nappies {one}{join}60 Pack"
+            assert m.words(text) == m.words("Huggies Nappies Size 3 60 Pack") and m.parse_size(text) == m.parse_size("60 pack"), (text, m.words(text))
+    for text, size in (("Newborn Size - 24-Pack", "24 pack"), ("Newborn Size - 24 Pack", "24 pack"), ("Travel Size - 85g", "85g"), ("Travel Size - 12 x 85g", "12 x 85g"), ("Newborn Size - 4-8kg", "")):
         assert not any(word[-1].isdigit() for word in m.words(text)) and m.parse_size(text) == m.parse_size(size), (text, m.words(text), m.parse_size(text))
     # Regression: "90 pack" was sent to the shops' own search, which then put other products first.
     for query, text in (("puppy training pads 90 pack", "puppy training pads"), ("whiskas pouch 12 x 85g", "whiskas pouch"), ("acme dog food 8kg", "acme dog food"),
