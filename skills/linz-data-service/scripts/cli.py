@@ -169,6 +169,9 @@ def cmd_features(a):
         if sorted(f['properties']['OBJECTID'] for f in features)!=batch:
             die('LINZ mirror returned a different set of features than it listed; try again',5)
         records.extend(sorted(features,key=lambda f:f['properties']['OBJECTID']))
+    # The rows are looked up by ID, and a refresh can give an ID to another parcel or address.
+    if records and (arcgis_get(layer_url,{'f':'json'}).get('editingInfo') or {}).get('dataLastEditDate')!=(metadata.get('editingInfo') or {}).get('dataLastEditDate'):
+        die('LINZ mirror was refreshed while it was being read; try again',5)
     for feature in records:
         feature['properties']={k:feature['properties'][k] for k in fields}
         if isinstance(feature['properties'].get('issue_date'),(int,float)):

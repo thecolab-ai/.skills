@@ -66,6 +66,17 @@ def run_spatial_tests():
             assert [len(p["objectIds"].split(",")) for p in queries if "objectIds" in p] == [2, 1]
             normal = run(common)
             assert normal["kind"] == "features" and len(normal["records"]) == 3
+            # Regression: a refresh after the IDs were listed could swap in other parcels under the same IDs.
+            seen = []
+
+            def refreshed(url, params=None):
+                reply = fetch(url, params)
+                if "editingInfo" in reply:
+                    seen.append(url)
+                    reply["editingInfo"]["dataLastEditDate"] += len(seen) * 1000
+                return reply
+            with patch.object(module, "arcgis_get", refreshed):
+                assert "try again" in run(common, 5)
             print(f"[PASS] fixture LINZ {dataset} server bbox, paging, GeoJSON and provenance")
     with patch.object(module, "arcgis_get", lambda url, params=None: {"name": url.split("/")[-3]}):
         layers = run(["feature-layers", "--json"])

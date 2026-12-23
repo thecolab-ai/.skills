@@ -57,6 +57,21 @@ def _normal(value: Any) -> str:
     return re.sub(r"(?<=\d)\s*(?:litres?|liters?|ltrs?)\b", "l", text)
 
 
+def _times(text: str) -> str:
+    """One way to write "times": 12x85g, 12*85g, 85g*12, 2*(12 x 85g)."""
+    text = re.sub(r"(?<=\d)\s*\*|(?<=[)\]])\s*\*(?=\s*\d)", " x ", text)
+    text = re.sub(r"(?<=\d)\s*[x*]\s*(?=\d)|(?<=\d[gl])\s*[x*]\s*(?=\d)", " x ", text)
+    return re.sub(r"\s+", " ", text)
+
+
+def _dimensions(text: str) -> str:
+    """One word for "60 x 90cm", "60cm x 90cm", "600x900mm" and "60x90". A number without a unit has its neighbour's, or cm."""
+    parts = re.findall(r"(\d+(?:\.\d+)?)\s*(cm|mm|m)?\b", text)
+    stated = next((unit for _, unit in reversed(parts) if unit), "cm")
+    sizes = sorted(float(number) * {"mm": 0.1, "cm": 1, "m": 100}[unit or stated] for number, unit in parts)
+    return "x".join(f"{size:g}" for size in sizes) + "cm"
+
+
 def _number(value: float) -> str:
     return f"{value:g}"
 
@@ -78,8 +93,7 @@ def parse_size(*texts: Any) -> dict[str, Any] | None:
     """
     text = _normal(" | ".join(clean(t) for t in texts if t))
     text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
-    text = re.sub(r"(?<=\d)\s*[x*]\s*(?=\d)|(?<=\d[gl])\s*[x*]\s*(?=\d)", " x ", text)  # one way to write "times": 12x85g, 12*85g, 85g*12
-    text = DIMENSIONS.sub(" ", text)
+    text = DIMENSIONS.sub(" ", _times(text))
 
     multis = {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for c, a, u in MULTI.findall(text)}
     multis |= {(int(c), float(a) * MEASURES[u][1], MEASURES[u][0]) for a, u, c in MULTI_REVERSED.findall(text)}
@@ -153,9 +167,13 @@ def words(*texts: Any) -> set[str]:
     text = _normal(" ".join(clean(t) for t in texts if t))
     labels = {f"{name}{number}" for name, number in LABEL_NUMBER.findall(text)}
     weights = {re.sub(r"\s+", "", m.group(0)) for m in BODY_WEIGHT.finditer(text)}
-    text = LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text))
+    text = _times(LABEL_NUMBER.sub(" ", BODY_WEIGHT.sub(" ", text)))
+    labels |= {_dimensions(m.group(0)) for m in DIMENSIONS.finditer(text)}
+    text = DIMENSIONS.sub(" ", text)
     for pattern in (MULTI, MULTI_REVERSED, MULTI_PIECES, SINGLE):
         text = pattern.sub(" ", text)
+    labels |= {_dimensions(m.group(0)) for m in BARE_DIMENSIONS.finditer(text)}
+    text = BARE_DIMENSIONS.sub(" ", text)
     # Drop the pack count but keep the word counted: "24 nappies" is still nappies.
     text = COUNT.sub(lambda m: re.sub(r"\d+", " ", m.group(0)), text)
     found = set()

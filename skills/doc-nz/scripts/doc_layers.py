@@ -235,7 +235,10 @@ def query_layer(
         if not page:
             break
         features.extend(page)
+    changed = LayerError(f"{service}: the layer changed while it was being read, so the answer could be partial or mixed up; try again", 5)
     if len(features) != count:
+        if layer_edited(service) != edited:
+            raise changed
         raise LayerError(f"{service}: read {len(features)} of {count} rows, so the answer would be partial", 6)
     for feature in features:
         if not isinstance(feature, dict) or not isinstance(feature.get("attributes"), dict):
@@ -244,8 +247,15 @@ def query_layer(
     # If the layer is refreshed between two pages, a row can come twice or not at all, and the count can still be right.
     held = [feature["attributes"]["OBJECTID"] for feature in features]
     if len(set(held)) != count or (pages > 1 and (not same_ids(endpoint, base, held) or layer_edited(service) != edited)):
-        raise LayerError(f"{service}: the layer changed while it was being read, so the answer would be partial; try again", 5)
+        raise changed
     return features
+
+
+def same_edition(editions: dict[str, dt.datetime]) -> None:
+    """Refuse an answer joined from several reads by OBJECTID if a layer was refreshed: DOC may then give a row's ID to another."""
+    for service, edited in editions.items():
+        if layer_edited(service) != edited:
+            raise LayerError(f"{service}: the layer changed while it was being read, so the answer could be partial or mixed up; try again", 5)
 
 
 def need(attributes: dict[str, Any], *names: str) -> None:
@@ -472,12 +482,12 @@ def places(args: Any) -> dict[str, Any]:
         kinds = [kind for kind in kinds if kind != "hut"]
     warnings: list[str] = []
     records: list[dict[str, Any]] = []
-    edits = []
+    editions: dict[str, dt.datetime] = {}
     layer_rows = {}
     for kind in kinds:
         service = PLACE_LAYERS[kind]
         edited = layer_edited(service)
-        edits.append(edited)
+        editions[service] = edited
         warnings += _stale_warning(service, edited, PLACES_MAX_AGE_DAYS)
         features = query_layer(service, near=near, radius_km=radius, geometry=near is not None or kind != "track")
         layer_rows[kind] = len(features)
@@ -504,8 +514,9 @@ def places(args: Any) -> dict[str, Any]:
     if not records:
         warnings.append("No match in DOC's layers. This does not prove the place does not exist: it may have another name or not be run by DOC")
     sources = [layer_url(PLACE_LAYERS[kind]) for kind in kinds]
-    result = _finish(records, args.limit, _meta(sources[0], min(edits), source_urls=sources, rows_searched=layer_rows, warnings=warnings))
+    result = _finish(records, args.limit, _meta(sources[0], min(editions.values()), source_urls=sources, rows_searched=layer_rows, warnings=warnings))
     _locate(result["results"], lambda r: PLACE_LAYERS[r["type"]])
+    same_edition(editions)
     return result
 
 
@@ -529,12 +540,12 @@ def pesticides(args: Any) -> dict[str, Any]:
     needle = _pesticide_needle(args.pesticide) if args.pesticide else None
     warnings: list[str] = []
     records: list[dict[str, Any]] = []
-    edits = []
+    editions: dict[str, dt.datetime] = {}
     rows = {}
     for status in statuses:
         service = PESTICIDE_LAYERS[status]
         edited = layer_edited(service)
-        edits.append(edited)
+        editions[service] = edited
         warnings += _stale_warning(service, edited, PESTICIDE_MAX_AGE_DAYS)
         features = query_layer(service, near=near, radius_km=radius, geometry=near is not None)
         rows[status] = len(features)
@@ -557,7 +568,7 @@ def pesticides(args: Any) -> dict[str, Any]:
         warnings.append(f"Only '{args.status}' operations were checked; use --status all for the full picture")
     warnings += [PESTICIDE_LIMITS, PESTICIDE_SIGNS]
     sources = [layer_url(PESTICIDE_LAYERS[status]) for status in statuses]
-    meta = _meta(sources[0], min(edits), source_urls=sources, statuses_checked=statuses, blocks_checked=rows, warnings=warnings, finding="blocks_listed" if records else "none_listed")
+    meta = _meta(sources[0], min(editions.values()), source_urls=sources, statuses_checked=statuses, blocks_checked=rows, warnings=warnings, finding="blocks_listed" if records else "none_listed")
     if not records:
         meta["finding_meaning"] = (
             "DOC lists no matching pesticide block on public conservation land for this search. "
@@ -565,6 +576,7 @@ def pesticides(args: Any) -> dict[str, Any]:
         )
     result = _finish(records, args.limit, meta)
     _locate(result["results"], lambda r: PESTICIDE_LAYERS[r["status"]])
+    same_edition(editions)
     return result
 
 
@@ -593,6 +605,7 @@ def hunting(args: Any) -> dict[str, Any]:
         warnings.append("No matching area in DOC's layer. This does not show that hunting is allowed or banned there")
     result = _finish(records, args.limit, _meta(layer_url(HUNTING_LAYER), edited, areas_checked=len(features), warnings=warnings))
     _locate(result["results"], lambda r: HUNTING_LAYER)
+    same_edition({HUNTING_LAYER: edited})
     return result
 
 

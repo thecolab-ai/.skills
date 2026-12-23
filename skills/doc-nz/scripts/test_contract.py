@@ -440,6 +440,8 @@ def fake_layers(edited: int = NOW_MS, rows: dict | None = None, page_size: int =
         if params.get("returnIdsOnly") == "true":
             return {"objectIds": [f["attributes"]["OBJECTID"] for f in found]}
         start = int(params["resultOffset"])
+        if params["returnGeometry"] == "false":
+            found = [{"attributes": f["attributes"]} for f in found]
         return {"features": found[start : start + page_size]}
 
     return patch.object(cli.json_reply, "fetch_json", side_effect=fetch)
@@ -493,6 +495,37 @@ class DocLayerTests(unittest.TestCase):
                 return reply
             fetch.side_effect = refresh
             self.assertEqual(self.fail_code(["places", "--type", "track", "--query", "poulter"]), 5)
+
+    def test_a_refresh_between_two_reads_is_refused(self):
+        """Regression: rows are joined to their place by OBJECTID, so after a refresh a track was shown at another track's place."""
+        for argv, second_read in (
+            (["places", "--type", "track"], "OBJECTID+IN"),
+            (["pesticides", "--status", "laid"], "OBJECTID+IN"),
+            (["pesticides", "--status", "laid", "--near=-37.97,176.6"], "geometry="),
+            (["hunting", "--query", "kaimanawa"], "OBJECTID+IN"),
+        ):
+            with fake_layers() as fetch:
+                self.assertTrue(run_cli_json([*argv, "--json"])["results"], argv)
+                serve, refreshed = fetch.side_effect, []
+
+                def refresh(url, **kwargs):
+                    if second_read in url:
+                        refreshed.append(url)
+                    reply = serve(url, **kwargs)
+                    return {"editingInfo": {"dataLastEditDate": NOW_MS + 1000}} if refreshed and "editingInfo" in reply else reply
+                fetch.side_effect = refresh
+                self.assertEqual(self.fail_code(argv), 5, argv)
+                self.assertTrue(refreshed)
+        # Rows removed between pages: "try again", not "the source has changed its layout".
+        with fake_layers(page_size=0) as fetch:
+            serve, asked = fetch.side_effect, []
+
+            def shrink(url, **kwargs):
+                asked.append(url)
+                reply = serve(url, **kwargs)
+                return {"editingInfo": {"dataLastEditDate": NOW_MS + len(asked) * 1000}} if "editingInfo" in reply else reply
+            fetch.side_effect = shrink
+            self.assertEqual(self.fail_code(["places", "--type", "track"]), 5)
 
     def test_unclear_status_is_not_open(self):
         track = json.loads(json.dumps(LAYERS["DOC_Tracks_Open_Data"][0]))

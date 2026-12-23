@@ -94,7 +94,7 @@ def test_sizes() -> None:
     for text in ("Mini Ageing 12+ 1.5kg Dry & 12x Wet Bundle", "Pouch 85g 12 Pack", "Mini 2kg Dry Bundle", "Food 2kg and 8kg",
                  # Regression: the first multiplier was dropped, so two cartons were priced as one.
                  "Fancy Feast 2 x 12 x 85g", "Pouch 85g x 12 x 2", "Pouch 2 x (12 x 85g)", "Pouch 12 x 85g x2",
-                 "Fancy Feast 2*12*85g", "Pouch 85g*12*2", "Pouch 85g x12x2", "Pouch 2 x 3 x 12 x 85g", "Pouch 24 x 24 x 85g", "Wipes 2 x 4 x 20 Pack"):
+                 "Fancy Feast 2*12*85g", "Fancy Feast 2 * (12 * 85g)", "Fancy Feast 2*(12*85g)", "Pouch (12*85g)*2", "Pouch 2 * box 12 x 85g", "Pouch 85g*12*2", "Pouch 85g x12x2", "Pouch 2 x 3 x 12 x 85g", "Pouch 24 x 24 x 85g", "Wipes 2 x 4 x 20 Pack"):
         size = m.parse_size(text)
         assert size and not size["clear"] and size["note"] and m.unit_price(10, size, text) is None, (text, size)
     for text in ("Car Seat Group 1/2/3", "Noopii Infant Unisex Nappies - Size 2", "Cot 71cm x 131cm"):
@@ -120,6 +120,12 @@ def test_mismatches() -> None:
     a = offer("A", "Acme Lamb Adult Dry Dog Food 8kg")
     assert same(a, offer("B", "Lamb Adult Dry Dog Food", variant="8KG")) == "brand_size_name"
     assert same(offer("A", "Acme Persian Kitten Dry Food 2kg"), offer("B", "Acme Persian Kitten Dry Cat Food 2kg")) == "brand_size_name"
+    # Regression: a search for "60x90cm" said "no match" for the same pads listed as "60 x 90cm".
+    pads = offer("A", "Acme Puppy Training Pads 60x90cm 25 Pack")
+    for text in ("60 x 90cm", "60cm x 90cm", "60 x 90 cm", "600 x 900mm", "600mm x 900mm", "0.6m x 0.9m", "60x90", "60*90cm", "90 x 60cm"):
+        assert same(pads, offer("B", f"Acme Puppy Training Pads {text} 25 Pack")) == "brand_size_name", text
+    for text in ("60 x 60cm", "56 x 90cm", "60 x 90mm", "", "60x60"):
+        assert same(pads, offer("B", f"Acme Puppy Training Pads {text} 25 Pack")) is None, text
     different = {
         "size": offer("B", "Acme Lamb Adult Dry Dog Food 2kg"),
         "same total, other pack": offer("B", "Acme Lamb Adult Dry Dog Food 2 x 4kg"),
