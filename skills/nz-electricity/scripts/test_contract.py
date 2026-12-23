@@ -761,6 +761,12 @@ def test_prices_do_not_blame_the_node_when_a_file_holds_other_dates() -> None:
     assert data["count"] == 48 and data["complete"] is False and len(data["sources"]) == 1, data
     rc, out, err = ask(None, old, None)
     assert (rc, out) == (6, "") and "only other dates" in err, (rc, out, err)
+    # Regression: a file with headings only was reported as a source that did not answer.
+    for name in ("20261103_FinalEnergyPrices.csv", "202611_FinalEnergyPrices.csv"):
+        rc, out, err, _ = _run(["prices", "--node", "BEN2201", "--from", "2026-11-03", "--json"], lambda url: _price_csv() if url.endswith(name) else _fail_404(url))
+        assert (rc, out) == (6, "") and "headings but no rows" in err and name in err, (rc, out, err)
+    rc, out, err, _ = _run(["generation", "--month", "2026-11", "--json"], lambda url: b"Trading_Date,Gen_Code,Fuel_Code,Tech_Code,TP1\n")
+    assert (rc, out) == (6, "") and "headings but no rows" in err, (rc, out, err)
 
 
 def test_prices_keep_looking_until_every_period_has_a_price() -> None:

@@ -542,7 +542,7 @@ def fetch_csv_rows(
     except csv.Error as e:
         raise DamagedFile(f"invalid CSV from {url}: {e}") from e
     if empty:  # not the same as a file that lacks the node asked for
-        raise nzfetch.FetchError(f"a data file with headings but no rows from {url}")
+        raise DamagedFile(f"a data file with headings but no rows from {url}")
     return rows, final_url
 
 
