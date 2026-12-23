@@ -25,6 +25,13 @@ ROUTES = {"Ettalong Ferry Service": "Palm Beach – Wagstaffe – Ettalong",
           "Basin Ferry Service": "Palm Beach – Bennetts – Bonnie Doon – Basin – Currawong – Mackerel"}
 MONEY = r"\$(?:0|[1-9]\d*)\.\d{2}"
 
+# Inspect the row before removing tags, including visibility on the row or cell itself.
+WITHDRAWN = re.compile(
+    r"<(?:del|s|strike|template)\b|\shidden\b|aria-hidden\s*=\s*['\"]?true\b"
+    r"|display\s*:\s*none|visibility\s*:\s*hidden|line-through", re.I)
+PAGING = re.compile(
+    r"""\brel\s*=\s*(?:next\b|"[^"]*\bnext\b|'[^']*\bnext\b)|\bclass\s*=\s*['"]?pagination""", re.I)
+
 
 class InputError(ValueError):
     pass
@@ -40,7 +47,7 @@ def text(markup):
 
 
 def tickets(table):
-    lines = re.findall(r"<tr\b[^>]*>(.*?)</tr>", table, re.S)
+    lines = re.findall(r"<tr\b[^>]*>.*?</tr>", table, re.S)
     if len(lines) != table.count("<tr"):
         raise ValueError("Incomplete price rows")
     cells = [[text(c) for c in re.findall(r"<td\b[^>]*>(.*?)</td>", row, re.S)] for row in lines]
@@ -54,9 +61,11 @@ def tickets(table):
             or [row[0] for row in prices] != expected):
         raise ValueError("Unexpected service, route or ticket categories")
     rows = []
-    for label, amount in prices:
-        if not re.fullmatch(MONEY, amount):
-            raise ValueError("Unrecognised fare")
+    for price, markup in zip(prices, lines[3:]):
+        label = price[0]
+        amount = price[1] if len(price) == 2 else ""
+        if WITHDRAWN.search(markup) or not re.fullmatch(MONEY, amount):
+            amount = None
         hop = label == "Hop*"
         rows.append(dict(service=service, route="Wagstaffe – Ettalong Beach" if hop else route,
                          ticket=label, single_fare=amount))
@@ -87,7 +96,7 @@ def freight(body):
 def parse(page, year):
     page = re.sub(r"<(script|style)\b.*?</\1>", "", page, flags=re.S | re.I)
     if (page.count("</html>") != 1 or page.count("<table") != 2 or "\ufffd" in page
-            or re.search(r"""rel=['"]next|class=['"]pagination""", page)):
+            or PAGING.search(page)):
         raise ValueError("Incomplete or changed fare page")
     stamp, = re.findall(r"\b([1-9][0-9]{3}) Fares & Prices\s*</button>", page)
     if int(stamp) > year:
@@ -104,6 +113,10 @@ def parse(page, year):
     rows = tickets(first) + tickets(second)
     if {r["service"] for r in rows} != set(ROUTES):
         raise ValueError("Missing or repeated route")
+    skipped = [f"{r['service']} / {r['ticket']}" for r in rows if r["single_fare"] is None]
+    if skipped:
+        warnings.append(f"Partial fare sheet. Number of fares skipped: {len(skipped)}. Unverified: " + ", ".join(skipped))
+        rows = [r for r in rows if r["single_fare"] is not None]
     after = page.split("</table>")[-1]
     notes, = re.findall(r"Please note:(.*?)</p>", after, re.S)
     notes = text(notes)
@@ -112,7 +125,8 @@ def parse(page, year):
         raise ValueError("Changed or missing passenger conditions")
     guide, categories = freight(after)
     return rows, dict(latest_data=stamp, warnings=warnings, payment=payment, conditions=notes, freight_note=guide,
-                      freight=categories, freight_count=len(categories))
+                      freight=categories, freight_count=len(categories), partial=bool(skipped),
+                      skipped_count=len(skipped), skipped_fares=skipped)
 
 
 def lookup(argv):
@@ -129,7 +143,9 @@ def lookup(argv):
         selected = [r for r in rows if not args.service or r["service"].lower().startswith(args.service)
                     or (args.service == "hop" and r["ticket"] == "Hop*")]
         meta.update(**info, currency="AUD", timezone="Australia/Sydney", terms_url=TERMS, notice=NOTICE,
-                    ticket_total=len(rows), matched=len(selected), paging_complete=True)
+                    ticket_total=len(rows) + info["skipped_count"], matched=len(selected), paging_complete=True)
+        if not selected:
+            return error_envelope(6, "No verified fare for the requested service.", meta)
         return result_envelope(selected, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)
@@ -146,7 +162,7 @@ def main(argv=None):
     meta = data["meta"]
     for warning in meta.get("warnings", []):
         # The common runner forwards stderr as warnings for JSON commands.
-        print(f"Warning: {warning}", file=sys.stderr if "--json" in argv else sys.stdout)
+        print(f"Warning: {warning}", file=sys.stderr if "--json" in argv or "error" in data else sys.stdout)
     if "--json" in argv:
         print(json.dumps(data, ensure_ascii=False))
     elif "error" in data:

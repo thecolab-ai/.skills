@@ -53,10 +53,27 @@ def main():
                 cli.nzfetch, "fetch_text", return_value=PAGE), redirect_stdout(io.StringIO()) as out:
             assert cli.main([]) == 0
         assert warning in out.getvalue() and "$4.20" in out.getvalue()
+    for value in ("<del>$4.20</del>", "<span hidden>$4.20</span>", '<s>$4.20</s>',
+                  '<span style="display: none">$4.20</span>', "$4.2", "Free", ""):
+        page = PAGE.replace("$4.20", value)
+        with redirect_stderr(io.StringIO()) as err:
+            partial = invoke(page=page)
+            meta = partial["meta"]
+            assert meta["partial"] and meta["skipped_count"] == 1
+            assert meta["skipped_fares"] == ["Ettalong Ferry Service / Hop*"]
+            assert meta["ticket_total"] == 7 and meta["matched"] == len(partial["results"]) == 6
+            assert "Hop*" in err.getvalue() and all(r["ticket"] != "Hop*" for r in partial["results"])
+            assert invoke("--service", "hop", page=page, expected=6)["meta"]["partial"]
+    with redirect_stderr(io.StringIO()):
+        missing = invoke(page=PAGE.replace("<td><strong>$4.20</strong></td>", ""))
+        assert missing["meta"]["skipped_count"] == 1 and len(missing["results"]) == 6
+        partial = invoke(page=PAGE.replace("$1.20", "Free"))
+        assert partial["meta"]["skipped_count"] == 2 and len(partial["results"]) == 5
     for old, new in (("2026", ""), ("2026", "0000"), ("2026", "2027"), ("2026", "12026"),
                      ("Child age:", ""), ("Hop*", "Trip"),
-                     ("$1.20", "Free"), ("Small", "Medium"), ("$8.90", ""), ("Single Ticket", "Return"),
-                     ("</table>", ""), ("</html>", ""), ("</html>", '<a rel="next"></a></html>')):
+                     ("Small", "Medium"), ("$8.90", ""), ("Single Ticket", "Return"),
+                     ("</table>", ""), ("</html>", ""), ("</html>", '<a rel="next"></a></html>'),
+                     ("</html>", "<a rel=next>Next</a></html>"), ("</html>", "<link REL = 'NEXT'></html>")):
         invoke(page=PAGE.replace(old, new), expected=6)
     invoke(page="", expected=6)
     invoke(page=cli.nzfetch.Blocked("403"), expected=4)
