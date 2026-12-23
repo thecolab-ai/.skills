@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 456,
+  "skill_count": 454,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -994,31 +994,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "data.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "au-food-inflation",
-      "description": "Look up Australian food inflation in the latest ABS monthly Consumer Price Index. Get original monthly and annual percentage changes for eggs, milk, bread, meat, fruit, vegetables, drinks and takeaway across the eight capital cities. No dollar prices, individual cities or forecasts.",
-      "path": "skills/au-food-inflation",
-      "category": "statistics",
-      "source_owner": "Australian Bureau of Statistics",
-      "source_type": "official",
-      "source_url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release",
-      "auth": "none",
-      "access_mode": "public-download",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-download",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "www.abs.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
@@ -12985,32 +12960,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.vic.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "vic-school-zones",
-      "description": "Find Victorian government school zones in Australia for a family’s location, school year and grade, including overlapping standalone zones. No address geocoding, enrolment decisions or property research.",
-      "path": "skills/vic-school-zones",
-      "category": "education",
-      "source_owner": "Victorian Department of Education",
-      "source_type": "official",
-      "source_url": "https://discover.data.vic.gov.au/dataset/victorian-government-school-zones-2027",
-      "auth": "none",
-      "access_mode": "public-download",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "low",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "public-download",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "discover.data.vic.gov.au",
-        "content.vic.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
