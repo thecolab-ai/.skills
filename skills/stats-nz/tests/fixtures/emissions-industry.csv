@@ -1,0 +1,25 @@
+Period,Anzsic,Anzsic_descriptor,Gas,Variable,Units,Data_value,Magnitude
+2026.03,AA1,Agriculture,Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,10555,Carbon dioxide equivalents
+2026.03,AA1,Agriculture,Carbon dioxide equivalents,Actual,Kilotonnes,12042,Carbon dioxide equivalents
+2026.06,AA1,Agriculture,Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,10481,Carbon dioxide equivalents
+2026.06,AA1,Agriculture,Carbon dioxide equivalents,Actual,Kilotonnes,8629,Carbon dioxide equivalents
+2026.03,AAZ,"Agriculture, forestry, and fishing",Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,10738,Carbon dioxide equivalents
+2026.03,AAZ,"Agriculture, forestry, and fishing",Carbon dioxide equivalents,Actual,Kilotonnes,12240,Carbon dioxide equivalents
+2026.06,AAZ,"Agriculture, forestry, and fishing",Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,10661,Carbon dioxide equivalents
+2026.06,AAZ,"Agriculture, forestry, and fishing",Carbon dioxide equivalents,Actual,Kilotonnes,8794,Carbon dioxide equivalents
+2026.03,CCZ,Manufacturing,Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,1970,Carbon dioxide equivalents
+2026.03,CCZ,Manufacturing,Carbon dioxide equivalents,Actual,Kilotonnes,2069,Carbon dioxide equivalents
+2026.06,CCZ,Manufacturing,Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,1844,Carbon dioxide equivalents
+2026.06,CCZ,Manufacturing,Carbon dioxide equivalents,Actual,Kilotonnes,1675,Carbon dioxide equivalents
+2026.03,II1,"Transport, postal, and warehousing",Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,1597,Carbon dioxide equivalents
+2026.03,II1,"Transport, postal, and warehousing",Carbon dioxide equivalents,Actual,Kilotonnes,1617,Carbon dioxide equivalents
+2026.06,II1,"Transport, postal, and warehousing",Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,1548,Carbon dioxide equivalents
+2026.06,II1,"Transport, postal, and warehousing",Carbon dioxide equivalents,Actual,Kilotonnes,1505,Carbon dioxide equivalents
+2026.03,ZZZ,Total,Methane,Seasonally adjusted,Kilotonnes,9124,Carbon dioxide equivalents
+2026.03,ZZZ,Total,Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,18811,Carbon dioxide equivalents
+2026.03,ZZZ,Total,Methane,Actual,Kilotonnes,10543,Carbon dioxide equivalents
+2026.03,ZZZ,Total,Carbon dioxide equivalents,Actual,Kilotonnes,20340,Carbon dioxide equivalents
+2026.06,ZZZ,Total,Methane,Seasonally adjusted,Kilotonnes,9059,Carbon dioxide equivalents
+2026.06,ZZZ,Total,Carbon dioxide equivalents,Seasonally adjusted,Kilotonnes,18261,Carbon dioxide equivalents
+2026.06,ZZZ,Total,Methane,Actual,Kilotonnes,7401,Carbon dioxide equivalents
+2026.06,ZZZ,Total,Carbon dioxide equivalents,Actual,Kilotonnes,16408,Carbon dioxide equivalents

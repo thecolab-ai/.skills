@@ -6,7 +6,9 @@ import importlib.util
 import json
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import redirect_stdout
 from io import StringIO
 from types import SimpleNamespace
@@ -14,6 +16,19 @@ from pathlib import Path
 
 CLI = Path(__file__).with_name("cli.py")
 FIXTURES = Path(__file__).resolve().parents[1] / "tests" / "fixtures"
+
+NAMED_RIVERS = [
+    ("hbrc", "Tukituki River at Red Bridge", "Flow"),
+    ("marlborough", "Awatere River at Awapiri", "Flow"),
+    ("northland", "Mangakahia at Titoki Br", "Flow"),
+    # tasman is left out: its robots.txt disallows automated fetching.
+    ("horizons", "Whanganui at Pipiriki", "Flow"),
+    ("gisborne", "Hikuwai River at Willowflat", "Flow"),
+    ("southland", "Mataura River at Gore", "Flow"),
+    ("westcoast", "Grey Rv @ Dobson WCRC", "Flow (bubbler 1)"),
+    ("taranaki", "Huatoki at Mill Rd", "Flow"),
+    ("nelson", "Wakapuaka at Hira", "Stage"),
+]
 
 
 def load_cli():
@@ -96,14 +111,17 @@ def main() -> int:
         assert blocks[3]["points"] == [], "non-numeric values must be skipped"
 
     def fixture_summary():
+        """Trend, and old readings left out of a region-wide list."""
         root = ET.parse(FIXTURES / "hilltop-get-data.xml").getroot()
         blocks = cli.parse_time_series(root)
         summary = cli.summarise_block(blocks[0])
         assert summary["trend"] == "rising"
         assert summary["latest_value"] == 980.0 and summary["window_min"] == 900.0
         assert cli.summarise_block(blocks[3]) is None
-        cutoff = cli.freshness_cutoff(["2016-05-29T18:15:00", "2026-07-22T14:00:00"], 24)
-        assert cutoff is not None and "2016-05-29T18:15:00" < cutoff < "2026-07-22T14:00:00"
+        args = SimpleNamespace(search=None)
+        rows = [{"site": "Live", "age_hours": 1.0, "t": "a"}, {"site": "Closed", "age_hours": 90000.0, "t": "b"}]
+        fresh, dropped = cli.select_rows(args, rows, 30, "t", "sites")
+        assert [r["site"] for r in fresh] == ["Live"] and dropped == 1
 
     def fixture_registry_only():
         original = cli.nzfetch.fetch_text
@@ -137,14 +155,21 @@ def main() -> int:
     results.append(check("fixture trend summary and staleness cutoff", fixture_summary))
     results.append(check("fixture registry-only host enforcement", fixture_registry_only))
 
+    started = time.monotonic()
+
     def live(name: str, args: list[str], assertion) -> None:
-        completed = subprocess.run(
-            [sys.executable, str(CLI), *args],
-            text=True,
-            capture_output=True,
-            timeout=90,
-            check=False,
-        )
+        limit = max(5, min(60, 75 - (time.monotonic() - started)))  # all of them end inside the runner's 90 seconds
+        try:
+            completed = subprocess.run(
+                [sys.executable, str(CLI), *args],
+                text=True,
+                capture_output=True,
+                timeout=limit,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            print(f"[SKIP] live {name}: upstream unavailable, no answer in {limit:.0f} seconds")
+            return
         if completed.returncode != 0:
             stderr = completed.stderr.strip()
             if "network error" in stderr or "upstream unavailable" in stderr:
@@ -157,17 +182,35 @@ def main() -> int:
 
     def run_live() -> bool:
         try:
-            live("sites", ["sites", "--search", "hutt river", "--limit", "3", "--json"], lambda d: d["sites"])
-            live(
+            probes = [("sites", ["sites", "--search", "hutt river", "--limit", "3", "--json"], lambda d: d["sites"])]
+            probes.append((
                 "rainfall totals",
                 ["rainfall", "--hours", "6", "--limit", "3", "--json"],
                 lambda d: isinstance(d["gauges"], list) and d["total_sites"] > 0,
-            )
-            live(
+            ))
+            probes.append((
                 "river levels",
                 ["rivers", "--hours", "6", "--limit", "3", "--json"],
                 lambda d: isinstance(d["rivers"], list) and d["total_sites"] > 0,
-            )
+            ))
+            probes.append((
+                "season total against other years",
+                ["season", "--site", "Tauherenikau at Racecourse", "--from", "2025-12-01", "--to", "2025-12-20", "--years", "3", "--json"],
+                lambda d: d["years_used"] == 3 and d["days_with_data"] == 20 and d["comparison"],
+            ))
+            # A wrong file name gets a default file, not an error, so ask for one
+            # named river per council. Some servers refuse hosts outside NZ (a skip).
+            for council, site, measurement in NAMED_RIVERS:
+                probes.append((
+                    f"{council} named river site",
+                    ["measurements", "--council", council, "--site", site, "--json"],
+                    lambda d, m=measurement: any(r["request_as"] == m for r in d["measurements"]),
+                ))
+            # Together, so a few councils' slow servers do not use up the time limit. Greater Wellington's four go one at a time.
+            with ThreadPoolExecutor(max_workers=len(NAMED_RIVERS) + 1) as pool:
+                jobs = [pool.submit(lambda: [live(*probe) for probe in probes[:4]])] + [pool.submit(live, *probe) for probe in probes[4:]]
+            for job in jobs:
+                job.result()
             return True
         except Exception as exc:  # noqa: BLE001
             print(f"[FAIL] live probe: {exc}")

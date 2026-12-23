@@ -1,0 +1,2542 @@
+[
+ {
+  "org": "nrc",
+  "name": "Northland 1-in-100-year river flood extents with climate change",
+  "topic": "flood",
+  "source_url": "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services/Northland_RFHZ_100yearCC_Extents/FeatureServer/1",
+  "publisher": "Northland Regional Council",
+  "coverage": {
+   "area": "Northland Region",
+   "regions": [
+    "01"
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
+  },
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 19,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ],
+  "licence_note": "Contradictory: the item says both \"CC BY 4.0 New Zealand\" and \"non-commercial licence\""
+ },
+ {
+  "org": "nrc",
+  "name": "Northland consented water takes (2026 allocation model)",
+  "topic": "water takes",
+  "source_url": "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services/WAT_Indicative_Surface_Water_Allocation_2026/FeatureServer/12",
+  "publisher": "Northland Regional Council",
+  "coverage": {
+   "area": "Northland Region",
+   "regions": [
+    "01"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction.",
+  "units": "nettake and GWtakefromSW L/s; dailyvol m3/day; AllocationAnnualTakeperYear m3/year",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 793,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 14 rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "nrc",
+  "name": "Northland indicative river allocation 2026",
+  "topic": "water allocation",
+  "source_url": "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services/WAT_Indicative_Surface_Water_Allocation_2026/FeatureServer/13",
+  "publisher": "Northland Regional Council",
+  "coverage": {
+   "area": "Northland Region",
+   "regions": [
+    "01"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Indicative only; remaining allocation is not a right to take water.",
+  "units": "L/s",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 27066,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "nrc",
+  "name": "Northland indicative groundwater allocation 2026",
+  "topic": "water allocation",
+  "source_url": "https://services2.arcgis.com/J8errK5dyxu7Xjf7/arcgis/rest/services/WAT_Indicative_Groundwater_Allocation_2026/FeatureServer/10",
+  "publisher": "Northland Regional Council",
+  "coverage": {
+   "area": "Northland Region",
+   "regions": [
+    "01"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Indicative only; remaining allocation is not a right to take water.",
+  "units": "m3/year; percent",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 63,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wrc",
+  "name": "Waikato regional flood hazard",
+  "topic": "flood",
+  "source_url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/Regional_Flood_Hazard_Update/FeatureServer/0",
+  "publisher": "Waikato Regional Council",
+  "coverage": {
+   "area": "Waikato Region",
+   "regions": [
+    "03"
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
+  },
+  "licence": "CC BY-ND 4.0 (no derivatives)",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 666,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "wrc",
+  "name": "Waikato extent of local-scale flood modelling",
+  "topic": "flood",
+  "source_url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/HAZ_LOCAL_SCALE_FLOOD_MOD_COV/FeatureServer/0",
+  "publisher": "Waikato Regional Council",
+  "coverage": {
+   "area": "Waikato Region",
+   "regions": [
+    "03"
+   ]
+  },
+  "licence": "CC BY-ND 4.0 (no derivatives)",
+  "caveat": "Shows where local models exist, not where flooding occurs.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 26,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "wrc",
+  "name": "Waikato liquefaction, level A",
+  "topic": "liquefaction",
+  "source_url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/HAZ_LIQUEFACTION_LEVEL_A/FeatureServer/0",
+  "publisher": "Waikato Regional Council",
+  "coverage": {
+   "area": "Waikato Region",
+   "regions": [
+    "03"
+   ],
+   "partial": "This layer shows only land that has been assessed."
+  },
+  "licence": "CC BY-ND 4.0 (no derivatives)",
+  "caveat": "Regional-scale screening, not a site assessment.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 9316,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wrc",
+  "name": "Waikato consented water takes",
+  "topic": "water takes",
+  "source_url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/WDP_ALLOC_IRIS_WATER_TAKE_SEASONAL/FeatureServer/0",
+  "publisher": "Waikato Regional Council",
+  "coverage": {
+   "area": "Waikato Region",
+   "regions": [
+    "03"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction.",
+  "units": "the layer states no units; daily and annual figures fit m3 and rates fit m3/s",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 4997,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 68 rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "wrc",
+  "name": "Waikato aquifer allocation",
+  "topic": "water allocation",
+  "source_url": "https://services.arcgis.com/2bzQ0Ix3iO7MItUa/arcgis/rest/services/WDP_ALLOC_IRIS_AQUIFER/FeatureServer/0",
+  "publisher": "Waikato Regional Council",
+  "coverage": {
+   "area": "Waikato Region",
+   "regions": [
+    "03"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Indicative only; available water is not a right to take it.",
+  "units": "as named in each field (m3/year, km2, m3/s)",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 28,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "boprc",
+  "name": "Bay of Plenty liquefaction vulnerability",
+  "topic": "liquefaction",
+  "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/NaturalHazard_Liquefaction/FeatureServer/0",
+  "publisher": "Bay of Plenty Regional Council",
+  "coverage": {
+   "area": "Bay of Plenty Region",
+   "regions": [
+    "04"
+   ],
+   "partial": "This layer shows only land that has been assessed."
+  },
+  "licence": "CC BY-ND (no derivatives)",
+  "caveat": "Regional-scale screening, not a site assessment.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 2216,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "boprc",
+  "name": "Bay of Plenty surface water allocation consents",
+  "topic": "water takes",
+  "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/ConsentPointAccela_SurfaceWaterAllocation/FeatureServer/0",
+  "publisher": "Bay of Plenty Regional Council",
+  "coverage": {
+   "area": "Bay of Plenty Region",
+   "regions": [
+    "04"
+   ]
+  },
+  "licence": "CC BY-ND 4.0 (no derivatives)",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction.",
+  "units": "as named in each field; MaxAbstractionRate has no stated unit",
+  "geometry_type": "esriGeometryMultipoint",
+  "verified_count": 278,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "boprc",
+  "name": "Bay of Plenty groundwater allocation",
+  "topic": "water allocation",
+  "source_url": "https://services1.arcgis.com/TWsoAGve3wb3oFHK/arcgis/rest/services/GroundwaterManagementUnit_Primary/FeatureServer/0",
+  "publisher": "Bay of Plenty Regional Council",
+  "coverage": {
+   "area": "Bay of Plenty Region",
+   "regions": [
+    "04"
+   ]
+  },
+  "licence": "CC BY-ND 4.0 (no derivatives)",
+  "caveat": "Indicative only; remaining allocation is not a right to take water.",
+  "units": "million m3/year; percent",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 103,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "gdc",
+  "name": "Gisborne flood hazard overlays",
+  "topic": "flood",
+  "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/plan_flood_hazard/FeatureServer/0",
+  "publisher": "Gisborne District Council",
+  "coverage": {
+   "area": "Gisborne Region",
+   "regions": [
+    "05"
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 347,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "gdc",
+  "name": "Gisborne freedom camping areas",
+  "topic": "freedom camping",
+  "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/Tairawhiti_Freedom_Camping_Areas/FeatureServer/0",
+  "publisher": "Gisborne District Council",
+  "coverage": {
+   "area": "Gisborne Region",
+   "regions": [
+    "05"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "No row does not mean camping is allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 27,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "gdc",
+  "name": "Gisborne dog areas",
+  "topic": "dog areas",
+  "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/Dog_Exercise_Areas/FeatureServer/2",
+  "publisher": "Gisborne District Council",
+  "coverage": {
+   "area": "Gisborne Region",
+   "regions": [
+    "05"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 35,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "gdc",
+  "name": "Gisborne refuse and recycling day by road",
+  "topic": "bin days",
+  "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/refuse_recycling/FeatureServer/1",
+  "publisher": "Gisborne District Council",
+  "coverage": {
+   "area": "Gisborne Region",
+   "regions": [
+    "05"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 1603,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "gdc",
+  "name": "Gisborne road closures (lines)",
+  "topic": "road closures",
+  "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/GDC_Road_Closure_Lines/FeatureServer/0",
+  "publisher": "Gisborne District Council",
+  "coverage": {
+   "area": "Gisborne Region",
+   "regions": [
+    "05"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 11,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "gdc",
+  "name": "Gisborne road closures (points)",
+  "topic": "road closures",
+  "source_url": "https://services7.arcgis.com/8G10QCd84QpdcTJ9/arcgis/rest/services/GDC_Road_Closure_Points/FeatureServer/0",
+  "publisher": "Gisborne District Council",
+  "coverage": {
+   "area": "Gisborne Region",
+   "regions": [
+    "05"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 11,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "hbrc",
+  "name": "Hawke's Bay flood hazard extent",
+  "topic": "flood",
+  "source_url": "https://services1.arcgis.com/hWByVnSkh6ElzHkf/arcgis/rest/services/Hawkes_Bay_Flood_Hazard_Extent_-_Open_View/FeatureServer/0",
+  "publisher": "Hawke's Bay Regional Council",
+  "coverage": {
+   "area": "Hawke's Bay Region",
+   "regions": [
+    "06"
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk. Newest models cover only some rivers.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 27,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "trc",
+  "name": "Taranaki current water permits",
+  "topic": "resource consents",
+  "source_url": "https://services.arcgis.com/MMPHUPU6MnEt0lEK/arcgis/rest/services/Ressource_Consents/FeatureServer/6",
+  "publisher": "Taranaki Regional Council",
+  "coverage": {
+   "area": "Taranaki Region",
+   "regions": [
+    "07"
+   ]
+  },
+  "licence": "CC BY 4.0; terms also ask for written consent before republishing a substantial amount",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 357,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 10 rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "horizons",
+  "name": "Manawatū-Whanganui 1-in-200-year modelled wet extent",
+  "topic": "flood",
+  "source_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services/Modelled_wet_extents_data_from_flood_plain_mapping_analysis/FeatureServer/11",
+  "publisher": "Horizons Regional Council",
+  "coverage": {
+   "area": "Manawatū-Whanganui Region",
+   "regions": [
+    "08"
+   ],
+   "not_covered_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services/Modelled_wet_extents_data_from_flood_plain_mapping_analysis/FeatureServer/0"
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk. River flooding only.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 3,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "horizons",
+  "name": "Manawatū-Whanganui area not flood-modelled",
+  "topic": "flood",
+  "source_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services/Modelled_wet_extents_data_from_flood_plain_mapping_analysis/FeatureServer/0",
+  "publisher": "Horizons Regional Council",
+  "coverage": {
+   "area": "Manawatū-Whanganui Region",
+   "regions": [
+    "08"
+   ]
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "A row here means the point has NOT been modelled.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "horizons",
+  "name": "Manawatū-Whanganui liquefaction susceptibility",
+  "topic": "liquefaction",
+  "source_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services/Liquefaction_Susceptibility/FeatureServer/0",
+  "publisher": "Horizons Regional Council",
+  "coverage": {
+   "area": "Manawatū-Whanganui Region",
+   "regions": [
+    "08"
+   ],
+   "partial": "This layer shows only land that has been assessed."
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Regional-scale screening, not a site assessment.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 302,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "horizons",
+  "name": "Manawatū-Whanganui consents and authorised activities",
+  "topic": "resource consents",
+  "source_url": "https://services1.arcgis.com/VuN78wcRdq1Oj69W/arcgis/rest/services/OpenData_RegulatoryActivity/FeatureServer/2",
+  "publisher": "Horizons Regional Council",
+  "coverage": {
+   "area": "Manawatū-Whanganui Region",
+   "regions": [
+    "08"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "geometry_type": "esriGeometryMultipoint",
+  "verified_count": 14349,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 14 rows, so counts are rows, not consents.",
+  "sum_allowed": false,
+  "caveat": "A consent shows what is permitted, not what is done or used."
+ },
+ {
+  "org": "ncc",
+  "name": "Nelson water takes",
+  "topic": "water takes",
+  "source_url": "https://services1.arcgis.com/Y4k7lyf2XTGeQC6V/arcgis/rest/services/NelsonWaterTakes/FeatureServer/1",
+  "publisher": "Nelson City Council",
+  "coverage": {
+   "area": "Nelson Region",
+   "regions": [
+    "17"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction. Volumes and rates were blank in the rows checked.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 86,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 15 rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury operational district plan zones (10 councils)",
+  "topic": "district plan zones",
+  "source_url": "https://services1.arcgis.com/RNxkQaMWQcgbiF98/arcgis/rest/services/Canterbury_Operational_District_Plan_Zones_(View)/FeatureServer/0",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 8954,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury active groundwater take consents",
+  "topic": "water takes",
+  "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/Resource_Consents_Active/MapServer/4",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence": "CC BY 3.0 NZ (per its Canterbury Maps item)",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction.",
+  "units": "the layer states no units",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 9295,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 624 rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury active surface water take consents",
+  "topic": "water takes",
+  "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/Resource_Consents_Active/MapServer/14",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence": "CC BY 3.0 NZ (per its Canterbury Maps item)",
+  "caveat": "A consent shows permission, not water used, and sits above any flow restriction.",
+  "units": "the layer states no units",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 2364,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 36 rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury irrigated areas",
+  "topic": "irrigated land",
+  "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/Irrigation/MapServer/0",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Mapped from imagery in the year shown, not current irrigation.",
+  "units": "hectares",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 13512,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury nutrient allocation zones (Land and Water Regional Plan)",
+  "topic": "farm rule zones",
+  "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/LWRP/MapServer/17",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Names the plan zone only; read the plan for the rules.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 102,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury groundwater allocation zones",
+  "topic": "farm rule zones",
+  "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/PlanningZones/MapServer/2",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Zone and plan status only; allocation limits are not in this layer.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 47,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ecan",
+  "name": "Canterbury surface water allocation zones",
+  "topic": "farm rule zones",
+  "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/PlanningZones/MapServer/15",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "Canterbury Region",
+   "regions": [
+    "13"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Zone and plan status only; some zones are drafts under review.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 334,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ecan",
+  "name": "Eastern Canterbury liquefaction vulnerability (2012)",
+  "topic": "liquefaction",
+  "source_url": "https://gis1.ecan.govt.nz/arcgis/rest/services/Public/Canterbury_Liquefaction_Susceptibility/MapServer/3",
+  "publisher": "Environment Canterbury (Canterbury Maps)",
+  "coverage": {
+   "area": "eastern Canterbury (whole region used for the coverage check)",
+   "regions": [
+    "13"
+   ],
+   "partial": "This layer maps eastern Canterbury only."
+  },
+  "licence_note": "Not stated",
+  "caveat": "Eastern Canterbury only. Rows flagged Superseded = Y have been replaced.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 6,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "orc",
+  "name": "Otago known flood hazard 2024",
+  "topic": "flood",
+  "source_url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services/FloodHazard_Otago_2024/FeatureServer/183",
+  "publisher": "Otago Regional Council",
+  "coverage": {
+   "area": "Otago Region",
+   "regions": [
+    "14"
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 118,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "orc",
+  "name": "Otago liquefaction 2019",
+  "topic": "liquefaction",
+  "source_url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services/Liquefaction_and_ground_class_Otago/FeatureServer/65",
+  "publisher": "Otago Regional Council",
+  "coverage": {
+   "area": "Otago Region",
+   "regions": [
+    "14"
+   ],
+   "partial": "This layer shows only land that has been assessed."
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Regional-scale screening, not a site assessment.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 573,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "orc",
+  "name": "Otago HAIL register",
+  "topic": "contaminated land",
+  "source_url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services/HAIL/FeatureServer/0",
+  "publisher": "Otago Regional Council",
+  "coverage": {
+   "area": "Otago Region",
+   "regions": [
+    "14"
+   ]
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "No row does not mean the land is clean: registers are incomplete. Includes rows marked Entered in Error or Superseded: read HAIL_STAT and REC_STAT.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 3017,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "orc",
+  "name": "Otago resource consents",
+  "topic": "resource consents",
+  "source_url": "https://services6.arcgis.com/ALxeDxaeNjQo1Mf0/arcgis/rest/services/ORC_Resource_Consents/FeatureServer/0",
+  "publisher": "Otago Regional Council",
+  "coverage": {
+   "area": "Otago Region",
+   "regions": [
+    "14"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 25164,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "caveat": "A consent shows what is permitted, not what is done or used."
+ },
+ {
+  "org": "es",
+  "name": "Southland significant floodplains",
+  "topic": "flood",
+  "source_url": "https://maps.es.govt.nz/server/rest/services/Public/NaturalHazards/MapServer/7",
+  "publisher": "Environment Southland",
+  "coverage": {
+   "area": "Southland Region",
+   "regions": [
+    "15"
+   ],
+   "partial": "This layer shows only areas that have been modelled or have a known flood extent."
+  },
+  "licence_note": "Not stated",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 12,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "es",
+  "name": "Southland liquefaction risk",
+  "topic": "liquefaction",
+  "source_url": "https://maps.es.govt.nz/server/rest/services/Public/NaturalHazards/MapServer/11",
+  "publisher": "Environment Southland",
+  "coverage": {
+   "area": "Southland Region",
+   "regions": [
+    "15"
+   ],
+   "partial": "This layer shows only land that has been assessed."
+  },
+  "licence_note": "Not stated",
+  "caveat": "Regional-scale screening, not a site assessment.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1448,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "es",
+  "name": "Southland contaminated land sites",
+  "topic": "contaminated land",
+  "source_url": "https://maps.es.govt.nz/server/rest/services/Public/General/MapServer/42",
+  "publisher": "Environment Southland",
+  "coverage": {
+   "area": "Southland Region",
+   "regions": [
+    "15"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean the land is clean: registers are incomplete.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 2151,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "es",
+  "name": "Southland current resource consents",
+  "topic": "resource consents",
+  "source_url": "https://maps.es.govt.nz/server/rest/services/Public/Consents/MapServer/2",
+  "publisher": "Environment Southland",
+  "coverage": {
+   "area": "Southland Region",
+   "regions": [
+    "15"
+   ]
+  },
+  "licence_note": "Not stated",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 7146,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 84 rows, so counts are rows, not consents.",
+  "sum_allowed": false,
+  "caveat": "A consent shows what is permitted, not what is done or used."
+ },
+ {
+  "org": "mpi",
+  "name": "Marine and freshwater biosecurity restrictions",
+  "topic": "biosecurity",
+  "source_url": "https://services2.arcgis.com/28amRQMPTiEvaF1p/arcgis/rest/services/Marine_and_Freshwater_Biosecurity_Restrictions_(PUBLIC_VIEW)/FeatureServer/0",
+  "publisher": "Ministry for Primary Industries",
+  "coverage": {
+   "area": "New Zealand and its waters"
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Aquatic pests only and may lag new notices. Never read no row as no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 17,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "mpi",
+  "name": "Commercial fishing regulations",
+  "topic": "fishing rules",
+  "source_url": "https://geospatial.mpi.govt.nz/portal/rest/services/MARINE/CommercialFishing/FeatureServer/0",
+  "publisher": "Ministry for Primary Industries",
+  "coverage": {
+   "area": "New Zealand and its waters"
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "COMMERCIAL rules only, not recreational limits. Not for navigation.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 735,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "mpi",
+  "name": "Commercial fishing prohibitions",
+  "topic": "fishing rules",
+  "source_url": "https://geospatial.mpi.govt.nz/portal/rest/services/MARINE/CommercialFishing/FeatureServer/1",
+  "publisher": "Ministry for Primary Industries",
+  "coverage": {
+   "area": "New Zealand and its waters"
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "COMMERCIAL rules only, not recreational limits. Not for navigation.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 129,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "mpi",
+  "name": "Current marine farms",
+  "topic": "marine farms",
+  "source_url": "https://geospatial.mpi.govt.nz/portal/rest/services/MARINE/Aquaculture_Marine_Farms/FeatureServer/0",
+  "publisher": "Ministry for Primary Industries",
+  "coverage": {
+   "area": "New Zealand and its waters"
+  },
+  "licence_note": "Not stated",
+  "units": "hectares",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1451,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "caveat": "Shows consented marine farm space, not whether it is farmed now."
+ },
+ {
+  "org": "nema",
+  "name": "Tsunami evacuation zones (national)",
+  "topic": "tsunami",
+  "source_url": "https://services5.arcgis.com/cJn6oR1QqErYBL5d/arcgis/rest/services/Aotearoa_Tsunami_Evac_Zones/FeatureServer/117",
+  "publisher": "National Emergency Management Agency",
+  "coverage": {
+   "area": "New Zealand coast"
+  },
+  "licence": "Set by each source council; see the Source field of each row",
+  "caveat": "Zones overlap: the lowest DrawOrder is the most severe. \"Inland\" can mean zones are not yet defined, so read E_Action. Not a live warning.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 3447,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "fenz",
+  "name": "Section 52 fire bans by locality",
+  "topic": "fire restrictions",
+  "source_url": "https://services1.arcgis.com/dcVyucRsXCQAi3GL/arcgis/rest/services/Section_52_Localities_v2_view/FeatureServer/0",
+  "publisher": "Fire and Emergency New Zealand",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY-NC 4.0",
+  "caveat": "Check the fire season layer as well: either can restrict a fire. 1 = allowed, 0 = not allowed.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 24,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "fenz",
+  "name": "Fire season status by zone",
+  "topic": "fire restrictions",
+  "source_url": "https://utility.arcgis.com/usrsvcs/servers/b381ba9bdd4046c2b71a6b1a1e39da78/rest/services/FENZ/MapServer/27",
+  "publisher": "Fire and Emergency New Zealand",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence_note": "Not stated on the layer. The FENZ website default is CC BY-NC-ND 4.0.",
+  "caveat": "An Open season can still carry a Section 52 ban, and DOC land has its own rules.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 203,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "geonet",
+  "name": "Earthquake-triggered landslide probability, last 30 days",
+  "topic": "landslide",
+  "source_url": "https://services2.arcgis.com/X3qSy0bYVFfbfwMe/arcgis/rest/services/LandslideProbabilityLast30days_EarthSciencesNZEQInducedLandslides1/FeatureServer/0",
+  "publisher": "GNS Science (GeoNet programme)",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Automatic and unreviewed. Earthquake-triggered slips only; no row means no recent qualifying quake here.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 17,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "taupo",
+  "name": "Taupō freedom camping areas",
+  "topic": "freedom camping",
+  "source_url": "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services/freedom_camping_area/FeatureServer/0",
+  "publisher": "Taupō District Council",
+  "coverage": {
+   "area": "Taupō District",
+   "districts": [
+    "021"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean camping is allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 430,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "taupo",
+  "name": "Taupō dog control areas",
+  "topic": "dog areas",
+  "source_url": "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services/Dog_Control_Bylaw/FeatureServer/0",
+  "publisher": "Taupō District Council",
+  "coverage": {
+   "area": "Taupō District",
+   "districts": [
+    "021"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 108,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "taupo",
+  "name": "Taupō refuse collection day",
+  "topic": "bin days",
+  "source_url": "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services/Refuse_Collection/FeatureServer/0",
+  "publisher": "Taupō District Council",
+  "coverage": {
+   "area": "Taupō District",
+   "districts": [
+    "021"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 29,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "taupo",
+  "name": "Taupō district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services7.arcgis.com/S7DHOirgbYgdtrbR/arcgis/rest/services/Zone_NPS_view/FeatureServer/0",
+  "publisher": "Taupō District Council",
+  "coverage": {
+   "area": "Taupō District",
+   "districts": [
+    "021"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 981,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "pncc",
+  "name": "Palmerston North dog areas",
+  "topic": "dog areas",
+  "source_url": "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services/PARKS_DOG_AREAS/FeatureServer/0",
+  "publisher": "Palmerston North City Council",
+  "coverage": {
+   "area": "Palmerston North City",
+   "districts": [
+    "040"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1020,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "pncc",
+  "name": "Palmerston North refuse and recycling areas",
+  "topic": "bin days",
+  "source_url": "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services/REFUSE_CollectionAreas/FeatureServer/0",
+  "publisher": "Palmerston North City Council",
+  "coverage": {
+   "area": "Palmerston North City",
+   "districts": [
+    "040"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 49,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "pncc",
+  "name": "Palmerston North district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services.arcgis.com/Fv0Tvc98QEDvQyjL/arcgis/rest/services/DISTRICTPLAN_PlanningZones/FeatureServer/0",
+  "publisher": "Palmerston North City Council",
+  "coverage": {
+   "area": "Palmerston North City",
+   "districts": [
+    "040"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1596,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "npdc",
+  "name": "New Plymouth part-operative district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services/OpenData_Strategy_DistrictPlan_PartOperative/FeatureServer/51",
+  "publisher": "New Plymouth District Council",
+  "coverage": {
+   "area": "New Plymouth District",
+   "districts": [
+    "033"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 2272,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "hutt",
+  "name": "Lower Hutt collection days",
+  "topic": "bin days",
+  "source_url": "https://services1.arcgis.com/DlsnLEhGfXazS5Er/arcgis/rest/services/Rubbish_and_recycling_collection_days/FeatureServer/0",
+  "publisher": "Hutt City Council",
+  "coverage": {
+   "area": "Lower Hutt City",
+   "districts": [
+    "046"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 14,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "hutt",
+  "name": "Lower Hutt district plan activity areas",
+  "topic": "district plan zones",
+  "source_url": "https://services1.arcgis.com/DlsnLEhGfXazS5Er/arcgis/rest/services/Lower_Hutt_District_Plan_Data/FeatureServer/26",
+  "publisher": "Hutt City Council",
+  "coverage": {
+   "area": "Lower Hutt City",
+   "districts": [
+    "046"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 515,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "rotorua",
+  "name": "Rotorua district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services/Zoning/FeatureServer/0",
+  "publisher": "Rotorua Lakes Council",
+  "coverage": {
+   "area": "Rotorua District",
+   "districts": [
+    "024"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1906,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "rotorua",
+  "name": "Rotorua rubbish collection dates",
+  "topic": "bin days",
+  "source_url": "https://gis.rdc.govt.nz/server/rest/services/Core/RdcServices/MapServer/160",
+  "publisher": "Rotorua Lakes Council",
+  "coverage": {
+   "area": "Rotorua District",
+   "districts": [
+    "024"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Upcoming dates are text supplied by the council.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 45,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "waipa",
+  "name": "Waipā district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services9.arcgis.com/OsxSXqmTWVTZQ9ie/arcgis/rest/services/WaipaDistrictPlan_Zones/FeatureServer/0",
+  "publisher": "Waipā District Council",
+  "coverage": {
+   "area": "Waipā District",
+   "districts": [
+    "017"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 1368,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "qldc",
+  "name": "Queenstown-Lakes building consents",
+  "topic": "building consents",
+  "source_url": "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services/Building_Consents/FeatureServer/0",
+  "publisher": "Queenstown Lakes District Council",
+  "coverage": {
+   "area": "Queenstown-Lakes District",
+   "districts": [
+    "070"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Category and decision values are council codes.",
+  "units": "the layer states no units",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 45618,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 3 rows, so counts are rows, not consents.",
+  "sum_allowed": true
+ },
+ {
+  "org": "qldc",
+  "name": "Queenstown-Lakes resource consents",
+  "topic": "resource consents",
+  "source_url": "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services/Resource_Consents/FeatureServer/0",
+  "publisher": "Queenstown Lakes District Council",
+  "coverage": {
+   "area": "Queenstown-Lakes District",
+   "districts": [
+    "070"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Category and decision values are council codes.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 35076,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent can fill up to 12 rows, so counts are rows, not consents.",
+  "sum_allowed": true
+ },
+ {
+  "org": "qldc",
+  "name": "Queenstown-Lakes kerbside collection day",
+  "topic": "bin days",
+  "source_url": "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services/Kerbside_Collection_days/FeatureServer/27",
+  "publisher": "Queenstown Lakes District Council",
+  "coverage": {
+   "area": "Queenstown-Lakes District",
+   "districts": [
+    "070"
+   ]
+  },
+  "licence_note": "\"While reasonable use is permitted and encouraged, all data is copyright reserved by Queenstown Lakes District Council.\"",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 16,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "qldc",
+  "name": "Queenstown-Lakes proposed district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services1.arcgis.com/9YyqaQtDdDR8tupG/arcgis/rest/services/Proposed_District_Plan_2015/FeatureServer/11",
+  "publisher": "Queenstown Lakes District Council",
+  "coverage": {
+   "area": "Queenstown-Lakes District",
+   "districts": [
+    "070"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction. Zone is a code; describe lists the code names.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 3748,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "tcdc",
+  "name": "Thames-Coromandel collection areas, with summer extras",
+  "topic": "bin days",
+  "source_url": "https://services5.arcgis.com/MYtLmLEStmKgdmln/arcgis/rest/services/TCDC_Solidwaste/FeatureServer/2",
+  "publisher": "Thames-Coromandel District Council",
+  "coverage": {
+   "area": "Thames-Coromandel District",
+   "districts": [
+    "011"
+   ]
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 15,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wdc",
+  "name": "Whangārei road closures and restrictions",
+  "topic": "road closures",
+  "source_url": "https://services1.arcgis.com/RfTgcgHraFPg7Fq4/arcgis/rest/services/RAMM_Road_Closures_and_Restrictions_-_All/FeatureServer/0",
+  "publisher": "Whangārei District Council",
+  "coverage": {
+   "area": "Whangārei District",
+   "districts": [
+    "002"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open. Some closures repeat.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 27,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "wdc",
+  "name": "Whangārei rubbish collection day",
+  "topic": "bin days",
+  "source_url": "https://services1.arcgis.com/RfTgcgHraFPg7Fq4/arcgis/rest/services/RubbishCollectionAreasDay/FeatureServer/0",
+  "publisher": "Whangārei District Council",
+  "coverage": {
+   "area": "Whangārei District",
+   "districts": [
+    "002"
+   ]
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 11,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "kaipara",
+  "name": "Kaipara refuse collection day (service named DRAFT)",
+  "topic": "bin days",
+  "source_url": "https://services9.arcgis.com/DUYVFPAJ5YcaFDs0/arcgis/rest/services/Kaipara_District_Refuse_Collection_Areas_DRAFT/FeatureServer/0",
+  "publisher": "Kaipara District Council",
+  "coverage": {
+   "area": "Kaipara District",
+   "districts": [
+    "003"
+   ]
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so. The council named this service DRAFT.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 15,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wairarapa",
+  "name": "Wairarapa rubbish and recycling day",
+  "topic": "bin days",
+  "source_url": "https://services.arcgis.com/A7cbKwgfOOpgi0u0/arcgis/rest/services/Shared_RubbishRecyclingCollection_Base/FeatureServer/0",
+  "publisher": "Wairarapa councils (Masterton, Carterton, South Wairarapa)",
+  "coverage": {
+   "area": "Masterton, Carterton and South Wairarapa districts",
+   "districts": [
+    "048",
+    "049",
+    "050"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 13,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wastenet",
+  "name": "Southland, Gore and Invercargill collection day",
+  "topic": "bin days",
+  "source_url": "https://services3.arcgis.com/v5RzLI7nHYeFImL4/arcgis/rest/services/SouthlandRefuseCollectionDays/FeatureServer/0",
+  "publisher": "WasteNet Southland (Invercargill, Southland and Gore councils)",
+  "coverage": {
+   "area": "Southland and Gore districts, Invercargill City",
+   "districts": [
+    "073",
+    "074",
+    "075"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 662,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "southlanddc",
+  "name": "Southland District planned road closures",
+  "topic": "road closures",
+  "source_url": "https://services7.arcgis.com/XzQIGWOKjRuVk0Xy/arcgis/rest/services/Southland_District_planned_road_status_view/FeatureServer/1",
+  "publisher": "Southland District Council",
+  "coverage": {
+   "area": "Southland District",
+   "districts": [
+    "073"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open. Expired rows remain: check Expected_resolution.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 183,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "southlanddc",
+  "name": "Southland District unplanned road status",
+  "topic": "road closures",
+  "source_url": "https://services7.arcgis.com/XzQIGWOKjRuVk0Xy/arcgis/rest/services/SouthlandDC_unplanned_road_status_view/FeatureServer/2",
+  "publisher": "Southland District Council",
+  "coverage": {
+   "area": "Southland District",
+   "districts": [
+    "073"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open. Every road is listed; an empty Status is not a statement that the road is open.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 5521,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "manawatu",
+  "name": "Manawatū road status",
+  "topic": "road closures",
+  "source_url": "https://services9.arcgis.com/CzWZ8m5FuciqBibe/arcgis/rest/services/mwt_ramm_road_status/FeatureServer/0",
+  "publisher": "Manawatū District Council",
+  "coverage": {
+   "area": "Manawatū District",
+   "districts": [
+    "039"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open. road_statu codes have no published key.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 188,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "manawatu",
+  "name": "Manawatū refuse and recycling day by road",
+  "topic": "bin days",
+  "source_url": "https://services9.arcgis.com/CzWZ8m5FuciqBibe/arcgis/rest/services/Refuse_Recycling_Collection_Day/FeatureServer/0",
+  "publisher": "Manawatū District Council",
+  "coverage": {
+   "area": "Manawatū District",
+   "districts": [
+    "039"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 1072,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "tararua",
+  "name": "Tararua road status",
+  "topic": "road closures",
+  "source_url": "https://services-ap1.arcgis.com/ry1jWJjaLhqVCFK6/arcgis/rest/services/tdc_ramm_road_status/FeatureServer/0",
+  "publisher": "Tararua District Council",
+  "coverage": {
+   "area": "Tararua District",
+   "districts": [
+    "041"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 9,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "tararua",
+  "name": "Tararua rubbish day",
+  "topic": "bin days",
+  "source_url": "https://services-ap1.arcgis.com/ry1jWJjaLhqVCFK6/arcgis/rest/services/TDC_Rubbish_Days/FeatureServer/0",
+  "publisher": "Tararua District Council",
+  "coverage": {
+   "area": "Tararua District",
+   "districts": [
+    "041"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 8,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "whakatane",
+  "name": "Whakatāne dog control areas",
+  "topic": "dog areas",
+  "source_url": "https://services7.arcgis.com/j6iZKHlCHnF3lABj/arcgis/rest/services/Dog_Control_Areas/FeatureServer/0",
+  "publisher": "Whakatāne District Council",
+  "coverage": {
+   "area": "Whakatāne District",
+   "districts": [
+    "025"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 225,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "hurunui",
+  "name": "Hurunui freedom camping areas",
+  "topic": "freedom camping",
+  "source_url": "https://services.arcgis.com/yz3Bly07x1dczMks/arcgis/rest/services/Freedom_Camping_Areas_Pro_Public_View/FeatureServer/0",
+  "publisher": "Hurunui District Council",
+  "coverage": {
+   "area": "Hurunui District",
+   "districts": [
+    "058"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean camping is allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 87,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ashburton",
+  "name": "Ashburton active road closures",
+  "topic": "road closures",
+  "source_url": "https://services9.arcgis.com/NytpEGq96Tbi1rIl/arcgis/rest/services/ADC_Active_Closures_Points/FeatureServer/0",
+  "publisher": "Ashburton District Council",
+  "coverage": {
+   "area": "Ashburton District",
+   "districts": [
+    "063"
+   ]
+  },
+  "licence_note": "Not stated. The item carries terms or a disclaimer, but no reuse licence.",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 3,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "ashburton",
+  "name": "Ashburton dog control areas",
+  "topic": "dog areas",
+  "source_url": "https://gis.adc.govt.nz/server/rest/services/Dog_Control_Bylaw_Areas/FeatureServer/1",
+  "publisher": "Ashburton District Council",
+  "coverage": {
+   "area": "Ashburton District",
+   "districts": [
+    "063"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 21,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "waitaki",
+  "name": "Waitaki road closures",
+  "topic": "road closures",
+  "source_url": "https://services6.arcgis.com/18uRagbQ26OU6noY/arcgis/rest/services/Current_Road_Closures_Public_View/FeatureServer/0",
+  "publisher": "Waitaki District Council",
+  "coverage": {
+   "area": "Waitaki District",
+   "districts": [
+    "068"
+   ]
+  },
+  "licence": "CC BY-SA 4.0",
+  "caveat": "The layer edit time only shows the sync ran; read each row's own dates. No row never means the road is open.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 5,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "T3"
+  ]
+ },
+ {
+  "org": "waimakariri",
+  "name": "Waimakariri kerbside collection day",
+  "topic": "bin days",
+  "source_url": "https://gisservices.waimakariri.govt.nz/arcgis/rest/services/KerbsideCollection/KerbsideCollection/MapServer/2",
+  "publisher": "Waimakariri District Council",
+  "coverage": {
+   "area": "Waimakariri District",
+   "districts": [
+    "059"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 34,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "selwyn",
+  "name": "Selwyn refuse collection by property",
+  "topic": "bin days",
+  "source_url": "https://gis.selwyn.govt.nz/arcgis/rest/services/SDC_Public/Refuse_address/MapServer/0",
+  "publisher": "Selwyn District Council",
+  "coverage": {
+   "area": "Selwyn District",
+   "districts": [
+    "062"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 108329,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "marlborough",
+  "name": "Marlborough resource consents",
+  "topic": "resource consents",
+  "source_url": "https://gis.marlborough.govt.nz/server/rest/services/OpenData/OpenData3/MapServer/5",
+  "publisher": "Marlborough District Council",
+  "coverage": {
+   "area": "Marlborough Region",
+   "regions": [
+    "18"
+   ]
+  },
+  "licence_note": "Not stated on the layer. The council website terms allow personal and non-commercial use only.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 73813,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "caveat": "A consent shows what is permitted, not what is done or used."
+ },
+ {
+  "org": "clutha",
+  "name": "Clutha urban and rural collection day",
+  "topic": "bin days",
+  "source_url": "https://gis.cluthadc.govt.nz/arcgis/rest/services/RefuseRecycling/MapServer/1",
+  "publisher": "Clutha District Council",
+  "coverage": {
+   "area": "Clutha District",
+   "districts": [
+    "072"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Normal collection day only; holiday shifts are not shown unless a field says so.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 479,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "hbrc",
+  "name": "Hawke's Bay consents, all",
+  "topic": "resource consents",
+  "source_url": "https://gis.hbrc.govt.nz/server/rest/services/ExternalServices/Regulatory/MapServer/1",
+  "publisher": "Hawke's Bay Regional Council",
+  "coverage": {
+   "area": "Hawke's Bay Region",
+   "regions": [
+    "06"
+   ]
+  },
+  "licence_note": "Not stated on the layer. The council website terms allow personal, informational and non-commercial use only.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 33953,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent may fill several rows, so counts are rows, not consents.",
+  "sum_allowed": false,
+  "caveat": "A consent shows what is permitted, not what is done or used."
+ },
+ {
+  "org": "gwrc",
+  "name": "Greater Wellington resource consents",
+  "topic": "resource consents",
+  "source_url": "https://mapping.gw.govt.nz/arcgis/rest/services/GW/Resource_Consents_P/MapServer/0",
+  "publisher": "Greater Wellington Regional Council",
+  "coverage": {
+   "area": "Wellington Region",
+   "regions": [
+    "09"
+   ]
+  },
+  "licence_note": "Not stated",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 26980,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent may fill several rows, so counts are rows, not consents.",
+  "sum_allowed": false,
+  "caveat": "A consent shows what is permitted, not what is done or used."
+ },
+ {
+  "org": "gwrc",
+  "name": "Greater Wellington selected land use register",
+  "topic": "contaminated land",
+  "source_url": "https://services2.arcgis.com/RS7BXJAO6ksvblJm/arcgis/rest/services/Selected_Land_Use_Register_Regional_View/FeatureServer/0",
+  "publisher": "Greater Wellington Regional Council",
+  "coverage": {
+   "area": "Wellington Region",
+   "regions": [
+    "09"
+   ]
+  },
+  "licence": "Greater Wellington dataset terms: personal and business use; written consent needed to republish a substantial amount",
+  "caveat": "No row does not mean the land is clean: registers are incomplete.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 9047,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ccc",
+  "name": "Christchurch 1-in-200-year flood extent",
+  "topic": "flood",
+  "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/WaterCharacteristic/FeatureServer/3",
+  "publisher": "Christchurch City Council",
+  "coverage": {
+   "area": "Christchurch City",
+   "districts": [
+    "060"
+   ],
+   "not_covered_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/WaterCharacteristic/FeatureServer/9"
+  },
+  "licence_note": "Not stated",
+  "caveat": "Modelled or known extents only. No row does not mean no flood risk.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 13437,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [
+   "F1"
+  ]
+ },
+ {
+  "org": "ccc",
+  "name": "Christchurch drinking fountains",
+  "topic": "toilets and drinking fountains",
+  "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/WaterSupply/FeatureServer/1",
+  "publisher": "Christchurch City Council",
+  "coverage": {
+   "area": "Christchurch City",
+   "districts": [
+    "060"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Not a statement that a fountain is working or safe to drink from.",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 275,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ccc",
+  "name": "Christchurch dog restrictions",
+  "topic": "dog areas",
+  "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/Regulatory/FeatureServer/4",
+  "publisher": "Christchurch City Council",
+  "coverage": {
+   "area": "Christchurch City",
+   "districts": [
+    "060"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 330,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ccc",
+  "name": "Christchurch freedom camping zones",
+  "topic": "freedom camping",
+  "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/Regulatory/FeatureServer/5",
+  "publisher": "Christchurch City Council",
+  "coverage": {
+   "area": "Christchurch City",
+   "districts": [
+    "060"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean camping is allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 32,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wcc",
+  "name": "Wellington public toilets",
+  "topic": "toilets and drinking fountains",
+  "source_url": "https://gis.wcc.govt.nz/arcgis/rest/services/Parks/Parks/MapServer/5",
+  "publisher": "Wellington City Council",
+  "coverage": {
+   "area": "Wellington City",
+   "districts": [
+    "047"
+   ]
+  },
+  "licence_note": "Not stated",
+  "geometry_type": "esriGeometryPoint",
+  "verified_count": 87,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "wcc",
+  "name": "Wellington drinking fountains",
+  "topic": "toilets and drinking fountains",
+  "source_url": "https://gis.wcc.govt.nz/arcgis/rest/services/Parks/Parks/MapServer/15",
+  "publisher": "Wellington City Council",
+  "coverage": {
+   "area": "Wellington City",
+   "districts": [
+    "047"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Not a statement that a fountain is working or safe to drink from.",
+  "geometry_type": "esriGeometryMultipoint",
+  "verified_count": 99,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "hcc",
+  "name": "Hamilton dog areas 2024",
+  "topic": "dog areas",
+  "source_url": "https://services1.arcgis.com/R6s0QqCMQdwKY6yp/arcgis/rest/services/Dogparks2024/FeatureServer/0",
+  "publisher": "Hamilton City Council",
+  "coverage": {
+   "area": "Hamilton City",
+   "districts": [
+    "016"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "No row does not mean dogs are allowed. Check the council bylaw.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 47,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "hcc",
+  "name": "Hamilton district plan zones",
+  "topic": "district plan zones",
+  "source_url": "https://services1.arcgis.com/R6s0QqCMQdwKY6yp/arcgis/rest/services/DistrictPlan_Zoning/FeatureServer/0",
+  "publisher": "Hamilton City Council",
+  "coverage": {
+   "area": "Hamilton City",
+   "districts": [
+    "016"
+   ]
+  },
+  "licence_note": "Not stated",
+  "caveat": "Zone lookup only: overlays, precincts and rules are not included. No row never means no restriction.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 2473,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "mfe",
+  "name": "LUCAS land use map 2020 (with 1989, 2007, 2012 and 2016)",
+  "topic": "land use",
+  "source_url": "https://arcgis.mfe.govt.nz/server1/rest/services/Unrestricted/MfE_LUCAS_LUM_NZ_Mainland_2020_v005_feature/FeatureServer/0",
+  "publisher": "Ministry for the Environment",
+  "coverage": {
+   "area": "mainland New Zealand",
+   "regions": [
+    "01",
+    "02",
+    "03",
+    "04",
+    "05",
+    "06",
+    "07",
+    "08",
+    "09",
+    "12",
+    "13",
+    "14",
+    "15",
+    "16",
+    "17",
+    "18"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Land use as at 2020, not current stock or crop. Mainland only. Not an emissions trading decision.",
+  "geometry_type": "esriGeometryPolygon",
+  "verified_count": 738005,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "linz",
+  "name": "River name lines (pilot)",
+  "topic": "rivers",
+  "source_url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_River_Name_Lines_Pilot/FeatureServer/0",
+  "publisher": "Toitū Te Whenua Land Information New Zealand",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Topo50 lines: many are unnamed and small drains are missing.",
+  "geometry_type": "esriGeometryPolyline",
+  "verified_count": 758699,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "nzta",
+  "name": "Motor Vehicle Register open data (updated monthly despite its name)",
+  "topic": "vehicle fleet",
+  "source_url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/MVR_Mar26/FeatureServer/0",
+  "publisher": "NZ Transport Agency Waka Kotahi",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0 International",
+  "caveat": "Partial VIN, chassis and engine numbers are withheld. Trailers and caravans are counted. Use stats for totals.",
+  "geometry_type": null,
+  "verified_count": 5933525,
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "akl",
+  "name": "Stormwater Consents (GeoMaps multi-layer service)",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://mapspublic.aucklandcouncil.govt.nz/arcgis/rest/services/LiveMaps/StormwaterConsents/MapServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence_note": "Not stated in accessible REST metadata.",
+  "caveat": "Licence is not stated in the service metadata.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "repeated_rows": "One consent may fill several rows, so counts are rows, not consents.",
+  "sum_allowed": false
+ },
+ {
+  "org": "akl",
+  "name": "Auckland Council Building Consent (Select Operative High-Value)",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://mapspublic.aucklandcouncil.govt.nz/arcgis3/rest/services/NonCouncil/LINZBuildingConsent/MapServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence_note": "Public Council service; no licence text exposed in the layer metadata",
+  "caveat": "Only high-value consents above NZ$1 million are included.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "at",
+  "name": "AT Roadworks (MyWorksites corridor-access worksites)",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services2.arcgis.com/JkPEgZJGxhSjYOo0/arcgis/rest/services/PJ_Roadworks_MS/FeatureServer/0",
+  "publisher": "Auckland Transport",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence": "Creative Commons Attribution 4.0 International (AT open-data policy)",
+  "caveat": "AT ArcGIS layer; planned dates may change.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "linz",
+  "name": "NZ Property Boundaries (rating units + parcels)",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Property_Boundaries/FeatureServer/0",
+  "publisher": "Toitū Te Whenua Land Information New Zealand",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Property boundaries combine different legal units and are not fence lines.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "linz",
+  "name": "NZ Property Titles",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/LINZ_NZ_Property_Titles/FeatureServer/0",
+  "publisher": "Toitū Te Whenua Land Information New Zealand",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Has an owner count but no owner names. Title boundaries can be complex and do not identify visible fences.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "linz",
+  "name": "LINZ Central Record of State Land (CRoSL) REST feature layer",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services.arcgis.com/xdsHIIxuCWByZiCB/arcgis/rest/services/CRoSL_Layer_N/FeatureServer/0",
+  "publisher": "Toitū Te Whenua Land Information New Zealand",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "State-land parcels do not represent all land ownership or current use.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "akl",
+  "name": "Rating valuations snapshot (CV/LV 2021 and 2024 reval) per rating unit",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/AGOL_RateAccountInfo1_gdb/FeatureServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "caveat": "Valuation snapshots are dated and are not direct measures of redevelopment.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "licence_note": "Not stated"
+ },
+ {
+  "org": "akl",
+  "name": "Property (site) polygons with property ID, rate account and valuation ref",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/AC_Property_Query/FeatureServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence_note": "Auckland Council public-service terms; no explicit reuse licence stated",
+  "caveat": "Property identifiers and geometry may not correspond to physical boundaries.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "akl",
+  "name": "Plan Change 120 (housing intensification) property summary - revised/proposed amendments",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/PC120Revised_PROD_PropertySummary/FeatureServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "caveat": "Proposed plan amendments may change and are not necessarily operative.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": [],
+  "licence_note": "Not stated"
+ },
+ {
+  "org": "akl",
+  "name": "PC78 proposed withdrawal property summary",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/PC78withdrawal_Property_SummaryPROD/FeatureServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence_note": "No licence text in the public ArcGIS item metadata",
+  "caveat": "Withdrawal version; confirm reuse rights.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "akl",
+  "name": "Auckland Stream Ecological Valuation (SEV) Data",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services1.arcgis.com/n4yPwebTjJCmXB6W/arcgis/rest/services/StreamEcologicalValuationData/FeatureServer/0",
+  "publisher": "Auckland Council",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence_note": "Not stated; public ArcGIS item has blank licence and copyright fields",
+  "caveat": "Only 47 observations; coverage is sparse.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "nzta",
+  "name": "NZTA Driver Licence Holders dataset",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/Driver_Licence_Holders/FeatureServer/6",
+  "publisher": "NZ Transport Agency Waka Kotahi",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Counts by group; no individuals. Covers several years: filter financialYear before summing. Counts are grouped by region and demographics, not individual licence holders.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "nzta",
+  "name": "NZTA Driver Licence Pass Rates dataset",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services.arcgis.com/CXBb7LAjgIIdcsPt/arcgis/rest/services/Driver_licence_pass_rates_dataset/FeatureServer/2",
+  "publisher": "NZ Transport Agency Waka Kotahi",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Counts by group; no individuals. Pass rates are regional aggregates and do not identify individual drivers.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "health",
+  "name": "Health NZ certified private and NGO hospital locations",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services2.arcgis.com/9V7Qc4NIcvZBm0io/arcgis/rest/services/HealthCert_Private_Hospitals_in_New_Zealand/FeatureServer/4",
+  "publisher": "Ministry of Health",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence_note": "Not stated in item metadata",
+  "caveat": "legal_name is the certified organisation. Many listed private or NGO facilities are not emergency departments.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "watercare",
+  "name": "Watercare Central Interceptor construction activity footprints",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://services5.arcgis.com/PnnKqtqi3qfxnaPc/arcgis/rest/services/CI_Activities/FeatureServer/1",
+  "publisher": "Watercare",
+  "coverage": {
+   "area": "Auckland",
+   "regions": [
+    "02"
+   ]
+  },
+  "licence_note": "ArcGIS item metadata does not state a licence; query endpoint is public",
+  "caveat": "Construction activity records may omit unrelated utility work.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "dcc",
+  "name": "Dunedin refuse and recycling collection by property",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://apps.dunedin.govt.nz/arcgis/rest/services/Public/Refuse_Collection_Property/MapServer/1",
+  "publisher": "Dunedin City Council",
+  "coverage": {
+   "area": "Dunedin City",
+   "districts": [
+    "071"
+   ]
+  },
+  "licence_note": "No explicit reuse licence found in public MapServer metadata",
+  "caveat": "Dunedin only; property schema is not Auckland coverage.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ccc",
+  "name": "Christchurch council fence assets (OpenData)",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/Structure/FeatureServer/2",
+  "publisher": "Christchurch City Council",
+  "coverage": {
+   "area": "Christchurch City",
+   "districts": [
+    "060"
+   ]
+  },
+  "licence": "CC BY 4.0",
+  "caveat": "Council fences only; private-property coverage is absent.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "ccc",
+  "name": "Christchurch building footprints with LiDAR height (OpenData)",
+  "topic": "existing layer, terms reviewed",
+  "source_url": "https://gis.ccc.govt.nz/server/rest/services/OpenData/Property/FeatureServer/12",
+  "publisher": "Christchurch City Council",
+  "coverage": {
+   "area": "Christchurch City",
+   "districts": [
+    "060"
+   ]
+  },
+  "licence": "CC BY 4.0 (Christchurch City Council Open Data)",
+  "caveat": "Christchurch only; LiDAR heights are not current everywhere.",
+  "verified_at": "2026-12-22T01:49:39Z",
+  "retrieved_at": "2026-12-22T01:49:39Z",
+  "kind": "layer",
+  "problem_tags": []
+ },
+ {
+  "org": "mfe",
+  "name": "CMIP6 climate projections for New Zealand (5 km grid)",
+  "topic": "climate projections",
+  "source_url": "https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted/MfE_CMIP6_NZ_Climate_Projections/ImageServer",
+  "publisher": "Ministry for the Environment",
+  "coverage": {
+   "area": "New Zealand"
+  },
+  "licence": "CC BY 4.0, with an acceptable use policy",
+  "caveat": "A modelled 5 km grid, not a paddock. Thousands of rasters cover each point, so filter with --where. Results repeat for two baselines: filter base_period or read it.",
+  "kind": "image",
+  "verified_count": 3128,
+  "verified_at": "2026-12-22T01:50:08Z",
+  "retrieved_at": "2026-12-22T01:50:08Z",
+  "problem_tags": []
+ }
+]

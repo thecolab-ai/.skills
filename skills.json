@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-22",
-  "skill_count": 223,
+  "skill_count": 233,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -24,6 +24,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "catalogue.data.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "acvm-register-nz",
+      "description": "Check New Zealand's ACVM register of animal medicines and farm chemicals. Is this drench, pour-on, vaccine, antibiotic, weedkiller, fungicide or possum bait registered, what is in it, who sells it, and what does its official label say about withholding periods for meat, milk, crops or grazing? Quotes the approved label and links to it. Not for human medicines, EPA hazard approvals, prices, dose advice or residue limits.",
+      "path": "skills/acvm-register-nz",
+      "category": "farming",
+      "source_owner": "Ministry for Primary Industries",
+      "source_type": "official",
+      "source_url": "https://eatsafe.nzfsa.govt.nz/web/public/acvm-register",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "high",
+      "cache_ttl": "until the register's next update",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "eatsafe.nzfsa.govt.nz"
       ],
       "last_verified": "2026-12-22",
       "health": "healthy",
@@ -146,10 +171,10 @@
     },
     {
       "name": "akl-rainfall",
-      "description": "Query Auckland Council rainfall gauges and river or stream levels and flows. Use for Auckland monitoring sites, observed rainfall or water-level time series, and latest rainfall with spatial filters.",
+      "description": "Rainfall gauges and river or stream levels and flows from council portals: live and historical for Auckland, and past records only for Otago and Bay of Plenty, whose councils release approved data weeks or months late. Use for how much rain fell, how high a river got, or finding gauges in those three regions, and for how recent Otago or Bay of Plenty data really is. Not for current Otago or Bay of Plenty readings, or for other regions (gwrc-hilltop-nz).",
       "path": "skills/akl-rainfall",
       "category": "environment",
-      "source_owner": "Auckland Council",
+      "source_owner": "Auckland Council, Otago Regional Council, Bay of Plenty Regional Council",
       "source_type": "official",
       "source_url": "https://environmentauckland.org.nz/",
       "auth": "none",
@@ -163,9 +188,11 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "environmentauckland.org.nz"
+        "environmentauckland.org.nz",
+        "envdata.orc.govt.nz",
+        "envdata.boprc.govt.nz"
       ],
-      "last_verified": "2026-10-08",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -1758,10 +1785,10 @@
     },
     {
       "name": "gwrc-hilltop-nz",
-      "description": "Query Greater Wellington Regional Council Hilltop environmental monitoring time series through a lightweight no-login CLI: rainfall gauges, river and stream levels and flows, monitoring site lists with coordinates, and per-site measurement catalogues. Use when the task involves Wellington-region rainfall totals, current river levels, flood-watch context, or Hilltop time-series data. Read-only; no authentication required.",
+      "description": "River levels and flows, rainfall, soil moisture and groundwater from council gauges in Northland, Gisborne, Hawke's Bay, Taranaki, Manawatū-Whanganui (Horizons), Wellington and Wairarapa, Nelson, Tasman, Marlborough, West Coast and Southland. Use for how high or low a river is now, how much rain fell at a gauge, rain since a date, how dry the soil is, and whether that is low or high for the time of year against the same dates in past years. Measured readings with their age. Not for Auckland, Bay of Plenty or Otago (akl-rainfall), Waikato or Canterbury, forecasts, flood warnings or irrigation bans.",
       "path": "skills/gwrc-hilltop-nz",
       "category": "environment",
-      "source_owner": "Greater Wellington Regional Council",
+      "source_owner": "New Zealand regional and unitary councils",
       "source_type": "official",
       "source_url": "https://hilltop.gw.govt.nz/data.hts",
       "auth": "none",
@@ -1770,7 +1797,7 @@
       "writes": false,
       "browser": false,
       "risk": "low",
-      "cache_ttl": "24h",
+      "cache_ttl": "none",
       "schema_version": "1",
       "skill_type": "public-api",
       "pack": "nz-public-data",
@@ -1779,9 +1806,15 @@
         "data.hbrc.govt.nz",
         "hydro.marlborough.govt.nz",
         "hilltop.nrc.govt.nz",
-        "envdata.tasman.govt.nz"
+        "envdata.tasman.govt.nz",
+        "hilltopserver.horizons.govt.nz",
+        "hilltop.gdc.govt.nz",
+        "odp.es.govt.nz",
+        "hilltop.wcrc.govt.nz",
+        "extranet.trc.govt.nz",
+        "envdata.nelson.govt.nz"
       ],
-      "last_verified": "2026-07-22",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2198,6 +2231,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "livestock-values-nz",
+      "description": "Inland Revenue's livestock values for tax in New Zealand, by class and year since 2012: national average market values (NAMV, herd scheme) and national standard costs (NSC) for sheep, beef cattle, dairy cattle, deer, goats and pigs. Use for: what value does IRD set for a mixed-age ewe, R2 heifer or dairy cow, how has it moved, what is the national standard cost. These are tax values, not sale prices, saleyard results or schedule prices, and this skill gives no tax advice.",
+      "path": "skills/livestock-values-nz",
+      "category": "farming",
+      "source_owner": "Inland Revenue",
+      "source_type": "official",
+      "source_url": "https://www.taxtechnical.ird.govt.nz/determinations/livestock",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.taxtechnical.ird.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "mbie-fuel-prices-nz",
       "description": "What makes up the NZ petrol and diesel price, week by week since April 2004: importer cost, fuel company margin, tax, ETS and GST in cents per litre, from MBIE. Use for 'how much of petrol is tax', 'are fuel companies taking bigger margins', 'what did diesel cost in 2008', and for how many days of petrol, diesel and jet fuel NZ has in stock. National averages only; for today's pump prices use gaspy-nz or fuelclock-nz.",
       "path": "skills/mbie-fuel-prices-nz",
@@ -2327,7 +2385,7 @@
     },
     {
       "name": "metservice-nz",
-      "description": "Query New Zealand weather data from the MetOcean API (MetService's data arm). Use when the task involves NZ weather forecasts, current conditions, marine/wave data, wind, rain, or atmospheric conditions for New Zealand locations. Requires METOCEAN_API_KEY.",
+      "description": "New Zealand weather: point forecasts (temperature, rain, wind, waves, pressure) from MetOcean, MetService's data arm; active MetService severe weather warnings; and current measured conditions at seven main airports. Warnings and airport observations need no key. Forecasts need METOCEAN_API_KEY. Not for past weather, or rainfall and river gauges (gwrc-hilltop-nz).",
       "path": "skills/metservice-nz",
       "category": "environment",
       "source_owner": "MetOcean Solutions",
@@ -2345,10 +2403,11 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "alerts.metservice.com",
+        "aviationweather.gov",
         "forecast-v2.metoceanapi.com",
         "www.metservice.com"
       ],
-      "last_verified": "2026-07-19",
+      "last_verified": "2026-12-22",
       "health": "gated",
       "maintainer": "@adam91holt"
     },
@@ -2374,6 +2433,31 @@
         "data.mfe.govt.nz"
       ],
       "last_verified": "2026-10-12",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "milk-price-forecast-nz",
+      "description": "What is Fonterra forecasting for the milk price this season, and how has the forecast moved? Returns the forecast Farmgate Milk Price midpoint and range in dollars per kgMS, each change since the opening forecast, and the final price, quoted from Fonterra's media releases for seasons since 2021/22. One company's forecast, not a price paid. Not for other processors, organic milk, Global Dairy Trade auction results, advance rates or payout calculations.",
+      "path": "skills/milk-price-forecast-nz",
+      "category": "farming",
+      "source_owner": "Fonterra Co-operative Group Limited",
+      "source_type": "commercial",
+      "source_url": "https://www.fonterra.com/nz/en/our-stories/media.html",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "6h for the newest releases, 30d for older ones",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.fonterra.com"
+      ],
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2682,7 +2766,7 @@
     },
     {
       "name": "nz-arcgis",
-      "description": "Discover and query allowlisted New Zealand public-sector and utility ArcGIS services and layers, including Auckland, Christchurch, Dunedin and Hamilton assets, hazards and transport data. Use for service/layer metadata, counts and bounded WGS84 spatial extracts as JSON, GeoJSON or CSV, including PC120 map metadata.",
+      "description": "Look up New Zealand government and council map data (ArcGIS), including at one latitude and longitude. Use for: what land use, river, farm nutrient zone, contaminated land (HAIL), dog area, public toilet, drinking fountain, tsunami zone, fire season, water take, resource or building consent, district plan zone, bin day or road closure is here; official place names and their meaning; climate projections at a point; and counts, sums or top-N by group, such as electric vehicles by council. Covers regional and district councils (including Tasman and Porirua), MPI, NEMA, FENZ, LINZ, DOC, MfE, NZTA and Auckland, Wellington, Christchurch, Dunedin and Hamilton assets. Returns source rows as JSON, GeoJSON or CSV, including consent holder and applicant names where the publisher shows them. Gives no safety, legal or consent advice.",
       "path": "skills/nz-arcgis",
       "category": "environment",
       "source_owner": "New Zealand public-sector and utility ArcGIS publishers",
@@ -2701,13 +2785,26 @@
       "allowed_domains": [
         "apps.dunedin.govt.nz",
         "arcgis.mfe.govt.nz",
+        "geospatial.mpi.govt.nz",
+        "gis.adc.govt.nz",
         "gis.ccc.govt.nz",
+        "gis.cluthadc.govt.nz",
+        "gis.ecan.govt.nz",
         "gis.gns.cri.nz",
+        "gis.hbrc.govt.nz",
+        "gis.marlborough.govt.nz",
+        "gis.rdc.govt.nz",
+        "gis.selwyn.govt.nz",
         "gis.wcc.govt.nz",
+        "gis1.ecan.govt.nz",
+        "gispublic.tasman.govt.nz",
+        "gisservices.waimakariri.govt.nz",
         "mahere.at.govt.nz",
         "mapping.gw.govt.nz",
         "mapping1.gw.govt.nz",
+        "maps.es.govt.nz",
         "maps.herengaanuku.govt.nz",
+        "maps.poriruacity.govt.nz",
         "mapspublic.aklc.govt.nz",
         "mapspublic.aucklandcouncil.govt.nz",
         "seasketch.doc.govt.nz",
@@ -2718,12 +2815,14 @@
         "services3.arcgis.com",
         "services5.arcgis.com",
         "services6.arcgis.com",
+        "services7.arcgis.com",
         "services9.arcgis.com",
         "tiledimageservices1.arcgis.com",
         "tiles.arcgis.com",
+        "utility.arcgis.com",
         "wslgis.water.co.nz"
       ],
-      "last_verified": "2026-10-08",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -2968,6 +3067,31 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.ncei.noaa.gov"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-climate-projections",
+      "description": "How will the climate change at a New Zealand farm, town or address? Projected change in frost days, hot days, rainfall, heavy rain, dry days, drought (evapotranspiration deficit) and growing degree days at one point, for 2021-2040, 2041-2060 and 2080-2099 under low, middle and high emissions, from the Ministry for the Environment's 5 km grid. Needs latitude and longitude. Not weather forecasts, past weather, sea level, flood maps, or crop and property advice.",
+      "path": "skills/nz-climate-projections",
+      "category": "environment",
+      "source_owner": "Ministry for the Environment",
+      "source_type": "official",
+      "source_url": "https://arcgis.mfe.govt.nz/image/rest/services/Unrestricted/MfE_CMIP6_NZ_Climate_Projections/ImageServer",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "30d",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "arcgis.mfe.govt.nz"
       ],
       "last_verified": "2026-12-22",
       "health": "healthy",
@@ -4850,6 +4974,31 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-emission-factors",
+      "description": "Official New Zealand carbon emission factors from the Ministry for the Environment, looked up by activity: kg CO2-e per litre of petrol or diesel, per kWh of electricity by year, per dairy cow, sheep or kg of nitrogen fertiliser, per km driven or flown, per tonne-km of freight, per kg of waste, and refrigerants. Use when someone asks which factor to use or how much CO2 an activity emits per unit. Not a footprint calculator, and not for the Emissions Trading Scheme or product life-cycle claims.",
+      "path": "skills/nz-emission-factors",
+      "category": "environment",
+      "source_owner": "Ministry for the Environment",
+      "source_type": "official",
+      "source_url": "https://measuringemissionsguide.environment.govt.nz/files_download.html",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "measuringemissionsguide.environment.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-family-support",
       "description": "Map New Zealand family support entitlement questions to official IRD, MSD, and WINZ sources without calculating eligibility. Use when the task involves Working for Families, Best Start, FamilyBoost, childcare help, Accommodation Supplement, MSD/WINZ handoffs, or finding the right official checker or programme page. Read-only; no private data collection, applications, or entitlement decisions.",
       "path": "skills/nz-family-support",
@@ -4960,6 +5109,32 @@
       "maintainer": "@adam91holt"
     },
     {
+      "name": "nz-fisheries",
+      "description": "New Zealand commercial fishing figures from MPI: how much snapper, hoki, crayfish, paua or oysters has been caught, what is the catch limit (TACC, quota), how has it changed, how much is set aside for recreational and customary fishers, which quota area is this spot in, and which commercial fishing rules or closures are mapped there? Not for recreational bag or size limits, quota ownership, fish prices, or whether a stock is healthy.",
+      "path": "skills/nz-fisheries",
+      "category": "farming",
+      "source_owner": "Ministry for Primary Industries",
+      "source_type": "official",
+      "source_url": "https://fs.fish.govt.nz/Page.aspx",
+      "auth": "none",
+      "access_mode": "html-readonly",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "html-readonly",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "fs.fish.govt.nz",
+        "geospatial.mpi.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
       "name": "nz-food-recalls",
       "description": "Look up official MPI food recalls in New Zealand by product, brand, allergen, hazard or batch. MPI's website often blocks automated access, so expect to give the user the link to its recall page instead. Reports the source and is not medical advice. Not for medicines or other consumer products.",
       "path": "skills/nz-food-recalls",
@@ -4982,6 +5157,32 @@
       ],
       "last_verified": "2026-12-22",
       "health": "gated",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-forestry",
+      "description": "New Zealand forestry figures from official sources: how much pine or other plantation forest is planted in a district and how old it is, how much wood is harvested each year, log and sawn timber exports by country or port, and the default carbon stock tables (tonnes of CO2 per hectare by forest age and region) in Schedule 4 of the Climate Change (Forestry) Regulations 2022. Does not work out carbon credits, NZUs or dollars, judge ETS eligibility, map a forest, or give log prices.",
+      "path": "skills/nz-forestry",
+      "category": "farming",
+      "source_owner": "Ministry for Primary Industries",
+      "source_type": "official",
+      "source_url": "https://www.canopy.govt.nz/resources-and-insights/",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.canopy.govt.nz",
+        "www.legislation.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -5167,6 +5368,41 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "www.hud.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-irrigation-restrictions",
+      "description": "Look up what a New Zealand regional council publishes today about irrigation bans, low-flow restrictions and water take cut-offs at a named river or bore control site. Covers Canterbury, Hawke's Bay, Horizons (Manawatū-Whanganui), Greater Wellington and Gisborne: status, band, trigger flow, measured flow, reading time and council contact. Use for questions like 'is there an irrigation ban on the Tukituki', 'what is band 4 on the Ashburton today' or 'what is the cut-off at Waiohine Gorge'. Reports council data only and never says whether someone may irrigate. Does not cover other regions, irrigation scheme limits, section 329 water shortage directions, home hosepipe bans or consent conditions.",
+      "path": "skills/nz-irrigation-restrictions",
+      "category": "environment",
+      "source_owner": "Environment Canterbury, Greater Wellington, Horizons, Gisborne and Hawke's Bay councils",
+      "source_type": "official",
+      "source_url": "https://data.ecan.govt.nz/data/12/Water/Low%20flow%20restrictions/JSON",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "data.ecan.govt.nz",
+        "gis.ecan.govt.nz",
+        "www.ecan.govt.nz",
+        "www.gw.govt.nz",
+        "hilltop.gw.govt.nz",
+        "www.horizons.govt.nz",
+        "hilltopserver.horizons.govt.nz",
+        "www.gdc.govt.nz",
+        "hilltop.gdc.govt.nz",
+        "data.napier.govt.nz",
+        "www.hbrc.govt.nz"
       ],
       "last_verified": "2026-12-22",
       "health": "healthy",
@@ -5429,6 +5665,32 @@
       ],
       "last_verified": "2026-10-08",
       "health": "degraded",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-overseas-trade",
+      "description": "New Zealand goods exports and imports by product (HS code), country and month since 2015, from Stats NZ. Use for 'who buys our lamb', 'how much wine did we sell to the US', 'where do our solar panels come from', dairy, beef, wool, log and kiwifruit export values, imported urea or palm kernel, and average value per kilogram. Not services trade, tariffs, or farm-gate, saleyard or shop prices.",
+      "path": "skills/nz-overseas-trade",
+      "category": "public-data",
+      "source_owner": "Stats NZ",
+      "source_type": "official",
+      "source_url": "https://www.stats.govt.nz/large-datasets/csv-files-for-download/overseas-merchandise-trade-datasets/",
+      "auth": "none",
+      "access_mode": "public-download",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "low",
+      "cache_ttl": "24h",
+      "schema_version": "1",
+      "skill_type": "public-download",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "www.stats.govt.nz",
+        "www3.stats.govt.nz"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -6280,6 +6542,34 @@
       ],
       "last_verified": "2026-12-22",
       "health": "gated",
+      "maintainer": "@adam91holt"
+    },
+    {
+      "name": "nz-water-takes",
+      "description": "Find consented water takes (water permits, bores and river takes) near a point in New Zealand, and how much water the regional council says is allocated or left there. Covers Waikato, Bay of Plenty, Canterbury and Northland: take rate, volume, use, expiry date, aquifer or groundwater unit limits and river allocation. Use for questions like 'what water takes are consented near this farm', 'when do nearby irrigation consents expire' or 'is there groundwater left to allocate here'. Never returns consent holder names. Does not cover other regions, actual water use, today's irrigation bans (use nz-irrigation-restrictions) or whether a new consent would be granted.",
+      "path": "skills/nz-water-takes",
+      "category": "environment",
+      "source_owner": "Waikato, Bay of Plenty, Canterbury and Northland regional councils",
+      "source_type": "official",
+      "source_url": "https://gis.ecan.govt.nz/arcgis/rest/services/Public/Resource_Consents_Active/MapServer",
+      "auth": "none",
+      "access_mode": "public-api",
+      "data_class": "public",
+      "writes": false,
+      "browser": false,
+      "risk": "medium",
+      "cache_ttl": "none",
+      "schema_version": "1",
+      "skill_type": "public-api",
+      "pack": "nz-public-data",
+      "allowed_domains": [
+        "gis.ecan.govt.nz",
+        "services.arcgis.com",
+        "services1.arcgis.com",
+        "services2.arcgis.com"
+      ],
+      "last_verified": "2026-12-22",
+      "health": "healthy",
       "maintainer": "@adam91holt"
     },
     {
@@ -7254,7 +7544,7 @@
     },
     {
       "name": "stats-nz",
-      "description": "Query official Stats NZ data: CPI, GDP, population estimates/projections, migration, place-summary travel to work, and CSV catalogue. No API key or browser session required.",
+      "description": "Official Stats NZ figures. Use for CPI and inflation, GDP, wages, unemployment, jobs, card spending, retail, rents and food prices, producer prices, building consents, population, migration, travel to work, livestock slaughter, sheep and cattle numbers by region, farm costs, and greenhouse gas emissions by region or industry. Finds and reads any series in the published release files, plus Infoshare tables. For goods exports and imports by product or country, use nz-overseas-trade.",
       "path": "skills/stats-nz",
       "category": "public-data",
       "source_owner": "Stats NZ",
@@ -7271,10 +7561,11 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
+        "infoshare.stats.govt.nz",
         "tools.summaries.stats.govt.nz",
         "www.stats.govt.nz"
       ],
-      "last_verified": "2026-10-11",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

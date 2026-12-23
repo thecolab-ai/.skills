@@ -175,7 +175,15 @@ def run():
     print('[PASS] fixture gated discovery reports partial results with provenance')
     assert all(not restricts_reuse(r) for r in cli.CURATED)
     assert {'S0470','S0723','S0777'} <= {r['catalogue_id'] for r in cli.CURATED}
-    assert 'nema' not in cli.REGISTRY
+    # NEMA's alert-history layer needs permission for public release: only its tsunami map service is allowlisted.
+    assert cli.REGISTRY['nema']['service_allowlist']==['Aotearoa_Tsunami_Evac_Zones'] and [r['topic'] for r in cli.REVIEWED if r['org']=='nema']==['tsunami']
+    for alerts in ('NZ_CAP_Alerts_(Read_only)/FeatureServer/0','CDEM_Group_Boundaries_(View)/FeatureServer/0'):
+        try:
+            cli.validate_url(cli.REGISTRY['nema']['roots'][0]+'/'+alerts)
+        except cli.ClientError as exc:
+            assert exc.code==7 and exc.category=='blocked_url'
+        else:
+            raise AssertionError('NEMA internal-use service was accepted')
     assert all(not r.get('licence') or not cli.UNKNOWN_LICENCE.search(r['licence']) for r in cli.CURATED)
     assert not cli.UNKNOWN_LICENCE.search('Creative Commons Attribution (version not specified on MfE page)')
     for note in ['Not specified; source credit is Example Council', 'Metadata does not state a licence', 'No explicit licence', 'No open reuse license', 'No specific licence']:
@@ -183,7 +191,6 @@ def run():
     for catalogue_id in ['C0094','S2235']:
         record=next(r for r in cli.CURATED if r['catalogue_id']==catalogue_id)
         assert record['licence_note'] and 'licence' not in cli.provenance(record['source_url'],record['org'])
-    assert all(r['org']!='nema' for r in cli.VERIFICATION)
     for fmt,key in [('json','attributes'),('geojson','properties')]:
         assert all('PrincipalOrganisation' not in f[key] for f in read('roadworks-'+fmt)['features'])
     assert all(r['retrieved_at']==next(x['retrieved_at'] for x in cli.CURATED if x['source_url']==r['source_url']) for r in selected['results'])

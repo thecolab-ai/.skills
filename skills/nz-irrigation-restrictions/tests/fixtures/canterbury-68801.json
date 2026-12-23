@@ -1,0 +1,150 @@
+{
+ "data": {
+  "item": [
+   {
+    "RestrictionDate": "2026-12-21T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "1",
+    "BandDescription": "Band 1",
+    "AssessedFlow": "10.429",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-21T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "2",
+    "BandDescription": "Band 1 (Awug Voluntary Roster)",
+    "AssessedFlow": "10.429",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-21T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "4",
+    "BandDescription": "Band 4",
+    "AssessedFlow": "10.429",
+    "BandAllocation": "20"
+   },
+   {
+    "RestrictionDate": "2026-12-21T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "6",
+    "BandDescription": "Band 5",
+    "AssessedFlow": "10.429",
+    "BandAllocation": "0"
+   },
+   {
+    "RestrictionDate": "2026-12-21T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "9",
+    "BandDescription": "Band 9",
+    "AssessedFlow": "10.429",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-22T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "1",
+    "BandDescription": "Band 1",
+    "AssessedFlow": "10.032",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-22T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "2",
+    "BandDescription": "Band 1 (Awug Voluntary Roster)",
+    "AssessedFlow": "10.032",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-22T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "4",
+    "BandDescription": "Band 4",
+    "AssessedFlow": "10.032",
+    "BandAllocation": "20"
+   },
+   {
+    "RestrictionDate": "2026-12-22T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "6",
+    "BandDescription": "Band 5",
+    "AssessedFlow": "10.032",
+    "BandAllocation": "0"
+   },
+   {
+    "RestrictionDate": "2026-12-22T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "9",
+    "BandDescription": "Band 9",
+    "AssessedFlow": "10.032",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-23T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "1",
+    "BandDescription": "Band 1",
+    "AssessedFlow": "8.050",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-23T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "2",
+    "BandDescription": "Band 1 (Awug Voluntary Roster)",
+    "AssessedFlow": "8.050",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-12-23T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "4",
+    "BandDescription": "Band 4",
+    "AssessedFlow": "8.050",
+    "BandAllocation": "0"
+   },
+   {
+    "RestrictionDate": "2026-12-23T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "6",
+    "BandDescription": "Band 5",
+    "AssessedFlow": "8.050",
+    "BandAllocation": "0"
+   },
+   {
+    "RestrictionDate": "2026-12-23T00:00:00+13:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "9",
+    "BandDescription": "Band 9",
+    "AssessedFlow": "8.050",
+    "BandAllocation": "100"
+   },
+   {
+    "RestrictionDate": "2026-08-12T00:00:00+12:00",
+    "SiteNo": "68801",
+    "SiteDescription": "Ashburton River @ SH1 Bridge (Recorder)",
+    "BandNo": "13",
+    "BandDescription": "Band 13",
+    "AssessedFlow": "23.331",
+    "BandAllocation": "100"
+   }
+  ]
+ }
+}
