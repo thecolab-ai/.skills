@@ -1,7 +1,7 @@
 {
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
-  "last_verified": "2026-12-22",
+  "last_verified": "2026-12-23",
   "skill_count": 233,
   "skills": [
     {
@@ -6128,10 +6128,10 @@
     },
     {
       "name": "nz-satellite-greenness",
-      "description": "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos.",
+      "description": "Say when a New Zealand paddock, farm block or point last had a clear Sentinel-2 or Landsat 8/9 satellite view, and how green it was (NDVI). Gives the greenness history between dates, and the same weeks in earlier years. Use for is my paddock greener than last year, has it browned off, last clear satellite image, NDVI. Not for pasture cover in kilograms, growth rates, feed budgets, crop type or aerial photos.",
       "path": "skills/nz-satellite-greenness",
       "category": "geospatial",
-      "source_owner": "European Union Copernicus programme",
+      "source_owner": "European Union Copernicus programme; NASA",
       "source_type": "mixed",
       "source_url": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a",
       "auth": "none",
@@ -6147,9 +6147,13 @@
       "allowed_domains": [
         "earth-search.aws.element84.com",
         "sentinel-cogs.s3.us-west-2.amazonaws.com",
-        "sentinels.copernicus.eu"
+        "planetarycomputer.microsoft.com",
+        "hls2euwest.blob.core.windows.net",
+        "sentinels.copernicus.eu",
+        "www.earthdata.nasa.gov",
+        "doi.org"
       ],
-      "last_verified": "2026-12-22",
+      "last_verified": "2026-12-23",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
