@@ -3,6 +3,7 @@
 import io
 import json
 from contextlib import redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,13 +18,15 @@ def check_fixtures():
     finder = (FIXTURES / "finder.html").read_text(encoding="utf-8")
     branch = (FIXTURES / "branch.html").read_text(encoding="utf-8")
 
-    def run(command, query, responses, code=0):
+    def run(command, query, responses, code=0, source_url=None):
         out = io.StringIO()
         with patch.object(cli.nzfetch, "fetch_text", side_effect=responses), redirect_stdout(out):
             actual = cli.main([command, query, "--json"])
         data = json.loads(out.getvalue())
         assert actual == code, data
         assert data["meta"]["retrieved_at"].endswith("Z") and data["meta"]["publisher"]
+        if source_url is not None:
+            assert data["meta"]["source_url"] == source_url
         if code:
             assert data["results"] == [] and data["error"]["code"] == code
             return data["error"]
@@ -34,7 +37,7 @@ def check_fixtures():
     assert run("search", "Test", [finder])["name"] == "Four Square Tēst"
     assert run("search", "canterbury", [finder])["id"] == "test"
     with patch.object(cli, "datetime") as clock:
-        clock.now.return_value.weekday.return_value = 0
+        clock.now.return_value = datetime(2026, 12, 21, tzinfo=cli.NZ)
         store = run("hours", "test", [finder, branch])
         assert "stale" in store["warning"]
     assert store["phone"] == "00 000 0000"
@@ -56,6 +59,22 @@ def check_fixtures():
                 branch.replace("Closed", ""), branch.replace("Tuesday", "Monday"),
                 branch.replace("1 Example", "2 Example"), branch.replace("</tr>", "", 1)]:
         run("hours", "test", [finder, bad], 6)
+    christmas_first = (FIXTURES / "holiday-christmas-first.html").read_text(encoding="utf-8")
+    new_year_first = (FIXTURES / "holiday-new-year-first.html").read_text(encoding="utf-8")
+    store_url = cli.stores(finder)["test"]["url"]
+    with patch.object(cli, "datetime") as clock:
+        clock.now.return_value = datetime(2026, 12, 24, 0, 22, tzinfo=cli.NZ)
+        for faulty in [christmas_first, new_year_first]:
+            error = run("hours", "test", [finder, faulty], 6, source_url=store_url)
+            assert "holiday hours table is inconsistent" in error["message"]
+            malformed = faulty.replace("<td>Closed</td>", "<div>Closed</div>")
+            error = run("hours", "test", [finder, malformed], 6)
+            assert error["message"] == "Incomplete or inconsistent opening hours"
+        clock.now.return_value = datetime(2025, 12, 25, tzinfo=cli.NZ)
+        assert run("hours", "test", [finder, christmas_first])["hours"][0]["label"] == "Christmas Day"
+    missing_today = branch.replace("<span>Today</span>", "")
+    error = run("hours", "test", [finder, missing_today], 6)
+    assert error["message"] == "Missing or misplaced Today marker"
     run("search", "test", [cli.nzfetch.Blocked("challenge")], 4)
     run("hours", "test", [finder, cli.nzfetch.FetchError("timeout")], 5)
     limited = cli.nzfetch.RateLimited("HTTP 429", retry_after="180")

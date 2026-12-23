@@ -11,9 +11,13 @@ def main():
         index = cli.stores(cli.page(cli.FINDER))
         assert "bluff" in index and len(index) > 100
         print(f"[PASS] live directory with {len(index)} stores")
-        branch = cli.detail(cli.page(index["bluff"]["url"]), index["bluff"])
+        store = index["bluff"]
+        branch = cli.detail(cli.page(store["url"]), store)
         assert len(branch["hours"]) == 7
         print("[PASS] live Bluff seven-day schedule")
+    except cli.HolidayHoursError as exc:
+        print(f"[FAIL] live Bluff hours upstream unavailable: {exc} {store['url']}")
+        return 5
     except cli.nzfetch.FetchError as exc:
         print(f"[SKIP] network error: {exc}")
     except (ValueError, AssertionError) as exc:

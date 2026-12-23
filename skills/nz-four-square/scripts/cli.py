@@ -29,6 +29,10 @@ class InputError(ValueError):
     pass
 
 
+class HolidayHoursError(ValueError):
+    """Four Square published a known inconsistent holiday table."""
+
+
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise InputError(message)
@@ -91,23 +95,35 @@ def detail(data, store):
     tables = re.findall(r'<table\b[^>]*aria-labelledby="fsq-open-hours-title"[^>]*>(.*?)</table>', data, re.S)
     if len(tables) != 1 or tables[0].count("</tr>") != 7:
         raise ValueError("Expected one seven-day opening hours table")
+    labels = []
     hours = []
     start_days = set()
     for label, value in re.findall(r"<tr\b[^>]*>\s*<th\b[^>]*>(.*?)</th>\s*<td\b[^>]*>(.*?)</td>\s*</tr>", tables[0], re.S):
-        day = clean(label)
-        if day.endswith(" Today") != (len(hours) == 0):
-            raise ValueError("Missing or misplaced Today marker")
-        day = day.removesuffix(" Today")
+        label = clean(label)
+        day = label.removesuffix(" Today")
         if day in DAYS:
             start_days.add((DAYS.index(day) - len(hours)) % 7)
         value = clean(value)
         if not day or len(day) > 80 or not re.fullmatch(f"{TIME} - {TIME}|Closed", value):
             raise ValueError("Unrecognised opening hours")
+        labels.append(label)
         hours.append(dict(label=day, hours=value))
     if len(hours) != 7 or len(start_days) != 1:
         raise ValueError("Incomplete or inconsistent opening hours")
+    # Bluff omitted Christmas Eve and marked Christmas Day as Today on 24 December.
+    # This weekday sequence can be valid in a year when Christmas falls on Thursday.
+    christmas = ["Christmas Day Today", "Boxing Day", "Saturday", "Sunday", "Monday", "Tuesday"]
+    new_year = ["New Year's Eve"]
+    today = datetime.now(NZ).date()
+    if labels == new_year + christmas or (
+        labels == christmas + new_year
+        and ((today.month, today.day) != (12, 25) or today.weekday() not in start_days)
+    ):
+        raise HolidayHoursError("Four Square's holiday hours table is inconsistent. Check with the store.")
+    if [i for i, label in enumerate(labels) if label.endswith(" Today")] != [0]:
+        raise ValueError("Missing or misplaced Today marker")
     warning = "Undated schedule. Holiday exceptions may be missing. Live opening status unknown."
-    if datetime.now(NZ).weekday() not in start_days:
+    if today.weekday() not in start_days:
         warning += " The table differs from NZ time. Hours may be stale."
     return dict(store, phone=phone, hours=hours, time_zone="Pacific/Auckland", warning=warning)
 

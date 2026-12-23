@@ -20,7 +20,7 @@ metadata:
   thecolab.source_url: "https://www.foursquare.co.nz/store-finder"
   thecolab.allowed_domains: "www.foursquare.co.nz"
   thecolab.last_verified: "2026-12-23"
-  thecolab.health: "healthy"
+  thecolab.health: "degraded"
   thecolab.maintainer: "@adam91holt"
 ---
 
@@ -45,6 +45,8 @@ can replace weekdays with holiday names. It has no publication date or calendar
 dates (`update_date` is null). Keep the warning, especially if the weekday
 sequence disagrees with NZ time. Never infer live opening status, holiday
 trading from a normal weekday, or a recurring schedule. Retrieval time is UTC.
+If the source reports the known inconsistent Christmas table, `hours` returns
+exit code 6 with the branch page link and no hours. Check with the store.
 
 [Foodstuffs website terms](https://www.foursquare.co.nz/about/terms-and-conditions)
 describe services intended for people in New Zealand. Foodstuffs owns or is
