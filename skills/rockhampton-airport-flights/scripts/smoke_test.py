@@ -14,7 +14,8 @@ NOW = datetime.fromisoformat("2026-12-31T12:06:00+00:00")
 def fixture():
     path = Path(__file__).resolve().parents[1] / "tests/fixtures/source-sample.json"
     page = json.loads(path.read_text(encoding="utf-8"))["html"]
-    board = cli.parse(page, NOW.date())
+    board, skipped = cli.parse(page, NOW.date())
+    assert not any(skipped.values())
     assert board["arrivals"][0]["estimated"] == "2027-01-01T00:20:00"
     assert board["departures"][0]["public_status"] is None
     return page

@@ -46,9 +46,14 @@ python3 skills/rockhampton-airport-flights/scripts/cli.py departures --airport M
 - Give the source link and UTC retrieval time. `latest_data` is the latest
   scheduled date among matches. The refresh time and coverage window
   are unknown. This is a partial snapshot. `total` counts matches among
-  `board_total` listed flights in the selected direction, unpaged.
-- Invalid input or no match exits 2, missing time zone 3, blocked or
-  limited 4, network failure 5, stale dates or unverifiable data 6.
+  `board_total` listed rows in the selected direction, including skipped
+  rows in that denominator. The board is unpaged.
+- Report `meta.warning`. Across both directions, `skipped_count` counts
+  unverified rows and `skipped_rows` lists their one-based positions
+  within each direction, excluding the heading.
+- Invalid input or a clear no match exits 2, missing time zone 3, blocked
+  or limited 4, network failure 5, stale dates or unverifiable data 6.
+  No verified match with skipped rows in the requested direction exits 6.
 
 [Rockhampton Airport](https://www.rockhamptonairport.com.au/) claims
 copyright in its site footer. No open licence or commercial reuse grant

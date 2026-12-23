@@ -31,14 +31,37 @@ class Parser(argparse.ArgumentParser):
         raise InputError(message)
 
 
+def parse_flight(row, today):
+    airline, = re.findall(r'<img [^>]*alt="([^"]*)"[^>]*/>', row)
+    cells = re.findall(r"<td\b[^>]*><span(?:>([^<>]*)</span>|\s*/>)</td>", row)
+    if len(cells) != 5:
+        raise ValueError("Missing or changed flight cells")
+    values = [html.unescape(v).strip() for v in cells]
+    flight, airport, scheduled, estimate, status = values
+    if (not re.fullmatch(r"[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]?", flight)
+            or not re.fullmatch("[A-Z]{3}", airport) or row.count("<td") != 6
+            or any(v and (not v.isprintable() or "\ufffd" in v) for v in [airline, *values])):
+        raise ValueError("Invalid flight")
+    fmt = "%d/%m/%Y %I:%M:%S %p"
+    planned = datetime.strptime(scheduled, fmt)
+    expected = datetime.strptime(estimate, fmt) if estimate else None
+    if (abs((planned.date() - today).days) > 1
+            or expected and abs(expected - planned) > timedelta(days=1)):
+        raise ValueError("Flight outside board window")
+    return dict(airline=html.unescape(airline).strip() or None, flight=flight,
+                airport=airport, scheduled=planned.isoformat(),
+                estimated=expected.isoformat() if expected else None,
+                public_status=status or None)
+
+
 def parse(page, today):
-    if "</html>" not in page or re.search(r"""rel=['"]next""", page, re.I):
+    if "</html>" not in page or re.search(r"""\brel\s*=\s*(?:["'][^"'<>]*\bnext\b|next(?=[\s>]))""", page, re.I):
         raise ValueError("Incomplete or paged board")
     tables = re.findall(r'<h3>(Arrivals|Departures)</h3><table class="sc-responsive-table">(.*?)</table>',
                         page, re.S)
     if len(tables) != 4 or tables[:2] != tables[2:] or page.count("<table") != 4:
         raise ValueError("Missing or inconsistent board copies")
-    board = {}
+    board, skipped = {}, {}
     for direction, body in tables[:2]:
         key = direction.lower()
         head, *rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", body, re.S)
@@ -47,35 +70,22 @@ def parse(page, today):
                 or key in board or not rows or body.count("<tr") != len(rows) + 1
                 or body.count("</tr>") != len(rows) + 1):
             raise ValueError("Empty or changed flight board")
-        flights, dates, seen = [], set(), set()
-        for row in rows:
-            airline, = re.findall(r'<img [^>]*alt="([^"]*)"[^>]*/>', row)
-            cells = re.findall(r"<td\b[^>]*><span(?:>([^<>]*)</span>|\s*/>)</td>", row)
-            if len(cells) != 5:
-                raise ValueError("Missing or changed flight cells")
-            values = [html.unescape(v).strip() for v in cells]
-            flight, airport, scheduled, estimate, status = values
-            if (not re.fullmatch(r"[A-Z0-9]{2,3}[0-9]{1,4}[A-Z]?", flight)
-                    or not re.fullmatch("[A-Z]{3}", airport) or row.count("<td") != 6
-                    or any(v and (not v.isprintable() or "\ufffd" in v) for v in [airline, *values])
-                    or (flight, scheduled) in seen):
-                raise ValueError("Invalid or repeated flight")
-            seen.add((flight, scheduled))
-            fmt = "%d/%m/%Y %I:%M:%S %p"
-            planned = datetime.strptime(scheduled, fmt)
-            expected = datetime.strptime(estimate, fmt) if estimate else None
-            if (abs((planned.date() - today).days) > 1
-                    or expected and abs(expected - planned) > timedelta(days=1)):
-                raise ValueError("Flight outside board window")
-            dates.add(planned.date())
-            flights.append(dict(airline=html.unescape(airline).strip() or None, flight=flight,
-                                airport=airport, scheduled=planned.isoformat(),
-                                estimated=expected.isoformat() if expected else None,
-                                public_status=status or None))
-        if today not in dates:
-            raise ValueError("No current local schedule date. Refresh unknown.")
+        flights, seen = [], set()
+        skipped[key] = []
+        for position, row in enumerate(rows, 1):
+            try:
+                flight = parse_flight(row, today)
+            except ValueError:
+                skipped[key].append(position)
+                continue
+            identity = (flight["flight"], flight["scheduled"])
+            if identity in seen:
+                skipped[key].append(position)
+                continue
+            seen.add(identity)
+            flights.append(flight)
         board[key] = flights
-    return board
+    return board, skipped
 
 
 def run(argv):
@@ -88,15 +98,27 @@ def run(argv):
     zone = ZoneInfo(ZONE)
     page = nzfetch.fetch_text(URL, timeout=15, max_bytes=1_000_000, allowed_hosts={"www.rockhamptonairport.com.au"})
     now = datetime.now(timezone.utc)
-    flights = parse(page, now.astimezone(zone).date())[args.direction]
+    today = now.astimezone(zone).date()
+    board, skipped = parse(page, today)
+    flights = board[args.direction]
+    if not any(r["scheduled"][:10] == today.isoformat() for r in flights):
+        raise ValueError("No verified current local schedule date. Refresh unknown.")
     rows = [r for r in flights if (args.flight is None or r["flight"] == args.flight)
             and (args.airport is None or r["airport"] == args.airport)]
+    if not rows and skipped[args.direction]:
+        raise ValueError("No verified match. Skipped flights may match the filters.")
     if not rows:
         raise InputError("No matching flight listed. Status unknown.")
     dates = sorted({r["scheduled"][:10] for r in rows})
     meta = provenance(URL, OWNER, retrieved_at=now.isoformat(), latest_data=dates[-1])
-    meta.update(total=len(rows), returned=len(rows), board_total=len(flights), partial=True, freshness_unknown=True,
-                direction=args.direction, scheduled_dates=dates, zone=ZONE, warning=NOTICE, paging_complete=True)
+    warning = NOTICE
+    for direction, positions in skipped.items():
+        if positions:
+            unit = "row" if len(positions) == 1 else "rows"
+            warning += f" Skipped {len(positions)} unverified {unit} in {direction} at {positions}."
+    meta.update(total=len(rows), returned=len(rows), board_total=len(flights) + len(skipped[args.direction]),
+                partial=True, freshness_unknown=True, skipped_rows=skipped, skipped_count=sum(map(len, skipped.values())),
+                direction=args.direction, scheduled_dates=dates, zone=ZONE, warning=warning, paging_complete=True)
     return result_envelope(rows, meta)
 
 
@@ -121,7 +143,7 @@ def main(argv=None):
     else:
         meta = payload["meta"]
         print(f"{OWNER} | {URL} | retrieved {meta['retrieved_at']}")
-        print(f"{meta['direction']} | {meta['total']} matches of {meta['board_total']} listed, unpaged. {NOTICE}")
+        print(f"{meta['direction']} | {meta['total']} matches of {meta['board_total']} listed, unpaged. {meta['warning']}")
         for row in payload["results"]:
             print(row["flight"], row["airline"] or "–", row["airport"], "| Scheduled", row["scheduled"],
                   "| Estimated", row["estimated"] or "–", "| Status", row["public_status"] or "–")
