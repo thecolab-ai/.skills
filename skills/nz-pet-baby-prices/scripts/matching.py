@@ -27,7 +27,11 @@ BARE_DIMENSIONS = re.compile(r"(?<!x )\b(?:[2-9]\d|\d{3})\s*x\s*(?:[2-9]\d|\d{3}
 # Fancy Feast variety packs are sold as "1 x Pack (50g x 6)", "2 x Pack (50g x 12)" and so on: the brackets give the whole.
 # Only that brand is read this way; "2 x Pack (12 x 85g)" of anything else could be two packs.
 WHOLE_IN_BRACKETS = re.compile(r"\b\d+\s*x\s*pack\s*(?=\()")
-LOOSE_MULTIPLIER = re.compile(r"\b\d+\s*x\b|\bx\s*\d+\b|\bbundle\b")
+# Any sign of several packs that is still there once the size has been read: "2xPk", "2 xPack", "2 boxes", "twin pack".
+# "2XL" and "2XSmall" are clothing sizes.
+OUTER_PACK = r"(?:box(?:es)?|cartons?|cases?|bags?|trays?|sets?|packets?|multi-?packs?|pks|tubs?|jars?|bottles?|lots?)\b"
+LOOSE_MULTIPLIER = re.compile(rf"\b\d+\s*x(?!(?:l|s|large|small)\b)|\bx\s*\d+\b|\bbundle\b|(?<![\d.])(?!1\b)\d+\s*-?\s*{OUTER_PACK}"
+                              rf"|\b(?:two|three|four|six|twin|double|dual|triple)\s*-?\s*(?:packs?\b|{OUTER_PACK})")
 
 FILLER = {"the", "and", "with", "for", "of", "in", "a", "an", "food", "bag", "pack", "pk", "box", "new", "nz"}
 SAME_WORD = {"canine": "dog", "feline": "cat", "kibble": "dry", "nappie": "nappy", "diaper": "nappy"}
@@ -62,7 +66,7 @@ def _times(text: str) -> str:
     """One way to write "times": 12x85g, 12*85g, 85g*12, 2*(12 x 85g)."""
     text = re.sub(r"(?<=\d)\s*\*|(?<=[)\]])\s*\*(?=\s*\d)", " x ", text)
     text = re.sub(r"(?<=\d)(\s*(?:kg|g|ml|l|mm|cm|m))?\s*[x*]\s*(?=\d)", r"\1 x ", text)
-    text = re.sub(r"(?<=\d)x(?=[a-z]{3})(?!large|small)", " x ", text)  # "2xPack", but not the size "2XLarge"
+    text = re.sub(r"(?<=\d)\s*x(?=[a-z]{2})(?!(?:large|small)\b)", " x ", text)  # "2xPack", but not the size "2XLarge"
     return re.sub(r"\s+", " ", text)
 
 

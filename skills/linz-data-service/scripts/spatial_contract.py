@@ -78,6 +78,13 @@ def run_spatial_tests():
             for mark, code, text in (("dataLastEditDate", 5, "try again"), ("lastEditDate", 5, "try again"), (None, 6, "last edited")):
                 with patch.object(module, "arcgis_get", refreshed):
                     assert text in run(common, code), mark
+            # Regression: an empty answer was given without looking for a refresh.
+            nothing = lambda source: lambda url, params=None: {"objectIds": []} if (params or {}).get("returnIdsOnly") else source(url, params)
+            mark = "dataLastEditDate"
+            with patch.object(module, "arcgis_get", nothing(refreshed)):
+                assert "try again" in run(common, 5)
+            with patch.object(module, "arcgis_get", nothing(fetch)):
+                assert run(common)["total_matching"] == 0
             print(f"[PASS] fixture LINZ {dataset} server bbox, paging, GeoJSON and provenance")
     with patch.object(module, "arcgis_get", lambda url, params=None: {"name": url.split("/")[-3]}):
         layers = run(["feature-layers", "--json"])
