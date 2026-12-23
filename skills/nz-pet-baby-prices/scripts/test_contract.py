@@ -142,7 +142,7 @@ def test_mismatches() -> None:
     assert same(offer("A", "Acme Pad 60x90", gtin="3182550716888"), offer("B", "Acme Pad", gtin="3182550716888")) == "barcode"
     # Regression: a barcode reused for another flavour, colour or stage joined the two.
     for one, two, basis in (("Lamb Dog 8kg", "Chicken Dog 8kg", None), ("Tub Grey", "Tub Blue", None), ("Tub Grey", "Tub Gray", "barcode"),
-                            ("Nappies Size 2 24 Pack", "Nappies Size: 3 24 Pack", None), ("Nappies Size-2 24 Pack", "Nappies Size #2 24 Pack", "barcode"), ("Nappies Size 2 24 Pack", "Nappies Size 3 24 Pack", None),
+                            ("Nappies Size 2 24 Pack", "Nappies Size: 3 24 Pack", None), ("Nappies Size-2 24 Pack", "Nappies Size #2 24 Pack", "barcode"), ("Nappies Size - 2 24 Pack", "Nappies Size - 3 24 Pack", None), ("Nappies Size 2 24 Pack", "Nappies Size 3 24 Pack", None),
                             ("Puppy Lamb 8kg", "Senior Lamb 8kg", None), ("Lamb Dog 8kg", "Lamb and Beef Dog 8kg", "barcode"), ("Tub Grey", "Tub", "barcode")):
         assert same(offer("A", one, gtin="3182550716888"), offer("B", two, gtin="3182550716888")) == basis, (one, two)
     assert shops.option_text([{"name": "Size"}, {"name": "Colour"}], ["3", "Grey", None]) == "Size 3 / Grey" and shops.option_text(["Size"], ["8kg"]) == "8kg"
@@ -150,6 +150,11 @@ def test_mismatches() -> None:
     for text, query, found in (("90 Pack (3 x 30 Packs)", "90 pack", True), ("90 Pack (3 x 30 Packs)", "3 x 30 pack", True), ("3 x 30 Pack", "90 pack", False),
                                ("4kg (2 x 2kg Bags)", "4kg", True), ("2 x 2kg Bags", "4kg", False), ("90 Pack", "3 x 30 pack", False)):
         assert m.is_size(m.parse_size(text), m.parse_size(query)) is found, (text, query)
+    # Regression: "Size - 3" was read as two words, so a search for it missed "Size 3".
+    for text in ("Size - 3", "Size – 3", "Size -3", "Size- 3", "Size-3", "Size : 3"):
+        assert m.words(f"Huggies Nappies {text} 90 Pack") == m.words("Huggies Nappies Size 3 90 Pack"), text
+    for text, size in (("Newborn Size - 24 Pack", "24 pack"), ("Travel Size - 85g", "85g"), ("Travel Size - 12 x 85g", "12 x 85g"), ("Newborn Size - 4-8kg", "")):
+        assert not any(word[-1].isdigit() for word in m.words(text)) and m.parse_size(text) == m.parse_size(size), (text, m.words(text), m.parse_size(text))
     # Regression: "90 pack" was sent to the shops' own search, which then put other products first.
     for query, text in (("puppy training pads 90 pack", "puppy training pads"), ("whiskas pouch 12 x 85g", "whiskas pouch"), ("acme dog food 8kg", "acme dog food"),
                         ("nappies size 3 24 pack", "nappies size 3"), ("puppy pads 60 x 90cm 3 x 30 pack", "puppy pads 60 x 90cm"), ("huggies 24 nappies", "huggies 24 nappies")):

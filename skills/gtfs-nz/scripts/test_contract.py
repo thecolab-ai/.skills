@@ -222,7 +222,7 @@ def regional_checks(source, check):
 def frequency_checks(source, check, tmp, weekday, trips):
     """Regression: a frequency trip of the day before, or one over before --time, stopped the timed departures being listed."""
     stop = source['stop_id']
-    def ask(*flags, start='08:00:00', end='09:00:00', runs='20261006', time='00:20:00', pickup='0'):
+    def ask(*flags, start='08:00:00', end='09:00:00', runs='20261006', time='00:20:00', pickup='0', exact='0', headway='600'):
         times = [dict(trip_id=trip['trip_id'], pickup_type=kind, drop_off_type='0', stop_sequence=n, stop_id=at, arrival_time=when, departure_time=when)
                  for trip, kind, rows in ((trips[0], pickup, ((1, 'before', '00:00:00'), (2, stop, time), (3, 'after', '00:40:00'))),
                                           (trips[1], '0', ((1, stop, '10:00:00'), (2, 'after', '10:30:00')))) for n, at, when in rows]
@@ -230,7 +230,7 @@ def frequency_checks(source, check, tmp, weekday, trips):
         never = {d: '0' for d in ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')}
         modified_zip(changed, {'feed_info.txt': None, 'trips.txt': [dict(trips[0], service_id='often'), dict(trips[1], service_id='timed')], 'stop_times.txt': times,
             'calendar.txt': [dict(weekday, service_id=name, **never) for name in ('often', 'timed')],
-            'frequencies.txt': [dict(trip_id=trips[0]['trip_id'], start_time=start, end_time=end, headway_secs='600', exact_times='0')],
+            'frequencies.txt': [dict(trip_id=trips[0]['trip_id'], start_time=start, end_time=end, headway_secs=headway, exact_times=exact)],
             'calendar_dates.txt': [dict(service_id=name, date=on, exception_type='1') for name, on in (
                 ('often', runs), ('timed', '20261001'), ('timed', '20261007'), ('timed', '20261231'))]})
         feed = cli.Feed(changed, 'at', source['retrieved_at'])
@@ -249,7 +249,12 @@ def frequency_checks(source, check, tmp, weekday, trips):
         check(ask(*flags, runs='20261007')[0] == 7 and ask(*flags, '--time', '09:10', runs='20261007')[0] == 7 and
               ask(*flags, '--time', '09:30', runs='20261007')[0] == 1, f'a frequency trip blocks only while it can still leave here {flags}')
         check(ask(*flags, runs='20261007', pickup='1')[0] == 1, f'a frequency trip that only sets down blocks nothing {flags}')
-        check(ask(*flags, '--time', '09:30', runs='20261007', time='')[0] == 7, f'a frequency trip with no time here is judged by the whole trip {flags}')
+        # Regression: a stop with no time was given the last stop's, and end_time was read as a start, so timed departures were hidden.
+        check([ask(*flags, '--time', at, runs='20261007', time='')[0] for at in ('09:39', '09:40')] == [7, 1],
+              f'a frequency trip with no time here is judged by the timed stops around it {flags}')
+        check([ask(*flags, '--time', at, runs='20261007')[0] for at in ('09:19', '09:20')] == [7, 1], f'no frequency trip starts at end_time {flags}')
+        check([ask(*flags, '--time', at, runs='20261007', exact='1')[0] for at in ('09:10', '09:11')] == [7, 1], f'exact trips start only every headway {flags}')
+        check([ask(*flags, '--time', at, runs='20261007', exact='1', headway='1500')[0] for at in ('09:10', '09:11')] == [7, 1], f'the last exact start is before end_time {flags}')
     total, warnings = ask(**late)
     check(total == 1 and 'neighbouring service date may leave this stop on 2026-10-07' in warnings, "last night's frequency trips after midnight are named")
     check(ask('--calendar-day', **late)[0] == 7, "last night's frequency trips after midnight count for the calendar day")

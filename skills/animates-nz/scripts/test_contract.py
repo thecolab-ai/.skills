@@ -149,6 +149,25 @@ def fixture_checks() -> None:
     finally:
         cli.fetch_text = orig_fetch
 
+    # 6. When no product page can be read, the error says why (it hid that the site had refused the request).
+    refused = "HTTP 403 from https://www.animates.co.nz/x.html"
+    def _refuse(value, timeout):
+        raise cli.CliError(refused)
+    kept = cli.search_ids, cli.sitemap_matches, cli.get_product
+    cli.get_product = _refuse
+    cli.sitemap_matches = lambda *a: ([("https://www.animates.co.nz/x.html", None)], cli.SITEMAP_INDEX, 1)
+    try:
+        for ids in (["42"], []):
+            cli.search_ids = lambda *a, ids=ids: (ids, len(ids), cli.SEARCH_API)
+            try:
+                cli.search("dog food", 1, 10)
+            except cli.CliError as exc:
+                assert refused in str(exc), exc
+            else:
+                raise AssertionError("search with no readable product page must fail")
+    finally:
+        cli.search_ids, cli.sitemap_matches, cli.get_product = kept
+
 
 if __name__ == "__main__":
     fixture_checks()
