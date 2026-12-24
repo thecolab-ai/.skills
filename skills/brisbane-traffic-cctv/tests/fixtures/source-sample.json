@@ -1,0 +1,103 @@
+[
+  {
+    "dataset_id": "traffic-cctv-cameras",
+    "metas": {
+      "default": {
+        "license": "CC BY 4.0",
+        "publisher": "Brisbane City Council",
+        "attributions": [
+          "\u00a9 Brisbane City Council 2026 The suburbs in this dataset have been assigned using the camera coordinates",
+          "Based on Australian Bureau of Statistics data"
+        ],
+        "data_processed": "2026-12-23T18:33:45+00:00",
+        "records_count": 5,
+        "timezone": "Australia/Brisbane"
+      },
+      "custom": {
+        "last-updated-custom": "2026-12-23",
+        "update-frequency-custom": "daily",
+        "update-due-custom": "2026-12-24"
+      },
+      "data-and-resources": {
+        "related-data-story": null,
+        "arcgis-hub-dataset-resources": null,
+        "html-resources": null,
+        "source-api": null,
+        "related-datasets-resources": null,
+        "linked-datasets": null
+      }
+    }
+  },
+  [
+    {
+      "key": "BCC9528",
+      "street_name": "O'Connell / Brookes",
+      "suburb": "Bowen Hills",
+      "camera_location_streets_selector": [
+        "O,O'Connell",
+        "B,Brookes"
+      ],
+      "suburb_list": "B, Bowen Hills",
+      "geolocation": {
+        "lon": 153.035111,
+        "lat": -27.4487
+      }
+    },
+    {
+      "key": "BCC3090",
+      "street_name": "Edward / Elizabeth 1",
+      "suburb": "Brisbane City",
+      "camera_location_streets_selector": [
+        "E,Edward",
+        "E,Elizabeth 1"
+      ],
+      "suburb_list": "B, Brisbane City",
+      "geolocation": {
+        "lon": 153.027799,
+        "lat": -27.469069
+      }
+    },
+    {
+      "key": "BCC3095",
+      "street_name": "Edward / Elizabeth 2",
+      "suburb": "Brisbane City",
+      "camera_location_streets_selector": [
+        "E,Edward",
+        "E,Elizabeth 2"
+      ],
+      "suburb_list": "B, Brisbane City",
+      "geolocation": {
+        "lon": 153.027679,
+        "lat": -27.469219
+      }
+    },
+    {
+      "key": "BCC6652",
+      "street_name": "Creek / Lytton",
+      "suburb": "Murarrie",
+      "camera_location_streets_selector": [
+        "C,Creek",
+        "L,Lytton"
+      ],
+      "suburb_list": "M, Murarrie",
+      "geolocation": {
+        "lon": 153.098688,
+        "lat": -27.456933
+      }
+    },
+    {
+      "key": "BCC6650",
+      "street_name": "Wynnum / Creek",
+      "suburb": "Murarrie",
+      "camera_location_streets_selector": [
+        "W,Wynnum",
+        "C,Creek"
+      ],
+      "suburb_list": "M, Murarrie",
+      "geolocation": {
+        "lon": 153.096515,
+        "lat": -27.469299
+      }
+    }
+  ]
+]

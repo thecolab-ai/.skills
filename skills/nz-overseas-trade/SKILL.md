@@ -19,7 +19,7 @@ metadata:
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://www.stats.govt.nz/large-datasets/csv-files-for-download/overseas-merchandise-trade-datasets/"
   thecolab.allowed_domains: "www.stats.govt.nz,www3.stats.govt.nz"
-  thecolab.last_verified: "2026-12-22"
+  thecolab.last_verified: "2026-12-23"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
 ---
@@ -55,6 +55,8 @@ python3 skills/nz-overseas-trade/scripts/cli.py trade --flow imports --words "ph
 python3 skills/nz-overseas-trade/scripts/cli.py codes --flow exports --words "kiwifruit"
 python3 skills/nz-overseas-trade/scripts/cli.py products
 ```
+
+Omit `--country` for all countries. For all goods, supply `--flow` alone in `trade`. Blank filters are errors. Use a four-digit calendar year.
 
 Export presets: `lamb`, `mutton`, `beef`, `beef-chilled`, `beef-frozen`, `venison`, `dairy`, `whole-milk-powder`, `skim-milk-powder`, `butter`, `milk-fat`, `cheese`, `wool`, `wool-greasy`, `wool-scoured`, `logs`, `kiwifruit`. Import presets: `urea`, `dap`, `potash`, `phosphate-rock`, `palm-kernel`, `wheat`, `maize`.
 

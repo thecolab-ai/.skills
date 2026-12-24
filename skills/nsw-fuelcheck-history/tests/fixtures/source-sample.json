@@ -1,0 +1,12 @@
+{
+  "name": "FuelCheck Price History November 2026",
+  "format": "XLSX",
+  "url": "https://data.nsw.gov.au/data/dataset/a97a46fc-2bdd-4b90-ac7f-0cb1e8d7ac3b/resource/82954960-6f34-427e-bce4-1a5157729dd7/download/fuelcheck_pricehistory_nov2026.xlsx",
+  "strings": ["ServiceStationName", "Address", "Suburb", "Postcode", "Brand", "FuelCode", "PriceUpdatedDate", "Price", "Metro Guildford", "2 Rawson Road, GUILDFORD NSW 2161", "GUILDFORD", "Metro Fuel", "U91", "E10"],
+  "banner": ["FC-R07-Price History Checks", "Time run: 13/10/2026 11:40:02 AM"],
+  "rows": [
+    [0, 1, 2, 3, 4, 5, 6, 7],
+    [8, 9, 10, 2161, 11, 12, 46327.103680555556, 224.5],
+    [8, 9, 10, 2161, 11, 13, 46327.103680555556, 222.5]
+  ]
+}

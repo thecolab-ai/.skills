@@ -1,0 +1,42 @@
+{
+  "metas": {
+    "default": {
+      "records_count": 2,
+      "data_processed": "2026-12-22T20:22:40+00:00"
+    }
+  },
+  "rows": [
+    {
+      "start_date": "2026-12-05",
+      "end_date": "2027-02-05",
+      "road_primary": "BREAKFAST CREEK ROAD",
+      "1st_cross_street": "AMY STREET",
+      "2nd_cross_street": "NEWSTEAD AVENUE",
+      "suburb": "ALBION",
+      "ward": "Hamilton",
+      "closure_type": "1 of 2 Lanes",
+      "direction": "Northbound",
+      "job_description": "Construction",
+      "period": "Overnight",
+      "start_time": "20:00:00",
+      "finish_time": "04:00:00",
+      "certificate": "224349-1"
+    },
+    {
+      "start_date": "2026-11-14",
+      "end_date": "2027-01-17",
+      "road_primary": "RIDING ROAD",
+      "1st_cross_street": "BELGRAVE STREET",
+      "2nd_cross_street": "GROSVENOR STREET",
+      "suburb": "BALMORAL",
+      "ward": "Morningside",
+      "closure_type": "Shoulder Closure",
+      "direction": "Northbound",
+      "job_description": "Excavation",
+      "period": "Weekends",
+      "start_time": "07:00:00",
+      "finish_time": "16:00:00",
+      "certificate": "224114-1"
+    }
+  ]
+}

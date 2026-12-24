@@ -1,0 +1,14 @@
+{
+  "type": "FeatureCollection",
+  "published": "2026-12-23T12:56:12.1234567Z",
+  "rights": {"ownership": "QIT Plus", "copyright": "Copyright 2018 QIT Plus IMS:V1"},
+  "features": [
+    {"type":"Feature","id":1,"geometry":{"type":"Point","coordinates":[145.4,-16.4]},
+     "properties":{"organisation":"Douglas Shire Council","buildingname":"Sample Oval","buildingtype":"Sandbag Filling Point","buildingaddress":"Test Rd, Sample","status":"Open","note":"Example note"},
+     "temporal":{"lastupdated":"/Date(1798027200123)/"}},
+    {"type":"Feature","id":2,"geometry":{"type":"Point","coordinates":[145.3,-16.5]},
+     "properties":{"organisation":"Douglas Shire Council","buildingname":"Test Hall","buildingtype":"Sandbag Filling Point","buildingaddress":"Other Rd, Sample","status":"Closed","note":""},
+     "temporal":{"lastupdated":"/Date(1796027200000)/"}},
+    {"type":"Feature","id":3,"properties":{"buildingtype":"Evacuation Centre"}}
+  ]
+}

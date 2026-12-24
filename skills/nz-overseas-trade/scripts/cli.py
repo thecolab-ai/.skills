@@ -399,8 +399,8 @@ def choose_months(available: list[str], args: argparse.Namespace) -> list[str]:
         raise SourceError(2, "use --months or --from, not both", PAGE_URL)
     if args.months is not None and args.months < 1:
         raise SourceError(2, "--months must be at least 1", PAGE_URL)
-    start = f"{args.year}-01" if args.year else month_arg(args.from_month) if args.from_month else None
-    end = f"{args.year}-12" if args.year else month_arg(args.to_month) if args.to_month else available[-1]
+    start = f"{args.year}-01" if args.year else args.from_month
+    end = f"{args.year}-12" if args.year else args.to_month or available[-1]
     bounds = f"files cover {available[0]} to {available[-1]}"
     if (start and (start > end or start < available[0] or start > available[-1])) or end < available[0] or (end > available[-1] and not args.year):
         raise SourceError(2, f"months are out of range; {bounds}", PAGE_URL)
@@ -558,7 +558,7 @@ def cmd_farm(args: argparse.Namespace) -> dict[str, Any]:
     flow = flows.pop()
     files = load_files()
     available = months_for(files, flow)
-    month = month_arg(args.month) if args.month else available[-1]
+    month = args.month or available[-1]
     before = f"{int(month[:4]) - 1}{month[4:]}"
     if month not in available or before not in available:
         raise SourceError(2, f"month must have a year-earlier month too; files cover {available[0]} to {available[-1]}", PAGE_URL)
@@ -686,32 +686,42 @@ def build_parser() -> argparse.ArgumentParser:
     parser = ArgumentParser(description="New Zealand goods exports and imports by product and country (Stats NZ).")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    def nonempty(raw: str) -> str:
+        if not raw.strip():
+            raise argparse.ArgumentTypeError("give a non-empty value or omit the option")
+        return raw.strip()
+
+    def year(raw: str) -> int:
+        if not re.fullmatch(r"[1-9][0-9]{3}", raw.strip()):
+            raise argparse.ArgumentTypeError("expected a four-digit calendar year")
+        return int(raw)
+
     def selection(command: argparse.ArgumentParser) -> None:
-        command.add_argument("--product", help="preset such as lamb, beef, dairy, wool, logs or urea; see products")
-        command.add_argument("--hs", action="append", help="HS code or prefix, 2 to 10 digits; repeat for more")
-        command.add_argument("--words", help="words the official description must contain")
+        command.add_argument("--product", type=nonempty, help="preset such as lamb, beef, dairy, wool, logs or urea; see products")
+        command.add_argument("--hs", type=nonempty, action="append", help="HS code or prefix, 2 to 10 digits; repeat for more")
+        command.add_argument("--words", type=nonempty, help="words the official description must contain")
         command.add_argument("--flow", choices=("exports", "imports"), help="trade direction; presets set it for you")
 
     trade = sub.add_parser("trade", help="value, quantity and average value by month, country or code")
     selection(trade)
-    trade.add_argument("--country", help="one country of destination (exports) or origin (imports)")
+    trade.add_argument("--country", type=nonempty, help="one country of destination (exports) or origin (imports)")
     trade.add_argument("--by", choices=("month", "country", "code", "total"), default="month", help="how to group rows")
     trade.add_argument("--months", type=int, help="number of newest months (default 1)")
-    trade.add_argument("--from", dest="from_month", help="first month, YYYY-MM, from 2015-01")
-    trade.add_argument("--to", dest="to_month", help="last month, YYYY-MM")
-    trade.add_argument("--year", type=int, help="one calendar year")
+    trade.add_argument("--from", type=month_arg, dest="from_month", help="first month, YYYY-MM, from 2015-01")
+    trade.add_argument("--to", type=month_arg, dest="to_month", help="last month, YYYY-MM")
+    trade.add_argument("--year", type=year, help="one calendar year")
     trade.add_argument("--limit", type=int, default=20, help="most rows for --by country or code")
     trade.set_defaults(func=cmd_trade)
 
     farm = sub.add_parser("farm", help="farm products in one month beside the same month a year earlier")
-    farm.add_argument("--product", action="append", help="one preset; repeat for more")
+    farm.add_argument("--product", type=nonempty, action="append", help="one preset; repeat for more")
     farm.add_argument("--inputs", action="store_true", help="imported farm inputs such as urea and palm kernel")
-    farm.add_argument("--month", help="month, YYYY-MM (default newest)")
+    farm.add_argument("--month", type=month_arg, help="month, YYYY-MM (default newest)")
     farm.set_defaults(func=cmd_farm)
 
     codes = sub.add_parser("codes", help="find HS codes and what a preset includes")
     selection(codes)
-    codes.add_argument("--year", type=int, help="calendar year (default newest)")
+    codes.add_argument("--year", type=year, help="calendar year (default newest)")
     codes.add_argument("--limit", type=int, default=50, help="most codes to list")
     codes.set_defaults(func=cmd_codes)
 

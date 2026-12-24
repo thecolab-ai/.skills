@@ -1,0 +1,30 @@
+{
+  "type": "FeatureCollection",
+  "numberMatched": 1,
+  "numberReturned": 1,
+  "totalFeatures": 1,
+  "timeStamp": "2026-12-23T14:43:46.341Z",
+  "crs": {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::4326"}},
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "MultiPolygon",
+        "coordinates": [[[[138.9, -34.8], [139.1, -34.8], [139.1, -34.7], [138.9, -34.8]]]]
+      },
+      "properties": {
+        "tenement_type": "EL",
+        "tenement_number": 99991,
+        "tenement_label": "EL 99991",
+        "tenement_status": "Active",
+        "location": "Sample area",
+        "tenement_start_date": "2020-06-30Z",
+        "tenement_expiry_date": "2026-12-23Z",
+        "renewal_application_date": "2026-11-03Z",
+        "area_legal": 23.6,
+        "area_unit": "Square Kilometres",
+        "commodities_sought": "Copper(); Gold()"
+      }
+    }
+  ]
+}

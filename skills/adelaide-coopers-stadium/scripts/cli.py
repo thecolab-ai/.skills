@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""Read Coopers Stadium's event calendar by date or event title."""
+import argparse
+from datetime import date, datetime
+import html
+import json
+from pathlib import Path
+import re
+import sys
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from provenance import error_envelope, provenance, result_envelope
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch
+
+URL = "https://www.coopersstadium.com.au/events/"
+OWNER = "Coopers Stadium"
+ZONE = "Australia/Adelaide"
+NOTICE = ("Venue times are approximate and may change. The listing time covers only the first start. "
+          "Match order and teams for unlabelled halves are unknown. Past listings may remain.")
+
+
+class Invalid(Exception):
+    pass
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise Invalid(message)
+
+
+def one(pattern, text):
+    matches = re.findall(pattern, text, re.S)
+    if len(matches) != 1:
+        raise ValueError("Missing or repeated event field")
+    return matches[0]
+
+
+def clean(value):
+    return " ".join(html.unescape(value).split())
+
+
+def event(card, zone):
+    slug, title = one(r'<h6 class="card-title">\s*<a href="https://www\.coopersstadium\.com\.au/events/([a-z0-9-]+)/">([^<]+)</a>\s*</h6>', card)
+    title = clean(title)
+    day = clean(one(r'<p class="card-subtitle">([^<]+)</p>', card))
+    start = clean(one(r'<div class="card-text">\s*<p>\s*([^<]+?) Coopers Stadium\s*</p>', card))
+    local = datetime.strptime(day + " " + start, "%A %d %b %Y %I:%M%p").replace(tzinfo=zone)
+    if (not title or "\ufffd" in title or local.strftime("%A") != day.split()[0]
+            or local.utcoffset() != local.replace(fold=1).utcoffset()):
+        raise ValueError("Invalid title or conflicting time")
+    return dict(title=title, slug=slug, first_start=local.isoformat(timespec="minutes"),
+                label=day + " – " + start, url=URL + slug + "/")
+
+
+def schedule(page, row):
+    title = clean(one(r'<h1 class="mb-0">([^<]+)</h1>', page))
+    if ("</html>" not in page or one(r'<link rel="canonical" href="([^"]+)"', page) != row["url"]
+            or title != row["title"]):
+        raise ValueError("Event does not match the calendar")
+    stamp = datetime.fromisoformat(one(r'<meta property="article:modified_time" content="([^"]+)"', page))
+    if stamp.tzinfo is None or stamp > datetime.now(stamp.tzinfo):
+        raise ValueError("Invalid page update time")
+    block = one(r'<h4 class="wp-block-heading"><strong>When</strong></h4>(.*?)</section>', page)
+    paragraphs = re.findall(r"<p\b[^>]*>(.*?)</p>", block, re.S)
+    if len(paragraphs) != 3 or "\ufffd" in block:
+        raise ValueError("Missing or changed event schedule")
+    if clean(re.sub(r"<br\s*/?>", " ", paragraphs[0])) != row["label"] + " Coopers Stadium":
+        raise ValueError("Schedule date, time or venue differs from calendar")
+    lines = [clean(line) for line in re.split(r"<br\s*/?>", paragraphs[1])]
+    note = clean(paragraphs[2])
+    if not lines or "approximate" not in note or any("<" in s for s in [note, *lines]):
+        raise ValueError("Changed schedule text")
+    times = [datetime.strptime(s.split(" – ")[0], "%I:%M%p").time() for s in lines]
+    if (times != sorted(times) or any(not re.fullmatch(r"\d{1,2}:\d{2}[ap]m – .+", s, re.I)
+                                      or len(re.findall(r"\d+:\d+[ap]m", s, re.I)) != 1 for s in lines)):
+        raise ValueError("Inconsistent running times")
+    starts = [t for t, line in zip(times, lines) if "first half" in line.casefold()]
+    if starts and (starts[0] != datetime.fromisoformat(row["first_start"]).time()
+                   or len(starts) != sum("second half" in s.casefold() for s in lines)):
+        raise ValueError("Inconsistent running times")
+    caution = None
+    if "match start" in lines[-1].casefold() and any("second half" in s.casefold() for s in lines):
+        caution = "Venue labels a time after the second half as match start. Verify directly."
+    return dict(running_times=lines, timing_note=note, caution=caution, page_modified=stamp.isoformat())
+
+
+def parse(page, today, zone):
+    main = one(r"<main>(.*?)</main>", page)
+    if ("</html>" not in page or 'id="post-loop"' not in main or "event-items" not in main
+            or re.search(r'rel="next"|class="[^"]*pagination|load[ -]more', page, re.I)):
+        raise ValueError("Incomplete or paginated venue calendar")
+    cards = main.split('<div class="card post-card full-width-image is-link">')[1:]
+    if not cards or main.count('class="col-6 col-md-3 d-flex align-items-stretch"') != len(cards):
+        raise ValueError("Unverified event card count")
+    rows, skipped, seen = [], [], set()
+    for pos, card in enumerate(cards, 1):
+        try:
+            row = event(card, zone)
+            key = row["slug"]
+            if key in seen:
+                raise ValueError("Duplicate event")
+            seen.add(key)
+            rows.append(row)
+        except ValueError as exc:
+            title = re.search(r'<h6 class="card-title">(.*?)</h6>', card, re.S)
+            text = html.unescape(re.sub("<[^>]+>", "", title[1])).strip() if title else None
+            skipped.append(dict(position=pos, title=text, reason=str(exc)))
+    if not rows or all(r["first_start"][:10] < today.isoformat() for r in rows):
+        raise ValueError("No verifiable remaining dates")
+    return rows, skipped
+
+
+def fetch(url):
+    return nzfetch.fetch_text(url, allowed_hosts=["www.coopersstadium.com.au"], timeout=15, max_bytes=1_500_000)
+
+
+def lookup(argv):
+    parser = Parser(description=__doc__, allow_abbrev=False)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--date", help="Adelaide calendar date YYYY-MM-DD")
+    group.add_argument("--find", help="team or title substring")
+    group.add_argument("--schedule", help="calendar slug for the venue running times")
+    parser.add_argument("--json", action="store_true")
+    meta = provenance(URL, OWNER)
+    try:
+        args = parser.parse_args(argv)
+        if args.date is not None:
+            try:
+                if date.fromisoformat(args.date).isoformat() != args.date:
+                    raise ValueError
+            except ValueError:
+                raise Invalid("Choose a calendar date YYYY-MM-DD")
+        if args.find is not None and not args.find.strip():
+            raise Invalid("Enter a nonblank search term")
+        if args.schedule is not None and not re.fullmatch("[a-z0-9-]+", args.schedule):
+            raise Invalid("Choose a schedule slug from the calendar")
+        zone = ZoneInfo(ZONE)
+        rows, skipped = parse(fetch(URL), datetime.now(zone).date(), zone)
+        results = [r for r in rows if (not args.date or args.date == r["first_start"][:10])
+                   and (not args.find or args.find.strip().casefold() in r["title"].casefold())
+                   and (not args.schedule or args.schedule == r["slug"])]
+        meta = provenance(URL, OWNER)
+        meta.update(timezone=ZONE, listed=len(rows) + len(skipped), returned=len(results),
+                    paging_complete=True, partial=bool(skipped), skipped=skipped, calendar=URL,
+                    skipped_count=len(skipped), notice=NOTICE, update_date=None)
+        if not results:
+            raise Invalid("No matching events among readable listings. Dates beyond this page are unknown.")
+        if args.schedule:
+            row, = results
+            meta["source_url"] = row["url"]
+            row.update(schedule(fetch(row["url"]), row))
+            meta.update(provenance(row["url"], OWNER, latest_data=row["page_modified"]))
+            meta["update_date"] = row["page_modified"]
+        return result_envelope(results, meta)
+    except Invalid as exc:
+        return error_envelope(2, str(exc), meta)
+    except ZoneInfoNotFoundError:
+        return error_envelope(3, "Australia/Adelaide time zone data required", provenance(URL, OWNER))
+    except nzfetch.FetchError as exc:
+        code = 4 if isinstance(exc, nzfetch.Blocked) else 5
+        return error_envelope(code, f"Network error: {exc}", meta, retry_after=exc.retry_after)
+    except (ValueError, OverflowError) as exc:
+        return error_envelope(6, f"Cannot verify venue listings: {exc}", meta)
+
+
+def main(argv):
+    data = lookup(argv)
+    m = data["meta"]
+    if "--json" in argv:
+        print(json.dumps(data, ensure_ascii=False))
+    else:
+        if m.get("partial"):
+            print("Partial, skipped", m["skipped_count"], *m["skipped"], file=sys.stderr if "error" in data else sys.stdout)
+        if "error" in data:
+            print(data["error"]["message"], file=sys.stderr)
+            return data["error"]["code"]
+        print(OWNER, m["source_url"], "retrieved", m["retrieved_at"], "| modified", m["update_date"] or "unknown")
+        print(m["returned"], "of", m["listed"], "events | full page read |", ZONE)
+        print(NOTICE)
+        for row in data["results"]:
+            print(row["title"], row["first_start"], row["slug"], row["url"], sep=" | ")
+            if "running_times" in row:
+                print(*row["running_times"], row["timing_note"], sep="\n")
+                if row["caution"]:
+                    print(row["caution"])
+    return data.get("error", {}).get("code", 0)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv[1:]))

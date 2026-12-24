@@ -1,0 +1,193 @@
+#!/usr/bin/env python3
+"""Search Brisbane City Council premium site food truck and coffee cart bookings."""
+import argparse
+import json
+import sys
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+import re
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
+
+DATASET = "bne-food-trucks-bookings"
+SOURCE = "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/" + DATASET
+EXPORT = SOURCE + "/exports/json"
+PUBLISHER = "Brisbane City Council"
+AEST = timezone(timedelta(hours=10))
+CAVEAT = ("Council premium sites only. Booking slots in Brisbane time (AEST, UTC+10), "
+          "including earlier slots on a selected day. Trading and cancellations are unconfirmed. "
+          "Missing food categories are unknown.")
+
+
+class InputError(ValueError):
+    pass
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise InputError(message)
+
+
+def metadata(data, now):
+    if data["dataset_id"] != DATASET:
+        raise ValueError("unexpected booking dataset")
+    default, custom = data["metas"]["default"], data["metas"]["custom"]
+    count = default["records_count"]
+    if type(count) is not int or count < 1 or default["license"] != "CC BY 4.0":
+        raise ValueError("missing record count or changed licence")
+    updated = date.fromisoformat(custom["last-updated-custom"])
+    processed = datetime.fromisoformat(default["data_processed"].replace("Z", "+00:00"))
+    if (custom["update-frequency-custom"] != "daily" or not processed.tzinfo
+            or not timedelta(0) <= now - processed <= timedelta(hours=36)
+            or not 0 <= (now.date() - updated).days <= 2):
+        raise ValueError(f"stale or unexpected daily snapshot (updated {updated}, processed {processed})")
+    return count, updated, processed
+
+
+def parse_bookings(rows, count):
+    if not isinstance(rows, list) or not rows or len(rows) != count:
+        raise ValueError(f"incomplete export, expected {count} bookings")
+    bookings = []
+    seen = set()
+    for row in rows:
+        if row["type"] != "Booking" or row["state"] != "QLD":
+            raise ValueError("unexpected booking type or state")
+        item = {}
+        for key in ("vehicle_name", "vehicle_id", "location_id", "street", "suburb", "postcode",
+                    "booking_date", "start", "finish", "street2"):
+            value = row[key]
+            if isinstance(value, str) and value.strip():
+                item[key] = value.strip()
+            elif value is None and key == "street2":
+                item[key] = None
+            else:
+                raise ValueError(f"invalid {key}")
+        if date.fromisoformat(item["booking_date"]).isoformat() != item["booking_date"]:
+            raise ValueError("invalid booking date")
+        for key in ("start", "finish"):
+            if not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", item[key]):
+                raise ValueError("invalid booking time")
+        if item["start"] >= item["finish"]:
+            raise ValueError("ambiguous booking interval")
+        categories = row["category"]
+        if categories is not None and (not isinstance(categories, list) or not categories
+                                       or not all(isinstance(v, str) and v.strip() for v in categories)):
+            raise ValueError("unexpected category")
+        item["category"] = categories
+        lon, lat = row["longitude"], row["latitude"]
+        if not (isinstance(lon, (float, int)) and isinstance(lat, (float, int))
+                and 152 < lon < 154 and -28.5 < lat < -26.5):
+            raise ValueError("invalid Brisbane coordinates")
+        item.update(longitude=lon, latitude=lat)
+        key = tuple(item[k] for k in ("vehicle_id", "location_id", "booking_date", "start", "finish"))
+        if key in seen:
+            raise ValueError("duplicate booking")
+        seen.add(key)
+        bookings.append(item)
+    return bookings
+
+
+def search(args):
+    now = datetime.now(AEST)
+    today = now.date()
+    day = {"today": today, "tomorrow": today + timedelta(days=1)}.get(args.date)
+    if args.date is not None and day is None:
+        try:
+            day = date.fromisoformat(args.date)
+        except ValueError:
+            raise InputError("use --date today, tomorrow or YYYY-MM-DD")
+        if day < today or day.isoformat() != args.date:
+            raise InputError("use today's date or later, YYYY-MM-DD")
+    if any(x is not None and not x.strip() for x in (args.suburb, args.vehicle, args.category)):
+        raise InputError("filters must not be blank")
+    if not 1 <= args.limit <= 1000:
+        raise InputError("--limit must be 1 to 1000")
+    options = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=2_000_000)
+    info = nzfetch.fetch_json(SOURCE, **options)
+    count, updated, processed = metadata(info, now)
+    slots = parse_bookings(nzfetch.fetch_json(EXPORT, **options), count)
+    last = max(s["booking_date"] for s in slots)
+    if last < today.isoformat():
+        raise ValueError("no current or upcoming dates in export")
+    matches = []
+    for slot in slots:
+        if slot["booking_date"] < today.isoformat() or (day and slot["booking_date"] != day.isoformat()):
+            continue
+        if args.suburb and args.suburb.strip().casefold() != slot["suburb"].casefold():
+            continue
+        if args.vehicle and args.vehicle.strip().casefold() not in slot["vehicle_name"].casefold():
+            continue
+        if args.category and args.category.strip().casefold() not in [v.casefold() for v in slot["category"] or []]:
+            continue
+        if args.bbox:
+            west, south, east, north = args.bbox
+            if not (west <= slot["longitude"] <= east and south <= slot["latitude"] <= north):
+                continue
+        matches.append(slot)
+    if not matches:
+        raise InputError(f"no bookings listed for these filters (last listed date {last})")
+    matches.sort(key=lambda s: (s["booking_date"], s["start"], s["vehicle_name"], s["suburb"]))
+    kept = matches[:args.limit]
+    meta = provenance(EXPORT, PUBLISHER, licence="CC BY 4.0", latest_data=updated.isoformat())
+    meta.update(processed_at=processed.isoformat(), source_records=count, last_listed_date=last,
+                from_date=(day or today).isoformat(), matched=len(matches), returned=len(kept),
+                complete=len(matches) == len(kept), caveat=CAVEAT)
+    if args.format == "geojson":
+        return geojson_envelope([{"type": "Feature", "properties": s,
+                                  "geometry": {"type": "Point", "coordinates": [s["longitude"], s["latitude"]]}}
+                                 for s in kept], meta)
+    return result_envelope(kept, meta)
+
+
+def display(payload):
+    meta = payload["meta"]
+    print(f"{PUBLISHER} | {meta['returned']} of {meta['matched']} matching bookings | updated {meta['latest_data']}")
+    print(f"{EXPORT} (retrieved {meta['retrieved_at']})")
+    print(CAVEAT)
+    print("Processed", meta["processed_at"], "| Last listed date", meta["last_listed_date"])
+    for slot in payload["results"]:
+        print(f"\n{slot['booking_date']} {slot['start']}–{slot['finish']} | {slot['vehicle_name']}")
+        print(", ".join(slot[k] for k in ("street", "street2", "suburb", "postcode") if slot[k]))
+        print("Category:", ", ".join(slot["category"] or []) or "unknown")
+        print(f"Latitude {slot['latitude']}  Longitude {slot['longitude']}")
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    parser = Parser(description=__doc__)
+    cmd = parser.add_subparsers(required=True).add_parser("search")
+    cmd.add_argument("--date", help="today, tomorrow or YYYY-MM-DD in AEST, default today onwards")
+    cmd.add_argument("--suburb", help="exact suburb")
+    cmd.add_argument("--vehicle", help="part of vehicle name")
+    cmd.add_argument("--category", help="exact food category")
+    cmd.add_argument("--limit", type=int, default=10)
+    cmd.add_argument("--json", action="store_true")
+    add_spatial_arguments(cmd)
+    machine = any(arg in ("--json", "--format") or arg.startswith("--format=") for arg in argv)
+    retry = None
+    try:
+        payload = search(parser.parse_args(argv))
+        if machine:
+            print(json.dumps(payload, ensure_ascii=False, allow_nan=False))
+        else:
+            display(payload)
+        return 0
+    except InputError as exc:
+        code, message = 2, str(exc)
+    except nzfetch.Blocked as exc:
+        code, message, retry = 4, f"network error: {exc}", getattr(exc, "retry_after", None)
+    except nzfetch.FetchError as exc:
+        code, message = 5, f"network error: {exc}"
+    except (ValueError, KeyError, TypeError, AttributeError) as exc:
+        code, message = 6, f"booking data error: {exc}"
+    if machine:
+        print(json.dumps(error_envelope(code, message, provenance(SOURCE, PUBLISHER), retry_after=retry)))
+    else:
+        print(message, file=sys.stderr)
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

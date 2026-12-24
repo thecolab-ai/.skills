@@ -1,0 +1,4 @@
+{
+  "card": "<div class=\"atom-card event\"><article><a href=\"/events/example\"><span class=\"sr-only\" data-atom=\"text\">Example double header</span></a><p data-atom=\"category\">A-Leagues</p><p>Saturday, January 2</p><p>4:50 PM</p></article></div>",
+  "panel": "<div class=\"min-h-[60px] tablet:min-h-[70px]\"><div><p class=\"text-sm tablet:text-base\">Gates Open</p></div><div><div></div><p class=\"text-xs tablet:text-base\">4:30 PM</p></div></div>"
+}

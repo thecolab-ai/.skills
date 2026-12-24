@@ -1,0 +1,140 @@
+[
+  {
+    "metas": {
+      "default": {
+        "attributions": [
+          "© Brisbane City Council 2026"
+        ],
+        "license": "CC BY 4.0"
+      },
+      "custom": {
+        "last-updated-custom": "2026-12-15",
+        "data-temporal-coverage-from-custom": "2027-01-01",
+        "data-temporal-coverage-to-custom": "2027-03-31"
+      }
+    },
+    "fields": [
+      {
+        "name": "mobile_zone",
+        "type": "text",
+        "description": "Mobile payment zone number - 7 digits - attributes are described in 'Parking Meter Locations' dataset - one mobile zone may include one or multiple meter zones."
+      },
+      {
+        "name": "date",
+        "type": "date",
+        "description": "Date in dd/mm/yyyy of predicted behaviour"
+      },
+      {
+        "name": "hour",
+        "type": "int",
+        "description": "Start hour numeric in 24 hr time - eg 7 depicts the time period 7-8am, 16 depicts the time period 4pm-5 pm Brisbane time"
+      },
+      {
+        "name": "occupancy_pred",
+        "type": "int",
+        "description": "Numeric field range 0-5, (1 is low occupancy, high chance of a space available. 5 is high occupancy, low chance of a space being available, 0 = not available - outside meter operating times or during Clearway hours - check signs)"
+      }
+    ]
+  },
+  {
+    "total_count": 16,
+    "results": [
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 7,
+        "occupancy_pred": 0
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 8,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 9,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 10,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 11,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 12,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 13,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 14,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 15,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 16,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 17,
+        "occupancy_pred": 4
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 18,
+        "occupancy_pred": 0
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 19,
+        "occupancy_pred": 0
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 20,
+        "occupancy_pred": 0
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 21,
+        "occupancy_pred": 0
+      },
+      {
+        "mobile_zone": "4000852",
+        "date": "2027-01-14",
+        "hour": 22,
+        "occupancy_pred": 0
+      }
+    ]
+  }
+]

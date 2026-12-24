@@ -1,0 +1,112 @@
+[
+  {
+    "type": "Booking",
+    "category": [
+      "Ice cream/Gelato"
+    ],
+    "street": "173 Wynnum Esplanade",
+    "street2": null,
+    "suburb": "Wynnum",
+    "state": "QLD",
+    "postcode": "4178",
+    "booking_date": "2026-12-24",
+    "start": "10:00",
+    "finish": "15:00",
+    "vehicle_name": "Softy and Frosty",
+    "vehicle_id": "2e7684dd-b2ac-f111-aad1-000d3ad0f75b",
+    "location_id": "39622c6a-7904-f011-bae3-00224897df81",
+    "latitude": -27.441322,
+    "longitude": 153.175566
+  },
+  {
+    "type": "Booking",
+    "category": [
+      "Italian"
+    ],
+    "street": "14 Alexandra Road",
+    "street2": null,
+    "suburb": "Ascot",
+    "state": "QLD",
+    "postcode": "4007",
+    "booking_date": "2026-12-23",
+    "start": "15:00",
+    "finish": "21:00",
+    "vehicle_name": "Montica",
+    "vehicle_id": "3fe0ea65-c67c-f011-8150-002248939d4f",
+    "location_id": "00bcfe74-7f04-f011-bae3-6045bde73b87",
+    "latitude": -27.429268,
+    "longitude": 153.057889
+  },
+  {
+    "type": "Booking",
+    "category": [
+      "Coffee"
+    ],
+    "street": "31 Formby Street",
+    "street2": null,
+    "suburb": "Calamvale",
+    "state": "QLD",
+    "postcode": "4116",
+    "booking_date": "2026-12-23",
+    "start": "07:00",
+    "finish": "10:00",
+    "vehicle_name": "M8 Cafe",
+    "vehicle_id": "a23757a8-bfcd-f111-aad1-000d3ad15672",
+    "location_id": "ffb58936-1e05-f011-bae2-00224897df81",
+    "latitude": -27.620484,
+    "longitude": 153.039007
+  },
+  {
+    "type": "Booking",
+    "category": [
+      "Coffee"
+    ],
+    "street": "31 Formby Street",
+    "street2": null,
+    "suburb": "Calamvale",
+    "state": "QLD",
+    "postcode": "4116",
+    "booking_date": "2026-12-23",
+    "start": "10:00",
+    "finish": "15:00",
+    "vehicle_name": "M8 Cafe",
+    "vehicle_id": "a23757a8-bfcd-f111-aad1-000d3ad15672",
+    "location_id": "ffb58936-1e05-f011-bae2-00224897df81",
+    "latitude": -27.620484,
+    "longitude": 153.039007
+  },
+  {
+    "type": "Booking",
+    "category": null,
+    "street": "18 Twenty-fifth Avenue",
+    "street2": null,
+    "suburb": "Brighton",
+    "state": "QLD",
+    "postcode": "4017",
+    "booking_date": "2026-12-23",
+    "start": "07:00",
+    "finish": "10:00",
+    "vehicle_name": "Tiny Kitchen",
+    "vehicle_id": "9fa5c6e0-c6c9-f111-aad1-000d3ad15672",
+    "location_id": "7b59bd40-2306-f011-bae2-000d3acb3b25",
+    "latitude": -27.28636762,
+    "longitude": 153.06454112
+  },
+  {
+    "type": "Booking",
+    "category": null,
+    "street": "18 Twenty-fifth Avenue",
+    "street2": null,
+    "suburb": "Brighton",
+    "state": "QLD",
+    "postcode": "4017",
+    "booking_date": "2026-12-23",
+    "start": "10:00",
+    "finish": "15:00",
+    "vehicle_name": "Tiny Kitchen",
+    "vehicle_id": "9fa5c6e0-c6c9-f111-aad1-000d3ad15672",
+    "location_id": "7b59bd40-2306-f011-bae2-000d3acb3b25",
+    "latitude": -27.28636762,
+    "longitude": 153.06454112
+  }
+]

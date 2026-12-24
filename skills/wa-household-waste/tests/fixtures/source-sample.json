@@ -1,0 +1,6 @@
+{
+  "intro": "Household Hazardous Waste Permanent Facilities. See 2 Household Hazardous Waste (HHW) Permanent Facilities in WA.",
+  "header": "<thead><tr><th>HHW Facility</th><th>Managed By</th><th>Location</th><th>Hours of Operation</th><th>Contact</th></tr></thead>",
+  "metro": "<tr><td><p>Example Centre</p></td><td>Sample Council</td><td>Example Street, Sample</td><td><p>Friday 12:00 - 3:00pm<br>Saturday 10am - 2pm</p><p>Closed on Public Holidays</p></td><td>0000 0000</td></tr>",
+  "regional": "<tr><td>Test Landfill</td><td>Example Shire</td><td>Landfill Way, Testville</td><td><p>9am - 4pm Mon to Sat (Closed Wed)</p><p>(Closed Christmas Day &amp; Easter Sunday)</p></td><td>0000 0001 or 0000 0002</td></tr>"
+}

@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {"X-WP-Total": 1, "X-WP-TotalPages": 1},
+  "body": [{
+    "id": 13, "sku": "84-00000", "name": "Sample &#8211; 6 x 330mL", "type": "simple",
+    "permalink": "https://valorecellars.com.au/product/example/",
+    "on_sale": true, "is_in_stock": false,
+    "prices": {"price": "45", "regular_price": "125", "sale_price": "45",
+               "price_range": null, "currency_code": "AUD", "currency_minor_unit": 2}
+  }]
+}

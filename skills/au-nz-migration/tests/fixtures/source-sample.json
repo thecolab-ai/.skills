@@ -1,0 +1,47 @@
+{
+  "topic": {
+    "Title": "Migration",
+    "PageLink": "/topics/migration/",
+    "PageBlocks": [
+      {
+        "Title": "Latest information releases about migration",
+        "Thumbnails": [
+          {
+            "Title": "International migration: October 2026",
+            "PageLink": "/information-releases/international-migration-october-2026/",
+            "PageDate": "2026-12-10 10:45:00",
+            "IsPublishing": false
+          }
+        ]
+      }
+    ]
+  },
+  "release": {
+    "Title": "International migration: October 2026",
+    "PageLink": "/information-releases/international-migration-october-2026/",
+    "PageDate": "2026-12-10 10:45:00",
+    "IsPublishing": false,
+    "PageBlocks": [
+      {
+        "ClassName": "GraphTableBlock",
+        "GraphMetadata": "<p><span class=\"u-font-size-small\">Stats NZ estimates from the July 2025 month, and Australian Bureau of Statistics (ABS) estimates from the June 2025 quarter, are provisional and subject to revision.</span></p><p><span class=\"u-font-size-small\">The country of last previous residence (CLPR) of migrants arriving in New Zealand and Australia is not always known.</span></p>",
+        "SeriesData": [
+          {
+            "Title": "Estimated migration between New Zealand and Australia, and the rest of the world, quarterly, June 2025–March 2026",
+            "GraphCsvData": "﻿Quarter,Jun-2025,Sep-2025,Dec-2025,Mar-2026\r\n\"Migrant arrivals (from AU to NZ, estimated from Stats NZ data)\",3978,4345,6174,5577\r\n\"Migrant departures (from NZ to AU, estimated from ABS data)\",10657,10855,12318,14021\r\nNet migration (from AU to NZ),-6679,-6510,-6144,-8444\r\nMigrant arrivals (from RoW to NZ),22968,27991,26226,31004\r\nMigrant departures (from NZ to RoW),17922,15406,18313,16521\r\nNet migration (from RoW to NZ),5046,12585,7913,14483\r\n"
+          }
+        ]
+      },
+      {
+        "ClassName": "GraphTableBlock",
+        "GraphMetadata": "<p><span class=\"u-font-size-small\">Stats NZ estimates from the July 2025 month, and Australian Bureau of Statistics (ABS) estimates from the June 2025 quarter, are provisional and subject to revision.</span></p><p><span class=\"u-font-size-small\">The country of last previous residence (CLPR) of migrants arriving in New Zealand and Australia is not always known.</span></p>",
+        "SeriesData": [
+          {
+            "Title": "Estimated migration between New Zealand and Australia, by citizenship, quarterly, June 2025–March 2026",
+            "GraphCsvData": "﻿Quarter,Jun-2025,Sep-2025,Dec-2025,Mar-2026\r\nMigrant arrivals from AU to NZ (NZ citizens),2624,3003,4387,3644\r\nMigrant departures from NZ to AU (NZ citizens),9251,9241,10387,12471\r\nNet migration (NZ citizens),-6627,-6238,-6000,-8827\r\nMigrant arrivals from AU to NZ (non-NZ citizens),1354,1342,1787,1933\r\nMigrant departures from NZ to AU (non-NZ citizens),1407,1615,1932,1550\r\nNet migration (non-NZ citizens),-53,-273,-145,383\r\n"
+          }
+        ]
+      }
+    ]
+  }
+}

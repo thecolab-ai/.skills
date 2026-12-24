@@ -1,0 +1,74 @@
+[
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "72",
+    "category_nature": "Animal",
+    "category_type": "Unregistered dog",
+    "category_reporting_level": "First Response letter",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "102",
+    "category_nature": "Animal",
+    "category_type": "Impounded Animal",
+    "category_reporting_level": "Dog",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "1054",
+    "category_nature": "Animal",
+    "category_type": "Unregistered dog",
+    "category_reporting_level": "First Response letter",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "1334",
+    "category_nature": "Animal",
+    "category_type": "Other Animal",
+    "category_reporting_level": "Odour",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "1353",
+    "category_nature": "Animal",
+    "category_type": "Unregistered dog",
+    "category_reporting_level": "First Response letter",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "1784",
+    "category_nature": "Animal",
+    "category_type": "Unregistered dog",
+    "category_reporting_level": "First Response letter",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "2239",
+    "category_nature": "Animal",
+    "category_type": "Other Animal",
+    "category_reporting_level": "NULL",
+    "location_suburb": "ALBION",
+    "location_suburb_list": "A, ALBION"
+  },
+  {
+    "quarter": "2026-q3",
+    "quarter_index": "83",
+    "category_nature": "Animal",
+    "category_type": "Dog",
+    "category_reporting_level": "Unregistered",
+    "location_suburb": "NULL",
+    "location_suburb_list": "N, NULL"
+  }
+]

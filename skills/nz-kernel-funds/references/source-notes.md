@@ -1,0 +1,21 @@
+# Source notes
+
+- Primary owner: Kernel Wealth Limited
+- Primary source: https://kernelwealth.co.nz/funds
+- Data licence: Kernel Wealth Limited, personal use only unless permission or legal exception applies
+- Declared outbound hosts: kernelwealth.co.nz
+- Access mode: html-readonly
+- Authentication: none
+- Last verified: 2026-12-23
+
+One public page supplies the full desktop table and a separate mobile
+list of fund names and inception dates. Check the order and identity
+against the mobile headings, verify every link in each row and require
+the published after-fee and annualisation notes. No paging.
+Totals count all table rows and returned counts cover the filter.
+The trimmed fixture uses invented fund names, links, dates and percentages.
+
+Performance is dated. A local age check rejects future observations or
+those over 62 days old to allow for a monthly reporting lag. Publication
+timing is unconfirmed. Invalid input or an unknown fund exits 2, access
+refusals 4, network failures 5 and changed or stale data 6.

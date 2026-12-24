@@ -1,0 +1,135 @@
+{
+  "sites": [
+    {
+      "siteName": "Mildura",
+      "siteType": "Sensor",
+      "id": "48b39f0a-0ea6-4016-b8f2-23adbc72897a",
+      "since": "2026-12-23T12:00:00Z",
+      "until": "2026-12-23T13:00:00Z",
+      "averageValue": 4.7,
+      "unit": "&micro;g/m&sup3;",
+      "healthParameter": "Particles",
+      "healthAdvice": "Good",
+      "parameters": {
+        "Particles|1HR_AV": [
+          {
+            "since": "2026-12-23T12:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "averageValue": "5",
+            "unit": "&micro;g/m&sup3;",
+            "healthAdvice": "Good",
+            "paramName": "Particles",
+            "timeSeries": "1HR_AV"
+          }
+        ],
+        "Particles|24HR_AV": [
+          {
+            "since": "2026-12-22T13:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "averageValue": "5",
+            "unit": "&micro;g/m&sup3;",
+            "healthAdvice": "Good",
+            "paramName": "Particles",
+            "timeSeries": "24HR_AV"
+          }
+        ]
+      },
+      "region": "Mallee"
+    },
+    {
+      "siteName": "Mildura",
+      "siteType": "Standard",
+      "id": "4246f120-80ff-44e5-9c94-ec5a16a7276e",
+      "since": "2026-12-23T12:00:00Z",
+      "until": "2026-12-23T13:00:00Z",
+      "averageValue": 1,
+      "unit": "&micro;g/m&sup3;",
+      "healthParameter": "PM2.5",
+      "healthAdvice": "Good",
+      "parameters": {
+        "PM2.5|1HR_AV": [
+          {
+            "since": "2026-12-23T12:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "averageValue": "1.0",
+            "unit": "&micro;g/m&sup3;",
+            "healthAdvice": "Good",
+            "paramName": "PM2.5",
+            "timeSeries": "1HR_AV"
+          }
+        ],
+        "PM2.5|24HR_AV": [
+          {
+            "since": "2026-12-22T13:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "averageValue": "1.7",
+            "unit": "&micro;g/m&sup3;",
+            "healthAdvice": "Good",
+            "paramName": "PM2.5",
+            "timeSeries": "24HR_AV"
+          }
+        ],
+        "PM10|1HR_AV": [
+          {
+            "since": "2026-12-23T12:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "averageValue": "13.3",
+            "unit": "&micro;g/m&sup3;",
+            "healthAdvice": "Good",
+            "paramName": "PM10",
+            "timeSeries": "1HR_AV"
+          }
+        ]
+      },
+      "region": "Mallee"
+    },
+    {
+      "siteName": "Yarrawonga",
+      "siteType": "Sensor",
+      "id": "ea05039d-28a1-4cd4-838a-648a7843059a",
+      "since": "2026-12-23T12:00:00Z",
+      "until": "2026-12-23T13:00:00Z",
+      "healthAdvice": "No data",
+      "parameters": {
+        "Particles|1HR_AV": [
+          {
+            "since": "2026-12-23T12:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "healthAdvice": "No data",
+            "paramName": "Particles",
+            "timeSeries": "1HR_AV"
+          }
+        ],
+        "Particles|24HR_AV": [
+          {
+            "since": "2026-12-22T13:00:00Z",
+            "until": "2026-12-23T13:00:00Z",
+            "averageValue": "5",
+            "unit": "&micro;g/m&sup3;",
+            "healthAdvice": "Good",
+            "paramName": "Particles",
+            "timeSeries": "24HR_AV"
+          }
+        ]
+      },
+      "region": "Northern Country"
+    }
+  ],
+  "forecasts": [
+    {
+      "regionName": "Melbourne",
+      "regionType": "centre",
+      "forecast": "Good",
+      "forecastReason": "",
+      "since": "2026-12-23T06:00:00Z",
+      "until": "2026-12-24T06:00:00Z"
+    },
+    {
+      "regionName": "Central",
+      "forecast": "Good",
+      "forecastReason": "",
+      "since": "2026-12-23T06:00:00Z",
+      "until": "2026-12-24T06:00:00Z"
+    }
+  ]
+}

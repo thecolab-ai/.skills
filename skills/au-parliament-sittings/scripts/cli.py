@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+"""Read the latest Australian federal parliamentary sitting calendar."""
+import argparse
+import html
+import json
+import re
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from provenance import error_envelope, provenance, result_envelope
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import nzfetch  # noqa: E402
+
+INDEX = "https://www.aph.gov.au/About_Parliament/Sitting_Calendar"
+ZONE = "Australia/Sydney"
+OWNER = "Parliament of Australia"
+LICENCE = "CC BY-NC-ND 4.0 with exceptions"
+HOSTS = {"www.aph.gov.au", "static.aph.gov.au"}
+
+
+class InvalidInput(ValueError):
+    pass
+
+
+class Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise InvalidInput(message)
+
+
+def discover(page, year):
+    if "WAF Block Page" in page:
+        raise nzfetch.Blocked("Parliament blocked access to its calendar")
+    links = re.findall(r'href="(https://static\.aph\.gov\.au/[^"]+\.ics(?:\?[^"]*)?)">'
+                       r'\s*(\d{4}) Sitting Calendar\s*</a>', page, re.I)
+    if not links or "</html>" not in page:
+        raise ValueError("Missing or incomplete calendar page")
+    latest = max(int(y) for _, y in links)
+    urls = {html.unescape(url) for url, y in links if int(y) == latest}
+    if len(urls) != 1 or not year <= latest <= year + 1:
+        raise ValueError("Stale, ambiguous or unexpected calendar year")
+    return urls.pop(), latest
+
+
+def unescape(value):
+    return re.sub(r"\\([nN,;\\])", lambda m: "\n" if m[1].lower() == "n" else m[1], value)
+
+
+def event(block, year):
+    fields = {}
+    for line in block.strip().splitlines():
+        key, sep, value = line.partition(":")
+        if not sep or key in fields or key in ("RRULE", "RDATE", "EXDATE", "RECURRENCE-ID", "STATUS"):
+            raise ValueError("Unsupported or repeated event field")
+        fields[key] = value.strip()
+    for field in ("DTSTART;VALUE=DATE", "DTEND;VALUE=DATE"):
+        if not re.fullmatch(r"[0-9]{8}", fields[field]):
+            raise ValueError(f"Expected eight digits for {field}")
+    if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", fields["DTSTAMP"]):
+        raise ValueError("Expected fixed-width UTC DTSTAMP")
+    start = datetime.strptime(fields["DTSTART;VALUE=DATE"], "%Y%m%d").date()
+    end = datetime.strptime(fields["DTEND;VALUE=DATE"], "%Y%m%d").date() - timedelta(days=1)
+    stamp = datetime.strptime(fields["DTSTAMP"], "%Y%m%dT%H%M%SZ")
+    if (start.year != year or end.year != year or end < start or not fields["SUMMARY"]
+            or not fields["UID"]):
+        raise ValueError("Invalid calendar dates, title or identifier")
+    return dict(uid=fields["UID"], start=start.isoformat(), end_inclusive=end.isoformat(),
+                summary=unescape(fields["SUMMARY"]), description=unescape(fields.get("DESCRIPTION", "")) or None,
+                location=unescape(fields.get("LOCATION", "")) or None, dtstamp=stamp.isoformat() + "Z")
+
+
+def parse(source, year):
+    source = re.sub(r"\r?\n[ \t]", "", source.strip()).replace("\r\n", "\n")
+    blocks = re.findall(r"^BEGIN:VEVENT\n(.*?)^END:VEVENT$", source, re.S | re.M)
+    if (not source.startswith("BEGIN:VCALENDAR\n") or not source.endswith("\nEND:VCALENDAR")
+            or f"X-WR-TIMEZONE:{ZONE}\n" not in source or source.count("BEGIN:VCALENDAR") != 1
+            or source.count("BEGIN:VEVENT") != len(blocks) or source.count("END:VEVENT") != len(blocks)):
+        raise ValueError("Incomplete or unexpected iCalendar file")
+    events, skipped, seen = [], [], set()
+    for pos, block in enumerate(blocks, 1):
+        try:
+            row = event(block, year)
+            if row["uid"] in seen:
+                raise ValueError("Duplicate event")
+            seen.add(row["uid"])
+            events.append(row)
+        except (ValueError, KeyError, OverflowError) as exc:
+            ident = re.search(r"^UID:(.+)$", block, re.M)
+            skipped.append(dict(position=pos, uid=ident[1] if ident else None, reason=str(exc)))
+    if not any("sitting" in row["summary"].casefold() for row in events):
+        raise ValueError("Calendar contains no readable sittings")
+    return sorted(events, key=lambda x: x["start"]), skipped
+
+
+def run(argv):
+    parser = Parser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--date", help="Canberra calendar date YYYY-MM-DD")
+    parser.add_argument("--search", help="substring of event summary or description")
+    parser.add_argument("--json", action="store_true")
+    url = INDEX
+    try:
+        args = parser.parse_args(argv)
+        if args.date is not None:
+            try:
+                if date.fromisoformat(args.date).isoformat() != args.date:
+                    raise ValueError
+            except ValueError:
+                raise InvalidInput("Use a valid YYYY-MM-DD date") from None
+        if args.search is not None and not args.search.strip():
+            raise InvalidInput("Supply nonblank event text")
+        today = datetime.now(ZoneInfo(ZONE)).date()
+        page = nzfetch.fetch_text(INDEX, allowed_hosts=HOSTS, max_bytes=1_000_000, timeout=15)
+        url, year = discover(page, today.year)
+        if args.date and int(args.date[:4]) != year:
+            raise InvalidInput(f"Latest published file covers {year} only")
+        events, skipped = parse(nzfetch.fetch_text(url, allowed_hosts=HOSTS, timeout=15,
+                                                   max_bytes=1_000_000, encoding="utf-8-sig"), year)
+        query = (args.search or "").strip().casefold()
+        matches = [row for row in events
+                   if (not args.date or row["start"] <= args.date <= row["end_inclusive"])
+                   and any(query in (row[k] or "").casefold() for k in ("summary", "description"))]
+        meta = provenance(url, OWNER, licence=LICENCE, latest_data=str(year))
+        meta.update(index_url=INDEX, time_zone=ZONE, total_events=len(events) + len(skipped),
+                    matches=len(matches), paging_complete=True, partial=bool(skipped),
+                    skipped_count=len(skipped), skipped=skipped)
+        return result_envelope(matches, meta)
+    except InvalidInput as exc:
+        code, message = 2, str(exc)
+    except ZoneInfoNotFoundError:
+        code, message = 3, "Missing Canberra time zone data"
+    except nzfetch.FetchError as exc:
+        code = 4 if isinstance(exc, nzfetch.Blocked) else 5
+        if isinstance(exc, nzfetch.UnexpectedReply):
+            code = 6
+        return error_envelope(code, str(exc), provenance(url, OWNER), retry_after=exc.retry_after)
+    except ValueError as exc:
+        code, message = 6, str(exc)
+    return error_envelope(code, message, provenance(url, OWNER))
+
+
+def main(argv):
+    data = run(argv)
+    m = data["meta"]
+    if "--json" in argv:
+        print(json.dumps(data, ensure_ascii=False))
+    elif "error" in data:
+        print(data["error"]["message"], m["source_url"], m["retrieved_at"], file=sys.stderr)
+    else:
+        print(f"{OWNER} | {m['source_url']} | retrieved {m['retrieved_at']}")
+        print(f"{m['matches']} matches of {m['total_events']} events in {m['latest_data']}, Canberra dates")
+        for skip in m["skipped"]:
+            print("Partial calendar, skipped", skip)
+        for row in data["results"]:
+            print(row["start"], "through", row["end_inclusive"], "|", row["summary"])
+            print(row["description"] or "", row["location"] or "", "DTSTAMP", row["dtstamp"], sep=" | ")
+    return data.get("error", {}).get("code", 0)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

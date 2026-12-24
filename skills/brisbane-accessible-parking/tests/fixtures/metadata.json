@@ -1,0 +1,13 @@
+{
+  "dataset_id": "disability-permit-parking-locations",
+  "metas": {
+    "default": {
+      "license": "CC BY 4.0",
+      "records_count": 5
+    },
+    "custom": {
+      "last-updated-custom": "2026-12-20",
+      "update-due-custom": "2027-01-20"
+    }
+  }
+}

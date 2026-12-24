@@ -1,0 +1,37 @@
+{
+  "total_count": 2,
+  "results": [
+    {
+      "name": "Chermside Aquatic Centre",
+      "address": "375 Hamilton Road, Chermside",
+      "phone_no": "3054 4305",
+      "opening_hours": "Summer hours\nMonday: 5am–8pm\nTuesday: 5am–8pm\nWednesday: 5am–8pm\nThursday: 5am–8pm\nFriday: 5am–7pm\nSaturday: 6.30am–6pm\nSunday: 6.30am–6pm\nPublic holidays: 9am–5pm\nClosed: Christmas Day and Good Friday\nNote: Waterpark open in Summer only",
+      "facilities": "Aqua aerobics, \nDisabled Access/Facilities, \nHeated pool, \nIndoor Pool, \nKiosk, \nLeisure Centre/Water Park, \nLifeguards, \nOpen in winter, \nOutdoor pool, \nSquad Swimming, \nStroke Development, \nSwimming lessons, \nWater play",
+      "disability_access": "Yes",
+      "on_premise_disability_parking": "Yes",
+      "parking": "Car parking available; Public transport: Bus",
+      "latitude": -27.385804,
+      "longitude": 153.036226,
+      "geolocation": {
+        "lon": 153.036226,
+        "lat": -27.385804
+      }
+    },
+    {
+      "name": "Mt Gravatt East Pool",
+      "address": "35 Wecker Road, Mansfield",
+      "phone_no": "3216 8730",
+      "opening_hours": "Summer hours\nMonday: 5.30am–7pm\nTuesday: 5.30am–7pm\nWednesday: 5.30am–7pm\nThursday: 5.30am–7pm\nFriday: 5.30am–7pm\nSaturday 6.30am–6pm\nSunday: 7am–6pm\nPublic holidays: 9am–5pm\nClosed: Christmas Day and Good Friday\nWinter hours: Contact venue for details",
+      "facilities": "Disabled Access/Facilities, \nGym, \nHeated pool, \nIndoor Pool, \nKiosk, \nLifeguards, \nOpen in winter, \nOutdoor pool, \nSquad Swimming, \nSwimming lessons",
+      "disability_access": "Yes",
+      "on_premise_disability_parking": "Yes",
+      "parking": "Car parking available; Public transport",
+      "latitude": -27.533415,
+      "longitude": 153.094685,
+      "geolocation": {
+        "lon": 153.094685,
+        "lat": -27.533415
+      }
+    }
+  ]
+}

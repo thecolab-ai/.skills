@@ -1,0 +1,182 @@
+[
+  {
+    "metas": {
+      "default": {
+        "title": "Parking \u2014 Clearways",
+        "publisher": "Brisbane City Council",
+        "license": "CC BY 4.0",
+        "data_processed": "2026-12-19T21:04:41+00:00",
+        "records_count": 6,
+        "attributions": [
+          "\u00a9 Brisbane City Council 2026"
+        ]
+      }
+    }
+  },
+  [
+    {
+      "objectid": "1",
+      "category": "Clearway",
+      "operational_time": "7AM - 9AM MON - FRI",
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            [
+              153.038060206199,
+              -27.4470853187258
+            ],
+            [
+              153.03853979112,
+              -27.4444309627124
+            ]
+          ],
+          "type": "LineString"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "objectid": "4",
+      "category": "Clearway",
+      "operational_time": "7AM-7PM MON-SAT",
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            [
+              [
+                152.96874569555,
+                -27.498638469611
+              ],
+              [
+                152.96913141014,
+                -27.4984023737121
+              ],
+              [
+                152.969832778823,
+                -27.4980675174763
+              ]
+            ],
+            [
+              [
+                152.969830943138,
+                -27.4980682086193
+              ],
+              [
+                152.970116677364,
+                -27.4979853792652
+              ]
+            ]
+          ],
+          "type": "MultiLineString"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "objectid": "56",
+      "category": "Clearway",
+      "operational_time": null,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            [
+              152.932890455342,
+              -27.5566088919472
+            ],
+            [
+              152.934001748719,
+              -27.5581859192979
+            ]
+          ],
+          "type": "LineString"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "objectid": "95",
+      "category": "Clearway",
+      "operational_time": "NO TIME DATA AVAILABLE",
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            [
+              153.02291818471,
+              -27.4827158462427
+            ],
+            [
+              153.019571915078,
+              -27.4822044035612
+            ]
+          ],
+          "type": "LineString"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "objectid": "333",
+      "category": "Loading Zone",
+      "operational_time": "7am-7pm MON-SAT",
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            [
+              152.974557265192,
+              -27.4968689017343
+            ],
+            [
+              152.974681760662,
+              -27.4967808495425
+            ],
+            [
+              152.975014823923,
+              -27.496476749877
+            ],
+            [
+              152.975165243268,
+              -27.4963016010979
+            ],
+            [
+              152.975415117614,
+              -27.4959387749711
+            ]
+          ],
+          "type": "LineString"
+        },
+        "properties": {}
+      }
+    },
+    {
+      "objectid": "452",
+      "category": "Clearway",
+      "operational_time": "NO TIME DATA AVAILABLE",
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            [
+              153.025953533813,
+              -27.4831262400903
+            ],
+            [
+              153.02554162685,
+              -27.4831072735143
+            ],
+            [
+              153.023210119994,
+              -27.482755238421
+            ]
+          ],
+          "type": "LineString"
+        },
+        "properties": {}
+      }
+    }
+  ]
+]

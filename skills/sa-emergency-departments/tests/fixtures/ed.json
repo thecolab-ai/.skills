@@ -1,0 +1,74 @@
+[
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "FMC",
+    "EA": "10",
+    "WTBS": "20",
+    "COM_TREAT": "49",
+    "CAP": "63",
+    "AVG_WAIT": "68.63"
+  },
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "LMH",
+    "EA": "9",
+    "WTBS": "27",
+    "COM_TREAT": "60",
+    "CAP": "57",
+    "AVG_WAIT": "168.00"
+  },
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "MH",
+    "EA": "1",
+    "WTBS": "10",
+    "COM_TREAT": "37",
+    "CAP": "36",
+    "AVG_WAIT": "67.00"
+  },
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "NHS",
+    "EA": "5",
+    "WTBS": "8",
+    "COM_TREAT": "36",
+    "CAP": "26",
+    "AVG_WAIT": "64.00"
+  },
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "RAH",
+    "EA": "12",
+    "WTBS": "25",
+    "COM_TREAT": "68",
+    "CAP": "69",
+    "AVG_WAIT": "133.67"
+  },
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "TQEH",
+    "EA": "3",
+    "WTBS": "17",
+    "COM_TREAT": "51",
+    "CAP": "44",
+    "AVG_WAIT": "55.69"
+  },
+  {
+    "DTM": "2026-12-23T21:00:00",
+    "HOSP_SHORT": "WCH",
+    "EA": "0",
+    "WTBS": "9",
+    "COM_TREAT": "27",
+    "CAP": "38",
+    "AVG_WAIT": "33.50"
+  },
+  {
+    "DTM": null,
+    "HOSP_SHORT": null,
+    "EA": null,
+    "WTBS": null,
+    "COM_TREAT": null,
+    "CAP": null,
+    "AVG_WAIT": null
+  }
+]

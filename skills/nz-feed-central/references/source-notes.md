@@ -1,0 +1,15 @@
+# Source notes
+
+- Primary owner: Feed Central
+- Primary source: https://feedcentral.co.nz
+- Data licence: Personal use, https://feedcentral.co.nz/pages/terms-conditions
+- Declared outbound hosts: feedcentral.co.nz
+- Access mode: public-api
+- Authentication: none
+- Last verified: 2026-12-23
+
+Read the canonical HTML collection count and the public collection products.json feed in pages of 50. The general collection index can count products absent from retail pages. Require the retail count to match all pages, distinct IDs, option ownership and product tags. Reject unsupported collections over 500 products and potentially truncated option lists. The fixture retains feed and count structure with invented items and amounts.
+
+The variant timestamp is an upstream feed timestamp. Reject unzoned values, timestamps older than two days and times over five minutes ahead. Product-level pickup and preorder tags are separate from variant-level availability. The wheat bran page displayed “Pre-Order Only” while the feed flag was true. Also check standalone pickup-only and preorder-only labels in description blocks. Future Feeds Oaten Chaff had a pickup restriction in its description without a pickup tag. Do not infer conditions from general prose. The price field uses decimal NZD, including GST under the [store terms](https://feedcentral.co.nz/pages/terms-conditions). Ignore theme discount calculations, which can display template errors.
+
+No cache. Exit 2 for invalid filters or no match, 4 for blocks and rate limits, 5 for unavailable data and 6 for timestamps, incomplete pages or format changes.

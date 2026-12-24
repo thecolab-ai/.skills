@@ -1,0 +1,217 @@
+{
+  "bicycle-racks": [
+    {
+      "objectid": 4,
+      "suburb": "Brisbane City",
+      "address": "101 Edward Street",
+      "location": "Footpath (outside doo-bop)",
+      "capacity": 2,
+      "rack_type": "Holding rail",
+      "latitude": -27.47031,
+      "longitude": 153.029,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.02897207785767,
+            -27.470300000780398
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.02897207785767,
+        "lat": -27.470300000780398
+      },
+      "geolocation": {
+        "lon": 153.029,
+        "lat": -27.47031
+      }
+    },
+    {
+      "objectid": 472,
+      "suburb": "Milton",
+      "address": "36 Baroona Road",
+      "location": "Outside Snap Fitness 24-7",
+      "capacity": 5,
+      "rack_type": "3 Bay rack",
+      "latitude": -27.46878,
+      "longitude": 153.003,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.00297330304835,
+            -27.46877169697875
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.00297330304835,
+        "lat": -27.46877169697875
+      },
+      "geolocation": {
+        "lon": 153.003,
+        "lat": -27.46878
+      }
+    },
+    {
+      "objectid": 496,
+      "suburb": "Milton",
+      "address": "36 Baroona Road",
+      "location": "Along footpath outside Market Place",
+      "capacity": 2,
+      "rack_type": "Holding Rail",
+      "latitude": -27.46799,
+      "longitude": 153.0023,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.00233380405805,
+            -27.467974054446287
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.00233380405805,
+        "lat": -27.467974054446287
+      },
+      "geolocation": {
+        "lon": 153.0023,
+        "lat": -27.46799
+      }
+    },
+    {
+      "objectid": 51,
+      "suburb": "South Brisbane",
+      "address": "South Bank near The Boardwalk",
+      "location": "Outside toilet blocks, just off the shared pathway",
+      "capacity": 7,
+      "rack_type": "5x Holding rail",
+      "latitude": -27.4805,
+      "longitude": 153.0245,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.0255416007019,
+            -27.48108626978402
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.0255416007019,
+        "lat": -27.48108626978402
+      },
+      "geolocation": {
+        "lon": 153.0245,
+        "lat": -27.4805
+      }
+    },
+    {
+      "objectid": 180,
+      "suburb": "Wynnum West",
+      "address": "Wynnum Plaza, 2021 Wynnum Road",
+      "location": "Close to front entrance",
+      "capacity": 10,
+      "rack_type": null,
+      "latitude": -27.45732,
+      "longitude": 153.156,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.15621347052388,
+            -27.457517378117206
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.15621347052388,
+        "lat": -27.457517378117206
+      },
+      "geolocation": {
+        "lon": 153.156,
+        "lat": -27.45732
+      }
+    }
+  ],
+  "bike-repair-stations": [
+    {
+      "objectid": 14,
+      "location": "Colmslie Beach Reserve, Murarrie",
+      "suburb": "Murarrie",
+      "latitude": -27.449922,
+      "longitude": 153.09182,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.09182602957134,
+            -27.449909450738268
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.09182602957134,
+        "lat": -27.449909450738268
+      }
+    },
+    {
+      "objectid": 13,
+      "location": "Murarrie Recreation Ground, Murarrie",
+      "suburb": "Murarrie",
+      "latitude": -27.469368947999953,
+      "longitude": 153.1045650530001,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.10457107874504,
+            -27.469356400174703
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.10457107874504,
+        "lat": -27.469356400174703
+      }
+    },
+    {
+      "objectid": 12,
+      "location": "Bill Brown Sports Reserve - BMX track, Fitzgibbon",
+      "suburb": "Fitzgibbon",
+      "latitude": -27.33172422599995,
+      "longitude": 153.04357117300003,
+      "geo_shape": {
+        "type": "Feature",
+        "geometry": {
+          "coordinates": [
+            153.04357722264402,
+            -27.33171167095358
+          ],
+          "type": "Point"
+        },
+        "properties": {}
+      },
+      "geo_point_2d": {
+        "lon": 153.04357722264402,
+        "lat": -27.33171167095358
+      }
+    }
+  ]
+}

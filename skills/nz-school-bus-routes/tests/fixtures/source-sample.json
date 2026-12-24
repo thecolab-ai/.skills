@@ -1,0 +1,55 @@
+[
+  {
+    "editingInfo": {
+      "lastEditDate": 1797818350075,
+      "schemaLastEditDate": 1797818350075,
+      "dataLastEditDate": 1797818350075
+    },
+    "name": "ST All Bus Routes Nov21Update",
+    "id": 42,
+    "maxRecordCount": 2000
+  },
+  {
+    "count": 4
+  },
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 33688,
+          "Schools_on_Route": "Palmerston North Boys' High School,Queen Elizabeth College",
+          "Full_Route_Name": "D080215 AM",
+          "Route_Status": "Active",
+          "Service_Type": "Daily Bus"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 34099,
+          "Schools_on_Route": "Wyndham School, Tuturau Primary School",
+          "Full_Route_Name": "D140308  AM/PM",
+          "Route_Status": "Active",
+          "Service_Type": "Daily Bus"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 35562,
+          "Schools_on_Route": "Kaitaia College,Awanui School,Kaingaroa School (Kaitaia),Kaitaia Intermediate",
+          "Full_Route_Name": "D010107 AM",
+          "Route_Status": "Active",
+          "Service_Type": "Daily Bus"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 35563,
+          "Schools_on_Route": "Kaitaia College,Awanui School,Kaingaroa School (Kaitaia),Kaitaia Intermediate",
+          "Full_Route_Name": "D010107 PM",
+          "Route_Status": "Active",
+          "Service_Type": "Daily Bus"
+        }
+      }
+    ]
+  }
+]

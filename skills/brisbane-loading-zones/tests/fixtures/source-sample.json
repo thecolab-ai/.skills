@@ -1,0 +1,111 @@
+{
+  "commercial-vehicle-loading-zones": [
+    {
+      "assetid": "SN-10-1000-1150563",
+      "street": "WYANDRA STREET",
+      "suburb": "TENERIFFE",
+      "signdirection": "Right",
+      "assetlifecycle": "In Service",
+      "parking_restriction_type": "Loading Zone - Passenger 2 Min. Max, Commercial Vehicles 20 Min. Max",
+      "parkingrestrictiondaysandtimes": null,
+      "parkingrestrictiondescription": "2 MIN MAX,20 MINS MAX",
+      "signcategory": "Loading Zones",
+      "parkingrestrictiontype": "Loading Zone - Passenger 2 Min. Max, Commercial Vehicles 20 Min. Max",
+      "signtemporary": 0,
+      "relatedsigns": 1,
+      "multisignsegment": 0,
+      "latitude": -27.451251875262113,
+      "longitude": 153.046989606349,
+      "geo_point_2d": {
+        "lon": 153.046989606349,
+        "lat": -27.451251875262113
+      }
+    },
+    {
+      "assetid": "SN-10-1000-1219821",
+      "street": "ALFRED STREET",
+      "suburb": "FORTITUDE VALLEY",
+      "signdirection": "Right",
+      "assetlifecycle": "In Service",
+      "parking_restriction_type": "Loading Zone Commercial Vehicle 20 Min. Max",
+      "parkingrestrictiondaysandtimes": "MON-FRI:8am-5pm",
+      "parkingrestrictiondescription": "20 MINS MAX",
+      "signcategory": "Loading Zones",
+      "parkingrestrictiontype": "Loading Zone Commercial Vehicle 20 Min. Max",
+      "signtemporary": 0,
+      "relatedsigns": 1,
+      "multisignsegment": 0,
+      "latitude": -27.45660695258748,
+      "longitude": 153.03239094993245,
+      "geo_point_2d": {
+        "lon": 153.03239094993245,
+        "lat": -27.45660695258748
+      }
+    }
+  ],
+  "two-minute-passenger-loading-zones": [
+    {
+      "assetid": "SN-10-1000-1295551",
+      "street": "SIMPSONS ROAD",
+      "suburb": "BARDON",
+      "signdirection": "Right",
+      "assetlifecycle": "In Service",
+      "parking_restriction_type": "Loading Zone Passengers 2 Min. Max",
+      "parkingrestrictiondaysandtimes": ":7am-9am ,SCHOOLDAYS:2pm-4pm",
+      "parkingrestrictiondescription": "2 MIN MAX",
+      "signcategory": "Loading Zones",
+      "parkingrestrictiontype": "Loading Zone Passengers 2 Min. Max",
+      "signtemporary": 0,
+      "relatedsigns": 1,
+      "multisignsegment": 0,
+      "latitude": -27.45997546775474,
+      "longitude": 152.97200717345933,
+      "geo_point_2d": {
+        "lon": 152.97200717345933,
+        "lat": -27.45997546775474
+      }
+    },
+    {
+      "assetid": "SN-20-2000-2586542",
+      "street": "HAM ROAD",
+      "suburb": "MANSFIELD",
+      "signdirection": "Left",
+      "assetlifecycle": "In Service",
+      "parking_restriction_type": "Loading Zone Passengers 2 Min. Max",
+      "parkingrestrictiondaysandtimes": "SCHOOLDAYS:7:00AM-9:00AM",
+      "parkingrestrictiondescription": "2 MIN MAX",
+      "signcategory": "Loading Zones",
+      "parkingrestrictiontype": "Loading Zone Passengers 2 Min. Max",
+      "signtemporary": 0,
+      "relatedsigns": 1,
+      "multisignsegment": 1,
+      "latitude": -27.543839555195223,
+      "longitude": 153.10503037156994,
+      "geo_point_2d": {
+        "lon": 153.10503037156994,
+        "lat": -27.543839555195223
+      }
+    },
+    {
+      "assetid": "SN-10-1000-1150563",
+      "street": "WYANDRA STREET",
+      "suburb": "TENERIFFE",
+      "signdirection": "Right",
+      "assetlifecycle": "In Service",
+      "parking_restriction_type": "Loading Zone - Passenger 2 Min. Max, Commercial Vehicles 20 Min. Max",
+      "parkingrestrictiondaysandtimes": null,
+      "parkingrestrictiondescription": "2 MIN MAX,20 MINS MAX",
+      "signcategory": "Loading Zones",
+      "parkingrestrictiontype": "Loading Zone - Passenger 2 Min. Max, Commercial Vehicles 20 Min. Max",
+      "signtemporary": 0,
+      "relatedsigns": 1,
+      "multisignsegment": 0,
+      "latitude": -27.451251875262113,
+      "longitude": 153.046989606349,
+      "geo_point_2d": {
+        "lon": 153.046989606349,
+        "lat": -27.451251875262113
+      }
+    }
+  ]
+}

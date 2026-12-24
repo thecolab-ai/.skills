@@ -1,0 +1,94 @@
+{
+  "community-recycling-hub-locations": [
+    {
+      "category": "Trial hub",
+      "name": "Downfall Creek Bushland Centre",
+      "items_that_can_be_recycled": "Blister packs, CDs and DVDs, Cosmetic packaging, E-waste (small), Eye glasses, Mobile phones, X-rays",
+      "location": "815 Rode Road, Chermside West",
+      "suburb": "Chermside West",
+      "objectid": 1,
+      "geo_point_2d": {
+        "lon": 153.0048457,
+        "lat": -27.38948126
+      }
+    },
+    {
+      "category": "Trial hub",
+      "name": "Karawatha Forest Discovery Centre",
+      "items_that_can_be_recycled": "Blister packs, CDs and DVDs, Cosmetic packaging, E-waste (small), Mobile phones, X-rays",
+      "location": "149 Acacia Road, Karawatha",
+      "suburb": "Karawatha",
+      "objectid": 2,
+      "geo_point_2d": {
+        "lon": 153.09293790000004,
+        "lat": -27.624078140000005
+      }
+    },
+    {
+      "category": "Trial hub",
+      "name": "Chermside Library",
+      "items_that_can_be_recycled": "Blister packs, CDs and DVDs, Cosmetic packaging, E-waste (small), Mobile phones",
+      "location": "375 Hamilton Road, Chermside",
+      "suburb": "Chermside",
+      "objectid": 3,
+      "geo_point_2d": {
+        "lon": 153.035234,
+        "lat": -27.386046999999994
+      }
+    },
+    {
+      "category": "Resource recovery centre",
+      "name": "Chandler - Resource Recovery Centre",
+      "items_that_can_be_recycled": "https://www.brisbane.qld.gov.au/bins-waste-and-recycling/waste-and-recycling-facilities/resource-recovery-centres#dispose",
+      "location": "728 Tilley Road, Chandler",
+      "suburb": "Chandler",
+      "objectid": 4,
+      "geo_point_2d": {
+        "lon": 153.151829,
+        "lat": -27.516592000000003
+      }
+    }
+  ],
+  "community-composting-hub-locations": [
+    {
+      "name": "Beelarong Community Garden",
+      "location": "Corner Beverley and York Streets, Morningside",
+      "suburb": "Morningside",
+      "objectid": "1",
+      "geo_point_2d": {
+        "lon": 153.078472,
+        "lat": -27.461067000000018
+      }
+    },
+    {
+      "name": "Bethania Street Community Garden",
+      "location": "38 Bethania Street, Lota Park, Lota",
+      "suburb": "Lota",
+      "objectid": "2",
+      "geo_point_2d": {
+        "lon": 153.184904,
+        "lat": -27.470023999999988
+      }
+    },
+    {
+      "name": "Watson Street Garden: Regenerating Community",
+      "location": "101 Watson Street, Camp Hill",
+      "suburb": "Camp Hill",
+      "objectid": "3",
+      "geo_point_2d": {
+        "lon": 153.0687723,
+        "lat": -27.48789749999999
+      }
+    },
+    {
+      "name": "Downfall Creek Bushland Centre",
+      "location": "815 Rode Road, McDowall",
+      "suburb": "McDowall",
+      "objectid": "4",
+      "geo_point_2d": {
+        "lon": 153.004787,
+        "lat": -27.38962
+      }
+    }
+  ]
+}

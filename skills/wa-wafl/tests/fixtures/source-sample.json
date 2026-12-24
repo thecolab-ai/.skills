@@ -1,0 +1,173 @@
+[
+  {
+    "season": 1,
+    "competitions": 4
+  },
+  {
+    "name": 2,
+    "slug": 3
+  },
+  "2027",
+  "2027",
+  [
+    5,
+    32
+  ],
+  {
+    "name": 6,
+    "slug": 7,
+    "round": 8,
+    "matches": 11
+  },
+  "League",
+  "league",
+  {
+    "name": 9,
+    "slug": 10
+  },
+  "Round 1",
+  "round-1",
+  [
+    12
+  ],
+  {
+    "slug": 13,
+    "start_datetime": 14,
+    "venue": 15,
+    "round": 18,
+    "home": 21,
+    "away": 24,
+    "home_4_total": 27,
+    "away_4_total": 28,
+    "completed": 29,
+    "bye": 30,
+    "live": 31
+  },
+  "league-west-perth-v-east-fremantle-round-1-2027",
+  "2027-03-25T11:15:00.000000Z",
+  {
+    "name": 16,
+    "slug": 17
+  },
+  "HIF Health Insurance Oval",
+  "hif-health-insurance-oval",
+  {
+    "name": 19,
+    "slug": 20
+  },
+  "Round 1",
+  "round-1",
+  {
+    "name": 22,
+    "slug": 23
+  },
+  "West Perth",
+  "west-perth",
+  {
+    "name": 25,
+    "slug": 26
+  },
+  "East Fremantle",
+  "east-fremantle",
+  0,
+  0,
+  false,
+  false,
+  false,
+  {
+    "name": 33,
+    "slug": 34,
+    "round": 35,
+    "matches": 38
+  },
+  "League",
+  "waflw",
+  {
+    "name": 36,
+    "slug": 37
+  },
+  "Round 1",
+  "round-1",
+  [
+    39,
+    59
+  ],
+  {
+    "slug": 40,
+    "start_datetime": 41,
+    "venue": 42,
+    "round": 45,
+    "home": 48,
+    "away": 51,
+    "home_4_total": 54,
+    "away_4_total": 55,
+    "completed": 56,
+    "bye": 57,
+    "live": 58
+  },
+  "league-subiaco-v-east-perth-round-1-2027-1",
+  "2027-03-26T10:10:00.000000Z",
+  {
+    "name": 43,
+    "slug": 44
+  },
+  "Sullivan Logistics Stadium",
+  "sullivan-logistics-stadium",
+  {
+    "name": 46,
+    "slug": 47
+  },
+  "Round 1",
+  "round-1",
+  {
+    "name": 49,
+    "slug": 50
+  },
+  "Subiaco",
+  "subiaco",
+  {
+    "name": 52,
+    "slug": 53
+  },
+  "East Perth",
+  "east-perth",
+  0,
+  0,
+  false,
+  false,
+  false,
+  {
+    "slug": 60,
+    "start_datetime": 61,
+    "venue": 62,
+    "round": 63,
+    "home": 66,
+    "away": 69,
+    "home_4_total": 70,
+    "away_4_total": 71,
+    "completed": 72,
+    "bye": 73,
+    "live": 74
+  },
+  "league-round-1-2027",
+  null,
+  null,
+  {
+    "name": 64,
+    "slug": 65
+  },
+  "Round 1",
+  "round-1",
+  {
+    "name": 67,
+    "slug": 68
+  },
+  "Swan Districts",
+  "swan-districts",
+  null,
+  0,
+  0,
+  false,
+  true,
+  false
+]

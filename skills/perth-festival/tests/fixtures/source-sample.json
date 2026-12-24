@@ -1,0 +1,19 @@
+{
+  "slug": "wishful-thinking",
+  "modified": "2026-12-23T00:00:22+00:00",
+  "event": {
+    "@type": "Event",
+    "name": "Wishful Thinking",
+    "url": "https://www.perthfestival.com.au/program/season-2027/wishful-thinking",
+    "startDate": "2026-12-21T00:00:00+08:00",
+    "endDate": "2026-12-27T00:00:00+08:00",
+    "eventStatus": "EventScheduled"
+  },
+  "panels": {
+    "Dates &amp; Times": "<p>21 – 27 Dec<br>Mon – Sun<br>No screening Fri 25 Dec<br>Doors 6pm<br>Film 8pm</p>",
+    "Access": "<i aria-label=\"Wheelchair access\"></i>",
+    "Tickets": "<div class=\"ticket\">$25</div>",
+    "Ticket Notes": "<p>Cheap Tuesdays! All tickets $12.50.</p>",
+    "Location": "<p>Somerville Auditorium</p>"
+  }
+}

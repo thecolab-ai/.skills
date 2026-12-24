@@ -1,0 +1,143 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "id": 13186,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              148.42627240221327,
+              -38.33178207387438
+            ],
+            [
+              148.55127028156355,
+              -38.33178085020837
+            ],
+            [
+              148.57626897137402,
+              -38.248447587762165
+            ],
+            [
+              148.45127089795275,
+              -38.24844889041594
+            ],
+            [
+              148.42627240221327,
+              -38.33178207387438
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 13186,
+        "Title": "VIC/L11",
+        "TitleType": "Production Licence",
+        "Status": "Active",
+        "TitleHold": "Woodside Energy (Bass Strait) Pty Ltd, Esso Australia Resources Pty Ltd",
+        "BasinName": "Gippsland Basin",
+        "FieldName": "Flounder",
+        "ExpiryDate": null,
+        "GrantDate": 156988800000,
+        "LastReDate": 1540512000000,
+        "NumberOfRenewals": 2,
+        "AreaKM2": 134.87,
+        "NEATS_Links": "https://public.neats.nopta.gov.au/Open/Title?titleNumber=VIC%2fL11"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 13195,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              113.42632950436565,
+              -19.66535214632743
+            ],
+            [
+              113.58466263123427,
+              -19.65701743872319
+            ],
+            [
+              113.5763278481853,
+              -19.498683017481305
+            ],
+            [
+              113.49299534990003,
+              -19.582017647450094
+            ],
+            [
+              113.42632950436565,
+              -19.66535214632743
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 13195,
+        "Title": "WA-61-R",
+        "TitleType": "Retention Lease",
+        "Status": "Pending Application",
+        "TitleHold": "Woodside Energy (Australia) Pty Ltd, Woodside Energy Scarborough Pty Ltd",
+        "BasinName": "Northern Carnarvon Basin",
+        "FieldName": "Jupiter",
+        "ExpiryDate": 1778889600000,
+        "GrantDate": 1448496000000,
+        "LastReDate": 1621209600000,
+        "NumberOfRenewals": 1,
+        "AreaKM2": 241.95,
+        "NEATS_Links": "https://public.neats.nopta.gov.au/Open/Title?titleNumber=WA-61-R"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 13430,
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              114.66798574920625,
+              -20.90701948668192
+            ],
+            [
+              113.9180053655127,
+              -20.6820222739927
+            ],
+            [
+              113.85966328152885,
+              -21.415363134436838
+            ],
+            [
+              114.53464841749945,
+              -21.41536107052247
+            ],
+            [
+              114.66798574920625,
+              -20.90701948668192
+            ]
+          ]
+        ]
+      },
+      "properties": {
+        "OBJECTID": 13430,
+        "Title": "G-18-AP",
+        "TitleType": "Greenhouse Gas Assessment Permit",
+        "Status": "Active",
+        "TitleHold": "Chevron Australia New Energies Pty Ltd, Woodside Energy Ltd.",
+        "BasinName": "Northern Carnarvon Basin",
+        "FieldName": null,
+        "ExpiryDate": 1913414400000,
+        "GrantDate": 1724198400000,
+        "LastReDate": null,
+        "NumberOfRenewals": 0,
+        "AreaKM2": 8467.23,
+        "NEATS_Links": "https://public.neats.nopta.gov.au/Open/Title?titleNumber=G-18-AP"
+      }
+    }
+  ]
+}

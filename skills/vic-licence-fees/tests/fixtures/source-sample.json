@@ -1,0 +1,12 @@
+{
+  "modified": "2026-07-02T03:04:05Z",
+  "new": ["Free*", "Free*", "Free*"],
+  "renewal": ["$12.30", "3 years: $91.20 4 years: $102.00", "Free"],
+  "tests": [
+    [["Online test - first attempt", "Free"], ["Online test - further attempts", "$11.10"]],
+    [["In-person test", "$11.10"], ["Appointment", "$12.30"], ["Total", "$23.40"]],
+    [["Online test - first attempt", "Free"], ["Online test - further attempts", "$10.10"]],
+    [["In-person test", "$10.20"], ["Appointment fee", "$12.30"], ["Total", "$22.50"]],
+    [["Practical test", "$30.00"], ["Appointment fee", "$12.30"], ["Total", "$42.30"]]
+  ]
+}

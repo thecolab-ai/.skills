@@ -1,0 +1,11 @@
+{
+  "status": "ok",
+  "details": {
+    "id": 999999,
+    "fullname": "Example Sample",
+    "regdate": "23/09/2018",
+    "status": "Registered, current - Annual Practising Certificate",
+    "scopeofpractice": "Pharmacist",
+    "conditions": "N/A"
+  }
+}

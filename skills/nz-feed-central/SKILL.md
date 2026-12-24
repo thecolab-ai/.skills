@@ -1,0 +1,41 @@
+---
+name: nz-feed-central
+description: "Check Feed Central New Zealand horse feed, hay, chaff and livestock supply prices including GST. Find pack labels, variant options and web availability flags. No in-store quantities, delivery quotes or feeding advice."
+license: MIT
+compatibility: "Requires Python 3.10+ and network access for live data"
+metadata:
+  thecolab.category: "farming"
+  thecolab.source_owner: "Feed Central"
+  thecolab.source_type: "commercial"
+  thecolab.auth: "none"
+  thecolab.access_mode: "public-api"
+  thecolab.data_class: "public"
+  thecolab.writes: "false"
+  thecolab.browser: "false"
+  thecolab.risk: "low"
+  thecolab.cache_ttl: "none"
+  thecolab.schema_version: "1"
+  thecolab.skill_type: "public-api"
+  thecolab.pack: "nz-commercial-web"
+  thecolab.source_url: "https://feedcentral.co.nz"
+  thecolab.allowed_domains: "feedcentral.co.nz"
+  thecolab.last_verified: "2026-12-23"
+  thecolab.health: "healthy"
+  thecolab.maintainer: "@adam91holt"
+---
+
+# Feed Central NZ
+
+Use [Feed Central](https://feedcentral.co.nz) for personal reference when checking hay, chaff, livestock or horse feed prices.
+
+```bash
+python3 scripts/cli.py hay-chaff --query "hay bag"
+python3 scripts/cli.py livestock --query "meadow hay" --json
+python3 scripts/cli.py horse-feed --query "future feeds" --json
+```
+
+Choose hay-chaff, livestock or horse-feed. Without a query the command reads the entire selected retail collection. Each query word must occur in the title, option or SKU. Counts distinguish products from purchasable options.
+
+Quote the exact pack label and NZD price including GST per listed option. Report pickup and preorder tags and description_restrictions alongside the online flag. A true flag can include pickup-only or preorder-only items. Only standalone pickup and preorder labels are checked in descriptions. Where these are absent, other restrictions and delivery remain unknown. A false flag can include in-store-only listings. Physical stock, freight and discounts are unconfirmed. Null prices are unknown. Link the variant and include both UTC timestamps. The feed can refresh without a price change.
+
+[Terms and conditions](https://feedcentral.co.nz/pages/terms-conditions) restrict use to personal, non-transferable access and prohibit public, commercial or unauthorised distribution. Do not redistribute results. See [source notes](references/source-notes.md).

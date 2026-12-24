@@ -97,6 +97,23 @@ class TradeTests(unittest.TestCase):
             code = cli.main([*argv, "--json"])
         return code, json.loads(out.getvalue())
 
+    def test_explicit_empty_filters_never_widen_trade_or_change_the_period(self):
+        for args in (
+            ("trade", "--product", "lamb", "--country", ""),
+            ("trade", "--flow", "exports", "--product", ""),
+            ("trade", "--flow", "exports", "--words", "   "),
+            ("trade", "--product", "lamb", "--from", ""),
+            ("trade", "--product", "lamb", "--to", ""),
+            ("trade", "--product", "lamb", "--year", "0"),
+            ("farm", "--month", ""),
+            ("codes", "--flow", "exports", "--words", "   "),
+            ("codes", "--product", "lamb", "--year", "0"),
+        ):
+            with self.subTest(args=args):
+                code, data = self.run_cli(*args)
+                self.assertEqual((code, len(data["results"])), (2, 0))
+                self.assertEqual(self.requests, [])
+
     def test_lamb_leaves_out_sheep_excluding_lamb(self):
         code, data = self.run_cli("trade", "--product", "lamb", "--by", "country")
         self.assertEqual(code, 0, data)

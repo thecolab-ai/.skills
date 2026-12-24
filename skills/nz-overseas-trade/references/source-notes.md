@@ -7,7 +7,7 @@
 - Access mode: public-download
 - Authentication: none
 - Update cadence: monthly. The newest three months are provisional. All files are reissued each September after the confidentiality review
-- Last verified: 2026-12-22
+- Last verified: 2026-12-23
 
 `www.stats.govt.nz/robots.txt` sets `Crawl-delay: 10`. `www3.stats.govt.nz` has no robots.txt (404); the skill uses the same delay there.
 

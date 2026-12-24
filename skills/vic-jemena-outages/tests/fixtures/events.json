@@ -1,0 +1,45 @@
+[
+  {
+    "EventId": "test1",
+    "Type": "Unplanned",
+    "Status": "In Progress",
+    "ImpactedCustomers": 23,
+    "LastUpdatedTime": "2026-12-23T09:30:00Z",
+    "Location": {
+      "Latitude": -37.0,
+      "Longitude": 145.0
+    },
+    "ImpactedSuburbs": [
+      {
+        "SuburbName": "EXAMPLE",
+        "PostCode": 3000
+      }
+    ],
+    "StartTime": "2026-12-23T16:30:00",
+    "RestorationTime": null,
+    "EstimatedRestorationTime": "2026-12-23T21:45:00",
+    "History": [
+      {
+        "Location": {
+          "Latitude": -37.0,
+          "Longitude": 145.0
+        },
+        "ImpactedCustomers": 10,
+        "RestorationTime": "2026-12-23T17:00:00",
+        "ImpactedSuburbs": [
+          {
+            "SuburbName": "TEST",
+            "PostCode": 3002
+          }
+        ],
+        "ImpactedAreaGeoJson": {
+          "properties": {
+            "startTime": "2026-12-23T16:30:00",
+            "restoreTime": "2026-12-23T17:15:00",
+            "customersOff": 12
+          }
+        }
+      }
+    ]
+  }
+]

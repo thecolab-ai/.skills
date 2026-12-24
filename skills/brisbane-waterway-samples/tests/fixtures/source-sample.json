@@ -1,0 +1,166 @@
+{
+  "total_count": 3652,
+  "results": [
+    {
+      "site_no": 1,
+      "site_name": "Sandgate",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Sandgate Foreshore, opposite Twelfth Avenue, Brighton."
+    },
+    {
+      "site_no": 2,
+      "site_name": "Shorncliffe",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Shorncliffe at Shorncliffe boat ramp jetty."
+    },
+    {
+      "site_no": 3,
+      "site_name": "Cabbage Tree Creek",
+      "date": "2026-12-16",
+      "value": "22",
+      "location_description": "Cabbage Tree Creek at Sarah Street, Deagon."
+    },
+    {
+      "site_no": 4,
+      "site_name": "Nudgee",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Nudgee Beach between Nudgee Road and Chaseley Street."
+    },
+    {
+      "site_no": 5,
+      "site_name": "Wynnum",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Wynnum Beach at pier between Edith and Florence streets."
+    },
+    {
+      "site_no": 6,
+      "site_name": "Lota Creek",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Lota boat ramp, Cobar Street, Lota Foreshore."
+    },
+    {
+      "site_no": 7,
+      "site_name": "Colmslie",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Brisbane River opposite Colmslie Recreational Reserve, Colmslie."
+    },
+    {
+      "site_no": 8,
+      "site_name": "West End",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Brisbane River opposite the West End boat ramp, West End."
+    },
+    {
+      "site_no": 9,
+      "site_name": "Indooroopilly",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Brisbane River opposite Witton Creek."
+    },
+    {
+      "site_no": 10,
+      "site_name": "Colleges Crossing",
+      "date": "2026-12-16",
+      "value": "NT",
+      "location_description": "Brisbane River at Colleges Crossing."
+    },
+    {
+      "site_no": 11,
+      "site_name": "Oxley Creek",
+      "date": "2026-12-16",
+      "value": "420",
+      "location_description": "Cliveden Avenue, Oxley Creek."
+    },
+    {
+      "site_no": 1,
+      "site_name": "Sandgate",
+      "date": "2026-12-07",
+      "value": "21",
+      "location_description": "Sandgate Foreshore, opposite Twelfth Avenue, Brighton."
+    },
+    {
+      "site_no": 2,
+      "site_name": "Shorncliffe",
+      "date": "2026-12-07",
+      "value": "5",
+      "location_description": "Shorncliffe at Shorncliffe boat ramp jetty."
+    },
+    {
+      "site_no": 3,
+      "site_name": "Cabbage Tree Creek",
+      "date": "2026-12-07",
+      "value": "29",
+      "location_description": "Cabbage Tree Creek at Sarah Street, Deagon."
+    },
+    {
+      "site_no": 4,
+      "site_name": "Nudgee",
+      "date": "2026-12-07",
+      "value": "120",
+      "location_description": "Nudgee Beach between Nudgee Road and Chaseley Street."
+    },
+    {
+      "site_no": 5,
+      "site_name": "Wynnum",
+      "date": "2026-12-07",
+      "value": "8",
+      "location_description": "Wynnum Beach at pier between Edith and Florence streets."
+    },
+    {
+      "site_no": 6,
+      "site_name": "Lota Creek",
+      "date": "2026-12-07",
+      "value": "25",
+      "location_description": "Lota boat ramp, Cobar Street, Lota Foreshore."
+    },
+    {
+      "site_no": 7,
+      "site_name": "Colmslie",
+      "date": "2026-12-07",
+      "value": "22",
+      "location_description": "Brisbane River opposite Colmslie Recreational Reserve, Colmslie."
+    },
+    {
+      "site_no": 8,
+      "site_name": "West End",
+      "date": "2026-12-07",
+      "value": "16",
+      "location_description": "Brisbane River opposite the West End boat ramp, West End."
+    },
+    {
+      "site_no": 9,
+      "site_name": "Indooroopilly",
+      "date": "2026-12-07",
+      "value": "90",
+      "location_description": "Brisbane River opposite Witton Creek."
+    },
+    {
+      "site_no": 10,
+      "site_name": "Colleges Crossing",
+      "date": "2026-12-07",
+      "value": "2400",
+      "location_description": "Brisbane River at Colleges Crossing."
+    },
+    {
+      "site_no": 11,
+      "site_name": "Oxley Creek",
+      "date": "2026-12-07",
+      "value": "590",
+      "location_description": "Cliveden Avenue, Oxley Creek."
+    },
+    {
+      "site_no": 1,
+      "site_name": "Sandgate",
+      "date": "2026-11-23",
+      "value": "NT",
+      "location_description": "Sandgate Foreshore, opposite Twelfth Avenue, Brighton."
+    }
+  ]
+}

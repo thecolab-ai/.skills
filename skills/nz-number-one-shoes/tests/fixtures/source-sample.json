@@ -1,0 +1,19 @@
+{
+  "locale": "nz",
+  "type": "search",
+  "query": "school",
+  "items": [
+    {
+      "locale": "NZ",
+      "stylecolour": {
+        "webtitle": "Sample School Sandals in Black",
+        "url": "/sample-school-sandals-black",
+        "variants": [
+          {"size": "30", "currency": "NZD", "unitprice": 79.99, "sale": "20% off Applied!", "salefinish": "2027-01-04 23:58:59"},
+          {"size": "31", "currency": "NZD", "unitprice": "79.99", "sale": "20% off Applied!", "salefinish": "2027-01-04 23:58:59"}
+        ]
+      }
+    }
+  ],
+  "pagination": {"currentPage": 2, "itemsPerPage": 1, "totalItems": 2}
+}
