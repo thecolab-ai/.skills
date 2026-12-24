@@ -52,8 +52,8 @@ def fixtures():
             fetch.side_effect = [meta, dict(recycling, results=bad)]
             assert run(*query)[0] == 6
         clock.now.return_value = datetime(2027, 1, 19)
-        fetch.side_effect = [meta]
-        assert run(*query)[0] == 6
+        fetch.side_effect = [meta, recycling]
+        stale = run(*query)[1]
         for error, expected in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                                 (cli.nzfetch.UnexpectedReply("bad JSON"), 6)):
             fetch.side_effect = error
@@ -61,6 +61,7 @@ def fixtures():
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
         code, result = run(*query)
         assert code == 4 and result["error"]["retry_after"] == "60"
+    return stale
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ from contract_test import audit_skill  # noqa: E402
 if __name__ == "__main__":
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
-        smoke_test.fixtures()
+        assert "Stale" in smoke_test.fixtures()["meta"]["warning"]
         result["checks"].append("toilet_fixtures")
     print(json.dumps(result))
     sys.exit(0 if result["ok"] else 1)

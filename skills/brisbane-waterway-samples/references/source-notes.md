@@ -12,13 +12,12 @@ and names. Earlier historic locations can differ. The lookahead row is
 excluded. paging_finished applies to the selected window only.
 
 latest_data is the date of the latest reporting round, even for an
-untested site. A future round or latest round over 60 days old triggers
-a client freshness check. Reject unknown qualifiers and malformed points.
+untested site. Reject future rounds and warn when the latest round is over 60 days old. Reject unknown qualifiers and malformed points.
 The fixture is a two-round extract with lookahead from Brisbane City
 Council (CC BY 4.0).
 
 Run scripts/test_contract.py offline and scripts/smoke_test.py for one
 live round. Bad filters exit 2, access refusals 4, network failures 5
-and stale or incomplete responses 6.
+and incomplete responses 6.
 
 Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

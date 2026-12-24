@@ -12,7 +12,7 @@ Use the dataset metadata followed by its JSON export. Select only the
 published road and schedule fields. No pagination is required. Check the
 export length against records_count and reject duplicate certificates.
 The processing timestamp in UTC describes the dataset as a whole. Fail
-if it is in the future or older than 72 hours.
+if it is in the future and warn if older than 72 hours.
 
 The fixture contains two selected rows from the council export processed
 22 December 2026 UTC. Its metadata count is reduced to match the sample.

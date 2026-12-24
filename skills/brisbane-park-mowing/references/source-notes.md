@@ -11,11 +11,11 @@ Keep the source location even if the park fields are null. dateofcut is
 the record date even for "Not able to service". nextcutdate can predate
 scheduledstartdate. Never combine these fields. latest_data is the latest
 upload timestamp on the page. A client check rejects uploads dated in
-the future or over seven Brisbane calendar days old.
+the future and warns on uploads over seven Brisbane calendar days old.
 
 The two-row fixture is a trimmed extract for D1917 from Brisbane
 City Council, CC BY 4.0. Run scripts/test_contract.py offline and
 scripts/smoke_test.py for a live check. Bad inputs or absent names exit
-2, blocked requests 4, network failures 5 and malformed or stale data 6.
+2, blocked requests 4, network failures 5 and malformed data 6.
 
 Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

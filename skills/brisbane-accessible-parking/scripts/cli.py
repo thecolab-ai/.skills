@@ -54,7 +54,7 @@ def metadata(data, today):
         raise ValueError("missing record count or changed licence")
     updated = date.fromisoformat(custom["last-updated-custom"])
     due = date.fromisoformat(custom["update-due-custom"])
-    if not updated <= today <= due or (due - updated).days > 45:
+    if updated > today or due < updated:
         raise ValueError(f"stale or unexpected monthly snapshot (updated {updated}, due {due})")
     return count, updated, due
 
@@ -104,7 +104,8 @@ def search(args):
         raise InputError("--limit must be 1 to 1000")
     options = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=2_000_000)
     info = nzfetch.fetch_json(SOURCE, **options)
-    count, updated, due = metadata(info, datetime.now(AEST).date())
+    today = datetime.now(AEST).date()
+    count, updated, due = metadata(info, today)
     signs = parse_signs(nzfetch.fetch_json(EXPORT, **options), count)
     matches = []
     for sign in signs:
@@ -124,6 +125,8 @@ def search(args):
     meta = provenance(EXPORT, PUBLISHER, licence="CC BY 4.0", latest_data=updated.isoformat())
     meta.update(update_due=due.isoformat(), source_records=count, distinct_signs=len(signs),
                 matched=len(matches), returned=len(kept), complete=len(matches) == len(kept), caveat=CAVEAT)
+    if today > due or (due - updated).days > 45:
+        meta["caveat"] += " Stale council snapshot. Current details unknown."
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": s,
                                   "geometry": {"type": "Point", "coordinates": [s["longitude"], s["latitude"]]}}
@@ -135,7 +138,7 @@ def display(payload):
     meta = payload["meta"]
     print(f"{PUBLISHER} | {meta['returned']} of {meta['matched']} matching signs | updated {meta['latest_data']}")
     print(f"{EXPORT} (retrieved {meta['retrieved_at']})")
-    print(CAVEAT)
+    print(meta["caveat"])
     for sign in payload["results"]:
         print(f"\n{sign['street']}, {sign['suburb']} | {sign['asset_id']} | {sign['sign_status']}")
         print(f"Latitude {sign['latitude']}  Longitude {sign['longitude']}")

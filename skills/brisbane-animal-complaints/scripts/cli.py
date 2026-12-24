@@ -66,9 +66,9 @@ def quarter_counts(grouped, expected, now):
         raise ValueError("Incomplete catalogue of quarters")
     latest = max(counts)
     age = (now.year - int(latest[:4]))*4 + (now.month-1)//3 + 1 - int(latest[-1])
-    if not 0 <= age <= 2:
+    if age < 0:
         raise ValueError("Stale or future latest quarter")
-    return counts
+    return counts, age
 
 
 def label(value):
@@ -111,9 +111,9 @@ def lookup(args, meta):
     info = nzfetch.fetch_json(DATASET, **opts)["metas"]["default"]
     now = datetime.now(timezone.utc)
     updated = datetime.fromisoformat(info["data_processed"].replace("Z", "+00:00"))
-    if updated.tzinfo is None or not timedelta(0) <= now-updated <= timedelta(days=150):
+    if updated.tzinfo is None or updated > now:
         raise ValueError("Council processing date stale or invalid")
-    counts = quarter_counts(nzfetch.fetch_json(COUNTS, **opts), info["records_count"],
+    counts, age = quarter_counts(nzfetch.fetch_json(COUNTS, **opts), info["records_count"],
                             now.astimezone(timezone(timedelta(hours=10))))
     q = args.quarter or max(counts)
     if q not in counts:
@@ -125,6 +125,8 @@ def lookup(args, meta):
                 suburb=args.suburb.strip() if args.suburb else None, quarter_reports=counts[q],
                 reports_without_suburb=unknown, matched_reports=sum(r["reports"] for r in rows),
                 groups=len(rows), paging_finished=True, warning=NOTICE)
+    if age > 2 or now - updated > timedelta(days=150):
+        meta["warning"] += " Stale complaint data. Recent reports may be missing."
     return result_envelope(rows, meta)
 
 
@@ -132,7 +134,7 @@ def display(out):
     m = out["meta"]
     print(f"Brisbane City Council | {m['quarter']} | {m['suburb'] or 'All records'} | "
           f"{m['matched_reports']} of {m['quarter_reports']} reports, {m['groups']} groups")
-    print(f"Quarter records without suburb {m['reports_without_suburb']}. {NOTICE}")
+    print(f"Quarter records without suburb {m['reports_without_suburb']}. {m['warning']}")
     print("Reports | Nature | Type | Reporting level")
     for r in out["results"]:
         print(r["reports"], r["category_nature"], r["category_type"],

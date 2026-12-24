@@ -64,7 +64,7 @@ def parse(catalog, rows, box, now):
         info = catalog["metas"]["default"]
         stamp = info["data_processed"]
         date = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        if not timedelta() <= now - date <= timedelta(days=30):
+        if date > now:
             raise ValueError("Stale or future council data processing date")
         if (info["title"] != "Parking — Clearways" or info["publisher"] != OWNER
                 or info["license"] != LICENCE or not isinstance(info["attributions"], list)
@@ -113,6 +113,8 @@ def parse(catalog, rows, box, now):
                 returned=len(matches), paging_complete=True, skipped=skipped, skipped_count=len(skipped),
                 unknown_hours_ids=unknown, partial=bool(skipped or unknown),
                 warning="Source text only. Missing or ambiguous hours are unknown. No live sign or parking check.")
+    if now - date > timedelta(days=30):
+        meta["warning"] += " Stale council data. Check current signs."
     if not matches:
         meta["message"] = "No matching clearways among readable records."
     return result_envelope(matches, meta)

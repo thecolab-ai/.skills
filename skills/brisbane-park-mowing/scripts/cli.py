@@ -66,7 +66,7 @@ def record(raw, args, today):
     if not any((raw[k] or "").upper() == args.term for k in args.columns):
         raise ValueError("unexpected record outside query")
     stamp = datetime.fromisoformat(raw["uploaded_to_open_data_at"].replace("Z", "+00:00"))
-    if stamp.tzinfo is None or not 0 <= (today - stamp.astimezone(BRISBANE).date()).days <= 7:
+    if stamp.tzinfo is None or stamp.astimezone(BRISBANE).date() > today:
         raise ValueError("missing timezone or upload over 7 days old or in future")
     visit = day(raw["dateofcut"])
     start, end = day(raw["scheduledstartdate"]), day(raw["scheduledenddate"])
@@ -97,7 +97,7 @@ def parse(data, args, today):
 
 
 def display(rows, meta):
-    print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | {NOTICE}")
+    print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | {meta['warning']}")
     print(f"Brisbane AEST | {len(rows)} of {meta['total_count']} rows | offset {meta['offset']} | "
           f"next offset {meta['next_offset'] if meta['next_offset'] is not None else 'end'}")
     for row in rows:
@@ -117,7 +117,8 @@ def main(argv=None):
                       limit=args.limit, offset=args.offset)
         url += "/records?" + urlencode(params)
         data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=16, max_bytes=200_000)
-        rows, total = parse(data, args, datetime.now(BRISBANE).date())
+        today = datetime.now(BRISBANE).date()
+        rows, total = parse(data, args, today)
     except (InvalidInput, nzfetch.FetchError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
         code = 6
         if isinstance(exc, InvalidInput):
@@ -138,6 +139,8 @@ def main(argv=None):
     meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=max(r["uploaded_at"] for r in rows))
     meta.update(total_count=total, returned=len(rows), offset=args.offset, next_offset=end if end < total else None,
                 paging_finished=end == total, partial=len(rows) < total, timezone="Australia/Brisbane", warning=NOTICE)
+    if any((today - datetime.fromisoformat(r["uploaded_at"]).astimezone(BRISBANE).date()).days > 7 for r in rows):
+        meta["warning"] += " Stale uploads over seven days old. Current schedule unknown."
     if args.json:
         print(json.dumps(result_envelope(rows, meta)))
     else:

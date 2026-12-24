@@ -104,7 +104,8 @@ def lookup(args, url):
     count = metadata["default"]["records_count"]
     updated = date.fromisoformat(metadata["custom"]["last-updated-custom"])
     due = date.fromisoformat(metadata["custom"]["update-due-custom"])
-    if not updated <= datetime.now(timezone(timedelta(hours=10))).date() <= due:
+    today = datetime.now(timezone(timedelta(hours=10))).date()
+    if updated > today or due < updated:
         raise ValueError("council inventory overdue or future dated")
     data = fetch(url + "/records?limit=100&order_by=objectid")
     rows = data["results"]
@@ -125,6 +126,8 @@ def lookup(args, url):
     meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=updated.isoformat())
     meta.update(total_count=len(selected), returned=len(selected), kind=args.kind, inventory_count=count,
                 directory_link_only_count=link_only, paging_finished=True, warning=NOTICE, update_due=due.isoformat())
+    if today > due:
+        meta["warning"] += " Stale directory. Council update overdue."
     if args.format == "geojson":
         selected = [dict(type="Feature", properties=r, geometry=dict(type="Point",
                     coordinates=[r["longitude"], r["latitude"]])) for r in selected]
@@ -132,7 +135,7 @@ def lookup(args, url):
 
 
 def display(rows, meta):
-    print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | updated {meta['latest_data']}\n{NOTICE}")
+    print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | updated {meta['latest_data']}\n{meta['warning']}")
     print(f"All {len(rows)} matches from {meta['inventory_count']} listings | "
           f"{meta['directory_link_only_count']} link-only listings in directory")
     for r in rows:

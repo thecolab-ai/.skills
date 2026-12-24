@@ -95,7 +95,7 @@ def parse(data, args, today):
         dates.append(group[0]["date"])
     if dates != sorted(set(dates), reverse=True) or len(rows) > size and rows[size]["date"] >= dates[-1]:
         raise ValueError("unexpected duplicate or out of order date")
-    if not 0 <= (today - date.fromisoformat(dates[0])).days <= 60:
+    if date.fromisoformat(dates[0]) > today:
         raise ValueError("latest reporting round over 60 days old or in the future")
     if args.site:
         records = [r for r in records if plain(r["site"]) == plain(args.site)]
@@ -105,7 +105,7 @@ def parse(data, args, today):
 
 
 def display(rows, meta):
-    print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | {NOTICE}")
+    print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | {meta['warning']}")
     print(f"Brisbane AEST | all {len(rows)} matches in {len(meta['round_dates'])} latest rounds "
           f"| {meta['archive_rows']} archive rows")
     for row in rows:
@@ -122,7 +122,8 @@ def main(argv=None):
                       order_by="date desc,site_no", limit=SITES * args.rounds + 1)
         url += "/records?" + urlencode(params)
         data = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=16, max_bytes=200_000)
-        rows, dates = parse(data, args, datetime.now(timezone(timedelta(hours=10))).date())
+        today = datetime.now(timezone(timedelta(hours=10))).date()
+        rows, dates = parse(data, args, today)
     except (InvalidInput, nzfetch.FetchError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
         code = 6
         if isinstance(exc, InvalidInput):
@@ -143,6 +144,8 @@ def main(argv=None):
     meta.update(archive_rows=data["total_count"], round_dates=dates, sites_per_round=SITES,
                 total_count=len(rows), returned=len(rows), paging_finished=True, scope="requested recent rounds",
                 unit=UNIT, timezone="Australia/Brisbane", warning=NOTICE)
+    if (today - date.fromisoformat(dates[0])).days > 60:
+        meta["warning"] += " Stale samples. Latest round over 60 days old."
     if args.json:
         print(json.dumps(result_envelope(rows, meta)))
     else:

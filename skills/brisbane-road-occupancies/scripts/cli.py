@@ -103,20 +103,22 @@ def lookup(args, meta):
     info = nzfetch.fetch_json(DATASET, **options)["metas"]["default"]
     stamp = info["data_processed"]
     updated = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    if updated.tzinfo is None or not timedelta(0) <= datetime.now(timezone.utc)-updated <= timedelta(hours=72):
+    if updated.tzinfo is None or updated > datetime.now(timezone.utc):
         raise ValueError("Processing time stale, missing timezone or in future")
     meta.update(source_url=EXPORT, latest_data=stamp)
     rows = parse(nzfetch.fetch_json(EXPORT, **options), info["records_count"], args)
     meta.update(retrieved_at=provenance(EXPORT, "Brisbane City Council")["retrieved_at"],
                 dataset_count=info["records_count"], total_count=len(rows), paging_finished=True,
                 timezone="Australia/Brisbane (AEST, UTC+10)", warning=NOTICE)
+    if datetime.now(timezone.utc) - updated > timedelta(hours=72):
+        meta["warning"] += " Stale council data. Current occupancies unknown."
     return result_envelope(rows, meta)
 
 
 def display(out):
     m = out["meta"]
     print(f"Brisbane City Council | {m['total_count']} matches in {m['dataset_count']} rows | {m['timezone']}")
-    print(NOTICE)
+    print(m["warning"])
     for r in out["results"]:
         print(f"{r['road_primary']}, {r['suburb']} | cross streets {r['1st_cross_street']} and "
               f"{r['2nd_cross_street']} | {r['ward']} ward | certificate {r['certificate']}")

@@ -56,7 +56,7 @@ def check_fixtures():
             run("dockside", expected=6)
         clock.now.return_value = datetime(2027, 7, 19, tzinfo=cli.AEST)
         notes.return_value = page
-        run("dockside", expected=6)
+        stale = run("dockside")
         clock.now.return_value = datetime(2026, 12, 23, tzinfo=cli.AEST)
         for exc, code in ((cli.nzfetch.RateLimited("429", retry_after="120"), 4),
                           (cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5)):
@@ -66,3 +66,4 @@ def check_fixtures():
             notes.side_effect = exc
             run("dockside", expected=code)
     print("[PASS] dated records, malformed fields, partial data, unavailable services, bad arguments")
+    return stale

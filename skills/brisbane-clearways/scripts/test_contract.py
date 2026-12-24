@@ -12,7 +12,7 @@ from smoke_test import exercise_fixtures  # noqa: E402
 def main():
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
-        exercise_fixtures()
+        assert "Stale" in exercise_fixtures()["meta"]["warning"]
         result["checks"].append("clearway_fixtures")
     print(json.dumps(result, indent=2))
     return 0 if result["ok"] else 1

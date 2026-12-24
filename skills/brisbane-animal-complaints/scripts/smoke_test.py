@@ -48,14 +48,15 @@ def fixtures():
         fetch.side_effect = [info, dict(periods, total_count=2)]
         assert run()[0] == 6
         clock.now.return_value = datetime.fromisoformat("2027-10-15T00:00:00+00:00")
-        fetch.side_effect = [info]
-        assert run()[0] == 6
+        fetch.side_effect = [info, periods, rows]
+        stale = run()[1]
         for exc, code in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                           (cli.nzfetch.UnexpectedReply("bad JSON"), 6)):
             fetch.side_effect = exc
             assert run()[0] == code
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="30")
         assert run()[1]["error"]["retry_after"] == "30"
+    return stale
 
 
 if __name__ == "__main__":

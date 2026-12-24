@@ -50,8 +50,7 @@ def metadata(data, now):
     updated = date.fromisoformat(custom["last-updated-custom"])
     processed = datetime.fromisoformat(default["data_processed"].replace("Z", "+00:00"))
     if (custom["update-frequency-custom"] != "daily" or not processed.tzinfo
-            or not timedelta(0) <= now - processed <= timedelta(hours=36)
-            or not 0 <= (now.date() - updated).days <= 2):
+            or processed > now or updated > now.date()):
         raise ValueError(f"stale or unexpected daily snapshot (updated {updated}, processed {processed})")
     return count, updated, processed
 
@@ -144,6 +143,8 @@ def search(args):
     meta.update(processed_at=processed.isoformat(), source_records=count, last_listed_date=last,
                 from_date=(day or today).isoformat(), matched=len(matches), returned=len(kept),
                 complete=len(matches) == len(kept), caveat=CAVEAT)
+    if now - processed > timedelta(hours=36) or (today - updated).days > 2:
+        meta["caveat"] += " Stale council snapshot. Current details unknown."
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": s,
                                   "geometry": {"type": "Point", "coordinates": [s["longitude"], s["latitude"]]}}
@@ -155,7 +156,7 @@ def display(payload):
     meta = payload["meta"]
     print(f"{PUBLISHER} | {meta['returned']} of {meta['matched']} matching bookings | updated {meta['latest_data']}")
     print(f"{EXPORT} (retrieved {meta['retrieved_at']})")
-    print(CAVEAT)
+    print(meta["caveat"])
     print("Processed", meta["processed_at"], "| Last listed date", meta["last_listed_date"])
     for slot in payload["results"]:
         print(f"\n{slot['booking_date']} {slot['start']}–{slot['finish']} | {slot['vehicle_name']}")

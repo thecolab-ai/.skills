@@ -112,7 +112,7 @@ def fetch(url):
 
 def display(rows, meta):
     print(f"{OWNER} | {meta['source_url']}\nRetrieved {meta['retrieved_at']} | "
-          f"data processed {meta['latest_data']}\n{NOTICE}")
+          f"data processed {meta['latest_data']}\n{meta['warning']}")
     print(f"{len(rows)} of {meta['total_count']} records | offset {meta['offset']} | "
           f"next offset {meta['next_offset'] if meta['next_offset'] is not None else 'none'}")
     for row in rows:
@@ -129,7 +129,7 @@ def main(argv=None):
         details = fetch(URL)["metas"]["default"]
         processed = details["data_processed"]
         updated = datetime.fromisoformat(processed.replace("Z", "+00:00"))
-        if updated.tzinfo is None or not timedelta(0) <= datetime.now(timezone.utc) - updated <= timedelta(days=3):
+        if updated.tzinfo is None or updated > datetime.now(timezone.utc):
             raise ValueError("permit data processing time missing, stale or in the future")
         rows, page = parse(fetch(url), args, details["records_count"])
     except (InvalidInput, nzfetch.FetchError, ValueError, TypeError, KeyError, AttributeError, OverflowError) as exc:
@@ -150,6 +150,8 @@ def main(argv=None):
         return code
     meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=processed)
     meta.update(page)
+    if datetime.now(timezone.utc) - updated > timedelta(days=3):
+        meta["warning"] += " Stale council data. Current details unknown."
     if "--json" in argv:
         print(json.dumps(result_envelope(rows, meta)))
     else:

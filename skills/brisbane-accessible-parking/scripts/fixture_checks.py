@@ -72,8 +72,11 @@ def check_fixtures():
             run(*args, expected=6)
         for stamp in (datetime(2026, 1, 1), datetime(2027, 1, 21)):
             clock.now.return_value = stamp
-            fetch.side_effect = [info]
-            run(*args, expected=6)
+            fetch.side_effect = [info, rows]
+            if stamp.year == 2027:
+                stale = run(*args)
+            else:
+                run(*args, expected=6)
         for exc, code in ((cli.nzfetch.RateLimited("429", retry_after="120"), 4),
                           (cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5)):
             fetch.side_effect = exc
@@ -81,3 +84,4 @@ def check_fixtures():
             if isinstance(exc, cli.nzfetch.RateLimited):
                 assert failure["error"]["retry_after"] == "120"
     print("[PASS] fixture missing, conflicting, stale, malformed, partial, blocked and rate-limited data")
+    return stale

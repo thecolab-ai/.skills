@@ -12,7 +12,7 @@ Read the [dataset metadata](https://data.brisbane.qld.gov.au/api/explore/v2.1/ca
 and its full `/exports/json` download using two public GETs. No API key
 or paging. The export must match the positive catalogue record count.
 `latest_data` is Council's last-updated-custom date. The skill rejects
-future snapshots, monthly update windows longer than 45 days and data
+future snapshots and warns about monthly windows over 45 days or data
 past update-due-custom, using Brisbane local dates.
 
 Each row must have a unique objectid. On 23 December 2026 the portal had

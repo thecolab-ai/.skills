@@ -108,7 +108,7 @@ def lookup(args):
     updated = date.fromisoformat(metadata["custom"]["last-updated-custom"])
     due = date.fromisoformat(metadata["custom"]["update-due-custom"])
     age = (datetime.now(timezone(timedelta(hours=10))).date() - updated).days
-    if not 0 <= age <= 366:
+    if age < 0:
         raise ValueError("annual directory over a year old or future dated")
     columns = ",".join((*FIELDS, "geolocation"))
     data = fetch(URL + "/records?limit=100&order_by=community_hall_name&select=" + columns)
@@ -125,6 +125,8 @@ def lookup(args):
     meta = provenance(URL, OWNER, licence="CC BY 4.0", latest_data=updated.isoformat())
     meta.update(total_count=len(halls), inventory_count=count, paging_finished=True,
                 update_due=due.isoformat(), warning=NOTICE)
+    if age > 366:
+        meta["warning"] += " Stale directory. Last update over a year ago."
     if args.format == "geojson":
         halls = [dict(type="Feature", properties=r, geometry=dict(type="Point",
                  coordinates=[r["longitude"], r["latitude"]])) for r in halls]
@@ -132,7 +134,7 @@ def lookup(args):
 
 
 def display(rows, meta):
-    print(f"{OWNER} | {URL}\nRetrieved {meta['retrieved_at']} | updated {meta['latest_data']} | update due {meta['update_due']}\n{NOTICE}")
+    print(f"{OWNER} | {URL}\nRetrieved {meta['retrieved_at']} | updated {meta['latest_data']} | update due {meta['update_due']}\n{meta['warning']}")
     print(f"All {len(rows)} matches in {meta['inventory_count']} listings")
     for r in rows:
         print(f"\n{r['community_hall_name']} | {r['location']} | {r['longitude']}, {r['latitude']} (lon, lat)")

@@ -73,9 +73,12 @@ def check_fixtures():
                     [{k: v for k, v in rows[0].items() if k != "finish"}, *rows[1:]]):
             fetch.side_effect = [info, bad]
             run(*args, expected=6)
+        fetch.side_effect = [info, rows]
+        clock.now.return_value = datetime(2026, 12, 24, 23, tzinfo=cli.AEST)
+        stale = run("search")
         for stamp in (datetime(2026, 1, 1), datetime(2027, 1, 21)):
             clock.now.return_value = stamp
-            fetch.side_effect = [info]
+            fetch.side_effect = [info, rows]
             run(*args, expected=6)
         for exc, code in ((cli.nzfetch.RateLimited("429", retry_after="120"), 4),
                           (cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5)):
@@ -84,3 +87,4 @@ def check_fixtures():
             if isinstance(exc, cli.nzfetch.RateLimited):
                 assert failure["error"]["retry_after"] == "120"
     print("[PASS] fixture missing, conflicting, stale, malformed, partial, blocked and rate-limited data")
+    return stale

@@ -6,7 +6,7 @@
 
 latest_data reports last-updated-custom and update_due reports
 update-due-custom. These dates differ from coverage and review dates.
-The CLI rejects future updates and updates over 366 days old.
+The CLI rejects future updates and warns about updates over 366 days old.
 It requires the metadata count, total_count and returned records to
 agree within one 100-record page. Filtering happens locally.
 
@@ -15,6 +15,6 @@ Centenary includes standing capacity inside the seating field. A missing
 separate standing field is unknown. See SKILL.md for attribution.
 
 Exit 2 covers no matches and invalid options, 4 blocked or rate limited,
-5 a network outage and 6 changed, stale or incomplete data.
+5 a network outage and 6 changed or incomplete data.
 
 Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

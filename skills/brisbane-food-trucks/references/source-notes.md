@@ -14,8 +14,8 @@ duplicates by vehicle ID, location ID, day, start and finish. The CLI
 keeps adjacent bookings separate and omits promotional bios and dietary claims.
 
 The catalogue's daily update date can precede the local day of processing.
-The CLI requires a processing timestamp in the last 36 hours, an update
-date no more than two local calendar days old and a current or future slot.
+The CLI requires a current or future slot. It warns if processing was over
+36 hours ago or the update date is more than two local calendar days old.
 This allows for the overnight period before the next refresh.
 
 Fixtures contain selected fields of six bookings in the 22 December 2026

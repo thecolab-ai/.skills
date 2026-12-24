@@ -12,7 +12,7 @@ Both datasets use the Brisbane open data portal. The commercial resource
 is https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/commercial-vehicle-loading-zones.
 Read one metadata record and its complete JSON export. The council
 publishes monthly. Use its local last-updated date for `latest_data` and
-reject snapshots past the stated update due date.
+warn about snapshots past the stated update due date or with update windows over 45 days.
 
 Require the published record count before filtering locally. Within each
 export, withhold repeated asset IDs and unreadable signs as partial. Compare

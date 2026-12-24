@@ -127,7 +127,8 @@ def lookup(argv):
             raise ValueError("Unexpected dataset, attribution or record count")
         updated = date.fromisoformat(custom["last-updated-custom"])
         due = date.fromisoformat(custom["update-due-custom"])
-        if not updated <= datetime.now(AEST).date() <= due or (due - updated).days > 45:
+        today = datetime.now(AEST).date()
+        if updated > today or due < updated:
             raise ValueError(f"Stale or unexpected monthly snapshot (updated {updated}, due {due})")
         export = url + "/exports/json?limit=-1"
         matches, skipped = select(fetch(export), count, args)
@@ -135,6 +136,8 @@ def lookup(argv):
         meta.update(export_url=export, update_due=due.isoformat(), kind=args.kind, total=count,
                     returned=len(matches), paging_complete=True, partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped, warning=NOTE)
+        if today > due or (due - updated).days > 45:
+            meta["warning"] += " Stale council snapshot. Current restrictions unknown."
         if args.format == "geojson":
             return geojson_envelope([dict(type="Feature", properties=s, geometry=dict(
                 type="Point", coordinates=[s["longitude"], s["latitude"]])) for s in matches], meta)
@@ -159,7 +162,7 @@ def main(argv):
     else:
         print(LICENCE, m["source_url"])
         print("Updated", m["latest_data"], "retrieved", m["retrieved_at"])
-        print(m["returned"], "of", m["total"], "signs.", NOTE)
+        print(m["returned"], "of", m["total"], "signs.", m["warning"])
         for gap in m["skipped"]:
             print("Partial. Skipped row", gap["row"], gap["asset_id"], gap["reason"])
         for s in data["results"]:

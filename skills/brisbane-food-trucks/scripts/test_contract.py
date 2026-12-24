@@ -14,7 +14,7 @@ from fixture_checks import check_fixtures  # noqa: E402
 def main() -> int:
     result = audit_skill(Path(__file__).resolve().parents[1])
     if result["ok"]:
-        check_fixtures()
+        assert "Stale" in check_fixtures()["meta"]["caveat"]
         result["checks"].extend(("provenance", "json_errors", "booking_slots", "spatial_contract"))
     print(json.dumps(result, indent=2, ensure_ascii=False))
     return 0 if result["ok"] else 1

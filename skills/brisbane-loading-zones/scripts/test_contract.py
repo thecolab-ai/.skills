@@ -65,7 +65,7 @@ def check_fixtures():
     limited = run("commercial", source=cli.nzfetch.RateLimited("429", retry_after="60"), expected=4)
     assert limited["error"]["retry_after"] == "60"
     custom.update({"last-updated-custom": "2020-01-01", "update-due-custom": "2020-02-01"})
-    run("passenger", expected=6)
+    assert "Stale" in run("passenger")["meta"]["warning"]
     custom.update({"last-updated-custom": "2099-01-01", "update-due-custom": "2099-02-01"})
     run("commercial", expected=6)
 

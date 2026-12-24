@@ -48,7 +48,10 @@ def exercise_fixtures():
     for year in ("2024", "2027"):
         sample = deepcopy(SAMPLE)
         sample[0]["metas"]["default"]["data_processed"] = year + "-12-19T00:00:00Z"
-        run(sample, 6)
+        if year == "2024":
+            stale = run(sample)
+        else:
+            run(sample, 6)
     for bad in ([], SAMPLE[1][:-1], [None]*6, {"next": "page2"}):
         run([SAMPLE[0], bad], 6)
     run(code=2, box="0,0,nan,1")
@@ -56,6 +59,7 @@ def exercise_fixtures():
     run(code=5, error=cli.nzfetch.FetchError("timeout"))
     run(code=4, error=cli.nzfetch.Blocked("403"))
     assert run(code=4, error=cli.nzfetch.RateLimited("429", retry_after="15"))["error"]["retry_after"] == "15"
+    return stale
 
 
 if __name__ == "__main__":

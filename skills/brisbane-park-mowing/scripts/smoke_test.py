@@ -39,9 +39,11 @@ def fixtures():
         assert run(*query, "--offset", "3")[1]["meta"]["paging_finished"]
         assert "offset=3" in fetch.call_args.args[0]
         for rows in ([a], [b, a], [{}, b], [dict(a, percentserviced=101), b], [dict(a, park_number="X"), b],
-                     [dict(a, uploaded_to_open_data_at="2026-12-01T10:00:00Z"), b]):
+                     [dict(a, uploaded_to_open_data_at="2027-12-01T10:00:00Z"), b]):
             fetch.return_value = dict(sample, results=rows)
             assert run(*query)[0] == 6
+        fetch.return_value = dict(sample, results=[dict(a, uploaded_to_open_data_at="2026-12-01T10:00:00Z"), b])
+        stale = run(*query)[1]
         fetch.return_value = dict(total_count=0, results=[])
         assert run("--park", "unknown")[0] == 2
         for error, expected in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5),
@@ -51,6 +53,7 @@ def fixtures():
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
         code, result = run(*query)
         assert code == 4 and result["error"]["retry_after"] == "60"
+    return stale
 
 
 if __name__ == "__main__":

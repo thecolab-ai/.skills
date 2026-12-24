@@ -14,7 +14,7 @@ if __name__ == "__main__":
     assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
     assert not plain(" ’ ")
     report = audit_skill(Path(__file__).resolve().parents[1])
-    smoke_test.fixtures()
+    assert "Stale" in smoke_test.fixtures()["meta"]["warning"]
     report["checks"].append("complaint_groups")
     print(json.dumps(report))
     sys.exit(0 if report["ok"] else 1)

@@ -50,4 +50,4 @@ Credit the council and identify filtering or format changes when reusing.
 [robots.txt](https://data.brisbane.qld.gov.au/robots.txt) disallows access to /api/.
 robots.txt disallows automated access to this path; check that your use is allowed.
 
-See [source notes](references/source-notes.md) for export checks, the 30-day freshness cutoff and error codes.
+See [source notes](references/source-notes.md) for export checks, the 30-day freshness warning and error codes.

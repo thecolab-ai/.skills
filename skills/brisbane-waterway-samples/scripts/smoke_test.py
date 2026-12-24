@@ -45,7 +45,7 @@ def fixtures():
             assert run(*query)[0] == 6
         fetch.return_value = sample
         clock.now.return_value = datetime(2027, 3, 1)
-        assert run(*query)[0] == 6
+        stale = run(*query)[1]
         for error, expected in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                                 (cli.nzfetch.UnexpectedReply("bad JSON"), 6)):
             fetch.side_effect = error
@@ -53,6 +53,7 @@ def fixtures():
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
         code, result = run(*query)
         assert code == 4 and result["error"]["retry_after"] == "60"
+    return stale
 
 
 if __name__ == "__main__":

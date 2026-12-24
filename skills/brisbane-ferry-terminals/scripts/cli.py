@@ -52,7 +52,7 @@ def parse(catalogue, data, today):
     updated = date.fromisoformat(custom["last-updated-custom"])
     due = date.fromisoformat(custom["update-due-custom"])
     snapshot = date.fromisoformat(custom["data-temporal-coverage-to-custom"])
-    if not snapshot <= updated <= today <= due or (today - snapshot).days > 400:
+    if not snapshot <= updated <= today or due < updated:
         raise ValueError(f"stale or unexpected annual data ({snapshot}, updated {updated}, due {due})")
     raw = data["results"]
     if (not isinstance(raw, list) or not raw or len(raw) != data["total_count"]
@@ -102,8 +102,9 @@ def search(args):
     if query == "" or not (query or args.bbox):
         raise InputError("provide a terminal name, suburb, stop ID or --bbox")
     opts = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=500000)
+    today = datetime.now(AEST).date()
     rows, snapshot, updated, due = parse(nzfetch.fetch_json(SOURCE, **opts),
-                                         nzfetch.fetch_json(RECORDS, **opts), datetime.now(AEST).date())
+                                         nzfetch.fetch_json(RECORDS, **opts), today)
     matches = []
     for row in rows:
         if query and args.query.strip() != row["stop_id"] and not any(
@@ -121,6 +122,8 @@ def search(args):
     meta = provenance(SOURCE, PUBLISHER, licence="CC BY 4.0 (terminal records only)", latest_data=snapshot.isoformat())
     meta.update(source_rows=len(rows), matched=len(matches), returned=len(matches), complete=True,
                 dataset_updated=updated.isoformat(), update_due=due.isoformat(), translink=translink, caveat=CAVEAT)
+    if today > due or (today - snapshot).days > 400:
+        meta["caveat"] += " Stale council snapshot. Current details unknown."
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": r,
                                   "geometry": {"type": "Point", "coordinates": [r["longitude"], r["latitude"]]}}
@@ -132,7 +135,7 @@ def display(payload):
     meta = payload["meta"]
     print(f"{PUBLISHER} | Matches {meta['matched']} of {meta['source_rows']} | snapshot {meta['latest_data']}")
     print(SOURCE, "| retrieved", meta["retrieved_at"])
-    print(CAVEAT)
+    print(meta["caveat"])
     notes = meta["translink"]
     print(notes["publisher"], "| undated |", notes["source_url"])
     for key in ("citycat", "cross_river", "terminals"):

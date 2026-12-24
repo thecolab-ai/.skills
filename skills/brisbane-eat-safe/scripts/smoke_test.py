@@ -68,8 +68,8 @@ def fixtures():
             fetch.side_effect = [meta, rows]
             assert run(*query)[0] == 6
         clock.now.return_value = datetime.fromisoformat("2026-12-29T09:00:00+00:00")
-        fetch.side_effect = [meta]
-        assert run(*query)[0] == 6
+        fetch.side_effect = [meta, pair]
+        stale = run(*query)[1]
         for error, expected in ((cli.nzfetch.Blocked("403"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                                 (cli.nzfetch.UnexpectedReply("bad JSON"), 6)):
             fetch.side_effect = error
@@ -77,6 +77,7 @@ def fixtures():
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
         code, result = run(*query)
         assert code == 4 and result["error"]["retry_after"] == "60"
+    return stale
 
 
 def main():
