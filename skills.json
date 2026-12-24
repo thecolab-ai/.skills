@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 674,
+  "skill_count": 673,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -501,7 +501,7 @@
     },
     {
       "name": "akl-transport-performance",
-      "description": "Query Auckland Transport patronage by mode and route, monthly punctuality and reliability, car park facility inventory with undated availability, and Wellington Metlink daily bus performance, cancellations and capacity. Excludes live departures and parking vacancies.",
+      "description": "Query Auckland Transport patronage by mode and route, monthly punctuality and reliability, car park facility inventory with undated availability, and Wellington Metlink daily bus performance. Use for keyless public transport and parking performance comparisons.",
       "path": "skills/akl-transport-performance",
       "category": "transport",
       "source_owner": "Auckland Transport; Greater Wellington Regional Council / Metlink",
@@ -522,7 +522,7 @@
         "www.metlink.org.nz",
         "services2.arcgis.com"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-10-08",
       "health": "degraded",
       "maintainer": "@adam91holt"
     },
@@ -6232,31 +6232,6 @@
       "maintainer": "@adam91holt"
     },
     {
-      "name": "hamilton-found-dogs",
-      "description": "Search Hamilton City Council's New Zealand found dog register by breed, colour, sex, suburb or date found. Published kennel entries only. No individual identification, current custody, claims or adoption.",
-      "path": "skills/hamilton-found-dogs",
-      "category": "community",
-      "source_owner": "Hamilton City Council",
-      "source_type": "official",
-      "source_url": "https://hamilton.govt.nz/dogs-and-other-animals/dogs/lost-and-found-dogs",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "hamilton.govt.nz"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
       "name": "hamilton-library-fees",
       "description": "Look up Hamilton City Libraries fees and loan periods in New Zealand. Check adult and junior borrowing, daily overdue charges, holds, printing, makerspace and meeting room hire or nonresident membership rates. Excludes accounts, payments, bookings and fee calculations.",
       "path": "skills/hamilton-library-fees",
@@ -6358,7 +6333,7 @@
     },
     {
       "name": "health-waitlists-nz",
-      "description": "Count how many people are waiting for a hospital specialist appointment or planned surgery in New Zealand, by district, region, specialty, month and (for elective care) ethnicity, and how many are over or under 120 days. Use for hospital waiting lists, surgery backlogs, first specialist assessment (FSA) and elective queues. Not for one person's expected wait, emergency department waits, GP waits or booking.",
+      "description": "Count how many people are waiting for a hospital specialist appointment or planned surgery in New Zealand, by district, region, specialty and month, and how many are over or under 120 days. Use for hospital waiting lists, surgery backlogs, first specialist assessment (FSA) and elective queues. Not for one person's expected wait, emergency department waits, GP waits or booking.",
       "path": "skills/health-waitlists-nz",
       "category": "health",
       "source_owner": "Health New Zealand | Te Whatu Ora",
@@ -6378,7 +6353,7 @@
         "static.info.content.health.nz",
         "www.healthnz.govt.nz"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -6537,7 +6512,7 @@
     },
     {
       "name": "ird-wff-rates-nz",
-      "description": "Look up New Zealand Inland Revenue Working for Families (tax years ending March 2026 and 2027), Best Start, Minimum Family Tax Credit, In-Work Tax Credit, and FamilyBoost published rates and thresholds. No entitlement calculation. Use when the task involves NZ family entitlement pre-check inputs, WFF tax-credit rates, abatement thresholds/rates, Best Start rules, FamilyBoost income caps, or official IRD eligibility source links. Read-only, no login or API key; optional source probes handle IRD availability gracefully.",
+      "description": "Query Inland Revenue Working for Families, Best Start, Minimum Family Tax Credit, In-Work Tax Credit, and FamilyBoost public rate/threshold parameters. Use when the task involves NZ family entitlement pre-check inputs, WFF tax-credit rates, abatement thresholds/rates, Best Start rules, FamilyBoost income caps, or official IRD eligibility source links. Read-only, no login or API key; optional source probes handle IRD availability gracefully.",
       "path": "skills/ird-wff-rates-nz",
       "category": "social-policy",
       "source_owner": "Inland Revenue",
@@ -6554,10 +6529,9 @@
       "skill_type": "public-api",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "www.ird.govt.nz",
-        "www.taxpolicy.ird.govt.nz"
+        "www.ird.govt.nz"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-07-19",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },
@@ -14937,7 +14911,7 @@
     },
     {
       "name": "nzqa-ncea-stats",
-      "description": "Look up official NCEA, University Entrance and Scholarship results for New Zealand secondary schools as a whole: literacy and numeracy, attainment rates by level, region, gender, ethnicity or school equity group, how many students take a subject, how hard a Scholarship subject is to get, and results for one achievement or unit standard, over the last ten years. Use for questions such as what is the NCEA Level 2 pass rate in Northland, or are fewer students taking physics. National and regional figures only: NZQA publishes no results for individual schools here, and this does not rank schools.",
+      "description": "Look up official NCEA, University Entrance and Scholarship results for New Zealand secondary schools as a whole: attainment rates by level, region, gender, ethnicity or school equity group, how many students take a subject, how hard a Scholarship subject is to get, and results for one achievement or unit standard, over the last ten years. Use for questions such as what is the NCEA Level 2 pass rate in Northland, or are fewer students taking physics. National and regional figures only: NZQA publishes no results for individual schools here, and this does not rank schools.",
       "path": "skills/nzqa-ncea-stats",
       "category": "education",
       "source_owner": "New Zealand Qualifications Authority",
@@ -14956,7 +14930,7 @@
       "allowed_domains": [
         "www2.nzqa.govt.nz"
       ],
-      "last_verified": "2026-12-23",
+      "last_verified": "2026-12-22",
       "health": "healthy",
       "maintainer": "@adam91holt"
     },

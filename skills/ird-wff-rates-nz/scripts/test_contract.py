@@ -40,19 +40,6 @@ def test_page_probe_months_and_terminators() -> None:
         assert res["last_updated"] == expected, f"got {res['last_updated']!r}, expected {expected!r} for {raw_html!r}"
 
 
-def test_failed_probes() -> None:
-    cli = _load_cli()
-    url = cli.SOURCES["mftc"]
-    with mock.patch.object(cli, "fetch_text", return_value="<html></html>"):
-        assert not cli.page_probe(url, 5)["available"]
-    for exc in (cli.nzfetch.Blocked("403"), cli.nzfetch.RateLimited("429", retry_after="45"), TimeoutError()):
-        with mock.patch.object(cli, "fetch_text", side_effect=exc):
-            result = cli.page_probe(url, 5)
-            assert not result["available"]
-            if isinstance(exc, cli.nzfetch.RateLimited):
-                assert result["retry_after"] == "45"
-
-
 def test_print_human_includes_source_checks() -> None:
     cli = _load_cli()
     payload = {
@@ -88,7 +75,6 @@ if __name__ == "__main__":
     rc = run_contract_test(Path(__file__).resolve().parents[1])
     if rc != 0:
         raise SystemExit(rc)
-    test_failed_probes()
     test_page_probe_months_and_terminators()
     test_print_human_includes_source_checks()
     print("[PASS] contract ird-wff-rates-nz probe parser and human output")

@@ -71,10 +71,6 @@ def narrow(rows: list[source.Row], args: argparse.Namespace) -> tuple[list[sourc
             continue
         aliases = specialty_aliases(args.type) if name == "specialty" else None
         fixed[name] = match_name(wanted, [str(getattr(row, name)) for row in rows], name, aliases)
-    if "region" in fixed and "district" in fixed:
-        regions = {row.region for row in rows if row.district == fixed["district"]}
-        if fixed["region"] not in regions:
-            raise SkillError(2, f"{fixed['district']} is listed under {', '.join(sorted(regions))}, not {fixed['region']}")
     return [row for row in rows if all(getattr(row, key) == value for key, value in fixed.items())], fixed
 
 
@@ -99,11 +95,6 @@ def cmd_latest(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str,
             "first_month": min(row.month for row in rows).isoformat(),
             "latest_month": latest.isoformat(),
             "districts": sorted({row.district for row in rows}),
-            "districts_by_region": {
-                region: sorted({row.district for row in rows if row.region == region})
-                for region in sorted({row.region for row in rows})
-            },
-            **({"ethnicities": sorted({row.ethnicity for row in rows if row.ethnicity})} if kind == "elective" else {}),
             "specialties": sorted({row.specialty for row in rows}),
         }
         for kind, rows in data.items()
@@ -132,10 +123,10 @@ def cmd_waits(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     chosen, fixed = narrow(rows, args)
     chosen = [row for row in chosen if row.month == month]
     regions = source.district_regions(rows)
-    if args.by in fixed:
-        raise SkillError(2, f"--by {args.by} and --{args.by} cannot be used together")
     if args.by is None or not chosen:
         return explain_gaps([source.total_rows(args.type, month, place(fixed), chosen, regions)], meta)
+    if args.by in fixed:
+        raise SkillError(2, f"--by {args.by} and --{args.by} cannot be used together")
     # Only places inside the area asked for can be missing from it.
     area = {key: value for key, value in fixed.items() if key in ("region", "district")} if args.by in ("region", "district") else {}
     inside = [row for row in rows if row.month == month and all(getattr(row, key) == value for key, value in area.items())]
@@ -155,7 +146,7 @@ def cmd_trend(args: argparse.Namespace, meta: dict[str, Any]) -> list[dict[str, 
     rows = data[args.type]
     months = sorted({row.month for row in rows})
     end = pick_month(args.end, rows, latest)
-    if args.start is not None:
+    if args.start:
         start = pick_month(args.start, rows, latest)
         if start > end:
             raise SkillError(2, "--from must not be after --to")
@@ -199,7 +190,7 @@ def build_parser() -> argparse.ArgumentParser:
         command.add_argument("--specialty", help="specialty, for example cardiology")
         command.add_argument("--ethnicity", help="elective list only")
 
-    add("latest", cmd_latest, "newest file, its dates, and the location, specialty and ethnicity names it uses")
+    add("latest", cmd_latest, "newest file, its dates, and the district and specialty names it uses")
     summary = add("summary", cmd_summary, "national totals for both lists")
     summary.add_argument("--month", help="month to report, YYYY-MM (default: newest)")
     waits = add("waits", cmd_waits, "one month, filtered and optionally split")

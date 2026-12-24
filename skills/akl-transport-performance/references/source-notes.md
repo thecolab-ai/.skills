@@ -2,9 +2,9 @@
 
 Authentication: none
 
-Last verified: 2026-12-23
+Last verified: 2026-10-08
 
-Example files and sizes below are from 8 October 2026. Discovery came from `nz-data-catalogue` records S0183,
+Verified 8 October 2026. Discovery came from `nz-data-catalogue` records S0183,
 S0269/S0180, S0547, S0522 and S0668. URLs below returned HTTP 200 unless stated.
 The CLI discovers download links from the official pages rather than inventing
 future filenames. Newest links appear first on the verified pages.
@@ -26,7 +26,7 @@ but future measurement cells are empty. Only populated observations determine
 double counting. Leading zeroes and letter route identifiers remain strings.
 Older linked fiscal-year files are searched for date-filtered AT requests, at
 most four files per command. July 2023 is the current earliest linked fiscal year.
-More distant requests can give partial or unknown coverage. Check metadata.
+More distant requests may yield partial or empty coverage; check metadata.
 
 Daily boardings include HOP, contactless payments, rail line transfers and manual
 adjustments but exclude special events and train group travel. Monthly totals

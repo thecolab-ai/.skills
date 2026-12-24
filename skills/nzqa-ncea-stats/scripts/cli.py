@@ -33,8 +33,6 @@ GROUPS = {
     "equity": ("School-Equity-Index-Group-", "School Equity Index Group"),
 }
 QUALIFICATIONS = {"1": "NCEA Level 1", "2": "NCEA Level 2", "3": "NCEA Level 3", "ue": "University Entrance"}
-REQUIREMENTS = {"literacy": "Level 1 Literacy", "numeracy": "Level 1 Numeracy",
-                "literacy-numeracy": "Level 1 Literacy and Numeracy"}
 SCHOOL_NOTE = "National and regional totals only. NZQA publishes no results for individual schools in these files"
 WITHHELD_NOTE = "Blank figures: NZQA withholds results for groups of fewer than 5 students, and some rows had no results. They are not zero"
 SMALL_NOTE = "small_cohort marks groups of fewer than 30 students, whose rates swing widely from year to year"
@@ -153,8 +151,6 @@ def group_of(args: argparse.Namespace) -> tuple[str | None, str | None]:
     chosen = [(name, getattr(args, name)) for name in GROUPS if getattr(args, name) is not None]
     if len(chosen) > 1:
         raise SkillError(2, "use only one of --region, --gender, --ethnicity and --equity; NZQA publishes no combinations")
-    if chosen and not fold(chosen[0][1]):
-        raise SkillError(2, f"--{chosen[0][0]} needs a name or 'all'")
     return chosen[0] if chosen else (None, None)
 
 
@@ -216,7 +212,7 @@ def filter_group(rows: list[dict[str, str]], group: str | None, wanted: str | No
     if not group:
         return rows, None
     column = GROUPS[group][1]
-    names = pick(rows, column, wanted or "", group)
+    names = pick(rows, column, wanted or "all", group)
     return [row for row in rows if row[column] in names], (column, names)
 
 
@@ -257,70 +253,37 @@ def envelope(records: list[dict[str, Any]], about: dict[str, Any], args: argpars
 
 # --- commands ---------------------------------------------------------------
 
-def attainment_record(row, group, total, level_one):
-    record = {
-        "qualification": row["Qualification"],
-        "year_level": int(row["Year Level"]),
-        **base(row, group),
-        "current_year_rate_percent": percent(row["Current Year Attainment Rate"]),
-        "cumulative_rate_percent": percent(row["Cumulative Year Attainment Rate"]),
-        "attained_current_year": whole(row["Current Year Attainment"]),
-        "attained_cumulative": whole(row["Cumulative Year Attainment"]),
-        "students": whole(row[total]),
-        "students_counted": "students entered for 80 or more credits" if level_one else "students enrolled",
-    }
-    # All three counts refer to the same cohort. Keep suppressed cells unknown.
-    counts = [record[k] for k in ("attained_current_year", "attained_cumulative", "students") if record[k] is not None]
-    if counts and (min(counts) < 0 or counts != sorted(counts)):
-        raise ValueError("impossible attainment counts")
-    for period in ("Current", "Cumulative"):
-        name = f"{period} Year Attainment"
-        if row[name] and row[name + " Rate"] and record["students"] is not None:
-            # NZQA publishes proportions rounded to three decimal places.
-            if not record["students"] or abs(int(row[name]) / record["students"] - float(row[name + " Rate"])) > 0.000500001:
-                raise ValueError("rate inconsistent with count")
-    return record
-
-
 def cmd_attainment(args: argparse.Namespace) -> dict[str, Any]:
     group, wanted = group_of(args)
     level_one = args.level == "1"
     stem = ("Participation" if level_one else "Enrolment") + "-Qualification-Attainment-Statistics"
-    if args.level in REQUIREMENTS:
-        stem = "Level-1-Literacy-and-Numeracy-Attainment-Statistics"
-    qualification = (QUALIFICATIONS | REQUIREMENTS)[args.level]
     total = "Total Participant Count" if level_one else "Total Student Count"
     columns = ("Year Level", "Qualification", "Typical Level Flag", "Cumulative Year Attainment Rate", "Current Year Attainment Rate", "Cumulative Year Attainment", "Current Year Attainment", total)
     rows, about = load(stem, group, columns)
-    every, rows = rows, [row for row in rows if row["Qualification"] == qualification]
+    every, rows = rows, [row for row in rows if row["Qualification"] == QUALIFICATIONS[args.level]]
     if not rows:
-        raise SkillError(6, f"NZQA's file no longer has {qualification}")
+        raise SkillError(6, f"NZQA's file no longer has {QUALIFICATIONS[args.level]}")
     span = year_span(rows, args)
     kept, expected = filter_group(every, group, wanted)
-    rows = [row for row in kept if row["Qualification"] == qualification and (row["Year Level"] == str(args.year_level) if args.year_level else row["Typical Level Flag"] == "1")]
+    rows = [row for row in kept if row["Qualification"] == QUALIFICATIONS[args.level] and (row["Year Level"] == str(args.year_level) if args.year_level else row["Typical Level Flag"] == "1")]
     gaps = missing_years(rows, span, args, (*group_columns(group), "Year Level"), expected=expected)
     rows = keep_years(rows, span)
-    series = {}
-    for row in rows:
-        identity = base(row, group)
-        key = (identity["group"], row["Year Level"], identity["academic_year"])
-        series.setdefault(key, []).append(row)
-    records = []
-    for (name, level, year), copies in series.items():
-        label = f"{name}, Year {level}, {qualification} ({year})"
-        if any(other != copies[0] for other in copies[1:]):
-            gaps.append(f"INCOMPLETE: skipped {len(copies)} conflicting rows for {label}.")
-            continue
-        try:
-            records.append(attainment_record(copies[0], group, total, level_one))
-        except ValueError:
-            gaps.append(f"INCOMPLETE: skipped {len(copies)} unreadable or inconsistent row(s) for {label}.")
-    if rows and not records:
-        raise SkillError(6, " ".join(gaps))
+    records = [
+        {
+            "qualification": row["Qualification"],
+            "year_level": int(row["Year Level"]),
+            **base(row, group),
+            "current_year_rate_percent": percent(row["Current Year Attainment Rate"]),
+            "cumulative_rate_percent": percent(row["Cumulative Year Attainment Rate"]),
+            "attained_current_year": whole(row["Current Year Attainment"]),
+            "attained_cumulative": whole(row["Cumulative Year Attainment"]),
+            "students": whole(row[total]),
+            "students_counted": "students entered for 80 or more credits" if level_one else "students enrolled",
+        }
+        for row in rows
+    ]
     records.sort(key=lambda r: (r["group"], r["year_level"], r["academic_year"]))
     notes = ["current_year_rate: gained it that year. cumulative_rate: gained it by the end of that year. Say which one you quote"]
-    if args.level in REQUIREMENTS:
-        notes.append("These figures count domestic students meeting the named Level 1 requirement, including those who have yet to gain NCEA. They are not test pass rates.")
     if level_one:
         notes.append("Level 1 rates count only students entered for a full NCEA Level 1 programme (80 or more credits). Do not compare them with Levels 2 and 3, which count everyone enrolled")
     return envelope(records, about, args, group, [*gaps, *notes])
@@ -482,8 +445,8 @@ def build_parser() -> ArgumentParser:
         for name in GROUPS:
             p.add_argument(f"--{name}", metavar="NAME", help=f"one {name}, or 'all'")
 
-    p = sub.add_parser("attainment", help="NCEA Level 1-3, literacy, numeracy and University Entrance rates")
-    p.add_argument("--level", choices=sorted(QUALIFICATIONS | REQUIREMENTS), required=True, help="qualification or Level 1 requirement")
+    p = sub.add_parser("attainment", help="NCEA Level 1-3 and University Entrance rates")
+    p.add_argument("--level", choices=sorted(QUALIFICATIONS), required=True, help="1, 2, 3 or ue")
     p.add_argument("--year-level", type=int, choices=(11, 12, 13), help="school year (default: the usual one for the qualification)")
     groups(p)
     years(p)

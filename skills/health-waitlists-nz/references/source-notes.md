@@ -3,7 +3,7 @@
 - Primary source: https://static.info.content.health.nz/docs/publications/waitlist-detail-extract-q1-2026-27.xlsx
 - Licence page: https://www.healthnz.govt.nz/copyright (cited in the output, not requested by the skill)
 - Authentication: none
-- Last verified: 2026-12-23
+- Last verified: 2026-12-22
 
 File: `https://static.info.content.health.nz/docs/publications/waitlist-detail-extract-q{1-4}-{YYYY-YY}.xlsx`.
 Quarters follow the financial year: Q1 is July to September. Checked 22 December 2026: Q3 and Q4 2025-26 and

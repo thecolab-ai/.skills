@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 557,
+  "skill_count": 556,
   "skills": [
     "acc-injury-claims-nz",
     "act-air-quality",
@@ -207,7 +207,6 @@
     "gold-coast-swimming-water",
     "gtfs-nz",
     "gwrc-hilltop-nz",
-    "hamilton-found-dogs",
     "hamilton-library-fees",
     "hamilton-library-hours",
     "hastings-roadworks",

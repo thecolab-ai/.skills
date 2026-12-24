@@ -17,8 +17,6 @@ It deliberately does **not** cover aggregate WFF statistics; those are CKAN/data
 
 | Topic | Source |
 | --- | --- |
-| 2025–26 weekly amounts and minimum after-tax income | [IR271](https://www.ird.govt.nz/-/media/project/ir/home/documents/forms-and-guides/ir200---ir299/ir271/ir271-2026.pdf) |
-| Family Tax Credit annual amounts, abatement and Best Start before and after 1 April 2026 | [In-work tax credit information release, paragraphs 27–29](https://www.taxpolicy.ird.govt.nz/-/media/project/ir/tp/publications/2026/iwtc.pdf) |
 | WFF overview | <https://www.ird.govt.nz/working-for-families> |
 | Family Tax Credit | <https://www.ird.govt.nz/working-for-families/types/family-tax-credit> |
 | In-Work Tax Credit | <https://www.ird.govt.nz/working-for-families/types/in-work-tax-credit> |
@@ -31,7 +29,7 @@ It deliberately does **not** cover aggregate WFF statistics; those are CKAN/data
 
 - `tax_year` is the year ending 31 March. Example: tax year `2027` covers 1 April 2026 to 31 March 2027.
 - Amount fields are NZ dollars unless the field name says `rate`.
-- Weekly values reflect IRD's published weekly examples/tables. Weekly instalments are rounded down. Use the published annual figures separately.
+- Weekly values reflect IRD's published weekly examples/tables. Annual values may be source-published or weekly amounts multiplied/rounded as IRD presents them.
 - WFF abatement is modelled separately from each credit because the abatement can flow from Family Tax Credit to In-Work Tax Credit.
 - Best Start has its own threshold and abatement rate.
 - FamilyBoost is quarterly, not annual, and applies to eligible ECE fees after excluding donations/subsidies such as MSD Childcare Subsidy.
@@ -46,7 +44,7 @@ IRD pages are public HTML, not a stable machine-readable API. Direct HTTP can wo
 
 ## Maintenance checklist
 
-Update the snapshot timestamp only after checking both tax years and FamilyBoost. Re-check this skill after Budget announcements, 1 April annual updates, or IRD FamilyBoost policy changes:
+Re-check this skill after Budget announcements, 1 April annual updates, or IRD FamilyBoost policy changes:
 
 - Family Tax Credit eldest/other-child annual and weekly amounts.
 - In-Work Tax Credit first-three-child amount, extra-child amount, and temporary-policy notes.
