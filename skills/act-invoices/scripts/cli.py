@@ -130,9 +130,7 @@ def run(argv):
         if not re.fullmatch("[0-9]+", count["total"]):
             raise ValueError("invalid match count")
         total = int(count["total"])
-        if not total:
-            raise InvalidInput("No matching published payments. Spending unknown.")
-        if args.offset >= total:
+        if args.offset and args.offset >= total:
             raise InvalidInput(f"Offset outside {total} matching payments")
         url = API + "?" + urlencode({"$select": "*, :id as row_id", "$where": where,
                                     "$order": "payment_date DESC,:id", "$limit": args.limit, "$offset": args.offset})
@@ -147,6 +145,8 @@ def run(argv):
         meta = provenance(url, OWNER, licence="CC BY 4.0")
         meta.update(dates, register=SOURCE, currency="AUD", total=total, returned=len(rows), offset=args.offset,
                     next_offset=end if end < total else None, paging_finished=end == total)
+        if not rows:
+            meta["warning"] += " No matching payments listed. Spending unknown."
         return result_envelope(rows, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), meta)

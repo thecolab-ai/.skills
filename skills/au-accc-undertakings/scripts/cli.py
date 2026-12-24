@@ -88,6 +88,7 @@ def card(article):
 
 
 def search(main, args):
+    main = re.sub(r"<!--.*?-->", "", main, flags=re.S)
     echo, = re.findall(r'<input [^>]*name="query" value="([^"]*)"', main)
     for name, value in FILTERS.items():
         if main.count(f'name="{name}" value="{value}"') != 1:
@@ -95,7 +96,13 @@ def search(main, args):
     if html.unescape(echo) != (args.query or ""):
         raise ValueError("query was not applied")
     cards = re.findall(r'<article class="accc-card\b.*?</article>', main, re.S)
-    if not cards and "No public registers found." in plain(main):
+    empty = re.findall(r'<(?:div|p) class="view-empty">\s*(?:<p>)?\s*No public registers found\.'
+                       r'\s*(?:</p>)?\s*</(?:div|p)>', main)
+    if empty:
+        counts = re.findall(r'class="accc-search-performance">([^<]+)<', main)
+        if (len(empty) != 1 or "<article" in main or "accc-card__title" in main or "page-link" in main
+                or (counts != ["0 results, showing 0 to 0"] and "accc-search-performance" in main)):
+            raise ValueError("conflicting register result count")
         if args.page != 1:
             raise InvalidInput("Page outside matching register results")
         return [], 0, 1
@@ -207,7 +214,7 @@ def main(argv):
     else:
         meta = data["meta"]
         print(f"{CREDIT} · page {meta['page']}/{meta['pages']} · {meta['returned']} of {meta['total']} entries")
-        print(WARNING)
+        print(meta["warning"])
         for row in data["results"]:
             print(f"{row['title']} · {row['undertaking_date'] or 'date unknown'} · {row['entry_url']}")
             if "section" in row:

@@ -8,8 +8,8 @@ from unittest.mock import patch
 import cli
 
 
-def offline(rows, *args, count=None, year=2026):
-    stamp = "2026-12-01T00:00:00.000"
+def offline(rows, *args, count=None, year=2026, dated_empty=False):
+    stamp = "2026-12-01T00:00:00.000" if rows or dated_empty else None
     summary = dict(records=str(len(rows) if count is None else count), first_day=stamp, last_day=stamp)
     with patch.object(cli, "fetch", side_effect=[[summary], rows]), patch.object(cli.time, "sleep"), \
             patch.object(cli, "datetime", wraps=datetime) as clock:
@@ -37,6 +37,7 @@ def check_fixtures():
     assert offline(rows[:-1], count=len(rows))["error"]["code"] == 6
     empty = offline([])
     assert empty["results"] == [] and empty["meta"]["published_subtotal"] is None
+    assert offline([], dated_empty=True)["error"]["code"] == 6
     for invalid in [[rows[0]] * 20001, [dict(r, count="0") for r in rows]]:
         assert offline(invalid)["error"]["code"] == 6
     for damage in (dict(count="10"), dict(model="\ufffd"), dict(suburb=""), dict(data_as_at="")):

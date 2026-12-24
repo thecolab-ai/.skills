@@ -66,9 +66,16 @@ def fixtures():
 
     for args in (["--entry", "../"], ["--query", "  "], ["--page", "0"], ["--entry", JOINT, "--page", "1"]):
         assert run(args=args)["error"]["code"] == 2
-    empty = samples["search"].split("<article")[0] + "No public registers found.</main></html>"
+    prefix = samples["search"].split("<article")[0]
+    marker = '<div class="view-empty"><p>No public registers found.</p></div>'
+    for invalid in (prefix + marker, prefix.split('<div class="accc-search-performance">')[0] + "<!--" + marker + "-->"):
+        assert run(page=invalid + "</main></html>")["error"]["code"] == 6
+    empty = prefix.replace("1 result, showing 1 to 1", "0 results, showing 0 to 0") + marker + "</main></html>"
     data = run(page=empty)
     assert "error" not in data and data["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=data):
+        assert_empty_text(cli.main, [], "Current legal status is unknown")
     assert run(page=cli.nzfetch.Blocked("403"))["error"]["code"] == 4
     assert run(page=cli.nzfetch.FetchError("timeout"))["error"]["code"] == 5
     error = run(page=cli.nzfetch.RateLimited("HTTP 429", retry_after="45"))["error"]

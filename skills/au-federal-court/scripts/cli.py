@@ -60,8 +60,13 @@ def parse(body, now):
             or feed.findtext("channel/title") != "Judgments RSS"):
         raise ValueError("Unexpected Court feed")
     channel = feed.find("channel")
-    if any(link.get("rel") == "next" for link in channel):
-        raise ValueError("Unexpected additional RSS page")
+    channel_fields = {
+        "title", "link", "description", "language", "copyright", "managingEditor", "webMaster",
+        "pubDate", "lastBuildDate", "category", "generator", "docs", "cloud", "ttl", "image",
+        "rating", "textInput", "skipHours", "skipDays", "item", "{http://www.w3.org/2005/Atom}link",
+    }
+    if (len(feed) != 1 or any(node.tag not in channel_fields or node.get("rel") == "next" for node in channel)):
+        raise ValueError("Unexpected RSS element or additional page")
     rows = []
     seen = set()
     for item in channel.findall("item"):
@@ -167,7 +172,9 @@ def main(argv):
     else:
         m = data["meta"]
         print(f"{OWNER} | {URL} | retrieved {m['retrieved_at']}")
-        print(f"{m['total']} feed entries, {m['oldest_publication']} to {m['latest_data']}")
+        print(f"{m['total']} feed entries")
+        if m["total"]:
+            print(f"{m['oldest_publication']} to {m['latest_data']}")
         print(f"{m['returned']} of {m['matched']} matches from offset {m['offset']}, "
               f"next offset {m['next_offset'] or 'none'}. {m['note']}")
         for r in data["results"]:

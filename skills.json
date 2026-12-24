@@ -12235,7 +12235,8 @@
       "skill_type": "html-readonly",
       "pack": "nz-public-data",
       "allowed_domains": [
-        "pastvtr.elections.nsw.gov.au"
+        "pastvtr.elections.nsw.gov.au",
+        "elections.nsw.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",

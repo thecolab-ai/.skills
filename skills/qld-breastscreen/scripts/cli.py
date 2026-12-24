@@ -59,7 +59,7 @@ def parse(page, origin, number):
     html = re.sub("<!--.*?-->", "", page, flags=re.S)
     # Empty searches and pages past the end omit all three count spans.
     if re.search(r"""<div class="qhealth__search-result-count">\s*<h2>No results for 'Queensland'</h2>""", html):
-        if re.search(r'id="search-(?:page-start|page-end|total-matching)"|qhealth__service-list_(?:item|title)"', html):
+        if re.search(r'id="search-(?:page-start|page-end|total-matching)"|qhealth__service-list_(?:item|title|address|dates)"', html):
             raise ValueError("Conflicting finder results")
         if number != 1:
             raise Invalid("No matching page. Site availability unknown.")
@@ -69,8 +69,11 @@ def parse(page, origin, number):
         value, = re.findall(r'<span id="search-' + field + r'">([0-9]+)</span>', html)
         counts.append(int(value))
     start, end, total = counts
-    if total == start == end == 0 and number == 1 and "qhealth__service-list_item" not in html:
-        return [], 0, 0
+    if not total:
+        if start or end or re.search(r"qhealth__service-list_(?:item|title|address|dates)", html):
+            raise ValueError("Conflicting finder results")
+        if number == 1:
+            return [], 0, 0
     if not total or (number - 1) * SIZE >= total:
         raise Invalid("No matching page. Site availability unknown.")
     if start != (number - 1) * SIZE + 1 or end != min(number * SIZE, total):
@@ -136,7 +139,7 @@ def main(argv):
     else:
         print(NOTICE, meta["source_url"], "retrieved", meta["retrieved_at"])
         print("Page", meta["page"], meta["returned"], "of", meta["total"], "next", meta["next_page"])
-        print(NOTE)
+        print(meta["warning"])
         for row in result["results"]:
             print(row["site"], *row["address_lines"], row["visit_text"] or "No visit dates shown",
                   row["url"], sep=" | ")

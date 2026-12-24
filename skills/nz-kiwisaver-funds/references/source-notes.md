@@ -14,7 +14,7 @@ The CLI checks row counts, next and previous pages, identifiers and tags.
 The KiwiSaver tag is required. The category can be absent on both cards
 and fund pages. Unreadable cards are listed by position and ID when
 available. A page with no readable cards fails.
-No match or a page outside the result set is an error.
+A verified empty search exits 0 and reports that current coverage is unknown. A page outside the result set is an error.
 
 The individual fund page gives dated five-year figures. Use the fund's
 accessible chart descriptions and cross-check duplicate summaries. Match

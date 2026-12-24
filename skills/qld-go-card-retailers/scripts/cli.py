@@ -114,7 +114,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(f"{OWNER} | retrieved {meta['retrieved_at']} | {meta['source_url']}")
-        print(f"{meta['returned']} listed for {meta['service']} | {WARNING}")
+        print(f"{meta['returned']} listed for {meta['service']} | {meta['warning']}")
         for row in data["results"]:
             print(row["name"], row["address"], row["service_product"], sep=" | ")
     return data.get("error", {}).get("code", 0)

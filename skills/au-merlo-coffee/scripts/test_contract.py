@@ -5,6 +5,8 @@ import json
 import subprocess
 import sys
 
+from unittest.mock import patch
+
 import cli
 from smoke_test import sample, fixtures, PAGE, ROOT, END
 from contract_test import run_contract_test
@@ -19,6 +21,9 @@ def tests():
     empty = sample(pages=[END])
     assert "error" not in empty and empty["results"] == []
     assert "No coffee products listed" in empty["meta"]["note"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "Availability is unknown")
     for pages in (({},), (PAGE, PAGE), (PAGE, None), (PAGE, {"products": [], "error": "down"})):
         assert sample(pages=pages)["error"]["code"] == 6
     other = deepcopy(PAGE)

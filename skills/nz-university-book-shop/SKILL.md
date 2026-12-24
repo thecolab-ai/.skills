@@ -50,7 +50,7 @@ python3 scripts/cli.py book 18422 --json
   When `count_mismatch` is true, report the discrepancy between `card_count`
   and the footer range, plus any skipped entries. Never treat a partial
   result as exhaustive.
-- Invalid input or no match exits 2, access limits 4, connection problems
+- A verified empty first search page exits 0 and leaves stock unknown. Invalid input, a missing product ID or an out-of-range page exits 2, access limits 4, connection problems
   5 and unreadable responses 6.
 
 The [terms](https://www.unibooks.co.nz/terms) state that prices are NZD,

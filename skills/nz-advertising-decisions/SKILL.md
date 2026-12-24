@@ -50,7 +50,8 @@ python3 scripts/cli.py --keyword television --page 2 --json
   Multi-page results are partial. The index can shift between requests.
   Include the search URL and UTC retrieval time. The index update date and
   freshness are unknown. Dates within listings are NZ calendar dates.
-- Exit 2 means invalid input or no results on the page, 4 blocked or limited,
+- A verified empty first page exits 0 and reports that no decisions are listed.
+  Exit 2 means invalid input or a page outside the results, 4 blocked or limited,
   5 unavailable and 6 incomplete or inconsistent source. Stop on a block.
 
 Copyright Advertising Standards Authority. No open licence or commercial

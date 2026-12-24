@@ -119,7 +119,7 @@ def main(argv=None):
             print(json.dumps(result_envelope(rows, meta), ensure_ascii=False))
         else:
             print(OWNER, f"{len(rows)} of {listed} visits", "Queensland (AEST)", sep=" | ")
-            print(NOTE)
+            print(meta["warning"])
             for row in rows:
                 print(row["town"], row["start_day"], "to", row["end_day"], row["year"] or "(year unknown)")
             print(URL, "retrieved", meta["retrieved_at"])

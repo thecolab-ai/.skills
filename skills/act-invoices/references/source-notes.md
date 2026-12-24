@@ -27,7 +27,7 @@ later. Some contract numbers and payment amounts are missing. Agency codes
 and the contract column are returned as supplied. See the register
 description for agency names and legacy codes.
 
-Invalid filters, offsets and no matches exit 2. Blocks and throttling exit 4,
+A verified zero-match first page exits 0 and leaves spending unknown. Invalid filters and offsets exit 2. Blocks and throttling exit 4,
 network failures 5 and unexpected results 6. The offline fixture
 trims metadata and three corporate rows from ACT Government under CC BY 4.0.
 

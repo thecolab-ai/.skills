@@ -36,8 +36,13 @@ def check_index():
 
     with patch.object(cli, "datetime", Clock):
         import re
-        empty = invoke([], re.sub(r"<item>.*?</item>", "", sample, flags=re.S))
+        empty_feed = re.sub(r"<item>.*?</item>", "", sample, flags=re.S)
+        empty = invoke([], empty_feed)
         assert empty["results"] == [] and "No judgments listed" in empty["meta"]["note"]
+        from contract_test import assert_empty_text
+        with patch.object(cli.nzfetch, "fetch_text", return_value=empty_feed):
+            assert_empty_text(cli.main, [], "No judgments listed")
+        invoke([], sample.replace("<item>", "<entry>").replace("</item>", "</entry>"), expected=6)
         assert "14 days" in invoke(["--search", "Sübject"], sample.replace("Dec", "Jan"))["meta"]["note"]
         latest = invoke(["--limit", "1"], sample)
         assert latest["meta"]["next_offset"] == 1 and not latest["meta"]["paging_complete"]

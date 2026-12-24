@@ -36,6 +36,13 @@ def check_fixtures():
                     html.replace('page-start">11', 'page-start">1')):
             fetch.return_value = bad
             assert cli.run(args)["error"]["code"] == 6
+        fetch.return_value = html.replace('page-start">11', 'page-start">0').replace(
+            'page-end">11', 'page-end">0').replace('total-matching">11', 'total-matching">0').replace(
+            'service-list_item', 'renamed_item')
+        assert cli.run([args[0]])["error"]["code"] == 6
+        from contract_test import assert_empty_text
+        fetch.return_value = empty
+        assert_empty_text(cli.main, [args[0]], "Site availability is unknown")
         fetch.side_effect = cli.nzfetch.RateLimited("429", retry_after="60")
         assert cli.run(args)["error"]["retry_after"] == "60"
         fetch.side_effect = cli.nzfetch.Blocked("403")

@@ -190,7 +190,7 @@ def main(argv):
             print(data["error"]["message"], file=sys.stderr)
         else:
             print("Page", m["page"], "| returned", m["returned"], "of", m["total"], "| next", m["next_page"])
-            print(NOTICE)
+            print(m.get("note", NOTICE))
             for row in data["results"]:
                 print(row["title"], row["brand"], row["location"] or "unknown location",
                       row["price_display"], row["gst"], row["listing_url"], sep=" | ")

@@ -71,9 +71,19 @@ def fixtures():
                      ("views-row", "other"), ("Acquisition status", "State")):
         error = run(sample.replace(old, new))
         assert error["error"]["code"] == 6 and error["results"] == []
-    empty = sample.split('<div class="view-content">')[0] + "Couldn't find any matches.<footer></footer>"
+    prefix = sample.split('<div class="view-content">')[0]
+    marker = """<div class="view-empty"><p>Couldn't find any matches.</p></div>"""
+    empty = prefix + marker + "<footer></footer>"
+    for invalid in (prefix + "1 result" + marker + "<footer></footer>",
+                    prefix + "<!--" + marker + "--><footer></footer>",
+                    prefix + "<footer>" + marker + "</footer>",
+                    empty.removesuffix("</footer>")):
+        assert run(invalid)["error"]["code"] == 6
     data = run(empty)
     assert "error" not in data and data["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=data):
+        assert_empty_text(cli.main, ["--title", "Woolworths"], "No acquisitions listed for this search")
     for args in (["--case", "1234"], ["--page", "0"], ["--title", " "], ["--bad"]):
         assert run(args=args)["error"]["code"] == 2
     print("[PASS] fixture invalid query, unknown title and changed page")

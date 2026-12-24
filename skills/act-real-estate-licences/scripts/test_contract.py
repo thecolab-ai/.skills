@@ -48,7 +48,8 @@ def main():
     assert len(data["results"]) == 2 and "licence_class" not in data["results"][0]
     for date in ("", "01/07/222", "01/072025", "31/02/2025", "01/01/2029"):
         assert invoke(0, [dict(SAMPLE[0], date_of_issue=date)])["results"][0]["issue_date"] is None
-    invoke(2, total="0")
+    assert "Registration unknown" in invoke(0, rows=[], total="0")["meta"]["warning"]
+    invoke(6, total="0")
     invoke(2, args=("12345",))
     invoke(2, args=("18400161", "--register", "sales"))
     invoke(6, total="2")

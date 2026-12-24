@@ -38,13 +38,17 @@ def check_cli():
     assert run([back], 0)["results"][0]["availability"] == "available-on-backorder"
     sale = dict(SAMPLE, on_sale=True, prices=dict(SAMPLE["prices"], regular_price="2500"))
     assert run([sale], 0)["results"][0]["regular_nzd"] == "25.00"
-    run([], 2)
+    assert "Stock unknown" in run([], 0)["meta"]["note"]
+    run([], 2, "--page", "2")
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_json", return_value=[]):
+        assert_empty_text(cli.main, ["search", "sample"], "Stock unknown")
     run([], 2, "--page", "0")
     run([SAMPLE, SAMPLE], 6)
     assert run([SAMPLE], 0)["results"][0]["sku"] is None
     item = dict(SAMPLE, sku="AB123")
     for result, code in (([item], 0), ([SAMPLE], 6), ([dict(item, sku="ab12")], 6),
-                         ([item, dict(item, id=102)], 6), ([], 2)):
+                         ([item, dict(item, id=102)], 6), ([], 0)):
         with patch.object(cli.nzfetch, "fetch_json", return_value=result) as fetch:
             data = cli.lookup(["sku", "AB123"])
             assert "sku=AB123&" in fetch.call_args.args[0]

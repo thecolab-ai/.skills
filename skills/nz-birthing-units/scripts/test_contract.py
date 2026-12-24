@@ -28,6 +28,9 @@ def check():
     page = re.sub(r"<a .*?</a>", "", BODY).replace("2<!--", "0<!--")
     empty = invoke(0, ["--region", "Northland"], body=page)
     assert empty["results"] == [] and "No facilities listed" in empty["meta"]["notice"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=empty):
+        assert_empty_text(cli.main, [], "Current maternity service availability is unknown")
     fixture()
     args = ["--region", "Nōrthland"]
     result = invoke(0, args)

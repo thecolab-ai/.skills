@@ -146,7 +146,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(f"{OWNER} | page date {meta['latest_data']} | retrieved {meta['retrieved_at']} | {URL}")
-        print(f"{meta['returned']} of {meta['total']} sites | {NOTE}")
+        print(f"{meta['returned']} of {meta['total']} sites | {meta['warning']}")
         if meta["page_over_year_old"]:
             print("Page date more than one year old")
         for r in data["results"]:

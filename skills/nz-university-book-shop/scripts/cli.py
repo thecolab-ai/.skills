@@ -69,15 +69,17 @@ def book(body, ident):
 
 
 def search(body, query, page):
+    body = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", body, flags=re.I | re.S)
     heading = clean(one(r"<h1>(.*?)</h1>", body))
     if heading != "Search - " + query:
         raise ValueError("Unexpected search heading")
     blocks = body.split('<div class="product-thumb">')[1:]
-    if not blocks and "There is no product that matches the search criteria." in body:
+    empty = re.search(r"<p\b[^>]*>\s*There is no product that matches the search criteria\.\s*</p>", body)
+    if empty:
+        if blocks or re.search(r"product-thumb|product_id=|Showing [0-9]+ to [0-9]+ of [1-9][0-9]*", body):
+            raise ValueError("Search count or cards disagree with empty notice")
         if page > 1:
             raise Invalid(f"No matches on page {page}")
-        if re.search(r"Showing [0-9]+ to [0-9]+ of [1-9][0-9]*", body):
-            raise ValueError("Search count disagrees with empty notice")
         return [], dict(total=0, page=1, pages=0, first=0, last=0, next_page=None,
                         count_mismatch=False, card_count=0, paging_complete=True, skipped=[])
     first, last, total, pages = map(int, one(r"Showing (\d+) to (\d+) of (\d+) \((\d+) Pages\)", body))

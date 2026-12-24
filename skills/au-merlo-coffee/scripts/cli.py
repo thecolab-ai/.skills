@@ -181,7 +181,7 @@ def main(argv):
     else:
         print("Merlo Coffee", URL, "retrieved", m["retrieved_at"])
         print(m["returned"], "of", m["total"] if m["total"] is not None else "unknown", "variants across", m["pages"], "data pages. Paging complete.")
-        print(NOTE)
+        print(m["note"])
         if m["partial"]:
             print("Partial. Check", *m["incomplete_products"], *m["skipped"])
         for r in data["results"]:

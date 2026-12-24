@@ -96,7 +96,7 @@ def listings(page, region, course, choices, meta):
     if not re.fullmatch(r"\$\d+\.\d\d", fee):
         raise ValueError("Unrecognised cost")
     duration = one("<strong>Duration:</strong>(.*?)</li>", header)
-    if (len(blocks) != page.count("<table") or len(blocks) != page.count("</table>")
+    if (not blocks or len(blocks) != page.count("<table") or len(blocks) != page.count("</table>")
             or re.search(r'[?&]page=|rel="next"', page)):
         raise ValueError("Unexpected tables or pagination")
     rows = []
@@ -141,6 +141,7 @@ def run(argv):
                 raise Invalid("Use --options or supply --region and --course codes")
             url += "?" + urlencode(dict(course=args.course, region=args.region))
         page = nzfetch.fetch_text(url, allowed_hosts=[HOST], max_bytes=3000000, timeout=16)
+        page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
         meta = provenance(url, OWNER)
         rows = options(page)
         if args.options:
@@ -168,6 +169,7 @@ def main(argv):
     else:
         if "course" in meta:
             print(meta["course"], meta["region"], "NZD", meta["cost_nzd"], meta["duration"], meta["timezone"])
+        print(meta["notice"])
         for row in data["results"]:
             if "code" in row:
                 print(row["kind"], row["code"], row["label"], sep=" | ")

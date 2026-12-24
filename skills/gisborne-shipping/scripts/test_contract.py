@@ -33,6 +33,9 @@ def check_fixture():
     code, empty = invoke(empty_page, "cruise")
     assert code == 0 and empty["results"] == []
     assert any("No vessels listed" in warning for warning in empty["meta"]["warnings"])
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
+        assert_empty_text(cli.main, ["cruise"], "No vessels listed")
     code, data = invoke(PAGE, "cruise")
     meta = data["meta"]
     assert code == 0 and meta["partial"] and meta["total"] == 2 and meta["paging_complete"]

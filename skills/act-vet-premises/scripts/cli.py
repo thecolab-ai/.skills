@@ -59,7 +59,12 @@ def metadata(view, now):
     columns = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     counts = {key: int(columns[key]["non_null"]) for key in FIELDS}
     size = counts["reg_no"]
-    if not 0 <= size <= 500 or any(counts[key] != size for key in REQUIRED):
+    if (not 0 <= size <= 500
+            or any(counts[key] != size for key in REQUIRED)
+            or any(not 0 <= count <= size
+                   or (("null" in columns[key] or size == 0)
+                       and count + int(columns[key]["null"]) != size)
+                   for key, count in counts.items())):
         raise ValueError("Missing or unexpected row count")
     return updated, counts
 

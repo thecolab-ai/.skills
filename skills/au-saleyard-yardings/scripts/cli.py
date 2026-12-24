@@ -194,8 +194,11 @@ def main(argv):
         print(doc["error"]["message"], m["source_url"], m.get("skipped", ""), file=sys.stderr)
     else:
         print(CREDIT, NOTE, sep="\n")
-        print(m["category"], m["start"], "to", m["end"], "latest match", m["latest_data"],
-              "OVER SEVEN DAYS OLD" if m["older_than_seven_days"] else "")
+        print(m["category"], m["start"], "to", m["end"])
+        if m["returned"]:
+            print("Latest match", m["latest_data"], "OVER SEVEN DAYS OLD" if m["older_than_seven_days"] else "")
+        if "note" in m:
+            print(m["note"])
         print(m["returned"], "matches in", m["total"], "source rows across", m["pages"], "page(s)")
         if m["partial"]:
             print("Partial. Skipped", m["skipped_count"], m["skipped"], m["directory_issues"])

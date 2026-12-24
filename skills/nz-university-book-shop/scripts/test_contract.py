@@ -59,9 +59,11 @@ def checks():
     run(6, book, BOOK.replace("NZD", "AUD"))
     run(2, ["book", "../cart"], BOOK)
     run(2, ["search", " "], PAGE)
-    empty = "<h1>Search - A &amp; B</h1>There is no product that matches the search criteria.</html>"
+    empty = "<h1>Search - A &amp; B</h1><p>There is no product that matches the search criteria.</p></html>"
     doc = run(0, search, empty)
     assert doc["results"] == [] and doc["meta"]["total"] == 0
+    run(6, search, empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"))
+    run(6, search, empty.replace("</html>", "Showing 1 to 1 of 1 (1 Pages)</html>"))
     second = PAGE.replace("1 to 2 of 2 (1 Pages)", "16 to 17 of 17 (2 Pages)")
     assert run(0, search + ["--page", "2"], second)["meta"]["last"] == 17
     run(6, search, second)

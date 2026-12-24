@@ -168,7 +168,8 @@ def main(argv=None):
     else:
         print(info["heading"], f"{len(rows)} of {len(items)} rows", "Last updated " + info["latest_data"],
               *info["warnings"], sep="\n")
-        print(" | ".join(rows[0]))
+        if rows:
+            print(" | ".join(rows[0]))
         for row in rows:
             print(" | ".join(v or "unknown" for v in row.values()))
         print(LICENCE, SOURCE_URL, "Retrieved " + meta["retrieved_at"], sep="\n")

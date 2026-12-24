@@ -176,7 +176,7 @@ def main(argv):
     elif "error" in doc:
         print(doc["error"]["message"], m["source_url"], file=sys.stderr)
     else:
-        print(m["source_url"], "retrieved", m["retrieved_at"], NOTE)
+        print(m["source_url"], "retrieved", m["retrieved_at"], m["note"])
         print(m["returned"], "of", m["verified_variants"], "verified variants across", m["total_products"],
               "listed products. Collection paging complete.")
         if m["partial"]:

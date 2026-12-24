@@ -51,6 +51,9 @@ def exercise_fixtures():
     for bad in ([], [rows[0][:-1], *rows[1:]], rows + rows[-1:], rows[:-1] + [rows[-1][:-1] + [""]]):
         run(6, sample=bad)
     run(6, directory=dict(sites, total=4))
+    empty = run(0, ["sites"], directory=dict(sites, total=0, records=[]))
+    assert empty["results"] == [] and "Traffic coverage is unknown" in empty["meta"]["warning"]
+    run(6, ["sites"], directory=dict(sites, total=1, records=[]))
     run(6, corrupt=True)
 
     run(4, error=cli.nzfetch.Blocked("403"))

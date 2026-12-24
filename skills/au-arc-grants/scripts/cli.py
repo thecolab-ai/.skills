@@ -142,7 +142,7 @@ def main(argv):
     elif "error" in result:
         print(result["error"]["message"], file=sys.stderr)
     else:
-        print(f"{OWNER} • {meta['source_url']} • retrieved {meta['retrieved_at']}\n{NOTICE}")
+        print(f"{OWNER} • {meta['source_url']} • retrieved {meta['retrieved_at']}\n{meta['notice']}")
         if "page" in meta:
             print(f"{meta['returned']} of {meta['total']}, page {meta['page']} of {meta['pages']}. "
                   "Use --code to check current funding.")

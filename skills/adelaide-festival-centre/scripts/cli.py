@@ -61,15 +61,22 @@ def card(block):
 
 
 def search(page, keyword, number):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
     echoes = re.findall(r'<input[^>]*name="keywords"\s+value="([^"]*)"', page)
     if not echoes or any(html.unescape(value) != keyword for value in echoes):
         raise ValueError("Search not confirmed by website")
     cards = re.findall(r"<article\b.*?</article>", page, re.S)
-    if not cards and "<article" not in page and "No results were found" in page:
+    counts = re.findall(r"Showing (\d+) – (\d+) of (\d+) results", clean(page))
+    empty = re.findall(r"<(p|div)\b[^>]*>\s*No results were found\.?\s*</\1>", page)
+    if empty:
+        if (len(empty) != 1 or "<article" in page or "card__heading" in page
+                or counts not in ([], [("0", "0", "0")]) or 'aria-label="Next"' in page):
+            raise ValueError("Conflicting show results")
         if number != 1:
             raise Invalid("No matching shows on this page")
         return [], dict(total=0, page=number, next_page=None, paging_complete=True)
-    first, last, total = map(int, one(r"Showing (\d+) – (\d+) of (\d+) results", clean(page)))
+    (count,) = counts
+    first, last, total = map(int, count)
     more = last < total
     if (first != (number - 1) * SIZE + 1 or last != min(number * SIZE, total)
             or not cards or last - first + 1 != len(cards) or page.count("<article") != len(cards)
@@ -174,7 +181,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(OWNER, m["source_url"], "retrieved", m["retrieved_at"], ZONE)
-        print(m["licence"], NOTE, m.get("warning", ""))
+        print(m["licence"], m["notice"], m.get("warning", ""))
         print(m["returned"], "of", m["total"], "| next page", m.get("next_page") or "none")
         for r in data["results"]:
             if "start" in r:

@@ -43,6 +43,9 @@ def fixtures():
 def hostile():
     empty = read(payload=dict(DATA, Transactions=DATA["Transactions"][:0]))
     assert "error" not in empty and empty["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_json", return_value=dict(DATA, Transactions=[])):
+        assert_empty_text(cli.main, [], "Current transaction status is unknown")
     for payload in ({}, None, dict(DATA, next="page2"),
                     dict(DATA, Transactions=[{"ID": 3}]), dict(DATA, TransactionTypes=[None])):
         assert read(payload=payload)["error"]["code"] == 6

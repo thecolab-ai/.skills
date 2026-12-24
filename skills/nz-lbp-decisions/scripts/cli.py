@@ -77,14 +77,20 @@ def decision(card, number):
 
 
 def parse(page, number):
+    page = re.sub(r"<!--.*?-->|<(script|style|template)\b[^>]*>.*?</\1>", "", page, flags=re.I | re.S)
     if (page.count("</html>") != 1 or "<h1>Past complaint decisions</h1>" not in page
             or re.findall(r'<input type="search" name="q" value="([^"]*)"', page) != [number]):
         raise ValueError("Incomplete response or search was not applied.")
     counts = re.findall(r'Displaying <span class="js-listing-numshowing">(\d+)</span> of (\d+) results', page)
     cards = re.findall(r'<article class="listing-item processlist-item"[^>]*>(.*?)</article>', page, re.S)
-    if not counts:
-        if "There are no results that match your search" in page and not cards and page.count('class="process-title"') == 0:
-            return []
+    empty = re.findall(r"<p\b[^>]*>\s*There are no results that match your search\.?\s*</p>", page)
+    if empty:
+        if (len(empty) != 1 or counts not in ([], [("0", "0")])
+                or (not counts and "js-listing-numshowing" in page)
+                or re.search(r"processlist-item|process-title", page)):
+            raise ValueError("Conflicting complaint search results.")
+        return []
+    if not counts or not cards:
         raise ValueError("No verifiable matches for this complaint number.")
     (shown, total), = counts
     if (len(cards) != int(total) or shown != total
@@ -140,7 +146,7 @@ def main(argv):
     else:
         meta = out["meta"]
         print(f"{OWNER} | © Crown copyright | {meta['source_url']} | retrieved {meta['retrieved_at']}")
-        print(meta["total"], "index entries.", NOTE)
+        print(meta["total"], "index entries.", meta["note"])
         for row in out["results"]:
             print(row["complaint"], row["citation"], row["decision_date"], row["stage"] or "Stage unspecified")
             for key in ("licence_classes", "grounds", "penalties"):

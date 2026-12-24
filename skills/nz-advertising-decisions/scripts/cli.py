@@ -82,6 +82,7 @@ def decision(article):
 def parse(body, keyword, page):
     if "</html>" not in body or "\ufffd" in body:
         raise ValueError("Incomplete ASA search page")
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
     echo = re.findall(r'"values":(\[(?:"(?:[^"\\]|\\.)*")?\]),"uid":\d+,"urlName":"s"', body)
     if len(echo) != 1 or json.loads(echo[0]) != ([keyword] if keyword else []):
         raise ValueError("The search did not confirm the requested keyword")
@@ -91,8 +92,12 @@ def parse(body, keyword, page):
     current, pages, size, total = map(int, stats[0])
     if size != 20 or current != page or pages != (total + size - 1) // size:
         raise ValueError("Inconsistent ASA search page or totals")
+    body = re.sub(r"<(script|style|template)\b[^>]*>.*?</\1>", "", body, flags=re.I | re.S)
     cards = re.findall(r'<article class="search-filter-result [^"]* type-decision [^"]*">(.*?)</article>', body, re.S)
-    if page == 1 and not total and "<article " not in body and "No results found." in body:
+    empty = re.search(r"<(p|div)\b[^>]*>\s*No results found\.\s*</\1>", body)
+    if empty:
+        if page != 1 or total or re.search(r"<article\b|search-filter-result|type-decision", body):
+            raise ValueError("Conflicting ASA search results")
         return [], 0, 0
     if page > pages or len(cards) != min(size, total - size * (page - 1)) or len(cards) != body.count("<article "):
         raise ValueError("Incomplete ASA decision listing")
@@ -149,7 +154,7 @@ def main(argv):
         print(meta["source_url"])
         coverage = "complete" if meta["paging_complete"] else "partial"
         print(f"Page {meta['page']}/{meta['pages']} | {meta['returned']} of {meta['total']} | {coverage}")
-        print(NOTE)
+        print(meta["note"])
         for row in result["results"]:
             print(row["title"], "| Advertiser", row["advertiser"] or "unknown")
             competitor = row["competitor_complaint_number"]

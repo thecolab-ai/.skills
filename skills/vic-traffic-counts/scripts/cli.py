@@ -66,8 +66,8 @@ def directory(info, today):
     data = fetch(SITES)
     records = data["records"]
     if (data["resource_id"] != SITES_ID or data["total_was_estimated"] is not False
-            or type(data["total"]) is not int or not records or len(records) != data["total"]):
-        raise ValueError("empty or incomplete site list")
+            or type(data["total"]) is not int or not isinstance(records, list) or len(records) != data["total"]):
+        raise ValueError("incomplete site list")
     sites = {}
     for row in records:
         site, name = row["site"], row["site_description"]
@@ -160,7 +160,7 @@ def lookup(args):
     if args.command == "sites":
         query = plain(args.search) if args.search is not None else None
         rows = [v for k, v in sites.items() if query is None or (args.search or "").strip() == k or query in plain(v["description"])]
-        if not rows or query == "":
+        if (sites and not rows) or query == "":
             raise Invalid("give a listed site ID or part of a description")
         meta = provenance(SITES, OWNER, licence="CC BY 4.0", latest_data=stamp)
     else:
@@ -171,6 +171,8 @@ def lookup(args):
         meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=selected)
         meta.update(**sites[args.site], archive_updated=updated, site_source=SITES, site_updated=stamp)
     meta.update(total=len(rows), listed_sites=len(sites), paging_complete=True, partial=True, warning=WARNING)
+    if not sites:
+        meta["warning"] += " No sites listed in the directory. Traffic coverage is unknown."
     if (today - date.fromisoformat(stamp)).days > 180:
         meta["warning"] += " Site directory over 180 days old."
     if args.command == "counts" and not day and (today - date.fromisoformat(selected)).days > 14:

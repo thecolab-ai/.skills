@@ -66,15 +66,18 @@ def query(resource):
     # Only the validated CKAN resource UUID is interpolated.
     sql = ('SELECT "TRANSACTION_TYPE","FUEL_TYPE",min("RECORD_DATE") as start,'
            'max("RECORD_DATE") as finish,count(*) as transactions,sum(count(*)) over () as total '
-           f'FROM "{resource}" GROUP BY "TRANSACTION_TYPE","FUEL_TYPE" LIMIT 100')
+           f'FROM "{resource}" GROUP BY "TRANSACTION_TYPE","FUEL_TYPE" '
+           f'UNION ALL SELECT NULL,NULL,NULL,NULL,0,0 WHERE NOT EXISTS (SELECT 1 FROM "{resource}") '
+           'LIMIT 100')
     return API + "datastore_search_sql?" + urlencode({"sql": sql})
 
 
 def aggregate(records, year):
-    if not isinstance(records, list) or len(records) >= 100:
+    if not isinstance(records, list) or not 1 <= len(records) < 100:
         raise ValueError("Malformed or possibly truncated grouping")
     groups = {}
-    if not records:
+    if (len(records) == 1 and all(records[0][key] is None for key in ("TRANSACTION_TYPE", "FUEL_TYPE", "start", "finish"))
+            and all(type(records[0][key]) is int and records[0][key] == 0 for key in ("transactions", "total"))):
         return groups
     total = records[0]["total"]
     for row in records:

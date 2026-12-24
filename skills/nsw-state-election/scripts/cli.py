@@ -17,6 +17,7 @@ import nzfetch  # noqa: E402
 HOST = "pastvtr.elections.nsw.gov.au"
 ROOT = f"https://{HOST}"
 INDEX = ROOT + "/SG2301/LA/results"
+MAINTENANCE = "https://elections.nsw.gov.au/service-maintenance-schedule"
 OWNER = "NSW Electoral Commission"
 CREDIT = "© State of New South Wales through the NSW Electoral Commission"
 LICENCE = "Main site CC BY 4.0. Archive coverage unconfirmed. See licence link and exclusions in SKILL.md."
@@ -139,7 +140,13 @@ def parse(text, district):
 
 
 def fetch(url):
-    return nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=600_000)
+    body, _, final = nzfetch.fetch_bytes(
+        url, allowed_hosts={HOST, "elections.nsw.gov.au"}, timeout=18, max_bytes=600_000)
+    if final == MAINTENANCE:
+        raise nzfetch.FetchError(f"NSW Electoral Commission archive unavailable. Redirected to {MAINTENANCE}")
+    if final != url:
+        raise ValueError(f"Unexpected NSW election archive redirect to {final}")
+    return body.decode("utf-8")
 
 
 def run(argv):

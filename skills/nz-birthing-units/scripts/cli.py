@@ -136,7 +136,7 @@ def main(argv):
         print(data["error"]["message"], meta["source_url"], meta["retrieved_at"], file=sys.stderr)
     else:
         print(OWNER, "|", meta["region"] or "Regions", "|", meta["total"], "listings, all returned")
-        print(NOTE)
+        print(meta["notice"])
         for row in data["results"]:
             if meta["region"]:
                 print(row["category"], row["name"], row["area"], row["url"], sep=" | ")

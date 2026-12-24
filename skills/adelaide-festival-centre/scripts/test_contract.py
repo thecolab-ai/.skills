@@ -41,7 +41,16 @@ def main():
         assert check(0, first, *args)["meta"]["next_page"] == 2
         last = check(0, LIST.replace("1</span>", "2</span>"), *args, "--page", "2")
         assert last["meta"]["paging_complete"] and not last["meta"]["complete"]
-    assert check(0, '<input name="keywords" value="Test">No results were found</html>', *args)["results"] == []
+    empty = '<input name="keywords" value="Test"><p>No results were found</p></html>'
+    data = check(0, empty, *args)
+    assert data["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=data):
+        assert_empty_text(cli.main, [], "No shows listed for this search")
+    check(6, empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"), *args)
+    missing = LIST.split("<article>")[0]
+    check(6, missing + '<!--<p>No results were found</p>--></html>', *args)
+    check(6, missing + '<p>No results were found</p></html>', *args)
     check(2, LIST, "sessions", "../other")
     check(2, "<h1>Voucher</h1></html>", "sessions", "voucher")
     check(6, LIST, "search", "wrong")

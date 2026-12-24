@@ -62,15 +62,15 @@ def parse(summary, rows, today):
     if not isinstance(rows, list) or len(rows) > 20000 or summary["records"] != str(len(rows)):
         raise ValueError("Malformed, oversized or truncated snapshot")
     stamp = summary.get("last_day")
-    if not rows and stamp is None and summary.get("first_day") is None:
+    if not rows:
+        if stamp is not None or summary.get("first_day") is not None:
+            raise ValueError("Empty snapshot has a date")
         return None, [], []
     if stamp != summary["first_day"] or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00\.000", stamp):
         raise ValueError("Expected one ACT snapshot date")
     snapshot = date.fromisoformat(stamp[:10])
     if snapshot > today:
         raise ValueError("Future snapshot")
-    if not rows:
-        return snapshot, [], []
     for field in FIELDS:
         if not any(isinstance(row, dict) and field in row for row in rows):
             raise ValueError(f"Missing column {field}")

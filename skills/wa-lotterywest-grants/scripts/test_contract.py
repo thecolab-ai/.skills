@@ -3,6 +3,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import cli
 from smoke_test import PAGES, fixtures, invoke
@@ -25,8 +26,12 @@ def main():
     for changes in ({"hasPreviousPage": False}, {"totalCount": 4}, {"page": 1},
                     {"data": []}, {"data": [a["data"][0]]}):
         invoke(pages=[a, {**b, **changes}], expected=6)
-    empty = invoke(pages=[dict(a, data=a["data"][:0], totalCount=0, totalPages=0, hasNextPage=False)])
+    page = dict(a, data=[], totalCount=0, totalPages=0, hasNextPage=False)
+    empty = invoke(pages=[page])
     assert empty["results"] == [] and "No grants listed" in empty["meta"]["notice"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "SIZE", 2), patch.object(cli.nzfetch, "fetch_json", return_value=page):
+        assert_empty_text(cli.main, [], "No grants listed")
     for changes in ({"date": "2-Sep-2050"}, {"amount": "$-1"}, {"publication choice": "Withheld"},
                     {"organisation": ""}, {"state": "Unknown"}):
         broken = deepcopy(PAGES)

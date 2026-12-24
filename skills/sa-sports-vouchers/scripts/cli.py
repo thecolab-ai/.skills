@@ -143,7 +143,7 @@ def main(argv):
         stream = sys.stderr if "error" in data else sys.stdout
         if "total" in m:
             print(OWNER, FINDER, "retrieved", m["retrieved_at"], file=stream)
-            print(m["returned"], "of", m["total"], "listings on one page.", NOTE, file=stream)
+            print(m["returned"], "of", m["total"], "listings on one page.", m["note"], file=stream)
             print("Unknown fields among possible matches. Activity", m["unknown_activity"],
                   "location", m["unknown_location"], file=stream)
             if m["partial"]:

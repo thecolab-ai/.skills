@@ -62,6 +62,9 @@ def errors():
     bad["meta"].update({"total-size": 0, "total-pages": 0, "actual-page-size": 0, "requested-page-number": 1})
     empty = invoke(0, "--search", "rail", report=bad)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "No matching grants listed")
     invoke(4, "--code", "XX01", failure=cli.nzfetch.Blocked("blocked"))
     invoke(5, "--code", "XX01", failure=cli.nzfetch.FetchError("timeout"))
     limited = invoke(4, "--code", "XX01", failure=cli.nzfetch.RateLimited("HTTP 429", retry_after="60"))

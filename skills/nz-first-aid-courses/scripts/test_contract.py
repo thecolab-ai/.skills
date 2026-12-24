@@ -40,7 +40,14 @@ def check():
                      ("</html>", '?page=2</html>'), ("04 Feb", "31 Feb")):
         invoke(6, BODY.replace(old, new))
     invoke(6, "")
-    empty = invoke(0, BODY.split("<h3")[0] + "<script>" + BODY.split("<script>")[1])
+    import re
+    from contract_test import assert_empty_text
+    invoke(6, BODY.split("<h3")[0] + "<script>" + BODY.split("<script>")[1])
+    invoke(6, BODY.replace('class="course__location"', 'class="renamed"'))
+    blank = re.sub(r"<tr >.*?</tr>", "", BODY, flags=re.S)
+    empty = invoke(0, blank)
+    with patch.object(cli.nzfetch, "fetch_text", return_value=blank):
+        assert_empty_text(cli.main, ARGS, "Future dates and availability are unknown")
     assert empty["results"] == [] and empty["meta"]["cost_nzd"] == "257.60"
     assert empty["meta"]["duration"] and "No sessions listed" in empty["meta"]["notice"]
     for args in ([], ARGS[:2], ["--region", "Unknown", *ARGS[2:]], [*ARGS[:3], "bad"],

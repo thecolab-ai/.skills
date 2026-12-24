@@ -73,10 +73,15 @@ def hostile():
         assert not result["results"] and result["error"]["code"] == 6
     unknown = query(PAGE.replace("Outcome:", "New field:"))["results"][0]
     assert unknown["outcome"] is None
-    empty = "<html>No results found.<script>" + PAGE.split("<script")[1].split(">", 1)[1]
+    empty = "<html><p>No results found.</p><script>" + PAGE.split("<script")[1].split(">", 1)[1]
     empty = empty.replace('"maxPages":1', '"maxPages":0').replace('"foundPosts":2', '"foundPosts":0')
     data = query(empty)
     assert "error" not in data and data["results"] == []
+    assert query(empty.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"))["error"]["code"] == 6
+    assert query(PAGE.replace("</html>", "<p>No results found.</p></html>"))["error"]["code"] == 6
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=data):
+        assert_empty_text(cli.main, [], "No decisions listed for this search")
     assert query(page=0)["error"]["code"] == 2 and query(term=" ")["error"]["code"] == 2
     for exc, code in ((cli.nzfetch.Blocked("block"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                       (cli.nzfetch.RateLimited("429", retry_after="50"), 4)):

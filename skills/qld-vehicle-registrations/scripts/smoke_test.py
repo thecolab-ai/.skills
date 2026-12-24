@@ -45,9 +45,18 @@ def fixtures():
                      ("2026-01", "2025-01"), ("File 2", "File 3"), ("Electric", "")):
         assert old in sample
         assert simulate(*json.loads(sample.replace(old, new, 1)))[0] == 6
-    code, empty = simulate(package, dict(records=[]), dict(records=[]))
+    zero = {"TRANSACTION_TYPE": None, "FUEL_TYPE": None, "start": None, "finish": None,
+            "transactions": 0, "total": 0}
+    assert simulate(package, first, dict(records=[]))[0] == 6
+    assert simulate(package, first, dict(records=[dict(zero, total=1)]))[0] == 6
+    response = dict(records=[zero])
+    code, empty = simulate(package, response, response)
+    from contract_test import assert_empty_text
+    replies = [dict(success=True, result=r) for r in (package, response, response)]
+    with patch.object(cli.nzfetch, "fetch_json", side_effect=replies):
+        assert_empty_text(cli.main, ["2026"], "Calendar year coverage unknown")
     assert code == 0 and empty["results"] == [] and empty["meta"].get("latest_data") is None
-    code, mixed = simulate(package, first, dict(records=[]))
+    code, mixed = simulate(package, first, response)
     assert code == 0 and len(mixed["results"]) == 2
     for rows in (second["records"][:1], second["records"] * 2, second["records"] * 50):
         assert simulate(package, first, dict(records=rows))[0] == 6

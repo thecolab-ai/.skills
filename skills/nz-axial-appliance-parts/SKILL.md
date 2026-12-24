@@ -49,7 +49,7 @@ python3 scripts/cli.py sku 8582194113022
   Availability reflects online flags only. Report backorders and
   non-purchasable flags. Products with options show parent data only.
   No physical stock, dispatch times, repair guidance or orders.
-- Invalid input or empty page exits 2, blocked access 4, network failure
+- A verified empty first page exits 0 and leaves stock unknown. Invalid input or an out-of-range page exits 2, blocked access 4, network failure
   5 and unverifiable prices, SKU mismatch or invalid format 6.
 
 ## Terms

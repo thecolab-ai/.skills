@@ -23,6 +23,18 @@ def fixtures(place="WAHI"):
     full = run()
     rows = full["results"]
     assert full["meta"]["total"] == len(rows) == 6 and not full["meta"]["partial"]
+    import re
+    section = run(re.sub(r"(<h3>Coastal</h3>)<p>.*?</p>", r"\1", PAGE))
+    assert section["results"] == rows[:4] + rows[5:]
+    assert section["meta"]["section_counts"]["No camping areas - Coastal"] == 0
+    assert "does not establish camping permission" in section["meta"]["warning"]
+    empty_page = re.sub(r"<tr><td>.*?</tr>|<p><a href=.*?</p>", "", PAGE, flags=re.S)
+    empty = run(empty_page)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
+    with patch.object(cli.nzfetch, "fetch_text", return_value=empty_page):
+        default = cli.lookup([])
+    assert "error" not in default and default["results"] == []
+    assert "No sites listed in the Council sections" in default["meta"]["warning"]
     assert rows[0]["spaces_text"] == "Summer only" and rows[0]["max_stay"] is None
     assert rows[1]["unknown_fields"] == ["spaces_text", "max_stay"]
     assert rows[3]["location"] == "Creek (grass)" and rows[3]["max_stay"] == "3 nights"

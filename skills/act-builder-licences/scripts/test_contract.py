@@ -37,7 +37,8 @@ def main():
     assert data["meta"]["total"] == 2 and data["results"][0]["class_condition"] is None
     assert data["results"][1]["description"] == "Class B"
     invoke(2, number="12'3")
-    invoke(2, count="0")
+    assert "Licence status unknown" in invoke(0, rows=[], count="0")["meta"]["warning"]
+    invoke(6, count="0")
     assert "days old" in invoke(0, view=dict(VIEW, rowsUpdatedAt=1797000000))["meta"]["warning"]
     for value in (1999999999, "date"):
         invoke(6, view=dict(VIEW, rowsUpdatedAt=value))

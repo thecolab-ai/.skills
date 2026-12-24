@@ -28,9 +28,15 @@ def invoke(*args):
 def check_fixture(_today):
     page = FILE.read_text(encoding="utf-8")
     empty = re.sub(r"<article\b.*?</article>", "", page, flags=re.S)
+    from contract_test import assert_empty_text
+    for changed in (empty.replace('class="wo-day"', 'class="changed"'),
+                    empty.replace('class="wo-rows"', 'class="changed"')):
+        with patch.object(cli.nzfetch, "fetch_text", return_value=changed):
+            assert invoke()[0] == 6
     with patch.object(cli.nzfetch, "fetch_text", return_value=empty):
         code, result = invoke()
         assert code == 0 and result["results"] == [] and result["meta"]["total"] == 0
+        assert_empty_text(cli.main, [], "No sessions listed")
     with patch.object(cli.nzfetch, "fetch_text", return_value=page):
         code, data = invoke()
         assert code == 0 and data["meta"]["total"] == 3 and not data["meta"]["partial"]

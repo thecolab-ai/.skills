@@ -149,8 +149,8 @@ def main(argv):
     meta = data["meta"]
     print(f"Takeovers Panel | {meta['source_url']} | retrieved {meta['retrieved_at']}", file=out)
     if "total" in meta:
-        print(f"Register rows {meta['total']} | latest listed date {meta['latest_data']} | single response", file=out)
-        print(NOTICE, file=out)
+        print(f"Register rows {meta['total']} | latest listed date {meta.get('latest_data', 'unknown')} | single response", file=out)
+        print(meta["notice"], file=out)
         for item in meta["skipped"]:
             print(f"Partial result, skipped row {item['row']} ID {item['id']} | {item['reason']}", file=out)
         for url in meta.get("undated_excluded", []):

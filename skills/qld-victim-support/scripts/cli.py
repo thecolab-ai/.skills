@@ -186,7 +186,7 @@ def main(argv):
     else:
         print(PUBLISHER, m["licence"], SOURCE_URL)
         print(m["csv_url"], "updated", m["latest_data"], "retrieved", m["retrieved_at"])
-        print(m["returned"], "of", m["total"], "CSV rows. Full file read.", NOTICE)
+        print(m["returned"], "of", m["total"], "CSV rows. Full file read.", m["scope"])
         for warning in m["warnings"]:
             print(warning)
         if m["partial"]:

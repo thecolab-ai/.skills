@@ -140,7 +140,7 @@ def main(argv=None):
     else:
         meta = data["meta"]
         print(f"{OWNER} | {URL} | retrieved {meta['retrieved_at']}")
-        print(f"{meta['latest_data']} {ZONE} | {meta['returned']}/{meta['total']} sessions | {NOTICE}")
+        print(f"{meta['latest_data']} {ZONE} | {meta['returned']}/{meta['total']} sessions | {meta['warning']}")
         for row in data["results"]:
             print(row["start"], row["title"], row["classification"], row["rating_note"] or "–",
                   row["film_url"], sep=" | ")

@@ -19,5 +19,6 @@ The fixtures trim the metadata and five ACT Government corporate licence
 rows to the fields used here. Credit ACT Government under CC BY 4.0.
 
 Run scripts/test_contract.py offline and scripts/smoke_test.py live.
-Exit 2 indicates invalid input or no match, 4 blocked access, 5 network
+A verified zero-row lookup exits 0 and leaves licence status unknown.
+Exit 2 indicates invalid input, 4 blocked access, 5 network
 failure and 6 changed or incomplete data.

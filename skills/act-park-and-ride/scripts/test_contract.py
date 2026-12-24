@@ -30,6 +30,9 @@ if __name__ == "__main__":
     import re
     empty = check(0, page=re.sub(r"<li>.*?</li>", "", SAMPLE).replace("are 3", "are 0"))
     assert empty["results"] == [] and "No locations listed" in empty["meta"]["warning"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=empty):
+        assert_empty_text(cli.main, [], "Permit conditions and availability are unknown")
     assert check(0, "--search", "EXAMPLE")["meta"]["returned"] == 3
     assert check(0, "--search", "street")["meta"]["returned"] == 2
     assert check(0, "--search", "alpha", "--marking", "unmarked")["meta"]["total"] == 3

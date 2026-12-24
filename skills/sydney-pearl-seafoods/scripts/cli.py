@@ -111,7 +111,7 @@ def main(argv):
     else:
         meta = data["meta"]
         print(OWNER, URL, "retrieved", meta["retrieved_at"])
-        print(meta["returned"], "of", meta["total_variants"], "variants.", WARNING)
+        print(meta["returned"], "of", meta["total_variants"], "variants.", meta["warning"])
         for row in data["results"]:
             print(row["product"], row["pack"], "AUD " + row["price_aud"],
                   "available flag " + str(row["listed_available"]),

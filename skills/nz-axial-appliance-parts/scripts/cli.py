@@ -97,17 +97,18 @@ def lookup(argv):
         raw = nzfetch.fetch_json(url, allowed_hosts=[HOST], timeout=20, max_bytes=500_000)
         if not isinstance(raw, list) or len(raw) > SIZE+1:
             raise ValueError("unexpected response size or type")
-        if not raw:
+        if not raw and args.page > 1:
             raise InputError("No matching listings on this page. Check term and page. Stock unknown.")
         ids = [r["id"] for r in raw]
         if len(set(ids)) != len(ids) or any(type(i) is not int or i <= 0 for i in ids):
             raise ValueError("repeated or invalid product ID")
         rows = [product(p) for p in raw[:SIZE]]
-        if args.mode == "sku":
+        if raw and args.mode == "sku":
             if len(raw) != 1 or (rows[0]["sku"] or "").casefold() != term.casefold():
                 raise ValueError("ambiguous or mismatched SKU. Try a name search")
         more = len(raw) > SIZE
-        return result_envelope(rows, dict(meta(), page=args.page, returned=len(rows), note=NOTE,
+        note = NOTE if rows else NOTE + " No matching listings returned. Stock unknown."
+        return result_envelope(rows, dict(meta(), page=args.page, returned=len(rows), note=note,
                                          next_page=args.page+1 if more else None, paging_complete=not more,
                                          total=None if more else offset+len(rows), partial=more or args.page > 1))
     except InputError as exc:
@@ -127,7 +128,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         info = data["meta"]
-        print("Axial Appliance Servicing Ltd • page", info["page"], "•", info["returned"], "of", info["total"] or "unknown",
+        print("Axial Appliance Servicing Ltd • page", info["page"], "•", info["returned"], "of", info["total"] if info["total"] is not None else "unknown",
               "• next", info["next_page"] or "none")
         print(info["note"])
         for r in data["results"]:

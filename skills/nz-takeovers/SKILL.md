@@ -47,7 +47,8 @@ matches in `meta.undated_excluded`.
   Do not infer completion, current status or an outcome. The exemptions
   field repeats the Panel's Yes/No label.
 - Report `matched`, `total`, `partial` and any `skipped` rows. The Panel
-  flags gaps in historic transactions and documents. No match (exit 2)
+  flags gaps in historic transactions and documents. An empty register exits 0.
+  No matching row in a populated register (exit 2)
   applies only to the searched listing. Blank dates and parties are unknown.
 - [Source notes](references/source-notes.md) describe date coverage and retrieval.
 

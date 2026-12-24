@@ -21,7 +21,7 @@ INDEX = """<html>Saturday 25 March 2023<table class="contest-areas">
 
 def invoke(pages, expected=0, district="balmain"):
     out = io.StringIO()
-    with redirect_stdout(out), patch.object(cli.nzfetch, "fetch_text", side_effect=pages):
+    with redirect_stdout(out), patch.object(cli, "fetch", side_effect=pages):
         code = cli.main([district, "--json"])
     data = json.loads(out.getvalue())
     assert code == expected, data
@@ -33,6 +33,11 @@ def invoke(pages, expected=0, district="balmain"):
 
 def check_index():
     smoke_test.check_fixture()
+    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(b"", "text/html", cli.MAINTENANCE)):
+        outage = cli.run(["Balmain"])
+        assert outage["error"]["code"] == 5 and cli.MAINTENANCE in outage["error"]["message"]
+    with patch.object(cli.nzfetch, "fetch_bytes", return_value=(b"", "text/html", cli.ROOT)):
+        assert cli.run(["Balmain"])["error"]["code"] == 6
     sample = smoke_test.SAMPLE.read_text()
     row = invoke([INDEX, sample])["results"][0]
     assert row["recount_marked"] and row["candidates"][0]["final_votes"] is None

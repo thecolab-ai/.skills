@@ -125,15 +125,23 @@ def read_page(params, page):
         values["page"] = page - 1
     url = SOURCE + ("?" + urlencode(values) if values else "")
     document = nzfetch.fetch_text(url, allowed_hosts={HOST}, max_bytes=2_000_000, timeout=12)
+    document = re.sub(r"<!--.*?-->", "", document, flags=re.S)
     heading, = re.findall(r"<h1\b[^>]*>(.*?)</h1>", document, re.S)
-    if plain(heading) != "Acquisitions register" or "<footer" not in document:
+    if plain(heading) != "Acquisitions register" or not re.search(r"<footer\b[^>]*>.*?</footer>", document, re.S):
         raise ValueError("incomplete register page")
     for key, value in params.items():
         echo, = re.findall(r'<input [^>]*name="' + key + r'" value="([^"]*)"', document)
         if html.unescape(echo) != value:
             raise ValueError("search filter not applied")
     blocks = document.split('</h1>', 1)[1].split('<div class="views-row">')[1:]
-    if not blocks and "Couldn't find any matches" in plain(document):
+    listing = document.split("</h1>", 1)[1].split("<footer", 1)[0]
+    empty = re.findall(r'<div class="view-empty">\s*(?:<p>)?\s*Couldn(?:\x27|&#039;|&apos;)t find any matches\.'
+                       r'\s*(?:</p>)?\s*</div>', listing)
+    if empty:
+        count = re.findall(r"\b([\d,]+) results?\b", plain(re.sub(r"<[^>]+>", " ", listing)))
+        if (len(empty) != 1 or blocks or "accc-collapsed-card" in listing or "view-content" in listing
+                or "page-link" in listing or any(int(n.replace(",", "")) for n in count)):
+            raise ValueError("conflicting acquisition result count")
         if page != 1:
             raise InvalidInput("Page outside matching acquisition results")
         return url, [], 1, []

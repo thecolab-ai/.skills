@@ -113,7 +113,7 @@ def parse(page):
     for label, raw in [(coastal, first), (urban, last)]:
         entries = re.findall(r"<p\b.*?</p>", raw, re.S)
         other = re.sub(r"<p\b.*?</p>", "", raw, flags=re.S)
-        require(entries and not text(other) and not BLOCKED.search(other) and "<a " not in other)
+        require(not text(other) and not BLOCKED.search(other) and "<a " not in other)
         groups[HEADINGS[-1] + " - " + label] = entries
     rows, skipped = [], []
     for section, blocks in groups.items():
@@ -129,7 +129,7 @@ def parse(page):
                 skipped.append(f"{section}, duplicate {item['location']}")
             else:
                 rows.append(item)
-    require(rows)
+    require(rows or not any(groups.values()))
     return rows, dict(total=sum(map(len, groups.values())), section_counts={k: len(v) for k, v in groups.items()},
                       scope=text(scope), map_bylaw_year=year, self_contained_notes=conditions,
                       skipped=skipped, skipped_count=len(skipped), partial=bool(skipped))
@@ -153,7 +153,9 @@ def lookup(argv):
                     warning="No revision date. Council guide only. Read each section and plan separately. "
                             "Space wording may be seasonal or approximate. Blanks are unknown. "
                             "No permission, boundary, vacancy or current closure check. Confirm with Council and signs.")
-        if any(not count for count in detail["section_counts"].values()):
+        if not detail["total"]:
+            meta["warning"] += " No sites listed in the Council sections. This does not establish camping permission."
+        elif any(not count for count in detail["section_counts"].values()):
             meta["warning"] += " Some sections list no sites. This does not establish camping permission."
         return result_envelope(selected, meta)
     except nzfetch.FetchError as exc:

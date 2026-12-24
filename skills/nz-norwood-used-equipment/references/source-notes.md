@@ -11,7 +11,7 @@
 One HTML request per page plus one to resolve filter IDs when needed.
 Check selected filters, result count and current page against displayed
 cards. If a link repeats on the same page, skip all its occurrences
-and report their positions. A filtered empty search exits 2. Unverifiable structure exits 6.
+and report their positions. A verified zero-result search exits 0 and reports that availability is unknown. Unverifiable structure exits 6.
 No detail pages, enquiry forms or calculations.
 
 The fixture uses trimmed catalogue markup and illustrative listings.

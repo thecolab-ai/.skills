@@ -2,6 +2,8 @@
 """Offline checks for KidSport pagination, bad records and errors."""
 import json
 
+from unittest.mock import patch
+
 import cli
 from smoke_test import ROOT, PAGE, fixtures, invoke
 from contract_test import audit_skill
@@ -20,7 +22,11 @@ def main():
         invoke(term=term, code=2)
     invoke("--page", "0", code=2)
     invoke("--sport", "Cricket", code=2)
-    assert invoke(page=response([], 0))["results"] == []
+    data = invoke(page=response([], 0))
+    assert data["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=data):
+        assert_empty_text(cli.main, [], "Current participation unknown")
     invoke("--page", "3", page=response([], 52, page=3), code=2)
     a, b = rows = PAGE["clubs"]["data"]
     first = response([dict(a, Id=str(i)) for i in range(50)], 52, more=True)

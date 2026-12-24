@@ -31,6 +31,9 @@ def checks(clock):
         feed.return_value = {"products": []}
         code, empty = run("pla")
         assert code == 0 and empty["results"] == [] and empty["meta"]["total_products"] == 0
+        from contract_test import assert_empty_text
+        with patch.object(cli, "lookup", return_value=empty):
+            assert_empty_text(cli.main, [], "Availability is unknown")
         page.return_value = PAGE
         feed.return_value = SAMPLE
         assert run("pla", "--search", "Cóld–White")[1]["results"][0]["updated_at"] is None

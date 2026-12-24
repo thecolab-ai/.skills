@@ -54,7 +54,14 @@ def fixtures():
 
     for args in (["--supplier", "%"], ["--unknown"], ["--abn", "1234"], [*CONTRACT, "--offset", "20"]):
         assert run(args)["error"]["code"] == 2
-    assert run(total=[{"total": "0"}])["error"]["code"] == 2
+    zero = [{"total": "0"}]
+    result = run(total=zero, page=[])
+    assert result["results"] == [] and "Spending unknown" in result["meta"]["warning"]
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=result):
+        assert_empty_text(cli.main, CONTRACT, "Spending unknown")
+    assert run([*CONTRACT, "--offset", "1"], total=zero)["error"]["code"] == 2
+    assert run(total=zero)["error"]["code"] == 6
     for page in ([], rows[:2], [rows[0]] * 3, [{**rows[0], "payment_date": "bad"}, *rows[1:]],
                  [{**rows[0], "payment_amount": "NaN"}, *rows[1:]]):
         assert run(page=page)["error"]["code"] == 6

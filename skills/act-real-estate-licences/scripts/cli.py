@@ -120,8 +120,6 @@ def lookup(argv):
         if not isinstance(count["total"], str) or not count["total"].isdecimal():
             raise ValueError("unexpected count")
         total = int(count["total"])
-        if not total:
-            raise InvalidInput(f"No match in {title}. Registration unknown.")
         rows = records(resource, args.number, ",".join(columns))
         result = parse(rows, args.number, register, total)
         meta = provenance(url, OWNER, licence="CC BY 4.0", latest_data=updated)
@@ -129,6 +127,8 @@ def lookup(argv):
                     time_zone="Australia/Sydney", warning=NOTE)
         if (now - datetime.fromisoformat(updated)).total_seconds() > 7 * 86400:
             meta["warning"] = "Register over seven days old. " + NOTE
+        if not result:
+            meta["warning"] += " No rows listed for this number in this register. Registration unknown."
         return result_envelope(result, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), meta)

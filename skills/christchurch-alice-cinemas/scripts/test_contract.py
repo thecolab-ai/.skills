@@ -36,6 +36,10 @@ def checks():
     empty = invoke(day="tomorrow")
     assert empty["results"] == [] and empty["meta"]["latest_data"] == "2025-01-01"
     assert "No session times listed" in empty["meta"]["warning"]
+    from contract_test import assert_empty_text
+    with patch.object(cli.nzfetch, "fetch_text", return_value=SAMPLE), patch.object(cli, "datetime") as clock:
+        clock.now.return_value = datetime(2024, 12, 31, 0, 5)
+        assert_empty_text(cli.main, ["tomorrow"], "Screenings are unknown.")
     panel = SAMPLE.split('<div id="tomorrow-tab"')[0]
     late = panel.replace("Tue 31st", "Mon 30th") + '<div id="tomorrow-tab"></div>'
     late += panel.replace('id="today"', 'id="tomorrow"') + '<div id="choose-a-day-tab"></div></html>'

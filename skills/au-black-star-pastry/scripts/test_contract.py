@@ -37,6 +37,9 @@ def checks():
         run(6, "cakes", page=PAGE.replace(token, "changed"))
     empty = run(0, "cakes", page=PAGE.replace("Showing 2 of 2", "Showing 0 of 0"), feed={"products": []})
     assert empty["results"] == [] and empty["meta"]["total_products"] == 0
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "Availability is unknown")
     for total in (3, 251):
         run(6, "cakes", page=PAGE.replace("of 2", f"of {total}"))
     for field, value in (("price", ""), ("price", "0.00"), ("available", None), ("available", 1),

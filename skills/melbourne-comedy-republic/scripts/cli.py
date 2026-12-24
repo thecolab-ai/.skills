@@ -92,6 +92,7 @@ def performance(card, day):
 
 
 def parse(page, current):
+    page = re.sub(r"<!--.*?-->", "", page, flags=re.S)
     page = re.sub(r"<(script|style|svg)\b.*?</\1>", "", page, flags=re.I | re.S)
     if "</html>" not in page or re.search(r"""rel=["']next|pagination|load more""", page, re.I):
         raise ValueError("Truncated or paginated calendar")
@@ -100,10 +101,17 @@ def parse(page, current):
         raise ValueError(f"Future calendar day {stamp}")
     body = one(r'<section class="wo-main"[^>]*>(.*?)<template data-wo-stash>', page)
     days = re.split(r'(?=<div class="wo-day(?: |"))', body)
+    if days[0].strip() or len(days) == 1:
+        raise ValueError("Missing or changed calendar days")
     rows, skipped = [], []
     total = 0
     for block in days[1:]:
         head, *cards = re.split(r'(?=<article\b)', block)
+        if not cards and not re.fullmatch(
+                r'<div class="wo-day"[^>]*>\s*<div class="wo-day__head">\s*'
+                r'<h2\b[^>]*>[^<]+</h2>\s*</div>\s*<div class="wo-rows">\s*</div>\s*</div>\s*',
+                block):
+            raise ValueError("Changed empty calendar day")
         try:
             day = one(r'data-wo-date="([^"]+)"', head)
             when = date.fromisoformat(day)

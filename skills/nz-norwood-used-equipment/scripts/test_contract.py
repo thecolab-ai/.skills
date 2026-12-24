@@ -39,7 +39,11 @@ def fixtures():
     assert result["results"] == [a] and result["meta"]["skipped_count"] == 1
     assert result["meta"]["source_url"] == cli.URL + "?Location=5&Brands%5B10%5D=10"
     empty = selected[:selected.index("<li")] + selected[selected.index("</ul>"):]
-    assert run(0, *args, page=empty.replace("2 results", "No results"))["results"] == []
+    data = run(0, *args, page=empty.replace("2 results", "No results"))
+    assert data["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=data):
+        assert_empty_text(cli.main, [], "Availability is unknown")
     run(6, *args)
     for args in (("--page", "0"), ("--brand", "  "), ("--brand", "bogus"), ("--location", "Nowhere")):
         run(2, *args)

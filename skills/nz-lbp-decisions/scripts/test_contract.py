@@ -61,6 +61,10 @@ def check_fixtures():
     )
     empty = check(no_match)
     assert empty["results"] == [] and empty["meta"]["total"] == 0
+    check(no_match.replace("<p>", "<!--<p>").replace("</p>", "</p>-->"), 6)
+    from contract_test import assert_empty_text
+    with patch.object(cli, "run", return_value=empty):
+        assert_empty_text(cli.main, [], "Complaint status unknown")
     no_penalty = re.sub(r'<li[^>]*>\s*<span class="process-term">Penalty:.*?</li>\s*', "", PAGE, flags=re.S)
     assert no_penalty != PAGE and check(no_penalty)["results"][0]["penalties"] == []
     check(both.replace(" – not upheld decision", ""), 6)

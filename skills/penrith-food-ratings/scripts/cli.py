@@ -161,7 +161,7 @@ def main(argv):
             print(meta["source_url"], "retrieved", meta["retrieved_at"], CREDIT, file=sys.stderr)
     else:
         print(page_summary(meta))
-        print(NOTE, "Sydney date", meta["as_of_sydney"])
+        print(meta["warning"], "Sydney date", meta["as_of_sydney"])
         if meta["partial"]:
             print("Partial | skipped", meta["skipped_count"], meta["skipped"],
                   "| created over 90 days ago", meta["older_records"], "| expiry reached", meta["expiration_reached_count"])

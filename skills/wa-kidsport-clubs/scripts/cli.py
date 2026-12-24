@@ -130,7 +130,7 @@ def main(argv):
         print(data["error"]["message"], m.get("skipped", ""), file=sys.stderr)
     else:
         print(OWNER, FINDER, "retrieved", m["retrieved_at"])
-        print("Page", m["page"], "returned", m["returned"], "of", m["total"], "matches.", NOTE)
+        print("Page", m["page"], "returned", m["returned"], "of", m["total"], "matches.", m["note"])
         if m["next_page"]:
             print("More matches. Use --page", m["next_page"])
         if m["partial"]:

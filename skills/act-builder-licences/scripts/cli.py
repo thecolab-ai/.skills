@@ -67,7 +67,7 @@ def field(value):
 
 
 def parse(rows, number, total):
-    if len(rows) != total or not 1 <= total < 100:
+    if len(rows) != total or not 0 <= total < 100:
         raise ValueError("incomplete or changing record count")
     result = []
     for row in rows:
@@ -98,8 +98,6 @@ def lookup(argv):
         if not isinstance(count["total"], str) or not count["total"].isdecimal():
             raise ValueError("unexpected count")
         total = int(count["total"])
-        if not total:
-            raise InvalidInput("No matching Builder row. Licence status unknown.")
         rows = records(args.number, ",".join(FIELDS))
         result = parse(rows, args.number, total)
         meta = provenance(URL, OWNER, licence="CC BY 4.0", latest_data=updated)
@@ -107,6 +105,8 @@ def lookup(argv):
                     time_zone="Australia/Sydney", warning=NOTE)
         if (now - datetime.fromisoformat(updated)).total_seconds() > 7 * 86400:
             meta["warning"] = "Register over seven days old. " + NOTE
+        if not result:
+            meta["warning"] += " No Builder rows listed for this number. Licence status unknown."
         return result_envelope(result, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), meta)

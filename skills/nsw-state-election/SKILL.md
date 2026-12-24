@@ -18,7 +18,7 @@ metadata:
   thecolab.skill_type: "html-readonly"
   thecolab.pack: "nz-public-data"
   thecolab.source_url: "https://pastvtr.elections.nsw.gov.au/SG2301/LA/results"
-  thecolab.allowed_domains: "pastvtr.elections.nsw.gov.au"
+  thecolab.allowed_domains: "pastvtr.elections.nsw.gov.au,elections.nsw.gov.au"
   thecolab.last_verified: "2026-12-23"
   thecolab.health: "healthy"
   thecolab.maintainer: "@adam91holt"
@@ -50,7 +50,7 @@ JSON uses the provenance envelope. One result contains the full district
 count and all its candidates. The metadata includes the index and report
 URLs, candidate count and UTC retrieval time. The archive gives no time
 zone for its last change timestamp. Unknown districts exit 2, access
-refusals 4, network failures 5 and inconsistent reports 6.
+refusals 4, network failures or scheduled archive downtime 5 and inconsistent reports 6.
 See [source notes](references/source-notes.md).
 
 © State of New South Wales through the NSW Electoral Commission.

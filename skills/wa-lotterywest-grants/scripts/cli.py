@@ -147,8 +147,9 @@ def main(argv=None):
         print(URL, data["error"]["message"], file=sys.stderr)
     else:
         print("Lotterywest", URL, "retrieved", m["retrieved_at"])
-        print("{returned} of {total} rows. All {pages} pages read. Readable dates {earliest_data} "
-              "to {latest_data} (WA, AWST).".format(**m))
+        print("{returned} of {total} rows. All {pages} pages read.".format(**m))
+        if m["total"]:
+            print("Readable dates {earliest_data} to {latest_data} (WA, AWST).".format(**m))
         print(m["notice"])
         if m["partial"]:
             print("Partial. Skipped", m["skipped_count"], "rows with unknown matches", *m["skipped_rows"])

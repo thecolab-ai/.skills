@@ -2,6 +2,8 @@
 """Offline public finder contract and incomplete result checks."""
 import json
 
+from unittest.mock import patch
+
 import cli
 from smoke_test import ROOT, PAGE, fixtures, invoke
 from contract_test import audit_skill
@@ -23,6 +25,9 @@ def main():
     empty = invoke("--activity", "tennis", page=dict(PAGE, value=records[:0], **{
         "@odata.count": 0, "@Microsoft.Dynamics.CRM.totalrecordcount": 0}))
     assert "error" not in empty and empty["results"] == []
+    from contract_test import assert_empty_text
+    with patch.object(cli, "lookup", return_value=empty):
+        assert_empty_text(cli.main, [], "Participation and availability are unknown")
     for page in (None, {}, dict(PAGE, value=[]), dict(PAGE, value=records[:-1]),
                  {**PAGE, "@odata.nextLink": "page2"}, {**PAGE, "@odata.count": 4},
                  {**PAGE, "@Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded": True}):
