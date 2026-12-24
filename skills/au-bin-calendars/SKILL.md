@@ -53,5 +53,5 @@ python3 scripts/cli.py --council south-burnett --address '69 Hart Street Blackbu
 
 [LoopedIn Councils calendars](https://loopedincouncils.com/waste-collection-calendar/)
 carry a copyright notice. No open licence found. Attribute the council and
-provider. robots.txt disallows automated access to this path; check that your use is allowed.
+provider. The LoopedIn Councils robots.txt allows its directory, while the waste-info.com.au hosts disallow automated access to all paths. Check permission before use.
 See [source notes](references/source-notes.md) for all four sources.

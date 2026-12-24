@@ -57,3 +57,5 @@ python3 skills/brisbane-ferry-terminals/scripts/cli.py search --bbox 153.022,-27
   allows unaltered State of Queensland material for personal non-commercial
   or internal organisational use. Other reproduction or commercial use requires
   written permission unless permitted by law. See [source notes](references/source-notes.md).
+
+Translink’s robots.txt excludes /search/ and /api/, outside the accessibility page used here.

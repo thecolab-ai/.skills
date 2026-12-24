@@ -17,6 +17,8 @@ def check(*args, page=PAGE, body=FILE):
 
 
 def fixtures():
+    old = check(page=PAGE.replace(str(YEAR), "2021"), body=FILE.replace(str(YEAR), "2021"))
+    assert "Stale" in old["meta"]["warning"] and len(old["results"]) == 2
     data = check()
     first, second = data["results"]
     assert data["meta"]["source_url"].endswith("?x=1&y=2") and not data["meta"]["partial"]

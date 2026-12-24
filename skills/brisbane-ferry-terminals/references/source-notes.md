@@ -23,3 +23,5 @@ Unknowns exit 2, access refusals 4, network failures 5 and changed
 or incomplete records 6.
 
 Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.
+
+Translink’s robots.txt excludes /search/ and /api/, outside the accessibility page used here.

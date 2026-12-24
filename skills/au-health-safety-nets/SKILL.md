@@ -44,8 +44,8 @@ Choose one scheme per lookup. Both support text and JSON.
   Report each group's threshold and medicine charges before and with a
   Safety Net card. Keep the application and brand premium caveats.
 
-In December a next-year schedule may appear early. In January the previous
-year may still be listed. Always quote the published year and warning.
+In December a next-year schedule may appear early. An older schedule
+may still be listed. Always quote the published year and warning.
 If the year differs, current thresholds are unknown.
 
 Keep the two schemes separate. Include the calendar year, AUD units,

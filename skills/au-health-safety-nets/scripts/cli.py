@@ -178,8 +178,8 @@ def lookup(args, url):
             or updated > today or (updated.year, updated.month) < (year - 1, 12)):
         raise ValueError("Stale, future or inconsistent Safety Net page date")
     rows, skipped, missing, notice = (pbs if args.scheme == "pbs" else medicare)(page, year)
-    if today.month == 1 and year == today.year - 1:
-        notice = f"Warning: previous year ({year}) only. {today.year} thresholds unknown. " + notice
+    if year < today.year:
+        notice = f"Warning: historical schedule ({year}) only. {today.year} thresholds unknown. " + notice
     elif today.month == 12 and year == today.year + 1:
         notice = f"Warning: {year} schedule not yet in effect. {today.year} thresholds unknown. " + notice
     elif year != today.year:

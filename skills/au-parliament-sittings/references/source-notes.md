@@ -9,7 +9,7 @@
 - Last verified: 2026-12-23
 
 Follow the newest annual Sitting Calendar iCal link. The folder in its
-URL can refer to an earlier year. Reject a past calendar or one beyond
+URL can refer to an earlier year. Warn on a past calendar and reject one beyond
 next year. This single download has no independent event total.
 
 The file uses non-recurring all-day events. Convert the exclusive DTEND

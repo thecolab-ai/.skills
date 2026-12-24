@@ -19,7 +19,7 @@ Skip individual unsafe entries with a partial-result warning.
 Verify visible and structured modification dates against one another.
 Read the year from the Medicare heading or PBS introduction. A revision
 can precede that year from December. In Canberra (Australia/Sydney),
-allow a previous schedule in January or an upcoming schedule in December
+allow a historical schedule or an upcoming schedule in December
 with an explicit warning. Reject other year mismatches.
 
 Fixtures retain relevant sections and revision dates. Run

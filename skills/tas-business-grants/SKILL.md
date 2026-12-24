@@ -41,3 +41,5 @@ Preserve program wording and conditions. Dollars are AUD unless specified. The f
 For the embedded search service, [robots.txt](https://dxp-au-search.funnelback.squiz.cloud/robots.txt) disallows automated access to this path. Check that your use is allowed. The program page command accesses only Business Tasmania.
 
 © Tasmanian Government. The [copyright notice](https://www.tas.gov.au/codi) permits non-commercial download, printing and reproduction acknowledging the owner and source location. Other uses require permission unless separately authorised. See [source notes](references/source-notes.md).
+
+Business Tasmania’s robots.txt excludes /search/ and administrative paths outside the program lookup.

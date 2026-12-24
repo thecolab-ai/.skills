@@ -62,7 +62,7 @@ def fixtures():
         jan = datetime(2027, 1, 1, 0, 5)
         lag = test(0, "--scheme", scheme, page=page, now=jan)["meta"]
         assert lag["calendar_year"] == 2026 and "2027 thresholds unknown" in lag["notice"]
-        test(6, "--scheme", scheme, page=page, now=datetime(2027, 2, 1))
+        test(0, "--scheme", scheme, page=page, now=datetime(2027, 2, 1))
         early = page.replace(label, label.replace("2026", "2027"))
         test(6, "--scheme", scheme, page=early)
         early = early.replace("2026-01-01", "2026-12-22").replace("updated: 1 January", "updated: 22 December")
@@ -71,7 +71,7 @@ def fixtures():
         current = test(0, "--scheme", scheme, page=early, now=jan)["meta"]
         assert current["calendar_year"] == 2027 and "unknown" not in current["notice"]
     for page in ("", PAGE[:-10], PAGE + '<a rel="next">Next</a>', PAGE.replace("Only verified", "All"),
-                 PAGE.replace("2026 Medicare", "2025 Medicare"), PAGE.replace("Threshold amount", "Year"),
+                 PAGE.replace("2026 Medicare", "2028 Medicare"), PAGE.replace("Threshold amount", "Year"),
                  PAGE.replace("2026-01-01", "2025-01-01")):
         test(6, page=page)
     for old in ("$594.40", "100%", "gap amount"):

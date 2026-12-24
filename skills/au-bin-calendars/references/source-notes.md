@@ -30,4 +30,4 @@ Run scripts/test_contract.py offline and scripts/smoke_test.py for a live
 check. Errors exit 2 for input or no exact match, 4 blocked, 5 unavailable,
 6 incomplete, changed or unsupported calendar.
 
-The four waste-info.com.au hosts disallow automated access to all paths in robots.txt. Check permission before use.
+The LoopedIn Councils robots.txt allows its directory, while the four waste-info.com.au hosts disallow automated access to all paths. Check permission before use.

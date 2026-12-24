@@ -48,8 +48,8 @@ def discover(page, year):
         raise ValueError("Missing or incomplete calendar page")
     latest = max(int(y) for _, y in links)
     urls = {html.unescape(url) for url, y in links if int(y) == latest}
-    if len(urls) != 1 or not year <= latest <= year + 1:
-        raise ValueError("Stale, ambiguous or unexpected calendar year")
+    if len(urls) != 1 or latest > year + 1:
+        raise ValueError("Ambiguous or unexpected calendar year")
     return urls.pop(), latest
 
 
@@ -134,6 +134,8 @@ def run(argv):
         meta.update(index_url=INDEX, time_zone=ZONE, total_events=len(events) + len(skipped),
                     matches=len(matches), paging_complete=True, partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped)
+        if year < today.year:
+            meta["warning"] = "Stale calendar. Only a past year is published."
         return result_envelope(matches, meta)
     except InvalidInput as exc:
         code, message = 2, str(exc)
@@ -159,6 +161,8 @@ def main(argv):
     else:
         print(f"{OWNER} | {m['source_url']} | retrieved {m['retrieved_at']}")
         print(f"{m['matches']} matches of {m['total_events']} events in {m['latest_data']}, Canberra dates")
+        if meta_warning := m.get("warning"):
+            print(meta_warning)
         for skip in m["skipped"]:
             print("Partial calendar, skipped", skip)
         for row in data["results"]:
