@@ -1,0 +1,49 @@
+{
+  "info": {
+    "title": "Free Native Plants — Species",
+    "modified": "2026-07-09T01:47:55+00:00",
+    "records_count": 26,
+    "license": "CC BY 4.0",
+    "publisher": "Brisbane City Council",
+    "attributions": [
+      "© Brisbane City Council 2025"
+    ]
+  },
+  "rows": [
+    {
+      "index": 4,
+      "type": "Groundcovers",
+      "species": "Native Violet (Viola banksii)",
+      "description_and_growing_requirements": "Attractive dense groundcover that grows to 15 centimetres suitable for damp shady areas. Small, round, light green leaves with violet flowers throughout the year. Ideal for rockeries, mass plantings, pots and hanging baskets.",
+      "attracts": "Lizards, frogs"
+    },
+    {
+      "index": 13,
+      "type": "Small shrubs (0.5-2 metres)",
+      "species": "Grevillea (Grevillea sp.)",
+      "description_and_growing_requirements": "Showy, evergreen plants that grow to two metres with nectar-rich flowers. They produce a 'spider flower' in a variety of single colours throughout the year. Grevilleas do best in a sunny position with light, gritty, free-draining soil.",
+      "attracts": "Birds, bees, butterflies"
+    },
+    {
+      "index": 20,
+      "type": "Medium shrubs (3-5 metres)",
+      "species": "Grevillea (Grevillea sp.)",
+      "description_and_growing_requirements": "Showy, evergreen plants that grow to 5 metres with nectar-rich flowers. They produce a 'spider flower' in a variety of single colours throughout the year. Grevilleas do best in a sunny position with light, gritty, free-draining soil.",
+      "attracts": "Birds, bees, butterflies"
+    },
+    {
+      "index": 23,
+      "type": "Shade and feature trees (over 5 metres)",
+      "species": "Golden Penda (Xanthostemon chrysanthus) - seasonal",
+      "description_and_growing_requirements": "An attractive specimen tree up to 8 metres. Showy, dense cluster of golden yellow flowers appear from summer to winter. Plant in full sun to part shade in well-drained soil. Suitable as a hedge, windbreak, screen, or feature tree.",
+      "attracts": "Birds"
+    },
+    {
+      "index": 25,
+      "type": "Shade and feature trees (over 5 metres)",
+      "species": "Wattle (Acacia sp.) Brisbane Wattle (Acacia fimbriata) - Brisbane's native floral emblem",
+      "description_and_growing_requirements": "Stunning and iconic Australian tree with masses of bright or pale-yellow ball shaped flowers in winter and spring. Grows to 6 metres. Prefers a sunny position in well-drained soil. Wattles are suitable as a hedging plant or as a screen.",
+      "attracts": "Birds, butterflies, bees"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "data": {
+    "result": {
+      "pnrLocations": [
+        {"id": "1", "name": "Example Station P1", "spots": 12, "occupancy": 3,
+         "messageDate": "2026-12-24T01:22:30", "location": {"suburb": "Sampleton", "address": "Example Road"}},
+        {"id": "2", "name": "Example Station P2", "spots": 23, "occupancy": 23,
+         "messageDate": "2026-12-24T01:30:00", "location": {"suburb": "Sampleton", "address": null}},
+        {"id": "3", "name": "Demo P1", "spots": 33, "occupancy": 3,
+         "messageDate": "2026-12-23T23:59:59", "location": {"suburb": "Testville", "address": "Test Lane"}}
+      ]
+    }
+  }
+}

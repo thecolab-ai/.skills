@@ -1,0 +1,8 @@
+{
+  "caps": "within the Opal network and you never pay more than: $15.20 a day Monday to Thursday $8.10 Friday Saturday Sunday and public holidays $48 a week",
+  "gold_caps": "within the Opal network. You never pay more than $1.80 a day (weekdays or weekends).",
+  "footer": "The Opal week runs from Monday to Sunday. Sydney Airport station access fee excluded with a separate weekly cap. Example fare discount on public holidays. Find out more",
+  "ordinary": [["0 - 4 km", "$1.11", "$0.95"], ["4+ km", "$1.44", "$1.29"]],
+  "ferry": [["0 - 8 km", "$2.22"], ["8+ km", "$3.33"], ["Newcastle Stockton ferry", "$1.11 ($0.95 off-peak)"]],
+  "gold_ferry": [["0 - 8 km", "$1.80 (daily cap)", "$1.80 (daily cap)"], ["8+ km", "$1.80 (daily cap)", "$1.80 (daily cap)"], ["Newcastle Stockton ferry", "$1.11", "$0.95"]]
+}

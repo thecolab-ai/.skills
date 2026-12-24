@@ -1,0 +1,11 @@
+[
+  ["<strong>Fund type</strong>", "<strong>Buy</strong>", "<strong>Sell</strong>"],
+  ["<span>High Growth Fund</span>", "<span>$ 1.4961</span>", "<span>$ 1.4942</span>"],
+  ["<span>Growth Fund</span>", "<span>$ 3.0651</span>", "<span>$ 3.0613</span>"],
+  ["<span>Balanced Fund</span>", "<span>$ 2.5138</span>", "<span>$ 2.5107</span>"],
+  ["<span>Default Fund</span>", "<span>$ 1.3060</span>", "<span>$ 1.3046</span>"],
+  ["<span>Moderate Fund</span>", "<span>$ 2.1036</span>", "\u00a0<span>$ 2.1012</span>"],
+  ["<span>Conservative Fund</span>", "<span>$ 1.7055</span>", "<span>$ 1.7037</span>"],
+  ["<span>First Home Buyer Fund</span>", "<span>$ 1.4838</span>", "<span>$ 1.4829</span>"],
+  ["<span>Cash Fund</span>", "$ 1.4665", "\u00a0<span>$ 1.4665</span>"]
+]

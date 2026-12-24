@@ -1,0 +1,7 @@
+[
+  {"B":"Make","C":"Model","D":"Year","G":"Class","H":"Tare","I":"Engine type","J":"CC rating","L":"Test cycle","M":"CO₂ 3PWLTP"},
+  {"B":"SAMPLE","C":"CAR","D":2022,"G":"MA","H":1390,"I":5,"J":0,"L":"ZEROCO","M":0},
+  {"B":"SAMPLE","C":"CAR","D":2022,"G":"MA","H":1390,"I":5,"J":0,"L":"ZEROCO","M":0},
+  {"B":"SAMPLE","C":"CAR","D":2022,"G":"MA","H":1250,"I":1,"J":1398,"L":"NEDC","M":123},
+  {"B":"SAMPLE","C":"CAR","D":2021,"G":"MA","H":1310,"I":1,"J":1398,"L":"NEDC","M":137}
+]

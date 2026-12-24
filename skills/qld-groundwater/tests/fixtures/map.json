@@ -1,0 +1,12 @@
+{
+  "geometryType": "esriGeometryPoint",
+  "spatialReference": {"wkid": 4326, "latestWkid": 4326},
+  "features": [{
+    "attributes": {
+      "objectid": 1, "rn_char": "123", "facility_status_decode": "Existing",
+      "facility_type_decode": "Sub-Artesian Facility", "drilled_date": null,
+      "water_level_data_url": "https://resources.information.qld.gov.au/groundwater/reports/waterleveldata?rn=123"
+    },
+    "geometry": {"x": 151.7, "y": -27.6}
+  }]
+}

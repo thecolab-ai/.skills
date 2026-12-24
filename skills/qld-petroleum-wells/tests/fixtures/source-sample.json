@@ -1,0 +1,108 @@
+[
+  {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": 1491,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            148.06451416015625,
+            -21.832092284504217
+          ]
+        },
+        "properties": {
+          "objectid": 1491,
+          "bore_no": 1503,
+          "bore_name": "BROADMEADOW 1",
+          "bore_type": "COAL SEAM GAS",
+          "bore_subtype": "EXPLORATION WELL",
+          "status": "PLUGGED AND ABANDONED",
+          "result": "NO HYDROCARBONS",
+          "rig_release_date": 555501600000,
+          "total_depth_driller": 529,
+          "total_depth_logger": null,
+          "operator_name": "C B RESOURCES PTY LTD"
+        }
+      },
+      {
+        "type": "Feature",
+        "id": 2626,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            148.06488037109375,
+            -21.832092284504228
+          ]
+        },
+        "properties": {
+          "objectid": 2626,
+          "bore_no": 2816,
+          "bore_name": "BROADMEADOW 1A",
+          "bore_type": "COAL SEAM GAS",
+          "bore_subtype": "EXPLORATION WELL",
+          "status": "PLUGGED AND ABANDONED",
+          "result": "GAS",
+          "rig_release_date": 619956000000,
+          "total_depth_driller": 595.5,
+          "total_depth_logger": null,
+          "operator_name": "NORTH QUEENSLAND ENERGY PTY LTD"
+        }
+      },
+      {
+        "type": "Feature",
+        "id": 2627,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            148.06207275390625,
+            -21.83221435481672
+          ]
+        },
+        "properties": {
+          "objectid": 2627,
+          "bore_no": 2817,
+          "bore_name": "BROADMEADOW 2",
+          "bore_type": "COAL SEAM GAS",
+          "bore_subtype": "EXPLORATION WELL",
+          "status": "PLUGGED AND ABANDONED",
+          "result": "GAS",
+          "rig_release_date": 556192800000,
+          "total_depth_driller": 516,
+          "total_depth_logger": null,
+          "operator_name": "C B RESOURCES PTY LTD"
+        }
+      }
+    ]
+  },
+  {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "id": 1,
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            149.49688720703125,
+            -26.92041015548771
+          ]
+        },
+        "properties": {
+          "objectid": 1,
+          "bore_no": 1,
+          "bore_name": "AMOOLEE 1",
+          "bore_type": "PETROLEUM",
+          "bore_subtype": "DEVELOPMENT WELL",
+          "status": "WATER SUPPLY",
+          "result": "NO HYDROCARBONS",
+          "rig_release_date": 7120800000,
+          "total_depth_driller": 3051.4,
+          "total_depth_logger": null,
+          "operator_name": "AAR LIMITED"
+        }
+      }
+    ]
+  }
+]

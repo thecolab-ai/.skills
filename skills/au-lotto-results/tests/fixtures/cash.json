@@ -1,0 +1,11 @@
+{"data":{"2116":{"title":"Cash 3","results":[{
+  "draw_date":"2000-01-01","draw_num":420,
+  "game":2116,"winning_numbers_display":"0, 5, 5",
+  "winning_numbers":{"1":"0","2":"5","3":"5"},
+  "supplementary_numbers_display":"","supplementary_numbers":{},
+  "divisions":{
+    "1":{"each":250,"pool":500,"wa":2,"winners":2},
+    "2":{"each":80,"pool":80,"wa":1,"winners":1},
+    "3":{"each":40,"pool":0,"wa":0,"winners":0}
+  }
+}]}}}

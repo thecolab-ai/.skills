@@ -1,0 +1,31 @@
+{
+  "productName": "listen",
+  "webDistributionRestricted": false,
+  "programTemplate": "audio",
+  "programCollectionPrepared": {
+    "headingPrepared": "More from Example",
+    "programTemplate": "audio",
+    "loadMoreUrl": "/listen/programs/example",
+    "pagination": {"collectionLoaderLimit": 10, "offset": 0, "size": 10, "total": 2},
+    "items": [
+      {
+        "articleLink": "/listen/programs/example/el-ni%C3%B1o/101",
+        "cardAttributionPrepared": {"publishedDate": "2026-12-23T15:00:00+00:00"},
+        "cardMediaIndicatorPrepared": {"icon": "audio", "duration": 904},
+        "contentUri": "coremedia://audioepisode/101",
+        "cardId": "101",
+        "cardTitle": "Sample one",
+        "docType": "audioepisode"
+      },
+      {
+        "articleLink": "/listen/programs/other/sample/102",
+        "cardAttributionPrepared": {"publishedDate": "2026-12-22T13:15:00+00:00"},
+        "cardMediaIndicatorPrepared": {"icon": "audio", "duration": false},
+        "contentUri": "coremedia://audioepisode/102",
+        "cardId": "102",
+        "cardTitle": "Sample two",
+        "docType": "audioepisode"
+      }
+    ]
+  }
+}

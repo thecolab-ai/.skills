@@ -1,0 +1,10 @@
+{
+  "fixture": "trimmed-nzqa-resource-index",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "grid": "<h1>Standard 91098</h1><h3>Analyse specified aspect(s) of studied written text(s), supported by evidence</h3><table class=\"noHover\"></table><table class=\"tableData noHover\"><tr class=\"dataHighlight\"><td colspan=\"2\"><strong>External Assessment</strong></td></tr>",
+  "card": "<tr><td>Examination paper 2026 - Opportunity 2</td><td><a href=\"/nqfdocs/ncea-resource/exams/2026/91098-exm-2026-Opportunity-2.pdf\" class=\"download pdf\">(1175KB)</a></td></tr>",
+  "tail": "<tr><td colspan=\"2\">Download files as zip</td></tr></table><h3>Viewing documents</h3></html>",
+  "german": "<h1>Standard 91123</h1><h3>Demonstrate understanding of a variety of spoken German texts on familiar matters</h3><table class=\"noHover\"></table><table class=\"tableData noHover\"><tr class=\"dataHighlight\"><td colspan=\"2\"><strong>External Assessment</strong></td></tr><tr><td>Examination audio 2026</td><td><a href=\"/nqfdocs/ncea-resource/exams/2026/91123-aud-2026.zip\" class=\"download \">(15055KB)</a><a href=\"/nqfdocs/ncea-resource/exams/2026/91123-aud-2026.zip\" class=\"download archive\">(15055KB)</a></td></tr>",
+  "expired": "<h1>Standard 91027 (expired) </h1><h3>Apply algebraic procedures in solving problems</h3><table class=\"noHover\"></table><table class=\"tableData noHover\"><tr class=\"dataHighlight\"><td colspan=\"2\"><strong>Achievement Standard</strong></td></tr><tr><td>Achievement standard 2019</td><td><a href=\"/nqfdocs/ncea-resource/achievements/2019/as91027.pdf\" class=\"download pdf\">(328KB)</a></td></tr>"
+}

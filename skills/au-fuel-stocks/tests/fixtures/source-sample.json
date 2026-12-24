@@ -1,0 +1,86 @@
+{
+  "url": "https://data.gov.au/data/dataset/d889484e-fb65-4190-a2e3-1739517cbf9b/resource/a5825135-47fa-4c59-a4e8-94e19511cb95/download/australian-petroleum-statistics-data-extract-october-2026.xlsx",
+  "name": "Australian Petroleum Statistics - October 2026",
+  "19": [
+    {
+      "A": "Month",
+      "B": "Crude oil and refinery feedstocks (ML)",
+      "C": "LPG (ML)",
+      "D": "Automotive gasoline (ML)",
+      "E": "Aviation gasoline (ML)",
+      "F": "Aviation turbine fuel (ML)",
+      "G": "Diesel oil (ML)",
+      "H": "Fuel oil (ML)",
+      "I": "Lubricating oils, greases & basestocks (ML)",
+      "J": "Other products (ML)",
+      "K": "Total stocks COE (ML)"
+    },
+    {
+      "A": "46266",
+      "B": "1467.3",
+      "C": "427.2",
+      "D": "1283.3",
+      "E": "21",
+      "F": "501.7",
+      "G": "2073.4",
+      "H": "168.5",
+      "I": "42.1",
+      "J": "624.9",
+      "K": "6943.6"
+    },
+    {
+      "A": "46296",
+      "B": "1366.9",
+      "C": "279",
+      "D": "1279.4000000000001",
+      "E": "20.9",
+      "F": "598.6",
+      "G": "2465.4",
+      "H": "169",
+      "I": "42.8",
+      "J": "596.20000000000005",
+      "K": "7172.5"
+    }
+  ],
+  "21": [
+    {
+      "A": "Month",
+      "B": "Crude oil and refinery feedstocks (days)",
+      "C": "LPG (days)",
+      "D": "Automotive gasoline (days)",
+      "E": "Aviation gasoline (days)",
+      "F": "Aviation turbine fuel (days)",
+      "G": "Diesel oil (days)",
+      "H": "Fuel oil (days)",
+      "I": "Lubricating oils, greases & basestocks (days)",
+      "J": "Other products (days)",
+      "K": "Total product stocks COE (days)"
+    },
+    {
+      "A": "46266",
+      "B": "36",
+      "C": "104",
+      "D": "30",
+      "E": "106",
+      "F": "19",
+      "G": "22",
+      "H": "86",
+      "I": "46",
+      "J": "379",
+      "K": "30"
+    },
+    {
+      "A": "46296",
+      "B": "34",
+      "C": "68",
+      "D": "31",
+      "E": "104",
+      "F": "22",
+      "G": "27",
+      "H": "85",
+      "I": "48",
+      "J": "361",
+      "K": "32"
+    }
+  ]
+}

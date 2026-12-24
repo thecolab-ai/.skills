@@ -1,0 +1,78 @@
+{
+  "areas": [
+    {
+      "census_year": "2025",
+      "clue_small_area": "Carlton",
+      "anzsic_industry": "Administrative and Support Services",
+      "business_size": "Small business",
+      "total_establishments": 5,
+      "total_jobs": 20
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "Carlton",
+      "anzsic_industry": "Accommodation and Food Services",
+      "business_size": "Small business",
+      "total_establishments": 263,
+      "total_jobs": 1773
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "Carlton",
+      "anzsic_industry": "Administrative and Support Services",
+      "business_size": "Medium business",
+      "total_establishments": 3,
+      "total_jobs": 67
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "Carlton",
+      "anzsic_industry": "Administrative and Support Services",
+      "business_size": "Large business",
+      "total_establishments": 1,
+      "total_jobs": null
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "Carlton",
+      "anzsic_industry": "Accommodation and Food Services",
+      "business_size": "Non employing",
+      "total_establishments": 38,
+      "total_jobs": 0
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "Carlton",
+      "anzsic_industry": "Accommodation and Food Services",
+      "business_size": "Medium business",
+      "total_establishments": 49,
+      "total_jobs": 1571
+    }
+  ],
+  "city": [
+    {
+      "census_year": "2025",
+      "clue_small_area": "City of Melbourne (total)",
+      "anzsic_industry": "Mining",
+      "business_size": "Large business",
+      "total_establishments": 4,
+      "total_jobs": 1650
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "City of Melbourne (total)",
+      "anzsic_industry": "Mining",
+      "business_size": "Medium business",
+      "total_establishments": 9,
+      "total_jobs": 726
+    },
+    {
+      "census_year": "2025",
+      "clue_small_area": "City of Melbourne (total)",
+      "anzsic_industry": "Mining",
+      "business_size": "Small business",
+      "total_establishments": 14,
+      "total_jobs": 100
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "cards": [
+    "<li class=\"card__item  card-icons__item\"><div class=\"card__title\">Recreational fishing from a boat (statewide)</div><div class=\"card__desc\">\r\n<p style=\"text-align: center;\">$40</p></div><a href=\"/individuals/recreational-fishing/get-a-recreational-fishing-licence/recreational-fishing-from-a-boat/\"></a></li>",
+    "<li class=\"card__item  card-icons__item\"><div class=\"card__title\">Net fishing (haul, set and throw)</div><div class=\"card__desc\">\r\n<p style=\"text-align: center;\">&nbsp;$50</p></div><a href=\"/siteassets/documents/fisheries/recreational/guides-and-infographics/rec-licence-netting.pdf\"></a></li>",
+    "<li class=\"card__item  card-icons__item\"><div class=\"card__title\">South-west freshwater angling</div><div class=\"card__desc\">\r\n<p>$50</p></div><a href=\"/siteassets/documents/fisheries/recreational/guides-and-infographics/rec_licence_freshwater_angling.pdf\"></a></li>",
+    "<li class=\"card__item  card-icons__item\"><div class=\"card__title\">Rock lobster</div><div class=\"card__desc\">\r\n<p>$50</p></div><a href=\"/siteassets/documents/fisheries/recreational/guides-and-infographics/rec_licence_rock_lobster.pdf\"></a></li>",
+    "<li class=\"card__item  card-icons__item\"><div class=\"card__title\">Abalone</div><div class=\"card__desc\">\r\n<p style=\"text-align: center;\">$50</p></div><a href=\"/siteassets/documents/fisheries/recreational/guides-and-infographics/rec_licence_abalone.pdf\"></a></li>",
+    "<li class=\"card__item  card-icons__item\"><div class=\"card__title\">Marron</div><div class=\"card__desc\">\r\n<p>$50</p></div><a href=\"/siteassets/documents/fisheries/recreational/guides-and-infographics/rec-licence-marron.pdf\"></a></li>"
+  ]
+}

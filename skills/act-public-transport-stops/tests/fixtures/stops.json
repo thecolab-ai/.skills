@@ -1,0 +1,66 @@
+[
+  {
+    "attributes": {
+      "OBJECTID": 1,
+      "STOP_ID": "4971",
+      "STOP_CODE": "4971",
+      "STOP_NAME": "Eardley St after Haydon Dr",
+      "STOP_TYPE": "Bus and School Bus",
+      "LOCATION_TYPE": "Stop",
+      "WHEELCHAIR_BOARDING": "",
+      "DATE_GTFS_EXTRACTED": 1790685892000
+    },
+    "geometry": {
+      "x": 149.09160556471244,
+      "y": -35.24020713683584
+    }
+  },
+  {
+    "attributes": {
+      "OBJECTID": 19,
+      "STOP_ID": "4964",
+      "STOP_CODE": "4964",
+      "STOP_NAME": "Jerrabomberra Av opp Geoscience Australia SSO",
+      "STOP_TYPE": "School Bus Only",
+      "LOCATION_TYPE": "Stop",
+      "WHEELCHAIR_BOARDING": "",
+      "DATE_GTFS_EXTRACTED": 1790685892000
+    },
+    "geometry": {
+      "x": 149.15491554155858,
+      "y": -35.34396714240395
+    }
+  },
+  {
+    "attributes": {
+      "OBJECTID": 41,
+      "STOP_ID": "4973",
+      "STOP_CODE": "4973",
+      "STOP_NAME": "Arcadia House Mary Potter Cct",
+      "STOP_TYPE": "Bus Only",
+      "LOCATION_TYPE": "Stop",
+      "WHEELCHAIR_BOARDING": "",
+      "DATE_GTFS_EXTRACTED": 1790685892000
+    },
+    "geometry": {
+      "x": 149.09023556371582,
+      "y": -35.25166713660425
+    }
+  },
+  {
+    "attributes": {
+      "OBJECTID": 533,
+      "STOP_ID": "8100",
+      "STOP_CODE": "8100",
+      "STOP_NAME": "Gungahlin Place Platform 1",
+      "STOP_TYPE": "Light Rail Only",
+      "LOCATION_TYPE": "Stop",
+      "WHEELCHAIR_BOARDING": "",
+      "DATE_GTFS_EXTRACTED": 1790685892000
+    },
+    "geometry": {
+      "x": 149.13549556506257,
+      "y": -35.185587139990254
+    }
+  }
+]

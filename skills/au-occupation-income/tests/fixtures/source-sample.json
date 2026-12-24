@@ -1,0 +1,170 @@
+{
+  "notes": [
+    "Taxation statistics 2023–24",
+    "Table 15: Individuals",
+    "To meet privacy regulations, some items may be combined with other groups or not included.",
+    "Occupation is based on 2023–24 Individual income tax return form information. The ATO publishes a yearly Salary and wage occupation codes spreadsheet which are classified based on ANZSCO - Australian and New Zealand Standard Classification of Occupations, 2024.\nOccupation codes may apply to more than one occupation and the description may not be listed in this data.\nOccupation codes ending with '99' generally cover a wide range of occupations that are not classified elsewhere.  ",
+    "The statistics for the 2023–24 income year were sourced from 2024 Individual income tax returns processed by 31 October 2025. The statistics are not necessarily complete. ",
+    "Sex is derived from a variety of ATO sources. Where the sex of an individual is unknown or indeterminate, the individual is assumed to be male. ",
+    "Medians and averages for the taxable income or loss or the total income or loss labels are generated using all individuals who reported at the label, whether the value was zero or not. \nMedians and averages for the salary or wages label are generated for individuals who reported at the label where the value was not zero."
+  ],
+  "title": "Taxation statistics 2023–24 Individuals: Average and median taxable income, salary or wages, and total income2,5, by occupation1 and sex4, 2023–24 income year3",
+  "headers": [
+    "Occupation - unit group1",
+    "Occupation1",
+    "Sex4",
+    "Individuals\nno.",
+    "Average taxable income2,5\n$",
+    "Median taxable income2,5\n$",
+    "Average salary or wage income5 \n$",
+    "Median salary or wage income5\n$",
+    "Average total income2,5\n$",
+    "Median total income2,5\n$"
+  ],
+  "rows": [
+    [
+      "2613 Software and applications programmer",
+      "261313 Computing professional - software engineer",
+      "Female",
+      "17642",
+      "123508.3",
+      "116765",
+      "117092.23",
+      "117052",
+      "126604.79",
+      "119778.5"
+    ],
+    [
+      "2613 Software and applications programmer",
+      "261313 Computing professional - software engineer",
+      "Male",
+      "66943",
+      "155106.63",
+      "139786",
+      "140721.60000000001",
+      "137897",
+      "158823.4",
+      "143255"
+    ],
+    [
+      "2613 Software and applications programmer",
+      "261313 Computing professional - software engineer",
+      "Total",
+      "84585",
+      "148516.13",
+      "134370",
+      "135788.25",
+      "132758",
+      "152103.51999999999",
+      "137846"
+    ],
+    [
+      "3312 Carpenter and joiner",
+      "331211 Construction worker - carpenter and joiner",
+      "Female",
+      "412",
+      "58666.79",
+      "54495.5",
+      "57815.49",
+      "55187",
+      "64261.3",
+      "58829.5"
+    ],
+    [
+      "3312 Carpenter and joiner",
+      "331211 Construction worker - carpenter and joiner",
+      "Male",
+      "31741",
+      "83914.14",
+      "76427",
+      "80515.600000000006",
+      "77625.5",
+      "91161.84",
+      "83411"
+    ],
+    [
+      "3312 Carpenter and joiner",
+      "331211 Construction worker - carpenter and joiner",
+      "Total",
+      "32153",
+      "83590.63",
+      "76114",
+      "80224.17",
+      "77302",
+      "90817.14",
+      "83097"
+    ],
+    [
+      "3312 Carpenter and joiner",
+      "331212 Carpenter",
+      "Female",
+      "487",
+      "56805.4",
+      "51318",
+      "54825.93",
+      "52533",
+      "62942.07",
+      "58383"
+    ],
+    [
+      "3312 Carpenter and joiner",
+      "331212 Carpenter",
+      "Male",
+      "58057",
+      "82899.13",
+      "76282",
+      "78494.2",
+      "76985",
+      "89996.73",
+      "83328"
+    ],
+    [
+      "3312 Carpenter and joiner",
+      "331212 Carpenter",
+      "Total",
+      "58544",
+      "82682.070000000007",
+      "76104",
+      "78296.800000000003",
+      "76759",
+      "89771.68",
+      "83106.5"
+    ],
+    [
+      "9331 Apprentice or trainee - bricklayer, or carpenter and joiner",
+      "933102 Apprentice - carpenter and joiner",
+      "Female",
+      "1230",
+      "41725.25",
+      "39690.5",
+      "42043.53",
+      "41865.5",
+      "46268.68",
+      "44875"
+    ],
+    [
+      "9331 Apprentice or trainee - bricklayer, or carpenter and joiner",
+      "933102 Apprentice - carpenter and joiner",
+      "Male",
+      "33682",
+      "43842.59",
+      "41105",
+      "45551.31",
+      "44516",
+      "49737.63",
+      "47843"
+    ],
+    [
+      "9331 Apprentice or trainee - bricklayer, or carpenter and joiner",
+      "933102 Apprentice - carpenter and joiner",
+      "Total",
+      "34912",
+      "43767.99",
+      "41067",
+      "45428.05",
+      "44411",
+      "49615.41",
+      "47755.5"
+    ]
+  ]
+}

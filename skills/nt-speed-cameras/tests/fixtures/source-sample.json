@@ -1,0 +1,9 @@
+{
+  "fixture": "Synthetic rows using the published four-column layout",
+  "columns": ["Camera location", "Description", "Speed limit", "Status"],
+  "rows": [
+    ["Example Road/Test Street (1234)", "Example Road inbound", "70km/h", "Operational"],
+    ["Example Road/ Test Street (1235)", "Example Road outbound", "70km/h", "Pending"],
+    ["Park Lane/Sample Street (4567)", "Park Lane left turn", "Red light only", "Operational"]
+  ]
+}

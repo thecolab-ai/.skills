@@ -1,0 +1,32 @@
+{
+  "index": "Reference period</div><div class=\"field__item\">2025</div>Released</div><div class=\"field__item\"> 30/04/2026</div><a href=\"/statistics/economy/international-trade/international-trade-supplementary-information-calendar-year/2025/536805500405.xlsx\" aria-label=\"Download - Table 5. International trade in services, credits, calendar year by country and service, $m xlsx 156.17 KB\"></a></html>",
+  "title": "International Trade: Supplementary Information, Calendar Year, 2025",
+  "release": "Released at 11.30am (Canberra time) 30 April 2026",
+  "services": [
+    "Manufacturing Services on Physical Inputs owned by Others",
+    "Maintenance and Repair services n.i.e",
+    "Transport",
+    "Travel",
+    "Construction",
+    "Insurance and Pension services",
+    "Financial services",
+    "Charges for the use of Intellectual Property n.i.e",
+    "Telecommunications, Computer and Information services",
+    "Other Business services",
+    "Personal, Cultural and Recreational services",
+    "Government goods and services n.i.e",
+    "Services Credits"
+  ],
+  "country": "New Zealand",
+  "travel": [
+    2843.0,
+    3110.0
+  ],
+  "notes": [
+    "- nil or rounded to zero (including null cells).",
+    "np not available for publication.",
+    "Where figures have been rounded, discrepancies may occur between sums of the component items and totals.",
+    "(a) Cells in this table may have been perturbed to protect confidentiality.",
+    "© Commonwealth of Australia 2026"
+  ]
+}

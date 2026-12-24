@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Check all parsers offline and one live BNZ page."""
+import contextlib
+import io
+import json
+
+import cli
+from test_contract import check_fixtures
+
+
+def main():
+    check_fixtures()
+    print("[PASS] fixture tables, conditions, changed formats and errors")
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cli.main(["prices", "--json"])
+    data = json.loads(out.getvalue())
+    if code:
+        marker = "SKIP" if code in (4, 5) else "FAIL"
+        print(f"[{marker}] {data['error']['message']}")
+        return 0 if marker == "SKIP" else code
+    assert data["meta"]["total_funds"] == 8
+    assert all(t["buy_nzd"] and t["sell_nzd"] for t in data["results"])
+    print("[PASS] live KiwiSaver buy and sell prices")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

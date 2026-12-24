@@ -1,0 +1,12 @@
+[
+  [["Before the Assembly","PMB*++","Introduced"],
+   ["Example Parks Bill 2025","PMB++","20-03-25"]],
+  [["Bills Passed","PMB*++","Introduced","Passed","Act No","LR"],
+   ["Example Water Bill 2025","*","03-01-25","04-12-25","A2025-2","09-12-25"]],
+  [["Inquired into by Committee","PMB*","Introduced","Date of Referral","Report Presented"],
+   ["Example Parks Bill 2025","PMB","20-03-25","20-03-25",""]],
+  [["Agreement in Principle Negatived","PMB*++","Introduced","Date Negatived"],
+   ["Example Roads Bill 2025","","07-01-25","22-02-25"]],
+  [["Discharged/Withdrawn","PMB*++","Introduced","Date Discharged/ Withdrawn"],
+   ["Example Rail Bill 2025","","11-01-25","23-04-25"]]
+]

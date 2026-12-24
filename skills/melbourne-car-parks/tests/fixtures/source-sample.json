@@ -1,0 +1,78 @@
+{
+  "areas": [
+    {
+      "census_year": "2025-01-01T00:00:00+00:00",
+      "clue_small_area": "Docklands",
+      "parking_type": "Commercial",
+      "records": 17,
+      "total": 7253,
+      "known": 17
+    },
+    {
+      "census_year": "2025-01-01T00:00:00+00:00",
+      "clue_small_area": "Docklands",
+      "parking_type": "Private",
+      "records": 61,
+      "total": 10554,
+      "known": 61
+    },
+    {
+      "census_year": "2025-01-01T00:00:00+00:00",
+      "clue_small_area": "Docklands",
+      "parking_type": "Residential",
+      "records": 160,
+      "total": 10740,
+      "known": 160
+    }
+  ],
+  "sites": [
+    {
+      "census_year": "2025",
+      "block_id": 931,
+      "property_id": "103908",
+      "base_property_id": "103908",
+      "building_address": "Royal Childrens Hospital 48-50 Flemington Road PARKVILLE VIC 3052",
+      "clue_small_area": "Parkville",
+      "parking_type": "Commercial",
+      "parking_spaces": 2000,
+      "longitude": 144.9495470060559,
+      "latitude": -37.79372053560686,
+      "location": {
+        "lon": 144.9495470060559,
+        "lat": -37.79372053560686
+      }
+    },
+    {
+      "census_year": "2025",
+      "block_id": 806,
+      "property_id": "110469",
+      "base_property_id": "640947",
+      "building_address": "Crown Casino Carpark 25-29 Clarke Street SOUTHBANK VIC 3006",
+      "clue_small_area": "Southbank",
+      "parking_type": "Commercial",
+      "parking_spaces": 3100,
+      "longitude": 144.95834268816083,
+      "latitude": -37.82559018292292,
+      "location": {
+        "lon": 144.95834268816083,
+        "lat": -37.82559018292292
+      }
+    },
+    {
+      "census_year": "2025",
+      "block_id": 1110,
+      "property_id": "593729",
+      "base_property_id": "593729",
+      "building_address": "The District Docklands East Car Park 50-94 Waterfront Way DOCKLANDS VIC 3008",
+      "clue_small_area": "Docklands",
+      "parking_type": "Commercial",
+      "parking_spaces": 2236,
+      "longitude": 144.9394109853114,
+      "latitude": -37.81220918020375,
+      "location": {
+        "lon": 144.9394109853114,
+        "lat": -37.81220918020375
+      }
+    }
+  ]
+}

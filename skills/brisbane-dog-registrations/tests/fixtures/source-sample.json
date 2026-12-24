@@ -1,0 +1,51 @@
+[
+  {
+    "permit_name": "Dog Registration",
+    "permit_status": "Current",
+    "breed": null,
+    "suburb": "CALAMVALE",
+    "permits": 1
+  },
+  {
+    "permit_name": "Dog Registration",
+    "permit_status": "Current",
+    "breed": "Border Collie",
+    "suburb": "BRACKEN RIDGE",
+    "permits": 143
+  },
+  {
+    "permit_name": "Dog Registration",
+    "permit_status": "Current",
+    "breed": "Border Collie",
+    "suburb": "THE GAP",
+    "permits": 144
+  },
+  {
+    "permit_name": "Dog Registration",
+    "permit_status": "Current",
+    "breed": "Boston Terrier",
+    "suburb": null,
+    "permits": 1
+  },
+  {
+    "permit_name": "Dog Registration",
+    "permit_status": "Current",
+    "breed": "Maltese",
+    "suburb": "BRACKEN RIDGE",
+    "permits": 141
+  },
+  {
+    "permit_name": "Dog Registration",
+    "permit_status": "Current",
+    "breed": "Maltese",
+    "suburb": "THE GAP",
+    "permits": 59
+  },
+  {
+    "permit_name": "Dog Permit",
+    "permit_status": "Current",
+    "breed": null,
+    "suburb": "ACACIA RIDGE",
+    "permits": 1
+  }
+]

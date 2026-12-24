@@ -1,0 +1,13 @@
+{
+  "fixture": "trimmed-ue-literacy-list",
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "page": "<p>For standards that meet both reading and writing requirements it is possible to split the credits to fulfil the literacy requirement.</p><p>This list was last updated on 18 May 2026:</p><a href=\"/assets/NCEA/University-entrance/University-Entrance-Literacy-list.xlsx\">Standards that contribute to University Entrance literacy requirements</a><p>Y = Yes meets UE requirement</p><p>N = No does not meet UE requirement</p></html>",
+  "rows": [
+    ["Standards that contribute to University Entrance literacy requirements \nfrom 22 June 2023", null, null, null, null, null, null],
+    ["ID","Subject reference","Title","Credits","Int/Ext","Reading","Writing"],
+    [91180,"Art History 2.1","Examine the effects of formal elements of art works",4,"EX","N","Y"],
+    [90826,"Religious Studies 3.3 (version 2 and onward)","Analyse the response of a religious tradition to a contemporary ethical issue",6,"IN","Y","N"],
+    [null,null,"Scholarship if achieved in 2023",null,null,"Y","Y"]
+  ]
+}

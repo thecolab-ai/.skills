@@ -1,0 +1,103 @@
+[
+  {
+    "dataset_id": "park-designated-sites-for-bookings",
+    "metas": {
+      "default": {
+        "data_processed": "2026-09-30T21:04:34+00:00",
+        "modified": "2026-12-18T01:20:42+00:00",
+        "license": "CC BY 4.0",
+        "publisher": "Brisbane City Council",
+        "attributions": [
+          "© Brisbane City Council 2026"
+        ],
+        "records_count": 3
+      }
+    }
+  },
+  [
+    {
+      "sap_equipment": 100453060,
+      "item_description": "SITE 2 PALLARA PARK",
+      "item_type": "BOOKING SITE",
+      "park_name": "PALLARA PARK",
+      "suburb": "PALLARA",
+      "site_capacity": 46,
+      "active_site": "YES",
+      "drinking_fountain_within_50m": "YES",
+      "tap_within_50m": "YES",
+      "toilets_within_100m": "YES",
+      "accessible_toilet": "NO",
+      "wheelchair_accessible": "YES",
+      "vehicle_access": "NO",
+      "parking_available": "YES",
+      "accessible_parking": "NO",
+      "marquee_permitted": "YES",
+      "jumping_castle_permitted": "NO",
+      "petting_zoo_permitted": "NO",
+      "power_type_available": "NO POWER AVAILABLE",
+      "shade_cover_type": "CONSTRUCTED COVER",
+      "shade_coverage": "FULLY COVERED",
+      "primary_surface_material": "CONCRETE",
+      "geo_point_2d": {
+        "lon": 153.01142906519684,
+        "lat": -27.609393532460977
+      }
+    },
+    {
+      "sap_equipment": 100453059,
+      "item_description": "SITE 1 PALLARA PARK",
+      "item_type": "BOOKING SITE",
+      "park_name": "PALLARA PARK",
+      "suburb": "PALLARA",
+      "site_capacity": null,
+      "active_site": "YES",
+      "drinking_fountain_within_50m": "YES",
+      "tap_within_50m": "YES",
+      "toilets_within_100m": "YES",
+      "accessible_toilet": "YES",
+      "wheelchair_accessible": "YES",
+      "vehicle_access": "NO",
+      "parking_available": "YES",
+      "accessible_parking": "NO",
+      "marquee_permitted": "YES",
+      "jumping_castle_permitted": "NO",
+      "petting_zoo_permitted": "YES",
+      "power_type_available": "NO POWER AVAILABLE",
+      "shade_cover_type": "CONSTRUCTED COVER",
+      "shade_coverage": "FULLY COVERED",
+      "primary_surface_material": "CONCRETE",
+      "geo_point_2d": {
+        "lon": 153.01139478742442,
+        "lat": -27.609577253057548
+      }
+    },
+    {
+      "sap_equipment": 100453052,
+      "item_description": "CITY SKYLINE OUTLOOK",
+      "item_type": "BOOKING SITE",
+      "park_name": "KANGAROO POINT CLIFFS PARK",
+      "suburb": "KANGAROO POINT",
+      "site_capacity": 46,
+      "active_site": "YES",
+      "drinking_fountain_within_50m": "YES",
+      "tap_within_50m": "YES",
+      "toilets_within_100m": "NO",
+      "accessible_toilet": "NO",
+      "wheelchair_accessible": "YES",
+      "vehicle_access": "YES",
+      "parking_available": "NO",
+      "accessible_parking": "NO",
+      "marquee_permitted": "NO",
+      "jumping_castle_permitted": "NO",
+      "petting_zoo_permitted": "NO",
+      "power_type_available": "NO POWER AVAILABLE",
+      "shade_cover_type": "NO COVER",
+      "shade_coverage": "NO COVER",
+      "primary_surface_material": "CONCRETE",
+      "geo_point_2d": {
+        "lon": 153.03481791482977,
+        "lat": -27.47512945129352
+      }
+    }
+  ]
+]

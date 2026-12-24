@@ -1,0 +1,60 @@
+header {
+  gtfs_realtime_version: "1.0"
+  incrementality: FULL_DATASET
+  timestamp: 1798029382
+}
+entity {
+  id: "V1209954102"
+  vehicle {
+    trip {
+      trip_id: "1209954"
+      start_date: "20261223"
+      schedule_relationship: SCHEDULED
+      route_id: "GLNELG"
+      direction_id: 0
+    }
+    position {
+      latitude: -34.977737
+      longitude: 138.53421
+      bearing: 59.3
+      speed: 0.0
+    }
+    timestamp: 1798029374
+    vehicle {
+      id: "102"
+      label: "102"
+      [transit_realtime.tfnsw_vehicle_descriptor] {
+        air_conditioned: true
+        wheelchair_accessible: 1
+      }
+    }
+    occupancy_status: EMPTY
+  }
+}
+entity {
+  id: "V12046981020"
+  vehicle {
+    trip {
+      trip_id: "1204698"
+      start_date: "20261223"
+      schedule_relationship: SCHEDULED
+      route_id: "281"
+      direction_id: 0
+    }
+    position {
+      latitude: -34.909954
+      longitude: 138.613
+      bearing: 169.42
+      speed: 13.7
+    }
+    timestamp: 1798029374
+    vehicle {
+      id: "1020"
+      label: "1020"
+      [transit_realtime.tfnsw_vehicle_descriptor] {
+        air_conditioned: true
+        wheelchair_accessible: 1
+      }
+    }
+  }
+}

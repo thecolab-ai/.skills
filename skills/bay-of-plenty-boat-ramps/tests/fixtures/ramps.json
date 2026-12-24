@@ -1,0 +1,91 @@
+{
+  "type": "FeatureCollection",
+  "crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:4326"
+    }
+  },
+  "features": [
+    {
+      "type": "Feature",
+      "id": 17,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          176.348096414027,
+          -38.1768260754993
+        ]
+      },
+      "properties": {
+        "OBJECTID": 17,
+        "RampType": "Boat Ramp (Closed)",
+        "Location": "Okareka",
+        "Locality": "Acacia Road",
+        "RampGrade": null,
+        "ConstructionMaterial": null,
+        "Comment": null
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 27,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          176.87708199771,
+          -37.9113092004997
+        ]
+      },
+      "properties": {
+        "OBJECTID": 27,
+        "RampType": "Waka Ramp",
+        "Location": "Whakatane",
+        "Locality": "Thornton",
+        "RampGrade": null,
+        "ConstructionMaterial": null,
+        "Comment": null
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 35,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          175.972903973751,
+          -37.4558286297627
+        ]
+      },
+      "properties": {
+        "OBJECTID": 35,
+        "RampType": "Boat Ramp (Private)",
+        "Location": "Katikati Area",
+        "Locality": "Pio's Beach",
+        "RampGrade": "Easy",
+        "ConstructionMaterial": "Concrete",
+        "Comment": "All tides, Private Club ramp, narrow channel"
+      }
+    },
+    {
+      "type": "Feature",
+      "id": 59,
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          176.409664663103,
+          -37.7531770956172
+        ]
+      },
+      "properties": {
+        "OBJECTID": 59,
+        "RampType": null,
+        "Location": null,
+        "Locality": null,
+        "RampGrade": null,
+        "ConstructionMaterial": null,
+        "Comment": null
+      }
+    }
+  ]
+}

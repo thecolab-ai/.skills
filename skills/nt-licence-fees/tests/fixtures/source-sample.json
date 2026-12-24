@@ -1,0 +1,9 @@
+{
+  "test": [["Description", "Fee"], ["Sample test", "$12.50"]],
+  "learner": [["Licence type", "Validity period", "Fee"], ["Example (age restriction)", "3 years", "$70"]],
+  "open": [["Validity period", "Fee"], ["4 years", "$99"], ["9 years", "$160"]],
+  "replacement": [["Description", "Fee"], ["If surrendered", "NIL"]],
+  "history": [["Description", "Fee"], ["Example search", "$18"]],
+  "age": [["Description", "Fee"], ["Example card", "$17"]],
+  "lock": [["Description", "Subsidy fee"], ["Example lease", "$34 per month"], ["Example service", "Included in monthly rental"]]
+}

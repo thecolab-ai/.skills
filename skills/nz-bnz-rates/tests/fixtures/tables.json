@@ -1,0 +1,274 @@
+{
+  "loans-compare-rates": {
+    "title": "Home loan rates",
+    "table": [
+      [
+        "<strong>Term</strong>",
+        "<strong>Standard</strong><term reference=\"HL:TotalMoney conditions\"></term>\n<small>Fixed or floating</small>",
+        "<strong>TotalMoney</strong><term reference=\"HL:TotalMoney conditions\"></term><term reference=\"HL:TotalMoney terms\"></term>\n<small>Offset</small>",
+        "<strong>Rapid Repay</strong><term reference=\"HL:TotalMoney conditions\"></term><term reference=\"HL:Rapid repay fees\"></term>\n<small>Revolving</small>",
+        "<strong>Mortgage One</strong><term reference=\"HL:TotalMoney conditions\"></term><term reference=\"HL:Rapid repay fees\"></term><term reference=\"HL:MortgageOne\"></term>\n<small>Revolving</small>"
+      ],
+      [
+        "<strong>Floating</strong>",
+        "6.59%",
+        "6.69%",
+        "6.69%",
+        "6.69%"
+      ],
+      [
+        "<strong>6 months</strong>",
+        "4.99%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ],
+      [
+        "<strong>1 year</strong>",
+        "5.09%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ],
+      [
+        "<strong>18 months</strong>",
+        "5.25%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ],
+      [
+        "<strong>2 years</strong>",
+        "5.35%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ],
+      [
+        "<strong>3 years</strong>",
+        "5.59%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ],
+      [
+        "<strong>4 years</strong>",
+        "5.65%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ],
+      [
+        "<strong>5 years</strong>",
+        "5.75%",
+        "n/a",
+        "n/a",
+        "n/a"
+      ]
+    ]
+  },
+  "loans-lep-table": {
+    "title": "Low equity premium (LEP)",
+    "table": [
+      [
+        "<strong>LVR</strong>",
+        "<strong>Premium</strong>"
+      ],
+      [
+        "80.01% - 85%",
+        "0.25% p.a."
+      ],
+      [
+        "85.01% - 90%",
+        "0.75% p.a."
+      ],
+      [
+        "90.01% - 95%",
+        "1.50% p.a."
+      ],
+      [
+        "Over 95%",
+        "1.75% p.a."
+      ]
+    ]
+  },
+  "term-rates-and-fees": {
+    "title": "Term deposit rates",
+    "table": [
+      [
+        "<strong>Term</strong>",
+        "<strong>Interest rate p.a.</strong>"
+      ],
+      [
+        "7 days",
+        "1.70%"
+      ],
+      [
+        "30 days ",
+        "1.85%"
+      ],
+      [
+        "60 days ",
+        "1.95%"
+      ],
+      [
+        "90 days",
+        "2.90%"
+      ],
+      [
+        "120 days",
+        "3.05%"
+      ],
+      [
+        "150 days",
+        "3.20%"
+      ],
+      [
+        "180 days",
+        "3.60%"
+      ],
+      [
+        "210 days",
+        "3.55%"
+      ],
+      [
+        "240 days",
+        "3.60%"
+      ],
+      [
+        "270 days",
+        "3.70%"
+      ],
+      [
+        "1 year",
+        "4.05%"
+      ],
+      [
+        "18 months",
+        "4.30%"
+      ],
+      [
+        "2 years",
+        "4.35%"
+      ],
+      [
+        "3 years",
+        "4.60%"
+      ],
+      [
+        "4 years",
+        "4.85%"
+      ],
+      [
+        "5 years",
+        "4.85%"
+      ]
+    ]
+  },
+  "term-pie-rates-table": {
+    "title": "BNZ Term PIE rates",
+    "table": [
+      [
+        "<strong>Term</strong>",
+        "<strong>Rate of return p.a.</strong>"
+      ],
+      [
+        "30 days",
+        "1.85%"
+      ],
+      [
+        "60 days",
+        "1.95%"
+      ],
+      [
+        "90 days",
+        "2.90%"
+      ],
+      [
+        "120 days",
+        "3.05%"
+      ],
+      [
+        "150 days",
+        "3.20%"
+      ],
+      [
+        "180 days",
+        "3.60%"
+      ],
+      [
+        "210 days",
+        "3.55%"
+      ],
+      [
+        "240 days",
+        "3.60%"
+      ],
+      [
+        "270 days",
+        "3.70%"
+      ],
+      [
+        "1 year",
+        "4.05%"
+      ],
+      [
+        "18 months",
+        "4.30%"
+      ],
+      [
+        "2 years",
+        "4.35%"
+      ],
+      [
+        "3 years",
+        "4.60%"
+      ],
+      [
+        "4 years",
+        "4.85%"
+      ],
+      [
+        "5 years",
+        "4.85%"
+      ]
+    ]
+  },
+  "save-rates-and-fees": {
+    "title": "Interest rates and fees",
+    "table": [
+      [
+        "<strong>Type</strong>",
+        "<strong>Rate/Fee</strong>"
+      ],
+      [
+        "Interest",
+        "2.20% p.a.<term reference=\"EB:Rapid Save eligibility\"></term>"
+      ],
+      [
+        "<span>Monthly account fee</span>",
+        "$1"
+      ],
+      [
+        "Withdrawal fee",
+        "$0 for your first withdrawal each bank month, then $2 per withdrawal"
+      ],
+      [
+        "Other",
+        "unused"
+      ],
+      [
+        "Other",
+        "unused"
+      ],
+      [
+        "Other",
+        "unused"
+      ],
+      [
+        "Other",
+        "unused"
+      ]
+    ]
+  }
+}
