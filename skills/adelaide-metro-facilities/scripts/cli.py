@@ -54,8 +54,8 @@ def clean(s):
 
 def listings(packet):
     records, summary = packet["results"], packet["resultsSummary"]
-    if (not isinstance(records, list) or not records or summary["estimatedCounts"] is not False
-            or summary["currStart"] != 1 or summary["nextStart"] is not None
+    if (not isinstance(records, list) or summary["estimatedCounts"] is not False
+            or (summary["currStart"] != 1 and (records or summary["currStart"] != 0)) or summary["nextStart"] is not None
             or summary["partiallyMatching"] or summary["collapsed"]
             or any(summary[k] != len(records) for k in ("totalMatching", "fullyMatching", "currEnd"))):
         raise ValueError("Incomplete or paginated service finder")
@@ -86,7 +86,7 @@ def listings(packet):
             raise ValueError("Unexpected map location or coordinates")
         rows.append(dict(name=title, address=clean(info["Address"][0]), latitude=lat, longitude=lon,
                          categories=[c for c in categories if c not in unknown], unverified_labels=sorted(unknown)))
-    if not rows or len(rows) + len(skipped) != len(records):
+    if len(rows) + len(skipped) != len(records):
         raise ValueError("No map listings or duplicate non-site record")
     return rows
 
@@ -127,7 +127,9 @@ def run(argv):
                     index_count=len(packet["results"]), total_listings=len(rows), returned=len(matches),
                     service_total=sum(service in r["categories"] for r in rows),
                     unverified_matches=unknown, partial=bool(unknown), paging_complete=True)
-        if not matches:
+        if not rows:
+            meta["warning"] += " No facilities listed by the finder. Coverage unknown."
+        elif not matches:
             raise InputError("No matching verified listing. " + warning)
         matches.sort(key=lambda r: (r["name"].casefold(), r["address"]))
         if args.format == "geojson":

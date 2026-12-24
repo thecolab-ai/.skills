@@ -96,7 +96,9 @@ def search(main, args):
         raise ValueError("query was not applied")
     cards = re.findall(r'<article class="accc-card\b.*?</article>', main, re.S)
     if not cards and "No public registers found." in plain(main):
-        raise InvalidInput("No undertaking entries on this page. Check search terms or page.")
+        if args.page != 1:
+            raise InvalidInput("Page outside matching register results")
+        return [], 0, 1
     counts, = re.findall(r'class="accc-search-performance">([0-9,]+) results?, showing ([0-9,]+) to ([0-9,]+)<', main)
     total, start, end = [int(x.replace(",", "")) for x in counts]
     page = args.page
@@ -180,8 +182,10 @@ def run(argv):
         meta = provenance(url, OWNER, licence="CC BY 4.0 with exceptions", latest_data=latest)
         meta["unknown_dates"] = sum(r["undertaking_date"] is None for r in rows)
         meta.update(date_basis="latest undertaking date on returned page", page=page, pages=pages, total=total,
-                    returned=len(rows), next_page=page + 1 if page < pages else None, paging_finished=page == pages,
+                    returned=len(rows), next_page=page + 1 if page < pages else None, paging_finished=page >= pages,
                     attribution=CREDIT, warning=WARNING)
+        if not rows:
+            meta["warning"] += " No undertakings listed for this search. Current legal status is unknown."
         return result_envelope(rows, meta)
     except InvalidInput as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

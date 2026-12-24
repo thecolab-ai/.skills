@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 import io
 import json
+import re
 from unittest.mock import patch
 
 import cli
@@ -31,8 +32,11 @@ def checks():
     assert data["meta"]["source_url"].endswith("?Area=Example&Systems=SI009")
     filtered = AREA + ["--system", "SI007"]
     form = "<html>" + LIST[LIST.index('<div id="iqp-search-form"'):]
-    error = check(2, filtered, form)["error"]
-    assert error["type"] == "invalid_input" and "Registration unknown" in error["message"]
+    blank_table = re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", LIST, count=1, flags=re.S)
+    for args, page in ((filtered, form), (NUMBER, form), (AREA, blank_table)):
+        empty = check(0, args, page)
+        assert empty["results"] == [] and "Registration unknown" in empty["meta"]["note"]
+    check(6, AREA, blank_table.replace("IQP&nbsp;#", "No."))
     check(6, AREA, form)
     check(6, filtered, LIST.replace("iqp-results", "new-results"))
     check(6, filtered, form.replace("</html>", ""))
@@ -46,7 +50,6 @@ def checks():
     for args in ([], ["--area", ""], ["--area", "Unknown"], ["--number", "-1"],
                  AREA + ["--system", "SS2"], AREA + ["--page", "2"], NUMBER + ["--system", "P"]):
         check(2, args)
-    assert "Registration unknown" in check(2, NUMBER, form)["error"]["message"]
     single = RECORD.replace('class="iqp-record"', "class='iqp-record'")
     assert check(0, NUMBER, single)["results"] == data["results"]
     assert check(0, AREA, single)["results"] == data["results"]

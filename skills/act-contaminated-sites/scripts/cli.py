@@ -59,7 +59,7 @@ def metadata(view, now):
     columns = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     counts = {key: int(columns[key]["non_null"]) for key in FIELDS}
     size = counts["district_notified"]
-    if not 1 <= size <= 1000 or any(counts[key] != size for key in REQUIRED):
+    if not 0 <= size <= 1000 or any(counts[key] != size for key in REQUIRED):
         raise ValueError("Missing or unexpected row count")
     return updated, counts
 
@@ -106,7 +106,9 @@ def lookup(args, meta):
         if fields:
             matches.append(dict(row, matched_fields=fields))
     meta["matched"] = len(matches)
-    if not matches:
+    if not rows:
+        meta["notice"] += " No sites listed. This does not establish that a site is uncontaminated or safe."
+    elif not matches:
         raise InputError("No matching name or ID in this snapshot. Contamination and safety unknown.")
     return result_envelope(matches, meta)
 

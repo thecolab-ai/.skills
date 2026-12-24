@@ -65,7 +65,7 @@ def metadata(view, dataset, now):
     sizes = {k: int(cols[k]["non_null"]) for k in FIELDS[dataset]}
     total, = {sizes[k] + int(cols[k]["null"]) for k in sizes}
     count = sizes[FIELDS[dataset][0]]
-    if not 0 < count <= total or any(v > count or v < 1 for v in sizes.values()):
+    if total and (not 0 < count <= total or any(v > count or v < 1 for v in sizes.values())) or not total and any(sizes.values()):
         raise ValueError("Inconsistent source counts")
     if dataset == PEOPLE and (count != total or sizes["company_name"] != count):
         raise ValueError("Missing number or company")
@@ -143,7 +143,7 @@ def lookup(args, meta):
     base = f"{BASE}/resource/{dataset}.json?"
     query = {"$select": ",".join((*FIELDS[dataset], ":id", ":updated_at")), "$limit": 5001}
     expected = total
-    if dataset == JOBS:
+    if dataset == JOBS and total:
         index = {"$select": "suburb,count(*) as n", "$group": "suburb", "$limit": 1001}
         time.sleep(1)
         groups = fetch(base + urlencode(index))
@@ -161,7 +161,9 @@ def lookup(args, meta):
         rows = [r for r in rows if args.number == r["inspector_number"]]
     if args.address:
         rows = [r for r in rows if fold(args.address) in fold(r["address"])]
-    if not rows:
+    if not total:
+        meta["notice"] += " No entries listed. Current inspection or registration status is unknown."
+    elif not rows:
         raise Invalid("No matching entry in this snapshot. Check spelling and abbreviations.")
     meta.update(retrieved_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                 returned=len(rows), paging_complete=True)

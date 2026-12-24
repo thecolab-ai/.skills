@@ -51,6 +51,11 @@ def checks():
                 PAGE.replace("Example College", "Another School"), PAGE.replace("example-college/products", "other/products"),
                 PAGE.replace("clips?", "jacket?"), PAGE.replace("price-item--min", "price-item--regular")):
         run(LIST, 6, [INDEX, bad])
+    empty = PAGE[:PAGE.index("<li id=")] + PAGE[PAGE.index("</html>"):]
+    empty = empty.replace("?page=2", "").replace('<link rel="prev" href="/collections/example-college?page=1">', "")
+    empty = empty.replace("26 items", "0 items")
+    doc = run(LIST[:2], 0, [INDEX, empty])
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     run(LIST, 5, [cli.nzfetch.FetchError("timeout")])
     run(LIST, 4, [INDEX, cli.nzfetch.Blocked("403")])
     limited = cli.nzfetch.RateLimited("429", retry_after="20")

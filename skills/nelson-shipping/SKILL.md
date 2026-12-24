@@ -52,8 +52,7 @@ estimate does not establish a ship's position, arrival or departure.
   A stale schedule is possible. No navigation, vessel tracking, historical
   archive, cargo acceptance times or bookings.
 - Exit 2 means invalid input or no match, 4 blocked or limited access,
-  5 an upstream error and 6 changed or incomplete data, including an
-  empty tab. Never report that the port is empty from an error.
+  5 an upstream error and 6 changed or incomplete data. A verified empty tab succeeds and leaves actual vessel movements unknown.
 
 [Port Nelson terms of use §3](https://www.portnelson.co.nz/privacy-policy/)
 allow personal non-commercial use with acknowledgment. Keep intellectual

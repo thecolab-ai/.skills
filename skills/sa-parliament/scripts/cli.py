@@ -127,7 +127,9 @@ def run(argv):
                 paging_complete=None, next_offset=end if end < len(matches) else None,
                 offset=args.offset, time_zone="Australia/Adelaide")
     warnings = []
-    if not results:
+    if not records:
+        warnings.append("SALT lists no hits for this keyword. Other parliamentary records may exist.")
+    elif not results:
         warnings.append("No rows in this selection. Check House, kind and offset.")
     if any(row["title"] is None for row in rows):
         warnings.append("SALT omits some titles. Use the record links to identify untitled entries.")
@@ -139,7 +141,7 @@ def run(argv):
         warnings.append("SALT omits some statuses. Treat them as unknown.")
     if warnings:
         meta["warnings"] = warnings
-    if not results:
+    if records and not results:
         if skipped:
             return error_envelope(6, "No verified match in partial SALT results", meta)
         return error_envelope(2, "No SALT hits for this keyword, filter or offset", meta)

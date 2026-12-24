@@ -39,7 +39,7 @@ python3 scripts/cli.py plant fruit-trees/raspberry-heritage-pb5 --json
 1. For a category URL ending in `/products/fruit-trees/`, pass `fruit-trees`.
    Optionally filter by a case-insensitive name fragment. The full card count
    is checked before filtering, including hidden cards. This covers one
-   collection. Empty collections and unmatched filters exit 2. A miss
+   collection. A verified empty collection succeeds. Unmatched filters on populated collections exit 2. A miss
    cannot rule out listings in other collections.
 2. A card price can be for a sold-out size, even if the plant is labelled
    in stock. Pass the returned `path` to `plant` for the published structured

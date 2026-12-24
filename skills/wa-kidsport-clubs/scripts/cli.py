@@ -106,9 +106,9 @@ def lookup(argv):
         m.update(total=total, returned=len(rows), page=args.page, page_size=LIMIT, finder=FINDER,
                  next_page=args.page + 1 if more else None, paging_complete=not more,
                  partial=bool(skipped), skipped_count=len(skipped), skipped=skipped, note=NOTE)
-        if not total:
-            return error_envelope(2, "No matching club name. Try a shorter fragment.", m)
-        if not rows:
+        if not total and args.page == 1:
+            m["note"] += " No clubs listed for this search. Current participation unknown."
+        elif not rows:
             return error_envelope(6 if skipped else 2, "No verifiable clubs on this page" if skipped
                                   else "Page beyond the end of the search", m)
         return result_envelope(rows, m)

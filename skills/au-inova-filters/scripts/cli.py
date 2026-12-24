@@ -57,7 +57,7 @@ def cards(page, url, title):
     require(clean(heading) == "Collection: " + title, "Changed collection heading")
     grid, = re.findall(r'<ul\b[^>]*id="product-grid"[^>]*>(.*?)</ul>', page, re.S)
     items = re.findall(r'<li\s+class="grid__item[^"]*"[^>]*>(.*?)</li>', grid, re.S)
-    require(items and len(items) == len(re.findall(r"<li\b", grid)) == grid.count("</li>"), "Incomplete card grid")
+    require(len(items) == len(re.findall(r"<li\b", grid)) == grid.count("</li>"), "Incomplete card grid")
     return items
 
 
@@ -104,7 +104,7 @@ def parse(page, payload, series):
         if row["sku"] is None or row["online_available"] is None:
             uncertain.append(pos)
         rows.append(row)
-    require(rows, "No verifiable filter listings")
+    require(rows or not grid, "No verifiable filter listings")
     return rows, skipped, uncertain
 
 
@@ -125,6 +125,8 @@ def lookup(argv):
         now = datetime.now(timezone.utc)
         rows, skipped, uncertain = parse(page, payload, args.series)
         note = NOTE
+        if not rows:
+            note += " No filters listed. Availability is unknown."
         if args.series == "elevate":
             note += " The Elevate collection description also names Core Series. Confirm the model."
         if args.series == "virus":

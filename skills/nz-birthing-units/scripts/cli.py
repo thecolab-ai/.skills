@@ -70,7 +70,7 @@ def parse(page, region):
     if len(names) != 1 or html.unescape(names[0]) != region:
         raise ValueError("Wrong region")
     counts = re.findall(r'<p[^>]*>(\d+)<!-- --> <!-- --> Search Results</p>', page)
-    if len(counts) != 1 or int(counts[0]) < 1:
+    if len(counts) != 1:
         raise ValueError("Missing or empty result count")
     section = page.split("<!-- --> Search Results</p>")[1].split("<section", 1)[1]
     section, closed, _ = section.partition("</section>")
@@ -80,7 +80,7 @@ def parse(page, region):
     rows, seen = [], set()
     for label, block in zip(groups[1::2], groups[2::2]):
         cards = re.findall(r'<a [^>]*href="(/birthing-units/[a-zA-Z0-9_-]+)"[^>]*>(.*?)</a>', block, re.S)
-        if label not in ("Birthing Units", "Hospitals") or label in seen or not cards:
+        if label not in ("Birthing Units", "Hospitals") or label in seen:
             raise ValueError("Unknown or empty facility group")
         seen.add(label)
         for link, body in cards:
@@ -115,6 +115,8 @@ def run(argv):
         meta = provenance(url, OWNER, latest_data=None, licence=LICENCE)
         meta.update(region=region, total=len(rows), returned=len(rows), paging_complete=True,
                     next_page=None, notice=NOTE)
+        if not rows:
+            meta["notice"] += " No facilities listed. Current maternity service availability is unknown."
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

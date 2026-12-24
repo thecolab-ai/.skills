@@ -68,5 +68,26 @@ def main():
     print(json.dumps(audit))
 
 
+import io
+import json
+from contextlib import redirect_stdout
+from copy import deepcopy
+from unittest.mock import patch
+
+import cli
+from smoke_test import SAMPLE, VIEW
+
+def check_empty_source():
+    rows = SAMPLE[:0]
+    view = deepcopy(VIEW)
+    for column in view["columns"]:
+        column["cachedContents"].update(non_null="0", null="0")
+    with patch.object(cli, "fetch", side_effect=[view, rows]), patch.object(cli.time, "sleep"), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(['--place', 'Kingston', '--json']) == 0
+    data = json.loads(out.getvalue())
+    assert data["results"] == [] and data["meta"]["latest_data"]
+    assert "No sites listed. This does not establish that a site is uncontaminated or safe." in data["meta"]["notice"]
+
 if __name__ == "__main__":
+    check_empty_source()
     raise SystemExit(main())

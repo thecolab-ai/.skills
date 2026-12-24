@@ -149,11 +149,13 @@ def lookup(argv):
                 continue
             if matches(row, args):
                 selected.append(row)
-        if total == len(skipped):
+        if total and total == len(skipped):
             raise ValueError("No readable directory entries")
         meta.update(total=total, returned=len(selected), paging_complete=True,
                     partial=bool(skipped), skipped=skipped, skipped_count=len(skipped))
-        if not selected:
+        if not total:
+            meta["scope"] += " No entries listed in this directory. Current availability unknown."
+        elif not selected:
             if skipped:
                 raise ValueError("No readable matches. Skipped rows may match.")
             raise InputError("No matching directory entries. Location and category can be blank.")

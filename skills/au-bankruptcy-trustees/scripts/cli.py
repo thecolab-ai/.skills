@@ -58,7 +58,7 @@ def number(item):
 def directory(data):
     if (not isinstance(data, dict) or data.get("error") or data.get("draw") != 1
             or type(data.get("recordsTotal")) is not int or type(data.get("recordsFiltered")) is not int
-            or not isinstance(data.get("data"), list) or not 0 < data["recordsTotal"] <= 1000
+            or not isinstance(data.get("data"), list) or not 0 <= data["recordsTotal"] <= 1000
             or data["recordsTotal"] != data["recordsFiltered"] or len(data["data"]) != data["recordsTotal"]):
         raise ValueError("Incomplete AFSA directory or unexpected page totals")
     items = data["data"]
@@ -85,7 +85,7 @@ def directory(data):
         rows.append(dict(number=key, name=label(item["name"]), **values,
                          unknown_fields=[k for k, v in values.items() if v is None],
                          profile_url=f"{BASE}view/{key}?source=registered-trustee"))
-    if not rows:
+    if items and not rows:
         raise ValueError("No verifiable AFSA trustee entries")
     return rows, skipped
 
@@ -133,7 +133,9 @@ def lookup(argv):
         info.update(total=data["recordsTotal"], returned=len(selected), paging_complete=True,
                     data_url=API, skipped_count=len(skipped), skipped=skipped, note=NOTE,
                     partial=bool(skipped or any(r["unknown_fields"] for r in selected)))
-        if not selected:
+        if not data["data"]:
+            info["note"] += " The source lists no trustees."
+        elif not selected:
             return error_envelope(6 if skipped else 2, "No verified match in partial register" if skipped
                                   else "No matching trustee listed", info)
         return result_envelope(selected, info)
@@ -156,7 +158,7 @@ def main(argv=None):
         print(data["error"]["message"], *m.get("skipped", []), file=sys.stderr)
     else:
         print(OWNER, URL, "retrieved", m["retrieved_at"])
-        print(m["returned"], "of", m["total"], "entries. One page.", NOTE)
+        print(m["returned"], "of", m["total"], "entries. One page.", m["note"])
         if m["partial"]:
             print("Partial. Skipped", m["skipped_count"], *m["skipped"])
         for r in data["results"]:

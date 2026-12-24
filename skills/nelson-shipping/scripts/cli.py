@@ -89,7 +89,7 @@ def schedule(tab, query):
                                   allowed_hosts={"www.portnelson.co.nz"}, timeout=12, max_bytes=750000)
         count = data["totalCount"]
         batch = data["vessels"]
-        if type(count) is not int or count < 1 or (total is not None and count != total):
+        if type(count) is not int or count < 0 or (total is not None and count != total):
             raise ValueError("Missing or changing schedule total")
         total = count
         if not isinstance(batch, list) or len(batch) != min(SIZE, total - len(rows)):
@@ -107,11 +107,13 @@ def schedule(tab, query):
     else:
         raise ValueError("Schedule exceeds five pages")
     matches = [r for r in rows if plain(query) in plain(r["vessel"])]
-    if not matches:
+    if rows and not matches:
         raise InputError("No matching vessel in the selected list")
     meta = provenance(URL, OWNER, licence=LICENCE)
     meta.update(source_endpoint=endpoint, tab=tab, updated_at=None, timezone="Pacific/Auckland",
                 total=total, returned=len(matches), pages=page + 1, paging_complete=True, warning=NOTICE)
+    if not rows:
+        meta["warning"] += " No vessels listed. Check with the port for current movements."
     if tab == "departed" and any(datetime.fromisoformat(r["departure"]).date() < now.date() - timedelta(days=30)
                                  for r in matches):
         meta["warning"] += " The port lists departures older than 30 days."

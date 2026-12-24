@@ -16,7 +16,8 @@ def check_page():
     rows = SAMPLE["results"]
     data = fixture(dict(SAMPLE, results=rows[:2]), ARGS + ["--limit", "2"])
     assert data["meta"]["partial"] and not data["meta"]["paging_complete"]
-    assert fixture({"results": [], "total_count": 0}, ["--address", "Unknown"])["error"]["code"] == 2
+    empty = fixture({"results": [], "total_count": 0}, ["--address", "Unknown"])
+    assert empty["results"] == [] and empty["meta"]["paging_complete"]
     for page in [dict(SAMPLE, total_count=5), dict(SAMPLE, results=rows[::-1]), {"results": rows}]:
         assert fixture(page)["error"]["code"] == 6
     row = rows[0]

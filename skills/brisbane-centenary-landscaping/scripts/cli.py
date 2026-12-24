@@ -111,7 +111,6 @@ def parse(page, url, category):
     require("</html>" in page and "\ufffd" not in page and
             one(r'<link rel="canonical" href="([^"]+)"', page) == url, "Page not confirmed or truncated")
     total = int(one(r'class="v26-count">(\d+) <span>products</span>', page))
-    require(total > 0, "Empty listing")
     listing = page.split('class="v26-count">')[1]
     links = re.findall(r'data-next-page="([^"]+)"', listing)
     expected = ROOT + PATHS[category] + "page/2/"
@@ -137,12 +136,12 @@ def parse(page, url, category):
             heading = re.search(r'<h3 class="product_title [^"]*">(.*?)</h3>', block, re.S)
             name = plain(heading.group(1)) if heading else ""
             skipped.append(name or f"Listing {index}")
-    require(rows, "No readable products with a visible, unqualified price")
+    require(rows or total == 0, "No readable products with a visible, unqualified price")
     require(len({r["url"] for r in rows}) == len(rows), "Repeated product")
     return rows, dict(latest_data=None, category=category, currency="AUD", page=1, total=total,
                       returned=len(rows), omitted=total - len(rows), next_page=None,
                       paging_finished=len(blocks) == total, partial=len(rows) < total, skipped=skipped,
-                      note=NOTE + (" Partial results. Some first-page listings could not be verified." if skipped else ""))
+                      note=NOTE + (" No products listed in this category. Stock unknown." if not total else "") + (" Partial results. Some first-page listings could not be verified." if skipped else ""))
 
 
 def main(argv):

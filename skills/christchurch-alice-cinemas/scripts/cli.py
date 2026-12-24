@@ -88,8 +88,9 @@ def parse(page, day, date):
         if day == "today" and re.sub(r"^([A-Za-z]{3} )0", r"\1", label) == heading(date - timedelta(days=1)):
             return parse(page, "tomorrow", date)
         raise ValueError(f"Stale or changed listing. Expected {heading(date)}")
-    if "no-sessions-title" in panel:
-        raise ValueError(f"Cinema has no times available for {date}. Screenings unknown.")
+    if ('<h4 class="no-sessions-title">Sorry! Session times for this date are not available yet.</h4>' in panel
+            and not any(marker in panel for marker in ("movie-wrapper", "movie-title", "session-container", "Book Seats"))):
+        return []
     rows = []
     for card in panel.split('<div class="movie-wrapper">')[1:]:
         rows.extend(sessions(card, date))
@@ -107,10 +108,12 @@ def lookup(day, title=None):
     date = datetime.now(NZ).date() + timedelta(days=int(day == "tomorrow"))
     rows = parse(page, day, date)
     matches = [r for r in rows if title is None or plain(title) in plain(r["title"])]
-    if not matches:
+    if rows and not matches:
         raise Invalid(f"No title matching this text in the {date} listings")
     meta = provenance(URL, OWNER, latest_data=date.isoformat(), licence="All rights reserved")
     meta.update(total=len(rows), returned=len(matches), paging_complete=True, timezone=ZONE, warning=NOTICE)
+    if not rows:
+        meta["warning"] += " No session times listed. Screenings are unknown."
     return result_envelope(matches, meta)
 
 

@@ -45,7 +45,11 @@ def fixtures():
                      ("2026-01", "2025-01"), ("File 2", "File 3"), ("Electric", "")):
         assert old in sample
         assert simulate(*json.loads(sample.replace(old, new, 1)))[0] == 6
-    for rows in ([], second["records"][:1], second["records"] * 2, second["records"] * 50):
+    code, empty = simulate(package, dict(records=[]), dict(records=[]))
+    assert code == 0 and empty["results"] == [] and empty["meta"].get("latest_data") is None
+    code, mixed = simulate(package, first, dict(records=[]))
+    assert code == 0 and len(mixed["results"]) == 2
+    for rows in (second["records"][:1], second["records"] * 2, second["records"] * 50):
         assert simulate(package, first, dict(records=rows))[0] == 6
     code, data = simulate(package, first, cli.nzfetch.RateLimited("HTTP 429", retry_after="40"))
     assert code == 4 and data["error"]["retry_after"] == "40"

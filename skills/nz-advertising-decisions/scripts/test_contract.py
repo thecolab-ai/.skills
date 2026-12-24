@@ -75,7 +75,8 @@ def hostile():
     assert unknown["outcome"] is None
     empty = "<html>No results found.<script>" + PAGE.split("<script")[1].split(">", 1)[1]
     empty = empty.replace('"maxPages":1', '"maxPages":0').replace('"foundPosts":2', '"foundPosts":0')
-    assert query(empty)["error"]["code"] == 2
+    data = query(empty)
+    assert "error" not in data and data["results"] == []
     assert query(page=0)["error"]["code"] == 2 and query(term=" ")["error"]["code"] == 2
     for exc, code in ((cli.nzfetch.Blocked("block"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                       (cli.nzfetch.RateLimited("429", retry_after="50"), 4)):

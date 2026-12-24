@@ -20,7 +20,7 @@ def main():
         invoke(term=term, code=2)
     invoke("--page", "0", code=2)
     invoke("--sport", "Cricket", code=2)
-    invoke(page=response([], 0), code=2)
+    assert invoke(page=response([], 0))["results"] == []
     invoke("--page", "3", page=response([], 52, page=3), code=2)
     a, b = rows = PAGE["clubs"]["data"]
     first = response([dict(a, Id=str(i)) for i in range(50)], 52, more=True)

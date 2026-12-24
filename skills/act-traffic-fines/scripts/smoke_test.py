@@ -39,7 +39,9 @@ def check_fixtures():
     for args in (("--match", "absent"), ("--match", " "), ("--camera", "'")):
         assert offline(replies, *args)["error"]["code"] == 2
     zero = {"records": "0", "priced": "0", "counted": "0"}
-    assert offline([coverage, [zero]])["error"]["code"] == 2
+    empty = offline([coverage, [zero], []])
+    assert empty["results"] == [] and "error" not in empty
+    assert offline([coverage, [zero], rows])["error"]["code"] == 6
     short = [dict(coverage[0], last_day=rows[0]["last_day"])]
     limited = offline([short, summary, rows], "--match", "mobile", period="2026-11")["meta"]
     assert limited["partial"] and len(limited["warnings"]) == 2

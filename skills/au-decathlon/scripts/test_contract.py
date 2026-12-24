@@ -57,6 +57,12 @@ def check_cli():
     assert info["total"] is None and not info["paging_complete"]
     run(category[:-1] + ["unknown"], [preview], 2)
     run(category, [preview.replace("seoProducts", "changed")], 6)
+    empty = deepcopy(SAMPLE["category"])
+    empty.update(seoProducts=[], seoProductCount=0)
+    run(category, [body(empty, cli.ROOT + category[1])], 6)
+    empty["category"]["numberOfProducts"] = 0
+    doc = run(category, [body(empty, cli.ROOT + category[1])], 0)
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     page = body(SAMPLE["product"], product[1])
     assert run(product, [page], 0)["meta"]["total"] == 2
     accented = product[1].replace("shirt", "shïrt")

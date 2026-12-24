@@ -44,7 +44,8 @@ def fixtures():
         fetch.return_value = dict(responseHeader=dict(header, partialResults=True), response=page)
         assert run(*args)[0] == 6
         fetch.return_value = dict(responseHeader=header, response=dict(numFound=0, docs=[], start=0))
-        assert run("railway")[0] == 2
+        code, empty = run("railway")
+        assert code == 0 and empty["results"] == [] and empty["meta"]["total"] == 0
         fetch.side_effect = cli.nzfetch.RateLimited("HTTP 429", retry_after="60")
         code, data = run(*args)
         assert code == 4 and data["error"]["retry_after"] == "60"

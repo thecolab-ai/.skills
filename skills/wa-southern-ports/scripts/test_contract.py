@@ -40,7 +40,12 @@ def check_schedule():
     end = run("--page", "2", feed=many)
     assert end["meta"]["paging_finished"] and end["results"][0]["vessel_id"] == 122
     assert run(feed=many, mismatch=True)["error"]["code"] == 6
-    for changes in ({"vessels": []}, {"vessels": SAMPLE["vessels"][:-1]}, {"next": 2},
+    empty = run(feed=dict(SAMPLE, vessels=SAMPLE["vessels"][:0]))
+    assert "error" not in empty and empty["results"] == []
+    assert empty["meta"]["latest_departed_etd"] is None and "No calls listed" in empty["meta"]["note"]
+    one = run(feed=dict(SAMPLE, vessels=SAMPLE["vessels"][:1]))
+    assert len(one["results"]) == 1 and one["meta"]["latest_departed_etd"] is None
+    for changes in ({"next": 2},
                     {"vessels": SAMPLE["vessels"] * 2}):
         assert run(feed=dict(SAMPLE, **changes))["error"]["code"] == 6
     for changes in ({"status": "other"}, {"etd": "bad"}, {"eta": "2026-12-28T00:00:00"},

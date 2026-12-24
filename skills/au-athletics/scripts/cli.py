@@ -87,8 +87,6 @@ def parse(text, start, end, page):
             raise ValueError("Calendar did not confirm the requested dates")
     blocks = re.findall(r'<article class="bde-loop-item ee-post">(.*?)</article>', text, re.S)
     count = len(blocks)
-    if not count:
-        raise ValueError("No verifiable listings for this range or page")
     if (count > SIZE or count != text.count("<article") or count != text.count('class="eventsCards__card"')
             or count != text.count('class="eventsCards__title"')):
         raise ValueError("Inconsistent event counts")
@@ -122,11 +120,13 @@ def lookup(args):
     url = source(args.start, end, args.page)
     text = nzfetch.fetch_text(url, allowed_hosts={"www.athletics.com.au"}, timeout=25, max_bytes=2000000)
     rows, pages = parse(text, args.start, end, args.page)
-    meta = provenance(url, OWNER, licence=CREDIT, latest_data=max(r["end"] for r in rows))
+    meta = provenance(url, OWNER, licence=CREDIT, latest_data=max((r["end"] for r in rows), default=None))
     meta.update(page=args.page, pages=pages, returned=len(rows), paging_complete=pages == 1,
                 total_cards=len(rows) if pages == 1 else None,
                 next_page=args.page + 1 if pages and args.page < pages else None,
                 notice=NOTICE)
+    if not rows:
+        meta["notice"] += " No events listed for the requested dates. Check with the organiser for schedule changes."
     if pages is None:
         meta["notice"] = "Full page without navigation. Coverage unknown. " + NOTICE
     return result_envelope(rows, meta)

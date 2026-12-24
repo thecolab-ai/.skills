@@ -73,7 +73,7 @@ def sources(now):
             raise ValueError(f"{key} future-dated")
         count = info[key]["records_count"]
         rows = get(f"/{key}/exports/json", limit=-1)
-        if type(count) is not int or count < 1 or not isinstance(rows, list) or len(rows) != count:
+        if type(count) is not int or count < 0 or not isinstance(rows, list) or len(rows) != count:
             raise ValueError(f"empty or incomplete {key}")
         datasets[key] = rows
     return datasets, dates
@@ -116,7 +116,7 @@ def lookup(data, args):
                                    for s in segments.get(number, [])):
             continue
         results.append(dict(zone=number, street_segments=segments.get(number), sign_plates=signs.get(number)))
-    if not results:
+    if not results and (segments or signs):
         raise InvalidInput("no recorded zone matched, check zone ID or full street name")
     return results
 
@@ -164,6 +164,10 @@ def main(argv=None):
     meta.update(street_source_url=STREET_URL, signs_processed=dates[SIGNS], streets_processed=dates[STREETS],
                 sign_rows=len(data[SIGNS]), segment_rows=len(data[STREETS]), timezone="Australia/Melbourne",
                 total_count=len(rows), returned=len(rows), paging_finished=True, warning=NOTICE)
+    if not data[SIGNS]:
+        meta["warning"] += " No sign plates listed. Parking rules are unknown."
+    if not data[STREETS]:
+        meta["warning"] += " No street segments listed. Zone boundaries are unknown."
     for key, stamp in dates.items():
         if now - datetime.fromisoformat(stamp) > timedelta(days=365):
             meta["warning"] += f" The {key} inventory is over a year old."

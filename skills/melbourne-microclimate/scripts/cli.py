@@ -54,7 +54,7 @@ def fetch(meta, **params):
     meta["source_urls"].append(url)
     data = nzfetch.fetch_json(url, allowed_hosts={HOST}, timeout=18, max_bytes=200_000)
     rows, total = data["results"], data["total_count"]
-    if (type(total) is not int or not 1 <= total <= 30 or not isinstance(rows, list)
+    if (type(total) is not int or not 0 <= total <= 30 or not isinstance(rows, list)
             or len(rows) != total or any(not isinstance(r, dict) for r in rows)):
         raise ValueError("Empty, incomplete or unexpectedly large sensor page")
     return rows
@@ -79,6 +79,8 @@ def observations(meta, now):
         devices[ident] = stamp
         when = stamp.isoformat().replace("+00:00", "Z")
         conditions.append(f"(device_id='{ident}' AND received_at=date'{when}')")
+    if not devices:
+        return []
     rows = fetch(meta, where=" OR ".join(conditions))
     for row in rows:
         stamp = utc(row["received_at"])
@@ -122,11 +124,13 @@ def read(argv, now=None):
         selected = [r for r in rows if (not args.device or args.device.casefold() == r["device_id"].casefold())
                     and (not args.location or plain(args.location) in plain(r["sensorlocation"]))
                     and w <= r["latlong"]["lon"] <= e and s <= r["latlong"]["lat"] <= n]
-        if not selected:
+        if not rows:
+            meta["note"] += " No sensor readings listed. Local conditions are unknown."
+        elif not selected:
             raise InputError("No matching device among the latest published sensor locations")
         meta.update(total_devices=len(rows), paging_complete=True, returned=len(selected),
                     stale_devices=sum(r["stale"] for r in selected),
-                    latest_data=max(utc(r["received_at"]) for r in selected).isoformat())
+                    latest_data=max((utc(r["received_at"]).isoformat() for r in selected), default=None))
         if args.format == "geojson":
             return geojson_envelope([dict(type="Feature", properties=r,
                                           geometry=dict(type="Point", coordinates=[r["latlong"]["lon"], r["latlong"]["lat"]]))
@@ -152,7 +156,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(f"City of Melbourne | {meta['source_url']} | retrieved {meta['retrieved_at']}")
-        print(f"{meta['returned']} of {meta['total_devices']} devices | {ZONE} | {NOTE}")
+        print(f"{meta['returned']} of {meta['total_devices']} devices | {ZONE} | {meta['note']}")
         for r in data["results"]:
             print(r["device_id"], r["sensorlocation"], r["local_time"], "STALE" if r["stale"] else "")
             for field, unit in meta["units"].items():

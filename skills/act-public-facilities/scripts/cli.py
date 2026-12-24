@@ -55,7 +55,7 @@ def parse(kind, view, rows, now):
     if view["id"] != dataset or not set((*REQUIRED, *details, "the_geom")) <= columns.keys():
         raise ValueError("Unexpected asset table or columns")
     stats = columns["asset_id"]["cachedContents"]
-    if (not isinstance(rows, list) or not 1 <= len(rows) <= 2000 or stats["null"] != "0"
+    if (not isinstance(rows, list) or len(rows) > 2000 or stats["null"] != "0"
             or stats["non_null"] != str(len(rows))):
         raise ValueError("Empty, truncated or oversized inventory")
     updated = datetime.fromtimestamp(view["rowsUpdatedAt"], timezone.utc)
@@ -123,7 +123,9 @@ def lookup(argv):
                     latest_data=updated.isoformat().replace("+00:00", "Z"),
                     total=len(records), returned=len(found), paging_complete=True,
                     stale=stale, note=("Inventory update over 90 days old. " if stale else "") + NOTE)
-        if not found:
+        if not records:
+            meta["note"] += " No assets listed. Current access and condition are unknown."
+        elif not found:
             raise Invalid("No matching assets. Check suburb spelling or map bounds.")
         if args.format == "geojson":
             return geojson_envelope([dict(type="Feature", properties=r,

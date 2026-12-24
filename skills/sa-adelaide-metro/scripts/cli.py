@@ -97,8 +97,6 @@ def services(feed, target):
             active.add(key)
         else:
             active.discard(key)
-    if not active:
-        raise ValueError("No active services in feed for requested date")
     return active
 
 
@@ -176,8 +174,6 @@ def departures(feed, stop, target):
                           route_type=route["route_type"], headsign=row["stop_headsign"] or trip["trip_headsign"],
                           pickup_type=row["pickup_type"] or "0", booking_rule=row["pickup_booking_rule_id"] or None,
                           approximate=row["timepoint"] == "0"))
-    if not calls:
-        raise InputError("No scheduled pickups found here on this service date. Service unknown")
     return sorted(calls, key=lambda row: row["departure_time"])
 
 
@@ -206,6 +202,8 @@ def read_feed(raw, args, today, meta):
             raise InputError(f"Service date outside feed ({start} to {end})")
         calls = departures(feed, args.stop_id, target)
         meta.update(service_date=str(target), stop=records[args.stop_id], total=len(calls))
+        if not calls:
+            meta["warning"] = (meta.get("warning", "") + " No scheduled pickups listed for this stop and date. Check the operator for current service.").strip()
         return result_envelope(calls, meta)
 
 

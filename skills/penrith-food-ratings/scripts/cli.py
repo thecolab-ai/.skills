@@ -75,8 +75,8 @@ def parse(data, args, url, today):
         raise ValueError("Invalid or incomplete results page")
     meta = provenance(url, OWNER, licence=CREDIT)
     meta.update(total=total, council_candidates=total, offset=args.offset, as_of_sydney=today.isoformat(), warning=NOTE)
-    if not total or args.offset >= total:
-        return error_envelope(2, "No listed match" if not total else "Offset beyond council candidates", meta)
+    if total and args.offset >= total:
+        return error_envelope(2, "Offset beyond council candidates", meta)
     if start != args.offset:
         raise ValueError("Unexpected results offset")
     rows, skipped, seen = [], [], set()
@@ -99,6 +99,9 @@ def parse(data, args, url, today):
                 skipped_count=len(skipped), skipped=skipped, older_records=older,
                 expiration_reached_count=expired, partial=bool(skipped or older or expired),
                 next_offset=end if end < total else None, paging_complete=end == total)
+    if not total:
+        meta["warning"] += " No ratings listed. Food safety status is unknown."
+        return result_envelope([], meta)
     if not verified:
         return error_envelope(6, "No verified ratings on page", meta)
     if not rows:

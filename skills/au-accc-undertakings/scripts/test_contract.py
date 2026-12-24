@@ -67,7 +67,8 @@ def fixtures():
     for args in (["--entry", "../"], ["--query", "  "], ["--page", "0"], ["--entry", JOINT, "--page", "1"]):
         assert run(args=args)["error"]["code"] == 2
     empty = samples["search"].split("<article")[0] + "No public registers found.</main></html>"
-    assert run(page=empty)["error"]["code"] == 2
+    data = run(page=empty)
+    assert "error" not in data and data["results"] == []
     assert run(page=cli.nzfetch.Blocked("403"))["error"]["code"] == 4
     assert run(page=cli.nzfetch.FetchError("timeout"))["error"]["code"] == 5
     error = run(page=cli.nzfetch.RateLimited("HTTP 429", retry_after="45"))["error"]

@@ -19,7 +19,11 @@ def cases():
         del doc["products"][0]["variants"][0]["updated_at"]
         assert cli.request(ARGS)["results"]
         assert cli.request(["unknown"])["error"]["code"] == 2
-        for broken in ({}, {"products": []}, dict(doc, next_page=2), {"products": doc["products"] * cli.LIMIT}):
+        fetch.return_value = {"products": doc["products"][:0]}
+        empty = cli.request(ARGS)
+        assert "error" not in empty and empty["results"] == []
+        assert "No products listed" in empty["meta"]["warning"]
+        for broken in ({}, dict(doc, next_page=2), {"products": doc["products"] * cli.LIMIT}):
             fetch.return_value = broken
             assert cli.request(ARGS)["error"]["code"] == 6
         for key, value in (("id", 22), ("product_id", 9), ("title", ""), ("available", "true"),

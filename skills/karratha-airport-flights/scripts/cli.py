@@ -43,7 +43,7 @@ def flights(table, action, today):
     port = "Origin" if arrival else "Destination"
     expected = ["flight", "from" if arrival else "origin", "date", "sch", "est", "status", "gate"]
     rows = re.findall(r"<tr\b([^>]*)>(.*?)</tr>", table, re.S)
-    if len(rows) < 2 or len(rows) != table.count("<tr") or len(rows) != table.count("</tr>"):
+    if not rows or len(rows) != table.count("<tr") or len(rows) != table.count("</tr>"):
         raise ValueError(f"Missing or incomplete {action}")
     headers = [clean(x) for x in re.findall(r"<th\b[^>]*>(.*?)</th>", rows[0][1], re.S)]
     if headers != ["", "Flight", port, "Date", "Time", "Estm", "Status", "Gate"]:
@@ -92,7 +92,7 @@ def run(argv):
     now = datetime.now(ZoneInfo(ZONE))
     board = parse(page, now.date())[args.direction]
     rows = [r for r in board if not number or r["flight"].replace(" ", "") == number]
-    if not rows:
+    if board and not rows:
         raise Invalid("No matching flight on this board. Operation unknown.")
     meta = provenance(URL, OWNER, retrieved_at=now.isoformat())
     meta.update(total=len(rows), returned=len(rows), board_count=len(board), direction=args.direction,
@@ -100,8 +100,10 @@ def run(argv):
     upcoming = {(now.date() + timedelta(days=d)).strftime("%d/%m") for d in (0, 1)}
     nearby = upcoming | {(now.date() + timedelta(days=d)).strftime("%d/%m") for d in (-1, 2)}
     dates = {r["date_dd_mm"] for r in board}
-    if not dates & upcoming or dates - nearby:
+    if dates and (not dates & upcoming or dates - nearby):
         meta["warning"] += " Board may be old. Check the printed dates before relying on flight details."
+    if not board:
+        meta["warning"] += " No flights listed for this direction. Confirm flight status with the airline."
     return result_envelope(rows, meta)
 
 

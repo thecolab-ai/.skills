@@ -31,6 +31,9 @@ def run(expected, *args, board=SAMPLE, airport="OOL"):
 
 def checks():
     fixture()
+    empty = run(0, board=SAMPLE.replace(b"<public>Y</public>", b"<public>N</public>"))
+    assert empty["results"] == [] and empty["meta"]["latest_data"]
+    assert "No public flights listed" in empty["meta"]["warning"]
     full = run(0, "--flight", "xx 20")
     assert full["meta"]["total"] == 2 and not full["meta"]["partial"]
     assert run(0, "--flight", "cd23")["results"] == full["results"][:1]

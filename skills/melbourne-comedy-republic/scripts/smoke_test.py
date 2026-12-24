@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from datetime import date
 import io
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,6 +27,10 @@ def invoke(*args):
 @patch.object(cli, "today", return_value=date(2026, 12, 24))
 def check_fixture(_today):
     page = FILE.read_text(encoding="utf-8")
+    empty = re.sub(r"<article\b.*?</article>", "", page, flags=re.S)
+    with patch.object(cli.nzfetch, "fetch_text", return_value=empty):
+        code, result = invoke()
+        assert code == 0 and result["results"] == [] and result["meta"]["total"] == 0
     with patch.object(cli.nzfetch, "fetch_text", return_value=page):
         code, data = invoke()
         assert code == 0 and data["meta"]["total"] == 3 and not data["meta"]["partial"]

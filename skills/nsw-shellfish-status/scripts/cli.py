@@ -130,7 +130,7 @@ def parse(page, now, zone):
             skipped.append(dict(position=pos, zone=row["zone"], reason="Duplicate reference"))
         else:
             rows.append(row)
-    if not rows or Counter(r["listed_status"] for r in rows) - Counter(totals):
+    if (blocks and not rows) or Counter(r["listed_status"] for r in rows) - Counter(totals):
         raise ValueError("No verifiable areas or inconsistent status counts")
     stale = now - published > timedelta(hours=24)
     return rows, dict(latest_data=updated, page_over_24h_old=stale, total=len(blocks), published_counts=totals,
@@ -155,7 +155,9 @@ def lookup(argv):
                  or (args.search or "").strip().casefold() == r["reference"]]
         meta = provenance(URL, OWNER, licence=CREDIT)
         meta.update(detail, returned=len(found))
-        if not found:
+        if not rows:
+            meta["notice"] += " No areas listed. This does not establish that harvesting is permitted."
+        elif not found:
             raise InputError("No matching verified area. Absence does not establish harvest status.")
         return result_envelope(found, meta)
     except InputError as exc:

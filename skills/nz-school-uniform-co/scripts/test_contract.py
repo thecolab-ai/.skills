@@ -38,8 +38,10 @@ def check_cli():
     for args in (["school"], ["missing"], ["--size", "04"], [*SCHOOL, "--size", "4"],
                  [*SCHOOL, "--item", "unknown"], [" "]):
         run(args, 2)
-    run(SCHOOL, 2, COLLECTION.replace(
-        '<a href="/products/example-shirt">MORE INFO</a>', "Sorry, there are no products in this collection"))
+    empty = COLLECTION.replace(
+        '<a href="/products/example-shirt">MORE INFO</a>', "Sorry, there are no products in this collection")
+    assert run(SCHOOL, 0, empty, {"products": []})["results"] == []
+    run(SCHOOL, 6, empty)
     run([], 6, shop=SHOP.replace("example-2", "example-1"))
     for bad in ("", PAGE, COLLECTION.replace("NZD", "AUD"), COLLECTION.replace("MORE INFO", ""),
                 COLLECTION.replace("shirt", "jacket"), COLLECTION.replace("</html>", ""),

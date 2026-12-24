@@ -78,7 +78,7 @@ def recent(posts, start, end):
         require(headline and "\ufffd" not in headline and not re.search("<[^>]+>", headline))
         rows.append(dict(headline=headline, published_at=iso(published), modified_at=iso(modified), url=link))
     # Require evidence that the descending feed passes the seven-day boundary.
-    require(previous < start and rows)
+    require(previous < start)
     return rows
 
 
@@ -101,11 +101,12 @@ def lookup(argv, now=None):
         start = end - timedelta(days=7)
         rows = recent(posts, start, end)
         matches = [r for r in rows if term in plain(r["headline"])]
-        if not matches:
+        if rows and not matches:
             raise InputError("No matching Deals headline published in the last seven days")
         return result_envelope(matches, dict(meta(), total=len(matches), listed=len(rows), paging_complete=True,
-                                             window_start=iso(start), window_end=iso(end), note=NOTE,
-                                             latest_data=matches[0]["published_at"]))
+                                             window_start=iso(start), window_end=iso(end), note=NOTE if rows else
+                                             "No Deals posts listed in the seven-day window. Current offers are unknown. " + NOTE,
+                                             latest_data=matches[0]["published_at"] if matches else None))
     except InputError as exc:
         return error_envelope(2, str(exc), meta())
     except nzfetch.UnexpectedReply:

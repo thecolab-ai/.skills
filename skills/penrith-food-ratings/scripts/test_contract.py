@@ -50,7 +50,8 @@ def fixtures():
 def hostile():
     for args in [("--search", " "), ("--offset", "1"), ("--stars", "2"), ("--offset", "-50")]:
         run(*args, code=2)
-    run("--search", "no match", response=dict(PAGE, items=[], total=0), code=2)
+    empty = run("--search", "no match", response=dict(PAGE, items=PAGE["items"][:0], total=0))
+    assert empty["results"] == [] and "No ratings listed" in empty["meta"]["warning"]
     run("--offset", "50", code=2)
     first = dict(PAGE, items=[dict(ROW, id=i) for i in range(50)], total=51)
     missed = run("--search", "509 High Street", response=first, code=2)

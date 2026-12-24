@@ -19,6 +19,6 @@ from the City of Melbourne register. Its repeated numbers and costs are
 intentional. The contract test uses the fixture offline. The smoke test
 also fetches three live entries. Run the scripts in this skill's scripts
 directory. A refusal or rate limit exits 4, connection failures 5 and
-incomplete or inconsistent pages 6. Invalid filters or no matches exit 2.
+incomplete or inconsistent pages 6. Invalid filters exit 2. A verified search with no matching entries succeeds.
 
 City of Melbourne robots.txt disallows /api/ including these requests. Check permission before use.

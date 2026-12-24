@@ -31,6 +31,13 @@ def main():
     if not report["ok"]:
         return 1
     page = fixture()
+    import re
+    arrivals, departures = page.rsplit("</table>", 2)[:2]
+    departures = re.sub(r"<tr\b[^>]*>\s*<td\b.*?</tr>", "", departures, flags=re.S)
+    without_departures = "</table>".join((arrivals, departures, page.rsplit("</table>", 1)[1]))
+    assert probe(0, without_departures, "arrivals")["results"]
+    empty = probe(0, without_departures, "departures")
+    assert empty["results"] == [] and "No flights listed" in empty["meta"]["warning"]
     flight = probe(0, page, "arrivals --flight xx101")["results"][0]
     assert flight["origin"] == "Town" and flight["flight_status"] == "DELAYED"
     assert probe(0, page.replace("31/12", "01/01"), "departures")["results"][0]["destination"] == "Town"

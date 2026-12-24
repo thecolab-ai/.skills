@@ -12,6 +12,9 @@ from contract_test import run_contract_test
 
 
 def tests():
+    empty = fixture("--postcode", "0800", samples=[SAMPLES[0], {"count": 0}])
+    assert "error" not in empty and empty["results"] == []
+    assert "Naloxone availability is unknown" in empty["meta"]["warning"]
     check()
     for argv in [[], ["--postcode", "800"], ["--postcode", "9999"], ["--locality", " "],
                  ["--locality", "Richmond", "--state", "XY"], ["--locality", "missing"]]:
@@ -22,8 +25,7 @@ def tests():
     assert "stale" in fixture(*query, now=NOW + timedelta(days=90))["meta"]["warning"]
     for edit in [lambda x: x[0]["fields"].pop(), lambda x: x[2].pop("exceededTransferLimit"),
                  lambda x: x[3].update(exceededTransferLimit=True), lambda x: x[3]["features"].pop(),
-                 lambda x: x[3]["features"][0]["attributes"].update(OBJECTID=650),
-                 lambda x: x[1].update(count=0)]:
+                 lambda x: x[3]["features"][0]["attributes"].update(OBJECTID=650)]:
         samples = deepcopy(SAMPLES)
         edit(samples)
         assert fixture(*query, samples=samples)["error"]["code"] == 6

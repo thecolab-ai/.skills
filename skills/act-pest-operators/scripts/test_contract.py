@@ -86,5 +86,19 @@ def main() -> int:
     return 0 if result["ok"] else 1
 
 
+from smoke_test import offline
+
+def check_empty_source():
+    def remove_rows(summary, rows):
+        rows.clear()
+        summary.clear()
+        summary["count"] = "0"
+
+    data = offline(change=remove_rows)
+    assert "error" not in data and data["results"] == []
+    assert data["meta"]["source_url"] and data["meta"]["retrieved_at"]
+    assert "No operators listed" in data["meta"]["notice"]
+
 if __name__ == "__main__":
+    check_empty_source()
     raise SystemExit(main())

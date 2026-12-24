@@ -72,7 +72,8 @@ def fixtures():
         error = run(sample.replace(old, new))
         assert error["error"]["code"] == 6 and error["results"] == []
     empty = sample.split('<div class="view-content">')[0] + "Couldn't find any matches.<footer></footer>"
-    assert run(empty)["error"]["code"] == 2
+    data = run(empty)
+    assert "error" not in data and data["results"] == []
     for args in (["--case", "1234"], ["--page", "0"], ["--title", " "], ["--bad"]):
         assert run(args=args)["error"]["code"] == 2
     print("[PASS] fixture invalid query, unknown title and changed page")

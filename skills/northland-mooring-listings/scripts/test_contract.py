@@ -30,6 +30,11 @@ def offline(*args, pages=(FIRST, LAST)):
 
 
 def fixtures():
+    empty = page(1, "").replace("Showing 1 to 1 of 2", "Showing 0 to 0 of 0")
+    empty = empty.replace(f'<li class="page-item PagedList-skipToNext"><a href="{cli.SOURCE_URL}?&amp;page=2#mooringheader">',
+                          '<li class="page-item PagedList-skipToNext disabled"><a>')
+    doc = offline(pages=(empty,))
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     response = offline("--location", "To’tara", "--offer", "sale")
     meta = response["meta"]
     assert meta["data_date"] is None and meta["pages"] == 2 and meta["paging_complete"]

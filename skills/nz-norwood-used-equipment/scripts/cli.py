@@ -160,8 +160,8 @@ def lookup(argv):
                     returned=len(rows), paging_complete=not more, partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped, notice=NOTICE, currency="NZD")
         if not total:
-            if not params:
-                return error_envelope(6, "Empty unfiltered catalogue, availability unknown", meta)
+            meta["note"] = "No equipment listed. Availability is unknown."
+            return result_envelope([], meta)
             return error_envelope(2, "No matching listings", meta)
         if not rows:
             return error_envelope(6, "No verifiable listings on page", meta)

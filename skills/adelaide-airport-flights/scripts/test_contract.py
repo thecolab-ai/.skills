@@ -44,7 +44,10 @@ def checks():
     run("--flight", " ", code=2)
     run(day="tonight", code=2)
     run(day="today", code=6)
-    for bad in ([], {"next": 2}, [None], ITEMS * 2, [ITEMS[0], {}]):
+    empty = run(items=ITEMS[:0])
+    assert empty["results"] == [] and empty["meta"]["latest_data"] == "2026-10-04"
+    assert "No flights listed" in empty["meta"]["note"]
+    for bad in ({"next": 2}, [None], ITEMS * 2, [ITEMS[0], {}]):
         run(items=bad, code=6)
     for change in (dict(direction="D"), dict(toCode="SYD"), dict(flightType="D"), dict(airlineName=None),
                    dict(date="2027-01-01T00:00:00"), dict(scheduledDate="2026-10-05T00:00:00"),

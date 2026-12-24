@@ -92,9 +92,9 @@ def uniforms(html, school, url, number):
         raise ValueError("Unexpected school, page or currency")
     count, = re.findall(r'class="TotalCountNumber">([0-9]+) items?</span>', html)
     total = int(count)
-    pages = (total + PAGE_SIZE - 1) // PAGE_SIZE
+    pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)
     if not 1 <= number <= pages <= 20:
-        raise ValueError("Empty, out of range or unexpectedly large catalogue")
+        raise ValueError("Out of range or unexpectedly large catalogue")
     path = school["url"].removeprefix(ROOT)
     expected = [(rel, f"{path}?page={n}") for rel, n in (("prev", number - 1), ("next", number + 1)) if 1 <= n <= pages]
     links = re.findall(r'<link rel="(prev|next)" href="([^"]+)"', html)
@@ -142,6 +142,8 @@ def lookup(argv):
             rows, total, pages = uniforms(fetch(url), index[term], url, number)
             info = dict(meta(), school=index[term]["school"], directory=info, total=total, page=number, pages=pages)
         info.update(returned=len(rows), paging_complete=info["pages"] == 1, partial=info["pages"] > 1, note=NOTE)
+        if not rows:
+            info["note"] += " No products listed by PSW for this school. Availability unknown."
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

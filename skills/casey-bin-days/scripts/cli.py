@@ -60,8 +60,6 @@ def schedules(data, suburb):
     total, rows = data["total_count"], data["results"]
     if type(total) is not int or not isinstance(rows, list) or len(rows) != total:
         raise ValueError("incomplete collection areas")
-    if not rows:
-        raise InvalidInput("no matching collection area, service unknown")
     groups = {}
     for row in rows:
         place, postcode, ward, zone, desc, day = (row[k] for k in FIELDS.split(","))
@@ -107,6 +105,8 @@ def lookup(args):
                 paging_finished=True, multiple_schedules=len(rows) > 1, warning=NOTICE, timezone="Australia/Melbourne")
     if datetime.now(timezone.utc) - stamp > timedelta(days=60):
         meta["warning"] += " Collection layer processed over 60 days ago."
+    if not rows:
+        meta["warning"] += " No matching collection area listed. Service unknown."
     return rows, meta
 
 

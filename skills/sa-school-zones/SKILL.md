@@ -42,7 +42,7 @@ Report every visible intersecting polygon, including overlaps. Names and
 organisation numbers are from the zone layer and can include abbreviations.
 The enrolment year is the source period. The last boundary update is unknown.
 The UTC retrieval timestamp records the lookup. Pass on partial warnings and
-skipped rows. No match (exit 2) leaves the local school unknown.
+skipped rows. A verified empty intersection succeeds and leaves the local school unknown.
 
 The [department finder](https://www.education.sa.gov.au/parents-and-families/enrol-school-or-preschool/find-a-school-zone-or-preschool-catchment-area)
 also covers nearby schools and bus routes. Confirm addresses and boundaries

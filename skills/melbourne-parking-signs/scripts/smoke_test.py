@@ -46,6 +46,14 @@ def fixtures():
         assert run("--street", "grey street")[1]["results"][0]["sign_plates"] is None
         assert len(run("--street", "College Crescent")[1]["results"][0]["street_segments"]) == 4
         assert run("--street", "Missing Street")[0] == 2
+        empty = catalogue()
+        for item in empty["results"]:
+            if item["dataset_id"] == cli.SIGNS:
+                item["metas"]["default"]["records_count"] = 0
+        fetch.side_effect = [empty, streets, signs[:0]]
+        code, result = run(*query)
+        assert code == 0 and result["results"][0]["street_segments"]
+        assert result["results"][0]["sign_plates"] is None and "No sign plates listed" in result["meta"]["warning"]
         for bad in ([{}], [catalogue(), []],
                     [catalogue(), streets, signs[1:]], [catalogue(), streets, [{}, *signs[1:]]],
                     [catalogue(), streets, [dict(signs[0], time_restrictions_start="25:15:00"), *signs[1:]]]):

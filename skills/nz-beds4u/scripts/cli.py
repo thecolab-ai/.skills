@@ -62,8 +62,6 @@ def suggestions(data):
     products = data["resources"]["results"]["products"]
     if not isinstance(products, list) or len(products) > LIMIT:
         raise ValueError("Changed suggestion list")
-    if not products:
-        raise Invalid("No product suggestions for those keywords")
     rows = []
     seen, skipped = set(), []
     for pos, product in enumerate(products, 1):
@@ -75,7 +73,7 @@ def suggestions(data):
             seen.add(handle)
         except (ValueError, KeyError, TypeError):
             skipped.append(f"suggestion #{pos}")
-    if not rows:
+    if products and not rows:
         raise ValueError("No verifiable suggestions")
     return rows, skipped
 
@@ -205,6 +203,8 @@ def lookup(argv):
             if stale:
                 info["note"] += " Partial. Feed over 30 days old. Current prices and availability unknown."
         info.update(partial=bool(skipped or info.get("stale")), skipped_count=len(skipped), skipped=skipped)
+        if not rows:
+            info["note"] += " No suggestions listed for these keywords."
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

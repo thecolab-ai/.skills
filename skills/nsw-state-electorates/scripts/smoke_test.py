@@ -47,7 +47,10 @@ def fixtures():
     for args in ([], POINT + BOX, ["--point", "nan,0"], ["--point", "181,-33"], ["--bbox", "2,3,1,5"]):
         check(2, args)
     empty = dict(SAMPLE, features=[])
-    check(2, page=empty, ids=dict(IDS, objectIds=None))
+    data = check(0, page=empty, ids=dict(IDS, objectIds=None))
+    assert data["results"] == [] and data["meta"]["paging_complete"] and data["meta"]["notice"]
+    assert check(0, geo, empty, dict(IDS, objectIds=[]))["features"] == []
+    check(6, page=dict(empty, exceededTransferLimit=True), ids=dict(IDS, objectIds=[]))
     check(6, page=empty)
     check(6, ids={"error": {"code": 400}})
     check(6, page=dict(SAMPLE, crs="EPSG:3857"))

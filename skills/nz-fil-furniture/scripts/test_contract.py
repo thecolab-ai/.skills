@@ -34,7 +34,8 @@ def checks():
     meta = run(["desk", "--page", "2"], 0, second)["meta"]
     assert not meta["paging_complete"] and meta["next_page"] is None and meta["page"] == 2
     run(["desk", "--page", "3"], 2, dict(second, body=[]))
-    run(query, 2, dict(PAGE, body=[], headers=dict(headers, **{"X-WP-Total": 0, "X-WP-TotalPages": 0})))
+    empty = run(query, 0, dict(PAGE, body=[], headers=dict(headers, **{"X-WP-Total": 0, "X-WP-TotalPages": 0})))
+    assert empty["results"] == [] and empty["meta"]["paging_complete"]
     for bad in (None, {}, dict(PAGE, body=[]), dict(PAGE, body=[None, {}]),
                 dict(PAGE, headers=dict(headers, **{"X-WP-TotalPages": 4})),
                 dict(PAGE, headers=dict(headers, **{"Last-Modified": 4000000000}))):

@@ -26,6 +26,12 @@ def invoke(reply, *args):
 
 
 def check_fixture():
+    start = '<div class="divtable-body asd tablefortabs clear">'
+    before, body = PAGE.split(start)
+    empty_page = before + start + '\n<div class="not-data"' + body.split('<div class="not-data"')[1]
+    code, empty = invoke(empty_page)
+    assert code == 0 and empty["results"] == []
+    assert "No cruise calls listed" in empty["meta"]["note"]
     code, data = invoke(PAGE, "--vessel", "sea", "--date", "2099-01-01")
     assert code == 0 and data["meta"]["total"] == 1 and data["meta"]["page_updated"] is None
     row, = data["results"]

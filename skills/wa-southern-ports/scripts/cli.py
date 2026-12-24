@@ -95,17 +95,18 @@ def schedule(now):
     data = nzfetch.fetch_json(API, **opts)
     if ("</html>" not in page or props["dataUrl"] != "/api/shipping-schedule"
             or props["selectedPort"] or set(data) != {"generatedAt", "vessels"}
-            or not isinstance(data["vessels"], list) or not data["vessels"]
+            or not isinstance(data["vessels"], list)
             or data["vessels"] != props["vessels"]):
         raise ValueError("Incomplete or changing schedule. Website and feed must match")
     rows = [call(item) for item in data["vessels"]]
     keys = {(r["vessel_id"], r["port"], r["eta"]) for r in rows}
-    if len(keys) != len(rows) or {r["port"].lower() for r in rows} != set(PORTS):
-        raise ValueError("Duplicate call or missing port")
+    if len(keys) != len(rows):
+        raise ValueError("Duplicate call")
     recent = [local(r["etd"]) for r in rows if r["call_status"] == "Departed"]
-    if not recent or max(recent) > now:
-        raise ValueError("Missing or future departure history")
-    return rows, max(recent)
+    latest = max(recent, default=None)
+    if latest and latest > now:
+        raise ValueError("Future departure history")
+    return rows, latest
 
 
 def run(argv):
@@ -114,10 +115,12 @@ def run(argv):
         args = arguments(argv)
         now = datetime.now(AWST)
         rows, latest = schedule(now)
-        meta = provenance(PAGE, OWNER, licence=LICENCE, latest_data=latest.date().isoformat())
-        meta.update(api_url=API, terms_url=TERMS, published_calls=len(rows), latest_departed_etd=latest.isoformat(),
+        meta = provenance(PAGE, OWNER, licence=LICENCE, latest_data=latest.date().isoformat() if latest else None)
+        meta.update(api_url=API, terms_url=TERMS, published_calls=len(rows), latest_departed_etd=latest.isoformat() if latest else None,
                     timezone="AWST (UTC+8) assumed", note=WARNING)
-        if now - latest > timedelta(days=7):
+        if not rows:
+            meta["note"] += " No calls listed. Check with the port for current movements."
+        if latest and now - latest > timedelta(days=7):
             meta["note"] += " Latest departed ETD over seven days old. Schedule may be out of date."
         if args.port:
             rows = [r for r in rows if r["port"].lower() == args.port]
@@ -130,7 +133,7 @@ def run(argv):
         more = start + len(page) < len(rows)
         meta.update(matches=len(rows), page=args.page, returned=len(page), paging_finished=not more,
                     next_page=args.page + 1 if more else None)
-        if not page:
+        if not page and (meta["published_calls"] or args.page > 1):
             raise InvalidInput("No matching port calls on this page. Coverage outside this schedule unknown.")
         return result_envelope(page, meta)
     except InvalidInput as exc:

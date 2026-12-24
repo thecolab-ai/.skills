@@ -43,6 +43,11 @@ if __name__ == "__main__":
     check(2, "parking", "--search", " ")
     check(2, "buy", "--search", "missing")
     check(2, "parking", "--bbox", "139,-34,138,-35")
+    empty = deepcopy(SAMPLE)
+    packet = empty["response"]["resultPacket"]
+    packet["results"] = []
+    packet["resultsSummary"].update(totalMatching=0, fullyMatching=0, currEnd=0)
+    assert check(0, "buy", page=empty)["results"] == []
     check(6, "buy", page={})
     for key, value in (("nextStart", 8), ("totalMatching", 8), ("estimatedCounts", True), ("currEnd", 2)):
         page = deepcopy(SAMPLE)

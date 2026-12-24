@@ -29,7 +29,7 @@ def checks(_now):
     search = ["suggest", "needle"]
     item = ["product", "thread"]
     assert run(search, 0, SEARCH)["meta"]["total"] is None
-    run(search, 2, '{"resources":{"results":{"products":[]}}}')
+    run(search, 0, '{"resources":{"results":{"products":[]}}}')
     run(search, 6, "{}")
     assert run(search, 0, SEARCH.replace("title", "unknown", 1))["meta"]["skipped"] == ["suggestion 1"]
     for args in (["suggest", " "], search + ["--page", "2"], ["product", "../wrong"],

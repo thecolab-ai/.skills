@@ -80,7 +80,7 @@ def load(meta, now, year):
     d = info["metas"]["default"]
     n = d["records_count"]
     stamp = datetime.fromisoformat(d["data_processed"].replace("Z", "+00:00"))
-    if (info["dataset_id"] != DATASET or type(n) is not int or n <= 0 or stamp.utcoffset() is None
+    if (info["dataset_id"] != DATASET or type(n) is not int or n < 0 or stamp.utcoffset() is None
             or stamp > now + timedelta(minutes=5)):
         raise ValueError("Invalid City catalogue identity, count or date")
     meta.update(latest_data=stamp.isoformat(), source_rows=n, stale=now - stamp > timedelta(days=180))
@@ -150,7 +150,9 @@ def read(argv, now=None):
         year = now.astimezone(ZoneInfo(ZONE)).year
         args = query(argv, year)
         rows = [r for r in load(meta, now, year) if matches(r, args)]
-        if not rows:
+        if not meta["source_rows"]:
+            meta["warnings"].append("No developments listed in this export. Current activity unknown.")
+        elif not rows:
             raise InputError("No matching records in the Development Activity Monitor. Verify the area and address.")
         rows.sort(key=lambda r: (r["street_address"].casefold(), r["development_key"]))
         shown = rows[:args.limit]

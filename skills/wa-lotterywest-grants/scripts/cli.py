@@ -58,7 +58,7 @@ def fetch():
                                   timeout=15, max_bytes=1_500_000)
         if page == 1:
             total = data["totalCount"]
-            verify(type(total) is int and 0 < total <= SIZE * 10)
+            verify(type(total) is int and 0 <= total <= SIZE * 10)
             pages = (total + SIZE - 1) // SIZE
         verify(data["totalCount"] == total and data["totalPages"] == pages and data["pageSize"] == SIZE
                and data["page"] == page and data["hasNextPage"] is (page < pages)
@@ -110,19 +110,21 @@ def lookup(argv, today=None):
                 valid.append(grant(row, today))
             except (TypeError, KeyError, ValueError, AttributeError, OverflowError):
                 skipped.append(n)
-        verify(valid)
+        verify(valid or not records)
         dates = [r["date"] for r in valid]
         regions = sorted({part.strip() for r in valid for part in r["location"].split(",")})
-        if region and region not in {plain(r) for r in regions}:
+        if valid and region and region not in {plain(r) for r in regions}:
             raise Invalid("No verified region with this name. Readable labels include " + ", ".join(regions))
         selected = [r for r in valid if (not region or region in [plain(p) for p in r["location"].split(",")])
                     and (term in plain(r["organisation"]) or term in plain(r["purpose"]))]
-        latest = max(dates)
+        latest = max(dates, default=None)
         notice = NOTICE
-        if (today - date.fromisoformat(latest)).days > 60:
+        if not dates:
+            notice += " No grants listed. Current funding and eligibility are unknown."
+        elif (today - date.fromisoformat(latest)).days > 60:
             notice += " Possibly stale. Newest readable approval is over 60 days old."
         meta = provenance(URL, "Lotterywest", licence=LICENCE, latest_data=latest)
-        meta.update(earliest_data=min(dates), timezone="Australia/Perth", currency="AUD",
+        meta.update(earliest_data=min(dates, default=None), timezone="Australia/Perth", currency="AUD",
                     total=len(records), returned=len(selected), pages=pages, paging_complete=True,
                     partial=bool(skipped), skipped_count=len(skipped), skipped_rows=skipped, notice=notice)
         return result_envelope(selected, meta)

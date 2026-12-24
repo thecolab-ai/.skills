@@ -59,7 +59,7 @@ def metadata(view, now):
     columns = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     counts = {key: int(columns[key]["non_null"]) for key in FIELDS}
     size = counts["reg_no"]
-    if not 1 <= size <= 500 or any(counts[key] != size for key in REQUIRED):
+    if not 0 <= size <= 500 or any(counts[key] != size for key in REQUIRED):
         raise ValueError("Missing or unexpected row count")
     return updated, counts
 
@@ -115,7 +115,9 @@ def lookup(args, meta):
             matches.append(dict(row, rows_with_number=occurrences[number]))
     meta.update(retrieved_at=now.isoformat().replace("+00:00", "Z"), register_total=len(rows),
                 matched=len(matches), paging_complete=True, expiry_timezone="Australia/Sydney")
-    if not matches:
+    if not rows:
+        meta["notice"] += " No premises listed. Current registration and availability are unknown."
+    elif not matches:
         raise InputError("No matching premise in this snapshot. Registration unknown.")
     return result_envelope(matches, meta)
 

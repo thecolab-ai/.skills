@@ -23,7 +23,9 @@ def check_fixtures():
         empty = """<html><div class="qhealth__search-result-count">
             <h2>No results for 'Queensland'</h2></div></html>"""
         fetch.return_value = empty
-        for query in ([args[0]], [args[0], "--page", "13"]):
+        data = cli.run([args[0]])
+        assert "error" not in data and data["results"] == [] and "No screening sites listed" in data["meta"]["warning"]
+        for query in ([args[0], "--page", "13"],):
             error = cli.run(query)["error"]
             assert error["code"] == 2 and error["type"] == "invalid_input", error
             assert "No matching page" in error["message"]

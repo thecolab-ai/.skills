@@ -41,7 +41,7 @@ def main():
         assert check(0, first, *args)["meta"]["next_page"] == 2
         last = check(0, LIST.replace("1</span>", "2</span>"), *args, "--page", "2")
         assert last["meta"]["paging_complete"] and not last["meta"]["complete"]
-    check(2, '<input name="keywords" value="Test">No results were found</html>', *args)
+    assert check(0, '<input name="keywords" value="Test">No results were found</html>', *args)["results"] == []
     check(2, LIST, "sessions", "../other")
     check(2, "<h1>Voucher</h1></html>", "sessions", "voucher")
     check(6, LIST, "search", "wrong")

@@ -35,7 +35,9 @@ def check_fixtures():
         assert offline(changed)["error"]["code"] == 6
     assert offline(rows, "--suburb", " ")["error"]["code"] == 2
     assert offline(rows[:-1], count=len(rows))["error"]["code"] == 6
-    for invalid in [[], [rows[0]] * 20001, [dict(r, count="0") for r in rows]]:
+    empty = offline([])
+    assert empty["results"] == [] and empty["meta"]["published_subtotal"] is None
+    for invalid in [[rows[0]] * 20001, [dict(r, count="0") for r in rows]]:
         assert offline(invalid)["error"]["code"] == 6
     for damage in (dict(count="10"), dict(model="\ufffd"), dict(suburb=""), dict(data_as_at="")):
         bad = [dict(rows[0], **damage)] + rows[1:]

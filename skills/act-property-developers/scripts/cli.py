@@ -58,7 +58,7 @@ def metadata(view, now):
         raise ValueError("Future snapshot update")
     columns = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
     size = int(columns["licence_number"]["non_null"])
-    if not 1 <= size <= 1000 or int(columns["licence_number"]["null"]) != 0:
+    if not 0 <= size <= 1000 or int(columns["licence_number"]["null"]) != 0:
         raise ValueError("Missing licence numbers or unexpected register size")
     for field in FIELDS:
         if int(columns[field]["non_null"]) + int(columns[field]["null"]) != size:
@@ -139,7 +139,9 @@ def lookup(args, meta):
         matches = [r for r in rows if term == r[key]]
     meta.update(retrieved_at=now.isoformat().replace("+00:00", "Z"), register_total=len(rows),
                 matched=len(matches), paging_complete=True, expiry_timezone="Australia/Sydney")
-    if not matches:
+    if not rows:
+        meta["notice"] += " No licences listed. Current licensing status is unknown."
+    elif not matches:
         raise InputError("No matching entry in this snapshot. Some identifiers and trading names are absent.")
     return result_envelope(matches, meta)
 

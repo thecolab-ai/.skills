@@ -49,8 +49,6 @@ def read_collection():
         if not isinstance(rows, list) or "errors" in payload or "error" in payload:
             raise ValueError(f"Unverified collection page {page}")
         if not rows:
-            if not items:
-                raise ValueError("Empty Coffee Beans collection")
             return items, page - 1
         for row in rows:
             pid = row.get("id") if isinstance(row, dict) else None
@@ -157,7 +155,9 @@ def lookup(argv):
                     total=None if incomplete else len(rows)+len(skipped), returned=len(results),
                     partial=bool(incomplete or skipped), skipped_count=len(skipped), skipped=skipped,
                     incomplete_products=incomplete, note=NOTE)
-        if not results:
+        if not items:
+            meta["note"] += " No coffee products listed. Availability is unknown."
+        elif not results:
             if meta["partial"]:
                 return error_envelope(6, "No verified match in incomplete collection", meta)
             return error_envelope(2, "No matching coffee, pack or grind in Coffee Beans", meta)
@@ -180,7 +180,7 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print("Merlo Coffee", URL, "retrieved", m["retrieved_at"])
-        print(m["returned"], "of", m["total"] or "unknown", "variants across", m["pages"], "data pages. Paging complete.")
+        print(m["returned"], "of", m["total"] if m["total"] is not None else "unknown", "variants across", m["pages"], "data pages. Paging complete.")
         print(NOTE)
         if m["partial"]:
             print("Partial. Check", *m["incomplete_products"], *m["skipped"])

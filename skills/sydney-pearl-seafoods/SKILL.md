@@ -41,7 +41,7 @@ python3 scripts/cli.py "fresh sydney rock"
 - Give the source and UTC retrieval time. The variant timestamp tracks retrieval,
   so `variant_updated_at` is null. Price dates and freshness are unknown.
 - Totals cover one public retail feed. It can omit products shown elsewhere.
-  Results count matching variants. No match is an error. A full page at
+  Results count matching variants. A verified empty catalogue succeeds. An unmatched search of a populated catalogue is an error. A full page at
   the feed limit, a block or malformed data also returns an error.
 
 © Pearl Seafoods Pty Ltd. All rights reserved. The

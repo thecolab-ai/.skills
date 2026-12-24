@@ -64,6 +64,10 @@ def check_fixtures():
     run("carer", expected=6)
     rows[0][13] = "Changed"
     run("seniors", expected=6)
+    del rows[1:]
+    rows[0] = cli.OFFERS
+    empty = run("seniors")
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     rows.clear()
     run("seniors", expected=6)
 

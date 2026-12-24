@@ -101,7 +101,7 @@ def parse(page):
         require(labels == ["Location", "Number of spaces", "Max Stay"])
         header, rows, end = re.split(r"<tbody>(.*?)</tbody>", table, flags=re.S)
         blocks = re.findall(r"<tr\b.*?</tr>", rows, re.S)
-        require(blocks and len(blocks) == rows.count("<tr") == rows.count("</tr>"))
+        require(len(blocks) == rows.count("<tr") == rows.count("</tr>"))
         require(not BLOCKED.search(header + end) and not re.sub(r"<tr\b.*?</tr>", "", rows, flags=re.S).strip())
         groups[section] = blocks
         if not i:
@@ -153,6 +153,8 @@ def lookup(argv):
                     warning="No revision date. Council guide only. Read each section and plan separately. "
                             "Space wording may be seasonal or approximate. Blanks are unknown. "
                             "No permission, boundary, vacancy or current closure check. Confirm with Council and signs.")
+        if any(not count for count in detail["section_counts"].values()):
+            meta["warning"] += " Some sections list no sites. This does not establish camping permission."
         return result_envelope(selected, meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5

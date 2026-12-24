@@ -38,6 +38,6 @@ Region names match in full, ignoring case, punctuation, spaces and macrons. A re
 
 Each response includes every option or every result shown for one region. No further pages. Cite the source URL, total and UTC retrieval time. The directory has no visible effective date and may be outdated. It cannot confirm current operation, staffing, clinical services, availability or which midwives attend a facility. Do not infer care options from the category.
 
-Exit 2 means invalid input, 4 blocked or limited, 5 network failure, 6 changed, empty or unverifiable data. An error is never evidence that a region has no facilities.
+Exit 2 means invalid input, 4 blocked or limited, 5 network failure, 6 changed or unverifiable data. A verified empty facility listing succeeds and leaves service availability unknown.
 
 © New Zealand College of Midwives and site creators. The [terms](https://www.findyourmidwife.co.nz/terms) state that they own site content. No open licence is stated. Check permission for reuse. The lookup only reads directory pages and does not use Google geolocation. See [source notes](references/source-notes.md).

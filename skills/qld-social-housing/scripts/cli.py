@@ -96,12 +96,12 @@ def groups(resource):
     count = request("datastore_search", limit=0, resource_id=resource)
     total = count["total"]
     if (count["resource_id"] != resource or count["total_was_estimated"] is not False
-            or type(total) is not int or total < 1):
+            or type(total) is not int or total < 0):
         raise ValueError("missing exact application count")
     sql = QUERY.format(resource=resource)
     time.sleep(10)
     reply = request("datastore_search_sql", sql=sql)
-    if reply["sql"] != sql or reply.get("records_truncated") or not reply["records"]:
+    if reply["sql"] != sql or reply.get("records_truncated") or not isinstance(reply["records"], list):
         raise ValueError("empty or incomplete register summary")
     seen = set()
     rows = []
@@ -145,7 +145,7 @@ def lookup(argv):
                 key = (area if term else "Queensland", status, need)
                 applications[key] += n
                 people[key] += listed
-        if not applications:
+        if total and not applications:
             raise InvalidInput("no matching first preference council in this release")
         rows = [dict(area=k[0], application_status=k[1], assessed_need=k[2],
                      applications=applications[k], people_on_applications=people[k]) for k in sorted(applications)]
@@ -153,6 +153,8 @@ def lookup(argv):
         meta.update(data_file=source["url"], explanatory_notes=notes, register_applications=total,
                     matched_applications=sum(applications.values()), matched_people_on_applications=sum(people.values()),
                     returned=len(rows), paging_complete=True, note=NOTE)
+        if not total:
+            meta["note"] += " No applications listed in this release. Current demand and eligibility are unknown."
         if (today - datetime.fromisoformat(stamp).date()).days > 185:
             meta["note"] += " The register is over 185 days old."
         return result_envelope(rows, meta)

@@ -78,17 +78,17 @@ def search(doc, query, page, meta):
     params = parse_qs(urlsplit(doc["links"]["self"]).query)
     if unquote_plus(params["filter"][0]) != query:
         raise ValueError("Query echo mismatch")
-    if not total or page > pages:
+    if page > max(1, pages):
         if data:
             raise ValueError("Inconsistent result count")
-        raise InputError("No matching grants or page beyond results")
+        raise InputError("Page beyond results")
     if len(data) != min(SIZE, total - SIZE * (page - 1)) or len(data) != info["actual-page-size"]:
         raise ValueError("Incomplete grant page")
     rows = [grant(item) for item in data]
     if len({r["code"] for r in rows}) != len(rows):
         raise ValueError("Duplicate grants on page")
     meta.update(total=total, page=page, pages=pages, next_page=page + 1 if page < pages else None,
-                paging_complete=page == pages, query=query)
+                paging_complete=page >= pages, query=query)
     return rows
 
 
@@ -121,6 +121,8 @@ def lookup(argv):
         else:
             rows = search(doc, query, page, meta)
         meta.update(latest_data=None, returned=len(rows), notice=NOTICE)
+        if not rows:
+            meta["notice"] += " No matching grants listed in this source."
         return result_envelope(rows, meta)
     except InputError as exc:
         error, message = 2, str(exc)

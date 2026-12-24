@@ -49,7 +49,7 @@ python3 skills/wa-southern-ports/scripts/cli.py --status departed --page 2 --jso
 - Report source URL and UTC retrieval time. The update time is unknown.
   `latest_data` is the latest ETD date among all calls marked Departed.
   Treat the schedule as a snapshot with no guaranteed coverage window.
-- Invalid input or an empty selection exits 2, access blocks 4, network
+- A verified empty schedule succeeds. Invalid input or an unmatched filter on a populated schedule exits 2, access blocks 4, network
   errors 5 and incomplete or inconsistent schedules 6.
 
 ## Rights

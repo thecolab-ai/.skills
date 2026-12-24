@@ -16,7 +16,10 @@ def tests():
     assert bad.returncode == 2 and json.loads(bad.stdout)["error"]["code"] == 2
     for args in (("  ",), ("missing",), ("--pack", "bag"), ("--grind", "unknown")):
         assert sample(*args)["error"]["code"] == 2
-    for pages in (({},), (END,), (PAGE, PAGE), (PAGE, None), (PAGE, {"products": [], "error": "down"})):
+    empty = sample(pages=[END])
+    assert "error" not in empty and empty["results"] == []
+    assert "No coffee products listed" in empty["meta"]["note"]
+    for pages in (({},), (PAGE, PAGE), (PAGE, None), (PAGE, {"products": [], "error": "down"})):
         assert sample(pages=pages)["error"]["code"] == 6
     other = deepcopy(PAGE)
     p = other["products"][0]

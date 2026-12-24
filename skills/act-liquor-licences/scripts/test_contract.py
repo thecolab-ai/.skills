@@ -68,5 +68,24 @@ def main():
     print(json.dumps(audit))
 
 
+import io
+import json
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import cli
+from smoke_test import SAMPLE, VIEW
+
+def check_empty_source():
+    published = SAMPLE
+    total = dict(VIEW[0], count="0", count_suburb="0", count_state="0", count_postcode="0")
+    total.pop("max_updated_at")
+    with patch.object(cli, "fetch", side_effect=[[total], published[:0]]), patch.object(cli.time, "sleep"), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(['--suburb', 'Kingston', '--json']) == 0
+    data = json.loads(out.getvalue())
+    assert data["results"] == [] and data["meta"]["retrieved_at"]
+    assert "No licences listed" in data["meta"]["notice"]
+
 if __name__ == "__main__":
+    check_empty_source()
     raise SystemExit(main())

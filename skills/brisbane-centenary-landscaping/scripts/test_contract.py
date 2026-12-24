@@ -16,6 +16,9 @@ def visibility_checks():
     start = '<p class="price">'
     marker = '<div data-elementor-type="loop-item"'
     prefix, card, footer = PAGE.split(marker)
+    with patch.object(cli.nzfetch, "fetch_text", return_value=prefix.replace(">1 ", ">0 ") + "</html>"):
+        code, doc = run(ITEM)
+        assert code == 0 and doc["results"] == [] and doc["meta"]["total"] == 0
     good = marker + card.replace("sample/", "good/").replace("Example Sand", "Good Sand")
     with patch.object(cli.nzfetch, "fetch_text") as fetch:
         for tag in ("del", "s", "strike", "div hidden", 'div aria-hidden="true"',

@@ -146,8 +146,8 @@ def lookup(argv):
                     api=API, warning=warning, total=len(records), returned=len(rows), partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped, paging_complete=True)
         if not records:
-            return error_envelope(2, "No inventory match. Tree presence unknown.", meta)
-        if not rows:
+            meta["warning"] += " No inventory match. Tree presence unknown."
+        elif not rows:
             return error_envelope(6, "No verifiable records", meta)
         if args.format == "geojson":
             return geojson_envelope([feature(r) for r in rows], meta)

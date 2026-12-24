@@ -53,9 +53,11 @@ def snapshot(base, field, limit):
     total, = fetch(base + "?$select=count(*),max(:updated_at)")
     time.sleep(1)
     data = fetch(base + f"?$select={','.join(IDENTITY)},{field},:updated_at&$limit={limit+1}")
-    if not isinstance(data, list) or not 1 <= len(data) <= limit or int(total["count"]) != len(data):
+    if not isinstance(data, list) or len(data) > limit or int(total["count"]) != len(data):
         raise ValueError(f"Incomplete snapshot for {field}")
-    stamp = total["max_updated_at"]
+    stamp = total.get("max_updated_at")
+    if not data and stamp is None:
+        return [], None
     if not stamp or any(r[":updated_at"] != stamp for r in data):
         raise ValueError(f"Inconsistent snapshot for {field}")
     updated = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
@@ -89,8 +91,6 @@ def join(register, categories, today):
         if not label.strip() or label in entry["categories"]:
             raise ValueError("Missing or repeated category")
         entry["categories"].append(label)
-    if not any(row["categories"] for row in entries.values()):
-        raise ValueError("No category labels in source")
     for entry in entries.values():
         entry["categories"] = sorted(entry["categories"]) or None
     return list(entries.values())
@@ -109,10 +109,11 @@ def lookup(args, meta):
     categories, category_stamp = snapshot(CATEGORIES, "associated_waste_category", 5000)
     zone = ZoneInfo("Australia/Sydney")
     now = datetime.now(zone)
-    dates = [stamp.astimezone(zone).date() for stamp in (register_stamp, category_stamp)]
-    if dates[0] != dates[1] or max(register_stamp, category_stamp) > now:
+    stamps = [stamp for stamp in (register_stamp, category_stamp) if stamp is not None]
+    dates = [stamp.astimezone(zone).date() for stamp in stamps]
+    if len(set(dates)) > 1 or any(stamp > now for stamp in stamps):
         raise ValueError("Different publication days or future updates")
-    stale = (now.date() - dates[0]).days > 14
+    stale = bool(dates and (now.date() - dates[0]).days > 14)
     entries = join(register, categories, now.date())
     matches = []
     for row in entries:
@@ -128,14 +129,19 @@ def lookup(args, meta):
                 continue
         matches.append(row)
     meta.update(retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-                register_updated=register_stamp.isoformat(), categories_updated=category_stamp.isoformat(),
+                register_updated=register_stamp.isoformat() if register_stamp else None,
+                categories_updated=category_stamp.isoformat() if category_stamp else None,
                 timezone=zone.key, local_date=now.date().isoformat(), stale=stale, total=len(entries),
                 category_rows=len(categories), matching_categories_only=bool(args.category),
                 without_categories=len(entries) - len({c["license_reg"] for c in categories}),
                 blank_category_rows=sum(r["blank_category_rows"] for r in entries),
                 matched=len(matches), paging_complete=True,
                 notice=("Overdue fortnightly snapshot. " if stale else "") + NOTICE)
-    if not matches:
+    if not categories:
+        meta["notice"] += " No category rows listed. Waste categories are unknown."
+    if not entries:
+        meta["notice"] += " No licences or registrations listed. Current authority is unknown."
+    elif not matches and (not args.category or categories):
         raise InputError("No matching published rows. Some records lack categories or trading names.")
     return result_envelope(matches, meta)
 

@@ -146,9 +146,10 @@ def directory(page, now, meta):
         raise ValueError("Changed voucher scope or year")
     blocks = re.split(r'(?=<div\b[^>]*class="special-offers__show\b)', body)[1:]
     total = len(re.findall(r"<a\b", body)) - 2*len(blocks)
-    if (not blocks or len(blocks) != body.count("show-block__thumbnail") or body.count("</section>") != 1
-            or total <= 0 or max(body.count("?session="), body.count("data-sessionID="),
-                                 body.count("special-offers__session-time")) > total):
+    if (len(blocks) != body.count("show-block__thumbnail") or body.count("</section>") != 1
+            or (blocks and total <= 0) or (not blocks and body.strip() != "</section>")
+            or max(body.count("?session="), body.count("data-sessionID="),
+                   body.count("special-offers__session-time")) > total):
         raise ValueError("Changed show or session structure")
     rows, skipped = [], []
     for pos, card in enumerate(blocks, 1):
@@ -174,7 +175,7 @@ def directory(page, now, meta):
         if slots:
             row["sessions"] = slots
             valid.append(row)
-    if not valid:
+    if blocks and not valid:
         raise ValueError("No verifiable shows")
     lost = total - sum(len(r["sessions"]) for r in valid)
     if lost < 0 or (lost and not skipped):
@@ -270,9 +271,11 @@ def lookup(argv):
                 row["sessions"] = [s for s in row["sessions"] if s["start"][:10] == args.date]
             if row["sessions"]:
                 matches.append(row)
-        if not matches:
+        if not meta["total_shows"]:
+            meta["notice"] += " The source lists no voucher shows for this festival year."
+        elif not matches:
             return error_envelope(2, "No verified voucher listing matches. Check any skipped entries.", meta)
-        if args.show:
+        if args.show and matches:
             meta["detail_url"] = matches[0]["url"]
             details(fetch(meta["detail_url"]), matches[0], meta)
         meta.update(returned_shows=len(matches), returned_sessions=sum(len(r["sessions"]) for r in matches))

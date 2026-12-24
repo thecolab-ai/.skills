@@ -23,6 +23,13 @@ def check_page():
     assert fixture(now=NOW - timedelta(days=1))["error"]["code"] == 6
     for args in [("--device", "04"), ("--location", " "), ("--location", "Narnia"), ("--bbox", "4,nan,5,6")]:
         assert fixture(*args)["error"]["code"] == 2
+    sample = deepcopy(SAMPLE)
+    sample["sensors"].update(total_count=0, results=[])
+    with patch.object(cli.nzfetch, "fetch_json", return_value=sample["sensors"]) as fetch:
+        empty = cli.read([], NOW)
+    fetch.assert_called_once()
+    assert "error" not in empty and empty["results"] == []
+    assert "No sensor readings listed" in empty["meta"]["note"]
     for page in ("sensors", "latest"):
         for expected in [0, 2, 4, 100]:
             data = deepcopy(SAMPLE)

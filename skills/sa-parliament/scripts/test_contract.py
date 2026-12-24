@@ -49,7 +49,9 @@ def check_search():
         untitled = invoke(args, [dict(rows[0], title=title), *rows[1:]])
         assert untitled["results"][1]["title"] is None and untitled["meta"]["warnings"]
         assert untitled["meta"]["matched"] == 3 and not untitled["meta"]["partial"]
-    assert invoke(args, [], expected=2)["meta"]["total"] == 0
+    empty = invoke(args, [])
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
+    assert "no hits" in empty["meta"]["warnings"][0]
     partial = invoke(args, rows + [{}])
     assert partial["meta"]["partial"] and partial["meta"]["skipped_count"] == 1
     assert partial["meta"]["skipped"][0]["row"] == 4 and len(partial["results"]) == 3

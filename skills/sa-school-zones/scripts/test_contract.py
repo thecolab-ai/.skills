@@ -22,7 +22,9 @@ def tests():
                  dict(DATA, fields=DATA["fields"][:-1]), dict(DATA, features=[None, {}])):
         assert fixture(data=data)["error"]["code"] == 6
     assert fixture(count=None)["error"]["code"] == 6
-    assert fixture(data=dict(DATA, features=[]), count=0)["error"]["code"] == 2
+    empty = fixture(data=dict(DATA, features=[]), count=0)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
+    assert "error" not in empty and "Local school unknown" in empty["meta"]["notice"]
     for bad in (None, {}, {"school": " "}, {"org_num": []}, {"schoolzone": "N"}, {"is_visible_fas": 0}):
         data = deepcopy(DATA)
         if bad:

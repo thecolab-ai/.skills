@@ -81,7 +81,7 @@ def directory(now):
         raise ValueError("Future locator data edit date")
     count = read("/query", where="1=1", returnCountOnly="true")["count"]
     size = min(layer["maxRecordCount"], 2000)
-    if type(count) is not int or type(size) is not int or not 0 < count <= size * 10:
+    if type(count) is not int or type(size) is not int or not 0 <= count <= size * 10 or size <= 0:
         raise ValueError("Empty or unexpectedly large directory")
     rows, skipped = [], []
     last = -1
@@ -102,7 +102,7 @@ def directory(now):
                 rows.append(listing(a))
             except (KeyError, ValueError):
                 skipped.append(f'#{oid} {a.get("Org_Name") or "unnamed"}')
-    if not rows:
+    if count and not rows:
         raise ValueError("No readable directory entries")
     return stamp, rows, skipped
 
@@ -132,7 +132,9 @@ def lookup(argv, now=None):
         meta.update(listed=len(rows)+len(skipped), paging_complete=True, partial=bool(skipped),
                     skipped_count=len(skipped), skipped=skipped, total=len(selected), returned=len(selected),
                     warning=warning)
-        if not selected:
+        if not rows:
+            meta["warning"] += " No sites listed. Naloxone availability is unknown."
+        elif not selected:
             if skipped:
                 return error_envelope(6, "No readable matches. Some registrations could not be checked.", meta)
             return error_envelope(2, "No matching locality or postcode. Availability unknown.", meta)

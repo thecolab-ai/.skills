@@ -25,7 +25,8 @@ def main():
     for changes in ({"hasPreviousPage": False}, {"totalCount": 4}, {"page": 1},
                     {"data": []}, {"data": [a["data"][0]]}):
         invoke(pages=[a, {**b, **changes}], expected=6)
-    invoke(pages=[dict(a, data=[], totalCount=0)], expected=6)
+    empty = invoke(pages=[dict(a, data=a["data"][:0], totalCount=0, totalPages=0, hasNextPage=False)])
+    assert empty["results"] == [] and "No grants listed" in empty["meta"]["notice"]
     for changes in ({"date": "2-Sep-2050"}, {"amount": "$-1"}, {"publication choice": "Withheld"},
                     {"organisation": ""}, {"state": "Unknown"}):
         broken = deepcopy(PAGES)

@@ -54,6 +54,11 @@ def main():
     for page in (last, extra + last):
         meta = invoke(0, page, "--page", "2")["meta"]
         assert meta["next_page"] is None and meta["total"] == 25 and "Historical" in meta["warning"]
+    empty = PAGE.replace(F["card"], "").replace('data-max-pages="382" data-start="1" data-end="1"',
+                                               'data-max-pages="0" data-start="0" data-end="0"')
+    empty = empty.replace('<link rel="next" href="https://www.muzic.nz/news-category/ontour/page/2/">', "")
+    doc = invoke(0, empty)
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     invoke(2, PAGE, "--query", "absent")
     invoke(2, PAGE, "--query", " ")
     invoke(2, PAGE, "--page", "0")

@@ -50,7 +50,7 @@ python3 scripts/cli.py --firm "Grant Thornton" --json
 - Cite AFSA, the directory URL and UTC retrieval time. Register update
   time unknown. Include totals and any skipped rows or unknown fields.
   A partial result can omit matches. An absent entry cannot establish
-  deregistration. Exit 2 means invalid input or no match, 4 blocked,
+  deregistration. An empty source directory returns a successful empty result. Exit 2 means invalid input or no match in a populated directory, 4 blocked,
   5 network failure and 6 unverifiable data or incomplete search with
   no verified matches.
 

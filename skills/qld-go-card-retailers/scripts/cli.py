@@ -47,8 +47,6 @@ def bbox(raw):
 def parse(rows, bounds, service, meta):
     if not isinstance(rows, list):
         raise ValueError("Expected one array of retailers")
-    if not rows:
-        raise InputError("No matching listings returned. Retailer coverage unknown")
     west, south, east, north = bounds
     code, label = SERVICES[service]
     seen = set()
@@ -70,6 +68,8 @@ def parse(rows, bounds, service, meta):
             raise ValueError("Retailer outside requested bounds")
     meta.update(latest_data=None, finder=FINDER, service=label, bbox=list(map(float, bounds)), crs="WGS84",
                 returned=len(rows), total=None, paging_complete=None, partial=True, warning=WARNING)
+    if not rows:
+        meta["warning"] += " No matching retailers listed. Retailer coverage unknown."
     return result_envelope(rows, meta)
 
 

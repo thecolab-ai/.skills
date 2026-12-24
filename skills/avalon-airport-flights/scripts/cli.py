@@ -73,7 +73,7 @@ def parse(page, today):
     board = {}
     for (direction, heading), table in zip(DIRECTIONS.items(), tables):
         rows = re.findall(r"<tr\b[^>]*>(.*?)</tr>", table, re.S)
-        if (len(rows) < 2 or len(rows) != table.count("<tr") or len(rows) != table.count("</tr>")
+        if (not rows or len(rows) != table.count("<tr") or len(rows) != table.count("</tr>")
                 or cells(rows[0], "th") != ["Airline", "Flight Number", heading, "Scheduled", "Actual", "Status"]):
             raise ValueError("Empty or changed flight board")
         flights = []
@@ -92,7 +92,7 @@ def parse(page, today):
                 raise ValueError("Actual date outside expected range")
             flights.append(dict(airline=airline, flight=flight, city=city, scheduled=scheduled,
                                 actual_column=actual or None, public_status=status or None))
-        if min(dates) > today + timedelta(days=1):
+        if dates and min(dates) > today + timedelta(days=1):
             raise ValueError("Stale schedule")
         board[direction] = flights
     return board
@@ -111,14 +111,16 @@ def run(argv):
     today = now.astimezone(zone).date()
     flights = parse(page, today)[args.direction]
     rows = [r for r in flights if args.flight is None or r["flight"] == args.flight]
-    if not rows:
+    if flights and not rows:
         raise InputError("Flight not listed in this window. Status unknown.")
     dates = list(dict.fromkeys(r["scheduled"].split()[0] for r in rows))
     meta = provenance(URL, OWNER, retrieved_at=now.isoformat())
     meta.update(total=len(rows), returned=len(rows), board_total=len(flights), partial=True, freshness_unknown=True,
                 direction=args.direction, scheduled_dates=dates, zone=ZONE, warning=NOTICE, paging_complete=True)
-    if all(nearby(r["scheduled"], today) < today for r in rows):
+    if rows and all(nearby(r["scheduled"], today) < today for r in rows):
         meta["warning"] += " All returned dates precede today. This board may be out of date."
+    if not flights:
+        meta["warning"] += " No flights listed for this direction. Confirm flight status with the airline."
     return result_envelope(rows, meta)
 
 

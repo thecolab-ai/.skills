@@ -168,6 +168,9 @@ def lookup(argv, today=None):
                     disclaimer=terms, directory_disclaimer=notice, category=args.category,
                     start=start.isoformat(), end=end.isoformat(), total=len(raw), returned=len(results),
                     skipped_count=len(skipped), skipped=skipped, directory_issues=problems, partial=partial)
+        if not raw:
+            meta["note"] = "No yardings listed for the requested period. Actual yardings are unknown. " + NOTE
+            return result_envelope([], meta)
         if not results:
             return error_envelope(6 if partial else 2, "No verified matching yardings. " + NOTE, meta)
         latest = date.fromisoformat(results[-1]["date"])

@@ -65,7 +65,7 @@ def parse(data):
     # The Panel's app loads one JSON object. Refuse newly paginated responses.
     if not isinstance(data, dict) or set(data) != {"Transactions", "TransactionTypes", "Exemptions"}:
         raise ValueError("Changed or paginated register response")
-    if not all(isinstance(v, list) and v for v in data.values()):
+    if not all(isinstance(v, list) for v in data.values()) or not data["TransactionTypes"] or not data["Exemptions"]:
         raise ValueError("Empty or invalid register")
     options = data["TransactionTypes"]
     if not all(isinstance(t, dict) and isinstance(t.get("ID"), str) and t["ID"] for t in options):
@@ -77,7 +77,7 @@ def parse(data):
         except ValueError as exc:
             skipped.append(dict(row=number, id=item.get("ID") if isinstance(item, dict) else None,
                                 reason=str(exc)))
-    if not rows or not any(row["date"] for row in rows) or not any(row["other_party"] for row in rows):
+    if data["Transactions"] and (not any(row["date"] for row in rows) or not any(row["other_party"] for row in rows)):
         raise ValueError("Missing readable records, dates or other parties")
     types = {t["ID"].casefold() for t in options}
     types.update(row["transaction_type"].casefold() for row in rows)
@@ -105,7 +105,7 @@ def run(argv):
             raise InputError("Expected YYYY")
         payload = nzfetch.fetch_json(URL, timeout=10, allowed_hosts={"www.takeovers.govt.nz"}, max_bytes=2_000_000)
         rows, skipped, types = parse(payload)
-        meta.update(provenance(URL, "Takeovers Panel", latest_data=max(r["date"] for r in rows if r["date"])))
+        meta.update(provenance(URL, "Takeovers Panel", latest_data=max((r["date"] for r in rows if r["date"]), default=None)))
         meta.update(register_url=REGISTER, notice=NOTICE, total=len(payload["Transactions"]),
                     paging_complete=True, partial=bool(skipped), skipped_count=len(skipped), skipped=skipped)
         if args.type:
@@ -121,7 +121,9 @@ def run(argv):
             meta["undated_excluded"] = [r["url"] for r in rows if not r["date"]]
             rows = [r for r in rows if (r["date"] or "")[:4] == args.year]
         meta["matched"] = len(rows)
-        if not rows:
+        if not payload["Transactions"]:
+            meta["notice"] += " No transactions listed. Current transaction status is unknown."
+        elif not rows:
             raise InputError("No matching entry among the readable register rows for these filters")
         return result_envelope(rows, meta)
     except InputError as exc:

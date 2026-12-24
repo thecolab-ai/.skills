@@ -27,6 +27,9 @@ if __name__ == "__main__":
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     fixtures()
+    import re
+    empty = check(0, page=re.sub(r"<li>.*?</li>", "", SAMPLE).replace("are 3", "are 0"))
+    assert empty["results"] == [] and "No locations listed" in empty["meta"]["warning"]
     assert check(0, "--search", "EXAMPLE")["meta"]["returned"] == 3
     assert check(0, "--search", "street")["meta"]["returned"] == 2
     assert check(0, "--search", "alpha", "--marking", "unmarked")["meta"]["total"] == 3

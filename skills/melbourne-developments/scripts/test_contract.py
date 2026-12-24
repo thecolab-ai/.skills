@@ -31,6 +31,8 @@ def check_export():
         assert fixture("--address", "zen", rows=rows)["error"]["code"] == 6
 
     invalid([])
+    empty = fixture("--address", "zen", rows=[], count=0)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     invalid(SAMPLE[:-1])
     invalid(SAMPLE[:-1] + SAMPLE[:1])
     for key, value in [("year_completed", "2020"), ("retail_flr", -1), ("geopoint", None), ("status", "UNKNOWN")]:

@@ -83,7 +83,7 @@ def parse(page, previous, today):
                          allocation_ml=str(other), allocation_aud_per_ml=str(unit_rate)))
         sum_volume += ml
         sum_allocation += other
-    if not rows:
+    if not rows and (len(table[1]) or total or allocation):
         raise ValueError("No verifiable trades in season")
     difference = total != sum_volume or allocation != sum_allocation
     return rows, dict(season_start=start.isoformat(), season_end=end.isoformat(),
@@ -113,11 +113,13 @@ def run(argv):
         page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000)
         rows, info = parse(page, previous, datetime.now(ZoneInfo("Australia/Melbourne")).date())
         selected = [r for r in rows if not args.zone or in_zone(r, args.zone)]
-        if not selected:
+        if rows and not selected:
             raise InputError("No matching zone in verified trades" + (" (partial history)" if info["partial"] else ""))
-        meta = provenance(url, OWNER, licence=LICENCE, latest_data=max(r["date"] for r in rows))
+        meta = provenance(url, OWNER, licence=LICENCE, latest_data=max((r["date"] for r in rows), default=None))
         meta.update(**info, matched=len(selected), zone=args.zone,
                     notice="Permanent history only. Product and reliability unspecified. Season totals cover all zones.")
+        if not rows:
+            meta["notice"] += " No trades listed this season. Unpublished trades are unknown."
         return result_envelope(selected, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

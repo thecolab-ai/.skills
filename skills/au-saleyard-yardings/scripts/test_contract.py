@@ -41,7 +41,8 @@ def checks():
         run("--saleyard", term, code=2)
     for end in ["2026-12-24", "2026-2-2", "2026-02-29", "0001-01-01", ""]:
         run("--end", end, code=2)
-    run(pages=[report()], code=2)
+    empty = run(pages=[report()])
+    assert empty["results"] == [] and "Actual yardings are unknown" in empty["meta"]["note"]
     assert cli.lookup(["goat"], TODAY)["error"]["code"] == 2
     for change in [dict(result_date="2026-12-16"), dict(category_desc="Lamb"), dict(state_id="NSW"),
                    dict(saleyard_id=[]), dict(tranx_type_id=""), dict(head_count=True), dict(head_count=-1),

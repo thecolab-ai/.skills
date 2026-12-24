@@ -118,7 +118,7 @@ def read(params, spatial):
     if not rows:
         if ids or records or not complete:
             return error_envelope(6, "No verifiable district records", meta)
-        return error_envelope(2, "No NSW state district intersects this location", meta)
+        meta["notice"] = "The source lists no NSW state district intersecting this location."
     return (geojson_envelope if spatial else result_envelope)(rows, meta)
 
 
@@ -157,6 +157,8 @@ def main(argv):
     else:
         print(LICENCE, URL, "retrieved", m["retrieved_at"])
         print("NSW state districts", m["returned"], "of", m["total"])
+        if "notice" in m:
+            print(m["notice"])
         if m["partial"]:
             print("Partial. Paging complete", m["paging_complete"], "skipped", m["skipped"])
         for row in data["results"]:

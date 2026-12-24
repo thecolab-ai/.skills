@@ -35,7 +35,9 @@ def checks():
     assert result["results"][0]["price_aud"] == "45.00" and not result["results"][0]["available"]
     for token in ("</html>", "AUD", '"AU"', "ProductCountDesktop", "/collections/cakes"):
         run(6, "cakes", page=PAGE.replace(token, "changed"))
-    for total in (0, 3, 251):
+    empty = run(0, "cakes", page=PAGE.replace("Showing 2 of 2", "Showing 0 of 0"), feed={"products": []})
+    assert empty["results"] == [] and empty["meta"]["total_products"] == 0
+    for total in (3, 251):
         run(6, "cakes", page=PAGE.replace("of 2", f"of {total}"))
     for field, value in (("price", ""), ("price", "0.00"), ("available", None), ("available", 1),
                          ("product_id", 202), ("title", "Large"), ("id", None)):

@@ -63,14 +63,16 @@ def parse(text, section, page):
     current, pages, start, end = map(int, paging)
     if current == page and pages == start == end == 0 and page > 1 and main.count("<h3 ") == 1:
         raise Invalid("No records on this archive page. Check page 1 for the current range.")
-    if current != page or not 1 <= page <= pages or not 1 <= start <= end or (page == 1) != (start == 1):
+    empty = page == 1 and pages == start == end == 0 and main.count("<h3 ") == 1
+    if current != page or (not empty and (not 1 <= page <= pages or not 1 <= start <= end
+                                        or (page == 1) != (start == 1))):
         raise ValueError("Invalid archive page range")
     for rel, number in (("canonical", page), ("prev", page - 1), ("next", page + 1)):
         links = re.findall(fr'<link rel="{rel}" href="([^"]+)"', text)
         # WordPress advertises another page even after the last visible grid.
         if rel == "next" and page == pages and links == [page_url(section, number)]:
             continue
-        if links != ([page_url(section, number)] if 1 <= number <= pages else []):
+        if links != ([page_url(section, number)] if rel == "canonical" or 1 <= number <= pages else []):
             raise ValueError("Archive pagination mismatch")
     rows = []
     for url, card in re.findall(r'<a href="(https://www\.muzic\.nz/news/[^"]+)"[^>]*>(.*?)</a>', main, re.S):
@@ -82,7 +84,7 @@ def parse(text, section, page):
         if not clean(title) or published > datetime.now(NZ).date():
             raise ValueError("Missing headline or future news date")
         rows.append(dict(headline=clean(title), published=published.isoformat(), url=url))
-    if (len(rows) != end - start + 1 or len(rows) != len({r["url"] for r in rows})
+    if (len(rows) != (0 if empty else end - start + 1) or len(rows) != len({r["url"] for r in rows})
             or len(rows) != main.count("<h3 ") - 1):
         raise ValueError("Missing or repeated stories")
     if any(a["published"] < b["published"] for a, b in zip(rows, rows[1:])):
@@ -107,17 +109,19 @@ def lookup(argv):
             raise ValueError("Unexpected archive redirect")
         pages, start, end, rows = parse(raw.decode("utf-8"), args.section, args.page)
         selected = [r for r in rows if not args.query or fold(args.query) in fold(r["headline"])]
-        if not selected:
+        if rows and not selected:
             raise Invalid(f"No matching headline on page {args.page} of {pages}. Other pages unchecked.")
-        newest = rows[0]["published"]
+        newest = rows[0]["published"] if rows else None
         warning = WARNING
-        if (datetime.now(NZ).date() - datetime.fromisoformat(newest).date()).days > 14:
+        if not rows:
+            warning += " No stories listed in this archive."
+        if newest and (datetime.now(NZ).date() - datetime.fromisoformat(newest).date()).days > 14:
             warning += " Historical page. Newest item over 14 days old."
         meta = provenance(url, OWNER, licence="Copyright respective owners", latest_data=newest)
         meta.update(page=args.page, pages=pages, first=start, last=end, page_total=len(rows),
-                    total=end if args.page == pages else None,
+                    total=end if args.page == pages or not rows else None,
                     returned=len(selected), next_page=args.page + 1 if args.page < pages else None,
-                    paging_complete=pages == 1, warning=warning)
+                    paging_complete=pages <= 1, warning=warning)
         return result_envelope(selected, meta)
     except Invalid as exc:
         code, message = 2, str(exc)

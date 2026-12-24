@@ -71,9 +71,11 @@ def query(resource):
 
 
 def aggregate(records, year):
-    if not isinstance(records, list) or not 0 < len(records) < 100:
-        raise ValueError("Empty or possibly truncated grouping")
+    if not isinstance(records, list) or len(records) >= 100:
+        raise ValueError("Malformed or possibly truncated grouping")
     groups = {}
+    if not records:
+        return groups
     total = records[0]["total"]
     for row in records:
         kind, fuel = row["TRANSACTION_TYPE"], row["FUEL_TYPE"]
@@ -133,18 +135,20 @@ def main(argv=None):
         return fail(6, f"Invalid Queensland registration data: {exc}")
 
     rows = [groups[k] for k in sorted(groups)]
-    first = min(r["first_record"] for r in rows)
-    last = max(r["last_record"] for r in rows)
+    first = min((r["first_record"] for r in rows), default=None)
+    last = max((r["last_record"] for r in rows), default=None)
     meta = provenance(CATALOGUE, OWNER, licence="CC BY 4.0", latest_data=last)
     scope = "Published records only. Calendar year coverage unverified."
-    if first[5:7] != "01" or last[5:7] != "12":
+    if not rows:
+        scope = "No transactions listed in the published files. Calendar year coverage unknown."
+    elif first[5:7] != "01" or last[5:7] != "12":
         scope = "Partial calendar year. Published records only."
     meta.update(first_record=first, year=args.year, scope=scope, queries=sources, paging_complete=True,
                 groups=len(rows), total_transactions=sum(r["transactions"] for r in rows))
     if args.json:
         print(json.dumps(result_envelope(rows, meta)))
     else:
-        print(f"{OWNER} | {first} to {last} | {scope}")
+        print(f"{OWNER} | {first or 'unknown'} to {last or 'unknown'} | {scope}")
         print(f"{meta['total_transactions']:,} transactions, {len(rows)} groups across both files")
         for r in rows:
             print(f"{r['transaction_type']:22} {r['fuel_type']:22} {r['transactions']:8,}")

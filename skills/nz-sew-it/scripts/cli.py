@@ -51,8 +51,6 @@ def suggest(page):
     items = json.loads(page)["resources"]["results"]["products"]
     if not isinstance(items, list) or len(items) > 10:
         raise ValueError("Unexpected suggestion list")
-    if not items:
-        raise Invalid("No product suggestions")
     counts = Counter(x.get("handle") for x in items if isinstance(x, dict) and isinstance(x.get("handle"), str))
     rows, skipped = [], []
     for pos, entry in enumerate(items, 1):
@@ -63,7 +61,7 @@ def suggest(page):
             rows.append(dict(title=label(entry["title"]), handle=handle, url=BASE + "/products/" + handle))
         except (ValueError, KeyError, TypeError):
             skipped.append(f"suggestion {pos}")
-    if not rows:
+    if items and not rows:
         raise ValueError("No verifiable suggestions")
     return rows, dict(total=None, paging_complete=False, partial=True, skipped=skipped,
                       note="Up to ten suggestions. Total, further matches and update time unknown.")
@@ -195,6 +193,8 @@ def lookup(argv):
                     if info["partial"]:
                         raise ValueError("No verified match in incomplete options")
                     raise Invalid("No matching option or SKU")
+        if not rows:
+            info["note"] += " No suggestions listed for these keywords."
         return result_envelope(rows, dict(meta(), **info, returned=len(rows), updated_at=None,
                                           skipped_count=len(info["skipped"])))
     except Invalid as exc:

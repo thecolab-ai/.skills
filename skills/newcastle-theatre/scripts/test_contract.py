@@ -4,6 +4,7 @@ from contextlib import redirect_stdout
 from datetime import datetime
 import io
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,6 +42,8 @@ def main():
     for args in (["--month", "2027-13"], ["--title", " "], ["--venue", "nowhere"],
                  ["--title", "missing"], ["--month", "2026-01"]):
         invoke(*args, expected=2)
+    empty = invoke(page=re.sub(r"<article\b.*?</article>", "", PAGE, flags=re.S))
+    assert empty["results"] == [] and empty["meta"]["listed"] == 0
     past = invoke(page=PAGE.replace("2027", "2024", 1))
     assert "past shows" in past["meta"]["notice"] and len(past["results"]) == 13
     for old, new in (("19–20", "20–19"), ("January", "Other"), ("<h3>", "<h4>"),

@@ -39,7 +39,8 @@ def checks():
     for args in [(), ("--id", ""), ("--id", "abc"), (*BOX, "--id", "42"),
                  ("--bbox", "1,nan,3,4"), ("--bbox", "3,2,1,1")]:
         run(2, args, ())
-    run(2, pages=(CAT, dict(total_count=0, results=[])))
+    empty, _ = run(0, pages=(CAT, dict(total_count=0, results=[])))
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     run(2, pages=(CAT, dict(total_count=501, results=ROWS)))
     run(6, pages=(CAT, dict(total_count=4, results=ROWS)))
     with patch.object(cli, "LIMIT", 2):

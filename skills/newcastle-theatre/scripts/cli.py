@@ -70,7 +70,7 @@ def parse(page, today):
             or re.search(r"""infinite-scroll-pager|event-listing__more|href=['"]\?page=|rel=['"]next""", page)):
         raise ValueError("Missing or incomplete calendar, or more pages available")
     cards = re.findall(r'<article class="show-card .*?</article>', page, re.S)
-    if (not 12 < len(cards) < 120 or len(cards) != page.count('class="show-card ')
+    if ((cards and not 12 < len(cards) < 120) or len(cards) != page.count('class="show-card ')
             or len(cards) != page.count('href="/whats-on/')):
         raise ValueError("Unexpected cumulative calendar size")
     rows = []
@@ -116,7 +116,9 @@ def lookup(argv):
                     latest_data=None, timezone=ZONE, notice=NOTICE)
         if any(r["end_date"] < today.isoformat() for r in rows):
             meta["notice"] += " Calendar includes past shows. Check the listed dates."
-        if not selected:
+        if not rows:
+            meta["notice"] += " No shows listed in this calendar. Future schedule unknown."
+        elif not selected:
             raise InputError("No matching shows in the published calendar. Check filters or omit them.")
         return result_envelope(selected, meta)
     except InputError as exc:

@@ -77,8 +77,8 @@ def parse(data, q, offset):
             or result.get("numFoundExact", True) is not True or not isinstance(docs, list)
             or len(docs) != min(SIZE, max(0, total - offset))):
         raise ValueError("Incorrect page, uncertain total or truncated search")
-    if not docs:
-        raise Invalid("No matching open digitised records" if not total else f"Page outside {total} matches")
+    if offset and not docs:
+        raise Invalid(f"Page outside {total} matches")
     rows = [record(doc) for doc in docs]
     if len({r["pid"] for r in rows}) != len(rows):
         raise ValueError("Duplicate record on page")
@@ -125,6 +125,8 @@ def main(argv=None):
     meta.update(page=args.page, returned=len(rows), total=total, paging_complete=len(rows) == total,
                 has_more=offset + len(rows) < total, latest_data=None,
                 scope="One page of open published records with manifests. Index date unknown.")
+    if not rows:
+        meta["scope"] += " No matching open digitised records. Other holdings were not searched."
     if args.json:
         print(json.dumps(result_envelope(rows, meta), ensure_ascii=False))
     else:

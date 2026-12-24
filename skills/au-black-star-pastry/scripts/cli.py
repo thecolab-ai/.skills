@@ -58,7 +58,7 @@ def collection_total(page, url):
     counts = re.findall(r'<span id="ProductCountDesktop">Showing (\d+) of (\d+) Products?</span>', page)
     require(len(counts) == 1, "Missing or ambiguous collection size")
     shown, total = map(int, counts[0])
-    require(0 < shown <= total <= 250, "Empty collection or additional feed pages required")
+    require(0 <= shown <= total <= 250 and (shown > 0 or total == 0), "Empty collection or additional feed pages required")
     return total
 
 
@@ -125,7 +125,7 @@ def parse(data, total, now):
                 rows.append(offer(product, variant, options, now))
             except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 skipped.append(dict(ref, variant_position=num, variant_id=ident))
-    require(rows, "No verified product options")
+    require(rows or not total, "No verified product options")
     return rows, skipped
 
 
@@ -150,7 +150,9 @@ def lookup(argv):
         meta = provenance(url, "Black Star Pastry", licence="Black Star Pastry website terms restrict reuse")
         meta.update(latest_data=None, feed_url=feed, total_products=total, verified_variants=len(rows), returned=len(results),
                     paging_complete=True, partial=bool(skipped), skipped=skipped, skipped_count=len(skipped), note=NOTE)
-        if not results:
+        if not total:
+            meta["note"] += " No products listed. Availability is unknown."
+        elif not results:
             if skipped:
                 return error_envelope(6, "No verified match in partial collection", meta)
             return error_envelope(2, "No matching option in this collection", meta)

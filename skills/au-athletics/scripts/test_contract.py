@@ -37,6 +37,10 @@ def main():
     invoke("--page", "0", expected=2)
     invoke("--through", "2026-01-01", expected=2)
     invoke("--through", "2027-02-29", expected=2)
+    import re
+    empty = invoke(feed=re.sub(r"<article\b.*?</article>", "", SAMPLE, flags=re.S))
+    assert empty["results"] == [] and empty["meta"].get("latest_data") is None
+    assert "No events listed" in empty["meta"]["notice"]
     invoke(feed="", expected=6)
     bad = SAMPLE.replace(cli.URL.split("event-")[0], "https://" + cli.URL.split("event-")[0])
     assert invoke(feed=bad)["results"][-1]["omitted_links"] == ["event_url"]

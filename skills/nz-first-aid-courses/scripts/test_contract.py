@@ -40,7 +40,9 @@ def check():
                      ("</html>", '?page=2</html>'), ("04 Feb", "31 Feb")):
         invoke(6, BODY.replace(old, new))
     invoke(6, "")
-    invoke(2, BODY.split("<h3")[0] + "<script>" + BODY.split("<script>")[1])
+    empty = invoke(0, BODY.split("<h3")[0] + "<script>" + BODY.split("<script>")[1])
+    assert empty["results"] == [] and empty["meta"]["cost_nzd"] == "257.60"
+    assert empty["meta"]["duration"] and "No sessions listed" in empty["meta"]["notice"]
     for args in ([], ARGS[:2], ["--region", "Unknown", *ARGS[2:]], [*ARGS[:3], "bad"],
                  [*ARGS, "--options"], [*ARGS, "--page", "2"]):
         invoke(2, args=args)

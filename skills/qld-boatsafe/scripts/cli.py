@@ -121,9 +121,11 @@ def select(body, args, meta):
     meta.update(total=total, returned=len(results), paging_complete=True, scope=NOTICE,
                 partial=bool(skipped or unknown), skipped_count=len(skipped), skipped_rows=skipped,
                 unknown=unknown)
-    if total == len(skipped):
+    if total and total == len(skipped):
         raise ValueError("No verifiable provider listings")
-    if not results:
+    if not total:
+        meta["scope"] += " No entries listed in this directory. Current availability unknown."
+    elif not results:
         if meta["partial"] or meta["warnings"]:
             raise ValueError("No verified match in incomplete or stale register")
         raise InputError("No matching provider listing")

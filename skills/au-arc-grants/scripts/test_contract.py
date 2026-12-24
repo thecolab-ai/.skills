@@ -60,7 +60,8 @@ def errors():
     bad = deepcopy(SEARCH)
     bad["data"] = []
     bad["meta"].update({"total-size": 0, "total-pages": 0, "actual-page-size": 0, "requested-page-number": 1})
-    invoke(2, "--search", "rail", report=bad)
+    empty = invoke(0, "--search", "rail", report=bad)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     invoke(4, "--code", "XX01", failure=cli.nzfetch.Blocked("blocked"))
     invoke(5, "--code", "XX01", failure=cli.nzfetch.FetchError("timeout"))
     limited = invoke(4, "--code", "XX01", failure=cli.nzfetch.RateLimited("HTTP 429", retry_after="60"))

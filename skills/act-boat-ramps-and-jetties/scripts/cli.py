@@ -86,7 +86,7 @@ def parse(kind, view, rows, now):
     if view["id"] != TABLES[kind][0] or not set(required) <= columns.keys():
         raise ValueError("Unexpected asset table or columns")
     stats = columns["asset_id"]["cachedContents"]
-    if (not isinstance(rows, list) or not 1 <= len(rows) <= 1000
+    if (not isinstance(rows, list) or len(rows) > 1000
             or int(stats["non_null"]) + int(stats["null"]) != len(rows)):
         raise ValueError("Empty, truncated or oversized inventory")
     updated = datetime.fromtimestamp(view["rowsUpdatedAt"], timezone.utc)
@@ -154,7 +154,9 @@ def lookup(argv):
                     stale=stale, note=("Inventory update over 90 days old. " if stale else "") + NOTE)
         if not found and skipped:
             raise ValueError("No verifiable matches in partial inventory. Check skipped rows.")
-        if not found:
+        if not rows:
+            meta["note"] += " No assets listed. Current access and condition are unknown."
+        elif not found:
             raise Invalid("No matching assets. Check suburb, search text or map bounds.")
         if args.format == "geojson":
             return geojson_envelope([dict(type="Feature", properties=r,

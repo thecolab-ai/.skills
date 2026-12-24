@@ -104,8 +104,6 @@ def parse(page, current):
     total = 0
     for block in days[1:]:
         head, *cards = re.split(r'(?=<article\b)', block)
-        if not cards:
-            raise ValueError("Empty calendar date")
         try:
             day = one(r'data-wo-date="([^"]+)"', head)
             when = date.fromisoformat(day)
@@ -114,6 +112,8 @@ def parse(page, current):
                     or label != when.strftime(f"%A {when.day} %B")):
                 raise ValueError
         except ValueError:
+            if not cards:
+                raise ValueError("Unrecognised empty calendar date") from None
             day = None
         for card in cards:
             total += 1
@@ -124,12 +124,12 @@ def parse(page, current):
                 rows.append(performance(card.partition("</article>")[0], day))
             except ValueError:
                 skipped.append(name)
-    if total != body.count("<article") or total < page.count("wo-row__title") or not rows:
+    if total != body.count("<article") or total < page.count("wo-row__title") or (total and not rows):
         raise ValueError("Incomplete or unrecognised show listing")
     counts = Counter(row["url"] for row in rows)
     skipped.extend("Duplicate " + r["url"] for r in rows if counts[r["url"]] > 1)
     rows = [r for r in rows if counts[r["url"]] == 1]
-    if not rows:
+    if total and not rows:
         raise ValueError("No verifiable sessions")
     return rows, skipped, stamp
 
@@ -165,7 +165,9 @@ def lookup(argv):
     meta.update(latest_data=stamp, timezone="Australia/Melbourne", currency="AUD", notice=notice,
                 total=len(rows) + len(skipped), returned=len(matches), paging_complete=True,
                 skipped=skipped, skipped_count=len(skipped), partial=bool(skipped))
-    if not matches:
+    if not rows:
+        meta["notice"] += " No sessions listed in the calendar. Show availability unknown."
+    elif not matches:
         return error_envelope(2, "No matching verified session. Other shows or dates may exist.", meta)
     return result_envelope(matches, meta)
 

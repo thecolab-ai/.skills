@@ -54,10 +54,12 @@ def folded(value):
 
 
 def parse(data, summary, kind, now):
-    if (not isinstance(data, list) or not 1 <= len(data) <= 2500
+    if (not isinstance(data, list) or len(data) > 2500
             or int(summary["count"]) != len(data)):
         raise ValueError("Incomplete register")
-    stamp = summary["max_updated_at"]
+    stamp = summary.get("max_updated_at")
+    if not data and stamp is None:
+        return [], None
     updated = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if updated.tzinfo is None or updated > now:
         raise ValueError("Unverifiable register timestamp")
@@ -122,14 +124,16 @@ def lookup(args, meta):
         if args.suburb and term != plain(row["suburb"]):
             continue
         matches.append(row)
-    stale = (now - stamp).days > 45
+    stale = stamp is not None and (now - stamp).days > 45
     meta.update(retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-                source_updated=summary["max_updated_at"], timezone=now.tzinfo.key,
+                source_updated=summary.get("max_updated_at"), timezone=now.tzinfo.key,
                 local_date=now.date().isoformat(), total=len(rows), matched=len(matches),
                 paging_complete=True, stale=stale, notice=("Over 45 days old. " if stale else "") + NOTICE)
     if kind == AUTH:
         meta["missing_suburb"] = sum(r["suburb"] is None for r in rows)
-    if not matches:
+    if not rows:
+        meta["notice"] += " No entries listed. Current legal status is unknown."
+    elif not matches:
         raise InputError("No matching rows in this snapshot. Some authorisations lack suburbs.")
     return result_envelope(matches, meta)
 

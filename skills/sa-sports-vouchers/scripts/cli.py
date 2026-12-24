@@ -58,7 +58,7 @@ def parse(data):
         raise ValueError("Expected the public provider directory")
     total = data.get("@odata.count")
     records = data.get("value")
-    if (type(total) is not int or total < 1 or not isinstance(records, list) or len(records) != total
+    if (type(total) is not int or total < 0 or not isinstance(records, list) or len(records) != total
             or "@odata.nextLink" in data or data.get("@Microsoft.Dynamics.CRM.totalrecordcount") != total
             or data.get("@Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded") is not False):
         raise ValueError("Empty, incomplete or paged provider directory")
@@ -81,7 +81,7 @@ def parse(data):
                              locations=[label(s) for s in (locations or "").splitlines() if s.strip()]))
         except (ValueError, KeyError) as exc:
             skipped.append(dict(position=pos, provider=name, reason=str(exc)))
-    if not rows:
+    if records and not rows:
         raise ValueError("No verifiable provider records")
     return rows, skipped
 
@@ -119,7 +119,9 @@ def lookup(argv):
         m.update(finder=FINDER, total=data["@odata.count"], returned=len(results), paging_complete=True,
                  partial=partial, skipped=skipped, skipped_count=len(skipped), note=NOTE,
                  unknown_activity=unknown_activity, unknown_location=unknown_place)
-        if not results:
+        if not data["@odata.count"]:
+            m["note"] += " No providers listed. Participation and availability are unknown."
+        elif not results:
             message = "No verified match in partial results" if partial else "No matching provider listing"
             return error_envelope(6 if skipped else 2, message, m)
         return result_envelope(results, m)

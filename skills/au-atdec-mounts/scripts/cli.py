@@ -113,10 +113,17 @@ def parse(text, url, page):
     require(f"<link rel='canonical' href='{url}'" in text and "</html>" in text and
             '<p>No filters applied</p>' in text and 'data-currency-code="AUD"' in text,
             "Unexpected catalogue, currency, filters or incomplete response")
-    if page > 1 and "data-total-products" not in text and 'class="productGrid"' not in text and re.search(
+    if "data-total-products" not in text and 'class="productGrid"' not in text and re.search(
             r'<p data-no-products-notification\b[^>]*>\s*There are no products listed under this category\.\s*</p>',
             text):
-        raise Invalid(f"Page {page} is out of range for this category")
+        if page > 1:
+            raise Invalid(f"Page {page} is out of range for this category")
+        require(not re.search(r'<article\b|<link rel="next"', text), "Conflicting empty catalogue")
+        meta = provenance(url, OWNER, licence="© Atdec Pty Ltd")
+        meta.update(total=0, page=1, pages=0, on_page=0, returned=0, next_page=None,
+                    paging_finished=True, partial=False, skipped_count=0, skipped=[], currency="AUD",
+                    note=NOTE + " No products listed in this category. Stock unknown.")
+        return result_envelope([], meta)
     totals = set(map(int, re.findall(r'data-total-products="(\d+)"', text)))
     require(len(totals) == 1, "Missing or conflicting product total")
     total, = totals
@@ -185,7 +192,7 @@ def main(argv):
         print(m["source_url"], doc["error"]["message"], file=sys.stderr)
     else:
         print(OWNER, m["source_url"], "retrieved", m["retrieved_at"])
-        print(NOTE)
+        print(m["note"])
         print("Page", m["page"], "of", m["pages"], "|", m["returned"], "shown of", m["on_page"],
               "on this page |", m["total"], "total | next", m["next_page"] or "none")
         if m["partial"]:

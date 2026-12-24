@@ -31,6 +31,7 @@ def checks():
     second = (page.replace("On - ", "On - Page 2 - ").replace("/example/", "/example-2/")
               .replace("2 Mar 2027", "7 Jul 2020").replace("Example Hall", "Other Park"))
     empty = page[:page.index('<div id=')] + '</div><span>Subscribe to our newsletter</span></html>'
+    assert check([empty], 0)["results"] == []
     pages = [page, second, empty.replace("On - ", "On - Page 3 - ")]
     check([], 2, " ")
     check([], 2, "--month", "2027-13")
@@ -43,7 +44,7 @@ def checks():
         assert meta["latest_data"] is None and "Past start" in meta["warnings"][-1]
     row, = check(pages, 0, "park", "--month", "2020-07")["results"]
     assert row["page"] == 2 and row["start"] == "2020-07-07T18:30+12:00"
-    for bad in ("", page[:-20], page + page, empty, page.replace("2 Mar", "31 Feb"),
+    for bad in ("", page[:-20], page + page, page.replace("2 Mar", "31 Feb"),
                 page.replace("Tue", "Wed"), page.replace("/example/", "/../test/"),
                 page.replace("concert-label", "category"), page.replace("Example Hall", ""),
                 page.replace("concert-venue", "venue"), page.replace("concert-title", "name"),

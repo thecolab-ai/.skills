@@ -17,6 +17,12 @@ def fixture_checks():
     with patch.object(cli, "datetime", wraps=datetime) as clock, \
             patch.object(cli.nzfetch, "fetch_text", return_value=page) as fetch:
         clock.now.return_value = datetime.fromisoformat("2026-12-23T15:15:00+00:00")
+        import re
+        fetch.return_value = re.sub(r'(data-drupal-facet-item-count=")\d+', r"\g<1>0", sample["header"]) + "</html>"
+        empty = cli.lookup([])
+        assert "error" not in empty and empty["results"] == []
+        assert "harvesting is permitted" in empty["meta"]["notice"]
+        fetch.return_value = page
         out = cli.lookup(["--json"])
         x, y, z = out["results"]
         assert out["meta"]["latest_data"] == "24 December 2026 - 2:03am"

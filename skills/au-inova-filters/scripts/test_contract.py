@@ -15,6 +15,10 @@ def checks():
     for page in ("", PAGE[:-12], PAGE + '<link rel="next">', PAGE.replace("AUD", "USD"),
                  PAGE.replace("E8 Replacement", "E7 Replacement"), PAGE.replace("price-item", "other")):
         run("e8", page=page, expected=6)
+    start = PAGE.index('<ul id="product-grid">') + len('<ul id="product-grid">')
+    empty = PAGE[:start] + PAGE[PAGE.index("</ul>", start):]
+    doc = run("e8", page=empty, data={"products": []})
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     for payload in ({}, {"products": []}, {"products": [1]}):
         run("e8", data=payload, expected=6)
     for page in (PAGE.replace("195.00", "325.00"), PAGE.replace("HEPA", "Carbon"),

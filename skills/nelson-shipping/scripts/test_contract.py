@@ -32,7 +32,9 @@ def checks():
     invoke([SAMPLE], 2, "in-port", "--vessel", "unknown")
     invoke([], 2, "arriving", "--vessel", " ")
     invoke([{}], 6, "arriving")
-    invoke([dict(totalCount=0, vessels=[])], 6, "in-port")
+    empty = invoke([dict(SAMPLE, totalCount=0, vessels=SAMPLE["vessels"][:0])], 0, "in-port")
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
+    assert "No vessels listed" in empty["meta"]["warning"]
     first = dict(SAMPLE, totalCount=2)
     second = deepcopy(first)
     second["vessels"][0]["vesselName"] = "Example Two"

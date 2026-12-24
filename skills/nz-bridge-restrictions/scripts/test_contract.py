@@ -50,6 +50,10 @@ def check():
             props["removed"] = "yes"
         elif name == "empty":
             index["objectIds"] = []
+            result = run(LOCAL, data[:2])
+            assert "error" not in result and result["results"] == []
+            assert "Crossing permission unknown" in result["meta"]["warning"]
+            continue
         elif name == "wrong":
             first["crs"]["properties"]["name"] = "EPSG:2193"
         elif name == "duplicate":

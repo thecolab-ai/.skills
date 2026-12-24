@@ -74,7 +74,12 @@ def search(body, query, page):
         raise ValueError("Unexpected search heading")
     blocks = body.split('<div class="product-thumb">')[1:]
     if not blocks and "There is no product that matches the search criteria." in body:
-        raise Invalid(f"No matches on page {page}")
+        if page > 1:
+            raise Invalid(f"No matches on page {page}")
+        if re.search(r"Showing [0-9]+ to [0-9]+ of [1-9][0-9]*", body):
+            raise ValueError("Search count disagrees with empty notice")
+        return [], dict(total=0, page=1, pages=0, first=0, last=0, next_page=None,
+                        count_mismatch=False, card_count=0, paging_complete=True, skipped=[])
     first, last, total, pages = map(int, one(r"Showing (\d+) to (\d+) of (\d+) \((\d+) Pages\)", body))
     # The shop sometimes reports all zeroes alongside real first-page cards.
     zero_footer = page == 1 and first == last == total == pages == 0
@@ -139,7 +144,8 @@ def lookup(argv):
             raise ValueError("Incomplete page")
         rows, info = (search(body, query, args.page) if args.action == "search"
                       else book(body, args.product_id))
-        return result_envelope(rows, dict(meta(), **info, returned=len(rows), note=NOTE,
+        return result_envelope(rows, dict(meta(), **info, returned=len(rows),
+                                          note=NOTE + (" No books listed for this search. Stock unknown." if not rows else ""),
                                           skipped_count=len(info["skipped"]), partial=bool(info["skipped"] or info.get("count_mismatch"))))
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

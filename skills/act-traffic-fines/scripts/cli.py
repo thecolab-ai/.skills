@@ -101,7 +101,8 @@ def totals(rows):
     amounts = [r["known_penalty_aud"] for r in rows if r["known_penalty_aud"] is not None]
     known = sum(amounts) if amounts else None
     missing = sum(r["missing_amount_rows"] for r in rows)
-    return dict(first_day=min(r["first_day"] for r in rows), last_day=max(r["last_day"] for r in rows),
+    return dict(first_day=min((r["first_day"] for r in rows), default=None),
+                last_day=max((r["last_day"] for r in rows), default=None),
                 source_rows=sum(r["source_rows"] for r in rows), infringements=sum(r["infringements"] for r in rows),
                 missing_amount_rows=missing, known_penalty_aud=known, total_penalty_aud=None if missing else known)
 
@@ -167,11 +168,12 @@ def lookup(argv):
             raise Invalid(f"Published offence dates run from {earliest} to {latest}")
         time.sleep(1)
         summary, = fetch(meta["totals_url"])
-        if summary == {"records": "0", "priced": "0", "counted": "0"}:
-            raise Invalid("No matching records for period, camera and registration state")
+        empty = summary == {"records": "0", "priced": "0", "counted": "0"}
         time.sleep(1)
         rows = fetch(url)
-        records, skipped = groups(rows, summary, max(start, earliest), min(end, latest))
+        if empty and rows != []:
+            raise ValueError("Zero source totals disagree with grouped records")
+        records, skipped = ([], []) if empty else groups(rows, summary, max(start, earliest), min(end, latest))
         found = [r for r in records if term in plain(r["offence"]) or term in plain(r["infringement_type"])]
         warnings = []
         if start < earliest or end > latest:
@@ -187,8 +189,10 @@ def lookup(argv):
                     skipped=skipped, skipped_count=len(skipped), warnings=warnings, note=NOTE)
         if not found and skipped:
             raise ValueError("No verifiable match in partial breakdown")
-        if not found:
+        if not found and not empty:
             raise Invalid("No matching offence or infringement type")
+        if empty:
+            meta["note"] += " The source lists no records for this selection. Coverage may be incomplete."
         meta["matched_totals"] = totals(found)
         if skipped or end > latest or start < earliest:
             meta["matched_totals"]["total_penalty_aud"] = None

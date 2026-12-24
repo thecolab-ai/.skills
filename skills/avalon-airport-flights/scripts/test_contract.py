@@ -32,6 +32,13 @@ def main():
     if not report["ok"]:
         return 1
     data = fixture()
+    import re
+    arrivals, departures = data.rsplit("</table>", 2)[:2]
+    departures = re.sub(r"<tr\b[^>]*>\s*<td\b.*?</tr>", "", departures, flags=re.S)
+    without_departures = "</table>".join((arrivals, departures, data.rsplit("</table>", 1)[1]))
+    assert probe(0, without_departures, "arrivals")["results"]
+    empty = probe(0, without_departures, "departures")
+    assert empty["results"] == [] and "No flights listed" in empty["meta"]["warning"]
     old = probe(0, data.replace("31-Dec", "30-Dec").replace("01-Jan", "31-Dec"))
     assert "precede today" in old["meta"]["warning"]
     found = probe(0, data, "arrivals", "--flight", "zz10")

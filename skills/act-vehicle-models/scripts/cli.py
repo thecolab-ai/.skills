@@ -59,14 +59,18 @@ def label(value, field):
 
 
 def parse(summary, rows, today):
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 20000 or summary["records"] != str(len(rows)):
-        raise ValueError("Empty, oversized or truncated snapshot")
-    stamp = summary["last_day"]
+    if not isinstance(rows, list) or len(rows) > 20000 or summary["records"] != str(len(rows)):
+        raise ValueError("Malformed, oversized or truncated snapshot")
+    stamp = summary.get("last_day")
+    if not rows and stamp is None and summary.get("first_day") is None:
+        return None, [], []
     if stamp != summary["first_day"] or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T00:00:00\.000", stamp):
         raise ValueError("Expected one ACT snapshot date")
     snapshot = date.fromisoformat(stamp[:10])
     if snapshot > today:
         raise ValueError("Future snapshot")
+    if not rows:
+        return snapshot, [], []
     for field in FIELDS:
         if not any(isinstance(row, dict) and field in row for row in rows):
             raise ValueError(f"Missing column {field}")
@@ -112,17 +116,19 @@ def lookup(argv):
         now = datetime.now(ZoneInfo(TZ))
         snapshot, records, skipped = parse(summary, rows, now.date())
         found = [r for r in records if all(plain(r[k]) == plain(v) for k, v in filters.items())]
-        stale = now.date() - snapshot > timedelta(days=62)
-        meta.update(summary_url=SUMMARY, latest_data=str(snapshot), timezone=TZ,
+        stale = snapshot is not None and now.date() - snapshot > timedelta(days=62)
+        meta.update(summary_url=SUMMARY, latest_data=snapshot.isoformat() if snapshot else None, timezone=TZ,
                     retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
                     filters=filters, total=len(rows), returned=len(found), paging_complete=True,
                     partial=True, skipped_count=len(skipped), skipped=skipped, stale=stale,
                     note=("Snapshot over 62 days old. " if stale else "") + NOTE)
         if not found and skipped:
             raise ValueError("No verified match in damaged table")
-        if not found:
+        if rows and not found:
             raise Invalid("No matching published group. Counts of 10 or fewer are suppressed. Actual count unknown.")
-        meta["published_subtotal"] = sum(row["count"] for row in found)
+        if not rows:
+            meta["note"] += " No groups listed. Actual vehicle counts unknown."
+        meta["published_subtotal"] = sum(row["count"] for row in found) if rows else None
         return result_envelope(sorted(found, key=lambda row: -row["count"]), meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)

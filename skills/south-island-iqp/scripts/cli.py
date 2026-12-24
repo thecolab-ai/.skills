@@ -75,9 +75,9 @@ def choices(page):
     return options
 
 
-def check_rows(block):
+def check_rows(block, *, allow_empty=False):
     rows = re.findall(r"<tr>(.*?)</tr>", block, re.S)
-    if not rows or len(rows) != block.count("<tr") or len(rows) != block.count("</tr>"):
+    if (not rows and not allow_empty) or len(rows) != block.count("<tr") or len(rows) != block.count("</tr>"):
         raise ValueError("Missing or incomplete register rows")
     return rows
 
@@ -100,14 +100,14 @@ def by_area(page, area, *, filtered=False):
     if 'class="iqp-results"' not in page:
         # A valid area and system with no hits returns just the search form.
         if filtered and form_only(page):
-            raise Invalid("No IQP match returned for this area and system. Registration unknown.")
+            return []
         raise ValueError("No verifiable results table")
     table, = re.findall(r'<div class="iqp-results"><h2>IQP Search Results</h2><table [^>]+>(.*?)</table></div>', page, re.S)
     head, body = table.split("<tbody>")
     if clean(head) != "IQP # Name Area Company Systems" or not body.endswith("</tbody>"):
         raise ValueError("Changed register headings")
     output = []
-    for row in check_rows(body):
+    for row in check_rows(body, allow_empty=True):
         match = re.fullmatch(r'<th>([0-9]+)</th><td><a href="(' + re.escape(PATH) +
                              r'\?IqpNumber=\1)">([^<]+)</a></td><td>([^<]*)</td><td>([^<]*)</td>'
                              r'<td[^>]*>([^<]+)</td>', row)
@@ -126,8 +126,6 @@ def by_area(page, area, *, filtered=False):
 
 
 def by_number(page, number):
-    if form_only(page):
-        raise Invalid("No IQP record returned for this number. Registration unknown.")
     (found, name, person, systems), = re.findall(
         RECORD_START + r'<h2>IQP ([0-9]+): ([^<]+)</h2><h3>Person Details</h3>'
         r'<table [^>]*>(.*?)</table><h3>Systems</h3><table [^>]*>(.*?)</table></div>', page, re.S)
@@ -194,10 +192,11 @@ def run(argv):
             if label and not all(label.split()[0] in r["system_codes"] for r in rows):
                 raise ValueError("Search returned different system codes")
         else:
-            rows = [by_number(page, args.number)]
+            rows = [] if form_only(page) else [by_number(page, args.number)]
         meta = provenance(url, OWNER, licence="Personal, informational and non-commercial use only")
         meta.update(latest_data=None, rows_on_page=len(rows), reported_total=None, returned=len(rows),
-                    paging_complete=True, coverage="unknown", system_filter=args.system, filter_label=label, note=NOTE)
+                    paging_complete=True, coverage="unknown", system_filter=args.system, filter_label=label, note=NOTE if rows else NOTE +
+                    " No IQP records listed for this search. Registration unknown.")
         return result_envelope(rows, meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 5
@@ -218,7 +217,7 @@ def main(argv=None):
     else:
         meta = data["meta"]
         print(OWNER, meta["source_url"], meta["retrieved_at"])
-        print("{returned} returned of {rows_on_page} on page.".format(**meta), NOTE)
+        print("{returned} returned of {rows_on_page} on page.".format(**meta), meta["note"])
         if meta["filter_label"]:
             print("Council filter", meta["system_filter"], meta["filter_label"])
         for row in data["results"]:

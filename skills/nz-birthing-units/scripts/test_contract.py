@@ -24,6 +24,10 @@ def invoke(code, args=(), body=BODY, error=None):
 
 
 def check():
+    import re
+    page = re.sub(r"<a .*?</a>", "", BODY).replace("2<!--", "0<!--")
+    empty = invoke(0, ["--region", "Northland"], body=page)
+    assert empty["results"] == [] and "No facilities listed" in empty["meta"]["notice"]
     fixture()
     args = ["--region", "Nōrthland"]
     result = invoke(0, args)

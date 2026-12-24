@@ -35,7 +35,9 @@ def fixtures():
     for query in (" ", "Old", "zzz"):
         invoke(sample, query, code=2)
     a, b, old = sample
-    for posts in ([], [a, b], [old], [b, a, old], [a, a, old], [None, old], {}):
+    empty = invoke([old])
+    assert empty["results"] == [] and "No Deals posts listed" in empty["meta"]["note"]
+    for posts in ([], [a, b], [b, a, old], [a, a, old], [None, old], {}):
         invoke(posts, code=6)
     for change in (dict(title={}), dict(title={"rendered": " "}), dict(categories=[11]),
                    dict(date_gmt=""), dict(modified_gmt="2027-01-02T10:00:00"), dict(link="bad")):

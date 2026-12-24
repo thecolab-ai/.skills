@@ -89,7 +89,7 @@ def load(layer):
     query = url + "/query?where=1%3D1&"
     index = fetch(query + "returnIdsOnly=true&f=json")
     ids = index["objectIds"]
-    if (index["objectIdFieldName"] != oid or not isinstance(ids, list) or not 1 <= len(ids) <= 10000
+    if (index["objectIdFieldName"] != oid or not isinstance(ids, list) or len(ids) > 10000
             or any(type(i) is not int for i in ids) or len(set(ids)) != len(ids)):
         raise ValueError("Invalid bridge ID list")
     ids.sort()
@@ -111,7 +111,7 @@ def load(layer):
                 points.append(point(record, oid, fields, expected))
             except (ValueError, KeyError, TypeError):
                 skipped.append(expected)
-    if not points:
+    if ids and not points:
         raise ValueError("No verifiable bridge points")
     return points, edited.isoformat().replace("+00:00", "Z"), age, skipped
 
@@ -152,7 +152,9 @@ def read(argv):
             w, s, e, n = args.bbox
             features = [f for f in features for x, y in [f["geometry"]["coordinates"]]
                         if w <= x <= e and s <= y <= n]
-        if not features:
+        if not count:
+            meta["warning"] = (meta.get("warning", "") + " No bridge restrictions listed. Crossing permission unknown.").strip()
+        elif not features:
             raise Invalid("No matches among readable bridge points. Crossing permission unknown. "
                           + meta.get("warning", ""))
         meta["returned"] = len(features)

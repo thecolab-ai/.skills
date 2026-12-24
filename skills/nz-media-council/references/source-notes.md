@@ -16,5 +16,5 @@ The text of the ruling may contain more detailed or mixed findings.
 The meeting date belongs to each case. No archive update time or
 cadence observed, so latest_data is omitted.
 
-Exit 2 indicates bad input or no match on a page, 4 blocked, 5 unavailable
+A verified single-page archive with no rulings returns a successful empty result. Exit 2 indicates bad input or no match on a populated page, 4 blocked, 5 unavailable
 and 6 a changed or incomplete page or no structured decision header.

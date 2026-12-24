@@ -59,7 +59,8 @@ def check_fixtures():
         '<input type="search" name="q" value="CB00001" />'
         '<p>There are no results that match your search</p></html>'
     )
-    check(no_match, 2)
+    empty = check(no_match)
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     no_penalty = re.sub(r'<li[^>]*>\s*<span class="process-term">Penalty:.*?</li>\s*', "", PAGE, flags=re.S)
     assert no_penalty != PAGE and check(no_penalty)["results"][0]["penalties"] == []
     check(both.replace(" – not upheld decision", ""), 6)

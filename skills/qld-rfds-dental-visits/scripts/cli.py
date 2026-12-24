@@ -68,17 +68,17 @@ def parse(page):
     if len(lists) < 3 or text(lists[-1]):
         raise ValueError("Unexpected list layout")
     rows = []
-    for label, block in zip(lists[::2], lists[1::2]):
+    for index, (label, block) in enumerate(zip(lists[::2], lists[1::2])):
         heading = None
         if text(label):
             match = re.fullmatch(r"(\d{4}) dates:", text(label))
             if not match:
                 raise ValueError("Unknown date heading")
             heading = match.group(1)
-        elif rows:
+        elif index:
             raise ValueError("Missing year heading")
         entries = re.findall(r"<li\b[^>]*>(.*?)</li>", block, re.S)
-        if not entries or len(entries) != block.count("<li") or text(block).replace(" ", "") != "".join(
+        if len(entries) != block.count("<li") or text(block).replace(" ", "") != "".join(
                 text(e).replace(" ", "") for e in entries):
             raise ValueError("Missing visit or unrecognised notes")
         rows.extend(visit(text(entry), heading) for entry in entries)
@@ -102,11 +102,11 @@ def main(argv=None):
         listed = len(rows)
         if args.town:
             rows = [r for r in rows if plain(r["town"]) == plain(args.town)]
-            if not rows:
+            if listed and not rows:
                 raise InputError("No matching town listed. Omit --town to see all visits.")
         meta = provenance(URL, OWNER, licence=LICENCE)
         meta.update(timezone="Australia/Brisbane", listed=listed, returned=len(rows), paging_complete=True,
-                    unknown_year_returned=sum(r["year"] is None for r in rows), warning=NOTE)
+                    unknown_year_returned=sum(r["year"] is None for r in rows), warning=NOTE if listed else NOTE + " No visits listed. Check RFDS for availability.")
     except InputError as exc:
         code, message = 2, str(exc)
     except nzfetch.FetchError as exc:

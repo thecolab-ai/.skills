@@ -35,6 +35,9 @@ def check_index():
             return cls(2026, 12, 24, tzinfo=timezone.utc)
 
     with patch.object(cli, "datetime", Clock):
+        import re
+        empty = invoke([], re.sub(r"<item>.*?</item>", "", sample, flags=re.S))
+        assert empty["results"] == [] and "No judgments listed" in empty["meta"]["note"]
         assert "14 days" in invoke(["--search", "Sübject"], sample.replace("Dec", "Jan"))["meta"]["note"]
         latest = invoke(["--limit", "1"], sample)
         assert latest["meta"]["next_offset"] == 1 and not latest["meta"]["paging_complete"]

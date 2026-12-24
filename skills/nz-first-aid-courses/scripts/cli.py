@@ -96,8 +96,6 @@ def listings(page, region, course, choices, meta):
     if not re.fullmatch(r"\$\d+\.\d\d", fee):
         raise ValueError("Unrecognised cost")
     duration = one("<strong>Duration:</strong>(.*?)</li>", header)
-    if not blocks and "<table" not in page and "course-date" not in page:
-        raise Invalid("No session tables found for this combination. Dates unknown.")
     if (len(blocks) != page.count("<table") or len(blocks) != page.count("</table>")
             or re.search(r'[?&]page=|rel="next"', page)):
         raise ValueError("Unexpected tables or pagination")
@@ -107,20 +105,22 @@ def listings(page, region, course, choices, meta):
         address = one(r'<p class="text-small">(.*?)</p>', block.split("<table>")[0])
         table, = re.findall("<table>(.*?)</table>", block, re.S)
         heading, *items = re.findall(r"<tr\b[^>]*>(.*?)</tr>", table, re.S)
-        if (clean(heading) != "Date Start End Spaces Available" or not items
+        if (clean(heading) != "Date Start End Spaces Available"
                 or len(items) + 1 != table.count("<tr") or len(items) + 1 != table.count("</tr>")):
             raise ValueError("Incomplete schedule or changed table headers")
         rows.extend(dict(venue=venue, address=address, **session(item)) for item in items)
-    if not rows or len(rows) != page.count('class="course-date"'):
+    if len(rows) != page.count('class="course-date"'):
         raise ValueError("Missing course dates")
     rows.sort(key=lambda r: r["start"])
     today = datetime.now(NZ).date().isoformat()
     for row in rows:
         row["past_start_date"] = row["start"][:10] < today
-    if rows[-1]["past_start_date"]:
+    if rows and rows[-1]["past_start_date"]:
         raise ValueError("Only past start dates found")
     meta.update(labels, cost_nzd=fee[1:], duration=duration, timezone="Pacific/Auckland",
-                latest_data=rows[-1]["start"][:10], notice=NOTE)
+                latest_data=rows[-1]["start"][:10] if rows else None, notice=NOTE)
+    if not rows:
+        meta["notice"] += " No sessions listed for this course and region. Future dates and availability are unknown."
     return rows
 
 

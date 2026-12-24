@@ -92,7 +92,9 @@ def parse(text, args):
     main, = re.findall(r"<main\b[^>]*>(.*?)</main>", text, re.S)
     noun = "architects" if args.registration else "business entities"
     if f"There are no {noun} found that meet your search criteria." in clean(main) and 'id="arbresults"' not in main:
-        raise InvalidInput("No Board matches. Registration unknown.")
+        if args.page > 1:
+            raise InvalidInput("No additional page confirmed for this search")
+        return [], 1
     heading, = re.findall(r'<h3 class="title\s*">(.*?)</h3>', main, re.S)
     label = "Individuals with registration number" if args.registration else "Business entities with Name"
     match = re.fullmatch(label + r' "(.+)"', clean(heading))
@@ -143,6 +145,8 @@ def run(argv):
         meta.update(latest_data=None, page=page, pages=pages, returned=len(rows), warning=NOTE,
                     total=(page - 1) * SIZE + len(rows) if page == pages else None,
                     next_page=page + 1 if page < pages else None, paging_finished=page == pages)
+        if not rows:
+            meta["warning"] += " No Board matches. Registration unknown."
         return result_envelope(rows, meta)
     except InvalidInput as exc:
         code, message = 2, str(exc)
@@ -163,8 +167,8 @@ def main(argv):
     else:
         meta = data["meta"]
         print(OWNER, LICENCE)
-        print(f"Page {meta['page']}/{meta['pages']} · {meta['returned']} rows · total {meta['total'] or 'unknown'}")
-        print(NOTE)
+        print(f"Page {meta['page']}/{meta['pages']} · {meta['returned']} rows · total {meta['total'] if meta['total'] is not None else 'unknown'}")
+        print(meta["warning"])
         for row in data["results"]:
             print(" | ".join(f"{k}={v if v is not None else 'unknown'}" for k, v in row.items()))
         print(meta["source_url"], "retrieved", meta["retrieved_at"])

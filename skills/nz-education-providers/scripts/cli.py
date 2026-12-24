@@ -78,7 +78,9 @@ def search(page, query):
     if "<h1>Education Organisations</h1>" not in page:
         raise ValueError("Missing NZQA provider search")
     if "There are no providers found using those search criteria." in page:
-        raise InputError("NZQA found no matching providers. Check the name.")
+        if re.search(r"There are [1-9][0-9]* Education Organisations|providerId=", page):
+            raise ValueError("Provider results disagree with empty notice")
+        return [], []
     if 'matching <b>' in page:
         raise ValueError("Unexpected filter on the NZQA register")
     total = int(field(r"There are (\d+) Education Organisations", page))
@@ -86,7 +88,7 @@ def search(page, query):
     if len(tables) != 1 or re.findall(r"<th\b[^>]*>(.*?)</th>", tables[0]) != ["Name", "Location", ""]:
         raise ValueError("Changed NZQA provider columns")
     rows = re.findall(r'<tr class="(?:odd|even)">(.*?)</tr>', tables[0], re.S)
-    if not total or len(rows) != total or tables[0].count("</tr>") != total + 1:
+    if len(rows) != total or tables[0].count("</tr>") != total + 1:
         raise ValueError("Incomplete NZQA register.")
     matches, skipped = [], []
     for pos, row in enumerate(rows, 1):
@@ -97,9 +99,9 @@ def search(page, query):
             continue
         if query in plain(item["name"]):
             matches.append(item)
-    if len(skipped) == total:
+    if total and len(skipped) == total:
         raise ValueError("Unreadable NZQA register")
-    if not matches and not skipped:
+    if total and not matches and not skipped:
         raise InputError("No matching provider name")
     return matches, skipped
 
@@ -157,6 +159,8 @@ def run(argv):
             limit = 1
         meta = provenance(url, OWNER, licence=LICENCE)
         note = NOTE
+        if not rows and not skipped:
+            note += " No providers listed for this search. Check NZQA for current information."
         if skipped:
             note += f" Skipped {len(skipped)} unreadable register rows at positions {skipped}. Matches may be missing."
         meta.update(skipped=skipped, skipped_count=len(skipped), partial=bool(skipped or len(rows) > limit),

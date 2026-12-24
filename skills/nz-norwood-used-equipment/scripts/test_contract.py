@@ -39,7 +39,7 @@ def fixtures():
     assert result["results"] == [a] and result["meta"]["skipped_count"] == 1
     assert result["meta"]["source_url"] == cli.URL + "?Location=5&Brands%5B10%5D=10"
     empty = selected[:selected.index("<li")] + selected[selected.index("</ul>"):]
-    run(2, *args, page=empty.replace("2 results", "No results"))
+    assert run(0, *args, page=empty.replace("2 results", "No results"))["results"] == []
     run(6, *args)
     for args in (("--page", "0"), ("--brand", "  "), ("--brand", "bogus"), ("--location", "Nowhere")):
         run(2, *args)

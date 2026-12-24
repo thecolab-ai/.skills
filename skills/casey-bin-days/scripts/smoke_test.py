@@ -38,7 +38,8 @@ def fixtures():
         assert run("--point", "145.34,-38.04")[0] == 0
         assert "intersects" in fetch.call_args.args[0]
         fetch.side_effect = [catalog, dict(total_count=0, results=[])]
-        assert run("--suburb", "unknown")[0] == 2
+        code, empty = run("--suburb", "unknown")
+        assert code == 0 and empty["results"] == [] and empty["meta"]["matched_polygons"] == 0
         first, *rest = page["results"]
         for rows in (rest, [{}, *rest], [dict(first, zonedesc="Monday"), *rest],
                      [dict(first, zonedesc=first["zonedesc"].replace("Glass Week 4", "Glass Week 3")), *rest],

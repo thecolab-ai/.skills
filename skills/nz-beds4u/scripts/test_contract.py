@@ -46,7 +46,7 @@ def checks(clock):
     assert meta["partial"] and meta["stale"] and "30 days" in meta["note"]
     run(2, ["variants", "../cart"], None)
     run(2, ["suggest", " "], None)
-    run(2, query, {"resources": {"results": {"products": []}}})
+    run(0, query, {"resources": {"results": {"products": []}}})
     run(2, variants, cli.nzfetch.UnexpectedReply("HTTP 404"))
     run(6, query, {})
     for mutation in ({"available": "false"}, {"id": 12}, {"options": []}, {"price": None}, {"price": 12.05}):

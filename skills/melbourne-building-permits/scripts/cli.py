@@ -125,7 +125,7 @@ def read(argv, now=None):
         if type(total) is not int or total < 0 or not isinstance(rows, list) or len(rows) != min(total, args.limit):
             raise ValueError("Incomplete register page")
         if not rows:
-            raise InputError("No matching register entries. Check the address spelling, identifiers and dates.")
+            warnings.append("No entries listed for this search. Check spelling, identifiers and dates.")
         dates = [validate(r, args) for r in rows]
         if dates != sorted(dates, key=lambda d: (d is not None, d or date.min), reverse=True):
             raise ValueError("Unexpected issue date order")

@@ -81,7 +81,9 @@ def check_fallback():
              'Nelson &amp; Tasman. Showing results for Rent.</p>')
     page = PAGE.replace("Waikato", "Nelson &amp; Tasman").replace("Showing 16", alert + "Showing 16")
     args = ["--region", "nelson-&-tasman", "--page", "2"]
-    check(page, 2, args)
+    doc = check(page, 0, args)
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
+    assert "National fallback results excluded" in doc["meta"]["note"]
     check(page.replace("found in Nelson", "found in Other"), 6, args)
     check(page.replace("Sorry.", "Warning."), 6, args)
 

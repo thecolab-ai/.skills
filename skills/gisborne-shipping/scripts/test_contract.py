@@ -26,6 +26,13 @@ def invoke(reply, *args):
 
 
 def check_fixture():
+    import re
+    before, cruise = PAGE.split('<section class="shipping-section shipping-section--cruise">')
+    empty_page = before + '<section class="shipping-section shipping-section--cruise">' + re.sub(
+        r'<tr class="(?:hide )?ship-item".*?</tr>', "", cruise, flags=re.S)
+    code, empty = invoke(empty_page, "cruise")
+    assert code == 0 and empty["results"] == []
+    assert any("No vessels listed" in warning for warning in empty["meta"]["warnings"])
     code, data = invoke(PAGE, "cruise")
     meta = data["meta"]
     assert code == 0 and meta["partial"] and meta["total"] == 2 and meta["paging_complete"]

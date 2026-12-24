@@ -25,7 +25,8 @@ def checks():
         </p></body></html>"""
     error = invoke("desk", "--page", "10", page=empty, expected=2)["error"]
     assert error["type"] == "invalid_input" and "Page 10 is out of range" in error["message"]
-    invoke("desk", page=empty.replace("?page=10", ""), expected=6)
+    doc = invoke("desk", page=empty.replace("?page=10", ""))
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     invoke("desk", "--page", "10", page=empty.replace("data-no-products-notification", ""), expected=6)
     notice = empty[empty.index("<p data-no-products"):empty.index("</body>")]
     for wrapper in ("<!--{}-->", "<div hidden>{}</div>"):

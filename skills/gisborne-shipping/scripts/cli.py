@@ -64,7 +64,7 @@ def table_rows(section, board):
     if headers != columns or table.count("<table") != 1 or table.count("</table>") != 1:
         raise ValueError(f"Changed {board} table or headers")
     lines = re.findall(r'<tr class="(?:hide )?ship-item"[^>]*>(.*?)</tr>', table, re.S)
-    if (not lines or len(lines) != table.count('class="shipname--name"')
+    if (len(lines) != table.count('class="shipname--name"')
             or any(table.count(t) != len(lines) + 1 for t in ("<tr", "</tr>"))):
         raise ValueError(f"Empty or incomplete {board} table. Schedule unknown")
     rows, unknown = [], []
@@ -84,7 +84,7 @@ def table_rows(section, board):
         rows.append(row)
     if len(set(tuple(row.values()) for row in rows)) != len(rows):
         raise ValueError("Duplicate schedule rows")
-    if not any(row.get(k) for row in rows for k in TIME_FIELDS):
+    if rows and not any(row.get(k) for row in rows for k in TIME_FIELDS):
         raise ValueError("No readable schedule times")
     return rows, unknown
 
@@ -144,8 +144,10 @@ def main(argv=None):
         page = nzfetch.fetch_text(SOURCE_URL, allowed_hosts={"eastlandport.nz"}, timeout=15)
         items, info = parse(page, args.board, nztime.now().date())
         rows = [r for r in items if vessel in plain(r["Vessel Name"])]
-        if not rows:
+        if items and not rows:
             raise InputError("No matching vessel in the selected table. Schedule unknown")
+        if not items:
+            info["warnings"].append(" No vessels listed. Check the port for current movements.")
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         meta.update(**info, total=len(items), returned=len(rows), paging_complete=True, partial=True)
     except (ValueError, nzfetch.FetchError) as exc:

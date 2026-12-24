@@ -57,7 +57,7 @@ def arguments(argv):
 
 
 def parse(data, count):
-    if not isinstance(data, list) or type(count) is not int or count < 1 or len(data) != count:
+    if not isinstance(data, list) or type(count) is not int or count < 0 or len(data) != count:
         raise ValueError("Empty or incomplete venue export")
     rows, skipped = [], []
     for pos, raw in enumerate(data, 1):
@@ -82,7 +82,7 @@ def parse(data, count):
             rows.append(dict(row, lon=lon, lat=lat))
         except (ValueError, KeyError, TypeError):
             skipped.append(pos)
-    if not rows:
+    if data and not rows:
         raise ValueError("No verifiable venues")
     return rows, skipped
 
@@ -126,7 +126,9 @@ def read(argv):
                     skipped_count=len(skipped), skipped_positions=skipped, paging_complete=True,
                     unknown_types=unknown, over_two_years_old=stale, note=NOTE,
                     partial=bool(skipped or stale or (args.type and unknown)))
-        if not found:
+        if not rows:
+            meta["note"] += " No venues listed. Current venues and events are unknown."
+        elif not found:
             raise Invalid("No matching verified venue in the directory. Check the name, space type or map bounds.")
         if args.format == "geojson":
             return geojson_envelope([

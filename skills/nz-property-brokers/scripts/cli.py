@@ -82,7 +82,7 @@ def parse(source, region, page):
         banner = (f'<p class="alert alert-warning">Sorry. There are no properties found in {name}. '
                   'Showing results for Rent.</p>')
         if banner in html.unescape(source):
-            raise Invalid("No matching regional listings. National fallback results excluded.")
+            return [], 0, True, [], []
     if re.search(r"alert-warning|no properties found|showing results for", source, re.I):
         raise ValueError("Site warning or fallback results. Cannot verify listings for this selection.")
     ranges = set(re.findall(r"Showing (\d+) - (\d+) of (\d+) propert(?:y|ies)\b", source))
@@ -137,7 +137,8 @@ def run(argv):
                     partial=bool(warnings), warnings=warnings, skipped=skipped,
                     complete=not warnings and total == len(rows), paging_complete=last,
                     next_page=None if last else args.page + 1,
-                    listing_date=None, note=NOTE, terms_url=SITE + "/termsofuse")
+                    listing_date=None, note=NOTE + (" No matching regional listings. National fallback results excluded."
+                                                   if total == 0 else ""), terms_url=SITE + "/termsofuse")
         return result_envelope(rows, meta)
     except nzfetch.UnexpectedReply as exc:
         if exc.status == 404 and args.page > 1:

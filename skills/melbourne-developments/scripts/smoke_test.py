@@ -12,8 +12,8 @@ SAMPLE = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/sourc
 NOW = datetime(2026, 12, 23, tzinfo=timezone.utc)
 
 
-def fixture(*args, rows=SAMPLE, stamp="2026-12-11T01:55:16+00:00"):
-    info = {"dataset_id": cli.DATASET, "metas": {"default": {"data_processed": stamp, "records_count": len(SAMPLE)}}}
+def fixture(*args, rows=SAMPLE, count=len(SAMPLE), stamp="2026-12-11T01:55:16+00:00"):
+    info = {"dataset_id": cli.DATASET, "metas": {"default": {"data_processed": stamp, "records_count": count}}}
     with patch.object(cli.nzfetch, "fetch_json", side_effect=[info, deepcopy(rows)]):
         return cli.read(args, NOW)
 

@@ -57,8 +57,6 @@ def read_year(table, year):
     if (type(count) is not int or count < 0 or not isinstance(info["results"], list)
             or len(info["results"]) != min(count, 1)):
         raise ValueError("Invalid annual count")
-    if not count:
-        raise Invalid("No published data in this table for the requested year")
     url = base + "exports/json?" + urlencode(dict(where=where))
     rows = fetch(url)
     if not isinstance(rows, list) or len(rows) != count:
@@ -134,6 +132,8 @@ def select(rows, args, meta):
         else:
             results.append(dict(row, coordinates=xy))
     warning = NOTE
+    if not rows:
+        warning += " No venues listed in this annual export. Coverage unknown."
     if missing_positions:
         warning += f" Missing coordinates in {missing_positions} matching rows."
     omitted = skipped + unmapped
@@ -142,7 +142,7 @@ def select(rows, args, meta):
     meta.update(total=len(rows), returned=len(results), paging_complete=True, partial=bool(omitted),
                 notice=warning, skipped=len(omitted), skipped_rows=omitted, missing_positions=missing_positions,
                 latest_data=str(args.year), unit=args.table, timezone=ZONE)
-    if not results:
+    if rows and not results:
         if not verified:
             return error_envelope(6, "No verified matches. " + warning, meta)
         return error_envelope(2, "No verified match for these filters. " + warning, meta)

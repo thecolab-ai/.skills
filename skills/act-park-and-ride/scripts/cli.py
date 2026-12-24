@@ -82,7 +82,7 @@ def parse(page, args, meta):
                r'<div class="uikit-accordion__body [^"]*"[^>]*id="([^"]+)">\s*'
                r'<div class="uikit-accordion__body-wrapper">\s*<ul[^>]*>(.*?)</ul>')
     groups = re.findall(pattern, listing, re.S)
-    if not groups or len(groups) != listing.count("uikit-accordion__body-wrapper"):
+    if (count and not groups) or len(groups) != listing.count("uikit-accordion__body-wrapper"):
         raise ValueError("Incomplete district listing")
     rows = []
     districts = set()
@@ -92,7 +92,7 @@ def parse(page, args, meta):
             raise ValueError("Missing or repeated district")
         districts.add(district)
         entries = re.findall(r"<li>(.*?)</li>", block, re.S)
-        if not entries or len(entries) != block.count("<li"):
+        if len(entries) != block.count("<li"):
             raise ValueError("Changed location list")
         rows.extend(location(item, district) for item in entries)
     if len(rows) != count or len({(r["district"], r["site"]) for r in rows}) != count:
@@ -100,11 +100,13 @@ def parse(page, args, meta):
     query = args.search if args.search else ""
     matches = [r for r in rows if (not args.marking or r["marking"] == args.marking)
                and any(query in plain(r[k]) for k in ("district", "site", "access"))]
-    if not matches:
+    if rows and not matches:
         raise InputError("No matching site or district. Permit conditions and availability unknown")
     meta.update(latest_data=str(stamp), date_type="dcterms.date", timezone=ZONE, total=count,
                 page_over_year_old=(today - stamp).days > 365, returned=len(matches),
                 paging_complete=True, warning=NOTE)
+    if not rows:
+        meta["warning"] += " No locations listed. Permit conditions and availability are unknown."
     return result_envelope(matches, meta)
 
 

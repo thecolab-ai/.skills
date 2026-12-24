@@ -81,5 +81,21 @@ def main() -> int:
     return 0 if result["ok"] else 1
 
 
+from smoke_test import offline
+
+def check_empty_source():
+    def remove_rows(view, rows):
+        rows.clear()
+        column = next(c for c in view["columns"] if c["fieldName"] == "asset_id")
+        column["cachedContents"]["non_null"] = "0"
+
+    args = ("ramps",)
+    data = offline(*args, change=remove_rows)
+    assert "error" not in data and data["results"] == []
+    assert data["meta"]["latest_data"] and "No assets listed" in data["meta"]["note"]
+    geo = offline(*args, "--format", "geojson", change=remove_rows)
+    assert geo["type"] == "FeatureCollection" and geo["features"] == []
+
 if __name__ == "__main__":
+    check_empty_source()
     raise SystemExit(main())

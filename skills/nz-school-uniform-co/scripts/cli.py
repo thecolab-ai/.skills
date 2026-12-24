@@ -65,8 +65,8 @@ def handles(page, url):
         raise ValueError("unexpected school collection")
     body = visible(page)
     found = set(re.findall(r'href="/products/([a-z0-9-]+)"', body))
-    if not found and "Sorry, there are no products in this collection" in body:
-        raise InputError("The school is listed but its collection shows no products. Availability unknown.")
+    if not found and "MORE INFO" not in body and "Sorry, there are no products in this collection" in body:
+        return found
     if not 0 < len(found) < LIMIT or len(found) != body.count("MORE INFO"):
         raise ValueError("incomplete or paged school collection")
     return found
@@ -146,12 +146,14 @@ def lookup(argv):
         rows = parse(nzfetch.fetch_json(feed, **OPTIONS), expected)
         matches = [r for r in rows if plain(args.item) in plain(r["title"])
                    and (not args.size or args.size.strip().casefold() == r["options"].get("Size", "").casefold())]
-        if not matches:
+        if rows and not matches:
             raise InputError("No matching product or exact size label in this school collection")
         info = dict(meta(), school=school["school"], feed_url=feed, products=len(expected), total=len(rows),
                     returned=len(matches), paging_complete=True, price_date=None,
                     note="NZD including GST. Online listing flag only. Physical stock, delivery, school rules "
                          "and effective prices at checkout unknown. Update times can refresh on access.")
+        if not rows:
+            info["note"] += " The school collection lists no products."
         return result_envelope(matches, info)
     except InputError as exc:
         return error_envelope(2, str(exc), meta())

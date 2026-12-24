@@ -11,6 +11,12 @@ from contract_test import run_contract_test  # noqa: E402
 if __name__ == "__main__":
     check_fixture()
     from smoke_test import FIXTURES, invoke, patch, cli
-    with patch.object(cli.nzfetch, "fetch_text", return_value=(FIXTURES / "visits.html").read_text()):
+    import re
+    page = (FIXTURES / "visits.html").read_text()
+    with patch.object(cli.nzfetch, "fetch_text", return_value=page) as fetch:
+        fetch.return_value = re.sub(r"(<ul[^>]*>).*?(</ul>)", r"\1\2", page, count=1, flags=re.S)
+        code, data = invoke()
+        assert code == 0 and data["results"] and all(row["year"] for row in data["results"])
+        fetch.return_value = page
         assert invoke("--town", "sámple–town")[0] == 0
     raise SystemExit(run_contract_test(Path(__file__).resolve().parents[1]))

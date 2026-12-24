@@ -38,6 +38,13 @@ def fixture_checks():
         for args in (["--zone", "99"], ["--zone", ""], ["--season", "unknown"]):
             assert cli.run(args)["error"]["code"] == 2
         assert cli.run(["--season", "previous"])["error"]["code"] == 6
+        import re
+        empty = re.sub(r"<tbody>.*?</tbody>", "<tbody></tbody>", page, flags=re.S)
+        fetch.return_value = empty.replace("14.10", "0.00").replace("2.00", "0.00")
+        data = cli.run([])
+        assert "error" not in data and data["results"] == []
+        assert "No trades listed" in data["meta"]["notice"]
+        fetch.return_value = page
         clock.now.return_value = datetime(2027, 7, 1)
         assert cli.run(["--season", "previous"])["meta"]["source_url"].endswith("Adjustment=1")
         assert cli.run([])["error"]["code"] == 6

@@ -53,8 +53,6 @@ def suggestions(data):
     products = data["resources"]["results"]["products"]
     if not isinstance(products, list) or len(products) > LIMIT:
         raise ValueError("Changed suggestion list")
-    if not products:
-        raise Invalid("No product suggestions for those keywords")
     rows = []
     for product in products:
         handle = text(product["handle"])
@@ -145,6 +143,8 @@ def lookup(argv):
             rows, published = variants(data, args.handle)
             info = dict(meta(), total=len(rows), returned=len(rows), paging_complete=True,
                         product_published_at=published, note=NOTE)
+        if not rows:
+            info["note"] += " No suggestions listed for these keywords."
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

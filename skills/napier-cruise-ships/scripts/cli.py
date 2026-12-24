@@ -117,7 +117,7 @@ def parse(page):
     parser = Calls()
     parser.feed(table)
     parser.close()
-    if parser.depth or not parser.rows or len(parser.rows) != page.count('class="visitdetailslink"'):
+    if parser.depth or len(parser.rows) != page.count('class="visitdetailslink"'):
         raise ValueError("empty or incomplete cruise schedule")
     groups, skipped = {}, []
     for index, row in enumerate(parser.rows, 1):
@@ -136,9 +136,9 @@ def parse(page):
             group = group[1:]
         skipped.extend(index for index, _ in group)
     skipped.sort()
-    if not calls:
+    if parser.rows and not calls:
         raise ValueError(f"No unambiguous readable cruise calls. Skipped rows {skipped}.")
-    if max(c["etd"][:10] for c in calls) < datetime.now(NZ).date().isoformat():
+    if calls and max(c["etd"][:10] for c in calls) < datetime.now(NZ).date().isoformat():
         raise ValueError("only past cruise dates published")
     return calls, skipped
 
@@ -165,13 +165,15 @@ def main(argv=None):
         warning = f"Skipped {len(skipped)} unreadable, duplicate or conflicting call rows {skipped}. Coverage partial. " if skipped else ""
         matches = [c for c in calls if (not args.date or c["disembarkation_eta"][:10] == args.date)
                    and (not args.vessel or plain(args.vessel) in plain(c["vessel"]))]
-        if not matches:
+        if calls and not matches:
             raise InputError(warning + f"No match among {len(calls)} readable calls. Unlisted calls unknown.")
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         meta.update(terms_url=TERMS, total=total, partial=bool(skipped), returned=len(matches), paging_complete=True,
                     page_updated=None, time_zone="Pacific/Auckland (assumed port local)",
                     note=warning + "ETA is when passengers are expected to be ready to disembark. "
                          "Schedule may change. Update time unknown. Counts are listed figures only.")
+        if not calls:
+            meta["note"] += " No cruise calls listed. Check with the port for current schedules."
         data = result_envelope(matches, meta)
     except (ValueError, nzfetch.FetchError) as exc:
         if isinstance(exc, nzfetch.Blocked):

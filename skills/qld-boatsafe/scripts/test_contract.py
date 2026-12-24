@@ -69,6 +69,10 @@ def check_fixtures():
     run("--suburb", "Gladstone", "--course", "pwc", expected=6)
     rows[0][0] = "Other"
     run(expected=6)
+    del rows[1:]
+    rows[0] = cli.FIELDS
+    empty = run()
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     rows.clear()
     run(expected=6)
 

@@ -87,6 +87,9 @@ def main():
     if not report["ok"]:
         return 1
     check_fixture()
+    nav = F["nav"].split("</a>", 1)[0].replace('class="button "', 'class="button current"') + "</a>"
+    empty = invoke(0, nav + F["head"] + "</ul>" + nav + "</html>", "list", "--query", "test")
+    assert empty["results"] == [] and empty["meta"]["paging_complete"] and "no rulings" in empty["meta"]["warning"]
     check_archive_links()
     check_optional_fields()
     invoke(2, INDEX, *LIST, "--query", "unlisted")

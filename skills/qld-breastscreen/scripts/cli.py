@@ -61,12 +61,16 @@ def parse(page, origin, number):
     if re.search(r"""<div class="qhealth__search-result-count">\s*<h2>No results for 'Queensland'</h2>""", html):
         if re.search(r'id="search-(?:page-start|page-end|total-matching)"|qhealth__service-list_(?:item|title)"', html):
             raise ValueError("Conflicting finder results")
-        raise Invalid("No matching page. Site availability unknown.")
+        if number != 1:
+            raise Invalid("No matching page. Site availability unknown.")
+        return [], 0, 0
     counts = []
     for field in ("page-start", "page-end", "total-matching"):
         value, = re.findall(r'<span id="search-' + field + r'">([0-9]+)</span>', html)
         counts.append(int(value))
     start, end, total = counts
+    if total == start == end == 0 and number == 1 and "qhealth__service-list_item" not in html:
+        return [], 0, 0
     if not total or (number - 1) * SIZE >= total:
         raise Invalid("No matching page. Site availability unknown.")
     if start != (number - 1) * SIZE + 1 or end != min(number * SIZE, total):
@@ -110,6 +114,8 @@ def run(argv):
         info = meta()
         info.update(latest_data=None, total=total, returned=len(rows), page=args.page,
                     next_page=args.page + 1 if end < total else None, paging_finished=end == total, warning=NOTE)
+        if not rows:
+            info["warning"] += " No screening sites listed for this search. Site availability is unknown."
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

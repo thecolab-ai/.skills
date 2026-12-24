@@ -53,7 +53,7 @@ python3 scripts/cli.py hpmv-local --bbox 176.17,-38.52,176.18,-38.51 --format ge
 - Include the layer, source URL, matching and total point counts, edit and
   retrieval times (UTC), any age warning, skipped IDs and all status fields. The edit time covers the
   layer. Individual records can be older. Preserve any awaiting verification
-  labels. Blank values are unknown. No matches or unverifiable paging give an error.
+  labels. Blank values are unknown. A verified empty register succeeds. Unmatched filters on a populated register or unverifiable paging give an error.
 - This excludes local road line restrictions, programme participation,
   HPMV state highway coverage, permits and live closures. Do not combine
   layers into a route check.

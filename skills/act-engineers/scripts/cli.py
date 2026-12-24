@@ -81,7 +81,7 @@ def parse(view, data, now):
     if updated > now:
         raise ValueError("Future register update")
     stats = {c["fieldName"]: c["cachedContents"] for c in view["columns"]}
-    if not isinstance(data, list) or not 1 <= len(data) <= 5000 or any(
+    if not isinstance(data, list) or len(data) > 5000 or any(
             int(stats[k]["non_null"]) + int(stats[k]["null"]) != len(data) for k in FIELDS):
         raise ValueError("Incomplete, empty or oversized register")
     ids = Counter(r["identifier"] for r in data if isinstance(r, dict) and isinstance(r.get("identifier"), str))
@@ -92,7 +92,7 @@ def parse(view, data, now):
             rows.append(record(item, ids, today))
         except (ValueError, TypeError, AttributeError) as exc:
             skipped.append(dict(position=pos, reason=str(exc)))
-    if not rows:
+    if data and not rows:
         raise ValueError("No verifiable registrations")
     return rows, skipped, updated
 
@@ -128,7 +128,9 @@ def lookup(argv, now=None):
                     retrieved_at=now.isoformat().replace("+00:00", "Z"), total=len(data),
                     returned=len(found), paging_complete=True, partial=bool(skipped),
                     skipped=skipped, skipped_count=len(skipped))
-        if not found:
+        if not rows:
+            meta["notice"] += " No registrations listed. Current registration is unknown."
+        elif not found:
             if skipped:
                 raise ValueError("No verified match in partial register. Check skipped positions.")
             raise Invalid("No matching entry in this ACT snapshot. Registration elsewhere is unknown.")

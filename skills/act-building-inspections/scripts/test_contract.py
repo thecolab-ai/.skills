@@ -79,5 +79,28 @@ def main():
     return 0 if report["ok"] else 1
 
 
+import io
+import json
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import cli
+from smoke_test import SAMPLE, view
+
+def check_empty_source():
+    for dataset, key, args in (
+        (cli.JOBS, "jobs", ["--suburb", "Majura"]),
+        (cli.PEOPLE, "directory", ["--company", "Example"]),
+    ):
+        metadata = view(dataset)
+        for column in metadata["columns"]:
+            column["cachedContents"].update(non_null="0", null="0")
+        with patch.object(cli, "fetch", side_effect=[metadata, SAMPLE[key][:0]]), patch.object(cli.time, "sleep"), redirect_stdout(io.StringIO()) as out:
+            assert cli.main([*args, "--json"]) == 0
+        data = json.loads(out.getvalue())
+        assert data["results"] == [] and data["meta"]["latest_data"]
+        assert "No entries listed" in data["meta"]["notice"]
+
 if __name__ == "__main__":
+    check_empty_source()
     raise SystemExit(main())

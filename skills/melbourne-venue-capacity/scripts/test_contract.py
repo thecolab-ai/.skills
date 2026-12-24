@@ -40,7 +40,8 @@ def checks():
     for args in (["--area", "unknown"], ["--search", ""], ["--seating", "other"], ["--bbox", "1,3,2,1"]):
         assert run(*args)["error"]["code"] == 2
     assert run("--seating", "indoor", table="patrons")["error"]["code"] == 2
-    assert run(rows=[])["error"]["code"] == 2
+    empty = run(rows=[])
+    assert empty["results"] == [] and empty["meta"]["total"] == 0
     assert run(count=3)["error"]["code"] == 6
     assert run(rows=[{}])["error"]["code"] == 6
     assert run(year="2024")["error"]["code"] == 6

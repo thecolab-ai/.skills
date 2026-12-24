@@ -68,7 +68,8 @@ def hostile_checks():
         product.assert_not_called()
         search.assert_not_called()
         search.return_value = {"resources": {"results": {"products": []}}}
-        assert run(SEARCH)[0] == 2
+        code, empty = run(SEARCH)
+        assert code == 0 and empty["results"] == []
         search.return_value = {}
         assert run(SEARCH)[0] == 6
 

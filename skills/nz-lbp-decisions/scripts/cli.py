@@ -84,10 +84,10 @@ def parse(page, number):
     cards = re.findall(r'<article class="listing-item processlist-item"[^>]*>(.*?)</article>', page, re.S)
     if not counts:
         if "There are no results that match your search" in page and not cards and page.count('class="process-title"') == 0:
-            raise Invalid("No matching decisions found for this complaint number.")
+            return []
         raise ValueError("No verifiable matches for this complaint number.")
     (shown, total), = counts
-    if (not cards or len(cards) != int(total) or shown != total
+    if (len(cards) != int(total) or shown != total
             or page.count('class="process-title"') != len(cards)):
         raise ValueError("Empty, paged or incomplete search. Check the index directly.")
     rows = [decision(card, number) for card in cards]
@@ -111,8 +111,10 @@ def run(argv):
         rows = parse(page, number)
         meta = provenance(url, OWNER, licence="© Crown copyright. Acknowledge source and copyright.")
         meta.update(total=len(rows), returned=len(rows), paging_complete=True, note=NOTE,
-                    latest_data=max(r["decision_date"] for r in rows),
+                    latest_data=max((r["decision_date"] for r in rows), default=None),
                     date_basis="Latest decision date in this result")
+        if not rows:
+            meta["note"] += " No decisions listed for this number. Complaint status unknown."
         return result_envelope(rows, meta)
     except nzfetch.UnexpectedReply as exc:
         return error_envelope(6, str(exc), provenance(url, OWNER))

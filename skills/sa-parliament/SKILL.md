@@ -50,7 +50,7 @@ python3 skills/sa-parliament/scripts/cli.py search housing --kind motion --limit
 
 `--json` returns `meta` and `results` via `scripts/provenance.py`. Quote
 total hits, matched and returned counts, scope, warnings and any skipped
-rows. No match exits 2, or 6 if skipped rows leave coverage uncertain. SALT supplies
+rows. An empty SALT response succeeds with no results. A local selection with no match exits 2, or 6 if skipped rows leave coverage uncertain. SALT supplies
 no independent total, so `paging_complete` is null. Parliament warns that
 coverage before the third session of the 48th Parliament may be incomplete.
 `latest_data` is the latest known introduction among hits. The status has

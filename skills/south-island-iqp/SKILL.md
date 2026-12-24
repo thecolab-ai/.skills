@@ -52,8 +52,8 @@ python3 skills/south-island-iqp/scripts/cli.py --area "Stewart Island" --json
   is supplied here. `rows_on_page` counts the rows on the council response.
   `returned` counts matches. No further pages are linked. The source provides no
   independent total, so completeness is unknown.
-- Exit 2 means invalid input or no match for a number or an area and system
-  together. A search that returns only the form leaves registration unknown.
+- Exit 2 means invalid input. A verified empty search succeeds with no results
+  and leaves registration unknown.
   Exit 4 means blocked or throttled, 5 network failure and 6 unverified
   response. Exclude phone, email and address details.
   The site sometimes blocks cloud servers. Use a home connection if blocked.

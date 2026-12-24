@@ -83,10 +83,10 @@ def parse(body, now):
         description = text(item, "description", optional=True).strip()
         rows.append(dict(title=title, citation=citation, court=court, url=link,
                          published_at=published.isoformat(), description=description))
-    if not rows:
-        raise ValueError("Empty Federal Court feed")
+    if not rows and feed.get("version") != "2.0":
+        raise ValueError("Missing RSS version on empty feed")
     rows.sort(key=lambda r: datetime.fromisoformat(r["published_at"]), reverse=True)
-    age = now - datetime.fromisoformat(rows[0]["published_at"])
+    age = now - datetime.fromisoformat(rows[0]["published_at"]) if rows else None
     return rows, age
 
 
@@ -129,7 +129,7 @@ def run(argv):
                     continue
                 row["matched_in"] = fields
             matches.append(row)
-        if citation and not matches:
+        if rows and citation and not matches:
             raise InputError("Citation absent from this RSS snapshot. Other coverage unknown.")
         if args.offset and args.offset >= len(matches):
             raise InputError(f"Offset outside {len(matches)} matches in this feed")
@@ -142,14 +142,16 @@ def run(argv):
     selected = matches[args.offset:args.offset + args.limit]
     end = args.offset + len(selected)
     note = NOTE
-    if age > timedelta(days=14):
+    if age is not None and age > timedelta(days=14):
         note += " Latest feed entry is over 14 days old."
     if term and missing:
         note += f" Partial search coverage, {missing} descriptions blank in scope."
-    if not matches:
+    if not rows:
+        note += " No judgments listed in this feed. Check the Court for other coverage."
+    elif not matches:
         note += " No matching text found in this selection."
-    meta = provenance(URL, OWNER, latest_data=rows[0]["published_at"])
-    meta.update(total=len(rows), oldest_publication=rows[-1]["published_at"], matched=len(matches),
+    meta = provenance(URL, OWNER, latest_data=rows[0]["published_at"] if rows else None)
+    meta.update(total=len(rows), oldest_publication=rows[-1]["published_at"] if rows else None, matched=len(matches),
                 in_scope=len(scope), missing_descriptions=missing, returned=len(selected),
                 offset=args.offset, next_offset=end if end < len(matches) else None,
                 paging_complete=len(selected) == len(matches), note=note)

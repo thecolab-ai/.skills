@@ -30,6 +30,8 @@ def fixture(code, *args, page=PAGE):
 
 
 def fixtures():
+    empty = fixture(0, "--firm", "sample", page=dict(PAGE, recordsTotal=0, recordsFiltered=0, data=[]))
+    assert empty["results"] == [] and empty["meta"]["paging_complete"] and "no trustees" in empty["meta"]["note"]
     data = fixture(0, "--firm", "sample")
     m = data["meta"]
     assert m["returned"] == m["total"] == 2 and m["paging_complete"] and not m["partial"]

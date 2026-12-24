@@ -60,7 +60,8 @@ def checks():
     run(2, ["book", "../cart"], BOOK)
     run(2, ["search", " "], PAGE)
     empty = "<h1>Search - A &amp; B</h1>There is no product that matches the search criteria.</html>"
-    run(2, search, empty)
+    doc = run(0, search, empty)
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     second = PAGE.replace("1 to 2 of 2 (1 Pages)", "16 to 17 of 17 (2 Pages)")
     assert run(0, search + ["--page", "2"], second)["meta"]["last"] == 17
     run(6, search, second)

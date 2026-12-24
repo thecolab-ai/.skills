@@ -76,10 +76,8 @@ def parse_page(data, page):
     size, total = data["results_per_page"], data["total"]
     if data["current_page"] != page or size < 1 or total < 0:
         raise ValueError("Unexpected Smart Investor page or count")
-    if total == 0 and not data["results"]:
-        raise InputError("No matching KiwiSaver funds reported")
     remaining = total - (page - 1) * size
-    if remaining <= 0:
+    if remaining <= 0 and page > 1:
         raise InputError("Page outside search results")
     more = remaining > size
     next_page = page + 1 if more else None
@@ -101,7 +99,7 @@ def parse_page(data, page):
             rows.append(parse_card(card))
         except ValueError as exc:
             skipped.append(dict(position=position, id=key, reason=str(exc)))
-    if not rows:
+    if not rows and skipped:
         raise ValueError(f"No readable KiwiSaver cards. {skipped[0]['reason']}")
     return rows, dict(total=total, page=page, next_page=next_page, last_page=not more,
                       partial=bool(skipped), skipped=len(skipped), skipped_cards=skipped,
@@ -185,6 +183,8 @@ def lookup(argv):
                 info["latest_data"] = row["returns_period_end"]
                 if (today - datetime.fromisoformat(row["returns_period_end"]).date()).days > 185:
                     info["warning"] = "Reporting period ended over 185 days ago. Newer figures may exist."
+        if not rows:
+            info["warning"] = " No matching KiwiSaver funds listed. Current coverage unknown."
         return result_envelope(rows, dict(meta(), returned=len(rows), **info))
     except InputError as exc:
         return error_envelope(2, str(exc), meta())

@@ -18,7 +18,7 @@ def exercise_fixtures():
         columns = []
         for field in ("date", "vehicle_body_type", "motive_power", "count"):
             stats = dict(count=str(len(data)), non_null=str(sum(field in r for r in data)))
-            if field == "date":
+            if field == "date" and data:
                 stats["largest"] = "2026-12-01T00:00:00.000"
             columns.append(dict(fieldName=field, cachedContents=stats))
         return dict(id=cli.DATASET, licenseId="CC_40_BY", attribution="Access Canberra",
@@ -45,7 +45,10 @@ def exercise_fixtures():
     assert sum(r["motive_power"] is None for r in run(0)["results"]) == 4
     for args in (("--month", "2026-11"), ("--month", "bad"), ("--type", "cars"), ("--fuel", "EV")):
         run(2, *args)
-    for bad in ([], rows + rows[:1], [dict(rows[0], count="-1"), *rows[1:]], [{}]):
+    empty = run(0, data=rows[:0])
+    assert empty["results"] == [] and empty["meta"]["matching_vehicles"] is None
+    assert "No registration groups listed" in empty["meta"]["note"]
+    for bad in (rows + rows[:1], [dict(rows[0], count="-1"), *rows[1:]], [{}]):
         run(6, data=bad)
     run(6, data=rows[:-1], view=metadata(rows))
     old = run(0, today=datetime(2027, 3, 10))

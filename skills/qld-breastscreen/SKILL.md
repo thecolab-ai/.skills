@@ -42,7 +42,7 @@ Use the equals sign and latitude,longitude in decimal degrees, up to six decimal
 
 Keep street address lines and mobile van wording together. Preserve approximate dates such as “Next due” without estimating a day. Queensland dates use AEST (UTC+10). A missing visit label means no dates shown. The index is undated. Dates may have passed and some linked detail pages can be blank. Check the finder before relying on a listing.
 
-One page per call, up to ten results. JSON metadata gives the total for this origin, page, returned count, next page, source URL and UTC retrieval time. Follow next_page until null. Pages can change between calls. Bad input, no matching results or an out-of-range page exits 2, access restriction 4, network error 5, unverifiable page 6.
+One page per call, up to ten results. JSON metadata gives the total for this origin, page, returned count, next page, source URL and UTC retrieval time. Follow next_page until null. Pages can change between calls. A verified empty first page succeeds and leaves screening availability unknown. Bad input or an out-of-range page exits 2, access restriction 4, network error 5, unverifiable page 6.
 
 ## Attribution and access
 

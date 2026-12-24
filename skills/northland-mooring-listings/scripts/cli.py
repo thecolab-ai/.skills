@@ -96,7 +96,8 @@ def parse_page(document, page, offset):
         raise ValueError("Missing or changed NRC results, filters or paging")
     start, end, total = map(int, counts[0])
     cards = re.findall(r'<a href="([^"]+)" class="mooring-item">(.*?)</a>', document, re.S)
-    if (not cards or start != offset + 1 or end != offset + len(cards) or end > total
+    empty = page == 1 and start == end == total == 0 and not cards
+    if ((not empty and (not cards or start != offset + 1 or end != offset + len(cards))) or end > total
             or document.count('class="mooring-item"') != len(cards)
             or document.count('class="m-title m-saletype') != len(cards)):
         raise ValueError("Incomplete or overlapping NRC listings")
@@ -144,11 +145,12 @@ def lookup(argv):
         selected = [r for r in ads if term in plain(r["location"])
                     and (not args.number or r["number"] == args.number)
                     and (not args.offer or r[args.offer] is not None)]
-        if not selected:
+        if ads and not selected:
             raise InputError("No matching NRC ad within the listed price range. Availability unknown.")
         meta = provenance(SOURCE_URL, PUBLISHER, licence=LICENCE)
         meta.update(total=len(ads), returned=len(selected), pages=pages, paging_complete=True,
-                    currency="NZD", scope=SCOPE, note=NOTE, data_date=None,
+                    currency="NZD", scope=SCOPE, data_date=None,
+                    note=NOTE + (" No ads listed in this scope. Availability unknown." if not ads else ""),
                     time_zone="Pacific/Auckland", attribution_url="https://www.nrc.govt.nz/")
         return result_envelope(selected, meta)
     except InputError as exc:

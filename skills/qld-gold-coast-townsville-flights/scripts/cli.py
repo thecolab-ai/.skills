@@ -83,7 +83,7 @@ def parse(raw, airport, now):
     if b"<!DOCTYPE" in raw or b"<!ENTITY" in raw:
         raise ValueError("Unexpected XML declarations")
     root = ET.fromstring(raw)
-    if root.tag != "flights" or set(root.attrib) != {"TimeStamp"} or not len(root):
+    if root.tag != "flights" or set(root.attrib) != {"TimeStamp"}:
         raise ValueError("Missing, paged or changed flight board")
     updated = stamp(root.attrib["TimeStamp"])
     if now - updated < -timedelta(minutes=1):
@@ -110,7 +110,7 @@ def parse(raw, airport, now):
         except ValueError as exc:
             skipped.append(dict(public_position=position, flight=node.findtext("flightNumber"),
                                 reason=str(exc)))
-    if not rows:
+    if skipped and not rows:
         raise ValueError("No verifiable public flights in snapshot")
     return rows, skipped, updated
 
@@ -144,7 +144,9 @@ def lookup(argv):
                     skipped_count=len(skipped))
         if now - updated > timedelta(minutes=10):
             meta["warning"] += " This board is over ten minutes old. Flight information may have changed."
-        if not matches:
+        if not rows:
+            meta["warning"] += " No public flights listed. Non-public flights and current flight status are unknown."
+        elif not matches:
             if skipped:
                 raise ValueError("No verifiable match in partial snapshot")
             raise Invalid("No matching flight in the published snapshot. Flight status unknown.")

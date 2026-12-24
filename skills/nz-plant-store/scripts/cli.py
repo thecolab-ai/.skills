@@ -67,7 +67,7 @@ def cards(page):
     if total == 0:
         if "data-pager-status>Showing 0 – 0 of 0 products</p>" not in grid:
             raise ValueError("inconsistent empty category")
-        raise InputError("This category currently lists no products.")
+        return []
     rows = []
     for item in items:
         path = one(r'class=product-card__link href=/products/([^ >]+)/ ', item)
@@ -151,7 +151,9 @@ def lookup(argv):
         if args.action == "category":
             rows = cards(page)
             info.update(total=len(rows), scope="All collection cards. Card price may refer to a sold-out size.")
-            if args.name:
+            if not rows:
+                info["scope"] += " No products listed. Availability unknown."
+            elif args.name:
                 rows = [r for r in rows if plain(args.name) in plain(r["title"])]
                 if not rows:
                     raise InputError("No matching name in this collection.")

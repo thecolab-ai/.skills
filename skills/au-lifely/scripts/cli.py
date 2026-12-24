@@ -66,8 +66,6 @@ def label(item, key):
 def suggestions(data, limit):
     products = data["resources"]["results"]["products"]
     require(isinstance(products, list) and len(products) <= limit, "Unexpected suggestion list")
-    if not products:
-        raise InputError("No suggestions. Try different furniture keywords.")
     rows = []
     for product in products:
         handle = label(product, "handle")
@@ -76,7 +74,8 @@ def suggestions(data, limit):
         require(label(product, "url").split("?")[0] == path, "Unexpected product URL")
         rows.append(dict(title=label(product, "title"), handle=handle, url=SITE + path))
     require(len({p["handle"] for p in rows}) == len(rows), "Repeated suggestions")
-    return rows, dict(total=None, complete=False, limit=limit, note=SEARCH_NOTE, latest_data=None)
+    note = SEARCH_NOTE + (" No suggestions listed for these keywords." if not rows else "")
+    return rows, dict(total=None, complete=False, limit=limit, note=note, latest_data=None)
 
 
 def clean(text):

@@ -90,7 +90,7 @@ def parse(data, page):
     expected = min(SIZE, max(0, total - (page - 1) * SIZE))
     if len(items) > expected:
         raise ValueError("More products than expected")
-    if not expected:
+    if not expected and (page != 1 or total):
         raise Invalid(f"No matches on page {page} ({total} items over {pages} pages)")
     ids = Counter(r["id"] for r in items if isinstance(r, dict) and type(r.get("id")) is int)
     rows, skipped = [], []
@@ -104,13 +104,15 @@ def parse(data, page):
             skipped.append(f"row {index}" + (f" ID {key}" if type(key) is int else ""))
     for number in range(1, expected - len(items) + 1):
         skipped.append(f"missing item {number} on page {page}")
-    if not rows:
+    if expected and not rows:
         raise ValueError("No verifiable products on expected page")
     note = NOTE
+    if not total:
+        note += " No products listed for this search. Stock unknown."
     if age > timedelta(days=30):
         note += " Catalogue over 30 days old. Prices and stock may have changed."
     return rows, dict(total=total, page=page, pages=pages, returned=len(rows),
-                      paging_complete=pages == 1, next_page=page + 1 if page < pages else None,
+                      paging_complete=pages <= 1, next_page=page + 1 if page < pages else None,
                       partial=bool(skipped), skipped=skipped, skipped_count=len(skipped),
                       latest_data=date.isoformat(), note=note)
 

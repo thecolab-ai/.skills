@@ -45,7 +45,7 @@ def check_cli():
     assert run(["plant", "one"], 0, unnamed.replace("sample/one", "one"))["results"][0]["sku"] == "TEST1"
     run(["plant", "one/two/three"], 2)
     empty = GRID[:GRID.index("<li>")] + GRID[GRID.index("<p data-pager-status>"):]
-    run(category, 2, empty.replace("1 – 1 of 2", "0 – 0 of 0"))
+    assert run(category, 0, empty.replace("1 – 1 of 2", "0 – 0 of 0"))["results"] == []
     run(category, 6, empty)
     run(category, 6, GRID.replace("1 – 1 of 2", "0 – 0 of 0"))
     partial = PLANT.replace("</html>", '<span class=variant-row__name>2L Pot</span></html>')

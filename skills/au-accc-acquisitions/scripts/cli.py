@@ -134,7 +134,9 @@ def read_page(params, page):
             raise ValueError("search filter not applied")
     blocks = document.split('</h1>', 1)[1].split('<div class="views-row">')[1:]
     if not blocks and "Couldn't find any matches" in plain(document):
-        raise InvalidInput("No matching acquisition on this page. Check filter or page number.")
+        if page != 1:
+            raise InvalidInput("Page outside matching acquisition results")
+        return url, [], 1, []
     last = page_numbers(document, params, page)
     if (not 1 <= len(blocks) <= SIZE or (last > page and len(blocks) != SIZE)
             or len(blocks) != document.count('class="accc-collapsed-card__header"')):
@@ -165,9 +167,11 @@ def lookup(params, page):
         if checked != last or {r["case_number"] for r in rows} & {r["case_number"] for r in final_rows}:
             raise ValueError("register changed during pagination")
     total = SIZE * (last - 1) + len(final_rows) + len(final_skipped)
-    latest = max(max(row["date"], row["determination_publication_date"] or "") for row in rows)
+    latest = max((max(row["date"], row["determination_publication_date"] or "") for row in rows), default=None)
     meta = provenance(url, OWNER, licence="CC BY 4.0 with exceptions", latest_data=latest)
     warning = WARNING
+    if not rows:
+        warning += " No acquisitions listed for this search. Check the ACCC for current status."
     if "title" in params:
         warning += " ACCC title searches can match word stems and separate words, including non-exact matches."
     meta.update(total=total, returned=len(rows), page=page, pages=last, last_page_url=final_url,

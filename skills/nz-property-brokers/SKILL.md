@@ -39,6 +39,6 @@ python3 skills/nz-property-brokers/scripts/cli.py --region waikato --page 2 --js
 - If `partial` is true, report the site's total as unverified, quote the count warnings and identify skipped cards. Even the final page may be partial.
 - Give rent in NZD per week and link to each advert. Preserve the displayed address including any ellipsis (`shortened`). Never infer missing details from the URL. Missing room or garage counts are unknown.
 - Listing cards have no posting or update date. Use the UTC retrieval time, and treat freshness and availability as unknown. Do not infer a tenancy, an available date, a bond or a local market rate.
-- Errors including unverified empty pages give no results. An explicit no-match message for the requested region or a later page returning HTTP 404 exits 2. National fallback results are excluded. Other warnings and unverified pages exit 6.
+- Errors including unverified empty pages give no results. An explicit no-match message for the requested region succeeds with zero regional results. A later page returning HTTP 404 exits 2. National fallback results are excluded. Other warnings and unverified pages exit 6.
 
 See [source notes](references/source-notes.md) for parsing and checks.

@@ -33,11 +33,16 @@ def checks():
     data = invoke("--title", "sámple")
     assert data["meta"]["total"] == data["meta"]["returned"] == 2 and data["meta"]["paging_complete"]
     assert data["meta"]["latest_data"] == "2024-12-31"
-    assert "2025-01-01" in invoke(day="tomorrow", expected=6)["error"]["message"]
+    empty = invoke(day="tomorrow")
+    assert empty["results"] == [] and empty["meta"]["latest_data"] == "2025-01-01"
+    assert "No session times listed" in empty["meta"]["warning"]
     panel = SAMPLE.split('<div id="tomorrow-tab"')[0]
     late = panel.replace("Tue 31st", "Mon 30th") + '<div id="tomorrow-tab"></div>'
     late += panel.replace('id="today"', 'id="tomorrow"') + '<div id="choose-a-day-tab"></div></html>'
     assert invoke(page=late)["results"] == data["results"]
+    late_empty = late.split('<div id="tomorrow-tab">')[0] + '<div id="tomorrow-tab">' + SAMPLE.split(
+        '<div id="tomorrow-tab">')[1].replace("Wed 1st Jan 2025", "Tue 31st Dec 2024")
+    assert invoke(page=late_empty)["results"] == []
     swap = SAMPLE.split('<div id="tomorrow-tab"')[0].replace("today", "tomorrow").replace(
         "Tue 31st Dec 2024", "Wed 1st Jan 2025").replace("12:00 PM", "12:00 AM")
     next_day = invoke(day="tomorrow", page=swap + '<div id="choose-a-day-tab"></div></html>')

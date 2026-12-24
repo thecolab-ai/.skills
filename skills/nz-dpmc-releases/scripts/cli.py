@@ -120,7 +120,7 @@ def parse(page, period, query):
             continue
         if query.casefold() in record["reference"].casefold() or plain(query) in plain(record["title"]):
             results.append(record)
-    if len(rows) - 1 == len(skipped):
+    if len(rows) > 1 and len(rows) - 1 == len(skipped):
         raise ValueError("No readable DPMC response rows")
     return results, dict(month=month, issue_date=issued.isoformat(), latest_data=updated.isoformat(),
                          total_rows=len(rows) - 1, matches=len(results), skipped_count=len(skipped),
@@ -166,7 +166,9 @@ def main(argv=None):
         return code
 
     meta = {**provenance(url, PUBLISHER, licence=LICENCE), **details}
-    if not results:
+    if not details["total_rows"]:
+        meta["note"] = "No responses listed for this month. Other releases are unknown."
+    elif not results:
         message = f"No matching title or reference in the readable rows for {args.period}"
         if args.json:
             print(json.dumps(error_envelope(2, message, meta), ensure_ascii=False))
@@ -182,6 +184,8 @@ def main(argv=None):
         print(f"DPMC {meta['month']} | issued {meta['issue_date']} | updated {meta['latest_data']}")
         print(f"{url} | retrieved {meta['retrieved_at']}")
         print(f"{len(results)} matches from {meta['total_rows']} listed rows | single page")
+        if "note" in meta:
+            print(meta["note"])
         if meta["partial"]:
             print(f"Partial result, skipped {meta['skipped_count']} rows")
             for item in meta["skipped"]:

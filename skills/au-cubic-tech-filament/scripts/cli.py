@@ -56,7 +56,7 @@ def collection_total(page, url):
             re.findall(r'Shopify.currency = \{"active":"([^"]+)"', page) == ["AUD"],
             "Australian dollar storefront not confirmed")
     count, = re.findall(r'"product_count":\s*(\d+)\s*,', page)
-    require(0 < int(count) <= 250, "Empty collection or additional pages required")
+    require(0 <= int(count) <= 250, "Empty collection or additional pages required")
     return int(count)
 
 
@@ -119,7 +119,7 @@ def parse(data, total, now):
                 rows.append(offer(product, variant, options, now))
             except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
                 skipped.append(dict(ref, variant_position=num, variant_id=ident))
-    require(rows, "No verified filament offers")
+    require(rows or not total, "No verified filament offers")
     return rows, skipped
 
 
@@ -146,7 +146,9 @@ def lookup(argv):
         meta["latest_data"] = None
         meta.update(feed_url=feed, total_products=total, verified_variants=len(rows), returned=len(results),
                     paging_complete=True, partial=bool(skipped), skipped=skipped, skipped_count=len(skipped), note=NOTE)
-        if not results:
+        if not total:
+            meta["note"] += " No products listed. Availability is unknown."
+        elif not results:
             if skipped:
                 return error_envelope(6, "No verified match in partial collection", meta)
             return error_envelope(2, "No matching filament in this collection", meta)

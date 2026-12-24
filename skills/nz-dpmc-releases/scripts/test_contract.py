@@ -40,6 +40,13 @@ def check_fixture():
     assert [f["url"].split(".")[-1] for f in second["files"]] == ["pdf", "xlsx"]
     for query in ("oia-2026/27-0093", "CABINET"):
         assert invoke(page, 0, *ARGS, "--query", query)["results"] == [second]
+    import re
+    heading, *rows = re.findall(r"<tr\b.*?</tr>", page, re.S)
+    empty_page = page
+    for row in rows:
+        empty_page = empty_page.replace(row, "", 1)
+    verified = invoke(empty_page, 0, *ARGS)
+    assert verified["results"] == [] and "No responses listed" in verified["meta"]["note"]
     empty = invoke(page, 2, *ARGS, "--query", "OIA-0000/00-9999")
     assert "2026-08" in empty["error"]["message"] and not empty["meta"]["partial"]
     assert empty["results"] == [] and empty["meta"]["matches"] == 0

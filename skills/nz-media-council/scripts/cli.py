@@ -61,7 +61,7 @@ def archive(page, requested, query):
         raise ValueError("Changed archive structure")
     complete = requested == count - 1
     total = len(blocks) - 1  # Exclude the column headings.
-    if not 0 < total <= 100 or (not complete and total != 100):
+    if total > 100 or (not total and count != 1) or (not complete and total != 100):
         raise ValueError("Unexpected number of rulings")
     rows, skipped = [], []
     for i, block in enumerate(blocks):
@@ -93,7 +93,7 @@ def archive(page, requested, query):
             url = "https://" + HOST + href
         rows.append(dict(case_number=number, title=name, meeting_label=clean(meeting) or None,
                          principles=lines(principles), slug=slug, url=url))
-    if not rows:
+    if total and not rows:
         raise ValueError("No readable archive rows")
     warning = ("One archive page only. Meeting labels may be incomplete. "
                "Listed principles do not establish breaches. Index update date unknown.")
@@ -105,7 +105,9 @@ def archive(page, requested, query):
     if skipped:
         warning += f" Partial page. Skipped {len(skipped)} unreadable rows: " + ", ".join(skipped)
     results = rows
-    if query:
+    if not total:
+        warning += " The source lists no rulings."
+    if query and rows:
         term = plain(query)
         results = [r for r in rows if query.casefold() in r["case_number"].casefold()
                    or term in plain(" ".join([r["title"], *r["principles"]]))]

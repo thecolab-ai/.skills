@@ -31,7 +31,7 @@ def checks():
     assert not info["paging_complete"] and info["total"] is None
     assert run(0, *shoe)["results"][0]["displayed_nzd"] == "80.00"
     assert run(0, *shoe, page=PAGE.replace("Width:", ""))["results"][0]["width"] is None
-    run(2, *search, search={"resources": {"results": {"products": []}}})
+    run(0, *search, search={"resources": {"results": {"products": []}}})
     run(2, *search, "--page", "2")
     run(2, "search", " ")
     run(2, "shoe", "../bad")

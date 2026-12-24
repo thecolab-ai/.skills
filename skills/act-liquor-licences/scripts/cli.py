@@ -49,14 +49,16 @@ def fetch(url):
 
 
 def parse(data, total, now):
-    if not isinstance(data, list) or not 1 <= len(data) <= 2000 or len(data) != int(total["count"]):
+    if not isinstance(data, list) or len(data) > 2000 or len(data) != int(total["count"]):
         raise ValueError("Missing or incomplete licence snapshot")
-    updated = datetime.fromisoformat(total["max_updated_at"].replace("Z", "+00:00"))
-    if updated - now > timedelta(minutes=5):
-        raise ValueError("Future snapshot update")
     for key in ("suburb", "state", "postcode"):
         if sum(item.get(key) is not None for item in data) != int(total[f"count_{key}"]):
             raise ValueError(f"Inconsistent {key} count")
+    if not data and total.get("max_updated_at") is None:
+        return []
+    updated = datetime.fromisoformat(total["max_updated_at"].replace("Z", "+00:00"))
+    if updated - now > timedelta(minutes=5):
+        raise ValueError("Future snapshot update")
     ids, stamps, rows = set(), set(), []
     for item in data:
         identity = item[":id"]
@@ -102,7 +104,8 @@ def lookup(args, meta):
     data = fetch(URL)
     now = datetime.now(ZoneInfo("Australia/Sydney"))
     rows = parse(data, total, now)
-    if now - datetime.fromisoformat(total["max_updated_at"].replace("Z", "+00:00")) > timedelta(hours=72):
+    stamp = total.get("max_updated_at")
+    if stamp and now - datetime.fromisoformat(stamp.replace("Z", "+00:00")) > timedelta(hours=72):
         meta["notice"] = "Snapshot over 72 hours old. " + meta["notice"]
     if args.name:
         matches = [r for r in rows if term in folded(r["tradingnames"])]
@@ -111,11 +114,13 @@ def lookup(args, meta):
     else:
         matches = [r for r in rows if term == r["licencenumber"]]
     meta.update(retrieved_at=now.astimezone(timezone.utc).isoformat().replace("+00:00", "Z"),
-                latest_data=total["max_updated_at"], register_total=len(rows), matched=len(matches),
+                latest_data=stamp, register_total=len(rows), matched=len(matches),
                 unique_numbers=len({r["licencenumber"] for r in matches}),
                 missing_suburbs=sum(r["suburb"] is None for r in rows),
                 paging_complete=True, timezone="Australia/Sydney", local_date=now.date().isoformat())
-    if not matches:
+    if not rows:
+        meta["notice"] += " No licences listed. Current authority is unknown."
+    elif not matches:
         raise InputError("No matching rows in this snapshot. Some locality fields are missing.")
     return result_envelope(matches, meta)
 

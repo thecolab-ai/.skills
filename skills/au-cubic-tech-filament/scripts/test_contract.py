@@ -21,13 +21,18 @@ def checks(clock):
             assert run(*args)[0] == 2
         page.assert_not_called()
         for old, new in (("AUD", "USD"), ('"AU"', '"NZ"'), ("</html>", ""), ("pla-filament", "abs-filaments"),
-                         ("count", "total"), ("1,", "251,"), ("1,", "0,")):
+                         ("count", "total"), ("1,", "251,")):
             page.return_value = PAGE.replace(old, new)
             assert run("pla")[0] == 6
         feed.assert_not_called()
         page.return_value = PAGE.replace("1,", "2,")
         assert run("pla")[0] == 6
+        page.return_value = PAGE.replace("1,", "0,")
+        feed.return_value = {"products": []}
+        code, empty = run("pla")
+        assert code == 0 and empty["results"] == [] and empty["meta"]["total_products"] == 0
         page.return_value = PAGE
+        feed.return_value = SAMPLE
         assert run("pla", "--search", "Cóld–White")[1]["results"][0]["updated_at"] is None
         assert run("pla", "--search", "no matches")[0] == 2
         for bad in (None, {}, {"products": []}, {"products": [None]}, {"products": [{"variants": []}]}):

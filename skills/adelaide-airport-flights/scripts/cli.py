@@ -58,8 +58,8 @@ def timestamp(raw):
 
 
 def parse(items, direction, kind, day):
-    if not isinstance(items, list) or not items:
-        raise ValueError("Missing or empty flight board")
+    if not isinstance(items, list):
+        raise ValueError("Missing or invalid flight board")
     rows, seen = [], set()
     city, home = ("from", "to") if direction == "A" else ("to", "from")
     for item in items:
@@ -128,7 +128,9 @@ def lookup(argv):
         meta.update(board_url=SOURCE, direction=args.direction, kind=args.kind, latest_data=day.isoformat(),
                     latest_data_kind="board date", timezone_assumed=local.key, note=NOTE,
                     total=len(rows), matched=len(matches), paging_complete=True, upstream_total=None)
-        if not matches:
+        if not rows:
+            meta["note"] += " No flights listed for this board. Confirm flight status with the airline."
+        elif not matches:
             return error_envelope(2, "No match on the selected board", meta)
         return result_envelope(matches, meta)
     except InputError as exc:
@@ -154,7 +156,7 @@ def main(argv=None):
         print(OWNER, meta["source_url"], "retrieved", meta["retrieved_at"])
         print(meta["latest_data"], meta["kind"], meta["direction"], meta["matched"], "of", meta["total"],
               "returned rows, single response")
-        print(NOTE)
+        print(meta["note"])
         for row in data["results"]:
             print(row["flight"], row["airline"], row["city"], row["airport"],
                   "via " + row["via"] if row["via"] else "")

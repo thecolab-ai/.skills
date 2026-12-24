@@ -73,12 +73,14 @@ def record(item, ids, updated):
 
 def parse(summary, data, now):
     info, = summary
-    if not isinstance(data, list) or not 1 <= len(data) <= 1000 or info["count"] != str(len(data)):
+    if not isinstance(data, list) or len(data) > 1000 or info["count"] != str(len(data)):
         raise ValueError("Incomplete, empty or oversized operator list")
-    stamp = info["max_updated_at"]
+    stamp = info.get("max_updated_at")
+    if not data and stamp is None:
+        return [], [], None
     updated = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
     if (updated.tzinfo is None or updated > now
-            or not any(isinstance(r, dict) and r.get(":updated_at") == stamp for r in data)):
+            or data and not any(isinstance(r, dict) and r.get(":updated_at") == stamp for r in data)):
         raise ValueError("Future or inconsistent update")
     ids = Counter(r["auth_number"].strip() for r in data
                   if isinstance(r, dict) and isinstance(r.get("auth_number"), str))
@@ -88,7 +90,7 @@ def parse(summary, data, now):
             rows.append(record(item, ids, updated))
         except (ValueError, KeyError, TypeError, AttributeError) as exc:
             skipped.append(dict(position=pos, reason=str(exc)))
-    if not rows:
+    if data and not rows:
         raise ValueError("No verifiable operators")
     return rows, skipped, updated
 
@@ -115,13 +117,15 @@ def lookup(argv, now=None):
         found = [r for r in rows if (not args.number or r["auth_number"] == args.number)
                  and (not args.business or folded(args.business) in folded(r["business_name"]))
                  and (not args.operation or folded(args.operation) in folded(r["operation"]))]
-        if now - updated > timedelta(hours=72):
+        if updated is not None and now - updated > timedelta(hours=72):
             meta["notice"] = "Snapshot over 72 hours old. " + NOTICE
-        meta.update(latest_data=updated.isoformat().replace("+00:00", "Z"),
+        meta.update(latest_data=updated.isoformat().replace("+00:00", "Z") if updated else None,
                     retrieved_at=now.isoformat().replace("+00:00", "Z"), total=len(data),
                     returned=len(found), paging_complete=True, partial=bool(skipped),
                     skipped=skipped, skipped_count=len(skipped))
-        if not found:
+        if not rows:
+            meta["notice"] += " No operators listed. Current authorisation is unknown."
+        elif not found:
             if skipped:
                 raise ValueError("No verified match in partial list. Check skipped positions.")
             raise Invalid("No matching entry in this ACT snapshot. Coverage is limited to printed labels.")

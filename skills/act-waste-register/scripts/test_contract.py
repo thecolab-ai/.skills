@@ -72,5 +72,24 @@ def main():
     print(json.dumps(audit))
 
 
+import io
+import json
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+import cli
+from smoke_test import REGISTER, CATEGORIES
+
+def check_empty_source():
+    total = dict(count=str(len(REGISTER)), max_updated_at=REGISTER[0][":updated_at"])
+    with patch.object(cli, "fetch", side_effect=[[total], REGISTER, [{"count": "0"}], CATEGORIES[:0]]), patch.object(
+            cli.time, "sleep"), redirect_stdout(io.StringIO()) as out:
+        assert cli.main(["--number", REGISTER[0]["license_reg"], "--json"]) == 0
+    data = json.loads(out.getvalue())
+    row, = data["results"]
+    assert row["license_reg"] == REGISTER[0]["license_reg"] and row["categories"] is None
+    assert "Waste categories are unknown" in data["meta"]["notice"]
+
 if __name__ == "__main__":
+    check_empty_source()
     raise SystemExit(main())

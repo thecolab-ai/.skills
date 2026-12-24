@@ -31,6 +31,13 @@ def check_source():
         result = fixture(rows=[bad, second])
         assert result["meta"]["partial"] and result["meta"]["skipped_positions"] == [1]
         assert result["results"][0]["venue_name"] == second["venue_name"]
+    from copy import deepcopy
+    from smoke_test import INFO
+    info = deepcopy(INFO)
+    info["metas"]["default"]["records_count"] = 0
+    empty = fixture(rows=SAMPLE[:0], info=info)
+    assert "error" not in empty and empty["results"] == []
+    assert empty["meta"]["latest_data"] and "No venues listed" in empty["meta"]["note"]
     for bad in ([], [first], [{}, {}], {"results": SAMPLE}):
         assert fixture(rows=bad)["error"]["code"] == 6
     with patch.object(cli, "datetime", wraps=datetime) as clock:

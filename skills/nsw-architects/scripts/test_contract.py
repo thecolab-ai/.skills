@@ -64,7 +64,8 @@ def fixtures():
         assert run("", args)["error"]["code"] == 2
     for args, noun in ((FIRM, "business entities"), (PERSON, "architects")):
         empty = f"<main>There are no {noun} found that meet your search criteria.</main></html>"
-        assert run(empty, args)["error"]["code"] == 2
+        doc = run(empty, args)
+        assert doc["results"] == [] and doc["meta"]["total"] == 0
     for old, new in (("ARCHITECTS", "ANOTHER"), ("</html>", ""), ("Postcode", "Other"),
                      ("</td>", ""), ("start=20", "start=40"), ("Page 1", "Page 2"), ("<tbody>", "")):
         assert run(page(number=1).replace(old, new, 1))["error"]["code"] == 6, old

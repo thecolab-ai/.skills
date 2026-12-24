@@ -117,8 +117,8 @@ def lookup(argv):
                     total=count, returned=len(results), skipped_count=len(skipped), skipped=skipped,
                     partial=bool(skipped), paging_complete=True, notice=NOTICE)
         if not count:
-            return error_envelope(2, "No visible polygon intersects this point. Local school unknown.", meta)
-        if not results:
+            meta["notice"] += " No visible polygon intersects this point. Local school unknown."
+        elif not results:
             return error_envelope(6, "No readable zone records", meta)
         return result_envelope(results, meta)
     except Invalid as exc:

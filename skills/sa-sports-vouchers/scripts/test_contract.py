@@ -20,6 +20,9 @@ def main():
         assert meta["partial"] and meta[field] == 1 and meta["skipped_count"] == 0
     assert invoke("--activity", "ténnis")["results"][0]["locations"] == []
     records = PAGE["value"]
+    empty = invoke("--activity", "tennis", page=dict(PAGE, value=records[:0], **{
+        "@odata.count": 0, "@Microsoft.Dynamics.CRM.totalrecordcount": 0}))
+    assert "error" not in empty and empty["results"] == []
     for page in (None, {}, dict(PAGE, value=[]), dict(PAGE, value=records[:-1]),
                  {**PAGE, "@odata.nextLink": "page2"}, {**PAGE, "@odata.count": 4},
                  {**PAGE, "@Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded": True}):

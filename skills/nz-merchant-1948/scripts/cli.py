@@ -31,9 +31,7 @@ class Parser(argparse.ArgumentParser):
 
 def suggestions(data):
     items = data["resources"]["results"]["products"]
-    if items == []:
-        raise Invalid("No suggestions. Try another style or keyword.")
-    if not isinstance(items, list) or not 1 <= len(items) <= 5:
+    if not isinstance(items, list) or len(items) > 5:
         raise ValueError("Unexpected suggestions")
     rows = []
     for item in items:
@@ -137,6 +135,8 @@ def lookup(argv):
             page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=3_000_000)
             rows = [shoe(page, url)]
             info = dict(meta(), total=1, paging_complete=True, note=NOTE)
+        if not rows:
+            info["note"] += " No suggestions listed for these keywords."
         return result_envelope(rows, dict(info, returned=len(rows)))
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

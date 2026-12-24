@@ -92,8 +92,8 @@ def parse(body, keyword, page):
     if size != 20 or current != page or pages != (total + size - 1) // size:
         raise ValueError("Inconsistent ASA search page or totals")
     cards = re.findall(r'<article class="search-filter-result [^"]* type-decision [^"]*">(.*?)</article>', body, re.S)
-    if not total and not cards and "No results found." in body:
-        raise InputError("No ASA results on this page. Check the keyword or page number.")
+    if page == 1 and not total and "<article " not in body and "No results found." in body:
+        return [], 0, 0
     if page > pages or len(cards) != min(size, total - size * (page - 1)) or len(cards) != body.count("<article "):
         raise ValueError("Incomplete ASA decision listing")
     rows = [decision(card) for card in cards]
@@ -123,8 +123,10 @@ def run(argv):
         meta = provenance(url, OWNER)
         rows, total, pages = parse(body, term, args.page)
         meta.update(page=args.page, pages=pages, returned=len(rows), total=total,
-                    paging_complete=pages == 1, next_page=args.page + 1 if args.page < pages else None,
+                    paging_complete=pages <= 1, next_page=args.page + 1 if args.page < pages else None,
                     listing_update_date="unknown", note=NOTE)
+        if not rows:
+            meta["note"] += " No decisions listed for this search. Check the ASA for other decisions."
         return result_envelope(rows, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)

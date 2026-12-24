@@ -34,6 +34,10 @@ def main():
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     check_fixture()
+    page, body = fixture().split("<tbody>")
+    empty = invoke(page=page + "<tbody>" + body[body.index("</tbody>"):] + "\n  ")
+    assert empty["results"] == [] and empty["meta"]["board_total"] == 0
+    assert "No movements listed" in empty["meta"]["notice"]
     data = invoke("--move", "shift", "--date", "tomorrow")
     assert data["meta"]["board_total"] == 3 and data["meta"]["returned"] == 1
     assert data["meta"]["paging_complete"] and data["meta"]["updated_at"] is None

@@ -69,7 +69,8 @@ def hostile():
     footer = '<div id="footer"></div></html>'
     assert detail("No provider was found with the given provider ID." + footer)["error"]["code"] == 2
     empty = "<h1>Education Organisations</h1>There are no providers found using those search criteria."
-    assert query(empty + footer)["error"]["code"] == 2
+    doc = query(empty + footer)
+    assert doc["results"] == [] and doc["meta"]["total"] == 0
     for exc, code in ((cli.nzfetch.Blocked("block"), 4), (cli.nzfetch.FetchError("timeout"), 5),
                       (cli.nzfetch.RateLimited("429", retry_after="30"), 4)):
         result = query(exc)

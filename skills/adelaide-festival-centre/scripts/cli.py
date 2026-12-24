@@ -65,8 +65,10 @@ def search(page, keyword, number):
     if not echoes or any(html.unescape(value) != keyword for value in echoes):
         raise ValueError("Search not confirmed by website")
     cards = re.findall(r"<article\b.*?</article>", page, re.S)
-    if not cards and "No results were found" in page:
-        raise Invalid("No matching shows listed")
+    if not cards and "<article" not in page and "No results were found" in page:
+        if number != 1:
+            raise Invalid("No matching shows on this page")
+        return [], dict(total=0, page=number, next_page=None, paging_complete=True)
     first, last, total = map(int, one(r"Showing (\d+) – (\d+) of (\d+) results", clean(page)))
     more = last < total
     if (first != (number - 1) * SIZE + 1 or last != min(number * SIZE, total)
@@ -139,14 +141,16 @@ def lookup(argv):
         zone = ZoneInfo(ZONE)
         if args.action == "search":
             rows, info = search(page, keyword, args.page)
-            last = max(r["end_date"] for r in rows)
+            last = max((r["end_date"] for r in rows), default=None)
         else:
             rows, info = sessions(page, zone)
             last = max(r["start"][:10] for r in rows)
-        if last < str(datetime.now(zone).date()):
+        if last and last < str(datetime.now(zone).date()):
             info["warning"] = "All dates on this page have passed."
         meta = provenance(url, OWNER, licence=LICENCE)
         meta.update(info, returned=len(rows), timezone=ZONE, notice=NOTE)
+        if not rows:
+            meta["notice"] += " No shows listed for this search. Check the centre for current programming."
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), provenance(url, OWNER))

@@ -41,7 +41,9 @@ def fixtures():
 
 
 def hostile():
-    for payload in ({}, None, dict(DATA, next="page2"), dict(DATA, Transactions=[]),
+    empty = read(payload=dict(DATA, Transactions=DATA["Transactions"][:0]))
+    assert "error" not in empty and empty["results"] == []
+    for payload in ({}, None, dict(DATA, next="page2"),
                     dict(DATA, Transactions=[{"ID": 3}]), dict(DATA, TransactionTypes=[None])):
         assert read(payload=payload)["error"]["code"] == 6
     for args in (["--year", "202"], ["--year", "1900"], ["--type", "Buyout"],

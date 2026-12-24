@@ -94,9 +94,7 @@ def calendar():
         page = nzfetch.fetch_text(url, allowed_hosts={"aucklandphil.nz"}, timeout=15, max_bytes=1_000_000)
         batch = parse(page, number)
         if not batch:
-            if rows:
-                return rows, number - 1
-            raise ValueError("Empty calendar")
+            return rows, number - 1
         rows.extend(batch)
         if (len(rows) != len({r["url"] for r in rows})
                 or len(rows) != len({(r["title"], r["start"], r["venue"]) for r in rows})):
@@ -123,10 +121,12 @@ def lookup(argv):
         rows, pages = calendar()
         selected = [r for r in rows if r["start"].startswith(args.month or "")
                     and any(query in normalise(r[k]) for k in ("title", "series", "venue"))]
-        if not selected:
+        if rows and not selected:
             raise InputError("No matching performance in the published calendar")
         now = datetime.now(NZ)
         warnings = ["Page update unknown. Check concert links for changes and ticket availability."]
+        if not rows:
+            warnings.append("No performances listed. Check with the orchestra for current schedules.")
         for row in selected:
             if datetime.fromisoformat(row["start"]) < now:
                 warnings.append("Past start time for " + row["url"])

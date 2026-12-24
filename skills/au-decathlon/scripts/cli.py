@@ -130,11 +130,11 @@ def preview(data, path):
     if "/c" + category["url"] != path:
         raise ValueError("category mismatch")
     products = data["seoProducts"]
-    if not isinstance(products, list) or not products:
+    if not isinstance(products, list):
         raise ValueError("no products in preview")
     counts = dict(seoProductCount=data["seoProductCount"], numberOfProducts=category["numberOfProducts"])
     if (any(type(n) is not int or n < 0 for n in counts.values())
-            or counts["seoProductCount"] < len(products)):
+            or counts["seoProductCount"] < len(products) or (not products and any(counts.values()))):
         raise ValueError("inconsistent preview count")
     entries, skipped = [], []
     for pos, item in enumerate(products, 1):
@@ -152,9 +152,9 @@ def preview(data, path):
             skipped.append(dict(position=pos, reason="Duplicate product link"))
         else:
             rows.append(row)
-    if not rows:
+    if products and not rows:
         raise ValueError("no verifiable preview rows")
-    return rows, dict(category=text(category["name"]), reported_counts=counts, partial=True,
+    return rows, dict(category=text(category["name"]), reported_counts=counts, partial=bool(products),
                       skipped=skipped, skipped_count=len(skipped))
 
 
@@ -242,11 +242,13 @@ def lookup(argv):
                 rows = [r for r in rows if query.replace(" ", "-") in r["path"].casefold()]
             else:
                 rows = [r for r in rows if query in plain(r["name"])]
-            if not rows:
+            if not rows and (info["checked"] or args.command != "category"):
                 if info.get("skipped_count"):
                     return error_envelope(6, "No verified match in incomplete listing", info)
                 raise Invalid("No matching rows in this sitemap or category preview.")
-        complete = args.command == "product"
+        complete = args.command == "product" or (args.command == "category" and info["checked"] == 0)
+        if complete and args.command == "category":
+            info["scope"] = "Source reports no products in this category. Stock unknown."
         info.update(returned=len(rows), total=info["checked"] if complete else None,
                     paging_complete=complete and not info["skipped_count"])
         return result_envelope(rows, info)

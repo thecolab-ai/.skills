@@ -29,6 +29,11 @@ def invoke(code, sample=SAMPLE, args=(), today=datetime(2026, 12, 23), failure=N
 def main():
     report = audit_skill(Path(__file__).resolve().parents[1])
     fixtures()
+    empty = deepcopy(SAMPLE)
+    empty["count"]["total"] = 0
+    empty["query"]["records"].clear()
+    result = invoke(0, empty)
+    assert result["results"] == [] and "No applications listed" in result["meta"]["note"]
     data = invoke(0)
     assert data["meta"]["paging_complete"] and data["meta"]["matched_applications"] == 7744
     assert data["meta"]["matched_people_on_applications"] == 11843

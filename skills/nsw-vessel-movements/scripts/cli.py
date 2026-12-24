@@ -78,9 +78,9 @@ def parse(page, source_url, now):
     header, body = table.split("<tbody>")
     fields = [text(x) for x in re.findall(r"<th\b[^>]*>(.*?)</th>", header, re.S)]
     lines = re.findall(r"<tr\b[^>]*>(.*?)</tr>", body, re.S)
-    if (fields != HEADERS or not lines or "</tbody>" not in body or len(lines) != body.count("<tr")
+    if (fields != HEADERS or not body.rstrip().endswith("</tbody>") or len(lines) != body.count("<tr")
             or body.count("<td") != len(lines) * len(fields)):
-        raise ValueError("Empty or changed movement table")
+        raise ValueError("Incomplete or changed movement table")
     rows = []
     for line in lines:
         cells = [text(x) for x in re.findall(r"<td\b[^>]*>(.*?)</td>", line, re.S)]
@@ -129,10 +129,12 @@ def lookup(argv):
         matches = [r for r in rows if (not day or r["local_date"] == day)
                    and (not args.move or r["movement"].lower() == args.move)
                    and (not term or term in plain(r["vessel"]))]
-        if not matches:
+        if rows and not matches:
             raise InputError("No matching entry on this board. Other movements unknown.")
         meta = provenance(source, OWNER, licence=LICENCE, retrieved_at=now.isoformat())
         notice = NOTICE
+        if not rows:
+            notice += " No movements listed. Actual movements are unknown."
         cutoff = now.replace(tzinfo=None) - timedelta(hours=6)
         if any(datetime.fromisoformat(r["local_date"] + "T" + r["board_time"][-5:]) < cutoff for r in rows):
             notice += " Board includes movements over six hours old. Current status unknown."
@@ -145,7 +147,8 @@ def lookup(argv):
                 raise ValueError("Missing Botany arrival reference")
             notice += " Arrivals refer to Botany Pilot Boarding Ground."
         meta.update(port=args.port, board_total=len(rows), returned=len(matches), paging_complete=True,
-                    updated_at=None, first_listed=rows[0]["board_time"], last_listed=rows[-1]["board_time"],
+                    updated_at=None, first_listed=rows[0]["board_time"] if rows else None,
+                    last_listed=rows[-1]["board_time"] if rows else None,
                     notice=notice, terms=BASE + "/terms-use")
         return result_envelope(matches, meta)
     except InputError as exc:
