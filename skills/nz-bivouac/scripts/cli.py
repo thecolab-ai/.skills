@@ -7,10 +7,10 @@ import json
 from pathlib import Path
 import re
 import sys
-from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
 import unicodedata
+from nztime import NZ
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -120,7 +120,7 @@ def lookup(argv):
             rows = hire(page)
             note = "NZD one-day hire and separate deposit. Equipment varies by branch. Availability unknown."
         else:
-            today = datetime.now(ZoneInfo(TZ)).date()
+            today = datetime.now(NZ).date()
             rows = stores(page, today)
             info.update(timezone=TZ, exceptions_from=str(today))
             note = ("Pacific/Auckland weekly hours with listed exceptions from " + str(today) +

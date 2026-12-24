@@ -15,8 +15,8 @@ The fixtures trim the public HTML to the relevant headings and fee blocks.
 
 latest_data is the tariff configuration date. Keep the two page modification
 times separate. The airport may change fees at any time. As a freshness
-check, reject schedules outside the year beginning on the as-at date and
-pages modified over 400 days ago. These are lookup limits.
+check, warn after the year beginning on the as-at date or when either
+page was modified over 400 days ago. Reject future schedules.
 
 The tariff omits units for its first three labels. Match the upper bounds
 and amounts to the guidelines for minutes. Cross-check all overlapping
@@ -25,4 +25,4 @@ Missing, repeated or conflicting bands are listed under skipped and mark
 the answer partial. Total counts source table rows before validation.
 
 Exit 2 means invalid input, 4 blocked or limited,
-5 network error and 6 changed, stale or unverifiable data.
+5 network error and 6 changed or unverifiable data.

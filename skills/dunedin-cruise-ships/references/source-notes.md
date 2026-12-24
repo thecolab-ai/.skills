@@ -10,8 +10,8 @@
 
 Use the timestamped Cruise ships CSV link on the public schedule only.
 The port describes hourly updates in the page metadata. The changing
-filename suffix looks like Unix seconds. Reject apparent export ages over
-three hours or more than five minutes into the future as a precaution.
+filename suffix looks like Unix seconds. Warn on apparent export ages over
+three hours or all-past dates. Reject timestamps over five minutes ahead.
 This cannot date individual entries or confirm when the port updated them.
 
 Compare every CSV row with the server-rendered schedule before filtering.

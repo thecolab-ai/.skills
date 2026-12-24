@@ -27,7 +27,8 @@ def cases():
     assert data["results"][0]["amount"] == "FREE"
     query("--duration", "seven", code=2)
     query("--page", "2", code=2)
-    query(now=NOW.replace(year=2027, month=7, day=1), code=6)
+    assert "Stale" in query(now=NOW.replace(year=2027, month=7, day=1))["meta"]["note"]
+    assert "Stale" in query(guide=GUIDE.replace("2026-08", "2024-08"))["meta"]["note"]
     for old, new in (("2026/2027", "2024/2025"), ("2026-08", "2030-08"),
                      ("</html>", ""), ("</html>", "<a rel='next'></a></html>"),
                      ("Casual Tariff", "Contract"), ("do not honour", "honour")):

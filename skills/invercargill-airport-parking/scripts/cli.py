@@ -53,7 +53,7 @@ def widget(page, url, title, marker, now):
             and not re.search(r"""\brel\s*=\s*['"]?next\b""", page, re.I), "wrong or incomplete page")
     stamp, = re.findall(r'<meta property="article:modified_time" content="([^"]+)"', page)
     modified = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-    require(modified.tzinfo and modified <= now and (now-modified).days <= 400, "stale or future page")
+    require(modified.tzinfo and modified <= now, "missing or future page timestamp")
     titles = {clean(s) for s in re.findall(r"<h1\b[^>]*>(.*?)</h1>", page, re.S)}
     require(titles == {title}, "unverified page heading")
     blocks = re.findall(r'<div\b[^>]*data-widget_type="text-editor.default"[^>]*>.*?</div>', page, re.S)
@@ -91,8 +91,8 @@ def prices(page, now, checks):
     block, stamp = widget(page, TARIFF, "Parking Charges for " + year, "Tariff Configuration", now)
     date, = re.findall(r"<h2>Invercargill Airport Tariff Configuration as at ([^<]+)</h2>", block)
     start = datetime.strptime(date, "%d %B %Y").date()
-    require(year == f"{start.year}/{start.year+1}" and start <= now.date() < start.replace(year=start.year+1),
-            "unverified tariff year or expired schedule")
+    require(year == f"{start.year}/{start.year+1}" and start <= now.date(),
+            "unverified tariff year or future schedule")
     require("<h3>Casual Tariff</h3>" in block and block.count("<table") == 1, "changed tariff table")
     table, = re.findall(r"<table\b.*?</table>", block, re.S)
     chunks = re.findall(r"<tr\b.*?</tr>", table, re.S)
@@ -150,6 +150,10 @@ def lookup(argv):
                     timezone=ZONE, currency="NZD", refund=refund, rules=rules, total=total, returned=len(rows),
                     partial=bool(skipped), skipped=skipped, skipped_count=len(skipped), paging_complete=True,
                     note="Casual parking. Boundaries as published. No rounding, stay calculation or availability.")
+        if (now.date().isoformat() >= str(int(year[:4]) + 1) + date[4:]
+                or any((now - datetime.fromisoformat(s.replace("Z", "+00:00"))).days > 400
+                       for s in (modified, guide_modified))):
+            meta["note"] += " Stale parking information. Current charges unknown."
         return result_envelope(rows, meta)
     except Invalid as exc:
         code, message = 2, str(exc)

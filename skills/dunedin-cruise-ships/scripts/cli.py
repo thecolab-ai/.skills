@@ -85,18 +85,18 @@ def source(page, now):
     stamp, = re.findall(r'href="' + re.escape(PREFIX) + r'(\d{10})\.csv"', page)
     # The filename rotates with the export. Use its apparent Unix time only as a guard.
     age = now - datetime.fromtimestamp(int(stamp), timezone.utc)
-    if not -timedelta(minutes=5) <= age <= timedelta(hours=3):
-        raise ValueError("CSV filename suggests a stale or future export")
+    if age < -timedelta(minutes=5):
+        raise ValueError("CSV filename suggests a future export")
     table, = re.findall(r'<table [^>]*id="schedule-table"[^>]*>(.*?)</table>', page, re.S)
     parser = Schedule()
     parser.feed(table)
     parser.close()
     if not parser.rows or parser.row is not None:
         raise ValueError("Missing or broken schedule rows")
-    return PREFIX + stamp + ".csv", parser.rows
+    return PREFIX + stamp + ".csv", parser.rows, age
 
 
-def movements(payload, visible, today):
+def movements(payload, visible):
     reader = csv.reader(io.StringIO(payload.decode("utf-8-sig")), strict=True)
     data = [[v.strip() for v in row] for row in reader if row]
     if len(data) < 2 or data[0] != COLUMNS or data != visible:
@@ -122,8 +122,8 @@ def movements(payload, visible, today):
                          move=move, berth=berth or None, from_port=origin or None, to_port=destination or None,
                          agent=agent or None))
     rows.sort(key=lambda r: (r["date"], r["time"]))
-    if not rows or rows[-1]["date"] < today.isoformat():
-        raise ValueError("No current or future schedule dates")
+    if not rows:
+        raise ValueError("No readable schedule dates")
     return rows, skipped
 
 
@@ -138,16 +138,18 @@ def lookup(args):
         except ValueError:
             raise InputError("Use a valid local date YYYY-MM-DD") from None
     page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=12, max_bytes=1_000_000)
-    url, visible = source(page, datetime.now(timezone.utc))
+    url, visible, age = source(page, datetime.now(timezone.utc))
     body, _, final = nzfetch.fetch_bytes(url, allowed_hosts={HOST}, timeout=12, max_bytes=500_000)
     if final != url:
         raise ValueError("Unexpected export redirect")
-    rows, skipped = movements(body, visible, datetime.now(NZ).date())
+    rows, skipped = movements(body, visible)
     matches = [r for r in rows if (not args.date or r["date"] == args.date)
                and (not args.move or r["move"].lower() == args.move) and vessel in plain(r["vessel"])]
     warning = ""
     if skipped:
         warning = f"Skipped {len(skipped)} unreadable or duplicate CSV rows {skipped}. Coverage partial. "
+    if age > timedelta(hours=3) or rows[-1]["date"] < datetime.now(NZ).date().isoformat():
+        warning += "Stale export or schedule. Current movements unknown. "
     if not matches:
         raise InputError(warning + f"No matching movement in the published schedule "
                          f"({rows[0]['date']} to {rows[-1]['date']}). Other movements unknown.")

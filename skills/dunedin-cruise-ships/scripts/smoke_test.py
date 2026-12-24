@@ -72,8 +72,7 @@ def check_fixture():
             code, data = invoke()
             assert not code and data["meta"]["partial"] and "Skipped" in data["meta"]["note"]
         for bad in (SAMPLE.replace("Time", "ETA"), SAMPLE.replace("CRUISE", "unknown"),
-                    SAMPLE.splitlines()[0] + "\n",
-                    SAMPLE.replace("Dec 26", "Dec 24").replace("Jan 27", "Jan 25")):
+                    SAMPLE.splitlines()[0] + "\n"):
             fetch.return_value = page(bad)
             download.return_value = (bad.encode(), "text/csv", LINK)
             assert invoke()[0] == 6

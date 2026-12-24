@@ -51,6 +51,7 @@ def check_cli():
 
 
 if __name__ == "__main__":
+    assert cli.datetime(2027, 1, 1, tzinfo=cli.NZ).tzname() == "NZDT"
     from cli import plain
     assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
     assert not plain(" ’ ")
