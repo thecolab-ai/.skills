@@ -49,3 +49,5 @@ python3 scripts/cli.py --direction departures --json
 
 The airport links its [privacy policy](https://invercargillairport.co.nz/wp-content/uploads/privacy-policy-2021.pdf).
 No specific flight data reuse terms or open licence were found on the board.
+
+An explicit “No more flights scheduled” can give zero rows. The note identifies these tables and any unreadable rows excluded from counts.

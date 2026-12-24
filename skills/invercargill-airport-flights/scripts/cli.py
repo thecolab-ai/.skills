@@ -67,7 +67,7 @@ def parse(page):
     require(len(tables) == page.count("<table") == page.count("</table>") == 2 and
             0 <= page.find("Air New Zealand") < page.index(tables[0]) < page.index(tables[1])
             < page.find("Stewart Island Flights"), "Missing or unexpected airline tables")
-    board = {}
+    board, skipped, finished = {}, [], []
     for raw in tables:
         # Keep the line break separating the operating number from its codeshares.
         raw = re.sub(r"<br\s*/?>", "|", raw.replace("&nbsp;", " ").replace("&middot;", "·"))
@@ -79,9 +79,19 @@ def parse(page):
                 "Changed flight columns")
         direction = DIRECTIONS[header[0]]
         require(direction not in board, "Repeated direction")
-        board[direction] = [flight(row, direction) for row in table[1]]
-    require(any(board.values()), "Empty flight board. Coverage unknown")
-    return board
+        board[direction] = []
+        for pos, row in enumerate(table[1], 1):
+            if (len(table[1]) == len(row) == 1 and row[0].get("colspan") == "5"
+                    and text(row) == "No more flights scheduled."):
+                finished.append(direction)
+                continue
+            try:
+                board[direction].append(flight(row, direction))
+            except ValueError as exc:
+                label = text(row[1]) if len(row) > 1 else "unknown flight"
+                skipped.append(f"{direction} row {pos} ({label}): {exc}")
+    require(any(board.values()) or len(finished) == 2, "Empty flight board. Coverage unknown")
+    return board, skipped, finished
 
 
 def lookup(argv):
@@ -102,17 +112,22 @@ def lookup(argv):
             except ValueError as exc:
                 raise Invalid(str(exc)) from exc
         page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=10, max_bytes=1_000_000)
-        board = parse(page)
-        if args.direction and not board[args.direction]:
+        board, skipped, finished = parse(page)
+        note = NOTE
+        if finished:
+            note += " No more flights scheduled: " + ", ".join(finished) + "."
+        if skipped:
+            note += f" Skipped {len(skipped)}: " + ", ".join(skipped)
+        if args.direction and not board[args.direction] and args.direction not in finished:
             raise ValueError("Selected table empty. Coverage unknown")
         rows = [r for key, group in board.items() if not args.direction or key == args.direction
                 for r in group if not wanted or wanted in map(number, [r["flight"], *r["codeshares"]])]
-        if not rows:
-            raise Invalid("No matching flight displayed. Service and status unknown.")
+        if wanted and not rows:
+            raise Invalid("No matching readable flight. " + note)
         meta = source()
-        meta.update(time_zone="Pacific/Auckland", flight_date=None, note=NOTE,
+        meta.update(time_zone="Pacific/Auckland", flight_date=None, note=note,
                     counts={k: len(v) for k, v in board.items()}, total=len(rows), paging_complete=True,
-                    unknown_directions=[k for k, v in board.items() if not v])
+                    unknown_directions=[k for k, v in board.items() if not v and k not in finished])
         return result_envelope(rows, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), source())

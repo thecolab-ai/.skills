@@ -39,9 +39,16 @@ def check():
     empty = re.sub("<tr><td>.*?</tr>", "", SAMPLE, count=1)
     assert query(page=empty)["meta"]["unknown_directions"] == ["departures"]
     query("--direction", "departures", page=empty, code=6)
-    for page in ("", SAMPLE[:-15], SAMPLE.replace("Gate", "Stand"), SAMPLE.replace("08:35", "25:90"),
-                 SAMPLE.replace("Arriving From", "Departing To"), SAMPLE.replace("SQ 4514", "oops"),
-                 SAMPLE.replace("<td><div>2</div></td>", ""), SAMPLE + '<a rel="next">Next</a>',
+    done = '<tr><td colspan="5">No more flights scheduled.</td></tr>'
+    for count in (1, 2):
+        data = query(page=re.sub("<tr><td>.*?</tr>", done, SAMPLE, count=count))
+        assert len(data["results"]) == 2 - count and "No more flights" in data["meta"]["note"]
+    for page in (SAMPLE.replace("08:35", "25:90"), SAMPLE.replace("SQ 4514", "oops"),
+                 SAMPLE.replace("<td><div>2</div></td>", "")):
+        data = query(page=page)
+        assert len(data["results"]) == 1 and "Skipped 1" in data["meta"]["note"]
+    for page in ("", SAMPLE[:-15], SAMPLE.replace("Gate", "Stand"),
+                 SAMPLE.replace("Arriving From", "Departing To"), SAMPLE + '<a rel="next">Next</a>',
                  re.sub("<tr><td>.*?</tr>", "", SAMPLE)):
         query(page=page, code=6)
     query(page=cli.nzfetch.FetchError("timeout"), code=5)

@@ -8,7 +8,7 @@ SAMPLE = (Path(__file__).resolve().parents[1] / "tests/fixtures/source-sample.ht
 
 
 def check_fixture():
-    board = cli.parse(SAMPLE)
+    board, _, _ = cli.parse(SAMPLE)
     outbound, = board["departures"]
     inbound, = board["arrivals"]
     assert outbound["flight"] == "NZ 5704" and outbound["codeshares"] == ["SQ 4514", "QF 8616"]
@@ -28,6 +28,6 @@ if __name__ == "__main__":
         print("[FAIL]", error["message"])
         raise SystemExit(1)
     else:
-        assert data["results"] and len(data["results"]) == sum(data["meta"]["counts"].values())
+        assert len(data["results"]) == sum(data["meta"]["counts"].values())
         assert all(r["flight"].startswith("NZ") and r["other_airport"] for r in data["results"])
         print("[PASS] live board", data["meta"]["counts"])

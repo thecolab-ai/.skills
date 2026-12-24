@@ -22,3 +22,5 @@ limits 4, network failures 5 and changed or empty selected boards 6.
 Use Python 3 to run `scripts/test_contract.py` offline and
 `scripts/smoke_test.py` for a fixture check and one live request.
 The fixture trims the airport's markup to two factual rows.
+
+An explicit “No more flights scheduled” can give zero rows. The note identifies these tables and any unreadable rows excluded from counts.
