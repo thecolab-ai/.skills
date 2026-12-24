@@ -1,0 +1,37 @@
+[
+  {
+    "reg_no": "VP008",
+    "suburb": "BELCONNEN",
+    "current_premise_name": "Canberra Cat Vet",
+    "category": "4 - Veterinary Hospital",
+    "premise_address": "16-18 Purdue Street",
+    "radiation_licence": "Yes",
+    "conditions": "No",
+    "registration_expiry_date": "2027-06-30T00:00:00.000",
+    ":id": "row-3kpb.cbk6-kpuz",
+    ":updated_at": "2026-09-18T06:12:31.613Z"
+  },
+  {
+    "reg_no": "VP052",
+    "suburb": "BELCONNEN",
+    "current_premise_name": "Belconnen Veterinary Centre",
+    "category": "4 - Veterinary Hospital",
+    "premise_address": "Unit 2, 30 Totterdell Street",
+    "radiation_licence": "Yes",
+    "conditions": "No",
+    "registration_expiry_date": "2027-06-30T00:00:00.000",
+    ":id": "row-3xkf.dtr7-4jpn",
+    ":updated_at": "2026-09-18T06:12:31.613Z"
+  },
+  {
+    "reg_no": "VP069",
+    "suburb": "FYSHWICK",
+    "current_premise_name": "ACT Wildlife Centre",
+    "category": "1 - Veterinary Consulting Room",
+    "premise_address": "2 Dairy Road",
+    "conditions": "No",
+    "registration_expiry_date": "2027-06-30T00:00:00.000",
+    ":id": "row-qe8x~a58j.4ntr",
+    ":updated_at": "2026-09-18T06:12:31.613Z"
+  }
+]

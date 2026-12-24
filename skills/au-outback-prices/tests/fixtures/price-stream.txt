@@ -1,0 +1,15 @@
+BT
+/TT2 1 Tf
+[(Effective 1 )-28(December 2026)]TJ
+[(#)-40(ITEM)-50(BARCODE)-300(DESCRIPTION)]TJ
+[(IMP \(INC. GST\)*)]TJ
+[(1)-20(SAMPLE FOOD)]TJ
+/TT4 1 Tf
+[(1234567890128)-7984.6(EXAMPLE 1KG)-454($1.20)]TJ
+[(4006381333931)-7984.6(EXAMPLE )]TJ
+( 2KG)Tj
+[($2.30)]TJ
+[(*Intended Maximum Price \(IMP\) based on )]TJ
+[(the corporate average price as of 25 )]TJ
+[(November 2026)]TJ
+ET

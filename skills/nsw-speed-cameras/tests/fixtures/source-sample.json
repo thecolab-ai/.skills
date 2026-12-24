@@ -1,0 +1,135 @@
+{
+  "page": "Our interactive map shows the locations of fixed speed cameras and red-light speed cameras in NSW. Please note that the following camera location is not shown on the current version of the map:</p><table class=\"table\"><tbody><tr><td><strong>PROGRAM</strong></td><td><strong>SUBURB</strong></td><td><strong>ROAD</strong></td><td><strong>COMMENT</strong></td></tr><tr><td>Red-light speed camera</td><td>Newcastle West</td><td>Parry Street and Stewart Avenue</td><td>Added December 2026</td></tr></tbody></table><iframe class=\"mapbox\" id=\"mapbox-2286\" src=\"https://govmapbox-static.prod.cds.transport.nsw.gov.au/safer-roads-map/map/speed-cameras.html\"></iframe></html>",
+  "csv": "speedCameraRoadName,syndicatedContent:syndicatedSummary,objectPublicID,speedCameraType,schoolZone,tunnel,objectAddress:AddressSuburb,objectLGA,objectMapSettings:routeSnap,objectLocation:geoLocation:latitude,objectLocation:geoLocation:longitude,objectLocation:pathWaypointData\r\n\"Church Street, Victoria Road\",,7107,Red-light speed camera,FALSE,FALSE,Parramatta,City Of Parramatta,,-33.808664,151.005317,\r\n\"Hume Highway, Meredith Street, The Boulevarde\",,7155,Red-light speed camera,TRUE,FALSE,Bankstown,Canterbury-bankstown,,-33.907262,151.033325,\r\n\"Argyle Street, O'connell Street\",,7249,Red-light speed camera,FALSE,FALSE,Parramatta,City Of Parramatta,,-33.816096,150.999324,\r\nSydney Harbour Tunnel (Northbound),Between Sydney and North Sydney,9800,Fixed speed camera,FALSE,TRUE,\"Kirribilli, Milsons Point, North Sydney, Sydney\",\"Sydney, North Sydney\",,,,\r\n",
+  "geo": {
+    "type": "FeatureCollection",
+    "features": [
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [
+              151.213719999483,
+              -33.8619210001788
+            ],
+            [
+              151.213719000387,
+              -33.8599180000791
+            ],
+            [
+              151.213716000122,
+              -33.8594410000828
+            ],
+            [
+              151.213703999514,
+              -33.8589720001055
+            ],
+            [
+              151.21355899978,
+              -33.8555700003801
+            ],
+            [
+              151.213367999544,
+              -33.8514310002684
+            ],
+            [
+              151.213279999926,
+              -33.8496279996596
+            ],
+            [
+              151.213263000118,
+              -33.8494159996385
+            ],
+            [
+              151.213237000138,
+              -33.8492049998258
+            ],
+            [
+              151.213184999775,
+              -33.8489429998018
+            ],
+            [
+              151.21315800008,
+              -33.8488389998638
+            ],
+            [
+              151.213080999783,
+              -33.8485799999062
+            ],
+            [
+              151.213008000505,
+              -33.8483769998075
+            ],
+            [
+              151.21243100018,
+              -33.8469150004242
+            ],
+            [
+              151.211466000255,
+              -33.8444989998659
+            ],
+            [
+              151.210733999921,
+              -33.8426880004384
+            ],
+            [
+              151.210502000206,
+              -33.8420829995834
+            ],
+            [
+              151.210414000217,
+              -33.8418280002601
+            ],
+            [
+              151.210335000506,
+              -33.8415770003686
+            ]
+          ]
+        },
+        "properties": {
+          "objectPublicID": 9800
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            151.0333251,
+            -33.90726204
+          ]
+        },
+        "properties": {
+          "objectPublicID": 7155
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            151.0053174,
+            -33.80866406
+          ]
+        },
+        "properties": {
+          "objectPublicID": 7107
+        }
+      },
+      {
+        "type": "Feature",
+        "geometry": {
+          "type": "Point",
+          "coordinates": [
+            150.999324,
+            -33.81609566
+          ]
+        },
+        "properties": {
+          "objectPublicID": 7249
+        }
+      }
+    ]
+  }
+}

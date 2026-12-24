@@ -1,0 +1,15 @@
+[
+  {
+    "totalCount": 3, "totalPages": 2, "hasNextPage": true, "hasPreviousPage": false, "page": 1, "pageSize": 2,
+    "data": [
+      {"date":"3-Sep-2026","organisation":"Example Arts Club","purpose":"Stage lighting","amount":"$12,345","location":"Perth Metropolitan, Pilbara","publication choice":"Published","state":"Granted"},
+      {"date":"26-Aug-2026","organisation":"Example Hall","purpose":"Sports equipment","amount":"$990","location":"Wheatbelt","publication choice":"Published","state":"Acquitted"}
+    ]
+  },
+  {
+    "totalCount": 3, "totalPages": 2, "hasNextPage": false, "hasPreviousPage": true, "page": 2, "pageSize": 2,
+    "data": [
+      {"date":"9-Oct-2025","organisation":"Example Hall","purpose":"Art project","amount":"$20,000","location":"Pilbara","publication choice":"Published","state":"Granted"}
+    ]
+  }
+]

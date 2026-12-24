@@ -1,0 +1,18 @@
+{
+  "data": {
+    "type": "grant-details",
+    "id": "XX01/01234",
+    "attributes": {
+      "code": "XX01/01234",
+      "scheme-name": "Example scheme",
+      "grant-status": "Closed",
+      "funding-commencement-year": 2001,
+      "funding-at-announcement": 12000,
+      "funding-current": null,
+      "announcement-administering-organisation": "Example university",
+      "administering-organisation": null,
+      "project-start-date": "",
+      "anticipated-end-date": ""
+    }
+  }
+}

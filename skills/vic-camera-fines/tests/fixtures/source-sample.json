@@ -1,0 +1,94 @@
+{
+  "links": [
+    [
+      "Quarter 3 Mar - 2026 - Fines by camera and system File type: Excel. Size: 44.28 KB.",
+      "/sites/default/files/2026-09/Q3_Mar_2026_fines-by-camera-and-system.xlsx"
+    ],
+    [
+      "Quarter 2 Dec 2025 - Fines by camera and system File type: Excel. Size: 45.09 KB.",
+      "/sites/default/files/2026-06/Q2_Dec_2025_fines-by-camera-and-system.xlsx"
+    ]
+  ],
+  "rows": {
+    "2": [
+      "Fines ($) by camera and system"
+    ],
+    "4": [
+      "Q3 (January to March 2026)"
+    ],
+    "6": [
+      "Camera site",
+      "Number of infringements",
+      "Fines ($)"
+    ],
+    "7": [
+      "SPEED AND RED-LIGHT INTERSECTION CAMERA SYSTEMS",
+      "110862",
+      "43559257"
+    ],
+    "311": [
+      "At the Intersection of Warrigal Road and Batesford Road, Chadstone - Lane 1,2,3",
+      "5213",
+      "1585051"
+    ],
+    "312": [
+      "At the Intersection of Warrigal Road and Batesford Road, Malvern East - Lane 1, 2, 3",
+      "10",
+      "5090"
+    ],
+    "357": [
+      "GEELONG ROAD CAMERA SYSTEM",
+      "7425",
+      "2262539"
+    ],
+    "358": [
+      "Princes Freeway, Avalon Road Bridge, Lara - Geelongbound - Lane 1, 2, 3",
+      "700",
+      "208641"
+    ],
+    "359": [
+      "Princes Freeway, Avalon Road Bridge, Lara, Melbournebound - Lane 1, 2, 3",
+      "2833",
+      "856973"
+    ],
+    "430": [
+      "DISTRACTED DRIVER AND SEATBELT DETECTION CAMERA SYSTEM",
+      "19899",
+      "9675293"
+    ],
+    "431": [
+      "MOBILE CAMERA SYSTEM",
+      "134746",
+      "40093287"
+    ],
+    "433": [
+      "TOTAL INFRINGEMENTS ISSUED FOR THIRD QUARTER 2025-26 (January to March 2026)",
+      "309136",
+      "106982726"
+    ],
+    "435": [
+      "Infringements are recorded at the offence date."
+    ],
+    "436": [
+      "The data is based on the number of infringements issued by each camera."
+    ],
+    "437": [
+      "Cameras may cover more than one lane as indicated."
+    ],
+    "438": [
+      "The data includes infringements issued for speeding, red-light and unregistered vehicle offences."
+    ],
+    "439": [
+      "Value includes the nominated dollar value of operator onus infringements. When a corporate entity nominates the infringement to an individual, it is issued at the lower nominal value."
+    ],
+    "440": [
+      "Camera site descriptions may vary over time due to equipment upgrades and repositioning on different points of the intersection, as well as suburb boundary changes."
+    ],
+    "441": [
+      "Roadworks / Camera maintenance may influence the number of infringements issued."
+    ],
+    "442": [
+      "The number of infringements issued may be subject to variation over time as infringements may be withdrawn or reissued."
+    ]
+  }
+}

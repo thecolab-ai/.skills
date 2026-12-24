@@ -1,0 +1,27 @@
+{
+  "fixture": "South Island Waves, University of Canterbury, CC BY 4.0, trimmed station fields and Tasman Bay CSV",
+  "implemented": true,
+  "contains_live_credentials": false,
+  "contains_personal_data": false,
+  "stations": [
+    {
+      "id": "33135",
+      "web_display_name": "Pegasus Bay - SPOT-33135C",
+      "is_enabled": "1",
+      "drifting": "0",
+      "download_enabled": "1",
+      "download_requires_details": "0",
+      "download_text": "You are free to use these under a Creative Common license (CC BY 4.0) by acknowledgement of the University of Canterbury"
+    },
+    {
+      "id": "31023",
+      "web_display_name": "Tasman Bay (Tuatea) - SPOT-31023C",
+      "is_enabled": "1",
+      "drifting": "0",
+      "download_enabled": "1",
+      "download_requires_details": "0",
+      "download_text": "You are free to use these under a Creative Common license (CC BY 4.0) by acknowledgement of the University of Canterbury"
+    }
+  ],
+  "text": "Time (UNIX/UTC),Timestamp (UTC),Site,BuoyID,Hsig (m),Tp (s),Tm (s),Dp (deg),DpSpr (deg),Dm (deg),DmSpr (deg),QF_waves,WindSpeed (m/s),WindDirec (deg),CurrmentMag (m/s),CurrentDir (deg),Latitude (deg),Longitude (deg) ,buoy_id,seasurfaceId,partition_0_startFrequency,partition_0_endFrequency,partition_0_meanPeriod,partition_0_meanDirection,partition_0_meanDirectionalSpread,partition_1_startFrequency,partition_1_endFrequency,partition_1_meanPeriod,partition_1_meanDirection,partition_1_meanDirectionalSpread,SST (degC),QF_sst,Pressure (hPa),Hsig_swell (m),Hsig_sea (m)\r\n1798016400,2026-12-23T09:00:00.000Z,SPOT-31023C,SPOT-31023C,0.23,5.38,3.44,34.509,49.531,46.437,63.502,1,1.6,68,-9999,-9999,-40.91493,173.13025,31023,1,0.025,0.126953125,13.1,13.456,74.094,0.126953125,0.8,3.04,50.787,53.196,18.06,1,1014.3,0.09,0.21\r\n1798020000,2026-12-23T10:00:00.000Z,SPOT-31023C,SPOT-31023C,0.25,5.38,3.42,37.119,52.214,52.535,69.536,1,1.6,97,-9999,-9999,-40.91487,173.13037,31023,1,0.025,0.126953125,12.26,47.442,74.881,0.126953125,0.8,3.08,53.662,59.347,17.78,1,1015,0.09,0.23\r\n"
+}

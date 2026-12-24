@@ -1,0 +1,11 @@
+{
+  "hospitals": [
+    ["Facility Name", "Fac Add", "Fac Add SUB", "Pcode", "Telephone "],
+    ["Example Hospital", "2 Test Road", "EXAMPLE", 3000, "03 5550 0001"],
+    ["Example Clinic ", "4 Test Road", "EXAMPLE NORTH", "3001", "1300 000 000"]
+  ],
+  "centres": [
+    ["Facility Name", "Address", "Suburb", "Pcode", "Telephone"],
+    ["Example Day Hospital", "Level 2, 6 Test Road", "Example ", 3000, "02 5550 0002"]
+  ]
+}

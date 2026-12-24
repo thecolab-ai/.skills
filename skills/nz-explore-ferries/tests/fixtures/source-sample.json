@@ -1,0 +1,13 @@
+{
+  "product": "Coromandel Ferry",
+  "overview": "Operating Season Oct - April Price Return $10 Adult Return $5 Child",
+  "fare_template": "<div class=\"c-product-info__prices\"><div class=\"c-product-info__price-description\"><div class=\"c-product-info__price_type\">{}</div>{}</div><div class=\"c-product-info__price\">{}</div></div>",
+  "fares": [["","Return fares shown",""],["Adult","","$10"],["Child","Under 5 free","$5"],["Family Pass","Family","$25"]],
+  "fields": [["Departing","Harbour"],["Times","Daily See below for full timetable"],["Duration","2 hrs"]],
+  "rows": [
+    ["Days","{} Departure","Coromandel Arrival","Coromandel Departure","{} Arrival"],
+    ["Sat-Thu & Public holidays","8:20am","9:45am","3:00pm","4:30pm"],
+    ["Friday","8:20am","9:45am","not available","not available"],
+    ["Friday express","3:00pm","4:30pm","4:45pm","6:00pm"]
+  ]
+}

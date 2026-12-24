@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Offline timetable, freshness and query checks."""
+import io
+import json
+from contextlib import redirect_stdout
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+from smoke_test import NOW, fixture
+from contract_test import audit_skill
+
+
+def probe(expected, data, *args, failure=None):
+    with patch.object(cli, "datetime", wraps=datetime) as clock, \
+            patch.object(cli.nzfetch, "fetch_text", return_value=data, side_effect=failure), \
+            redirect_stdout(io.StringIO()) as out:
+        clock.now.return_value = NOW
+        code = cli.main([*(args or ("arrivals",)), "--json"])
+    result = json.loads(out.getvalue())
+    assert code == expected, result
+    assert result["meta"]["source_url"] == cli.URL and result["meta"]["retrieved_at"].endswith("Z")
+    if code:
+        assert result["error"]["code"] == code and result["results"] == []
+    return result
+
+
+def main():
+    report = audit_skill(Path(__file__).resolve().parents[1])
+    print(json.dumps(report))
+    if not report["ok"]:
+        return 1
+    data = fixture()
+    old = probe(0, data.replace("31-Dec", "30-Dec").replace("01-Jan", "31-Dec"))
+    assert "precede today" in old["meta"]["warning"]
+    found = probe(0, data, "arrivals", "--flight", "zz10")
+    assert found["meta"]["scheduled_dates"] == ["31-Dec"] and found["results"][0]["public_status"] == "Delayed"
+    assert probe(0, data, "departures")["results"][0]["actual_column"] is None
+    probe(2, data, "invalid")
+    probe(2, data, "arrivals", "--flight", "ZZ99")
+    for before, after in (("elementor-hidden-desktop", ""), ("jet-dynamic-table", "another"),
+                          ("23:45", "24:55"), ("31-Dec", "01-May"), ("Actual", "Estimated"),
+                          ("</html>", ""), ("</html>", '<a rel="next"></a></html>'),
+                          ("ZZ11", ""), ("</tr>", ""), ("<td>Delayed</td>", "")):
+        probe(6, data.replace(before, after))
+    probe(6, "")
+    probe(4, data, failure=cli.nzfetch.Blocked("403"))
+    limited = probe(4, data, failure=cli.nzfetch.RateLimited("429", retry_after="60"))
+    assert limited["error"]["retry_after"] == "60"
+    probe(5, data, failure=cli.nzfetch.FetchError("timeout"))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

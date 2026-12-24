@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""Check page selection, dates and address handling."""
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+
+
+def check_fixtures():
+    html = json.loads((Path(__file__).resolve().parents[1] / "tests/fixtures/source-sample.json").read_text())["html"]
+    args = ["--origin=-23.38,150.51", "--page", "2"]
+    with patch.object(cli.nzfetch, "fetch_text", return_value=html) as fetch:
+        data = cli.run(args)
+        row, = data["results"]
+        assert row["visit_text"] == "Mobile van site: Next due May 2028"
+        assert row["address_lines"] == ["Sample Hall", "Example QLD 4000"]
+        assert row["url"].endswith("sample%20site")
+        assert data["meta"]["paging_finished"] and data["meta"]["total"] == 11
+        assert data["meta"]["latest_data"] is None
+        assert cli.run([args[0]])["error"]["code"] == 6
+        assert cli.run([args[0], "--page", "3"])["error"]["code"] == 2
+        empty = """<html><div class="qhealth__search-result-count">
+            <h2>No results for 'Queensland'</h2></div></html>"""
+        fetch.return_value = empty
+        for query in ([args[0]], [args[0], "--page", "13"]):
+            error = cli.run(query)["error"]
+            assert error["code"] == 2 and error["type"] == "invalid_input", error
+            assert "No matching page" in error["message"]
+        for bad in ("", empty[:-7], empty.replace("Queensland", "Elsewhere"),
+                    "<html><!--" + empty + "--></html>", html.replace("</html>", empty[6:]),
+                    html[:-10], html.replace("-23.38", "-22.38"), html.replace("Street address:", "Changed"),
+                    html.replace("Next due May 2028", ""), html.replace("list_title", "title"),
+                    html.replace('page-start">11', 'page-start">1')):
+            fetch.return_value = bad
+            assert cli.run(args)["error"]["code"] == 6
+        fetch.side_effect = cli.nzfetch.RateLimited("429", retry_after="60")
+        assert cli.run(args)["error"]["retry_after"] == "60"
+        fetch.side_effect = cli.nzfetch.Blocked("403")
+        assert cli.run(args)["error"]["code"] == 4
+        fetch.side_effect = cli.nzfetch.FetchError("timeout")
+        assert cli.run(args)["error"]["code"] == 5
+
+
+if __name__ == "__main__":
+    check_fixtures()
+    print("[PASS] fixture finder pages, empty results and errors")
+    data = cli.run(["--origin=-26.72,153.06"])
+    if data.get("error", {}).get("code") in (4, 5):
+        print("[SKIP] live finder", data["error"]["type"], data["error"]["message"])
+        raise SystemExit(0)
+    assert "error" not in data, data.get("error")
+    assert len(data["results"]) == 10
+    print("[PASS] live finder returned ten locations")

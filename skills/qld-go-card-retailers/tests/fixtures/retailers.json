@@ -1,0 +1,14 @@
+[
+  {
+    "id": "90001",
+    "name": "Example Station",
+    "address": "Example Road",
+    "latitude": "-27.466000",
+    "longitude": "153.023000",
+    "type_id": "1",
+    "type_name": "Example type",
+    "service": "2",
+    "product": "1",
+    "service_product": "Buy go card,Top up go card"
+  }
+]

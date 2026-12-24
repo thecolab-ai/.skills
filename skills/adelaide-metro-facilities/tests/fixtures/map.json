@@ -1,0 +1,152 @@
+{
+  "response": {
+    "resultPacket": {
+      "resultsSummary": {
+        "fullyMatching": 7,
+        "collapsed": 0,
+        "partiallyMatching": 0,
+        "totalMatching": 7,
+        "estimatedCounts": false,
+        "currStart": 1,
+        "currEnd": 7,
+        "nextStart": null
+      },
+      "results": [
+        {
+          "rank": 1,
+          "title": "Australia Post - Fulham Gardens LPO",
+          "documentVisibleToUser": true,
+          "listMetadata": {
+            "Category": [
+              "BuyMetroCards",
+              "RechargeMetroCards]"
+            ],
+            "Address": [
+              "Shop 1/447-465 Tapleys Hill Rd, Fulham Gardens SA 5024"
+            ],
+            "t": [
+              "Australia Post - Fulham Gardens LPO"
+            ],
+            "LatLong": [
+              "-34.91357475903116;138.51444837531182"
+            ]
+          }
+        },
+        {
+          "rank": 2,
+          "title": "Crafers Park 'n' Ride",
+          "documentVisibleToUser": true,
+          "listMetadata": {
+            "Category": [
+              "BikeLockers",
+              "CarParking",
+              "ParkNRide",
+              "AccessibleCarParking"
+            ],
+            "Address": [
+              "Crafers SA 5152"
+            ],
+            "t": [
+              "Crafers Park 'n' Ride"
+            ],
+            "LatLong": [
+              "-34.99712876279943;138.7023932388601"
+            ]
+          }
+        },
+        {
+          "rank": 3,
+          "title": "Tea Tree Plaza Interchange",
+          "documentVisibleToUser": true,
+          "listMetadata": {
+            "Category": [
+              "BuyMetroCards",
+              "RechargeMetroCards",
+              "BikeCages",
+              "CarParking",
+              "ParkNRide",
+              "AccessibleCarParking",
+              "PublicToilets",
+              "PublicPhones"
+            ],
+            "Address": [
+              "NE Busway, Modbury SA 5092"
+            ],
+            "t": [
+              "Tea Tree Plaza Interchange"
+            ],
+            "LatLong": [
+              "-34.831310224048245;138.69445693710443"
+            ]
+          }
+        },
+        {
+          "rank": 4,
+          "title": "Hub Discount Chemist",
+          "documentVisibleToUser": true,
+          "listMetadata": {
+            "Category": [
+              "BuyMetroCards",
+              "rechargeMetroCards",
+              "InfoBars"
+            ],
+            "Address": [
+              "Aberfoyle Hub Shopping Centre Shop 32-35, Aberfoyle Park SA 5159"
+            ],
+            "t": [
+              "Hub Discount Chemist"
+            ],
+            "LatLong": [
+              "-35.07502167149601;138.59238476423548"
+            ]
+          }
+        },
+        {
+          "rank": 5,
+          "title": "RAA Shop –  Elizabeth",
+          "documentVisibleToUser": true,
+          "listMetadata": {
+            "Category": [
+              "BuyMetroCards",
+              "RechargeMetroCards"
+            ],
+            "Address": [
+              "Shop 83 Elizabeth Way, Elizabeth SA 5112"
+            ],
+            "t": [
+              "RAA Shop – Elizabeth"
+            ],
+            "LatLong": [
+              "-34.71836763658094;138.66734503104058"
+            ]
+          }
+        },
+        {
+          "rank": 6,
+          "title": "Title",
+          "documentVisibleToUser": true,
+          "listMetadata": {
+            "Category": [
+              "Category"
+            ],
+            "Address": [
+              "Address"
+            ],
+            "t": [
+              "Title"
+            ],
+            "LatLong": [
+              "LatLong"
+            ]
+          }
+        },
+        {
+          "rank": 7,
+          "title": "https://www.adelaidemetro.com.au/funnelback/products-services-csv-listing/_nocache?id=0",
+          "documentVisibleToUser": true,
+          "listMetadata": {}
+        }
+      ]
+    }
+  }
+}

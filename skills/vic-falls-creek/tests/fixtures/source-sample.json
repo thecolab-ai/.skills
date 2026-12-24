@@ -1,0 +1,5 @@
+{
+  "legend": "<i class=\"fal fa-check circle\"></i>Open <i class=\"fal fa-times circle\"></i>Closed",
+  "lift": "<tr><td class=\"text-center\"><i class='fal fa-times circle'></i></td><td>Example Chair</td><td>8:30AM - 5:00PM</td></tr>",
+  "run": "<tr><td>Example Run</td><td class=\"text-center\"><i class=''></i></td><td style=\"display: none\" class=\"text-center\"><i class='fal fa-times circle'></i></td><td class=\"text-center\"><i class='fal fa-check circle'></i></td></tr>"
+}

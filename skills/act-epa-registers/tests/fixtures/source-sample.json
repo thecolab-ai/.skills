@@ -1,0 +1,77 @@
+{
+  "authorisations": [
+    {
+      "activity": "Commercial use of chemicals (Activity 29)",
+      "authorisationno": "0306",
+      "status": "Current",
+      "partyname": "ICON Water Limited",
+      "date": "2001-04-30T00:00:00.000",
+      "suburb": "",
+      ":updated_at": "2026-12-22T16:31:39.787Z",
+      ":id": "row-example-0"
+    },
+    {
+      "activity": "Operation of waste transfer (Activity 48)",
+      "authorisationno": "1218",
+      "status": "Current",
+      "partyname": "Re.Cycle Operations (Canberra) Pty Ltd",
+      "date": "2019-11-06T00:00:00.000",
+      "suburb": "HUME",
+      ":updated_at": "2026-12-22T16:31:39.787Z",
+      ":id": "row-example-1"
+    },
+    {
+      "activity": "Operation of crushing, grinding and separation (Activity 43)",
+      "authorisationno": "1021",
+      "status": "Current",
+      "partyname": "Access Recycling ACT Pty Ltd",
+      "date": "2015-04-07T00:00:00.000",
+      "suburb": "",
+      ":updated_at": "2026-12-22T16:31:39.787Z",
+      ":id": "row-example-2"
+    },
+    {
+      "activity": "Operation of crushing, grinding and separation (Activity 43)",
+      "authorisationno": "1021",
+      "status": "Current",
+      "partyname": "Access Recycling ACT Pty Ltd",
+      "date": "2015-04-07T00:00:00.000",
+      "suburb": "FYSHWICK",
+      ":updated_at": "2026-12-22T16:31:39.787Z",
+      ":id": "row-example-3"
+    },
+    {
+      "activity": "Extraction of Material from waterways; Greater than 100m3 (Activity 1)",
+      "authorisationno": "1350",
+      "status": "Current",
+      "partyname": "Woden Contractors Pty Ltd",
+      "date": "2024-03-27T00:00:00.000",
+      "ceaseexpirydate": "2027-03-26T00:00:00.000",
+      "suburb": "HUME",
+      ":updated_at": "2026-12-22T16:31:39.787Z",
+      ":id": "row-example-4"
+    }
+  ],
+  "agreements": [
+    {
+      "agreementnumber": "2021-032",
+      "partyname": "Complete Constructions (Aust) Pty Ltd",
+      "agreementtype": "Land development",
+      "dateentered": "2021-09-24",
+      "dateagreementceases": "2026-09-23",
+      "status": "Current",
+      ":updated_at": "2026-12-22T16:31:38.925Z",
+      ":id": "row-example-0"
+    },
+    {
+      "agreementnumber": "2015-062",
+      "partyname": "Icon Water Limited",
+      "agreementtype": "Wastewater Reuse",
+      "dateentered": "2015-11-25",
+      "dateagreementceases": "2018-12-16",
+      "status": "Expired",
+      ":updated_at": "2026-12-22T16:31:38.925Z",
+      ":id": "row-example-1"
+    }
+  ]
+}

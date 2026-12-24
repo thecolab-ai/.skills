@@ -1,0 +1,12 @@
+{
+  "totalCount": 1,
+  "vessels": [{
+    "berthCode": "ABC",
+    "arrivalDate": {"year": 2026, "month": 12, "date": 23, "hour": 8, "minute": 30, "text": "Wed 08:30 23/12/2026"},
+    "departedDate": {"year": 2026, "month": 12, "date": 24, "hour": 12, "minute": 5, "text": "Thu 12:05 24/12/2026"},
+    "vesselName": "Example One",
+    "purpose": "Container Vessel",
+    "operatorCode": "EX",
+    "imO_Number": ""
+  }]
+}

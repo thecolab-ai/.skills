@@ -1,0 +1,19 @@
+{
+  "body": [
+    {
+      "modified_gmt": "2026-11-26T00:20:25",
+      "slug": "yha-nelson",
+      "link": "https://yha.co.nz/hostels/south-island-hostels/yha-nelson/",
+      "content": {
+        "rendered": "<h2>YHA Nelson</h2><h2>details</h2><h2>Check in:</h2><li><span class=\"elementor-icon-list-text\">2:00pm</span></li><h2>Check out:</h2><li><span class=\"elementor-icon-list-text\">10:00 am</span></li><h2>Reception:</h2><li><span class=\"elementor-icon-list-text\"> 8:30 am - 8:30 pm</span></li><h2>Location: :</h2><li><span class=\"elementor-icon-list-text\"> 59 Rutherford Street,  Nelson</span></li><h2>facilities</h2><h2>Guests love:</h2><li><span class=\"elementor-icon-list-text\">Free WiFi</span></li><h2>Shared facilities:</h2><li><span class=\"elementor-icon-list-text\">Free WiFi</span></li><h2>Entertainment and activities:</h2><li><span class=\"elementor-icon-list-text\">Free movies</span></li><h2>Services:</h2><li><span class=\"elementor-icon-list-text\">Luggage storage<br> options</span></li><h2>activities</h2>",
+        "protected": false
+      }
+    }
+  ],
+  "status": 200,
+  "headers": {
+    "X-WP-Total": 1,
+    "X-WP-TotalPages": 1,
+    "Allow": "GET"
+  }
+}

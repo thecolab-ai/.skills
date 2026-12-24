@@ -1,0 +1,150 @@
+{
+  "offers": {
+    "resource": {
+      "id": "33159533-c2ee-4e11-902d-e2d250e2c84c",
+      "format": "CSV",
+      "name": "Business Discount Directory for Senior and Carer Cardholders",
+      "url": "https://www.data.qld.gov.au/dataset/fac8c9a4-03d5-44c6-9a9e-bb81085b0a44/resource/33159533-c2ee-4e11-902d-e2d250e2c84c/download/opendata-discount-offers-20261217170017.csv",
+      "last_modified": "2026-12-23T00:00:42.319881",
+      "state": "active"
+    },
+    "rows": [
+      [
+        "Trading Name",
+        "Outlet Name",
+        "Website",
+        "Outlet Address",
+        "Outlet Suburb",
+        "Outlet Postcode",
+        "Telephone Number",
+        "Online Mail Order Flag",
+        "Australia Wide Flag",
+        "Overseas Flag",
+        "Senior Scheme Flag",
+        "Carer Scheme Flag",
+        "Business Category",
+        "Discount",
+        "Latitude",
+        "Longitude",
+        "Mobile Business Flag",
+        "Parent Business Category"
+      ],
+      [
+        "1300SMILES",
+        "1300SMILES Cairns Central",
+        "http://www.1300smiles.com.au",
+        "Cairns Central Shp Cnt",
+        "CAIRNS",
+        "4870",
+        "1300 764 537",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "Yes",
+        "Dentists",
+        "10% off the gap amount for general dental services.",
+        "-16.92567",
+        "145.77128",
+        "No",
+        "Health and Medical"
+      ],
+      [
+        "Australia Zoo",
+        "Australia Zoo",
+        "http://www.australiazoo.com.au",
+        "1638 Steve Irwin Way",
+        "BEERWAH",
+        "4519",
+        "(07) 5436 2000",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Tourist Attractions",
+        "$64.95 for Senior Cardholders.  Open 9:00am to 5:00pm 7 days a week (except Christmas Day)",
+        "-26.83806",
+        "152.95966",
+        "No",
+        "Travel"
+      ],
+      [
+        "Event Cinemas",
+        "Event Cinemas",
+        "http://www.eventcinemas.com.au",
+        "Uptown Brisbane",
+        "BRISBANE",
+        "4000",
+        "(07) 3027 9999",
+        "No",
+        "Yes",
+        "No",
+        "Yes",
+        "No",
+        "Cinemas",
+        "Join Cinebuzz for Seniors Club Online for discounted movie tickets.",
+        "",
+        "",
+        "No",
+        "Recreation and Leisure"
+      ]
+    ]
+  },
+  "venues": {
+    "resource": {
+      "id": "5da0fa14-33a2-4046-9f94-f96a90819b15",
+      "format": "CSV",
+      "name": "Companion card venues",
+      "url": "https://www.data.qld.gov.au/dataset/fac8c9a4-03d5-44c6-9a9e-bb81085b0a44/resource/5da0fa14-33a2-4046-9f94-f96a90819b15/download/opendata-business-venues-20261217170003.csv",
+      "last_modified": "2026-12-22T02:37:14.801099",
+      "state": "active"
+    },
+    "rows": [
+      [
+        "Name",
+        "Category",
+        "Website",
+        "Address",
+        "Suburb",
+        "Postcode",
+        "Phone No",
+        "Latitude",
+        "Longitude"
+      ],
+      [
+        "Australia Zoo",
+        "",
+        "http://www.australiazoo.com.au",
+        "1638 Steve Irwin Way",
+        "BEERWAH",
+        "4519",
+        "(07) 5436 2000",
+        "",
+        ""
+      ],
+      [
+        "Event Cinemas",
+        "Cinemas",
+        "http://www.eventcinemas.com.au",
+        "Myer Centre",
+        "BRISBANE",
+        "4000",
+        "(07) 3027 9999",
+        "",
+        ""
+      ],
+      [
+        "Event Cinemas",
+        "Cinemas",
+        "http://www.eventcinemas.com.au",
+        "Uptown Brisbane",
+        "BRISBANE",
+        "4000",
+        "(07) 3027 9999",
+        "",
+        ""
+      ]
+    ]
+  }
+}

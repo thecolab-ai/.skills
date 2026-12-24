@@ -1,0 +1,55 @@
+[
+  {
+    "date": "2024-05-01T00:00:00.000",
+    "vehicle_body_type": "Heavy Trailer",
+    "count": "439"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Heavy Trailer",
+    "motive_power": "",
+    "count": "420"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Heavy Vehicle",
+    "motive_power": "Electric",
+    "count": "121"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Light Trailer",
+    "motive_power": "",
+    "count": "39578"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Light Vehicle",
+    "motive_power": "Electric",
+    "count": "20733"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Light Vehicle",
+    "motive_power": "Plug-in Hybrid Electric",
+    "count": "5050"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Light Vehicle",
+    "motive_power": "",
+    "count": "242"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Motorcycle",
+    "motive_power": "Electric",
+    "count": "319"
+  },
+  {
+    "date": "2026-12-01T00:00:00.000",
+    "vehicle_body_type": "Motorcycle",
+    "motive_power": "",
+    "count": "13"
+  }
+]

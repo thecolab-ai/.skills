@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Run the CLI offline against synthetic programme cards and selectors."""
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+from unittest.mock import patch
+
+import cli
+from contract_test import audit_skill
+from smoke_test import SAMPLE, fixture
+
+LIST = SAMPLE["listing"]
+TIMES = SAMPLE["sessions"]
+
+
+def check(code, page, *args):
+    def reply(url, **kwargs):
+        if isinstance(page, Exception):
+            raise page
+        return page.encode(), "text/html", url
+
+    with patch.object(cli.nzfetch, "fetch_bytes", side_effect=reply), redirect_stdout(io.StringIO()) as out:
+        assert cli.main([*args, "--json"]) == code, out.getvalue()
+    data = json.loads(out.getvalue())
+    assert data["meta"]["source_url"].startswith(cli.URL) and data["meta"]["retrieved_at"].endswith("Z")
+    if code:
+        assert data["error"]["code"] == code and not data["results"]
+    return data
+
+
+def main():
+    report = audit_skill(Path(__file__).resolve().parents[1])
+    print(json.dumps(report))
+    fixture()
+    args = ["search", "Test"]
+    check(0, LIST, *args)
+    assert check(0, TIMES, "sessions", "example")["results"][0]["start"].endswith("13:30+10:30")
+    with patch.object(cli, "SIZE", 1):
+        first = LIST.replace("1</span> results", '2</span> results<a href="/p2" aria-label="Next">Next</a>')
+        assert check(0, first, *args)["meta"]["next_page"] == 2
+        last = check(0, LIST.replace("1</span>", "2</span>"), *args, "--page", "2")
+        assert last["meta"]["paging_complete"] and not last["meta"]["complete"]
+    check(2, '<input name="keywords" value="Test">No results were found</html>', *args)
+    check(2, LIST, "sessions", "../other")
+    check(2, "<h1>Voucher</h1></html>", "sessions", "voucher")
+    check(6, LIST, "search", "wrong")
+    for bad in (LIST[:-10], LIST.replace("27-01-04", "27-01-01"), LIST.replace("card__link", "link"),
+                LIST.replace("1</span> results", "2</span> results")):
+        check(6, bad, *args)
+    for bad in (TIMES.replace("2 shows", "1 show"), TIMES.replace("Sunday", "Monday"),
+                TIMES.replace("7:00pm", "1:30pm"), TIMES.replace("03-01-2027", "03-02-2027", 1)):
+        check(6, bad, "sessions", "example")
+    check(4, cli.nzfetch.Blocked("403"), *args)
+    limited = check(4, cli.nzfetch.RateLimited("HTTP 429", retry_after="120"), *args)
+    assert limited["error"]["retry_after"] == "120"
+    check(5, cli.nzfetch.FetchError("timeout"), *args)
+    print("[PASS] filters, pagination, session reconciliation, broken pages and outages")
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

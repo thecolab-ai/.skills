@@ -1,0 +1,125 @@
+{
+  "6": [
+    {
+      "A": "Table 2   Loans and finance leases on Australian books of selected individual ADIs  ($ million)"
+    },
+    {
+      "A": "October 2026",
+      "E": "Households",
+      "I": "Community service organisations",
+      "J": "Total residents loans and finance leases",
+      "K": "Intra-group loans and finance leases"
+    },
+    {
+      "B": "Non-financial businesses",
+      "C": "Financial institutions",
+      "D": "General government",
+      "E": "Housing: Owner-occupied",
+      "F": "Housing: Investment",
+      "G": "Credit cards",
+      "H": "Other"
+    },
+    {
+      "A": "Commonwealth Bank of Australia",
+      "B": "255170.4",
+      "C": "28658.799999999999",
+      "D": "2469.4",
+      "E": "421668.6",
+      "F": "223594.8",
+      "G": "8008.5",
+      "H": "16380.5",
+      "I": "1419.9",
+      "J": "957370.8",
+      "K": "54320.9"
+    },
+    {
+      "A": "Macquarie Bank Limited",
+      "B": "23302.400000000001",
+      "C": "1779.6",
+      "D": "0",
+      "E": "118959",
+      "F": "73833",
+      "G": "313.89999999999998",
+      "H": "4243.7",
+      "I": "25.7",
+      "J": "222457.3",
+      "K": "5452.2"
+    },
+    {
+      "A": "Westpac Banking Corporation",
+      "B": "221734.39999999999",
+      "C": "40804.199999999997",
+      "D": "722",
+      "E": "336809.7",
+      "F": "170959.4",
+      "G": "5771.2",
+      "H": "11710.6",
+      "I": "429.9",
+      "J": "788941.6",
+      "K": "46380.4"
+    },
+    {
+      "A": "Total",
+      "B": "1311603.1000000001",
+      "C": "237794.7",
+      "D": "6105.4",
+      "E": "1698903.8",
+      "F": "819162.7",
+      "G": "27149.3",
+      "H": "70991.399999999994",
+      "I": "4639",
+      "J": "4176349.4",
+      "K": "224054.9"
+    }
+  ],
+  "8": [
+    {
+      "A": "Table 4   Deposits on Australian books of selected individual ADIs ($ million)"
+    },
+    {
+      "A": "October 2026",
+      "B": "Non-financial businesses",
+      "C": "Financial institutions",
+      "D": "General government",
+      "E": "Households",
+      "F": "Community service organisations",
+      "G": "Total residents deposits "
+    },
+    {
+      "A": "Commonwealth Bank of Australia",
+      "B": "202014.4",
+      "C": "139918.29999999999",
+      "D": "31248.5",
+      "E": "478824.1",
+      "F": "8046.5",
+      "G": "860051.8"
+    },
+    {
+      "A": "Macquarie Bank Limited",
+      "B": "64927.8",
+      "C": "55702.6",
+      "D": "102.8",
+      "E": "123021.1",
+      "F": "1829.1",
+      "G": "245583.5"
+    },
+    {
+      "A": "Westpac Banking Corporation",
+      "B": "172692.9",
+      "C": "76900.100000000006",
+      "D": "41510.9",
+      "E": "372427.8",
+      "F": "7846.7",
+      "G": "671378.4"
+    },
+    {
+      "A": "Total",
+      "B": "918047.3",
+      "C": "628536.5",
+      "D": "129621.5",
+      "E": "1805293.8",
+      "F": "46851.8",
+      "G": "3528351"
+    }
+  ]
+}

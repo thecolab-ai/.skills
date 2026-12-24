@@ -1,0 +1,110 @@
+{
+  "view": {
+    "id": "gudg-7rih",
+    "columns": [
+      {
+        "fieldName": "the_geom"
+      },
+      {
+        "fieldName": "objectid"
+      },
+      {
+        "fieldName": "asset_type"
+      },
+      {
+        "fieldName": "asset_sub_type"
+      },
+      {
+        "fieldName": "asset_id",
+        "cachedContents": {
+          "null": "0",
+          "non_null": "9"
+        }
+      },
+      {
+        "fieldName": "asset_name"
+      },
+      {
+        "fieldName": "location"
+      },
+      {
+        "fieldName": "suburb"
+      },
+      {
+        "fieldName": "address"
+      },
+      {
+        "fieldName": "ownership"
+      },
+      {
+        "fieldName": "maintained_by"
+      },
+      {
+        "fieldName": "globalid"
+      },
+      {
+        "fieldName": "last_edited_date"
+      }
+    ],
+    "rowsUpdatedAt": 1796693277
+  },
+  "rows": [
+    {
+      "the_geom": {
+        "type": "Point",
+        "coordinates": [
+          149.17475016381,
+          -35.303547748435
+        ]
+      },
+      "asset_type": "MINOR STRUCTURE",
+      "asset_sub_type": "BOAT RAMP",
+      "asset_id": "BORA1",
+      "asset_name": "MOLONGLO REACH BOAT RAMP 1",
+      "location": "MOLONGLO REACH",
+      "suburb": "FYSHWICK",
+      "address": "MONARO HIGHWAY,FYSHWICK,ACT,2609,AUSTRALIA",
+      "ownership": "ROADS ACT",
+      "maintained_by": "RM - CONCRETE",
+      "last_edited_date": "2019-12-02T12:49:40.000Z"
+    },
+    {
+      "the_geom": {
+        "type": "Point",
+        "coordinates": [
+          149.063684475849,
+          -35.228277290193
+        ]
+      },
+      "asset_type": "MINOR STRUCTURE",
+      "asset_sub_type": "BOAT RAMP",
+      "asset_id": "BORA5",
+      "asset_name": "MACDERMOTT PLACE CARPARK BOAT RAMP 2",
+      "location": "MACDERMOTT PLACE CARPARK",
+      "suburb": "BELCONNEN",
+      "address": "MACDERMOTT PLACE,BELCONNEN,ACT,2617,AUSTRALIA",
+      "ownership": "ROADS ACT",
+      "maintained_by": "RM - CONCRETE",
+      "last_edited_date": "2019-12-02T12:49:50.000Z"
+    },
+    {
+      "the_geom": {
+        "type": "Point",
+        "coordinates": [
+          149.259736127632,
+          -35.432329715551
+        ]
+      },
+      "asset_type": "MINOR STRUCTURE",
+      "asset_sub_type": "BOAT RAMP",
+      "asset_id": "BORA9",
+      "asset_name": "GOOGONG FORESHORES - LAND BOAT RAMP",
+      "location": "GOOGONG FORESHORES - LAND",
+      "suburb": "GOOGONG (RURAL DISTRICT)",
+      "address": "GOOGONG (RURAL DISTRICT),2620,ACT,AUSTRALIA",
+      "ownership": "PARKS AND CONSERVATION SERVICE",
+      "maintained_by": "PARKS AND CONSERVATION SERVICE",
+      "last_edited_date": "2023-01-06T03:47:59.000Z"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+D10 MARGIN LENDING
+Title,Margin lending; Total,Margin lending; Total; Protected financing,Margin lending; Aggregate credit limit,Margin lending; Value of underlying security,Margin lending; Number of client accounts,Margin lending; Average number of margin calls per day,Margin lending; Number of loans where margin calls were made over the quarter
+Description,Margin lending; Total – For series breaks see Series breaks,Margin lending; Total; Protected financing – For series breaks see Series breaks,Margin lending; Aggregate credit limit – For series breaks see Series breaks,Margin lending; Value of underlying security – For series breaks see Series breaks,Margin lending; Number of client accounts – For series breaks see Series breaks,Margin lending; Average number of margin calls per day – For series breaks see Series breaks,Margin lending; Number of loans where margin calls were made over the quarter – For series breaks see Series breaks
+Frequency,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly
+Type,Original,Original,Original,Original,Original,Original,Original
+Units,$ million,$ million,$ million,$ million,'000,per 1 000 clients,Number
+
+
+Source,"APRA, RBA","APRA, RBA","APRA, RBA","APRA, RBA","APRA, RBA","APRA, RBA","APRA, RBA"
+Publication date,10-Dec-26,10-Dec-26,10-Dec-26,10-Dec-26,10-Dec-26,10-Dec-26,10-Dec-26
+Mnemonic,DMLMLT,DMLMLPF,DMLACL,DMLVUS,DMLNCA,DMLANMCC,DMLNLMC
+31/03/2026,14610,,31594,71077,74,,717
+30/06/2026,13619,,30938,66059,75,,656
+30/09/2026,13314,,30832,64425,72,,486

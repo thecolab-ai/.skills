@@ -1,0 +1,6 @@
+{"products":[{"id":10,"handle":"example-shirt","title":"Example Polo",
+"options":[{"name":"Size","position":1,"values":["04","04 Petite"]},{"name":"Colour","position":2,"values":["Blue"]}],
+"variants":[
+{"id":21,"product_id":10,"option1":"04","option2":"Blue","price":"25.00","available":true,"updated_at":"2025-02-01T10:00:00+13:00"},
+{"id":22,"product_id":10,"option1":"04 Petite","option2":"Blue","price":"26.00","available":false,"updated_at":"2025-02-01T10:00:00+13:00"}
+]}]}

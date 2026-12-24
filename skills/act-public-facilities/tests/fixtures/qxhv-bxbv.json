@@ -1,0 +1,54 @@
+[
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.069799655439,
+        -35.408412960819
+      ]
+    },
+    "objectid": "92",
+    "asset_type": "BARBECUE",
+    "asset_sub_type": "ELECTRIC",
+    "asset_id": "BBQ102",
+    "asset_name": "LAKE TUGGERANONG DISTRICT PARK ELECTRIC BARBECUE",
+    "location": "LAKE TUGGERANONG DISTRICT PARK",
+    "hotplate_combination": "DOUBLE HOTPLATE",
+    "hotplate_material": "STAINLESS STEEL",
+    "tap_at_bbq": "1",
+    "door_type": "STANDARD DOOR",
+    "suburb": "GREENWAY",
+    "address": "GREENWAY,ACT,2900,AUSTRALIA",
+    "ownership": "PLACE MANAGEMENT",
+    "maintained_by": "PM - PLANNING AND PROGRAMS",
+    "globalid": "66ed71f3-ff0d-4b5a-82ac-02ac6fc87aa7",
+    "operational_state": "ACTIVE",
+    "last_edited_date": "2019-10-10T11:07:19.000Z"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.070575474932,
+        -35.407207442686
+      ]
+    },
+    "objectid": "93",
+    "asset_type": "BARBECUE",
+    "asset_sub_type": "ELECTRIC",
+    "asset_id": "BBQ103",
+    "asset_name": "LAKE TUGGERANONG DISTRICT PARK ELECTRIC BARBECUE",
+    "location": "LAKE TUGGERANONG DISTRICT PARK",
+    "hotplate_combination": "DOUBLE HOTPLATE",
+    "hotplate_material": "STAINLESS STEEL",
+    "tap_at_bbq": "1",
+    "door_type": "STANDARD DOOR",
+    "suburb": "GREENWAY",
+    "address": "GREENWAY,ACT,2900,AUSTRALIA",
+    "ownership": "PLACE MANAGEMENT",
+    "maintained_by": "PM - PLANNING AND PROGRAMS",
+    "globalid": "a80fa864-7ddd-4a68-ad5e-3ff4f3ed264c",
+    "operational_state": "ACTIVE",
+    "last_edited_date": "2019-10-10T11:07:19.000Z"
+  }
+]

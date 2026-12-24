@@ -1,0 +1,41 @@
+{
+  "id": "de4w-gbt3",
+  "name": "List of Professionals",
+  "attribution": "ACT Government",
+  "licenseId": "CC_40_BY",
+  "rowsUpdatedAt": 1797966402,
+  "columns": [
+    {
+      "fieldName": "cola_licence_number",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "occupation",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "description",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "class_condition",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "expiry_date",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "class",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "endorsement",
+      "dataTypeName": "text"
+    },
+    {
+      "fieldName": "licence_status",
+      "dataTypeName": "text"
+    }
+  ]
+}

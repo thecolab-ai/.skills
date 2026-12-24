@@ -1,0 +1,24 @@
+<html>
+<link rel="canonical" href="https://www.smartmarine.co.nz/product/100/sample" />
+<span itemprop="sku">1000</span>
+<option v-for="item in product.options" v-bind:value="item" :key="item.id">{{item.name}}</option>
+<div id="store-availability-container" v-if="!product.package">
+<div class="row" v-for="b in selectedOption.branchAvailability" v-show="!b.name.includes('Warehouse')">
+<span>{{b.name}}</span>
+<span v-if="b.lowStock === true">Low Stock</span>
+<span v-else-if="b.inStock === true">In Stock</span>
+<span v-else>Out of Stock</span>
+</div></div>
+<script>
+var productData = {"id":100,"name":"Sample jacket","package":false,"n2DSProductCode":"1000","options":[
+ {"name":" Sml","branchAvailability":[
+   {"name":"Sample Bay","lowStock":false,"inStock":true},
+   {"name":"Sample Point","lowStock":true,"inStock":true},
+   {"name":"Warehouse","lowStock":false,"inStock":true}
+ ]},
+ {"name":" Med","branchAvailability":[
+   {"name":"Sample Bay","lowStock":false,"inStock":false},
+   {"name":"Sample Point","lowStock":false,"inStock":true}
+ ]}
+]};
+</script></html>

@@ -1,0 +1,16 @@
+A7 RESERVE BANK OF AUSTRALIA – DETECTED AUSTRALIAN COUNTERFEITS BY DENOMINATION
+Title,$5 counterfeits,$10 counterfeits,$20 counterfeits,$50 counterfeits,$100 counterfeits,All counterfeits,$5 counterfeits per million genuine banknotes,$10 counterfeits per million genuine banknotes,$20 counterfeits per million genuine banknotes,$50 counterfeits per million genuine banknotes,$100 counterfeits per million genuine banknotes,All counterfeits per million genuine banknotes
+Description,"$5 Australian counterfeits detected in Australia, by number","$10 Australian counterfeits detected in Australia, by number","$20 Australian counterfeits detected in Australia, by number","$50 Australian counterfeits detected in Australia, by number","$100 Australian counterfeits detected in Australia, by number","Total Australian counterfeits detected in Australia, by number","Annual $5 Australian counterfeits detected in Australia, by number, per million genuine $5 banknotes","Annual $10 Australian counterfeits detected in Australia, by number, per million genuine $10 banknotes","Annual $20 Australian counterfeits detected in Australia, by number, per million genuine $20 banknotes","Annual $50 Australian counterfeits detected in Australia, by number, per million genuine $50 banknotes","Annual $100 Australian counterfeits detected in Australia, by number, per million genuine $100 banknotes","Annual Australian counterfeits detected in Australia, by number, per million genuine banknotes"
+Frequency,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly,Quarterly
+Type,Original,Original,Original,Original,Original,Original,Original,Original,Original,Original,Original,Original
+Units,Number,Number,Number,Number,Number,Number,PPM,PPM,PPM,PPM,PPM,PPM
+
+
+Source,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA,RBA
+Publication date,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026,30-Sep-2026
+Series ID,CRBAC005B,CRBAC010B,CRBAC020B,CRBAC050B,CRBAC100B,CRBACTB,CRBAC005PPMB,CRBAC010PPMB,CRBAC020PPMB,CRBAC050PPMB,CRBAC100PPMB,CRBACTPPMB
+31-Mar-2003,3,17,19,1156,150,1345,0.4,0.9,1.2,20.0,12.5,10.5
+30-Jun-2003,14,19,48,976,166,1223,0.3,0.9,1.1,17.2,8.1,8.7
+30-Sep-2003,12,28,51,726,127,944,0.3,1.0,1.1,12.4,4.7,6.2
+31-Dec-2025,2,15,869,6050,5144,12080,0.0,0.1,7.2,14.7,27.0,14.5
+31-Mar-2026,3,9,932,9129,5504,15577,0.0,0.2,10.5,22.2,33.4,20.0

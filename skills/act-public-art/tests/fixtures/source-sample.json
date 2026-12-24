@@ -1,0 +1,105 @@
+[
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.141014761876,
+        -35.250415989593
+      ]
+    },
+    "asset_type": "ARTWORK",
+    "asset_sub_type": "PAINTING MURAL",
+    "asset_id": "ARTW1503",
+    "asset_name": "COWPER STREET PEDESTRIAN PARKLAND PAINTING MURAL",
+    "location": "COWPER STREET PEDESTRIAN PARKLAND",
+    "description": "9 X TEAR DROP MURALS JOIJNED BY WHITE LINE",
+    "material": "PAINT",
+    "suburb": "DICKSON",
+    "address": "COWPER STREET,DICKSON,2602,ACT,AUSTRALIA",
+    "last_edited_date": "2022-02-01T01:07:08.000Z",
+    "operational_state": "ACTIVE"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.030644068725,
+        -35.286310975771
+      ]
+    },
+    "asset_type": "ARTWORK",
+    "asset_sub_type": "SCULPTURE",
+    "asset_id": "ARTW1538",
+    "asset_name": "NAMARAG SCULPTURE",
+    "location": "NAMARAG",
+    "description": "PINK TAILED WORM LIZARD SCULPTURE",
+    "material": "CONCRETE",
+    "suburb": "WHITLAM",
+    "address": "WHITLAM,2615,ACT,AUSTRALIA",
+    "last_edited_date": "2022-11-24T00:03:32.000Z",
+    "operational_state": "ACTIVE"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.126310790163,
+        -35.150597484159
+      ]
+    },
+    "asset_type": "ARTWORK",
+    "asset_sub_type": "SCULPTURE",
+    "asset_id": "ARTW1677",
+    "asset_name": "ZUBRZYCKI CRESCENT PEDESTRIAN PARKLAND SCULPTURE",
+    "location": "ZUBRZYCKI CRESCENT PEDESTRIAN PARKLAND",
+    "description": "METAL FLOWER PODS FILLED WITH CONCRETES",
+    "material": "METAL",
+    "artist": "LUMP STUDIO",
+    "suburb": "JACKA",
+    "address": "JACKA,2914,ACT,AUSTRALIA",
+    "last_edited_date": "2024-09-20T07:43:43.000Z",
+    "operational_state": "ACTIVE"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.127129606068,
+        -35.150546268332
+      ]
+    },
+    "asset_type": "ARTWORK",
+    "asset_sub_type": "SCULPTURE",
+    "asset_id": "ARTW1678",
+    "asset_name": "ZUBRZYCKI CRESCENT PEDESTRIAN PARKLAND SCULPTURE",
+    "location": "ZUBRZYCKI CRESCENT PEDESTRIAN PARKLAND",
+    "description": "METAL FLOWER",
+    "material": "METAL",
+    "artist": "LUMP STUDIO",
+    "suburb": "JACKA",
+    "address": "JACKA,2914,ACT,AUSTRALIA",
+    "last_edited_date": "2024-09-20T07:43:43.000Z",
+    "operational_state": "ACTIVE"
+  },
+  {
+    "the_geom": {
+      "type": "Point",
+      "coordinates": [
+        149.039857996726,
+        -35.275486558935
+      ]
+    },
+    "asset_type": "ARTWORK",
+    "asset_sub_type": "SCULPTURE",
+    "asset_id": "ARTW1509",
+    "asset_name": "BLUE POLES PARK SCULPTURE",
+    "location": "BLUE POLES PARK",
+    "description": "DECORATIVE METAL POLES",
+    "material": "METAL",
+    "artist": "N/A",
+    "suburb": "WHITLAM",
+    "address": "KEITH BAIN CREST,WHITLAM,2615,ACT,AUSTRALIA",
+    "last_edited_date": "2022-09-01T07:40:56.000Z",
+    "operational_state": "ACTIVE"
+  }
+]

@@ -1,0 +1,4 @@
+{
+  "note": "Trimmed Civic Theatre show card layout with fictional show data and image paths.",
+  "card": "<article class=\"show-card relative\"><span class=\"show-card__flag absolute\">Sold out</span><div class=\"show-card__details flex\"><h3>Sample &amp; Company</h3><div class=\"show-card__metadata flex\"><span><img src=\"/example.svg\" alt=\"\">19–20 January 2027</span><span><img src=\"/example.svg\" alt=\"\">Sample Hall</span></div><span class=\"show-card__category mt-1\">Comedy</span></div><a href=\"/whats-on/example\">More info</a></article>"
+}

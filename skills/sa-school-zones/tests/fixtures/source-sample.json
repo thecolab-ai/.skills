@@ -1,0 +1,41 @@
+{
+  "features": [
+    {
+      "attributes": {
+        "objectid": 10,
+        "org_num": 768,
+        "school": "Adelaide High School",
+        "is_visible_fas": 1,
+        "schoolzone": "Y"
+      }
+    },
+    {
+      "attributes": {
+        "objectid": 45,
+        "org_num": 1919,
+        "school": "Adelaide Botanic High School",
+        "is_visible_fas": 1,
+        "schoolzone": "Y"
+      }
+    }
+  ],
+  "exceededTransferLimit": false,
+  "objectIdFieldName": "objectid",
+  "fields": [
+    {
+      "name": "objectid"
+    },
+    {
+      "name": "org_num"
+    },
+    {
+      "name": "school"
+    },
+    {
+      "name": "is_visible_fas"
+    },
+    {
+      "name": "schoolzone"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": 110,
+  "name": "Sample Box",
+  "slug": "sample-box",
+  "permalink": "https://theherdsman.com.au/shop/sample-box/",
+  "type": "variable",
+  "is_password_protected": false,
+  "is_in_stock": true,
+  "is_on_backorder": false,
+  "prices": {
+    "price": "1200",
+    "currency_code": "AUD",
+    "currency_minor_unit": 2,
+    "price_range": {"min_amount": "1200", "max_amount": "2225"}
+  },
+  "variations": [{"id": 111}, {"id": 112}]
+}

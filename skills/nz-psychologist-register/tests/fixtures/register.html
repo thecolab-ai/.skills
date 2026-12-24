@@ -1,0 +1,44 @@
+<html>
+<table id="PRTable" class="display table">
+<thead>
+<tr>
+<th class="all">Registration No</th>
+<th class="desktop">Surname</th>
+<th class="desktop">First Names</th>
+<th class="desktop">Status</th>
+<th class="none">APC Valid</th>
+<th class="none">Qualification(s)</th>
+<th class="none">Date of Registration</th>
+<th class="none">Scope(s) of Practice</th>
+<th class="none">Conditions on Scope(s) of Practice</th>
+<th class="none">Other Information</th>
+<th class="not-desktop">Name</th>
+</tr>
+</thead>
+</table>
+<script>
+var table = $('#PRTable').DataTable({
+    responsive: true,
+    data: [{"RegistrationNo": "00-00001", "Surname": "Sample", "FirstName": "Example", "RegistrationDate": "10/03/2022", "PractisingStatus": "Registered, current practising certificate", "CertStartDate": "01/04/2026", "CertExpiryDate": "31/03/2027", "Scope1": "Psychologist", "Scope1Conditions": "Synthetic<br>condition", "Scope2": "Clinical Psychologist", "Scope2Conditions": "", "Scope3": "", "Scope3Conditions": ""}, {"RegistrationNo": "00-00002", "Surname": "Sample", "FirstName": "Test", "RegistrationDate": "10/03/2022", "PractisingStatus": "Registered, but not practising", "CertStartDate": "01/04/2026", "CertExpiryDate": "01/01/2025", "Scope1": "Psychologist", "Scope1Conditions": "", "Scope2": "", "Scope2Conditions": "", "Scope3": "", "Scope3Conditions": ""}],
+    'columns': [
+        { 'data': 'CertStartDate',
+          'render': function(data, type, row) {
+              if (row.PractisingStatus == 'Registered, current practising certificate')
+              {
+              return row.CertStartDate + ' - ' + row.CertExpiryDate;
+              }
+              else {
+              return 'N/A';
+              }
+          }
+        },
+        { 'data': 'Conditions',
+          'render': function(data, type, row) {
+              if (row.Scope1Conditions || row.Scope2Conditions || row.Scope3Conditions) return 'Example';
+              return 'None';
+          }
+        }
+    ]
+});
+</script>
+</html>

@@ -1,0 +1,146 @@
+{
+  "view": {
+    "id": "j7ex-4d6a",
+    "columns": [
+      {
+        "fieldName": "the_geom"
+      },
+      {
+        "fieldName": "objectid"
+      },
+      {
+        "fieldName": "asset_type"
+      },
+      {
+        "fieldName": "asset_sub_type"
+      },
+      {
+        "fieldName": "asset_id",
+        "cachedContents": {
+          "null": "0",
+          "non_null": "20"
+        }
+      },
+      {
+        "fieldName": "asset_name"
+      },
+      {
+        "fieldName": "location"
+      },
+      {
+        "fieldName": "handrail_material"
+      },
+      {
+        "fieldName": "handrail"
+      },
+      {
+        "fieldName": "height"
+      },
+      {
+        "fieldName": "height_unit"
+      },
+      {
+        "fieldName": "width"
+      },
+      {
+        "fieldName": "width_unit"
+      },
+      {
+        "fieldName": "length"
+      },
+      {
+        "fieldName": "length_unit"
+      },
+      {
+        "fieldName": "suburb"
+      },
+      {
+        "fieldName": "address"
+      },
+      {
+        "fieldName": "ownership"
+      },
+      {
+        "fieldName": "maintained_by"
+      },
+      {
+        "fieldName": "globalid"
+      },
+      {
+        "fieldName": "last_edited_date"
+      }
+    ],
+    "rowsUpdatedAt": 1796692656
+  },
+  "rows": [
+    {
+      "the_geom": {
+        "type": "Point",
+        "coordinates": [
+          149.148698022723,
+          -35.311807122816
+        ]
+      },
+      "asset_type": "WATERWAY STRUCTURE",
+      "asset_sub_type": "WHARF",
+      "asset_id": "JETT14",
+      "asset_name": "LAKE BURLEY GRIFFIN HARBOUR WHARF",
+      "location": "LAKE BURLEY GRIFFIN HARBOUR",
+      "handrail_material": "METAL",
+      "handrail": "NO HANDRAIL",
+      "width": "3",
+      "width_unit": "Metre",
+      "length": "16",
+      "length_unit": "Metre",
+      "suburb": "KINGSTON",
+      "address": "HONEYSETT VIEW,KINGSTON,2604,ACT,AUSTRALIA",
+      "ownership": "ROADS ACT",
+      "maintained_by": "RM - BRIDGES",
+      "last_edited_date": "2025-11-02T21:28:37.000Z"
+    },
+    {
+      "the_geom": {
+        "type": "Point",
+        "coordinates": [
+          149.148864804542,
+          -35.3113506313
+        ]
+      },
+      "asset_type": "WATERWAY STRUCTURE",
+      "asset_sub_type": "PIER",
+      "asset_id": "JETT15",
+      "asset_name": "LAKE BURLEY GRIFFIN HARBOUR PIER",
+      "location": "LAKE BURLEY GRIFFIN HARBOUR",
+      "handrail_material": "METAL",
+      "handrail": "WITH HANDRAIL",
+      "width": "4",
+      "width_unit": "Metre",
+      "length": "15",
+      "length_unit": "Metre",
+      "suburb": "KINGSTON",
+      "address": "KINGSTON,2604,ACT,AUSTRALIA",
+      "ownership": "ROADS ACT",
+      "maintained_by": "RM - BRIDGES",
+      "last_edited_date": "2024-02-16T05:19:24.000Z"
+    },
+    {
+      "the_geom": {
+        "type": "Point",
+        "coordinates": [
+          149.01745519605,
+          -35.30275254206
+        ]
+      },
+      "asset_type": "WATERWAY STRUCTURE",
+      "asset_sub_type": "JETTY",
+      "asset_id": "JETT21",
+      "asset_name": "QUONG TART AVENUE PEDESTRIAN PARKLAND JETTY",
+      "location": "QUONG TART AVENUE PEDESTRIAN PARKLAND",
+      "suburb": "DENMAN PROSPECT",
+      "address": "QUONG TART AVENUE,DENMAN PROSPECT,2611,ACT,AUSTRALIA",
+      "ownership": "ROADS ACT",
+      "maintained_by": "RM - BRIDGES",
+      "last_edited_date": "2025-11-14T00:27:41.000Z"
+    }
+  ]
+}

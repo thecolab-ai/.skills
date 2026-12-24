@@ -1,0 +1,91 @@
+[
+  {
+    "serviceItemId": "c50545cc094c44e8b8b08ce985631260",
+    "objectIdField": "OBJECTID",
+    "editingInfo": {
+      "lastEditDate": 1797554120439,
+      "schemaLastEditDate": 1797554120439,
+      "dataLastEditDate": 1797554120439
+    },
+    "fields": [
+      {
+        "name": "OBJECTID"
+      },
+      {
+        "name": "Org_Name"
+      },
+      {
+        "name": "Address_Line_1"
+      },
+      {
+        "name": "Address_Line_2"
+      },
+      {
+        "name": "Locality"
+      },
+      {
+        "name": "State"
+      },
+      {
+        "name": "Postcode"
+      }
+    ],
+    "maxRecordCount": 2
+  },
+  {
+    "count": 4
+  },
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 303,
+          "Org_Name": "Chemist Warehouse Victoria Gardens Shopping Centre",
+          "Address_Line_1": "SP041 Victoria Gardens SC",
+          "Address_Line_2": "620 Victoria Street",
+          "Locality": "Richmond",
+          "State": "Victoria",
+          "Postcode": "3121"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 650,
+          "Org_Name": "Pavilion Pharmacy",
+          "Address_Line_1": "shop lg22, 580 George Street",
+          "Address_Line_2": null,
+          "Locality": "Sydney",
+          "State": "New South Wales",
+          "Postcode": "2000"
+        }
+      }
+    ],
+    "exceededTransferLimit": true
+  },
+  {
+    "features": [
+      {
+        "attributes": {
+          "OBJECTID": 1658,
+          "Org_Name": "Chemist Warehouse Darwin GPO",
+          "Address_Line_1": "48 Cavenagh Street",
+          "Address_Line_2": null,
+          "Locality": "Darwin City",
+          "State": "Northern Territory",
+          "Postcode": "0800"
+        }
+      },
+      {
+        "attributes": {
+          "OBJECTID": 1936,
+          "Org_Name": "Chemist Warehouse Darwin - Mitchell Street",
+          "Address_Line_1": "Tenancy 2 to 5, 59 Mitchell Street",
+          "Address_Line_2": null,
+          "Locality": "Darwin City",
+          "State": "Northern Territory",
+          "Postcode": "0800"
+        }
+      }
+    ]
+  }
+]
