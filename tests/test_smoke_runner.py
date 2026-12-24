@@ -59,9 +59,24 @@ metadata:
              mock.patch.object(run_smoke_tests.time, "sleep") as pause:
             self.assertEqual(run_smoke_tests.retry_rate_limited(others, 9), others)
             pause.assert_not_called()
-            self.assertEqual(run_smoke_tests.retry_rate_limited([limited, *others], 9), [again, *others])
+            self.assertEqual(run_smoke_tests.retry_rate_limited([limited, *others], 9), [*others, again])
         pause.assert_called_once_with(run_smoke_tests.RATE_LIMIT_PAUSE)
         run.assert_called_once_with(ROOT / "skills" / "shop", 9)
+
+    def test_stores_on_a_shared_platform_run_in_turn_with_a_gap(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for name, source in (("a", "URL = '/products.json'"), ("b", "URL = '/x'"), ("c", "# Shopify feed")):
+                path = Path(tmp) / name
+                (path / "scripts").mkdir(parents=True)
+                (path / "scripts/cli.py").write_text(source, encoding="utf-8")
+                paths.append(path)
+            self.assertEqual(run_smoke_tests.smoke_groups(paths), [[paths[0], paths[2]], [paths[1]]])
+            self.assertEqual(run_smoke_tests.smoke_groups(paths[1:2]), [[paths[1]]])
+        with mock.patch.object(run_smoke_tests, "run_in_lane", side_effect=lambda path, _: {"skill": path.name}), \
+             mock.patch.object(run_smoke_tests.time, "sleep") as pause:
+            self.assertEqual(run_smoke_tests.run_group(paths, 9), [{"skill": n} for n in "abc"])
+        self.assertEqual(pause.call_count, 2)
 
     def test_network_error_cannot_mask_a_fixture_parser_failure(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

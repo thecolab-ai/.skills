@@ -19,7 +19,13 @@ if __name__ == "__main__":
     check_fixture()
     print("[PASS] fixture: local dates, sessions and badges")
     try:
-        data = cli.lookup("today")
+        try:
+            data = cli.lookup("today")
+        except ValueError as exc:
+            # Late in the evening today's tab holds only a picture. Tomorrow's shows the page still reads.
+            if "no dated programme" not in str(exc):
+                raise
+            data = cli.lookup("tomorrow")
     except cli.nzfetch.FetchError as exc:
         print("[SKIP] network error:", exc)
     except ValueError as exc:

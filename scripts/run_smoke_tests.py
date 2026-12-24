@@ -280,9 +280,33 @@ def run_in_lane(skill_dir: Path, timeout: int) -> dict[str, object]:
     return run_one(skill_dir, timeout)
 
 
-# Stores on one shared platform count requests from this address together, so probing many
-# at once limits them all. One quiet, serial second try reaches them.
-RATE_LIMIT_PAUSE = 60
+# Shopify counts requests from one address across all its stores, so probing many at once
+# limits them all. They share one spaced lane, and any still limited get a later second try.
+SHARED_STORE = re.compile(r"/products\.json|/search/suggest\.json|shopify", re.I)
+STORE_GAP = 5
+RATE_LIMIT_PAUSE = 120
+
+
+def uses_shared_store(skill_dir: Path) -> bool:
+    try:
+        return bool(SHARED_STORE.search((skill_dir / "scripts" / "cli.py").read_text(encoding="utf-8")))
+    except (OSError, UnicodeDecodeError):
+        return False
+
+
+def smoke_groups(skill_dirs: list[Path]) -> list[list[Path]]:
+    """Skills that may run at the same time, apart from the stores, which run in turn."""
+    stores = [path for path in skill_dirs if uses_shared_store(path)]
+    return [group for group in (stores, *([path] for path in skill_dirs if path not in stores)) if group]
+
+
+def run_group(skill_dirs: list[Path], timeout: int, gap: float = STORE_GAP) -> list[dict[str, object]]:
+    results = []
+    for position, path in enumerate(skill_dirs):
+        if position:
+            time.sleep(gap)
+        results.append(run_in_lane(path, timeout))
+    return results
 
 
 def was_rate_limited(result: dict[str, object]) -> bool:
@@ -295,10 +319,12 @@ def retry_rate_limited(
     results: list[dict[str, object]], timeout: int, pause: float = RATE_LIMIT_PAUSE
 ) -> list[dict[str, object]]:
     """Probe each rate-limited skill once more, one at a time. The second outcome stands."""
-    if any(map(was_rate_limited, results)):
-        time.sleep(pause)
-    return [run_in_lane(REPO_ROOT / "skills" / str(result["skill"]), timeout)
-            if was_rate_limited(result) else result for result in results]
+    limited = [result for result in results if was_rate_limited(result)]
+    if not limited:
+        return results
+    time.sleep(pause)
+    again = run_group([REPO_ROOT / "skills" / str(result["skill"]) for result in limited], timeout)
+    return [result for result in results if result not in limited] + again
 
 
 def smoke_command(path: Path) -> list[str]:
@@ -546,9 +572,8 @@ def main() -> int:
     with ThreadPoolExecutor(
         max_workers=min(max(1, args.jobs), max(1, len(skill_dirs)))
     ) as executor:
-        results = list(
-            executor.map(lambda path: run_in_lane(path, args.timeout), skill_dirs)
-        )
+        groups = executor.map(lambda group: run_group(group, args.timeout), smoke_groups(skill_dirs))
+        results = [result for group in groups for result in group]
     results = retry_rate_limited(results, args.timeout)
     results.sort(key=lambda result: str(result["skill"]))
     write_summary(results)

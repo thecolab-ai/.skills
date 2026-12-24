@@ -48,6 +48,18 @@ def check_fixtures():
         for extra in (("unknown",), ("--on", "2026-12-24", "Tiny Doors"), ("--on", "2027-04-02", "Precious"),
                       ("--venue", "missing")):
             assert "partial" in run("search", *extra, expected=2)["error"]["message"]
+        custom = info["metas"]["custom"]
+        none = {**info, "metas": {"default": {**info["metas"]["default"], "records_count": 0}, "custom": custom}}
+        fetch.side_effect = [none, []]
+        empty = run(*args)
+        assert empty["results"] == [] and "any are on is unknown" in empty["meta"]["scope"]
+        fetch.side_effect = [none, []]
+        with redirect_stdout(io.StringIO()) as shown:
+            assert cli.main(args) == 0
+        assert "No events listed" in shown.getvalue()
+        for pair in ([none, rows], [{**none, "error": "Service unavailable"}, []]):
+            fetch.side_effect = pair
+            run(*args, expected=6)
         fetch.side_effect = AssertionError("invalid input should not use the network")
         for extra in ((), ("--on", "2026-02-29"), ("--on", ""), ("--venue", " "), ("x", "--limit", "0")):
             run("search", *extra, expected=2)
