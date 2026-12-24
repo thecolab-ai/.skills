@@ -48,7 +48,8 @@ def check_fixtures():
                      ("</html>", '<a rel="next"></a></html>')):
         assert old in PAGE
         check(6, page=PAGE.replace(old, new))
-    assert "home connection" in check(6, page="")["message"]
+    assert "no response body" in check(5, page="")["message"]
+    check(6, page=" \n")
     check(4, page=cli.nzfetch.Blocked("challenge"))
     check(5, page=cli.nzfetch.FetchError("unavailable"))
     assert check(4, page=cli.nzfetch.RateLimited("429", retry_after="15"))["retry_after"] == "15"

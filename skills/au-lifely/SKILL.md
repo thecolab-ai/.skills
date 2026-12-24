@@ -51,8 +51,9 @@ match both the public selector and product feed. Delivery costs are unknown.
 
 Both commands support `--json`. Meta includes source URL, UTC retrieval time,
 returned count, total and completeness. Product latest_data is null because updated_at can reflect retrieval. The price and stock change dates are unknown.
-Search has no source date. Exit 2 covers no suggestions, invalid input and
-unknown handles, 4 blocked or limited, 5 network failure, 6 changed data.
+Search has no source date. A verified empty suggestion list exits 0.
+Exit 2 covers invalid input and unknown handles, 4 blocked or limited,
+5 network failure or redirection to the New Zealand store, and 6 changed data.
 
 [Lifely terms](https://lifely.com.au/pages/terms-of-service) prohibit
 unauthorised scraping or collection of personal information, interference

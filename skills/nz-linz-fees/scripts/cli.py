@@ -84,8 +84,6 @@ def decode_table(key, title, table):
 
 
 def parse(page):
-    if not page.strip():
-        raise ValueError("Empty response from LINZ. Some cloud servers are refused. Try a home connection.")
     if ("</html>" not in page or "\ufffd" in page or ">Survey and title fees</h1>" not in page
             or "<p>All fees are GST inclusive.</p>" not in page or page.count("<table") != len(SCHEMA)
             or re.search(r'rel=["\x27]next|[?&]page=', page, re.I)):
@@ -119,6 +117,8 @@ def run(argv):
         if args.query is not None and not term:
             raise Invalid("Enter a non-empty phrase.")
         page = nzfetch.fetch_text(URL, allowed_hosts={"www.linz.govt.nz"}, timeout=15, max_bytes=500_000)
+        if not page:
+            raise nzfetch.FetchError("LINZ survey and title fees are unavailable. The server returned no response body.")
         date, rows, notes = parse(page)
         selected = [r for r in rows if term in plain(r["product"]) or term in plain((r["description"] or ""))]
         meta = provenance(URL, OWNER, licence=LICENCE, latest_data=date)

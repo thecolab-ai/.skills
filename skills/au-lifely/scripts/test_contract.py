@@ -4,6 +4,7 @@ import json
 import sys
 from pathlib import Path
 from unittest.mock import patch
+from urllib.parse import urlunsplit
 
 import cli
 from smoke_test import SAMPLE, PAGE, PRODUCT, SEARCH, fixture_checks, run
@@ -92,6 +93,14 @@ def hostile_checks():
         assert run(PRODUCT)[0] == 4
         product.side_effect = cli.nzfetch.FetchError("timeout")
         assert run(PRODUCT)[0] == 5
+        redirected = cli.nzfetch.FetchError("Outbound host refused")
+        redirected.refused_redirect = urlunsplit(("https", "lifelyhome.co.nz", f"/products/{PRODUCT[1]}", "", ""))
+        product.side_effect = redirected
+        code, doc = run(PRODUCT)
+        assert code == 5 and "New Zealand site" in doc["error"]["message"]
+        assert product.call_args.kwargs["allowed_hosts"] == {cli.HOST}
+        redirected.refused_redirect = "https://example.invalid/"
+        assert run(PRODUCT)[0] == 6
         product.side_effect = cli.nzfetch.UnexpectedReply("HTTP 404")
         product.side_effect.status = 404
         assert run(PRODUCT)[0] == 2

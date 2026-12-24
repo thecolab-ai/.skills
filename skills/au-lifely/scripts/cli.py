@@ -7,7 +7,7 @@ import re
 import sys
 from datetime import datetime
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from provenance import error_envelope, provenance, result_envelope
 
@@ -183,8 +183,14 @@ def main(argv):
         code, message = 2, str(exc)
     except nzfetch.FetchError as exc:
         retry = exc.retry_after
+        redirect = urlsplit(exc.refused_redirect or "")
         if isinstance(exc, nzfetch.Blocked):
             code, message = 4, f"network error: blocked: {exc}"
+        elif redirect.scheme == "https" and redirect.netloc == "lifelyhome.co.nz":
+            code, message = 5, ("Lifely's Australian storefront is unavailable from this connection. "
+                                "The store redirected to its New Zealand site.")
+        elif exc.refused_redirect:
+            code, message = 6, f"Unexpected storefront redirect: {exc}"
         elif exc.status == 404 and args.command == "product" and not exc.limited:
             code, message = 2, "Product handle not found (HTTP 404)"
         elif isinstance(exc, (nzfetch.UnexpectedReply, nzfetch.ResponseTooLarge)):

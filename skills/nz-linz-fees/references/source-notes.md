@@ -18,6 +18,7 @@ manual fee into that cell. Refresh the fixture and checks if rows change.
 The fixture extracts the tables, notes and update date under CC BY 4.0.
 Source and credit as in SKILL.md. scripts/test_contract.py runs offline,
 scripts/smoke_test.py reads the live schedule. Exit 2 invalid or unmatched
-query, 4 blocked, 5 unavailable, 6 changed or incomplete schedule.
+query, 4 blocked, 5 unavailable or no response body, 6 changed or incomplete
+schedule.
 
 LINZ robots.txt excludes /search/, which this lookup avoids.

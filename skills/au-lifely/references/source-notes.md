@@ -14,6 +14,8 @@ caching. Match IDs in the selector, stock label containers and feed. A
 generic available flag can include pre-orders. Do not use it as inventory.
 Use the store's AUD amount and leave latest_data null. The updated_at
 field can change on retrieval. Stock refresh frequency is undocumented.
+The store can redirect regional connections to its New Zealand storefront.
+An Australian lookup exits 5 when that redirect is reported.
 
 The fixtures reduce the Snuggle Sofa Bed product to two factual variants.
 See https://lifely.com.au/pages/terms-of-service sections 14 and 15.
