@@ -117,8 +117,8 @@ def parse(feed, area, now):
             if ids[field(event, "EventId")] != 1:
                 raise ValueError("Duplicate outage")
             stamp = update_time(field(event, "LastUpdatedTime"))
-            if not timedelta(0) <= now - stamp <= timedelta(minutes=20):
-                raise ValueError("Stale or future LastUpdatedTime")
+            if stamp > now:
+                raise ValueError("Future LastUpdatedTime")
             if field(event, "Status") == "Cancelled":
                 continue
             if event["Type"] not in ("Planned", "Unplanned"):
@@ -139,7 +139,7 @@ def parse(feed, area, now):
                 stamps.append(stamp)
                 groups.append(dict(group, event_updated_at=stamp.isoformat()))
     if not groups:
-        raise ValueError("No verifiable fresh outage groups. Supply unknown.")
+        raise ValueError("No verifiable outage groups. Supply unknown.")
     selected = [g for g in groups if not area or any(
         (plain(area) == plain(a["suburb"]) or area == a["postcode"]) for a in g["areas"])]
     if not selected and skipped:
@@ -170,7 +170,8 @@ def main(argv=None):
             raise InputError("Area cannot be blank")
         feed = nzfetch.fetch_json(URL, timeout=10, max_bytes=2_000_000,
                                   allowed_hosts={"poweroutages.jemena.com.au"})
-        stamp, rows, total, skipped = parse(feed, area, datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        stamp, rows, total, skipped = parse(feed, area, now)
     except InputError as exc:
         return fail(2, str(exc))
     except nzfetch.Blocked as exc:
@@ -186,17 +187,19 @@ def main(argv=None):
     meta.update(total_groups=total, returned=len(rows), paging_complete=True, notice=NOTICE,
                 event_timezone="Australia/Melbourne", partial=bool(skipped),
                 skipped=skipped, skipped_count=len(skipped))
+    if any(now - datetime.fromisoformat(r["event_updated_at"]) > timedelta(minutes=20) for r in rows):
+        meta["notice"] += " Stale map updates over 20 minutes old. Current status unknown."
     if args.json:
         print(json.dumps(result_envelope(rows, meta), ensure_ascii=False))
     else:
-        print(f"{LICENCE}\n{NOTICE}")
-        print(f"Latest visible event update {stamp.isoformat()}. Showing {len(rows)}/{total} groups in one response.")
+        print(f"{LICENCE}\n{meta['notice']}")
+        print(f"Latest visible map update {stamp.isoformat()}. Showing {len(rows)}/{total} groups in one response.")
         if skipped:
             print("Partial. Skipped", len(skipped), skipped)
         for r in rows:
             areas = ", ".join(f"{a['suburb']} {a['postcode']}" for a in r["areas"])
             print(f"{r['outage_type']} | {areas} | {r['impacted_customers']} customers | start {r['start'] or 'unknown'}")
-            print("  Event updated", r["event_updated_at"])
+            print("  Map update", r["event_updated_at"])
             if r["restored_at"]:
                 print(f"  Restored {r['restored_at']}")
             else:

@@ -28,6 +28,16 @@ def checks():
     for args in (["unknown"], ["cuba", "--date", "2026-12-23"], ["cuba", "--date", "2026-12-25"],
                  ["cuba", "--film", "  "], ["cuba", "--film", "none"], ["cuba", "--date", "bad"]):
         invoke(SAMPLE, 2, *args)
+    previous = ('<div class="schedule-date-heading day" data-ts="1797937200" data-index="0" > '
+                '<div class="schedule-weekday-label"> Wed </div> '
+                '<div class="schedule-daydate-label"> 23 </div> '
+                '<div class="schedule-monthdate-label"> Dec </div> </div>')
+    old = SAMPLE.replace('data-index="0"', 'data-index="1"')
+    old = old.replace('<div class="schedule-date-heading ', previous + '<div class="schedule-date-heading ')
+    extra = '<div class="schedule-day prev" id="prev" data-ts="1797937200" data-index="0"></div>'
+    old = old.replace('<div class="schedule-day ', extra + '<div class="schedule-day ')
+    rollover = invoke(old, 0, "cuba")
+    assert "Stale" in rollover["meta"]["warning"] and rollover["results"] == invoke(SAMPLE, 0, "cuba")["results"]
     invoke("", 6, "cuba")
     invoke(SAMPLE, 6, "petone")
     invoke(SAMPLE, 0, "cuba", "--date", "2026-12-24", "--film", "EXAMPLE")

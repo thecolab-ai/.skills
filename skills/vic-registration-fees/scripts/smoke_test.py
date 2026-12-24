@@ -47,7 +47,7 @@ def exercise_fixtures():
     assert run(0, "goods")["results"][2]["annual_aud"] == "199.90"
     assert run(0, "trailer")["results"] == [dict(zone=None, annual_aud="33.70", tac_included=False)]
     run(2, "unknown")
-    for bad in ("", source[:-10], source.replace("210.30", "100.00", 1), source.replace("2026", "2020"),
+    for bad in ("", source[:-10], source.replace("210.30", "100.00", 1),
                 source.replace("Metropolitan", "Other"), source.replace("210.30", "210.3"), source + source):
         run(6, data=bad)
     run(4, error=cli.nzfetch.Blocked("403"))

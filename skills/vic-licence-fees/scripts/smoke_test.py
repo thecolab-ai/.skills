@@ -56,7 +56,7 @@ def exercise_fixtures():
     assert data["results"][7]["amount"] == "$11.10" and data["results"][-1]["amount"] == "$42.30"
     run(2, "unknown")
     run(5, "full", error=cli.nzfetch.FetchError("timeout"))
-    for bad in ("", source[:-10], source.replace("11.10", "15.00", 1), source.replace("2026", "2020"),
+    for bad in ("", source[:-10], source.replace("11.10", "15.00", 1),
                 source.replace("Amount", "Amount due"), source.replace("11.10", ""), source + source,
                 source.replace("rowspan", "other"), source.replace("</html>", '<a rel="next"></a></html>')):
         run(6, data=bad)

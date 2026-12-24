@@ -55,7 +55,7 @@ def fixtures():
     offset = dict(local, LastUpdatedTime="2026-12-23T20:27:32+11:00")
     assert run(0, feed=[utc, offset])["meta"]["latest_data"] == mixed["meta"]["latest_data"]
     assert cli.update_time("2026-05-01T10:00:00").isoformat() == "2026-05-01T00:00:00+00:00"
-    for stamp in ("2026-12-23T20:27:32+10:60", "2026-12-23T08:00:00Z", "2026-12-23T20:31:01", "2026-04-05T02:05:00",
+    for stamp in ("2026-12-23T20:27:32+10:60", "2026-12-23T20:31:01", "2026-04-05T02:05:00",
                   "2026-10-04T02:25:00", "2026-12-23", "bad"):
         invalid = dict(local, LastUpdatedTime=stamp)
         run(6, feed=[invalid])
@@ -77,8 +77,9 @@ def fixtures():
                    {"RestorationTime": "2026-12-22T13:00:00", "StartTime": "2026-12-22T09:00:00"}):
         hidden = {**event, "EventId": "hidden", "History": [], **change}
         assert run(0, feed=FEED + [hidden])["results"] == [a, b]
-    for change in ({"LastUpdatedTime": "2026-12-23T08:00:00Z"}, {"History": {}}):
-        run(6, feed=[{**event, **change}])
+    old = run(0, feed=[dict(event, LastUpdatedTime="2026-12-23T08:00:00Z")])
+    assert "Stale" in old["meta"]["notice"] and old["meta"]["returned"] == 2
+    run(6, feed=[dict(event, History={})])
     for change in ({"ImpactedSuburbs": []}, {"ImpactedCustomers": -1}, {"EstimatedRestorationTime": "unknown"}):
         run(6, feed=[{**event, **change, "History": []}])
         partial = run(0, feed=[{**event, **change}])

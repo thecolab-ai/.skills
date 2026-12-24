@@ -85,13 +85,13 @@ def parse_record(row, forecasts, now):
     start, end = interval(row)
     result = dict(since=row["since"], until=row["until"])
     if forecasts:
-        if not start <= now < end or end - start > timedelta(hours=25):
-            raise ValueError("Forecast outside current period")
+        if start > now or end - start > timedelta(hours=25):
+            raise ValueError("Future or invalid forecast interval")
         result.update(region=text(row, "regionName"), forecast=text(row, "forecast"))
         issues = ["Forecast unavailable"] if result["forecast"] == "No data" else []
     else:
-        if end - start != timedelta(hours=1) or not timedelta(0) <= now-end <= timedelta(hours=3):
-            raise ValueError("Stale, future or invalid site interval")
+        if end - start != timedelta(hours=1) or end > now:
+            raise ValueError("Future or invalid site interval")
         result.update(site=text(row, "siteName"), site_type=text(row, "siteType"),
                       id=text(row, "id"), region=text(row, "region"),
                       category=text(row, "healthAdvice"), measurements=[])
@@ -109,6 +109,10 @@ def parse_record(row, forecasts, now):
                 issues.append(f"{key} skipped ({exc})")
         if not result["measurements"]:
             raise ValueError("No verifiable measurements")
+    if forecasts and end <= now:
+        issues.append("Expired forecast. Current forecast unknown.")
+    if not forecasts and now - end > timedelta(hours=3):
+        issues.append("Stale observations over three hours old. Current conditions unknown.")
     result["issues"] = issues
     return result
 

@@ -76,8 +76,8 @@ def parse(page, kind, now):
         component, = json.loads(html.unescape(encoded)).values()
         stamp = component["repo:modifyDate"]
         modified = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        if not 0 <= (now - modified).days <= 400:
-            raise ValueError("stale or future-dated fee block")
+        if modified > now:
+            raise ValueError("future-dated fee block")
         body = component["xdm:text"]
         if not clean(section).startswith(clean(body)) or clean(section).count("Annual registration fee") != 1:
             raise ValueError("visible and embedded fees disagree")
@@ -87,16 +87,19 @@ def parse(page, kind, now):
 
 def lookup(kind):
     page = nzfetch.fetch_text(SOURCE, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
-    stamp, rows = parse(page, kind, datetime.now(timezone.utc))
+    now = datetime.now(timezone.utc)
+    stamp, rows = parse(page, kind, now)
     meta = provenance(SOURCE, OWNER, licence=LICENCE, latest_data=stamp)
     meta.update(vehicle=GROUPS[kind], period_months=12, total=len(rows), paging_complete=True,
                 warning=NOTE, effective_date=None)
+    if (now - datetime.fromisoformat(stamp.replace("Z", "+00:00"))).days > 400:
+        meta["warning"] += " Stale fee block. Current charges unknown."
     return result_envelope(rows, meta)
 
 
 def display(result):
     meta = result["meta"]
-    print(meta["vehicle"], "| all", meta["total"], "rows |", NOTE)
+    print(meta["vehicle"], "| all", meta["total"], "rows |", meta["warning"])
     for row in result["results"]:
         print(row["zone"] or "No zone split", "| AUD", row["annual_aud"],
               "| TAC included" if row["tac_included"] else "| no TAC charge")

@@ -11,6 +11,6 @@
 All three annual groups appear on one public page. Compare the visible
 amounts against the matching text component in each accordion.
 The component's repo:modifyDate is the edit timestamp used as latest_data.
-Fail on missing dates, edits over 400 days old, mismatched amounts or
+Warn on edits over 400 days old. Fail on missing dates, mismatched amounts or
 changed groups. Ignore the quote tool and payment links. The offline
 sample uses invented amounts in the observed structure.

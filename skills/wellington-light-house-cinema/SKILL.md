@@ -49,7 +49,7 @@ A time may appear without a booking link. Neither format confirms availability. 
 change or be incomplete. Excludes later weeks, other venues, ticket or seat
 availability, prices and bookings. No matches or a blank day is an error,
 never evidence of closure or a sellout. Invalid inputs and no matches exit
-2, blocked or rate limited 4, network failures 5 and changed or stale grids 6.
+2, blocked or rate limited 4, network failures 5 and changed grids or missing current dates 6.
 
 [Light House Cinema terms of use](https://www.lighthousecinema.co.nz/policy-pages/terms-of-use)
 require express written permission to reproduce published material and warn

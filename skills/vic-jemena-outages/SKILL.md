@@ -42,11 +42,11 @@ four-digit postcode. The default returns all matching map groups.
 - Report each group separately with its listed suburbs and customer count.
   Restored groups can appear alongside a continuing interruption in the
   same suburbs. Counts can overlap. Do not sum or infer individual supply.
-- Quote each event update (`event_updated_at`) and retrieval time in UTC.
-  `meta.latest_data` is the newest verified visible event update across
+- Quote each map update (`event_updated_at`) and retrieval time in UTC.
+  `meta.latest_data` is the newest verified visible map update across
   the map. Report any partial flag and skipped event or group positions.
-  Updates without offsets are interpreted as Melbourne local time. Each
-  event must be no more than 20 minutes old by its update timestamp.
+  Updates without offsets are interpreted as Melbourne local time. Report
+  updates over 20 minutes old as historical only.
   The event times have no source offset. Interpret them as Melbourne
   local time with daylight saving. Distinguish reported restoration from
   estimates. When `estimate_source` is `PlannedEndTime`, quote the time

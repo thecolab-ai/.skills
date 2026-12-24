@@ -32,13 +32,15 @@ def main():
     report = audit_skill(ROOT)
     assert report["ok"], report
     fixtures()
+    with patch.object(Clock, "now", return_value=datetime(2028, 1, 1)):
+        assert "Stale" in check(0)["meta"]["notice"]
     by_club = check(0, "--club", "swan districts", "--competition", "WAFLW")
     assert by_club["meta"]["returned"] == 1 and by_club["results"][0]["bye"]
     assert by_club["meta"]["paging_complete"] and by_club["meta"]["total"] == 3
     for args in (("--club", "Perth"), ("--club", " "), ("--competition", "other"), ("--page", "2")):
         check(2, *args)
     for old, new in (("</html>", ""), ("<html>", '<a rel="next">'), ("<tr>", "<th>"),
-                     ('"2027"', '"2020"'), ('"matches"', '"missing"'), ("start_datetime", "other")):
+                     ('"2027"', '"2030"'), ('"matches"', '"missing"'), ("start_datetime", "other")):
         check(6, page=PAGE.replace(old, new))
     for old, new in (("11:15:00", "26:15:00"), ('"home": 21', '"home": -1'),
                      ("West Perth", ""), ("2027-03-25", "2024-03-25")):

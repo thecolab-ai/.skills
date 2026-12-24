@@ -14,7 +14,7 @@ filtering. Keep printed station labels including incomplete names. Two
 rows can have the same label and different readings. No station IDs appear.
 
 The local date check uses Australia/Hobart with daylight saving. Reject a
-report for today before 9am, and reject yesterday from noon onwards. Noon
+report for today before 9am, and warn on yesterday from noon onwards or on earlier tables. Noon
 is a local cutoff allowing two hours after the usual update. There is no
 separate issue timestamp. Retrieving the report does not verify each sensor.
 

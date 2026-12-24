@@ -13,11 +13,11 @@ top-level event or History group. Historical groups use the area properties
 startTime, restoreTime and customersOff where present. Keep the published
 event time strings, with a UTC event_updated_at for each group. Exclude
 entries without marker locations and never output coordinates, streets
-or internal IDs. LastUpdatedTime varies by event. Use its explicit
+or internal IDs. LastUpdatedTime may be shared across the map. It cannot date individual changes. Use its explicit
 offset or Z where present. Offset-free updates align with Melbourne
 restoration times. Interpreting them as local is an assumption. Check
 each independently against retrieval time, rejecting future updates and
-updates older than 20 minutes. The threshold is a local check. Report
+warning on updates older than 20 minutes. The threshold is a local check. Report
 the latest visible update before suburb filtering.
 
 total_groups counts eligible map groups before filtering. returned counts

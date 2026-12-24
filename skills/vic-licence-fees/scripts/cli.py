@@ -119,7 +119,7 @@ def parse(page, kind, now):
         if "<table" in body or "$" in body:
             stamp = component["repo:modifyDate"]
             modified = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-            require(0 <= (now - modified).days <= 400)
+            require(modified <= now)
             stamps.append(stamp)
         notes.append(clean(re.sub(TABLE, " ", body, flags=re.S)))
     require(len(tables) == 3 and [clean(t) for t in tables] == [clean(t) for t in re.findall(TABLE, page, re.S)])
@@ -145,16 +145,19 @@ def parse(page, kind, now):
 def lookup(kind):
     url = URLS[kind]
     page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=1_000_000)
-    stamps, notes, rows = parse(page, kind, datetime.now(timezone.utc))
+    now = datetime.now(timezone.utc)
+    stamps, notes, rows = parse(page, kind, now)
     meta = provenance(url, OWNER, licence=LICENCE, latest_data=max(stamps))
     meta.update(total=len(rows), paging_complete=True, warning=NOTE, effective_date=None, currency="AUD",
                 conditions=notes, fee_block_edits=stamps)
+    if (now - datetime.fromisoformat(min(stamps).replace("Z", "+00:00"))).days > 400:
+        meta["warning"] += " Stale fee block. Current charges unknown."
     return result_envelope(rows, meta)
 
 
 def display(result):
     m = result["meta"]
-    print(OWNER, "| all", m["total"], "rows |", NOTE)
+    print(OWNER, "| all", m["total"], "rows |", m["warning"])
     for r in result["results"]:
         print(r["section"], r["item"], r["requirement"] or "—", r["amount"], sep=" | ")
     print(*m["conditions"], LICENCE, sep="\n")

@@ -19,4 +19,7 @@ def main():
 
 
 if __name__ == "__main__":
+    from smoke_test import cli, fixture, patch
+    with patch.object(cli.nzfetch, "fetch_text", return_value=fixture().replace("2026", "2020")):
+        assert "Stale" in cli.lookup("passenger")["meta"]["warning"]
     raise SystemExit(main())

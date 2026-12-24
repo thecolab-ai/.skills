@@ -21,10 +21,12 @@ def tests():
         partial = fixture(cmd, samples={cmd: [dict(SAMPLES[cmd][0], since=""), *SAMPLES[cmd][1:]]})
         assert partial["meta"]["partial"] and partial["meta"]["skipped_count"] == 1
         assert len(partial["results"]) == len(SAMPLES[cmd])-1
-    old = dict(SAMPLES["sites"][0], since="2026-12-22T12:00:00Z", until="2026-12-22T13:00:00Z")
-    assert fixture("sites", samples={"sites": [old]})["error"]["code"] == 6
+    from smoke_test import NOW
+    with patch("smoke_test.NOW", NOW + cli.timedelta(days=1)):
+        old = fixture("sites")
+        assert old["meta"]["partial"] and "Stale" in old["results"][0]["issues"][-1]
     expired = dict(SAMPLES["forecasts"][0], until="2026-12-23T14:00:00Z")
-    assert fixture("forecasts", samples={"forecasts": [expired]})["error"]["code"] == 6
+    assert "Expired" in fixture("forecasts", samples={"forecasts": [expired]})["results"][0]["issues"][-1]
     samples = deepcopy(SAMPLES)
     reading = samples["sites"][0]["parameters"]["Particles|1HR_AV"][0]
     reading.update(averageValue="0", healthAdvice="No data")

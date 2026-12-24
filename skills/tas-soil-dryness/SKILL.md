@@ -44,8 +44,8 @@ python3 scripts/cli.py --station Launceston --json
   Factor is unitless. Include the label, observation date, source URL, credit
   and UTC retrieval time. The bulletin says 9am. The skill assumes Hobart
   local time (AEST or AEDT).
-- TFS expects an update around 10am daily. Before noon yesterday's table
-  may still be returned. Always flag previous_day results. Future, older,
+- TFS expects an update around 10am daily. Flag yesterday’s table and report
+  stale warnings for overdue observations. Future,
   malformed or incomplete tables and unknown names fail.
 - Totals count station rows on one page. No pagination or unique station
   count is implied. See [source notes](references/source-notes.md).

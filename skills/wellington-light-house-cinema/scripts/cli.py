@@ -51,14 +51,17 @@ def headings(page, today):
     if not labels or len(labels) != page.count('<div class="schedule-date-heading '):
         raise ValueError("Missing or incomplete calendar")
     dates = []
+    anchor = local(labels[0][0]).date() - timedelta(days=int(labels[0][1]))
+    if anchor > today:
+        raise ValueError("Future schedule date")
     for stamp, index, weekday, number, month in labels:
         dt = local(stamp)
         if (dt.strftime("%a %d %b %H:%M:%S") != f"{weekday} {number} {month} 00:00:00"
-                or dt.date() != today + timedelta(days=int(index))
+                or dt.date() != anchor + timedelta(days=int(index))
                 or (dates and int(index) != int(dates[-1][1]) + 1)):
             raise ValueError("Stale schedule or inconsistent date labels")
         dates.append((stamp, index))
-    if "0" not in dict(dates).values():
+    if "0" not in dict(dates).values() or not any(local(ts).date() == today for ts, _ in dates):
         raise ValueError("Today's heading missing")
     return dates
 
@@ -113,6 +116,8 @@ def parse(page, url, venue, day, query, today):
         raise ValueError("Missing or duplicate sessions or inconsistent grid markers")
     skipped = counts.pop() - len(rows)
     warning = NOTICE
+    if local(next(ts for ts, index in dates if index == "0")).date() < today:
+        warning += " Stale calendar heading. Sessions matched by published date."
     if skipped:
         warning += f" Skipped {skipped} unreadable sessions across the grid. Results may be partial."
     daily = [r for r in rows if r["start"][:10] == day.isoformat()]
@@ -149,7 +154,7 @@ def main(argv=None):
         if day < today or (args.date is not None and args.date != day.isoformat()):
             raise InputError("Use YYYY-MM-DD, today or later")
         page = nzfetch.fetch_text(url, allowed_hosts={"www.lighthousecinema.co.nz"}, timeout=12, max_bytes=2000000)
-        data = parse(page, url, args.venue, day, (args.film or "").strip(), nztime.now().date())
+        data = parse(page, url, args.venue, day, (args.film or "").strip(), today)
     except (ValueError, OverflowError, OSError, nzfetch.FetchError) as exc:
         code = 2 if isinstance(exc, InputError) else 6
         if isinstance(exc, nzfetch.FetchError):

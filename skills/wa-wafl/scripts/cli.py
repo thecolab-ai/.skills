@@ -93,7 +93,7 @@ def parse(page, year):
 
     root, = [v for v in data if isinstance(v, dict) and {"season", "competitions"} <= v.keys()]
     season = text(get(get(root["season"])["name"]))
-    require(season in {str(year), str(year + 1)}, "unexpected or stale season")
+    require(re.fullmatch(r"[1-9][0-9]{3}", season) and int(season) <= year + 1, "unexpected season")
     groups = get(root["competitions"])
     tables = re.findall(r"<table\b.*?</table>", visible, re.S)
     require(isinstance(groups, list) and len(groups) == len(tables), "competition count mismatch")
@@ -145,6 +145,8 @@ def lookup(argv):
             raise Invalid("No matching fixture or bye in the listed rounds")
         meta = provenance(URL, OWNER)
         notice = NOTE
+        if int(season) < year:
+            notice += " Stale fixtures. Only a past season is listed."
         if season == "2027" and any(r["round"] == "Round 1" for r in matches):
             notice += " Some 2027 Round 1 dates and times differ from launch articles."
         meta.update(season=season, time_zone="Australia/Perth", total=sum(totals.values()),

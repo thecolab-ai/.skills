@@ -61,8 +61,8 @@ def parse(html, now):
     day, month, year = map(int, stamp.groups())
     observed = date(year, month, day)
     yesterday = observed == now.date() - timedelta(days=1)
-    if not ((observed == now.date() and now.hour >= 9) or (yesterday and now.hour < 12)):
-        raise ValueError("Stale or future TFS daily table")
+    if observed > now.date() or (observed == now.date() and now.hour < 9):
+        raise ValueError("Future TFS daily table")
     rows = []
     for index, line in enumerate(lines[6:], 1):
         station = line[:24].strip()
@@ -83,13 +83,16 @@ def lookup(args):
     if args.station is not None and not plain(args.station):
         raise InputError("Supply station text")
     page = nzfetch.fetch_text(SOURCE, timeout=15, allowed_hosts={"www.fire.tas.gov.au"}, max_bytes=700000)
-    day, yesterday, rows = parse(page, datetime.now(ZoneInfo(ZONE)))
+    now = datetime.now(ZoneInfo(ZONE))
+    day, yesterday, rows = parse(page, now)
     selected = rows
     if args.station:
         selected = [r for r in rows if plain(args.station) in plain(r["station"])]
         if not selected:
             raise InputError("No matching station label on this daily table")
     warning = ("Previous day only. " if yesterday else "") + NOTICE
+    if day < now.date().isoformat() and (not yesterday or now.hour >= 12):
+        warning += " Stale observations. Current readings unknown."
     if any(row["ambiguous_label"] for row in selected):
         warning += " Repeated station label. Keep each marked row separate. Station identity unknown."
     meta = provenance(SOURCE, PUBLISHER, licence=LICENCE, latest_data=day)

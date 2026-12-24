@@ -14,7 +14,9 @@ def hostile_checks():
                 SAMPLE.replace("12.4", "    "), SAMPLE.replace("45.1", "451"), SAMPLE.replace("45.1", " NaN"),
                 SAMPLE.replace("  Example City", "   Example City"), SAMPLE + '<a rel="next">Next</a>'):
         assert invoke(sample=bad)[0] == 6
-    for day, hour in ((8, 8), (9, 12), (10, 7), (7, 18)):
+    for day, hour in ((9, 12), (10, 7)):
+        assert "Stale" in invoke(day=day, hour=hour)[1]["meta"]["warning"]
+    for day, hour in ((8, 8), (7, 18)):
         assert invoke(day=day, hour=hour)[0] == 6
     assert invoke(failure=cli.nzfetch.Blocked("403"))[0] == 4
     assert invoke(failure=cli.nzfetch.FetchError("timeout"))[0] == 5

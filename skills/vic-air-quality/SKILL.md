@@ -49,8 +49,8 @@ as well as districts. A site's district can differ from a forecast centre.
   Victoria uses Australia/Melbourne, UTC+10 in standard time and UTC+11
   during daylight saving. Include the source URL and retrieval time.
 - Check `meta.partial`, `meta.skipped` and row `issues`. Report gaps.
-  Results exclude sites over three hours old and forecasts outside their
-  validity window. Readings are local to monitors and may be revised.
+  Report observations over three hours old and expired forecasts as
+  historical only. Future intervals are excluded. Readings are local to monitors and may be revised.
   Provide source data only, without advice.
 
 [Copyright](https://www.epa.vic.gov.au/copyright) covers the data and
