@@ -28,7 +28,7 @@ FIELDS = {
     "maximumwinddirection": ("°", 0, 360), "minimumwindspeed": ("m/s", 0, 60),
     "averagewindspeed": ("m/s", 0, 60), "gustwindspeed": ("m/s", 0, 60),
 }
-NOTE = ("Last report per device. Times may differ. Stale after 30 minutes. "
+NOTE = ("Latest report times may differ by device. Stale after 30 minutes. "
         "Missing values are unknown. Outside-range readings may be unreliable.")
 
 
@@ -80,12 +80,18 @@ def observations(meta, now):
         when = stamp.isoformat().replace("+00:00", "Z")
         conditions.append(f"(device_id='{ident}' AND received_at=date'{when}')")
     if not devices:
-        return []
+        return [], []
     rows = fetch(meta, where=" OR ".join(conditions))
-    for row in rows:
+    reports = {}
+    for index, row in enumerate(rows):
+        ident = row["device_id"]
         stamp = utc(row["received_at"])
-        if devices.pop(row["device_id"], None) != stamp:
-            raise ValueError("Unexpected or duplicate reading")
+        if devices.get(ident) != stamp:
+            raise ValueError("Unexpected reading time or device")
+        published = reports.setdefault(ident, [])
+        if row in published:
+            raise ValueError("Repeated identical reading")
+        published.append(row)
         point = row["latlong"]
         if (not isinstance(row["sensorlocation"], str) or not row["sensorlocation"].strip()
                 or any(type(point[k]) not in (int, float) for k in ("lon", "lat"))
@@ -100,11 +106,11 @@ def observations(meta, now):
                 raise ValueError(f"Invalid {field} reading")
             if not low <= value <= high:
                 outside.append(field)
-        row.update(local_time=stamp.astimezone(zone).isoformat(), stale=now - stamp > timedelta(minutes=30),
-                   outside_range=outside, missing=[field for field in FIELDS if row[field] is None])
-    if devices:
+        rows[index] = dict(row, local_time=stamp.astimezone(zone).isoformat(), stale=now - stamp > timedelta(minutes=30),
+                           outside_range=outside, missing=[field for field in FIELDS if row[field] is None])
+    if reports.keys() != devices.keys():
         raise ValueError("Missing latest observations")
-    return rows
+    return rows, sorted(ident for ident, published in reports.items() if len(published) > 1)
 
 
 def read(argv, now=None):
@@ -119,7 +125,7 @@ def read(argv, now=None):
         args = parser.parse_args(argv)
         if args.location is not None and not plain(args.location) or args.device == "":
             raise InputError("Supply a nonblank location or device")
-        rows = observations(meta, now or datetime.now(timezone.utc))
+        rows, tied_devices = observations(meta, now or datetime.now(timezone.utc))
         w, s, e, n = args.bbox or (-180, -90, 180, 90)
         selected = [r for r in rows if (not args.device or args.device.casefold() == r["device_id"].casefold())
                     and (not args.location or plain(args.location) in plain(r["sensorlocation"]))
@@ -128,7 +134,10 @@ def read(argv, now=None):
             meta["note"] += " No sensor readings listed. Local conditions are unknown."
         elif not selected:
             raise InputError("No matching device among the latest published sensor locations")
-        meta.update(total_devices=len(rows), paging_complete=True, returned=len(selected),
+        if tied_devices:
+            meta["note"] += " Some devices have multiple readings at the same latest timestamp. All are shown when matched."
+        meta.update(total_devices=len({r["device_id"] for r in rows}), tied_latest_devices=tied_devices,
+                    paging_complete=True, returned=len(selected),
                     stale_devices=sum(r["stale"] for r in selected),
                     latest_data=max((utc(r["received_at"]).isoformat() for r in selected), default=None))
         if args.format == "geojson":
@@ -156,7 +165,8 @@ def main(argv):
         print(data["error"]["message"], file=sys.stderr)
     else:
         print(f"City of Melbourne | {meta['source_url']} | retrieved {meta['retrieved_at']}")
-        print(f"{meta['returned']} of {meta['total_devices']} devices | {ZONE} | {meta['note']}")
+        matched_devices = len({r["device_id"] for r in data["results"]})
+        print(f"{matched_devices} of {meta['total_devices']} devices | {ZONE} | {meta['note']}")
         for r in data["results"]:
             print(r["device_id"], r["sensorlocation"], r["local_time"], "STALE" if r["stale"] else "")
             for field, unit in meta["units"].items():

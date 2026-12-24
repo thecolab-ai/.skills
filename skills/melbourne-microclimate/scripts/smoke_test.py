@@ -25,6 +25,17 @@ def check_fixture():
     assert row["local_time"] == "2026-12-23T22:33:49+11:00" and not row["stale"]
     assert set(row["missing"]) == {"pm10", "pm25", "noise"} and row["pm10"] is None
     assert data["meta"]["units"]["pm25"] == "µg/m³"
+    tied = deepcopy(SAMPLE)
+    latest = tied["latest"]
+    first = latest["results"][0]
+    latest["results"].append(dict(first, airtemperature=first["airtemperature"] + 1))
+    latest["total_count"] += 1
+    data = fixture("--device", first["device_id"], sample=tied)
+    assert data["meta"]["total_devices"] == SAMPLE["sensors"]["total_count"]
+    assert data["meta"]["tied_latest_devices"] == [first["device_id"]]
+    assert {r["airtemperature"] for r in data["results"]} == {first["airtemperature"], first["airtemperature"] + 1}
+    latest["results"][-1] = dict(first)
+    assert fixture(sample=tied)["error"]["code"] == 6
 
 
 if __name__ == "__main__":
@@ -36,6 +47,7 @@ if __name__ == "__main__":
         else:
             raise SystemExit(data["error"])
     else:
-        assert data["meta"]["total_devices"] == len(data["results"]) > 0
+        assert data["meta"]["returned"] == len(data["results"])
+        assert data["meta"]["total_devices"] == len({row["device_id"] for row in data["results"]}) > 0
         print("[PASS] live devices, stale, latest UTC", *(data["meta"][k] for k in
                                                         ("returned", "stale_devices", "latest_data")))

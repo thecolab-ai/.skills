@@ -67,7 +67,8 @@ def fixtures():
 
 
 def main():
-    fixtures()
+    with patch.object(cli.time, "sleep"):
+        fixtures()
     print("[PASS] fixture registration dates, parts, totals and failures")
     code, data = run("2025")
     if code:

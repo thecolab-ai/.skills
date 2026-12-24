@@ -47,6 +47,8 @@ python3 scripts/cli.py --bbox 144.967,-37.819,144.969,-37.818 --format geojson
   Report any fields outside the data dictionary's measurement ranges.
 - A reading describes one device at its timestamp. Avoid treating devices
   as simultaneous, or inferring city averages, forecasts or health ratings.
+  When a device has distinct readings at the same latest timestamp, all
+  are returned and `tied_latest_devices` identifies the device.
 
 [City of Melbourne, Microclimate sensors data](https://data.melbourne.vic.gov.au/explore/dataset/microclimate-sensors-data/)
 is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit the
