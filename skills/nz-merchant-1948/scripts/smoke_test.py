@@ -31,4 +31,4 @@ if __name__ == "__main__":
         raise SystemExit(0 if skip else 1)
     shoe, = data["results"]
     assert shoe["sizes"] and shoe["displayed_nzd"]
-    print("[PASS]", shoe["title"], len(shoe["sizes"]), "sizes")
+    print("[PASS] live", shoe["title"], len(shoe["sizes"]), "sizes")

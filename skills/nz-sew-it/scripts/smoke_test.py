@@ -34,7 +34,7 @@ def main():
             print("[SKIP]" if skip else "[FAIL]", args[0], error["message"])
             return 0 if skip else 1
         assert result["results"] and len(result["results"]) == result["meta"]["returned"]
-        print("[PASS]", args[0], len(result["results"]))
+        print("[PASS] live", args[0], len(result["results"]))
     return 0
 
 

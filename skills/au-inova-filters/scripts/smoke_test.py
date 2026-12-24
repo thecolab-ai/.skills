@@ -37,7 +37,7 @@ def fixture_checks():
 
 if __name__ == "__main__":
     fixture_checks()
-    print("[PASS] reduced collection and reversed product feed")
+    print("[PASS] fixture reduced collection and reversed product feed")
     doc = cli.lookup(["e7"])
     if doc.get("error", {}).get("code") in (4, 5):
         print("[SKIP] live", doc["error"]["message"])
@@ -45,4 +45,4 @@ if __name__ == "__main__":
         print("[FAIL] live", doc.get("error", doc["meta"]))
         raise SystemExit(1)
     else:
-        print("[PASS] E7", len(doc["results"]), "products")
+        print("[PASS] live E7", len(doc["results"]), "products")
