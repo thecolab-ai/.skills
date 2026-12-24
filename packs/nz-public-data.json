@@ -3,7 +3,7 @@
   "name": "nz-public-data",
   "description": "Public, read-only New Zealand data and public-interest sources.",
   "default": true,
-  "skill_count": 556,
+  "skill_count": 555,
   "skills": [
     "acc-injury-claims-nz",
     "act-air-quality",
@@ -279,7 +279,6 @@
     "nsw-snow-depths",
     "nsw-towing-fees",
     "nsw-trainlink-patronage",
-    "nt-bus-alerts",
     "nt-bus-timetables",
     "nt-licence-fees",
     "nt-planned-outages",

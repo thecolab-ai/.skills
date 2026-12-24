@@ -2,7 +2,7 @@
   "schema_version": "1",
   "generated_from": "skills/*/SKILL.md metadata",
   "last_verified": "2026-12-23",
-  "skill_count": 673,
+  "skill_count": 672,
   "skills": [
     {
       "name": "acc-injury-claims-nz",
@@ -8369,31 +8369,6 @@
       "pack": "nz-public-data",
       "allowed_domains": [
         "opendata.transport.nsw.gov.au"
-      ],
-      "last_verified": "2026-12-23",
-      "health": "healthy",
-      "maintainer": "@adam91holt"
-    },
-    {
-      "name": "nt-bus-alerts",
-      "description": "Read Northern Territory public and school bus alerts in Australia, including Darwin and Alice Springs holiday service changes, fare notices and route updates. No live tracking, trip planning or confirmation that a bus will run.",
-      "path": "skills/nt-bus-alerts",
-      "category": "transport",
-      "source_owner": "Northern Territory Government",
-      "source_type": "official",
-      "source_url": "https://nt.gov.au/driving/public-transport-cycling/public-buses/alerts-and-route-changes",
-      "auth": "none",
-      "access_mode": "html-readonly",
-      "data_class": "public",
-      "writes": false,
-      "browser": false,
-      "risk": "medium",
-      "cache_ttl": "none",
-      "schema_version": "1",
-      "skill_type": "html-readonly",
-      "pack": "nz-public-data",
-      "allowed_domains": [
-        "nt.gov.au"
       ],
       "last_verified": "2026-12-23",
       "health": "healthy",
