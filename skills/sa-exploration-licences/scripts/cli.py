@@ -114,8 +114,8 @@ def parse(data, url, args, now):
             or data["numberReturned"] != len(features)):
         raise ValueError("Unexpected SARIG response or counts")
     stamp = datetime.fromisoformat(data["timeStamp"].replace("Z", "+00:00"))
-    if not -timedelta(minutes=5) <= now - stamp <= timedelta(days=1):
-        raise ValueError("Stale or future SARIG response")
+    if stamp > now + timedelta(minutes=5):
+        raise ValueError("Future SARIG response")
     if total > 50:
         raise Invalid(f"{total} matches. Narrow the box to at most 50 licences.")
     if total != len(features):
@@ -145,6 +145,8 @@ def parse(data, url, args, now):
                 service_timestamp=stamp.isoformat(), expiry_checked_adelaide=today.isoformat(),
                 warning=WARNING, partial=bool(skipped or any(row["unknown"] for row in rows)),
                 skipped_count=len(skipped), skipped=skipped)
+    if now - stamp > timedelta(days=1):
+        meta["warning"] += " Stale service response over a day old."
     if args.format == "geojson":
         return geojson_envelope([dict(type="Feature", geometry=r.pop("geometry"), properties=r)
                                  for r in rows], meta)
@@ -186,7 +188,7 @@ def main(argv):
         print(data["error"]["message"], m["source_url"], file=sys.stderr)
     else:
         print(TITLE, m["returned"], "of", m["total"], "checked", m["expiry_checked_adelaide"], "Adelaide")
-        print(WARNING)
+        print(m["warning"])
         if m["partial"]:
             print("Partial. Skipped", m["skipped_count"], *m["skipped"])
         for row in data["results"]:

@@ -20,8 +20,7 @@ The dashboard FAQ describes 30-minute updates. Both ED001 and the
 dashboard clock ED_Etl_Cntrl still showed 23:30 on 23 December after
 01:30 Adelaide time the following day. Use the observation time even
 when the file has been republished. As local safeguards, flag snapshots
-over 60 minutes old as stale historical readings and reject them after
-six hours. These limits are not SA Health service guarantees.
+over 60 minutes old as stale historical readings. This threshold is a local check.
 Interpret DTM in Australia/Adelaide and reject ambiguous or
 nonexistent wall times. On 23 December 2026 the 21:00 DTM matched
 ED_Etl_Cntrl.json and the Flinders and Royal Adelaide rows matched the

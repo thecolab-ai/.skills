@@ -17,7 +17,7 @@ Check that geometry envelopes overlap the search extent.
 
 Require a single response with numberMatched, numberReturned, totalFeatures
 and array size consistent. Request one group beyond the 50-record limit
-to detect overbroad queries. Reject duplicates and responses over a day
+to detect overbroad queries. Reject duplicates and warn on responses over a day
 old. No refresh cadence assumed. Date fields are calendar dates with an
 optional trailing Z. Keep them as dates. Adelaide observes daylight saving.
 A bad optional field or polygon remains unknown on its own record.

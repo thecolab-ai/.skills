@@ -66,7 +66,7 @@ def dates(xml, now):
     for path in (URL, FAQ):
         stamp, = [e.findtext("{*}lastmod") for e in root.findall("{*}url") if e.findtext("{*}loc") == path]
         when = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
-        if not when.tzinfo or when > now or (path == URL and now - when > timedelta(days=365)):
+        if not when.tzinfo or when > now:
             raise ValueError("Invalid date or price list over a year old")
         stamps.append(stamp)
     return stamps
@@ -167,11 +167,14 @@ def lookup(argv):
         limit = minimum(fetch(FAQ))
         source = INDEX
         source = page_map(fetch(INDEX))
-        stamp, faq_stamp = dates(fetch(source), datetime.now(timezone.utc))
+        now = datetime.now(timezone.utc)
+        stamp, faq_stamp = dates(fetch(source), now)
         date_url, source = source, URL
         info = dict(meta(), total=len(rows), returned=len(found), paging_complete=True, latest_data=stamp,
                     faq_url=FAQ, faq_modified=faq_stamp, date_source=date_url, currency="AUD",
                     minimum_order_delivery=limit, collection="No minimum. Call for orders below " + limit, note=NOTE)
+        if now - datetime.fromisoformat(stamp.replace("Z", "+00:00")) > timedelta(days=365):
+            info["note"] += " Stale price guide. Current charges unknown."
         return result_envelope(found, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

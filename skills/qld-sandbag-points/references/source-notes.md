@@ -12,8 +12,8 @@ The dashboard's public imsEvac collection can include other facilities.
 Match buildingtype exactly and check council identity. Count exclusions
 separately. A missing, empty, unrecognised sandbag category, duplicate ID,
 bad geometry or new paging field fails the search. No independent total.
-A feed timestamp over one hour old or more than five minutes ahead fails
-a local freshness check. Individual lastupdated values are .NET epoch
+Warn when the feed is over one hour old. Reject timestamps more than
+five minutes ahead. Individual lastupdated values are .NET epoch
 milliseconds converted to UTC. The 24-hour age flag is a display caution,
 not a council validity period. A dashboard label can outlast an activation.
 

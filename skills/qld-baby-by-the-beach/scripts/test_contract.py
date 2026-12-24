@@ -43,8 +43,10 @@ def checks():
     for bad in ("", FAQ.replace("$30", "$20", 1), FAQ.replace("no minimum", "a minimum")):
         assert run("cot", 6, [PAGE, bad])["meta"]["source_url"] == cli.FAQ
     run("cot", 6, [PAGE, FAQ, INDEX.replace(cli.BASE, cli.BASE + "/changed")])
-    for bad in ("", DATES.replace("faq", "faq2"), DATES.replace("2026", "2024"), DATES.replace("2026", "2027")):
+    for bad in ("", DATES.replace("faq", "faq2"), DATES.replace("2026", "2027")):
         run("cot", 6, [PAGE, FAQ, INDEX, bad])
+    old = run("cot", 0, [PAGE, FAQ, INDEX, DATES.replace("2026", "2024")])
+    assert "Stale" in old["meta"]["note"]
     for i in range(4):
         run("cot", 5, sources[:i] + [cli.nzfetch.FetchError("timeout")])
         run("cot", 4, sources[:i] + [cli.nzfetch.Blocked("403")])

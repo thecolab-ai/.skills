@@ -175,8 +175,8 @@ def calendar(page, venue, url, today):
         except ValueError as exc:
             name = next((v for k, v in card if k == "text" and isinstance(v, str)), None)
             skipped.append(dict(card=pos, title=name, reason=str(exc)))
-    if not rows or all(row["end_date"] < today.isoformat() for row in rows):
-        raise ValueError("No readable current or future events")
+    if not rows:
+        raise ValueError("No readable events")
     return rows, skipped
 
 
@@ -234,6 +234,8 @@ def lookup(argv):
         meta = provenance(url, venue + " | Venues NSW", licence="© " + venue + " | Venues NSW")
         meta.update(timezone=ZONE, total=len(rows) + len(skipped), returned=len(selected),
                     paging_complete=True, partial=bool(skipped), skipped=skipped, skipped_count=len(skipped), note=NOTE)
+        if all(row["end_date"] < today.isoformat() for row in rows):
+            meta["note"] += " Stale calendar. All listed events have passed."
         if not selected:
             return error_envelope(6 if skipped else 2, "No match in readable cards.", meta)
         if args.details:
@@ -264,7 +266,7 @@ def main(argv):
         print(data["error"]["message"], m["source_url"], m["retrieved_at"], m.get("skipped") or "", file=sys.stderr)
     else:
         print(m["licence"], m["source_url"], "retrieved", m["retrieved_at"])
-        print(m["returned"], "of", m["total"], "calendar cards.", ZONE, NOTE)
+        print(m["returned"], "of", m["total"], "calendar cards.", ZONE, m["note"])
         if m["partial"]:
             print("Partial, skipped", m["skipped_count"], m["skipped"])
         for row in data["results"]:

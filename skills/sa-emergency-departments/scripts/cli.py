@@ -65,8 +65,8 @@ def instant(value, now):
     first = local.replace(tzinfo=zone)
     if first.utcoffset() != first.replace(fold=1).utcoffset():
         raise ValueError("Ambiguous or nonexistent Adelaide dashboard time")
-    if not -timedelta(minutes=2) <= now - first.astimezone(timezone.utc) <= timedelta(hours=6):
-        raise ValueError("Stale or future dashboard timestamp " + first.isoformat())
+    if first.astimezone(timezone.utc) > now + timedelta(minutes=2):
+        raise ValueError("Future dashboard timestamp " + first.isoformat())
     return first.isoformat()
 
 

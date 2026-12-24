@@ -61,7 +61,9 @@ if __name__ == "__main__":
         meta = check(replies=[page(CARD + broken)])["meta"]
         assert meta["partial"] and meta["skipped_count"] == 1 and meta["returned"] == 1
         check("--name", "absent", replies=[page(CARD + broken)], expected=6)
-    for bad in ["", page(""), page()[:-10], page().replace("2027", "2021"),
+    with patch.object(Fixed, "now", return_value=datetime(2028, 1, 1)):
+        assert "Stale" in check()["meta"]["note"]
+    for bad in ["", page(""), page()[:-10],
                 page().replace("</html>", '<a rel="next">Next</a></html>'), page().replace("Allianz", "Other")]:
         check(replies=[bad], expected=6)
     with patch.object(cli, "ZoneInfo", side_effect=cli.ZoneInfoNotFoundError("missing")):

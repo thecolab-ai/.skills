@@ -52,7 +52,7 @@ is older than the price guide at verification. Neither has a fee effective
 date. Confirm current charges with the provider.
 
 Exit 2 for invalid input or no match, 4 blocked or rate limited, 5 network
-failure and 6 changed, stale or incomplete data. JSON errors have no rows.
+failure and 6 changed or incomplete data. JSON errors have no rows.
 
 Baby by the Beach Hire claims copyright. Its
 [terms and conditions](https://www.babybythebeachhire.com.au/pages/terms-conditions)

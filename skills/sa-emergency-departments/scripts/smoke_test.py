@@ -18,7 +18,7 @@ def check_fixtures():
     assert rows[0]["waiting_to_be_seen"] == 20
     assert cli.instant("2026-06-10T10:00:00", datetime.fromisoformat(
         "2026-06-10T00:31:00+00:00")).endswith("+09:30")
-    for value in ("2026-12-23T15:00:00", "2026-12-23T23:00:00", "2026-04-05T02:30:00"):
+    for value in ("2026-12-23T23:00:00", "2026-04-05T02:30:00"):
         try:
             cli.instant(value, current)
         except ValueError:
@@ -32,9 +32,6 @@ def check_fixtures():
             clock.now.return_value = datetime.fromisoformat("2026-12-23T13:00:00+00:00") + timedelta(minutes=minutes)
             fetch.side_effect = [board, overnight]
             doc = cli.run(["--hospital", "RAH"])
-            if minutes > 360:
-                assert doc["error"]["code"] == 6 and not doc["results"]
-                continue
             assert len(doc["results"]) == 1, doc
             meta = doc["meta"]
             assert meta["latest_data"] == "2026-12-23T23:30:00+10:30"

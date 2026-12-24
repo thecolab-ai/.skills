@@ -11,7 +11,7 @@
 Four public GETs. Read /pages/pricelist and /pages/faq. Discover the
 page sitemap at https://www.babybythebeachhire.com.au/sitemap.xml and
 require a dated entry for each canonical URL. No guaranteed update cadence.
-Reject future dates and a price list more than 365 days old. Preserve
+Reject future dates and warn on a price list more than 365 days old. Preserve
 the FAQ date separately and flag the age of the collection information.
 
 Validate the ten sections, all five night bands and the distinct capsule

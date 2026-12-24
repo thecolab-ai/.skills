@@ -29,6 +29,8 @@ def run(code, args, data=PAGE, error=None):
 
 
 def fixtures():
+    old = run(0, EL, dict(PAGE, timeStamp="2026-12-21T00:00:00Z"))
+    assert "Stale" in old["meta"]["warning"] and old["results"]
     reply = run(0, EL)
     row, = reply["results"]
     assert row["el"] == 99991 and row["area_legal"] == 23.6 and row["expiry_date_passed"]
@@ -46,7 +48,7 @@ def fixtures():
     run(6, ["--el", "99992"])
     run(6, ["--bbox", "135,-30,136,-29"])
     for change in ({"numberReturned": 2}, {"totalFeatures": 2, "numberMatched": 2},
-                   {"crs": None}, {"timeStamp": "2026-12-21T00:00:00Z"},
+                   {"crs": None},
                    {"timeStamp": "2027-01-01T10:00:00Z"}):
         run(6, EL, dict(PAGE, **change))
     print("[PASS] fixture filters, count limit, stale and incomplete responses")

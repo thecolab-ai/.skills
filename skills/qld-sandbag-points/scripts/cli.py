@@ -60,8 +60,8 @@ def parse(data, now, council):
         raise ValueError("Missing or changed UTC publication time")
     base, _, fraction = raw[:-1].partition(".")
     stamp = datetime.fromisoformat(base + "." + fraction[:6].ljust(6, "0") + "+00:00")
-    if not -timedelta(minutes=5) <= now - stamp <= timedelta(hours=1):
-        raise ValueError("Directory timestamp is future dated or over one hour old")
+    if stamp > now + timedelta(minutes=5):
+        raise ValueError("Directory timestamp is future dated")
     rows = []
     for feature in data["features"]:
         props = feature["properties"]
@@ -87,12 +87,12 @@ def parse(data, now, council):
         if updated > stamp + timedelta(minutes=5):
             raise ValueError("Future listing date")
         rows.append(dict(id=feature["id"], name=label(props["buildingname"]), address=label(props["buildingaddress"]),
-                         dashboard_label=label(props["status"]), council_note=label(props["note"], optional=True),
+                         dashboard_label=label(props["status"]), council_note=label(props.get("note") or "", optional=True),
                          record_updated=updated.isoformat().replace("+00:00", "Z"),
                          over_24h_old=now - updated > timedelta(days=1), longitude=lon, latitude=lat))
     if not rows or len({r["id"] for r in rows}) != len(rows):
         raise ValueError("No verifiable sandbag filling points or duplicate IDs. Coverage unknown.")
-    return raw, rows
+    return raw, rows, now - stamp
 
 
 def lookup(args, url):
@@ -101,7 +101,7 @@ def lookup(args, url):
     host = url.split("/")[2]
     data = nzfetch.fetch_json(url, allowed_hosts={host}, timeout=15, max_bytes=750000)
     try:
-        update, rows = parse(data, datetime.now(timezone.utc), args.council)
+        update, rows, age = parse(data, datetime.now(timezone.utc), args.council)
     except (TypeError, KeyError) as exc:
         raise ValueError("Missing or changed dashboard fields") from exc
     selected = []
@@ -120,6 +120,8 @@ def lookup(args, url):
                 council=COUNCILS[args.council], viewer_url=url.split("/dashboard/")[0] + "/",
                 excluded_other_types=len(data["features"]) - len(rows),
                 warning=NOTICE, date_basis="Directory published and individual listing updates in UTC", coordinate_system="WGS84 decimal degrees")
+    if age > timedelta(hours=1):
+        meta["warning"] += " Stale directory. Published over an hour ago."
     if args.format == "geojson":
         return geojson_envelope([{"type": "Feature", "properties": r, "geometry": {
             "type": "Point", "coordinates": [r["longitude"], r["latitude"]]}} for r in selected], meta)
@@ -154,7 +156,7 @@ def main(argv=None):
         meta = payload["meta"]
         print(f"{meta['council']} | {meta['returned']} of {meta['total']} sandbag filling point locations")
         print(f"Directory published {meta['latest_data']} | retrieved {meta['retrieved_at']}")
-        print(NOTICE, LICENCE, url, meta["viewer_url"], sep="\n")
+        print(meta["warning"], LICENCE, url, meta["viewer_url"], sep="\n")
         for r in payload["results"]:
             print(r["name"], r["address"], f"WGS84 lon {r['longitude']} lat {r['latitude']}", sep=" | ")
             age = " (over 24h old)" if r["over_24h_old"] else ""

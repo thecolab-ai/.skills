@@ -111,6 +111,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    from cli import instant
+    assert instant("2026-12-23T15:00:00", datetime.fromisoformat("2026-12-23T10:52:00+00:00")).endswith("+10:30")
     from cli import plain
     assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
     assert not plain(" ’ ")

@@ -51,8 +51,7 @@ at the printed time. Current conditions are unknown.
   unknown. Never predict an individual wait or recommend a hospital.
 - The unpaged feed supplies one snapshot. JSON metadata gives its time
   (`latest_data`), `age_minutes` rounded up, total hospitals and matches.
-  Readings over 60 minutes old are flagged stale. Readings older than
-  six hours, missing hospitals, mixed times and dashboard notices fail
+  Readings over 60 minutes old are flagged stale. Missing hospitals, mixed times and dashboard notices fail
   explicitly. Report partial snapshots with skipped rows and hospital
   names. Repeated hospitals and rows with invalid counts or waits are
   withheld. No verified match in a partial snapshot exits 6.

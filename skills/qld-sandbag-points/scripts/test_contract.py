@@ -11,7 +11,10 @@ def hostile_checks():
     args = ["douglas", "--place", "oval", "--json"]
     missing = deepcopy(SAMPLE)
     del missing["features"][1]["properties"]["note"]
-    for bad in (None, {}, {"error": {}}, missing, dict(SAMPLE, next="2"), dict(SAMPLE, features=[]),
+    assert invoke(*args, sample=missing)[0] == 0
+    old = dict(SAMPLE, published="2026-12-23T11:59:00Z")
+    assert "Stale" in invoke(*args, sample=old)[1]["meta"]["warning"]
+    for bad in (None, {}, {"error": {}}, dict(SAMPLE, next="2"), dict(SAMPLE, features=[]),
                 dict(SAMPLE, features=SAMPLE["features"][:1] * 2), dict(SAMPLE, published="2025-12-23T11:00:00Z"),
                 dict(SAMPLE, published="2027-01-01T11:30:00Z"), dict(SAMPLE, published="2026-12-23T11:00:00")):
         assert invoke(*args, sample=bad)[0] == 6

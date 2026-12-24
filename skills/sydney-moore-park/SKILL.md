@@ -51,7 +51,7 @@ python3 scripts/cli.py allianz --name "Brisbane Roar" --details --json
   schedules. Each calendar is a single page. State the matched and total
   counts, noting skipped cards and reasons for partial data.
 - Invalid input, no match or ambiguous detail selection exits 2. Missing
-  time zone data exits 3, access refusal 4, network failure 5, stale,
+  time zone data exits 3, access refusal 4, network failure 5,
   changed or inconclusive results 6.
 
 © [Sydney Cricket Ground](https://www.sydneycricketground.com.au/events)
