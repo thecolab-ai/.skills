@@ -5,13 +5,13 @@ import html
 import json
 import re
 import sys
-import unicodedata
 from datetime import datetime
 from pathlib import Path
 
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -23,6 +23,14 @@ NOTE = ("Unofficial upcoming index. Dates and times may be provisional or change
         "update date unknown. Times as displayed, assumed Pacific/Auckland.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class Invalid(ValueError):
     pass
 
@@ -30,11 +38,6 @@ class Invalid(ValueError):
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Invalid(message)
-
-
-def fold(text):
-    return "".join(c for c in unicodedata.normalize("NFD", text.strip().casefold())
-                   if not unicodedata.combining(c))
 
 
 def clean(text):
@@ -99,14 +102,14 @@ def main(argv=None):
                     raise ValueError
             except ValueError:
                 raise Invalid("Use YYYY-MM-DD for the listed NZ date")
-        if any(s is not None and not fold(s) for s in (args.place, args.title)):
+        if any(s is not None and not plain(s) for s in (args.place, args.title)):
             raise Invalid("Supply nonblank filters")
-        place, title = fold(args.place or ""), fold(args.title or "")
+        place, title = plain(args.place or ""), plain(args.title or "")
         page = nzfetch.fetch_text(url, allowed_hosts=["speedwayhub.nz"], timeout=15, max_bytes=2500000)
         today = datetime.now(NZ).date().isoformat()
         listed, stale = parse(page, today)
         rows = [r for r in listed if r["date"] >= today and (not args.on or args.on == r["date"])
-                and (place in fold(r["town"]) or place in fold(r["track"])) and title in fold(r["title"])]
+                and (place in plain(r["town"]) or place in plain(r["track"])) and title in plain(r["title"])]
         if not rows:
             raise Invalid("No matching upcoming listings. Check spelling and date. Race status unknown.")
         warning = NOTE

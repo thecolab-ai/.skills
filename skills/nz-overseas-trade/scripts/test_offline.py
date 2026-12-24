@@ -333,8 +333,8 @@ class TradeTests(unittest.TestCase):
         self.assertEqual(row["flow"], "imports")
 
     def test_stale_source_is_flagged(self):
-        with mock.patch.object(cli, "date") as clock:
-            clock.today.return_value = date(2027, 6, 1)
+        with mock.patch.object(cli.nztime, "now") as clock:
+            clock.return_value.date.return_value = date(2027, 6, 1)
             data = self.run_cli("trade", "--product", "lamb")[1]
         self.assertIn("7 months ago", data["meta"]["warning"])
 

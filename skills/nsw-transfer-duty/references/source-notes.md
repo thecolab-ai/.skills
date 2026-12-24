@@ -19,3 +19,5 @@ February 2024 minimum note and current premium threshold. Fixtures retain
 trimmed table structure and dates with invented dollar amounts.
 Invalid inputs exit 2, unavailable time zone 3, blocks or rate limits 4,
 network failures 5 and changed or incomplete schedules 6.
+
+Revenue NSW’s robots.txt excludes /search, outside this lookup.

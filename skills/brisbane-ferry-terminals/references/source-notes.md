@@ -21,3 +21,5 @@ The public stop links are returned only. Fixtures use four reduced council
 records (© Brisbane City Council, CC BY 4.0) and a synthetic service page.
 Unknowns exit 2, access refusals 4, network failures 5 and stale, changed
 or incomplete records 6.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

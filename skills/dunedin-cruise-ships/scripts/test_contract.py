@@ -11,6 +11,9 @@ from contract_test import audit_skill  # noqa: E402
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     result = audit_skill(Path(__file__).resolve().parents[1])
     check_fixture()
     print(json.dumps(result, indent=2))

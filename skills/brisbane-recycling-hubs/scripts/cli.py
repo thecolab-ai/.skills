@@ -10,6 +10,8 @@ from pathlib import Path
 from provenance import error_envelope, geojson_envelope, parse_bbox, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -20,6 +22,14 @@ NOTICE = ("Directory only. Trial sites and item lists can change. Hours, access,
           "Item searches omit locations with only a link. Compost sites have no per-site item list.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InvalidInput(Exception):
     pass
 
@@ -27,10 +37,6 @@ class InvalidInput(Exception):
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise InvalidInput(message)
-
-
-def normalise(value):
-    return " ".join(value.casefold().split())
 
 
 def arguments(argv):
@@ -45,7 +51,7 @@ def arguments(argv):
     if args.item is not None and args.kind != "recycling":
         p.error("item lists are only available for recycling")
     for value in (args.item, args.suburb):
-        if value is not None and not value.strip():
+        if value is not None and not plain(value):
             p.error("expected a nonempty filter")
     return args
 
@@ -79,9 +85,9 @@ def record(row, kind):
 
 
 def matches(row, args):
-    if args.suburb and normalise(args.suburb) != normalise(row["suburb"]):
+    if args.suburb and plain(args.suburb) != plain(row["suburb"]):
         return False
-    if args.item and normalise(args.item) not in map(normalise, row["listed_items"] or []):
+    if args.item and plain(args.item) not in map(plain, row["listed_items"] or []):
         return False
     if args.bbox:
         w, s, e, n = args.bbox

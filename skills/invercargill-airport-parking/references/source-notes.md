@@ -24,5 +24,5 @@ bands by label. The weekly amount comes directly from the tariff.
 Missing, repeated or conflicting bands are listed under skipped and mark
 the answer partial. Total counts source table rows before validation.
 
-Exit 2 means invalid input, 3 missing time zone data, 4 blocked or limited,
+Exit 2 means invalid input, 4 blocked or limited,
 5 network error and 6 changed, stale or unverifiable data.

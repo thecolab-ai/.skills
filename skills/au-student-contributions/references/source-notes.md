@@ -12,7 +12,7 @@ One public GET, two unpaginated tables. The annual standard table
 heading gives the effective date. Both maximum amount column headings
 must match that year and specify EFTSL. Preserve the continuing student
 conditions and the separate page update date. No independent total or
-fixed release schedule. Check for the current or next calendar year and
+fixed release schedule. Warn on past schedules and reject dates beyond next year or
 future updates using Australia/Sydney. Dates are calendar dates.
 
 Return repeated funding clusters as separate field groups. Ignore HTML comments.

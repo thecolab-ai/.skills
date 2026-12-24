@@ -11,12 +11,21 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from nztime import NZ
 
 URL = "https://www.2degrees.nz/termsofuse/personal/plan-terms/prepay-plan-terms"
 PUBLISHER = "2degrees"
 LICENCE = "© Two Degrees Mobile Limited. Own non-commercial use only without written permission."
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class Invalid(ValueError):
     pass
 
@@ -26,7 +35,7 @@ class Parser(argparse.ArgumentParser):
         raise Invalid(message)
 
 
-def plain(fragment):
+def visible_text(fragment):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", fragment)).split())
 
 
@@ -35,7 +44,7 @@ def parse(page, today):
         raise ValueError("Missing or incomplete 2degrees terms")
     stamps = re.findall(r'Article last updated on <time datetime="([^"]+)">([^<]+)</time>', page)
     dates = re.findall(r"^1\.1\. These Plan terms apply from (.+?) to all 2degrees Prepay Plans\.$",
-                       "\n".join(plain(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", page, re.S)), re.M)
+                       "\n".join(visible_text(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", page, re.S)), re.M)
     if len(stamps) != 1 or len(dates) != 1:
         raise ValueError("Missing or repeated article dates")
     updated = datetime.strptime(stamps[0][1], "%d %B %Y").date()
@@ -46,13 +55,13 @@ def parse(page, today):
     if len(sections) != 1:
         raise ValueError("Missing or repeated standard rate table")
     intro, table = sections[0]
-    conditions = [plain(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", intro, re.S)]
+    conditions = [visible_text(p) for p in re.findall(r"<p\b[^>]*>(.*?)</p>", intro, re.S)]
     if (len(conditions) != 3 or not conditions[0].startswith("5.1.") or "not when roaming" not in conditions[0]
             or not conditions[1].startswith("5.2.") or "rounded" not in conditions[1]
             or not conditions[2].startswith("5.3.") or "per session" not in conditions[2]
             or "Visitor SIM" not in conditions[2]):
         raise ValueError("Missing scope, rounding or SIM conditions")
-    headers = [plain(h) for h in re.findall(r"<th>(.*?)</th>", table, re.S)]
+    headers = [visible_text(h) for h in re.findall(r"<th>(.*?)</th>", table, re.S)]
     blocks = re.findall(r"<tr>(.*?)</tr>", table, re.S)
     if (headers != ["Service", "Rate (incl. GST)"] or table.count("<tr") != len(blocks)
             or table.count("<td") != 2 * (len(blocks) - 1) or "</tbody>" not in table):
@@ -60,7 +69,7 @@ def parse(page, today):
     rows = []
     services = set()
     for block in blocks[1:]:
-        cells = [plain(c) for c in re.findall(r"<td>(.*?)</td>", block, re.S)]
+        cells = [visible_text(c) for c in re.findall(r"<td>(.*?)</td>", block, re.S)]
         if len(cells) != 2 or not all(cells) or cells[0] in services:
             raise ValueError("Missing or repeated service or rate")
         name, rate = cells
@@ -95,12 +104,12 @@ def lookup(argv, today=None):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        term = args.service.strip().casefold() if args.service is not None else ""
+        term = plain(args.service) if args.service is not None else ""
         if args.service is not None and not term:
             raise Invalid("Supply service text or omit --service")
         page = nzfetch.fetch_text(URL, allowed_hosts={"www.2degrees.nz"}, timeout=15, max_bytes=500_000)
         rows, notes, effective, updated = parse(page, today)
-        results = [r for r in rows if term in r["service"].casefold()]
+        results = [r for r in rows if term in plain(r["service"])]
         if not results:
             raise Invalid("No matching standard rate. Omit --service to list all.")
         meta = provenance(URL, PUBLISHER, licence=LICENCE, latest_data=updated.isoformat())

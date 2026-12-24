@@ -21,3 +21,5 @@ This allows for the overnight period before the next refresh.
 Fixtures contain selected fields of six bookings in the 22 December 2026
 extract © Brisbane City Council, CC BY 4.0. The catalogue count has been
 adjusted to that sample.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

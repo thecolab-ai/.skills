@@ -8,6 +8,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -24,6 +27,14 @@ FIELDS = {
     "sign_status": "assetlifecycle", "restriction": "parking_restriction_type",
     "days_and_times": "parkingrestrictiondaysandtimes", "additional_text": "parkingrestrictiondescription",
 }
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -78,9 +89,9 @@ def select(rows, count, args):
             ident = row.get("assetid") if isinstance(row, dict) else None
             skipped.append(dict(row=pos, asset_id=ident if isinstance(ident, str) else None, reason=str(exc)))
             continue
-        if args.street and args.street.strip().casefold() not in item["street"].casefold():
+        if args.street and plain(args.street) not in plain(item["street"]):
             continue
-        if args.suburb and args.suburb.strip().casefold() != item["suburb"].casefold():
+        if args.suburb and plain(args.suburb) != plain(item["suburb"]):
             continue
         if args.bbox:
             west, south, east, north = args.bbox
@@ -106,7 +117,7 @@ def lookup(argv):
         args = parser.parse_args(argv)
         dataset = DATASETS[args.kind]
         url += dataset
-        if any(s is not None and not s.strip() for s in (args.street, args.suburb)):
+        if any(s is not None and not plain(s) for s in (args.street, args.suburb)):
             raise Invalid("Supply non-blank filters or omit them")
         data = fetch(url)
         info, custom = data["metas"]["default"], data["metas"]["custom"]

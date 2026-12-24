@@ -11,6 +11,8 @@ from urllib.parse import quote
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 SHOP = "https://chookmanor.co.nz"
@@ -21,6 +23,14 @@ OPTIONS = dict(allowed_hosts={"chookmanor.co.nz"}, timeout=15, max_bytes=4_000_0
 PAGE_SIZE = 100
 NOTE = ("NZD per listed option. Online flags may include preorder items. Keep title restrictions. "
         "Physical stock and shipping unknown. Update times describe feed entries, not price changes.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -131,13 +141,13 @@ def lookup(argv):
         args = parser.parse_args(argv)
         if args.query is not None and not any(c.isalnum() for c in args.query):
             raise Invalid("Enter a product, option or SKU")
-        words = (args.query or "").casefold().split()
+        words = plain(args.query).split()
         url += "/collections/" + COLLECTIONS[args.collection]
         products = catalogue(url)
         rows, skipped = parse(products, datetime.now(timezone.utc))
         results = []
         for row in rows:
-            text = " ".join(row[key] or "" for key in ("title", "option", "sku")).casefold()
+            text = plain(" ".join(row[key] or "" for key in ("title", "option", "sku")))
             if all(word in text for word in words):
                 results.append(row)
         if not results:

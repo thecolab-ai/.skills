@@ -43,3 +43,5 @@ Read the branch page’s structured restaurant hours as a regular weekly schedul
 Unknown branch or invalid input exits 2, blocked access 4, network failure 5, changed or conflicting data 6.
 
 [Red Rooster terms](https://www.redrooster.com.au/terms/) limit use to personal non-commercial home use and prohibit resale, reproduction, publication, licensing and modification. Preserve notices. [Oporto terms](https://www.oporto.com.au/terms-and-conditions/) cover rewards and other programmes. No open licence or commercial reuse grant found for restaurant data. Both reserve rights. See [source notes](references/source-notes.md).
+
+Both chains’ robots.txt files exclude hidden menu paths outside this lookup.

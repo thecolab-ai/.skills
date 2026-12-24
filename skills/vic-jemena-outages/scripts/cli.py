@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 URL = "https://poweroutages.jemena.com.au/data/all-outages.json"
@@ -19,6 +21,14 @@ PUBLISHER = "Jemena"
 LICENCE = "© Jemena. Personal non-commercial use only, subject to terms of use."
 NOTICE = ("Times interpreted in Australia/Melbourne. Counts apply to each group across its listed suburbs. "
           "Groups can overlap. Do not sum. Individual supply unknown. Estimates may change.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -131,7 +141,7 @@ def parse(feed, area, now):
     if not groups:
         raise ValueError("No verifiable fresh outage groups. Supply unknown.")
     selected = [g for g in groups if not area or any(
-        area.casefold() in (a["suburb"].casefold(), a["postcode"]) for a in g["areas"])]
+        (plain(area) == plain(a["suburb"]) or area == a["postcode"]) for a in g["areas"])]
     if not selected and skipped:
         raise ValueError("No verified match on incomplete map. Supply unknown.")
     if not selected:
@@ -156,7 +166,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         area = args.area.strip() if args.area is not None else None
-        if area == "":
+        if area is not None and not plain(area):
             raise InputError("Area cannot be blank")
         feed = nzfetch.fetch_json(URL, timeout=10, max_bytes=2_000_000,
                                   allowed_hosts={"poweroutages.jemena.com.au"})

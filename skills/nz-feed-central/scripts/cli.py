@@ -12,6 +12,8 @@ from urllib.parse import quote
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 SITE = "https://feedcentral.co.nz"
@@ -21,6 +23,14 @@ TERMS = SITE + "/pages/terms-conditions"
 NOTE = ("Personal use only. NZD per listed variant including GST. Online flags do not establish "
         "physical stock, immediate availability or delivery. Only tags and standalone pickup/preorder labels checked. Feed timestamps "
         "may differ from price changes. Zero prices are unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InvalidInput(Exception):
@@ -134,7 +144,7 @@ def read(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        terms = (args.query or "").casefold().split()
+        terms = plain(args.query).split()
         if args.query is not None and not any(c.isalnum() for c in args.query):
             raise InvalidInput("Provide product words or a SKU")
         url = SITE + "/collections/" + args.collection
@@ -142,7 +152,7 @@ def read(argv):
         rows, total = products(url)
         matches = []
         for row in rows:
-            haystack = " ".join(row[k] or "" for k in ("title", "variant", "sku")).casefold()
+            haystack = plain(" ".join(row[k] or "" for k in ("title", "variant", "sku")))
             if all(word in haystack for word in terms):
                 matches.append(row)
         if not matches:

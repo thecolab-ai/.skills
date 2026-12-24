@@ -51,3 +51,5 @@ python3 scripts/cli.py --suburb 'New Farm' --limit 1
 
 Credit Brisbane City Council under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Selected fields have been renamed and reformatted. See `references/source-notes.md`.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

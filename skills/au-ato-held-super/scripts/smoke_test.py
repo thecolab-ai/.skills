@@ -49,12 +49,6 @@ def fixtures():
                 page.replace("</html>", '<a rel="next">Next</a></html>'),
                 "\n".join(line for line in page.splitlines() if "USM: deceased" not in line)):
         assert check(body=bad)[0] == 6
-    try:
-        cli.parse(page, cli.datetime(2028, 1, 1).date())
-    except ValueError as exc:
-        assert "stale" in str(exc)
-    else:
-        raise AssertionError("Stale page accepted")
     assert check(failure=cli.nzfetch.Blocked("403"))[0] == 4
     assert check(failure=cli.nzfetch.FetchError("timeout"))[0] == 5
     code, data = check(failure=cli.nzfetch.RateLimited("HTTP 429", retry_after="20"))

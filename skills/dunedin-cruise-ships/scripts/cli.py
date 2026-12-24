@@ -13,6 +13,8 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 from nztime import NZ  # noqa: E402
 
@@ -23,6 +25,14 @@ COLUMNS = ["Date", "Vessel", "IMO_No", "Agent1", "Move", "Berth", "Time", "FromP
 MOVES = ("arrival", "shift", "departure")
 NOTICE = ("Scheduled movements only. Times assumed local to Port Otago. Changes may lag. "
           "No confirmed update time, actual movements or passenger times.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -118,7 +128,7 @@ def movements(payload, visible, today):
 
 
 def lookup(args):
-    vessel = args.vessel.strip().casefold() if args.vessel is not None else ""
+    vessel = plain(args.vessel) if args.vessel is not None else ""
     if args.vessel is not None and not vessel:
         raise InputError("Supply part of a vessel name")
     if args.date is not None:
@@ -134,7 +144,7 @@ def lookup(args):
         raise ValueError("Unexpected export redirect")
     rows, skipped = movements(body, visible, datetime.now(NZ).date())
     matches = [r for r in rows if (not args.date or r["date"] == args.date)
-               and (not args.move or r["move"].lower() == args.move) and vessel in r["vessel"].casefold()]
+               and (not args.move or r["move"].lower() == args.move) and vessel in plain(r["vessel"])]
     warning = ""
     if skipped:
         warning = f"Skipped {len(skipped)} unreadable or duplicate CSV rows {skipped}. Coverage partial. "

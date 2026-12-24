@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -19,6 +21,14 @@ AEST = timezone(timedelta(hours=10))
 CAVEAT = ("Council premium sites only. Booking slots in Brisbane time (AEST, UTC+10), "
           "including earlier slots on a selected day. Trading and cancellations are unconfirmed. "
           "Missing food categories are unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -100,7 +110,7 @@ def search(args):
             raise InputError("use --date today, tomorrow or YYYY-MM-DD")
         if day < today or day.isoformat() != args.date:
             raise InputError("use today's date or later, YYYY-MM-DD")
-    if any(x is not None and not x.strip() for x in (args.suburb, args.vehicle, args.category)):
+    if any(x is not None and not plain(x) for x in (args.suburb, args.vehicle, args.category)):
         raise InputError("filters must not be blank")
     if not 1 <= args.limit <= 1000:
         raise InputError("--limit must be 1 to 1000")
@@ -115,11 +125,11 @@ def search(args):
     for slot in slots:
         if slot["booking_date"] < today.isoformat() or (day and slot["booking_date"] != day.isoformat()):
             continue
-        if args.suburb and args.suburb.strip().casefold() != slot["suburb"].casefold():
+        if args.suburb and plain(args.suburb) != plain(slot["suburb"]):
             continue
-        if args.vehicle and args.vehicle.strip().casefold() not in slot["vehicle_name"].casefold():
+        if args.vehicle and plain(args.vehicle) not in plain(slot["vehicle_name"]):
             continue
-        if args.category and args.category.strip().casefold() not in [v.casefold() for v in slot["category"] or []]:
+        if args.category and plain(args.category) not in [plain(v) for v in slot["category"] or []]:
             continue
         if args.bbox:
             west, south, east, north = args.bbox

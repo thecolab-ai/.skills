@@ -43,3 +43,5 @@ Hours are Melbourne local time (AEST/AEDT). Include access details such as an en
 No match and invalid input exit 2, blocked access 4, network failures 5 and changed layout 6.
 
 Community Pop-Up Markets Ltd. No reuse terms or open licence found on the [market page](https://www.thecommunitygrocer.com.au/markets). Commercial reuse rights unknown. Attribute the organiser and link to the schedule. See [source notes](references/source-notes.md).
+
+The site’s robots.txt restricts search and API paths outside this lookup.

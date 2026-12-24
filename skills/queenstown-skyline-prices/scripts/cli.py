@@ -10,6 +10,7 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 
 OWNER = "Skyline Queenstown (Skyline Enterprises Limited)"
@@ -25,6 +26,14 @@ GROUPS = (["Adult", "Child"], ["Family of 5", "Family of 4", "Family of 3"],
           ["成人", "儿童"], ["5口之家", "4口之家", "3口之家"])
 WARNING = ("Undated price page. Availability, final charges and family composition unknown. "
            "Additional age, height and peak holiday restrictions may apply. No eligibility assessment.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -110,8 +119,8 @@ def parse(page, key):
 def lookup(url, key, query):
     page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=2_000_000)
     rows, notes = parse(page, key)
-    matches = [r for r in rows if query.casefold() in " ".join([r["package"], r["note"] or "",
-                                                                *r["prices_nzd"]]).casefold()]
+    matches = [r for r in rows if plain(query) in plain(" ".join([r["package"], r["note"] or "",
+                                                                *r["prices_nzd"]]))]
     if not matches:
         raise Invalid("No matching package on selected page. Other offers unknown")
     meta = provenance(url, OWNER, licence="© Skyline Enterprises Limited. No open licence found.")
@@ -129,7 +138,7 @@ def main(argv=None):
     url = BASE
     try:
         args = parser.parse_args(argv)
-        if args.find is not None and not args.find.strip():
+        if args.find is not None and not plain(args.find):
             raise Invalid("Supply non-empty search text")
         url = BASE + PAGES[args.page][0] + "/"
         data = lookup(url, args.page, (args.find or "").strip())

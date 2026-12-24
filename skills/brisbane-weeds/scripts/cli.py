@@ -6,12 +6,13 @@ import argparse
 import html
 import json
 import sys
-import unicodedata
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import re
+import unicodedata
 import nzfetch
 
 from provenance import error_envelope, provenance, result_envelope
@@ -19,6 +20,14 @@ from provenance import error_envelope, provenance, result_envelope
 SOURCE_URL = "https://data.brisbane.qld.gov.au/api/explore/v2.1/catalog/datasets/brisbane-weeds"
 PUBLISHER = "Brisbane City Council"
 LICENCE = "© Brisbane City Council 2022, CC BY 4.0"
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -50,13 +59,6 @@ SCOPE = ("Text matches in council records only. Read full botanical exclusions. 
          "Blank fields are unknown. No identification, legal status or control advice.")
 
 
-def fold(value):
-    text = unicodedata.normalize("NFKD", value.casefold())
-    text = "".join(" " if c in "-‐‑‒–—―−" else c for c in text
-                   if c not in "'‘’ʼ" and not unicodedata.combining(c))
-    return " ".join(text.split()).replace("“", '"').replace("”", '"')
-
-
 def fetch(url):
     return nzfetch.fetch_json(url, allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=2000000)
 
@@ -81,9 +83,9 @@ def record(raw):
 def matches(row, filters):
     for key, term in filters.items():
         if key == "name":
-            if not any(term in fold(row[k] or "") for k in ("common_name", "aliases", "botanical_name")):
+            if not any(term in plain(row[k] or "") for k in ("common_name", "aliases", "botanical_name")):
                 return False
-        elif term not in [fold(s) for s in (row[key] or "").split(",")]:
+        elif term not in [plain(s) for s in (row[key] or "").split(",")]:
             return False
     return True
 
@@ -120,7 +122,7 @@ def lookup(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        filters = {k: fold(v) for k, v in vars(args).items() if k != "json" and v is not None}
+        filters = {k: plain(v) for k, v in vars(args).items() if k != "json" and v is not None}
         if "" in filters.values():
             raise InputError("Supply non-blank filters or omit them")
         data = fetch(SOURCE_URL)

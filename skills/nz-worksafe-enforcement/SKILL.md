@@ -56,3 +56,5 @@ Report returned and total. A single page can be partial even on the last page.
 permits accurate reproduction free of charge. Credit WorkSafe New Zealand
 and acknowledge copyright when sharing. Avoid derogatory or misleading use.
 Third-party material requires separate authorisation. See [source notes](references/source-notes.md).
+
+WorkSafe’s robots.txt excludes /search, outside this lookup.

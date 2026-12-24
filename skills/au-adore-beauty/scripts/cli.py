@@ -6,10 +6,11 @@ import json
 from pathlib import Path
 import re
 import sys
-import unicodedata
 
 from provenance import provenance, result_envelope, error_envelope
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 HOST = "www.adorebeauty.com.au"
@@ -22,6 +23,14 @@ NOTE = ("One AU page. AUD display prices only. No price date, stock, shade or ch
         "Filters apply to this page only. Results can move between requests.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class Invalid(ValueError):
     pass
 
@@ -29,12 +38,6 @@ class Invalid(ValueError):
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise Invalid(message)
-
-
-def search_key(value):
-    text = unicodedata.normalize("NFD", value.casefold())
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    return " ".join(text.split())
 
 
 def clean(value):
@@ -116,14 +119,14 @@ def run(argv):
 
     try:
         args = parser.parse_args(argv)
-        if args.page < 1 or (args.query is not None and not search_key(args.query)):
+        if args.page < 1 or (args.query is not None and not plain(args.query)):
             raise Invalid("Use a positive page number and a nonblank keyword")
         url = BASE + PATHS[args.listing] + (f"?p={args.page}" if args.page > 1 else "")
         page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=4_000_000)
         rows, total, skipped = parse(page, url, args.page)
         warning = f"Skipped {len(skipped)}: " + ", ".join(skipped) if skipped else ""
-        term = search_key(args.query or "")
-        matches = [r for r in rows if term in search_key(r["title"])]
+        term = plain(args.query or "")
+        matches = [r for r in rows if term in plain(r["title"])]
         if not matches:
             raise Invalid(f"No match among readable cards on page {args.page} ({len(rows)} of {total} listings). {warning}".strip())
         last = args.page * SIZE >= total

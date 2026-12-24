@@ -40,3 +40,5 @@ python3 scripts/cli.py --search "Red Hill" --json
 - `total` is the published directory size and `returned` counts matches. No match exits 2. Blocked requests exit 4, connection failures 5 and incomplete tables 6.
 
 [WALGA intellectual property terms](https://walga.asn.au/intellectual-property) reserve all rights and permit personal non-commercial reproduction in original form without alteration. Other use requires written consent unless permitted by law. See the [disclaimer](https://walga.asn.au/disclaimer) and [source notes](references/source-notes.md).
+
+WALGA’s robots.txt allows all paths.

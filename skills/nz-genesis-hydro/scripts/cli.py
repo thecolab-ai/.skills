@@ -9,11 +9,12 @@ from pathlib import Path
 import re
 import sys
 import unicodedata
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+from nztime import NZ
 import nzfetch  # noqa: E402
 
 URL = "https://gesakentico.blob.core.windows.net/genesis/WebGraphs/SummaryTable.xml"
@@ -32,6 +33,14 @@ GROUPS = {
 NOTE = ("Pacific/Auckland assumed from local timestamps. Genesis gives no offset. "
         "Level datum unknown unless marked Stage MASL. General information only. "
         "Hydro operations can change flows. No safety assessment or forecast. Excludes turbidity.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(Exception):
@@ -77,7 +86,7 @@ def parse(blob, now):
     if root.tag != "Hilltop" or root.attrib or b"<!" in blob:
         raise ValueError("Unexpected or paged summary")
     rows, seen, counts = [], set(), Counter()
-    zone = ZoneInfo(ZONE)
+    zone = NZ
     local_day = now.astimezone(zone).date()
     for item in root:
         if item.tag != "Summary":
@@ -134,14 +143,14 @@ def read(argv):
         parser.add_argument("--site", help="site name substring, ignores case and macrons")
         parser.add_argument("--json", action="store_true")
         args = parser.parse_args(argv)
-        if args.site is not None and not fold(args.site):
+        if args.site is not None and not plain(args.site):
             raise InputError("Supply a nonblank site")
         blob, _, _ = nzfetch.fetch_bytes(URL, allowed_hosts={"gesakentico.blob.core.windows.net"},
                                          timeout=15, max_bytes=100_000)
         rows = parse(blob, datetime.now(timezone.utc))
         selected = [r for r in rows if (not args.scheme or args.scheme == r["scheme"].lower())
                     and (not args.kind or args.kind == r["kind"])
-                    and (not args.site or fold(args.site) in fold(r["site"]))]
+                    and (not args.site or plain(args.site) in plain(r["site"]))]
         if not selected:
             raise InputError("No matching Genesis site and measurement")
         uncertain = sum(r["freshness"] != "within 90 minutes" for r in selected)
@@ -152,8 +161,6 @@ def read(argv):
         return result_envelope(selected, meta)
     except InputError as exc:
         return error_envelope(2, str(exc), meta)
-    except ZoneInfoNotFoundError:
-        return error_envelope(3, "Missing New Zealand time zone data", meta)
     except nzfetch.FetchError as exc:
         return error_envelope(4 if isinstance(exc, nzfetch.Blocked) else 5, str(exc), meta,
                               retry_after=exc.retry_after)

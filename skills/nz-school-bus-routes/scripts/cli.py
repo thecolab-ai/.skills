@@ -10,6 +10,7 @@ import sys
 import unicodedata
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -23,6 +24,14 @@ NOTE = ("Daily school route labels only. Layer edit time is not a service date. 
 FIELDS = "OBJECTID,Full_Route_Name,Schools_on_Route,Route_Status,Service_Type"
 LIMIT = 2000
 PAGE = 20
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -105,11 +114,11 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        term = fold((args.route or args.school or "").strip())
+        term = fold(args.route.strip()) if args.route else plain(args.school)
         if not term or args.page < 1 or (args.route is not None and not re.fullmatch(r"d[0-9]{6}", term)):
             raise Invalid("Supply school text or a D plus six digits, and a positive page")
         stamp, rows = directory()
-        matches = [r for r in rows if (term == fold(r["route"]) if args.route else term in fold(r["schools"]))]
+        matches = [r for r in rows if (term == fold(r["route"]) if args.route else term in plain(r["schools"]))]
         start = (args.page - 1) * PAGE
         if start >= len(matches):
             raise Invalid("No matching school or route labels on this page. Try a shorter school name or page 1.")

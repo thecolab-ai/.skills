@@ -34,6 +34,9 @@ def check(*args, replies=None, expected=0):
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     audit = audit_skill(Path(__file__).resolve().parents[1])
     assert audit["ok"], audit
     fixture()

@@ -15,7 +15,9 @@ make results partial. Missing optional sponsor or portfolio data is
 common. The site may return a WAF block page even with HTTP 200.
 
 Dates are Canberra calendar dates (Australia/Sydney). The introduction
-filter end date is a search bound only. Reject a future bound or one
+filter end date is a search bound only. Reject a future bound and warn about one
 more than a day old. Parliament provides no overall list update time.
 The fixture uses the trimmed list structure with fictional entries due
 to reuse restrictions.
+
+Parliament’s robots.txt disallows these pages for named crawlers including GPTBot and ChatGPT-User.

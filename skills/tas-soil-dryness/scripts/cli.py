@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 SOURCE = "https://www.fire.tas.gov.au/fire-danger-rating/drought-sdi-table/"
@@ -22,6 +24,14 @@ NOTICE = ("Rain to 9am and Soil Dryness Index (SDI) in mm. Forest Drought Factor
           "Station names may be shortened by the source. Observations only. No fire danger forecasts.")
 COUNT = 84
 ZONE = "Australia/Hobart"
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -70,13 +80,13 @@ def parse(html, now):
 
 
 def lookup(args):
-    if args.station is not None and not args.station.strip():
+    if args.station is not None and not plain(args.station):
         raise InputError("Supply station text")
     page = nzfetch.fetch_text(SOURCE, timeout=15, allowed_hosts={"www.fire.tas.gov.au"}, max_bytes=700000)
     day, yesterday, rows = parse(page, datetime.now(ZoneInfo(ZONE)))
     selected = rows
     if args.station:
-        selected = [r for r in rows if args.station.strip().casefold() in r["station"].casefold()]
+        selected = [r for r in rows if plain(args.station) in plain(r["station"])]
         if not selected:
             raise InputError("No matching station label on this daily table")
     warning = ("Previous day only. " if yesterday else "") + NOTICE

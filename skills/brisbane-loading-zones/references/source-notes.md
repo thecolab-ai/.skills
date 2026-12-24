@@ -25,3 +25,5 @@ Run scripts/test_contract.py offline and scripts/smoke_test.py for live checks.
 Exit 2 means invalid input or no match. Exit 4 means blocked or rate limited,
 5 a network error and 6 unverifiable data, including an incomplete listing
 with no verified match.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

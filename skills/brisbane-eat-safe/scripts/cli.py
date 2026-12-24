@@ -10,6 +10,9 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -19,6 +22,14 @@ FIELDS = ("business_name,business_address_line_1,business_address_line_2,"
           "business_address_suburb,eat_safe_rating,permit_name")
 NOTICE = ("Display is optional for eligible businesses. A missing rating is unknown. "
           "Match the trading name and address before quoting a rating.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InvalidInput(Exception):
@@ -67,9 +78,9 @@ def parse(data, args, expected):
     matches = []
     for row in data:
         name, suburb = text(row["business_name"]), text(row["business_address_suburb"])
-        if args.name and args.name.casefold() not in name.casefold():
+        if args.name and plain(args.name) not in plain(name):
             continue
-        if args.suburb and args.suburb.casefold() != suburb.casefold():
+        if args.suburb and plain(args.suburb) != plain(suburb):
             continue
         matches.append((row, name, suburb))
     total = len(matches)

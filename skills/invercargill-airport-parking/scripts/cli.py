@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 import re
 import sys
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+from nztime import NZ
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -141,7 +141,7 @@ def lookup(argv):
     url = GUIDE
     try:
         parser.parse_args(argv)
-        now = datetime.now(ZoneInfo(ZONE))
+        now = datetime.now(NZ)
         checks, rules, guide_modified = guidelines(fetch(url), now)
         url = TARIFF
         rows, skipped, total, year, date, modified, refund = prices(fetch(url), now, checks)
@@ -153,8 +153,6 @@ def lookup(argv):
         return result_envelope(rows, meta)
     except Invalid as exc:
         code, message = 2, str(exc)
-    except ZoneInfoNotFoundError:
-        code, message = 3, "Pacific/Auckland time zone data required"
     except nzfetch.FetchError as exc:
         return error_envelope(4 if isinstance(exc, nzfetch.Blocked) else 5, str(exc),
                               provenance(url, OWNER), retry_after=exc.retry_after)

@@ -10,6 +10,8 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 OWNER = "Walking SA"
@@ -23,6 +25,14 @@ TAGS = ("dog-friendly", "wheelchair-accessible", "child-friendly", "pram-friendl
         "get-to-by-public-transport", "toilets", "drinking-water", "campsites-on-trail",
         "easy", "moderate", "challenging", "circuit", "return", "one-way",
         "up-to-2-hours", "half-day", "full-day", "multiple-days")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -73,13 +83,13 @@ def parse(page):
 
 
 def lookup(args):
-    place = args.place.strip().casefold() if args.place else ""
+    place = plain(args.place) if args.place else ""
     if args.place is not None and not place:
         raise Invalid("Supply a walk name, park, trail or region")
     page = nzfetch.fetch_text(URL, allowed_hosts={"www.walkingsa.org.au"}, timeout=30, max_bytes=4000000)
     advertised, rows = parse(page)
     matches = [r for r in rows if all(tag in r["tags"] for tag in args.tag)
-               and any(place in (r[k] or "").casefold() for k in ("name", "region", "trail", "park"))]
+               and any(place in plain(r[k]) for k in ("name", "region", "trail", "park"))]
     if not matches:
         raise Invalid(f"No match among {len(rows)} cards ({advertised} advertised). Coverage partial.")
     meta = provenance(URL, OWNER, licence=CREDIT)

@@ -94,7 +94,7 @@ def parse(page, today):
     other, values = read(selected["Table 3b: Total USM: account values"], True)
     if years != other or years[-1] != updated.year or updated.month < 7 or updated > today:
         raise ValueError("inconsistent page date or financial years")
-    if len(years) != 4 or (today - updated).days > 455:
+    if len(years) != 4:
         raise ValueError("stale or incomplete annual series")
     return updated.isoformat(), years, counts, values
 
@@ -113,7 +113,8 @@ def lookup(argv):
             raise Invalid("Use the four-digit financial year end, e.g. 2026")
         zone = ZoneInfo("Australia/Sydney")
         page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=2_000_000)
-        stamp, years, counts, values = parse(page, datetime.now(zone).date())
+        today = datetime.now(zone).date()
+        stamp, years, counts, values = parse(page, today)
         y = int(year)
         if y not in years:
             raise Invalid(f"Available June years are {years[0]} to {years[-1]}")
@@ -125,6 +126,8 @@ def lookup(argv):
         if y == 2024:
             info["warning"] = ("The 2024 account total in table 3a differed from overview table 1a at verification. "
                                "Use the table reference and report the discrepancy. " + OVERVIEW)
+        if (today - datetime.strptime(stamp, "%Y-%m-%d").date()).days > 455:
+            info["warning"] = "Stale annual series. " + info.get("warning", "")
         return result_envelope(rows, info)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta())

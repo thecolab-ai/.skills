@@ -16,3 +16,5 @@ July–June year. Prices may be revised. See [reuse terms](../SKILL.md).
   the water consumption table, excluding meter reading and tanker fees.
 
 Fixtures preserve the relevant field layout with synthetic prices.
+
+Whangārei’s robots.txt excludes other pages but does not restrict this rates page.

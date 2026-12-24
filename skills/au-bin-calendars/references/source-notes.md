@@ -29,3 +29,5 @@ The fixture trims a South Burnett year and substitutes a fictitious address.
 Run scripts/test_contract.py offline and scripts/smoke_test.py for a live
 check. Errors exit 2 for input or no exact match, 4 blocked, 5 unavailable,
 6 incomplete, changed or unsupported calendar.
+
+The four waste-info.com.au hosts disallow automated access to all paths in robots.txt. Check permission before use.

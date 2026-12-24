@@ -18,3 +18,5 @@ is not chronological. No record update schedule is stated.
 Only the separate fine field after the summary is used. WorkSafe sometimes
 repeats that text inside the summary. Status tags must agree with the visible
 label. Trimmed fixtures replace parties and amounts with synthetic examples.
+
+WorkSafe’s robots.txt excludes /search, outside this lookup.

@@ -7,6 +7,9 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -23,6 +26,14 @@ FIELDS = {
     "sign_status": "assetlifecycle", "sign_code": "bccallocationcode",
     "days_and_times": "parkingrestrictiondaysandtimes", "additional_text": "parkingrestrictiondescription",
 }
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -87,7 +98,7 @@ def parse_signs(rows, count):
 
 def search(args):
     if not any((args.street, args.suburb, args.bbox)) or any(
-            x is not None and not x.strip() for x in (args.street, args.suburb)):
+            x is not None and not plain(x) for x in (args.street, args.suburb)):
         raise InputError("provide a non-empty --street, --suburb or --bbox")
     if not 1 <= args.limit <= 1000:
         raise InputError("--limit must be 1 to 1000")
@@ -97,9 +108,9 @@ def search(args):
     signs = parse_signs(nzfetch.fetch_json(EXPORT, **options), count)
     matches = []
     for sign in signs:
-        if args.street and args.street.strip().casefold() not in sign["street"].casefold():
+        if args.street and plain(args.street) not in plain(sign["street"]):
             continue
-        if args.suburb and args.suburb.strip().casefold() != sign["suburb"].casefold():
+        if args.suburb and plain(args.suburb) != plain(sign["suburb"]):
             continue
         if args.bbox:
             west, south, east, north = args.bbox

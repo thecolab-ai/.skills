@@ -51,7 +51,7 @@ No forms are opened or submitted.
 JSON uses `scripts/provenance.py`. `meta.sources` gives each hub's total,
 source page and UTC retrieval time. The combined total precedes filtering.
 A successful search can match zero activities in verified listings.
-Any incomplete requested hub fails the whole lookup. Invalid filters exit
+A count mismatch or unreadable hub fails the lookup. Report skipped activities from the note. Invalid filters exit
 2, missing time zone data 3, blocked requests 4, network failures 5 and
 invalid, stale or incomplete data 6. See [source checks](references/source-notes.md).
 

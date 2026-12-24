@@ -52,6 +52,12 @@ def checks():
 
 
 if __name__ == "__main__":
+    from cli import NZ, datetime
+    assert datetime(2027, 1, 1, tzinfo=NZ).tzname() == "NZDT"
+    assert datetime(2026, 7, 1, tzinfo=NZ).tzname() == "NZST"
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     report = audit_skill(ROOT)
     checks()
     print(json.dumps(report))

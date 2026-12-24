@@ -50,3 +50,5 @@ require written permission. See [source notes](references/source-notes.md).
 
 Run `scripts/test_contract.py` with Python for offline checks or
 `scripts/smoke_test.py` for fixtures and one live request.
+
+The exclusions in the 2degrees robots.txt do not cover the public prepay terms.

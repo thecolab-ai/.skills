@@ -2,7 +2,7 @@
 name: au-nz-migration
 description: "Find quarterly migration between Australia and New Zealand and year-ended totals for NZ citizens, non-NZ citizens and everyone. Stats NZ and ABS estimates of people changing residence, excluding short visits and visa counts."
 license: MIT
-compatibility: "Requires Python 3.10+, Pacific/Auckland time zone data and network access for live data"
+compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "public-data"
   thecolab.source_owner: "Stats NZ"
@@ -60,3 +60,5 @@ terms](https://www.stats.govt.nz/about-us/copyright/) allow reuse under
 CC BY 4.0 with attribution, except photos, graphics, logos and material
 with specific terms. Results select series and optionally sum quarters.
 See [source notes](references/source-notes.md).
+
+Stats NZ asks for at least 10 seconds between requests in robots.txt.

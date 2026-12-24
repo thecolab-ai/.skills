@@ -10,6 +10,8 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -17,6 +19,14 @@ HOST = "www.epa.vic.gov.au"
 ROOT = f"https://{HOST}/api/environment/air/"
 OWNER = "Environment Protection Authority Victoria"
 LICENCE = "© Copyright State Government of Victoria, CC BY 4.0 with exclusions"
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -117,7 +127,7 @@ def lookup(argv, now=None):
         term = args.site if args.site is not None else args.region
         if forecasts and args.site is not None:
             raise Invalid("Forecasts accept --region only")
-        if term is not None and not term.strip():
+        if term is not None and not plain(term):
             raise Invalid("Supply a nonblank name")
         url = ROOT + args.command
         # Forecasts include district boundary geometry, even for name-only lookups.
@@ -137,7 +147,7 @@ def lookup(argv, now=None):
             except ValueError as exc:
                 skipped.append(f"{label} ({exc})")
                 continue
-            if term is None or term.strip().casefold() in record["site" if args.site else "region"].casefold():
+            if term is None or plain(term) in plain(record["site" if args.site else "region"]):
                 results.append(record)
         meta = provenance(url, OWNER, licence=LICENCE)
         meta.update(timezone="UTC", total=len(data), returned=len(results), skipped=skipped,

@@ -54,3 +54,5 @@ python3 scripts/cli.py --station Launceston --json
 The [TFS terms](https://www.fire.tas.gov.au/Show?pageId=colCopyright)
 allow personal non-commercial viewing and copying for yourself. The legacy
 terms page may be unavailable. No redistribution. The fixture is synthetic.
+
+The Tasmania Fire Service robots.txt excludes /search/, outside this lookup.

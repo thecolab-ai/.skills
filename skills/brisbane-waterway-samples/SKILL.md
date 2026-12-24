@@ -50,3 +50,5 @@ python3 scripts/cli.py --site 'Oxley Creek' --rounds 3 --json
 
 Credit Brisbane City Council under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Results are selected and reformatted. See `references/source-notes.md`.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

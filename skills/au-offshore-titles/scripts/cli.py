@@ -11,6 +11,9 @@ from urllib.parse import unquote, urlencode
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "gis.spatial.nopta.gov.au"
@@ -22,6 +25,14 @@ FIELDS = ("OBJECTID,Title,TitleType,Status,TitleHold,BasinName,FieldName,ExpiryD
 WARNING = ("Map update time unknown. Status and expiry as mapped, including past dates. "
            "Legal currency unverified. Check the NEATS register.")
 PAGE = 100
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -116,7 +127,7 @@ def record(item):
 
 def query(args):
     title = args.title.strip().casefold() if args.title is not None else None
-    basin = args.basin.strip().casefold() if args.basin is not None else None
+    basin = plain(args.basin) if args.basin is not None else None
     if title == "" or basin == "":
         raise Invalid("Empty title number or basin")
     params = {"where": "1=1"}
@@ -158,7 +169,7 @@ def query(args):
             if basin and not row["basin"]:
                 skipped.append(dict(objectid=key, title=row["title"], reason="Unknown basin"))
                 continue
-            if not basin or basin in row["basin"].casefold():
+            if not basin or basin in plain(row["basin"]):
                 records.append(row)
     if not records:
         if issues or any(i["reason"] != "Unknown basin" for i in skipped):

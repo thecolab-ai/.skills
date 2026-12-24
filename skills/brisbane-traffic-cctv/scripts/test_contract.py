@@ -69,6 +69,9 @@ def check_failures():
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     result = audit_skill(ROOT)
     if result["ok"]:
         check_fixture()

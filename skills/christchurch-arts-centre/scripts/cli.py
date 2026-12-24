@@ -8,9 +8,10 @@ import json
 from pathlib import Path
 import re
 import sys
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
+from nztime import NZ
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -20,6 +21,14 @@ OWNER = "Te Matatiki Toi Ora The Arts Centre"
 ZONE = "Pacific/Auckland"
 NOTE = ("Event dates only. Ranges can include days without sessions. Recurrences are not expanded. "
         "No calendar update date, session times or ticket availability. No price means unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -149,15 +158,15 @@ def lookup(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        term = " ".join((args.search or "").casefold().split())
+        term = plain(args.search)
         if args.search is not None and not term:
             raise Invalid("Supply nonblank search text")
         if args.month is not None and not re.fullmatch(r"20[0-9]{2}-(?:0[1-9]|1[0-2])", args.month):
             raise Invalid("Use YYYY-MM in 2000 to 2099")
-        today = datetime.now(ZoneInfo(ZONE)).date()
+        today = datetime.now(NZ).date()
         page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=18, max_bytes=2_000_000)
         rows, skipped = directory(page, today)
-        selected = [r for r in rows if any(term in field.casefold()
+        selected = [r for r in rows if any(term in plain(field)
                     for field in [r["title"], r["venue"] or "", *r["categories"]])]
         unknown = [r["title"] for r in selected if args.month and r["date_state"] == "unknown"]
         hits = [r for r in selected if not args.month or overlaps(r, args.month)]
@@ -172,8 +181,6 @@ def lookup(argv):
         return result_envelope(hits, meta)
     except Invalid as exc:
         code, message = 2, str(exc)
-    except ZoneInfoNotFoundError:
-        code, message = 3, "Pacific/Auckland time zone data required"
     except nzfetch.FetchError as exc:
         return error_envelope(4 if isinstance(exc, nzfetch.Blocked) else 5, str(exc),
                               provenance(URL, OWNER), retry_after=exc.retry_after)

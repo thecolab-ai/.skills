@@ -30,3 +30,5 @@ survive or the format changes.
 
 The fixture keeps the 64 estimates plus unrelated rows and the final row,
 with trailing whitespace trimmed. © Crown, Stats NZ, [CC BY 4.0](https://www.stats.govt.nz/about-us/copyright/).
+
+Stats NZ asks for at least 10 seconds between requests in robots.txt.

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 
 ROOT = "https://www.aph.gov.au"
@@ -21,6 +22,14 @@ OWNER = "Parliament of Australia"
 ZONE = "Australia/Sydney"
 LICENCE = "CC BY-NC-ND 4.0 with exceptions"
 SIZE = 100
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InvalidInput(ValueError):
@@ -50,7 +59,7 @@ def parse_page(page, number, today):
         raise ValueError("Incomplete Bills before Parliament page")
     total = int(single(r"TOTAL RESULTS:\s*(\d+)</strong>", page))
     through = datetime.strptime(single(r'name="to"[^>]*value="([0-9/]+)"', page), "%d/%m/%Y").date()
-    if not 0 <= (today - through).days <= 1:
+    if through > today:
         raise ValueError("Stale or future parliamentary search date")
     count = min(SIZE, total - SIZE * (number - 1))
     if total > SIZE * 10 or count < 0:
@@ -114,7 +123,7 @@ def listing(query):
             ident = re.search(r"bId=([\w-]+)", row)
             skipped.append(dict(row=index, id=ident[1] if ident else None, reason=str(exc)))
             continue
-        if query.casefold() in item["title"].casefold() or query.casefold() == item["bill_id"].casefold():
+        if plain(query) in plain(item["title"]) or query.casefold() == item["bill_id"].casefold():
             matches.append(item)
     if rows and not seen:
         raise ValueError("No readable bills")
@@ -122,6 +131,8 @@ def listing(query):
     meta.update(total_listed=total, pages=number, paging_complete=True, partial=bool(skipped),
                 skipped=skipped, skipped_count=len(skipped), matches=len(matches), query=query,
                 introduction_filter_through=through.isoformat())
+    if (today - through).days > 1:
+        meta["warning"] = "Stale introduction filter. Newer bills may be missing."
     return result_envelope(matches, meta)
 
 
@@ -131,7 +142,7 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        if args.search is not None and not args.search.strip():
+        if args.search is not None and not plain(args.search):
             raise InvalidInput("Enter a non-empty search term")
         return listing((args.search or "").strip())
     except InvalidInput as exc:
@@ -159,6 +170,8 @@ def main(argv):
         print(f"{OWNER} | {URL} | retrieved {meta['retrieved_at']}")
         print(f"{meta['matches']} matches of {meta['total_listed']} bills across {meta['pages']} pages")
         print("Introduction filter through", meta["introduction_filter_through"])
+        if meta.get("warning"):
+            print(meta["warning"])
         for skip in meta["skipped"]:
             print("Partial listing, skipped", skip)
         for item in data["results"]:

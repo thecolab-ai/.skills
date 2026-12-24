@@ -16,6 +16,7 @@ def check(*responses, args=()):
 
 
 def fixtures():
+    assert "Stale" in check(PAGE.replace(TODAY, "01/01/2025"))["meta"]["warning"]
     data = check(PAGE)
     first, second = data["results"]
     assert data["meta"]["matches"] == 2 and not data["meta"]["partial"]
@@ -42,7 +43,7 @@ def fixtures():
 
 def hostile():
     for value in ("", PAGE[:-10], PAGE.replace("RESULTS: 2", "RESULTS: 3"),
-                  PAGE.replace("Chamber", "Other"), PAGE.replace(TODAY, "01/01/2000")):
+                  PAGE.replace("Chamber", "Other"), PAGE.replace(TODAY, "01/01/2099")):
         assert check(value)["error"]["code"] == 6
     for args in (["--search", " "], ["--unknown"]):
         assert check(args=args)["error"]["code"] == 2
@@ -54,6 +55,9 @@ def hostile():
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     fixtures()
     hostile()
     raise SystemExit(run_contract_test(SKILL))

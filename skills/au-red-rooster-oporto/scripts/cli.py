@@ -10,12 +10,21 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 
 CHAINS = {"red-rooster": ("Red Rooster", "www.redrooster.com.au"), "oporto": ("Oporto", "www.oporto.com.au")}
 DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 NOTE = ("No effective date supplied. Regular branch-local times only. Missing days, holiday changes, "
         "current opening and pickup or delivery windows unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -105,13 +114,13 @@ def request(argv):
         brand, host = CHAINS[args.chain]
         url = f"https://{host}/sitemap/"
         query = args.query.strip()
-        if not query or (args.command == "hours" and not re.fullmatch("[a-zA-Z0-9-]+", query)):
+        if not query or (args.command == "find" and not plain(query)) or (args.command == "hours" and not re.fullmatch("[a-zA-Z0-9-]+", query)):
             raise Invalid("Supply a name fragment or exact branch slug")
         page = nzfetch.fetch_text(url, allowed_hosts=[host], timeout=15, max_bytes=700_000)
         branches, count = directory(page)
         if args.command == "find":
             rows = [dict(slug=slug, name=name, url=f"https://{host}/locations/{slug}/")
-                    for slug, name in branches.items() if query.casefold() in name.casefold()]
+                    for slug, name in branches.items() if plain(query) in plain(name)]
             if not rows:
                 raise Invalid("No matching branch name")
         else:

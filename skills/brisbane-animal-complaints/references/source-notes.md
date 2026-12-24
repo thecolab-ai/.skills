@@ -17,3 +17,5 @@ within two calendar quarters. These checks also apply to historical queries.
 The fixture contains selected 2026-Q3 rows. Test metadata and counts are
 reduced to the sample. Missing names or unmatched suburbs give exit 2
 when supplied as filters. No match cannot establish zero complaints.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

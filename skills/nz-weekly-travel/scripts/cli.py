@@ -16,6 +16,7 @@ import zlib
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -29,6 +30,14 @@ SERIES = {
 }
 NOTICE = ("Provisional arrivals, rounded to the nearest 10 and subject to revision. "
           "Totals may differ from sums. Unpublished combinations are unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -100,7 +109,7 @@ def find_count(stream, series, latest, week, filters):
         if row[0] == week:
             for choices, value in zip(labels, key):
                 choices.add(value)
-            if tuple(v.casefold() for v in key) == filters:
+            if tuple(plain(v) for v in key) == filters:
                 if result:
                     raise ValueError("Ambiguous category labels")
                 result = dict(week_ended=week, passenger_type=passenger, direction="Arrival",
@@ -111,7 +120,7 @@ def find_count(stream, series, latest, week, filters):
         raise Invalid(f"Select a Sunday from {first} to {prior}")
     if not result:
         for column, choices, term in zip(columns, labels, filters):
-            if term not in {v.casefold() for v in choices}:
+            if term not in {plain(v) for v in choices}:
                 raise Invalid(f"Unknown {column} for this week. Choose from " + ", ".join(sorted(choices)))
         raise Invalid("No published count for that combination. Count unknown.")
     return result, first, i
@@ -139,7 +148,7 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        filters = tuple(v.strip().casefold() for v in (args.country, args.port, args.duration, args.purpose))
+        filters = tuple(plain(v) for v in (args.country, args.port, args.duration, args.purpose))
         if not all(filters):
             raise Invalid("Use nonempty category labels")
         if args.week is not None:

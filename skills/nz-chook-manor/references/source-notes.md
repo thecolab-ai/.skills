@@ -24,3 +24,5 @@ No descriptions or images are included.
 
 Run `scripts/test_contract.py` offline and `scripts/smoke_test.py` for one
 live collection. The CLI uses `scripts/provenance.py` for JSON envelopes.
+
+The store’s robots.txt restricts collection URLs with sorting, combined filters or plus signs, which this lookup avoids.

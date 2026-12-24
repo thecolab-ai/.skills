@@ -10,6 +10,8 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 URL = "https://www.forestrycorporation.com.au/visit/forests"
@@ -21,6 +23,14 @@ LABELS = ("Camping and picnics", "Walking track", "4WD tracks", "Designated moun
           "Designated horse riding track", "Canoeing/Kayaking", "Waterways", "Fishing",
           "Cabins or huts available", "Fireplace", "Caravan site", "2WD access", "Picnic area",
           "Toilets", "Wheelchair access", "Lookouts", "Hunting")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -69,16 +79,16 @@ def parse(page):
 
 
 def lookup(args):
-    term = args.place.strip().casefold() if args.place else ""
+    term = plain(args.place) if args.place else ""
     if args.place is not None and not term:
         raise Invalid("Supply a place name")
-    wanted = {f.casefold().strip() for f in args.facility}
-    if wanted - {f.casefold() for f in LABELS}:
+    wanted = {plain(f) for f in args.facility}
+    if wanted - {plain(f) for f in LABELS}:
         raise Invalid("Choose a facility from " + ", ".join(LABELS))
     page = nzfetch.fetch_text(URL, allowed_hosts={"www.forestrycorporation.com.au"}, timeout=20, max_bytes=1500000)
     rows = parse(page)
-    matches = [r for r in rows if (term in r["forest"].casefold() or term in (r["includes"] or "").casefold())
-               and wanted <= {f.casefold() for f in r["highlighted"]}]
+    matches = [r for r in rows if (term in plain(r["forest"]) or term in plain(r["includes"]))
+               and wanted <= {plain(f) for f in r["highlighted"]}]
     if not matches:
         raise Invalid("No matching directory entry. Facilities and access unknown.")
     meta = provenance(URL, OWNER, licence=CREDIT)

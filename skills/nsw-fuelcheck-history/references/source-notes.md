@@ -26,3 +26,5 @@ a match. Definite non-matches do not count as skipped. Unsupported months
 and empty selections exit 2, blocks 4 and network failures 5. Changed
 layouts, incomplete files and selections with only unreadable candidates
 exit 6.
+
+Data NSW’s robots.txt excludes named crawlers including GPTBot, limits use to reference and disallows training.

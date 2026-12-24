@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -25,6 +26,14 @@ FIELDS = ("description", "streetname", "suburb", "service_type", "access_notes",
           "gangway_level_landing", "braille_signage_present", "seat_present", "drinking_fountain_present",
           "parking", "accessible_parking", "accessible_loading_zone", "bike_rack", "toilet",
           "accessible_toilet", "nearby_bus_services")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -89,7 +98,7 @@ def service_notes(page):
 
 
 def search(args):
-    query = " ".join(args.query.casefold().split()) if args.query is not None else None
+    query = plain(args.query) if args.query is not None else None
     if query == "" or not (query or args.bbox):
         raise InputError("provide a terminal name, suburb, stop ID or --bbox")
     opts = dict(allowed_hosts={"data.brisbane.qld.gov.au"}, timeout=12, max_bytes=500000)
@@ -97,8 +106,8 @@ def search(args):
                                          nzfetch.fetch_json(RECORDS, **opts), datetime.now(AEST).date())
     matches = []
     for row in rows:
-        if query and query != row["stop_id"] and not any(
-                query in row[k].casefold() for k in ("description", "suburb")):
+        if query and args.query.strip() != row["stop_id"] and not any(
+                query in plain(row[k]) for k in ("description", "suburb")):
             continue
         if args.bbox:
             west, south, east, north = args.bbox

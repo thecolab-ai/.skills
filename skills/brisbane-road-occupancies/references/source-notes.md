@@ -16,3 +16,5 @@ if it is in the future or older than 72 hours.
 
 The fixture contains two selected rows from the council export processed
 22 December 2026 UTC. Its metadata count is reduced to match the sample.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

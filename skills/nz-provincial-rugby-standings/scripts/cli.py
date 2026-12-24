@@ -23,6 +23,14 @@ FIELDS = ("position", "team", "played", "wins", "draws", "losses",
           "points_for", "points_against", "difference", "table_points")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InputError(Exception):
     pass
 
@@ -104,14 +112,14 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        if args.team is not None and not normal(args.team):
+        if args.team is not None and not plain(args.team):
             raise InputError("Supply a team name")
         data, _, url = nzfetch.fetch_bytes(URL, timeout=10, allowed_hosts=[HOST],
                                            max_bytes=3000000, expect_json=False)
         answer = parse(data.decode("utf-8"), url)
         meta = answer["meta"]
         if args.team:
-            matches = [t for t in answer["results"] if normal(t["team"]) == normal(args.team)]
+            matches = [t for t in answer["results"] if plain(t["team"]) == plain(args.team)]
             if not matches:
                 if meta["partial"]:
                     raise ValueError("Team not found in partial standings")

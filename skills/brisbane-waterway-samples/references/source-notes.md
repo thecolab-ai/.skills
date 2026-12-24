@@ -20,3 +20,5 @@ Council (CC BY 4.0).
 Run scripts/test_contract.py offline and scripts/smoke_test.py for one
 live round. Bad filters exit 2, access refusals 4, network failures 5
 and stale or incomplete responses 6.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

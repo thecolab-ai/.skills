@@ -2,7 +2,7 @@
 name: christchurch-arts-centre
 description: "Search the Christchurch Arts Centre calendar in New Zealand for events, exhibitions, concerts and markets by month, title, venue or category. Get exact dates, series spans and free or ticket labels. No session times, prices or bookings."
 license: MIT
-compatibility: "Requires Python 3.10+, Pacific/Auckland time zone data and network access for live data"
+compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "events"
   thecolab.source_owner: "Te Matatiki Toi Ora The Arts Centre"

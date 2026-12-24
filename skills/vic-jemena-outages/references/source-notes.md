@@ -34,3 +34,5 @@ supplied or a group is already restored.
 
 Run scripts/test_contract.py offline and scripts/smoke_test.py for one
 live check. JSON envelopes use scripts/provenance.py.
+
+The outage host returned HTTP 403 for robots.txt, so crawl rules are unknown.

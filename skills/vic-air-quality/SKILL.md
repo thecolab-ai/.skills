@@ -61,3 +61,5 @@ See the [disclaimer](https://www.epa.vic.gov.au/content-disclaimer).
 
 See `references/source-notes.md` for field details. Use
 `scripts/test_contract.py` offline and `scripts/smoke_test.py` for live checks.
+
+EPA Victoria requests at least two seconds between calls in robots.txt.

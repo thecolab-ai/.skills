@@ -29,3 +29,5 @@ if no requested estimates survive. Exit 2 for invalid selections, 4 blocked,
 
 The fixture keeps ex for ages 0, 65, 100, 100+ and 105+ plus one lx row.
 © Crown, Stats NZ. Extracted under [CC BY 4.0](https://www.stats.govt.nz/about-us/copyright/).
+
+Stats NZ asks for at least 10 seconds between requests in robots.txt.

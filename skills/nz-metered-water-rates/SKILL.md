@@ -64,3 +64,5 @@ count supplies covered. See [source notes](references/source-notes.md).
 - [Whangārei copyright](https://www.wdc.govt.nz/Council/About-the-website/Disclaimer-and-copyright)
   allows personal, informational, non-commercial use. Other copying or
   republication requires prior written permission.
+
+Whangārei’s robots.txt excludes other pages but does not restrict this rates page.

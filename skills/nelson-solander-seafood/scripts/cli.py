@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 
 
@@ -22,6 +23,14 @@ CATEGORIES = ("fresh-fish", "frozen-fish", "shellfish", "crustaceans", "weekly-s
 MONEY = r"\$[0-9]+\.[0-9]{2}"
 NOTE = ("NZD assumed. Undated online listings. No stock label means unknown. "
         "As-low-as amounts may have conditions. No confirmation of price, inventory or delivery.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -137,11 +146,11 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         source = url(args.category)
-        query = (args.search or "").casefold().strip()
+        query = plain(args.search)
         if args.search is not None and not query:
             raise InputError("Supply a product name")
         rows, info = fetch(args.category)
-        results = [r for r in rows if query in r["name"].casefold()]
+        results = [r for r in rows if query in plain(r["name"])]
         meta = provenance(source, OWNER, licence=LICENCE)
         meta.update(info, returned=len(results))
     except (ValueError, nzfetch.FetchError) as exc:

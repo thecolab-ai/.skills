@@ -55,3 +55,5 @@ cost, include in advertising or a product for sale, or use the logo.
 Third-party material and specific notices have separate terms.
 
 See [source notes](references/source-notes.md).
+
+Forestry Corporation’s robots.txt permits general access and excludes the ISYS spider.

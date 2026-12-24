@@ -21,3 +21,5 @@ is not a unique identifier. partial indicates a subset and paging_finished
 means no further offset on this query. An invalid query or no match exits
 2, blocked or rate limited exits 4, unavailable service exits 5 and stale
 data, unexpected ratings or incomplete pages exit 6.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

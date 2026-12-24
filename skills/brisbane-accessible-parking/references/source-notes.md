@@ -26,3 +26,5 @@ with the metadata count adjusted to the sample. Brisbane City Council,
 Run scripts/test_contract.py offline and scripts/smoke_test.py for those
 checks and a live lookup. Invalid filters or no match exit 2, blocked or
 rate limited 4, network failure 5, invalid source schema or date 6.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

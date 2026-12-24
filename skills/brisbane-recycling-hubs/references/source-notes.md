@@ -20,3 +20,5 @@ records from each directory, Brisbane City Council (CC BY 4.0).
 Run scripts/test_contract.py offline and scripts/smoke_test.py for live
 mobile phone listings. Invalid or unmatched filters exit 2, access refusals
 4, network failures 5 and inconsistent or stale inventories 6.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

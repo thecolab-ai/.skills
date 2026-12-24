@@ -9,6 +9,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from nztime import NZ
 from provenance import provenance, result_envelope, error_envelope
@@ -21,6 +22,14 @@ OWNER = "Royal Society Te Apārangi"
 HEADER = ["Project ID", "Panel", "Media Title", "Investigator", "Role", "Organisation"]
 NOTE = ("Project awards in NZD excluding GST. Organisation names are affiliations of listed investigators. "
         "Institution shares and actual spending are unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -100,6 +109,8 @@ def run(argv):
         args = parser.parse_args(argv)
         url = PAGES[args.year]
         term = next(v for v in (args.project, args.title, args.organisation) if v is not None).strip().casefold()
+        if not args.project:
+            term = plain(term)
         if not term:
             raise Invalid("Supply a nonblank search term.")
         page = nzfetch.fetch_text(url, allowed_hosts={HOST}, timeout=18, max_bytes=700_000)
@@ -107,9 +118,9 @@ def run(argv):
         if args.project:
             matches = [r for r in projects if r["project_id"].casefold() == term]
         elif args.title:
-            matches = [r for r in projects if term in r["title"].casefold()]
+            matches = [r for r in projects if term in plain(r["title"])]
         else:
-            matches = [r for r in projects if any(term in o.casefold() for o in r["organisations"])]
+            matches = [r for r in projects if any(term in plain(o) for o in r["organisations"])]
         meta = provenance(url, OWNER, licence="Royal Society of New Zealand copyright", latest_data=published)
         meta.update(year=args.year, total=len(projects), matched=len(matches), paging_complete=True,
                     independent_total=args.year == "2026", note=NOTE)

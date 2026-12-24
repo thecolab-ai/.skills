@@ -23,3 +23,5 @@ does not specify when each forecast was produced.
 
 Exit 2 for invalid input, unsupported dates or no match, 4 blocked or rate
 limited, 5 unavailable and 6 for ambiguous dates or unverifiable data.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

@@ -18,3 +18,5 @@ It is not the time of a sitting. latest_data is the schedule year. A
 broken event makes coverage partial. The parser needs at least one
 readable sitting. The fixture models the published format with invented
 events due to copyright.
+
+Parliament’s robots.txt disallows these pages for named crawlers including GPTBot and ChatGPT-User.

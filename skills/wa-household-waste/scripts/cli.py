@@ -10,6 +10,7 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 
 URL = "https://walga.asn.au/policy-and-advocacy/our-policy-areas/waste/programs/household-hazardous-waste-%28hhw%29"
@@ -19,6 +20,14 @@ NOTICE = ("Undated permanent HHW directory. Hours are local WA schedules. Keep a
           "Current opening and acceptance of any specific item are unknown. See WALGA for limits and exclusions.")
 HEADINGS = ["HHW Facility", "Managed By", "Location", "Hours of Operation", "Contact"]
 TABLES = {"metro": "Metropolitan Facilities", "regional": "Non Metropolitan Facilities"}
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -88,12 +97,12 @@ def run(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        term = " ".join((args.search or "").casefold().split())
+        term = plain(args.search)
         if args.search is not None and not term:
             raise Invalid("Supply a non-blank search")
         sites = parse(nzfetch.fetch_text(URL, allowed_hosts={"walga.asn.au"}, timeout=15, max_bytes=750_000))
         rows = [r for r in sites if (not args.area or r["table"] == TABLES[args.area])
-                and any(term in " ".join(r[k].casefold().split()) for k in ("facility", "location", "manager"))]
+                and any(term in plain(r[k]) for k in ("facility", "location", "manager"))]
         if not rows:
             raise Invalid("No matching permanent facility in this table. Try omitting the filters.")
         meta = provenance(URL, OWNER, licence=RIGHTS)

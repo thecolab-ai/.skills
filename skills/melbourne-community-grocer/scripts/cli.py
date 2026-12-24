@@ -10,6 +10,7 @@ import sys
 from provenance import provenance, error_envelope, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 
 OWNER = "The Community Grocer"
@@ -18,6 +19,14 @@ RIGHTS = "Community Pop-Up Markets Ltd. No open licence identified."
 DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 NOTE = ("Regular hours only. Effective dates and individual openings unknown. "
         "Check the announcement and confirm exceptions with the organiser.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -76,7 +85,7 @@ def request(argv):
     meta = provenance(URL, OWNER, licence=RIGHTS)
     try:
         args = parser.parse_args(argv)
-        term = (args.match or "").strip().casefold()
+        term = plain(args.match)
         if args.match is not None and not term:
             raise Invalid("Enter a nonempty suburb or venue fragment")
         page = nzfetch.fetch_text(URL, allowed_hosts=["www.thecommunitygrocer.com.au"],
@@ -84,7 +93,7 @@ def request(argv):
         rows, notice = parse(page)
         meta.update(total=len(rows), paging_complete=True, announcement=notice, note=NOTE,
                     timezone="Australia/Melbourne")
-        results = [r for r in rows if term in r["venue"].casefold()
+        results = [r for r in rows if term in plain(r["venue"])
                    and (not args.day or args.day == r["weekday"])]
         if not results:
             raise Invalid("No matching regular market. Actual opening unknown.")

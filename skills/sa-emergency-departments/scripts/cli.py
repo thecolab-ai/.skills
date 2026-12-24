@@ -13,6 +13,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "www.sahealth.sa.gov.au"
@@ -34,6 +36,14 @@ HOSPITALS = {
 NOTE = ("Average minutes from arrival to assessment by an ED clinician over the two hours ending at the snapshot, "
         "excluding high priority cases. Individual waiting time unknown. "
         "This snapshot cannot predict a wait or determine where to seek care.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -107,7 +117,7 @@ def run(argv):
         if args.hospital is not None:
             term = args.hospital.strip()
             codes = ([term.upper()] if term.upper() in HOSPITALS else
-                     [c for c, name in HOSPITALS.items() if term and term.casefold() in name.casefold()])
+                     [c for c, name in HOSPITALS.items() if plain(term) and plain(term) in plain(name)])
             if not codes:
                 raise Invalid("Unknown hospital. Use a name or one of " + ", ".join(HOSPITALS))
         board = fetch(MESSAGE)

@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 
 OWNER = "The Butcher at Arnold’s"
@@ -20,6 +21,14 @@ URL = f"https://{HOST}/index.php/this-weeks-prices/"
 RIGHTS = "© The Butcher at Arnold’s. No open licence identified."
 SECTIONS = {"specials": ["Weekly specials"], "bulk": ["Bulk buys"],
             "cuts": ["Beef and Wagyu", "Pork", "Lamb and goat"]}
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -112,15 +121,15 @@ def request(argv):
     meta = provenance(URL, OWNER, licence=RIGHTS)
     try:
         args = parser.parse_args(argv)
-        if args.match is not None and not args.match.strip():
+        if args.match is not None and not plain(args.match):
             raise Invalid("Supply a nonempty search term")
         page = nzfetch.fetch_text(URL, allowed_hosts=[HOST], timeout=15, max_bytes=800_000)
         day = local_day()
         periods, rows = parse(page, day)
-        words = (args.match or "").casefold().split()
+        words = plain(args.match).split()
         matches = []
         for row in rows:
-            name = " ".join(row[k] for k in ("group", "product", "details")).casefold()
+            name = plain(" ".join(row[k] for k in ("group", "product", "details")))
             if (not args.section or args.section == row["section"]) and all(w in name for w in words):
                 matches.append(row)
         if not matches:

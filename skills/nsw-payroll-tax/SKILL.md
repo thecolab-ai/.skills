@@ -52,3 +52,5 @@ python3 scripts/cli.py 2023-24 --json
 personal, in-house or non-commercial use. Other uses, including alteration,
 transmission or commercial reproduction, require written permission.
 Branding is excluded. © State of New South Wales.
+
+Revenue NSW’s robots.txt excludes /search, outside this lookup.

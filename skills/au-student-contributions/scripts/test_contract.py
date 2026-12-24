@@ -19,8 +19,8 @@ def tests():
                  PAGE.replace("</tr>", "", 2), PAGE.replace("15 Jul 2026", "15 Jul 2025"),
                  PAGE.replace("15 Jul 2026", "15 Jul 2027")):
         assert fixture(page=page)["error"]["code"] == 6
-    for now in (datetime(2028, 1, 1), datetime(2025, 12, 31)):
-        assert fixture(now=now)["error"]["code"] == 6
+    assert "Stale" in fixture(now=datetime(2028, 1, 1))["meta"]["notice"]
+    assert fixture(now=datetime(2025, 12, 31))["error"]["code"] == 6
     for old, new in (("$18,025", "$0"), ("$18,025", ""), ("$18,025", "$18,25"),
                      ("$18,025", "<del>$18,025</del>"), ("Law", "Law*"), ("cluster 1", "cluster X"),
                      ("<tr><th>Funding cluster 1", "<tr hidden><th>Funding cluster 1")):
@@ -50,6 +50,9 @@ def tests():
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     tests()
     print("[PASS] StudyAssist fields, limits, partial tables, dates and transport errors")
     raise SystemExit(run_contract_test(ROOT))

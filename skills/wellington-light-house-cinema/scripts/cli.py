@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 import nztime  # noqa: E402
 
@@ -18,6 +19,14 @@ OWNER = "Light House Cinema"
 BASE = "https://www.lighthousecinema.co.nz/schedule"
 VENUES = {"petone": "1", "cuba": "2", "pauatahanui": "3"}
 NOTICE = "Published sessions only, including earlier starts. Programme may change or be incomplete. Availability unknown."
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -107,7 +116,7 @@ def parse(page, url, venue, day, query, today):
     if skipped:
         warning += f" Skipped {skipped} unreadable sessions across the grid. Results may be partial."
     daily = [r for r in rows if r["start"][:10] == day.isoformat()]
-    matches = [r for r in daily if query.casefold() in r["film"].casefold()]
+    matches = [r for r in daily if plain(query) in plain(r["film"])]
     if not matches and skipped:
         raise ValueError(f"No confirmed matches on {day}. {warning}")
     if not matches:
@@ -130,7 +139,7 @@ def main(argv=None):
     try:
         args = parser.parse_args(argv)
         url = f"{BASE}/venue/{args.venue}/"
-        if args.film is not None and not args.film.strip():
+        if args.film is not None and not plain(args.film):
             raise InputError("Use a nonblank film title")
         today = nztime.now().date()
         try:

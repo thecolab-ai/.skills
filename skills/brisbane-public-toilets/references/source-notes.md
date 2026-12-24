@@ -17,3 +17,5 @@ Exit 2 covers no matches and invalid filters, 4 blocked or rate limited, 5
 unavailable service and 6 malformed, stale or incomplete pages. The fixture
 is a trimmed Brisbane City Council record processed 22 December 2026 UTC,
 attributed as in SKILL.md.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

@@ -50,3 +50,5 @@ title, option or SKU. An unknown name returns a no-match error.
 
 © Chook Manor Ltd. The [terms and conditions](https://chookmanor.co.nz/pages/terms-conditions)
 govern orders and supply. No open licence identified. See [source notes](references/source-notes.md).
+
+The store’s robots.txt restricts collection URLs with sorting, combined filters or plus signs, which this lookup avoids.

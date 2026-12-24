@@ -51,3 +51,5 @@ python3 scripts/cli.py --place "Gepps Cross" --tag dog-friendly --tag wheelchair
 Credit © Walking SA and link to individual entries. No open licence or
 commercial reuse grant identified. Check permission for republication.
 See [source notes](references/source-notes.md).
+
+Walking SA’s robots.txt excludes two map icons outside this lookup.

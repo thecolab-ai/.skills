@@ -10,6 +10,8 @@ from pathlib import Path
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 FEEDS = {
@@ -21,6 +23,14 @@ PUBLISHER = "QIT Plus via Queensland council disaster dashboards"
 LICENCE = "Copyright 2018 QIT Plus IMS:V1"
 NOTICE = ("Sandbag filling point directory only. Coverage may be incomplete. Individual listings can be months "
           "old. Dashboard labels do not establish current opening, stock or access. No evacuation information.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -86,7 +96,7 @@ def parse(data, now, council):
 
 
 def lookup(args, url):
-    if args.place is not None and not args.place.strip():
+    if args.place is not None and not plain(args.place):
         raise InputError("Supply part of the site label")
     host = url.split("/")[2]
     data = nzfetch.fetch_json(url, allowed_hosts={host}, timeout=15, max_bytes=750000)
@@ -96,7 +106,7 @@ def lookup(args, url):
         raise ValueError("Missing or changed dashboard fields") from exc
     selected = []
     for row in rows:
-        if args.place and args.place.strip().casefold() not in (row["name"] + " " + row["address"]).casefold():
+        if args.place and plain(args.place) not in plain(row["name"] + " " + row["address"]):
             continue
         if args.bbox:
             west, south, east, north = args.bbox

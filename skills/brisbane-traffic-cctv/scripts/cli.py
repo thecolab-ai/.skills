@@ -11,6 +11,9 @@ from provenance import (add_spatial_arguments, error_envelope, geojson_envelope,
                         provenance, result_envelope)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -18,6 +21,14 @@ DATASET = "traffic-cctv-cameras"
 API = f"https://{HOST}/api/explore/v2.1/catalog/datasets/{DATASET}"
 PUBLISHER = "Brisbane City Council"
 BRISBANE = timezone(timedelta(hours=10))
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -89,13 +100,13 @@ def search(args):
     rows = fetch(API + "/exports/json")
     meta, cameras = parse_register(info, rows, datetime.now(BRISBANE).date())
     if args.suburb:
-        cameras = [c for c in cameras if c["suburb"].casefold() == args.suburb.casefold()]
+        cameras = [c for c in cameras if plain(c["suburb"]) == plain(args.suburb)]
         if not cameras:
             if meta["partial"]:
                 raise ValueError("Cannot verify suburb in incomplete or overdue register")
             raise InputError("Unknown suburb in council camera register")
     if args.street:
-        cameras = [c for c in cameras if args.street.casefold() in c["street_name"].casefold()]
+        cameras = [c for c in cameras if plain(args.street) in plain(c["street_name"])]
     if args.bbox:
         west, south, east, north = args.bbox
         cameras = [c for c in cameras if west <= c["longitude"] <= east
@@ -136,7 +147,7 @@ def main(argv=None):
     machine = "--json" in argv or "--format" in argv or any(a.startswith("--format=") for a in argv)
     try:
         args = parser.parse_args(argv)
-        if args.street == "" or args.suburb == "":
+        if any(v is not None and not plain(v) for v in (args.street, args.suburb)):
             raise InputError("Street and suburb filters must contain text")
         payload = search(args)
     except (InputError, nzfetch.FetchError, ValueError) as exc:

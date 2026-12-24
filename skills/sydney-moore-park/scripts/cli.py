@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 VENUES = {"scg": ("Sydney Cricket Ground", "www.sydneycricketground.com.au"),
@@ -19,6 +21,14 @@ VENUES = {"scg": ("Sydney Cricket Ground", "www.sydneycricketground.com.au"),
 ZONE = "Australia/Sydney"
 NOTE = ("Dates and times may be provisional even on event pages. A range can be a scheduling window. "
         "Calendar time alone does not establish gates or start. Updates and cancellations unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -211,7 +221,7 @@ def lookup(argv):
         args = parser.parse_args(argv)
         venue, host = VENUES[args.venue]
         url = f"https://{host}/events"
-        name = " ".join((args.name or "").casefold().split())
+        name = plain(args.name)
         if args.name is not None and not name:
             raise Invalid("Supply nonblank title text")
         today = datetime.now(ZoneInfo(ZONE)).date()
@@ -220,7 +230,7 @@ def lookup(argv):
             return nzfetch.fetch_text(link, allowed_hosts={host}, timeout=15, max_bytes=2000000)
 
         rows, skipped = calendar(fetch(url), venue, url, today)
-        selected = [r for r in rows if name in r["title"].casefold()]
+        selected = [r for r in rows if name in plain(r["title"])]
         meta = provenance(url, venue + " | Venues NSW", licence="© " + venue + " | Venues NSW")
         meta.update(timezone=ZONE, total=len(rows) + len(skipped), returned=len(selected),
                     paging_complete=True, partial=bool(skipped), skipped=skipped, skipped_count=len(skipped), note=NOTE)

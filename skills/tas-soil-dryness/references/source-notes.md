@@ -17,3 +17,5 @@ The local date check uses Australia/Hobart with daylight saving. Reject a
 report for today before 9am, and reject yesterday from noon onwards. Noon
 is a local cutoff allowing two hours after the usual update. There is no
 separate issue timestamp. Retrieving the report does not verify each sensor.
+
+The Tasmania Fire Service robots.txt excludes /search/, outside this lookup.

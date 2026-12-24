@@ -18,3 +18,5 @@ the page updated 1 July 2026. The fixture trims the table structures to two
 annual periods and three month lengths and substitutes invented amounts and
 rates. Exit 2 indicates unknown input, 3 missing time zone, 4 blocked or
 throttled, 5 network failure and 6 changed or stale data.
+
+Revenue NSW’s robots.txt excludes /search, outside this lookup.

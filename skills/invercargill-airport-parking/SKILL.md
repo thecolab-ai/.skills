@@ -2,7 +2,7 @@
 name: invercargill-airport-parking
 description: "Look up the published Invercargill Airport car parking rates in New Zealand, including free pickup, short stays, additional day, one week, cashless payment, exit time and refund conditions. No calculator, availability or payment."
 license: MIT
-compatibility: "Requires Python 3.10+, Pacific/Auckland time zone data and network access for live data"
+compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "transport"
   thecolab.source_owner: "Invercargill Airport"

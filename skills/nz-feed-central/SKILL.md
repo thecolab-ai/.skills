@@ -39,3 +39,5 @@ Choose hay-chaff, livestock or horse-feed. Without a query the command reads the
 Quote the exact pack label and NZD price including GST per listed option. Report pickup and preorder tags and description_restrictions alongside the online flag. A true flag can include pickup-only or preorder-only items. Only standalone pickup and preorder labels are checked in descriptions. Where these are absent, other restrictions and delivery remain unknown. A false flag can include in-store-only listings. Physical stock, freight and discounts are unconfirmed. Null prices are unknown. Link the variant and include both UTC timestamps. The feed can refresh without a price change.
 
 [Terms and conditions](https://feedcentral.co.nz/pages/terms-conditions) restrict use to personal, non-transferable access and prohibit public, commercial or unauthorised distribution. Do not redistribute results. See [source notes](references/source-notes.md).
+
+The store’s robots.txt restricts collection URLs with sorting, combined filters or plus signs, which this lookup avoids.

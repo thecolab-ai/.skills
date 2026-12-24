@@ -19,3 +19,5 @@ The [delivery page](https://www.gourmetseafood.co.nz/delivery-packaging)
 describes the Nelson and Richmond local van service. The skill uses online
 prices only. No forms, linked product pages or delivery options are requested.
 The fixture uses the public HTML structure with invented items and amounts.
+
+The store requests at least three seconds between calls in robots.txt.

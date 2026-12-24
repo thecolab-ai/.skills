@@ -10,6 +10,7 @@ import sys
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from provenance import error_envelope, provenance, result_envelope
 
@@ -18,6 +19,14 @@ BASE = "https://" + HOST + "/pages/"
 PAGES = {"hire": "gear-hire", "store": "store-locator"}
 TZ = "Pacific/Auckland"
 WEEK = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -102,7 +111,7 @@ def lookup(argv):
         url = BASE + PAGES[args.command]
         if args.text is not None and not args.text.strip():
             raise InputError("Provide a non-empty search or omit it")
-        query = (args.text or "").strip().casefold()
+        query = plain(args.text)
         page = nzfetch.fetch_text(url, allowed_hosts=[HOST], timeout=15, max_bytes=2_000_000)
         if "</html>" not in page:
             raise ValueError("incomplete page")
@@ -118,7 +127,7 @@ def lookup(argv):
                     ". Holiday coverage may be incomplete. Click and Collect does not indicate hire availability.")
         if len({r["name"] for r in rows}) != len(rows):
             raise ValueError("duplicate names")
-        matches = [r for r in rows if query in (r["name"] + " " + r.get("address", "")).casefold()]
+        matches = [r for r in rows if query in plain(r["name"] + " " + r.get("address", ""))]
         if not matches:
             raise InputError("No matching " + args.command + " entries")
         info.update(total=len(rows), returned=len(matches), paging_complete=True, updated_at=None,

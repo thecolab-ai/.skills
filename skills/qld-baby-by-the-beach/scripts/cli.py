@@ -12,6 +12,8 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 HOST = "www.babybythebeachhire.com.au"
@@ -28,6 +30,14 @@ CAPSULE = "Maxi Cosi Baby Capsule"
 NOTE = ("Gold Coast, QLD. Published base prices in AUD for the whole hire period. Extras such as linen "
         "and delivery can change the total. No availability, suitability or safety assessment. "
         "Dates refer to sitemap changes only. The FAQ may be older. Current terms and effective dates unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -146,11 +156,11 @@ def lookup(argv):
         return provenance(source, OWNER, licence="Copyright Baby by the Beach Hire")
 
     try:
-        query = " ".join(parser.parse_args(argv).query.casefold().split())
+        query = plain(parser.parse_args(argv).query)
         if not any(c.isalnum() for c in query):
             raise Invalid("Enter an item or group name")
         rows = prices(fetch(URL))
-        found = [r for r in rows if query in r["item"].casefold() or query in r["group"].casefold()]
+        found = [r for r in rows if query in plain(r["item"]) or query in plain(r["group"])]
         if not found:
             raise Invalid("No matching price-list row. Try a shorter item name.")
         source = FAQ

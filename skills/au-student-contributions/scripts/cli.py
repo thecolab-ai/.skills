@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 
 HOST = "www.studyassist.gov.au"
@@ -25,6 +26,14 @@ NOTICE = ("Maximum student contributions for Commonwealth supported places, in A
           "classifications. Actual charges and eligibility unknown.")
 TABLES = ("standard", "grandfathered")
 WITHDRAWN = re.compile(r"<(?:s|strike|del)\b|line-through|\shidden\b|display\s*:\s*none|visibility\s*:\s*(?:hidden|collapse)|rowspan|colspan", re.I)
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -61,7 +70,7 @@ def parse(page, today):
     stamp, = re.findall(r'class="last-updated">([^<]+)</span>', page)
     updated = datetime.strptime(stamp.strip(), "%d %b %Y").date()
     year, = re.findall(r"<h3>Student contribution amounts from 1 January (\d{4})</h3>", main)
-    if (int(year) not in (today.year, today.year + 1) or updated > today
+    if (int(year) > today.year + 1 or updated > today
             or updated.year < int(year) - 1):
         raise ValueError("Stale or inconsistent dates")
     standard, special = re.findall(r"(<h3>[^<]+</h3>(?:<p>[^<]+</p>)?<table\b.*?</table>)", main, re.S)
@@ -114,12 +123,13 @@ def lookup(argv):
     meta = provenance(URL, OWNER, licence=CREDIT)
     try:
         args = parser.parse_args(argv)
-        term = " ".join((args.field or "").casefold().split())
+        term = plain(args.field)
         if args.field is not None and not term:
             raise Invalid("Enter nonblank subject text")
         page = nzfetch.fetch_text(URL, allowed_hosts={HOST}, timeout=20, max_bytes=300000)
-        effective, updated, rule, rows, skipped = parse(page, datetime.now(ZoneInfo("Australia/Sydney")).date())
-        matches = [r for r in rows if term in r["fields"].casefold()
+        today = datetime.now(ZoneInfo("Australia/Sydney")).date()
+        effective, updated, rule, rows, skipped = parse(page, today)
+        matches = [r for r in rows if term in plain(r["fields"])
                    and (not args.table or args.table == r["table"])
                    and (not args.cluster or args.cluster == str(r["cluster"]))]
         meta = provenance(URL, OWNER, licence=CREDIT, latest_data=effective)
@@ -128,6 +138,8 @@ def lookup(argv):
                     page_updated=updated, grandfathering=rule)
         if not matches:
             return error_envelope(2, "No matching readable field group", meta)
+        if int(effective[:4]) < today.year:
+            meta["notice"] += " Stale schedule. Current amounts unknown."
         return result_envelope(matches, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)

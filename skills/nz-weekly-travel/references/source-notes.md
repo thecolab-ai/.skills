@@ -23,3 +23,5 @@ infer a zero or replace rounding with a sum.
 The fixture keeps two rows per week for two weeks from each series in
 the [22 November 2026 archive](https://www.stats.govt.nz/assets/Uploads/Provisional-international-travel-statistics/Provisional-international-travel-statistics-week-ended-22Nov2026.zip).
 Sort_order is renumbered and page metadata is trimmed.
+
+Stats NZ asks for at least 10 seconds between requests in robots.txt.

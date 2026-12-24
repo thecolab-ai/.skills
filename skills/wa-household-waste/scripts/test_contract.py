@@ -42,6 +42,9 @@ def check_sites():
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     from contract_test import run_contract_test
     check_sites()
     raise SystemExit(run_contract_test(ROOT))

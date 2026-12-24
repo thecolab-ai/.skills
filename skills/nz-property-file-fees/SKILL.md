@@ -60,3 +60,5 @@ other uses. Third-party material has its own rights.
 informational, non-commercial purposes. Reproduce accurately with source and
 copyright credit. Avoid derogatory or misleading use. Republishing, framing
 or reformatting on another site requires express written permission.
+
+Mackenzie’s robots.txt excludes administrative and special query paths outside this lookup.

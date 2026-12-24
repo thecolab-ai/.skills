@@ -10,6 +10,8 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 
 OWNER = "West Australian Football League"
@@ -18,6 +20,14 @@ PERTH = timezone(timedelta(hours=8))
 NOTE = ("Page-selected rounds only. May include past games. Update time unknown. "
         "Check the fixture page for changes. Null details unknown or inapplicable.")
 ERRORS = (ValueError, KeyError, TypeError, IndexError, OverflowError)
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -121,14 +131,14 @@ def lookup(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        if args.club == "" or args.competition == "":
+        if (args.club is not None and not plain(args.club)) or args.competition == "":
             raise Invalid("Supply nonblank filters")
         page = nzfetch.fetch_text(URL, allowed_hosts={"wafl.com.au"}, timeout=18)
         year = datetime.now(PERTH).year
         season, rows, skipped, totals = parse(page, year)
         matches = [r for r in rows if (not args.competition or args.competition == r["competition"])
-                   and (not args.club or args.club.casefold() in
-                        [(r[k] or "").casefold() for k in ("home", "away")])]
+                   and (not args.club or plain(args.club) in
+                        [plain(r[k]) for k in ("home", "away")])]
         if not matches:
             if skipped:
                 raise ValueError(f"No verified match. Skipped {skipped}")

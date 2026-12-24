@@ -16,6 +16,7 @@ import json
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from nztime import NZ
 
@@ -35,6 +36,14 @@ CROPS = {"wheat": (10, "CDEFGH"), "barley": (10, "IJKLMN"), "maize": (36, "CDEFG
 NOTE = ("Years end 30 June NZ. Estimates rounded to 100 tonnes or hectares. Published changes use "
         "unrounded values. Totals may differ from sums. '-' means nil or zero at published precision, "
         "null means suppressed. Nelson latest year and changes withheld per footnote 5 despite dashes.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -159,15 +168,15 @@ def read(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        region = args.region.strip().casefold() if args.region is not None else None
-        if region is not None and region not in {r.casefold() for r in REGIONS}:
+        region = plain(args.region) if args.region is not None else None
+        if region is not None and region not in {plain(r) for r in REGIONS}:
             raise InputError("Choose a region from " + ", ".join(REGIONS))
         year, released, report, book = latest(datetime.now(NZ).date())
         time.sleep(10)
         data, _, _ = nzfetch.fetch_bytes(book, timeout=35, max_bytes=2_000_000, allowed_hosts=HOSTS)
         cells = worksheet(data, 9)
         rows = parse(cells, year)
-        matches = [r for r in rows if (not region or region == r["region"].casefold())
+        matches = [r for r in rows if (not region or region == plain(r["region"]))
                    and (not args.crop or args.crop == r["crop"].split()[0])]
         require(matches, "Missing harvest data")
         meta = provenance(report, PUBLISHER, licence=LICENCE, latest_data=f"{year}-06-30")

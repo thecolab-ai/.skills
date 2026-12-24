@@ -7,9 +7,9 @@ import json
 from pathlib import Path
 import re
 import sys
-import unicodedata
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -23,6 +23,14 @@ NOTE = ("Published entries only. Times assumed local to Gisborne. Register revis
         "Impound IDs distinguish otherwise similar listings.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InputError(ValueError):
     pass
 
@@ -34,10 +42,6 @@ class Parser(argparse.ArgumentParser):
 
 def clean(text):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", text)).split())
-
-
-def fold(name):
-    return unicodedata.normalize("NFD", name.casefold()).replace("\u0304", "")
 
 
 def require(ok):
@@ -80,13 +84,13 @@ def lookup(argv):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        filters = {k: fold(v.strip()) for k, v in vars(args).items() if k != "json" and v is not None}
+        filters = {k: plain(v.strip()) for k, v in vars(args).items() if k != "json" and v is not None}
         if not all(filters.values()):
             raise InputError("Supply a nonblank breed or colour")
         page = nzfetch.fetch_text(URL, allowed_hosts={"onlineservices.gdc.govt.nz"},
                                   timeout=15, max_bytes=500_000)
         rows = parse(page, datetime.now(NZ))
-        matches = [r for r in rows if all(value in fold(r[key] or "") for key, value in filters.items())]
+        matches = [r for r in rows if all(value in plain(r[key] or "") for key, value in filters.items())]
         if not matches:
             raise InputError("No matching descriptions in the published register. Custody unknown.")
         latest = max(r["impounded_local"] for r in rows)

@@ -2,7 +2,7 @@
 name: kerikeri-turner-centre
 description: "Find Turner Centre concerts, shows and workshops in Kerikeri, Northland, New Zealand by title or date. See local start and end times, rooms, advertised prices, booking fee wording and free entry listings. No ticket availability or bookings."
 license: MIT
-compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
+compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "events-and-media"
   thecolab.source_owner: "Turner Centre"

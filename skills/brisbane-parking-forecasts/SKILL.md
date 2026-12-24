@@ -55,3 +55,5 @@ Credit © Brisbane City Council under [CC BY 4.0](https://creativecommons.org/li
 Use the attribution year in `meta.licence` and note filtering and formatting.
 See [source notes](references/source-notes.md). Run `scripts/test_contract.py`
 offline and `scripts/smoke_test.py` live. JSON uses `scripts/provenance.py`.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

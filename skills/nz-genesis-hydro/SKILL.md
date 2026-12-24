@@ -2,7 +2,7 @@
 name: nz-genesis-hydro
 description: "Look up Genesis hydro lake levels, river and spill flows, hourly rainfall and seven-day figures around Tongariro, Waikaremoana and Tekapo in New Zealand. Filter by site or power scheme. No forecasts, release schedules or safety assessments."
 license: MIT
-compatibility: "Requires Python 3.10+, Pacific/Auckland zone data and network access for live data"
+compatibility: "Requires Python 3.10+ and network access for live data"
 metadata:
   thecolab.category: "recreation"
   thecolab.source_owner: "Genesis Energy"
@@ -41,3 +41,5 @@ Combine optional filters. Schemes are tongariro, waikaremoana and tekapo. Site s
 - These readings cannot establish safe access, future conditions or planned releases. Hydro operations can change flows. Preserve the [Genesis limitations](https://www.genesisenergy.co.nz/about/generation/rivers-lakes-and-rainfall/lake-tekapo-lake-level).
 
 Genesis Energy supplies hydrology for general information only and disclaims accuracy and completeness. [Its terms page](https://www.genesisenergy.co.nz/terms) lists customer terms. No open licence for the readings was found. Credit Genesis and check reuse rights. See [source notes](references/source-notes.md).
+
+The storage host returned HTTP 400 for robots.txt, so crawl rules are unknown.

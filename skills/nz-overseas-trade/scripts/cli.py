@@ -14,10 +14,11 @@ import zipfile
 import zlib
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
 from typing import Any, Iterable, Iterator
 
+import unicodedata
 from polite import CATALOGUE_TTL, FILE_TTL, SourceError, fetch
+import nztime
 from provenance import error_envelope, provenance, result_envelope
 
 PAGE_URL = "https://www.stats.govt.nz/large-datasets/csv-files-for-download/overseas-merchandise-trade-datasets/"
@@ -67,6 +68,14 @@ COUNTRY_ALIASES = {
 }
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 @dataclass(frozen=True)
 class Product:
     label: str
@@ -74,11 +83,12 @@ class Product:
     prefixes: tuple[str, ...]
     include: str = ""  # description must match
     exclude: str = ""  # description must not match
+    compare_words: bool = False
 
     def matches(self, code: str, description: str) -> bool:
         return (
             (not self.prefixes or code.startswith(self.prefixes))
-            and (not self.include or bool(re.search(self.include, description, re.I)))
+            and (not self.include or bool(re.search(self.include, plain(description) if self.compare_words else description, re.I)))
             and not (self.exclude and re.search(self.exclude, description, re.I))
         )
 
@@ -424,8 +434,8 @@ def months_for(files: dict[str, list[TradeFile]], flow: str) -> list[str]:
 
 
 def find_country(raw: str, known: set[str]) -> str:
-    want = COUNTRY_ALIASES.get(raw.strip().casefold(), raw.strip()).casefold()
-    near = [c for c in known if c.casefold() == want] or sorted(c for c in known if want and want in c.casefold())
+    want = plain(COUNTRY_ALIASES.get(plain(raw), raw.strip()))
+    near = [c for c in known if plain(c) == want] or sorted(c for c in known if want and want in plain(c))
     if len(near) == 1:
         return near[0]
     raise SourceError(2, f"{raw!r} matches several countries: {'; '.join(near[:10])}" if near else f"no trade records name a country {raw!r}", PAGE_URL)
@@ -448,10 +458,12 @@ def choose_product(args: argparse.Namespace) -> tuple[str, Product]:
         if not re.fullmatch(r"\d{2}|\d{4}|\d{6}|\d{8}|\d{10}", code):
             raise SourceError(2, f"HS code must have 2, 4, 6, 8 or 10 digits, got {raw!r}", PAGE_URL)
         prefixes.append(code)
-    words = (args.words or "").split()
-    label = " ".join(filter(None, ["HS " + ", ".join(prefixes) if prefixes else "", f"described with {' '.join(words)!r}" if words else ""]))
+    words = plain(args.words).split()
+    if args.words and not words:
+        raise SourceError(2, "Supply nonblank words", PAGE_URL)
+    label = " ".join(filter(None, ["HS " + ", ".join(prefixes) if prefixes else "", f"described with {args.words!r}" if words else ""]))
     include = "".join(rf"(?=.*\b{re.escape(w)})" for w in words)
-    return args.flow, Product(label or "All goods", args.flow, tuple(prefixes), "^" + include if include else "")
+    return args.flow, Product(label or "All goods", args.flow, tuple(prefixes), "^" + include if include else "", compare_words=True)
 
 
 def not_out_yet(year: int | None, months: list[str]) -> dict[str, Any]:
@@ -490,7 +502,7 @@ def build_meta(flow: str, months: list[str], available: list[str], found: Slice,
         meta["withheld_note"] = f"Stats NZ withholds the value of {withheld} confidential records in this selection, so totals are too low."
     if meta.get("months_not_published") or meta.get("months_without_records") or meta.get("products_without_records"):
         meta["complete"] = False
-    today = date.today()
+    today = nztime.now().date()
     age = (today.year - int(available[-1][:4])) * 12 + today.month - int(available[-1][5:])
     if age > STALE_AFTER_MONTHS:
         meta["warning"] = f"The newest month Stats NZ lists is {available[-1]}, {age} months ago. Later data may exist elsewhere."

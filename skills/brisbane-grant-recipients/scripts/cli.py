@@ -8,11 +8,12 @@ import json
 from pathlib import Path
 import re
 import sys
-import unicodedata
 
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 OWNER = "Brisbane City Council"
@@ -23,6 +24,14 @@ FIELDS = ["index", "group", "grant", "grant_round", "organisation_recipient", "p
           "amount_approved", "abn", "grant_list"]
 NOTICE = ("Some recipients are withheld for privacy. Approved AUD amounts are published text, "
           "not payments. Keep multiple values together. Missing amounts are unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -39,9 +48,7 @@ class Parser(argparse.ArgumentParser):
 
 
 def search_key(value):
-    text = unicodedata.normalize("NFKD", value.casefold()).replace("“", '"').replace("”", '"')
-    text = "".join(c for c in text if not unicodedata.combining(c) and c not in "'’‘ʼ\u200b\ufeff")
-    return " ".join(re.sub(r"[-‐‑‒–—−/]", " ", text).split())
+    return plain(value.replace("/", " "))
 
 
 def verify(ok):

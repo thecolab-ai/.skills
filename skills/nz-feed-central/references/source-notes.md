@@ -13,3 +13,5 @@ Read the canonical HTML collection count and the public collection products.json
 The variant timestamp is an upstream feed timestamp. Reject unzoned values, timestamps older than two days and times over five minutes ahead. Product-level pickup and preorder tags are separate from variant-level availability. The wheat bran page displayed “Pre-Order Only” while the feed flag was true. Also check standalone pickup-only and preorder-only labels in description blocks. Future Feeds Oaten Chaff had a pickup restriction in its description without a pickup tag. Do not infer conditions from general prose. The price field uses decimal NZD, including GST under the [store terms](https://feedcentral.co.nz/pages/terms-conditions). Ignore theme discount calculations, which can display template errors.
 
 No cache. Exit 2 for invalid filters or no match, 4 for blocks and rate limits, 5 for unavailable data and 6 for timestamps, incomplete pages or format changes.
+
+The store’s robots.txt restricts collection URLs with sorting, combined filters or plus signs, which this lookup avoids.

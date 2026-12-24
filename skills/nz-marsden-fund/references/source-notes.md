@@ -27,3 +27,5 @@ millions of dollars. Check both against the full table before filtering.
 The fixture uses the 2026 table structure with invented projects,
 affiliations, figures and investigator placeholders. No source records
 or supplementary workbooks are bundled.
+
+The Royal Society’s robots.txt disallows this path for named crawlers including GPTBot and specifies reference use without training.

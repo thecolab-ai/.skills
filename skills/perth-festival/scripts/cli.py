@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 
 OWNER = "Perth Festival"
@@ -24,6 +25,14 @@ LICENCE = "Copyright Perth Festival. No open licence found."
 AWST = timezone(timedelta(hours=8))
 NOTE = ("2027 season URL index includes past events and series pages. Times are local to Perth (AWST, UTC+8). "
         "Date spans do not imply daily sessions. Check exceptions and access notes. Ticket availability unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -172,7 +181,7 @@ def lookup(argv):
     try:
         args = parser.parse_args(argv)
         term = (args.search if args.search is not None else args.event).strip().lower()
-        if not term or (args.event is not None and not re.fullmatch(r"[a-z0-9-]+", term)):
+        if not term or (args.search is not None and not plain(term)) or (args.event is not None and not re.fullmatch(r"[a-z0-9-]+", term)):
             raise Invalid("Supply URL words or an exact season slug")
         pages = index(get(INDEX))
         if args.event is not None:
@@ -184,7 +193,7 @@ def lookup(argv):
             rows = [detail(get(url), page)]
         else:
             url = INDEX
-            rows = [v for k, v in pages.items() if term == "*" or all(w in k for w in term.split())]
+            rows = [v for k, v in pages.items() if term == "*" or all(w in plain(k) for w in plain(term).split())]
             if not rows:
                 raise Invalid("No matching 2027 season URL. Other listings unknown.")
         meta = provenance(url, OWNER, licence=LICENCE, latest_data=max(r["modified"] for r in rows))

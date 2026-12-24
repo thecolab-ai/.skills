@@ -40,3 +40,5 @@ Report current and previous tonnes or hectares alongside the published percentag
 Give the release date and harvest years separately. Include the release and workbook URLs and UTC retrieval time. Paging refers to the harvest table only. The first page of the publication index selects the release. On errors, report that the harvest is unknown.
 
 Attribute the adapted table to [Stats NZ](https://www.stats.govt.nz/about-us/copyright/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) unless otherwise indicated. See [source notes](references/source-notes.md).
+
+Stats NZ asks for at least 10 seconds between requests in robots.txt.

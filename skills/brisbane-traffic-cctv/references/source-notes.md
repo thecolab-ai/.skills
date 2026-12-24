@@ -21,3 +21,5 @@ council's coordinate-based assignment.
 The fixture trims the metadata and export to five records and adjusts the
 count. © Brisbane City Council 2026, based on Australian Bureau of Statistics
 data, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

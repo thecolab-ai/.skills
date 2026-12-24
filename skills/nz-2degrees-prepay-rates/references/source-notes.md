@@ -21,3 +21,5 @@ the table total and returned count. There is no paging.
 
 Invalid or unmatched input exits 2, access refusals and rate limits 4,
 network failures 5 and changed or incomplete terms 6.
+
+The exclusions in the 2degrees robots.txt do not cover the public prepay terms.

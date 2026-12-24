@@ -11,6 +11,8 @@ import sys
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch
 from nztime import NZ
 
@@ -19,6 +21,14 @@ BASE = "https://" + HOST
 OWNER = "Cordy's"
 NOTICE = ("Calendar dates only, Pacific/Auckland. Opening hours, viewing, bidding availability "
           "and lot deadlines unknown. Calendar may include closure days.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -104,7 +114,7 @@ def lookup(argv):
     url = f"{BASE}/auctions/{board}-auctions"
     try:
         args = parser.parse_args(argv)
-        query = (args.query or "").strip().casefold()
+        query = plain(args.query)
         if args.query is not None and not query:
             raise Invalid("Enter part of a title")
         if args.on is not None:
@@ -115,7 +125,7 @@ def lookup(argv):
                 raise Invalid("Use a valid YYYY-MM-DD date")
         page = nzfetch.fetch_text(url, timeout=12, max_bytes=2000000, allowed_hosts={HOST})
         rows, skipped = parse(page, board, datetime.now(NZ).date())
-        matches = [r for r in rows if query in r["title"].casefold()
+        matches = [r for r in rows if query in plain(r["title"])
                    and (args.on is None or r["first_date"] <= args.on <= r["last_date"])]
         meta = provenance(url, OWNER)
         meta.update(calendar=board, timezone="Pacific/Auckland", total=len(rows) + len(skipped),

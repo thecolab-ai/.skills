@@ -8,6 +8,9 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -19,6 +22,14 @@ AEST = timezone(timedelta(hours=10))
 NOTE = ("Council inventory only. Capacity is bicycles, vacancies and equipment condition unknown. "
         "Map filters use council geometry. Where coordinate_conflict is true, the separate coordinate "
         "columns differ by over 0.0002 degrees on at least one axis. Exact position uncertain.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -80,10 +91,10 @@ def select(rows, count, args):
             ident = row.get("objectid") if isinstance(row, dict) else None
             skipped.append(dict(row=pos, objectid=ident if type(ident) is int else None, reason=str(exc)))
             continue
-        if args.location and not any(args.location.strip().casefold() in (item.get(k) or "").casefold()
+        if args.location and not any(plain(args.location) in plain(item.get(k))
                                      for k in ("address", "location")):
             continue
-        if args.suburb and args.suburb.strip().casefold() != item["suburb"].casefold():
+        if args.suburb and plain(args.suburb) != plain(item["suburb"]):
             continue
         if args.bbox:
             west, south, east, north = args.bbox
@@ -109,7 +120,7 @@ def lookup(argv):
         args = parser.parse_args(argv)
         dataset = DATASETS[args.kind]
         url += dataset
-        if any(s is not None and not s.strip() for s in (args.location, args.suburb)):
+        if any(s is not None and not plain(s) for s in (args.location, args.suburb)):
             raise Invalid("Supply non-blank filters or omit them")
         data = fetch(url)
         info, custom = data["metas"]["default"], data["metas"]["custom"]

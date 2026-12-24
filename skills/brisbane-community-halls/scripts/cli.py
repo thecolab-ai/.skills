@@ -10,6 +10,8 @@ from pathlib import Path
 from provenance import error_envelope, geojson_envelope, parse_bbox, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -23,6 +25,14 @@ NOTICE = ("Annual directory snapshot, possibly stale. Council update and coverag
           "Read both capacity fields for room details. Blank fields are unknown.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InvalidInput(Exception):
     pass
 
@@ -30,10 +40,6 @@ class InvalidInput(Exception):
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise InvalidInput(message)
-
-
-def normalise(value):
-    return " ".join(value.casefold().split())
 
 
 def arguments(argv):
@@ -46,7 +52,7 @@ def arguments(argv):
     p.add_argument("--format", choices=("json", "geojson"))
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
-    if args.search is not None and not args.search.strip():
+    if args.search is not None and not plain(args.search):
         p.error("empty search text")
     if args.seats is not None and args.seats < 1:
         p.error("seats must be a positive number")
@@ -77,7 +83,7 @@ def record(row):
 
 
 def matches(row, args):
-    if args.search and not any(normalise(args.search) in normalise(row[key])
+    if args.search and not any(plain(args.search) in plain(row[key])
                                for key in ("community_hall_name", "location")):
         return False
     if args.seats and args.seats > row["largest_room_seats"]:

@@ -51,7 +51,7 @@ filters the command returns both tables for the published year.
 - Include the source URL, page update date, UTC retrieval time, returned
   and total rows and any skipped groups. No match covers readable rows only.
   Exit 2 means invalid input or no match, 3 missing time zone data,
-  4 blocked, 5 unavailable and 6 changed or stale data.
+  4 blocked, 5 unavailable and 6 changed data.
 
 Australian Government Department of Education, © Commonwealth of Australia.
 [CC BY 4.0 with exclusions](https://www.education.gov.au/copyright).

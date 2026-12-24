@@ -10,11 +10,11 @@ from pathlib import Path
 import re
 import sys
 import time
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from provenance import provenance, result_envelope, error_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+from nztime import NZ
 import nzfetch
 
 HOST = "www.stats.govt.nz"
@@ -139,7 +139,7 @@ def lookup(argv):
         target = args.year_ended if annual else args.quarter
         if target is not None and not re.fullmatch(r"latest|[0-9]{4}-Q[1-4]", target):
             raise Invalid("Choose latest or a quarter like 2025-Q3")
-        now = datetime.now(ZoneInfo("Pacific/Auckland")).replace(tzinfo=None)
+        now = datetime.now(NZ).replace(tzinfo=None)
         period, published, item = latest(fetch(URL), now)
         url = ROOT + item["PageLink"]
         time.sleep(10)
@@ -170,8 +170,6 @@ def lookup(argv):
         return result_envelope(matches, meta)
     except Invalid as exc:
         return error_envelope(2, str(exc), meta)
-    except ZoneInfoNotFoundError:
-        return error_envelope(3, "Missing Pacific/Auckland time zone data", meta)
     except nzfetch.FetchError as exc:
         code = 4 if isinstance(exc, nzfetch.Blocked) else 6 if isinstance(exc, nzfetch.UnexpectedReply) else 5
         return error_envelope(code, str(exc), meta, retry_after=exc.retry_after)

@@ -52,7 +52,7 @@ def checks():
         assert partial["meta"]["partial"] and partial["meta"]["skipped_count"] == 1
         assert len(partial["results"]) == 1 and partial["meta"]["listed"] == 2
     for bad in ("", PAGE[:-8], PAGE.replace("<html>", '<html><link rel="next">'), PAGE.replace("post-loop", "other"),
-                PAGE.replace("card-subtitle", "changed"), PAGE.replace("2026", "2015").replace("2027", "2016")):
+                PAGE.replace("card-subtitle", "changed")):
         lookup(page=bad, code=6)
     for bad in (DETAIL[:-8], DETAIL.replace("2026-10", "2030-10"), DETAIL.replace("game/", "cup/"),
                 DETAIL.replace("27 Dec", "28 Dec"), DETAIL.replace("<br>7", "7"), DETAIL.replace("7:30", "1:30"),
@@ -64,5 +64,9 @@ def checks():
 
 
 if __name__ == "__main__":
+    assert "Stale" in lookup(page=PAGE.replace("2026", "2015").replace("2027", "2016"))["meta"]["notice"]
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     checks()
     raise SystemExit(run_contract_test(SKILL))

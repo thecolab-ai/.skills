@@ -7,11 +7,12 @@ import json
 from pathlib import Path
 import re
 import sys
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
+from nztime import NZ
 import nzfetch
 
 URL = "https://www.turnercentre.co.nz/upcoming-events/"
@@ -19,6 +20,14 @@ OWNER = "Turner Centre"
 LICENCE = "Turner Centre listings. No open licence identified."
 WARNING = ("Visible event cards only. Embedded event data can disagree on times and prices. "
            "Confirm with the venue. Availability, final fees and cancellations unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -109,7 +118,7 @@ def lookup(args):
     parser.add_argument("--json", action="store_true")
     try:
         opts = parser.parse_args(args)
-        term = (opts.title or "").strip().casefold()
+        term = plain(opts.title)
         if opts.title is not None and not term:
             raise Invalid("Supply a non-empty title")
         if opts.date is not None:
@@ -119,17 +128,15 @@ def lookup(args):
             except ValueError:
                 raise Invalid("Expected local date YYYY-MM-DD") from None
         page = nzfetch.fetch_text(URL, allowed_hosts={"www.turnercentre.co.nz"}, timeout=16, max_bytes=2_000_000)
-        rows, info = parse(page, datetime.now(ZoneInfo("Pacific/Auckland")).date())
+        rows, info = parse(page, datetime.now(NZ).date())
         meta = dict(provenance(URL, OWNER, licence=LICENCE), **info)
-        matches = [r for r in rows if term in r["title"].casefold() and (not opts.date or r["date"] == opts.date)]
+        matches = [r for r in rows if term in plain(r["title"]) and (not opts.date or r["date"] == opts.date)]
         meta["returned"] = len(matches)
         if not matches:
             return error_envelope(2, "No verified match on the visible event list", meta)
         return result_envelope(matches, meta)
     except Invalid as exc:
         code, message = 2, str(exc)
-    except ZoneInfoNotFoundError:
-        code, message = 3, "Missing Pacific/Auckland time zone data"
     except nzfetch.FetchError as exc:
         return error_envelope(4 if isinstance(exc, nzfetch.Blocked) else 5, f"network error: {exc}",
                               provenance(URL, OWNER, licence=LICENCE), retry_after=exc.retry_after)

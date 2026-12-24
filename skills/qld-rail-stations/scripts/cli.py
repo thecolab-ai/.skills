@@ -8,6 +8,9 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 from provenance import add_spatial_arguments, error_envelope, geojson_envelope, provenance, result_envelope
 
@@ -26,6 +29,14 @@ FIELDS = {
     "map_pdf": "pdffile", "audio_map": "audiofile",
 }
 OPTIONAL = {"notice", "additional_hours", "hours_note", "car_bays", "platform_details", "map_pdf", "audio_map"}
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(ValueError):
@@ -108,7 +119,7 @@ def parse_stations(rows, count):
 
 def search(args):
     filters = (args.station, args.postcode, args.line, args.facility)
-    if not (any(filters) or args.bbox) or any(x is not None and not x.strip() for x in filters):
+    if not (any(filters) or args.bbox) or any(x is not None and not plain(x) for x in filters):
         raise InputError("provide a non-empty --station, --postcode, --line, --facility or --bbox")
     if not 1 <= args.limit <= 500:
         raise InputError("--limit must be 1 to 500")
@@ -122,13 +133,13 @@ def search(args):
         warning = f" Partial export. Skipped {len(skipped)} station rows: " + ", ".join(map(str, skipped))
     matches = []
     for station in stations:
-        if args.station and args.station.strip().casefold() not in station["station"].casefold():
+        if args.station and plain(args.station) not in plain(station["station"]):
             continue
         if args.postcode and args.postcode.strip() != station["postcode"]:
             continue
-        if args.line and args.line.strip().casefold() not in [v.casefold() for v in station["lines"]]:
+        if args.line and plain(args.line) not in [plain(v) for v in station["lines"]]:
             continue
-        if args.facility and args.facility.strip().casefold() not in [v.casefold() for v in station["facilities"] or []]:
+        if args.facility and plain(args.facility) not in [plain(v) for v in station["facilities"] or []]:
             continue
         if args.bbox:
             west, south, east, north = args.bbox

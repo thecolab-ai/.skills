@@ -51,11 +51,13 @@ def check_feeds():
     assert invoke(0, "--hub", "tga", pages=[TGA], feeds=[b])["meta"]["total"] == 2
     invoke(6, feeds=[a, []])
     invoke(6, feeds=[a, b[:1]])
-    invoke(6, feeds=[a, b[:1] * 2])
+    for bad in (b[0], {}, dict(b[1], enddate="2026/12/01"), dict(b[1], status="closed")):
+        result = invoke(0, feeds=[a, [b[0], bad]])
+        assert len(result["results"]) == 2 and "Skipped 1: tga activity 2" in result["meta"]["note"]
     invoke(6, pages=[HEALTH, HEALTH])
     invoke(6, pages=[HEALTH.replace("1 result", "0 results")])
     for old, new in (("public", "private"), ("open", "closed"), ("2027", "2025"),
-                     ("startdate", "date"), ("2026/03", "2028/03"), (".tga.", ".else.")):
+                     ("startdate", "date"), (".tga.", ".else.")):
         assert old in sample
         invoke(6, feeds=list(json.loads(sample.replace(old, new)).values()))
     invoke(4, pages=[cli.nzfetch.Blocked("403")])
@@ -65,6 +67,9 @@ def check_feeds():
 
 
 if __name__ == "__main__":
+    from cli import plain
+    assert plain("Hawke’s Bay – Café") == plain("Hawkes Bay-cafe") == "hawkes bay cafe"
+    assert not plain(" ’ ")
     report = audit_skill(Path(__file__).resolve().parents[1])
     if report["ok"]:
         check_feeds()

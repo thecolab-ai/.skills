@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 
 URL = "https://www.coopersstadium.com.au/events/"
@@ -19,6 +20,14 @@ OWNER = "Coopers Stadium"
 ZONE = "Australia/Adelaide"
 NOTICE = ("Venue times are approximate and may change. The listing time covers only the first start. "
           "Match order and teams for unlabelled halves are unknown. Past listings may remain.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(Exception):
@@ -107,7 +116,7 @@ def parse(page, today, zone):
             title = re.search(r'<h6 class="card-title">(.*?)</h6>', card, re.S)
             text = html.unescape(re.sub("<[^>]+>", "", title[1])).strip() if title else None
             skipped.append(dict(position=pos, title=text, reason=str(exc)))
-    if not rows or all(r["first_start"][:10] < today.isoformat() for r in rows):
+    if not rows:
         raise ValueError("No verifiable remaining dates")
     return rows, skipped
 
@@ -132,19 +141,22 @@ def lookup(argv):
                     raise ValueError
             except ValueError:
                 raise Invalid("Choose a calendar date YYYY-MM-DD")
-        if args.find is not None and not args.find.strip():
+        if args.find is not None and not plain(args.find):
             raise Invalid("Enter a nonblank search term")
         if args.schedule is not None and not re.fullmatch("[a-z0-9-]+", args.schedule):
             raise Invalid("Choose a schedule slug from the calendar")
         zone = ZoneInfo(ZONE)
-        rows, skipped = parse(fetch(URL), datetime.now(zone).date(), zone)
+        today = datetime.now(zone).date()
+        rows, skipped = parse(fetch(URL), today, zone)
         results = [r for r in rows if (not args.date or args.date == r["first_start"][:10])
-                   and (not args.find or args.find.strip().casefold() in r["title"].casefold())
+                   and (not args.find or plain(args.find) in plain(r["title"]))
                    and (not args.schedule or args.schedule == r["slug"])]
         meta = provenance(URL, OWNER)
         meta.update(timezone=ZONE, listed=len(rows) + len(skipped), returned=len(results),
                     paging_complete=True, partial=bool(skipped), skipped=skipped, calendar=URL,
                     skipped_count=len(skipped), notice=NOTICE, update_date=None)
+        if all(r["first_start"][:10] < today.isoformat() for r in rows):
+            meta["notice"] += " Stale calendar. All listed events have passed."
         if not results:
             raise Invalid("No matching events among readable listings. Dates beyond this page are unknown.")
         if args.schedule:
@@ -178,7 +190,7 @@ def main(argv):
             return data["error"]["code"]
         print(OWNER, m["source_url"], "retrieved", m["retrieved_at"], "| modified", m["update_date"] or "unknown")
         print(m["returned"], "of", m["listed"], "events | full page read |", ZONE)
-        print(NOTICE)
+        print(m["notice"])
         for row in data["results"]:
             print(row["title"], row["first_start"], row["slug"], row["url"], sep=" | ")
             if "running_times" in row:

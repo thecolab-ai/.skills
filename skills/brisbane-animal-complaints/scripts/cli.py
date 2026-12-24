@@ -12,6 +12,8 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -21,6 +23,14 @@ COUNTS = DATASET + "/records?" + urlencode({
 })
 NOTICE = ("Complaint records, not verified incidents. Nature and type are initial descriptions. "
           "Reporting level relates to processing. Null means unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InvalidInput(ValueError):
@@ -38,7 +48,7 @@ def arguments(argv):
     p.add_argument("--quarter", type=str.lower, help="YYYY-Q1 to YYYY-Q4, default latest published")
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
-    if args.suburb is not None and not args.suburb.strip():
+    if args.suburb is not None and not plain(args.suburb):
         p.error("Supply a non-empty suburb")
     if args.quarter is not None and not re.fullmatch(r"\d{4}-q[1-4]", args.quarter):
         p.error("Supply a quarter as YYYY-Q1 through YYYY-Q4")
@@ -87,7 +97,7 @@ def summarise(rows, quarter, expected, suburb):
         if not nature or not kind:
             raise ValueError("Missing complaint nature or type")
         unknown += place is None
-        if suburb is None or (place and place.casefold() == suburb.strip().casefold()):
+        if suburb is None or (place and plain(place) == plain(suburb)):
             groups[nature, kind, level] += 1
     if not groups:
         raise InvalidInput("No reports matched that exact suburb in the selected quarter. Check spelling.")

@@ -11,6 +11,8 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -18,6 +20,14 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 URL = "https://api.beachwatch.nsw.gov.au/public/sites/geojson"
 TREND = "https://api.beachwatch.nsw.gov.au/trend/annualgrade?id="
 NOTICE = "Historical grades only. Missing years are unknown. No indication of current conditions."
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InputError(Exception):
@@ -49,8 +59,10 @@ def select_site(query):
             raise ValueError("Invalid or duplicate site")
         sites[name.casefold()] = (name, uid)
         seen.add(uid)
-    key = query.casefold()
-    matches = [sites[key]] if key in sites else [v for k, v in sites.items() if key in k]
+    key = plain(query)
+    matches = [v for v in sites.values() if key == plain(v[0])]
+    if not matches:
+        matches = [v for v in sites.values() if key in plain(v[0])]
     if not matches:
         raise InputError("Unknown site in Beachwatch feed")
     if len(matches) > 1:
@@ -85,7 +97,7 @@ def lookup(argv):
     meta = provenance(URL, "NSW Beachwatch", licence="CC BY 4.0 subject to exemptions")
     try:
         args = parser.parse_args(argv)
-        if not args.site.strip():
+        if not plain(args.site):
             raise InputError("Supply a site name")
         name, uid, count = select_site(args.site.strip())
         trend = TREND + uid

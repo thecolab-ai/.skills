@@ -22,3 +22,5 @@ blocked or rate limited, 5 for unavailable and 6 for unverifiable data.
 The fixture contains excerpts of both exports, © Brisbane City Council 2026
 under CC BY 4.0. These include racks sharing a street address, a missing
 rack type and conflicts between map geometry and other coordinates.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

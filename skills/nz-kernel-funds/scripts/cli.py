@@ -11,6 +11,7 @@ import sys
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from nztime import NZ
 
@@ -21,6 +22,14 @@ NOTICE = ("Fund returns after fees at 0% PIR with distributions reinvested. "
           "Three- and five-year results and management fees are per annum. "
           "N/A means unavailable. Past performance cannot predict future returns.")
 FIELDS = ["three_months_pct", "one_year_pct", "three_years_pa_pct", "five_years_pa_pct", "management_fee_pa_pct"]
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class Invalid(ValueError):
     pass
 
@@ -30,7 +39,7 @@ class Parser(argparse.ArgumentParser):
         raise Invalid(message)
 
 
-def plain(fragment):
+def visible_text(fragment):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", fragment)).split())
 
 
@@ -42,20 +51,20 @@ def parse(page, today):
         raise ValueError("Missing or repeated performance table")
     table, rest = page.split("<table", 1)[1].split("</table>")
     mobile, notes = rest.split("Performance as of")
-    basis = plain(notes)
+    basis = visible_text(notes)
     if ("after fees, assuming distributions are reinvested and at 0% PIR tax" not in basis
             or "periods of more than a year are annualised" not in basis
             or "Fund management fees are per annum" not in basis):
         raise ValueError("Changed tax, fee or return basis")
-    stamp = plain(notes.split("</p>", 1)[0])
+    stamp = visible_text(notes.split("</p>", 1)[0])
     as_of = datetime.strptime(stamp, "%d %B %Y").date()
     if not 0 <= (today - as_of).days <= 62:
         raise ValueError(f"Stale or future performance date {as_of}")
-    headers = [plain(h) for h in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)]
+    headers = [visible_text(h) for h in re.findall(r"<th\b[^>]*>(.*?)</th>", table, re.S)]
     if headers != ["Name", "3M", "1Y", "3Y", "5Y", "Mgmt Fee", "Link"]:
         raise ValueError("Unexpected performance columns")
     blocks = re.findall(r"<tr\b[^>]*>(.*?)</tr>", table, re.S)
-    titles = [plain(h) for h in re.findall(r"<h3\b[^>]*>(.*?)</h3>", mobile, re.S)]
+    titles = [visible_text(h) for h in re.findall(r"<h3\b[^>]*>(.*?)</h3>", mobile, re.S)]
     if (not titles or len(blocks) != table.count("<tr") or len(blocks) != len(titles) + 1
             or mobile.count("Inception date:") != len(titles)):
         raise ValueError("Fund table and mobile list differ")
@@ -69,9 +78,9 @@ def parse(page, today):
         if len(links[0]) != 1 or any(link != links[0] for link in links):
             raise ValueError("Mixed fund links")
         path = links[0][0]
-        name, = [plain(a) for a in re.findall(r"<a\b[^>]*>(.*?)</a>", cells[0], re.S)]
+        name, = [visible_text(a) for a in re.findall(r"<a\b[^>]*>(.*?)</a>", cells[0], re.S)]
         inception, = re.findall(r"Inception date:\s*([^<]+)</p>", cells[0])
-        inception = plain(inception)
+        inception = visible_text(inception)
         started = datetime.strptime(inception, "%d %B %Y").date()
         if (not name or path in paths or started > today
                 or title != f"{name} Inception date: {inception}"):
@@ -79,7 +88,7 @@ def parse(page, today):
         paths.add(path)
         row = dict(name=name, fund_url="https://kernelwealth.co.nz" + path, inception=started.isoformat())
         for field, cell in zip(FIELDS, cells[1:-1], strict=True):
-            raw = plain(cell)
+            raw = visible_text(cell)
             if raw == "N/A":
                 row[field] = None
             elif re.fullmatch(r"-?\d+(?:\.\d+)?%", raw) and not (field == FIELDS[-1] and raw.startswith("-")):
@@ -98,12 +107,12 @@ def lookup(argv, today=None):
     parser.add_argument("--json", action="store_true")
     try:
         args = parser.parse_args(argv)
-        term = args.fund.strip().casefold() if args.fund is not None else ""
+        term = plain(args.fund) if args.fund is not None else ""
         if args.fund is not None and not term:
             raise Invalid("Supply fund text or omit --fund")
         page = nzfetch.fetch_text(URL, allowed_hosts={"kernelwealth.co.nz"}, timeout=15, max_bytes=2_000_000)
         rows, date_label = parse(page, today)
-        results = [r for r in rows if term in r["name"].casefold()]
+        results = [r for r in rows if term in plain(r["name"])]
         if not results:
             raise Invalid("Unknown fund name. Omit --fund for all published names.")
         meta = provenance(URL, PUBLISHER, licence=LICENCE, latest_data=date_label)

@@ -48,7 +48,7 @@ python3 skills/au-ato-held-super/scripts/cli.py 2024 --json
   In 2024, table 3a's account total differs from the
   [overview's table 1a](https://www.ato.gov.au/about-ato/research-and-statistics/in-detail/super-statistics/super-accounts-data/super-data-lost-unclaimed-multiple-accounts-and-consolidations/total-lost-fund-held-and-ato-held-super). This lookup reports 3a.
 - Invalid or absent years exit 2, missing Sydney time zone data 3,
-  blocked access or rate limits 4, network failures 5 and stale or changed
+  blocked access or rate limits 4, network failures 5 and changed
   tables 6. See [source notes](references/source-notes.md).
 
 © Australian Taxation Office for the Commonwealth of Australia.

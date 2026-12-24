@@ -18,3 +18,5 @@ The JSON fixture trims metadata and four rows to the relevant fields.
 latest_data is editingInfo.dataLastEditDate in UTC. No per-route effective
 date or update cadence is assumed. The name containing Nov21Update is
 a layer identifier. The observed edit time was in December 2026.
+
+The services9.arcgis.com robots.txt request returned HTTP 403, so crawl rules are unknown.

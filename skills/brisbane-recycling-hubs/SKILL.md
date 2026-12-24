@@ -53,3 +53,5 @@ python3 scripts/cli.py --kind recycling --bbox 153.15,-27.52,153.16,-27.51 --for
 
 Credit Brisbane City Council under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Data is filtered and item lists split. See `references/source-notes.md`.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

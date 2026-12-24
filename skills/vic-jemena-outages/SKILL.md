@@ -60,3 +60,5 @@ allow personal non-commercial access and download only, with content
 and copyright notices unchanged. Other uses require written consent.
 © Jemena. Retain the source values and attribution. Do not republish the
 map or data. The fixture uses the field layout with synthetic values.
+
+The outage host returned HTTP 403 for robots.txt, so crawl rules are unknown.

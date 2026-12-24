@@ -9,6 +9,9 @@ from pathlib import Path
 from provenance import error_envelope, geojson_envelope, parse_bbox, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -20,6 +23,14 @@ NOTICE = ("Seasonal listings only. Brisbane local AEST (UTC+10). Preserve all ho
           "notes. Current opening, access and availability unknown.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InvalidInput(Exception):
     pass
 
@@ -27,10 +38,6 @@ class InvalidInput(Exception):
 class Parser(argparse.ArgumentParser):
     def error(self, message):
         raise InvalidInput(message)
-
-
-def normalise(value):
-    return " ".join((value or "").casefold().split())
 
 
 def arguments(argv):
@@ -44,7 +51,7 @@ def arguments(argv):
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
     for value in (args.search, args.facility):
-        if value is not None and not value.strip():
+        if value is not None and not plain(value):
             p.error("empty search text")
     return args
 
@@ -66,9 +73,9 @@ def record(row):
 
 
 def matches(row, args):
-    if args.search and not any(normalise(args.search) in normalise(row[key]) for key in ("name", "address")):
+    if args.search and not any(plain(args.search) in plain(row[key]) for key in ("name", "address")):
         return False
-    if args.facility and normalise(args.facility) not in normalise(row["facilities"]):
+    if args.facility and plain(args.facility) not in plain(row["facilities"]):
         return False
     if args.accessible and row["disability_access"] != "Yes":
         return False

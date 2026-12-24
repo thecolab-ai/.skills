@@ -19,3 +19,5 @@ undated prose under Fees and delivery, so omit latest_data. Check for the
 end of each section and expected qualifiers. Report changed, incomplete
 or unreachable pages as errors. Use scripts/test_contract.py offline and
 scripts/smoke_test.py to check Tasman live.
+
+Mackenzie’s robots.txt excludes administrative and special query paths outside this lookup.

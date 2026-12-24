@@ -5,12 +5,14 @@ from collections import Counter
 import json
 from pathlib import Path
 import sys
-import unicodedata
 from urllib.parse import urlencode
 
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import re
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "webservices.volcano.si.edu"
@@ -19,6 +21,14 @@ OWNER = "Smithsonian Institution Global Volcanism Program"
 LICENCE = "CC0 except where otherwise indicated"
 NOTICE = ("Holocene catalogue, including uncertain eruptions. Negative years are BCE. "
           "Missing end dates do not imply ongoing activity. No live alert or hazard information.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class Invalid(ValueError):
@@ -133,11 +143,6 @@ def eruptions(rows, names, skipped):
                   reverse=True)
 
 
-def norm(text):
-    return "".join(c for c in unicodedata.normalize("NFD", text.casefold().strip())
-                   if not unicodedata.combining(c))
-
-
 def run(argv):
     parser = Parser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--volcano", help="Substring of GVP volcano name, ignoring macrons")
@@ -148,7 +153,7 @@ def run(argv):
         args = parser.parse_args(argv)
         if args.year is not None and not 0 < abs(args.year) <= 20000:
             parser.error("Use a nonzero year, negative for BCE")
-        if args.volcano is not None and not norm(args.volcano):
+        if args.volcano is not None and not plain(args.volcano):
             parser.error("Supply a volcano name")
         skipped = []
         volcano_url = url
@@ -157,7 +162,7 @@ def run(argv):
         url = query("Eruptions", f"Volcano_Number IN ({ids})", 1000)
         data = fetch(url)
         rows = eruptions(data, names, skipped)
-        matches = [r for r in rows if norm(args.volcano or "") in norm(r["volcano"])
+        matches = [r for r in rows if plain(args.volcano or "") in plain(r["volcano"])
                    and (args.year is None or args.year == r["start"]["year"])]
         meta = provenance(url, OWNER, licence=LICENCE, latest_data=str(rows[0]["start"]["year"]))
         meta.update(volcano_url=volcano_url, volcano_count=len(names), total_eruptions=len(data),

@@ -25,3 +25,5 @@ Exit 2 indicates invalid input or no match, 4 blocked or rate limited,
 5 network failure and 6 unverifiable data. An incomplete list with no
 verified matches exits 6. Run scripts/test_contract.py offline and
 scripts/smoke_test.py for a full live read.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

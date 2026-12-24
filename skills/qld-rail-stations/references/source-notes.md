@@ -22,3 +22,5 @@ unreadable stations by export position. A literal zero car bay count differs fro
 Fixtures are extracts of the 21 December 2026 files © Brisbane City Council,
 CC BY 4.0, reduced to four stations and selected fields with the metadata
 count adjusted. The CLI renames fields, filters and formats the directory.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

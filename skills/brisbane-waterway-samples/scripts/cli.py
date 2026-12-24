@@ -11,6 +11,8 @@ from pathlib import Path
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -22,6 +24,14 @@ NOTICE = ("Historical samples only. NT means not tested. No current water qualit
           "Individual results do not establish compliance with recreational water guidelines.")
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InvalidInput(Exception):
     pass
 
@@ -31,17 +41,13 @@ class Parser(argparse.ArgumentParser):
         raise InvalidInput(message)
 
 
-def normalise(value):
-    return " ".join(value.casefold().split())
-
-
 def arguments(argv):
     p = Parser(description=__doc__, allow_abbrev=False)
     p.add_argument("--rounds", type=int, default=2, help="number of latest reporting dates (1–6)")
     p.add_argument("--site", help="exact site name, ignoring case")
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
-    if not 1 <= args.rounds <= 6 or args.site is not None and not args.site.strip():
+    if not 1 <= args.rounds <= 6 or args.site is not None and not plain(args.site):
         p.error("expected 1–6 rounds and a nonempty site name")
     return args
 
@@ -78,7 +84,7 @@ def parse(data, args, today):
     records = [record(row) for row in rows[:size]]
     first = records[:SITES]
     expected = [(i, r["site"]) for i, r in enumerate(first, 1)]
-    if len({normalise(r["site"]) for r in first}) != SITES:
+    if len({" ".join(r["site"].casefold().split()) for r in first}) != SITES:
         raise ValueError("duplicate sites")
     dates = []
     for offset in range(0, size, SITES):
@@ -92,7 +98,7 @@ def parse(data, args, today):
     if not 0 <= (today - date.fromisoformat(dates[0])).days <= 60:
         raise ValueError("latest reporting round over 60 days old or in the future")
     if args.site:
-        records = [r for r in records if normalise(r["site"]) == normalise(args.site)]
+        records = [r for r in records if plain(r["site"]) == plain(args.site)]
         if not records:
             raise InvalidInput("unknown site in recent rounds. Choose " + ", ".join(r["site"] for r in first))
     return records, dates

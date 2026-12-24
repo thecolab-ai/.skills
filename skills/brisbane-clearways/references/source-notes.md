@@ -23,3 +23,5 @@ export and adjusts records_count to match, under the same CC BY 4.0 licence.
 Machine errors contain empty results and an error with the exit code.
 2 means invalid input, 4 blocked or rate limited, 5 retrieval failure and
 6 stale, incomplete or changed source data.
+
+Brisbane City Council’s data portal disallows automated access to /api/ in robots.txt, including these requests. Check permission before use.

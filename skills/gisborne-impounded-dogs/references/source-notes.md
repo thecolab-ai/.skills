@@ -13,3 +13,5 @@ connection returned the table. Stop on rate limits.
 No update schedule is stated. Check the nine headers before selecting fields.
 Reject repeated IDs, future intake times, unrecognised paging and empty tables.
 The fixture keeps reduced table markup and substitutes example values.
+
+The robots.txt request returned a council webpage, so crawl rules are unknown.

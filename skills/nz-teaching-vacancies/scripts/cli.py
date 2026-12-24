@@ -7,10 +7,10 @@ import json
 from pathlib import Path
 import re
 import sys
-import unicodedata
 from urllib.parse import parse_qsl, urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch
 from nztime import NZ
 from provenance import error_envelope, provenance, result_envelope
@@ -27,6 +27,14 @@ NOTE = ("Search dates omit the year. Use --reference for the full deadline. "
 BEGINNER = "Suitable for beginning teachers"
 
 
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
+
+
 class InvalidInput(Exception):
     pass
 
@@ -41,7 +49,7 @@ def clean(s):
 
 
 def key(s):
-    return "".join(c for c in unicodedata.normalize("NFD", s.casefold()) if c.isalnum())
+    return "".join(c for c in plain(s) if c.isalnum())
 
 
 def arguments(argv):

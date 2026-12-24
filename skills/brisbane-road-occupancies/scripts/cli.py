@@ -11,6 +11,8 @@ from urllib.parse import urlencode
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import html
+import unicodedata
 import nzfetch  # noqa: E402
 
 HOST = "data.brisbane.qld.gov.au"
@@ -22,6 +24,14 @@ SELECT = ",".join(f"`{field}`" if field[0].isdigit() else field for field in FIE
 EXPORT = DATASET + "/exports/json?" + urlencode({"select": SELECT})
 NOTICE = ("Planned occupancies only. Dates are inclusive calendar ranges, not confirmation of work "
           "on a particular day. Check the listed period and times. Live road status unknown.")
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InvalidInput(ValueError):
@@ -43,9 +53,9 @@ def arguments(argv):
     for key in ("road", "suburb"):
         text = getattr(args, key)
         if text is not None:
-            if not text.strip():
+            if not plain(text):
                 p.error("Supply a non-empty " + key)
-            setattr(args, key, text.strip().casefold())
+            setattr(args, key, plain(text))
     if args.covering_date is not None:
         try:
             if date.fromisoformat(args.covering_date).isoformat() != args.covering_date:
@@ -73,12 +83,12 @@ def parse(rows, count, args):
         for key in ("start_time", "finish_time"):
             if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d", row[key]):
                 raise ValueError("Invalid occupancy time")
-        if args.suburb and args.suburb != row["suburb"].strip().casefold():
+        if args.suburb and args.suburb != plain(row["suburb"]):
             continue
         if args.covering_date and not start <= args.covering_date <= end:
             continue
         if args.road:
-            hits = [field for field in STREETS if args.road in row[field].casefold()]
+            hits = [field for field in STREETS if args.road in plain(row[field])]
             if not hits:
                 continue
             row["matched_fields"] = hits

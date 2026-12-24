@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from provenance import error_envelope, provenance, result_envelope
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "lib"))
+import unicodedata
 import nzfetch  # noqa: E402
 
 INDEX = "https://www.aph.gov.au/About_Parliament/Sitting_Calendar"
@@ -19,6 +20,14 @@ ZONE = "Australia/Sydney"
 OWNER = "Parliament of Australia"
 LICENCE = "CC BY-NC-ND 4.0 with exceptions"
 HOSTS = {"www.aph.gov.au", "static.aph.gov.au"}
+
+
+def plain(text):
+    """Text for comparing only: case, accents, quotes, dashes and odd spaces no longer matter."""
+    text = re.sub("[\"'`\u00b4\u02bb\u02bc\u2018-\u201f\u2032-\u2036\uff07]", "", html.unescape(str(text or "")))
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(c for c in text if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
+    return " ".join(re.sub("[-\u2010-\u2015\u2212]", " ", text).casefold().split())
 
 
 class InvalidInput(ValueError):
@@ -108,7 +117,7 @@ def run(argv):
                     raise ValueError
             except ValueError:
                 raise InvalidInput("Use a valid YYYY-MM-DD date") from None
-        if args.search is not None and not args.search.strip():
+        if args.search is not None and not plain(args.search):
             raise InvalidInput("Supply nonblank event text")
         today = datetime.now(ZoneInfo(ZONE)).date()
         page = nzfetch.fetch_text(INDEX, allowed_hosts=HOSTS, max_bytes=1_000_000, timeout=15)
@@ -117,10 +126,10 @@ def run(argv):
             raise InvalidInput(f"Latest published file covers {year} only")
         events, skipped = parse(nzfetch.fetch_text(url, allowed_hosts=HOSTS, timeout=15,
                                                    max_bytes=1_000_000, encoding="utf-8-sig"), year)
-        query = (args.search or "").strip().casefold()
+        query = plain(args.search)
         matches = [row for row in events
                    if (not args.date or row["start"] <= args.date <= row["end_inclusive"])
-                   and any(query in (row[k] or "").casefold() for k in ("summary", "description"))]
+                   and any(query in plain(row[k]) for k in ("summary", "description"))]
         meta = provenance(url, OWNER, licence=LICENCE, latest_data=str(year))
         meta.update(index_url=INDEX, time_zone=ZONE, total_events=len(events) + len(skipped),
                     matches=len(matches), paging_complete=True, partial=bool(skipped),

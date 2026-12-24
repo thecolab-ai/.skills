@@ -20,3 +20,5 @@ promotion. Omit stock and internal fields. A generic sale flag also
 appears on regular prices. The optional promotion finish has no stated
 time zone. No publication date or update schedule is given. The fixture
 trims the search object with illustrative values.
+
+The store’s robots.txt disallows automated access to this path. Check permission before use.

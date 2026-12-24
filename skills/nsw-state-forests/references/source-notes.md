@@ -15,3 +15,5 @@ outside this lookup. The page gives no independent forest total.
 
 The fixture retains one Armidale entry from the directory. Run
 scripts/test_contract.py offline and scripts/smoke_test.py for live checks.
+
+Forestry Corporation’s robots.txt permits general access and excludes the ISYS spider.

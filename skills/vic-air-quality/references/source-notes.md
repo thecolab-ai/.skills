@@ -24,3 +24,5 @@ latest_data is the latest returned observation end or forecast start in UTC.
 Exit codes are 2 for invalid input or no match, 4 blocked or rate limited,
 5 unavailable and 6 for unverifiable data. The test extract retains two sites
 with the same name, a sensor missing its hourly value and two forecasts.
+
+EPA Victoria requests at least two seconds between calls in robots.txt.

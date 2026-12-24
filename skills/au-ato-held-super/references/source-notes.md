@@ -16,7 +16,7 @@ the Total USM captions. Exclude the separate matched and unmatched tables.
 
 Use the page update date for freshness and the headers for report years.
 The parser expects an update after 30 June in the newest reporting year.
-It rejects future dates and pages older than 455 days (one annual cycle
+It rejects future dates and warns about pages older than 455 days (one annual cycle
 with about a quarter for publication), checked in Australia/Sydney.
 
 At verification the 2024 column in table 3a showed 6,778 thousand total

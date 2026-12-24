@@ -11,14 +11,15 @@
 Each Citizen Space hub serves a public JSON list at
 `/api/2.4/json_search_results?st=open&fields=extended`. The open finder
 has paged HTML. Its title counts the entire list. Compare that count to
-the feed, including records beyond the first HTML page. Reject missing,
-duplicate, private or out-of-period entries. Distinct URLs can share a
+the feed, including records beyond the first HTML page. Count and identify missing, duplicate, private or out-of-period entries by hub and position. Distinct URLs can share a
 title. Allow five seconds between the finder and feed requests.
 
 The feeds provide start and end dates, with no release timestamp.
 Use Australia/Sydney for the local calendar check only. At a day boundary
-a disagreement with the source can cause a temporary validation error.
+out-of-period entries are skipped.
 The trimmed fixture keeps the real field structure, date pairs and type
 labels. Titles and paths are synthetic and descriptions are omitted.
 
 Run `scripts/test_contract.py` offline and `scripts/smoke_test.py` live.
+
+Both agencies request a five-second crawl delay in robots.txt.

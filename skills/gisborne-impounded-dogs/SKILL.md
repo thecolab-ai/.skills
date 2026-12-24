@@ -53,3 +53,5 @@ or a search may have no matches. Neither outcome establishes custody.
   a particular animal. See [source notes](references/source-notes.md).
 
 [Council terms](https://www.gdc.govt.nz/terms-and-conditions) allow non-commercial personal or internal business use. Commercial exploitation and resale are prohibited. Reproduce accurately, avoid derogatory or misleading use and acknowledge the source and copyright of Gisborne District Council. Marks are excluded.
+
+The robots.txt request returned a council webpage, so crawl rules are unknown.
